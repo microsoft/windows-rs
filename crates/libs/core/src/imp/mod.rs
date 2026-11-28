@@ -6,8 +6,8 @@ use alloc::boxed::Box;
 mod agile;
 mod agile_delegate;
 mod array_slice;
-#[cfg_attr(not(windows), allow(dead_code))]
-#[cfg_attr(windows, expect(dead_code))]
+// Weak::upgrade calls Resolve's vtable slot directly to return the requested interface type.
+#[expect(dead_code)]
 mod bindings;
 mod can_into;
 #[cfg(windows_cast_diagnostics)]

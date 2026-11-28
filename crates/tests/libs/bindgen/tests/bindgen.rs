@@ -30,6 +30,45 @@ fn filter_contract_output(case: &str, style: &str, filters: &[&str]) -> String {
 }
 
 #[test]
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+fn reached_dependencies_are_linted() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("reached-dependencies-linted");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let metadata = scratch.join("input.winmd");
+    windows_rdl::reader()
+        .input("input/arch_dependency_reach.rdl")
+        .output(&metadata)
+        .write()
+        .unwrap();
+    windows_bindgen::builder()
+        .input(metadata)
+        .filter("Test.GetReached")
+        .sys()
+        .extern_fns()
+        .dead_code()
+        .output(scratch.join("bindings.rs"))
+        .write();
+    std::fs::write(
+        scratch.join("lib.rs"),
+        "#![allow(nonstandard_style)]\nmod bindings;\n",
+    )
+    .unwrap();
+    let result = std::process::Command::new("rustc")
+        .args(["--crate-type=lib", "--edition=2024", "--emit=metadata"])
+        .arg(scratch.join("lib.rs"))
+        .arg("-o")
+        .arg(scratch.join("output.rmeta"))
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(result.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("type alias `Wide` is never used"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn selected_variant_across_architectures() {
     let scratch = std::path::Path::new(env!("OUT_DIR")).join("selected-arch-variant");
     std::fs::create_dir_all(&scratch).unwrap();

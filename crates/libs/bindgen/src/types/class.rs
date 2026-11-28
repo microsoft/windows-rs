@@ -139,20 +139,23 @@ impl Class {
 
         let factories: Vec<_> = required_interfaces.iter().filter_map(|interface| match interface.kind {
             InterfaceKind::Static | InterfaceKind::Composable => {
-                let has_methods = get_methods(interface)
-                    .iter()
-                    .any(|m| matches!(m, MethodOrName::Method(_)));
-                if !has_methods {
+                let methods: Vec<_> = get_methods(interface)
+                    .into_iter()
+                    .filter_map(|method| match method {
+                        MethodOrName::Method(method) => Some(method),
+                        MethodOrName::Name(_) => None,
+                    })
+                    .collect();
+                if methods.is_empty() {
                     None
                 } else {
                         let method_name = to_ident(trim_tick(interface.def.name()));
                         let interface_type = interface.write_name(config);
 
-                        let cfg = if config.bindgen.layout.is_package() {
-                            class_cfg.difference(&interface.dependencies(config.reader), config).write(config, false)
-                        } else {
-                            quote! {}
-                        };
+                        let cfg = Cfg::write_any(
+                            methods.iter().map(|method| class_cfg.difference(&method.dependencies, config)),
+                            config,
+                        );
 
                         Some(quote! {
                             #cfg

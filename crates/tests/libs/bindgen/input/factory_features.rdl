@@ -1,0 +1,47 @@
+//! --filter Windows.Api
+#[winrt]
+mod Windows {
+    mod Foundation {
+        mod Metadata {
+            attribute StaticAttribute {
+                fn(#[in] r#type: Type, #[in] version: u32);
+            }
+        }
+    }
+    mod Left {
+        #[guid(auto)]
+        interface ILeftValue {
+            fn Value(&self) -> i32;
+        }
+    }
+    mod Right {
+        #[guid(auto)]
+        interface IRightValue {
+            fn Value(&self) -> i32;
+        }
+    }
+    mod Api {
+        #[Windows::Foundation::Metadata::Static(IStatics, 1)]
+        class Widget {
+            IWidget,
+        }
+        #[guid(auto)]
+        interface IWidget {
+            fn Value(&self) -> i32;
+        }
+        #[guid(auto)]
+        interface IStatics {
+            fn Left(&self, #[in] value: super::Left::ILeftValue) -> i32;
+            fn Right(&self, #[in] value: super::Right::IRightValue) -> i32;
+        }
+        #[Windows::Foundation::Metadata::Static(IAlwaysStatics, 1)]
+        class Always {
+            IWidget,
+        }
+        #[guid(auto)]
+        interface IAlwaysStatics {
+            fn Value(&self) -> i32;
+            fn Left(&self, #[in] value: super::Left::ILeftValue) -> i32;
+        }
+    }
+}

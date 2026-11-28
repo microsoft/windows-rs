@@ -9,6 +9,7 @@ fn main() {
     bindgen(["--etc", "crates/tools/bindings/src/future_impl.txt"]);
     bindgen(["--etc", "crates/tools/bindings/src/future.txt"]);
     bindgen(["--etc", "crates/tools/bindings/src/metadata.txt"]);
+    bindgen(["--etc", "crates/tools/bindings/src/metadata_writer.txt"]);
     bindgen(["--etc", "crates/tools/bindings/src/numerics.txt"]);
     bindgen(["--etc", "crates/tools/bindings/src/reference.txt"]);
     bindgen(["--etc", "crates/tools/bindings/src/registry.txt"]);
