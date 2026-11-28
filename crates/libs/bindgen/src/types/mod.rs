@@ -1455,7 +1455,10 @@ pub fn write_arches<R: HasAttributes<'static>>(row: R) -> TokenStream {
 /// Emit a `#[cfg(target_arch = ...)]` attribute from raw architecture bits
 /// (`x86 = 1`, `x64 = 2`, `arm64 = 4`), or nothing when `value` is `0`.
 pub fn write_arch_bits(value: i32) -> TokenStream {
-    let mut tokens = quote! {};
+    write_arch_condition(value).map_or_else(|| quote! {}, |condition| quote! { #[cfg(#condition)] })
+}
+
+pub fn write_arch_condition(value: i32) -> Option<TokenStream> {
     let mut arches = BTreeSet::new();
 
     if value & 1 == 1 {
@@ -1472,12 +1475,10 @@ pub fn write_arch_bits(value: i32) -> TokenStream {
     }
 
     match arches.len() {
-        0 => {}
-        1 => tokens.combine(quote! { #[cfg(#(target_arch = #arches),*)] }),
-        _ => tokens.combine(quote! { #[cfg(any(#(target_arch = #arches),*))] }),
+        0 => None,
+        1 => Some(quote! { #(target_arch = #arches)* }),
+        _ => Some(quote! { any(#(target_arch = #arches),*) }),
     }
-
-    tokens
 }
 
 /// Wraps a primitive value through full-mode handle/scalar typedef newtype layers.

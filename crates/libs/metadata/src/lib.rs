@@ -16,7 +16,6 @@ pub mod writer;
 pub use attributes::*;
 pub use value::*;
 #[expect(clippy::upper_case_acronyms)]
-#[cfg_attr(not(feature = "writer"), allow(dead_code))]
 mod bindings;
 use bindings::*;
 

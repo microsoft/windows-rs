@@ -39,9 +39,6 @@ pub struct IMAGE_DATA_DIRECTORY {
     pub Size: DWORD,
 }
 pub const IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR: i32 = 14;
-pub const IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE: i32 = 64;
-pub const IMAGE_DLLCHARACTERISTICS_NO_SEH: i32 = 1024;
-pub const IMAGE_DLLCHARACTERISTICS_NX_COMPAT: i32 = 256;
 #[repr(C, packed(2))]
 #[derive(Clone, Copy)]
 pub struct IMAGE_DOS_HEADER {
@@ -71,9 +68,6 @@ impl Default for IMAGE_DOS_HEADER {
     }
 }
 pub const IMAGE_DOS_SIGNATURE: i32 = 23117;
-pub const IMAGE_FILE_32BIT_MACHINE: i32 = 256;
-pub const IMAGE_FILE_DLL: i32 = 8192;
-pub const IMAGE_FILE_EXECUTABLE_IMAGE: i32 = 2;
 #[repr(C, packed(4))]
 #[derive(Clone, Copy, Default)]
 pub struct IMAGE_FILE_HEADER {
@@ -85,7 +79,6 @@ pub struct IMAGE_FILE_HEADER {
     pub SizeOfOptionalHeader: WORD,
     pub Characteristics: WORD,
 }
-pub const IMAGE_FILE_MACHINE_I386: i32 = 332;
 pub const IMAGE_NT_OPTIONAL_HDR32_MAGIC: i32 = 267;
 pub const IMAGE_NT_OPTIONAL_HDR64_MAGIC: i32 = 523;
 pub const IMAGE_NT_SIGNATURE: i32 = 17744;
@@ -198,7 +191,6 @@ impl Default for IMAGE_SECTION_HEADER_0 {
         unsafe { core::mem::zeroed() }
     }
 }
-pub const IMAGE_SUBSYSTEM_WINDOWS_CUI: i32 = 3;
 pub type LONG = i32;
 pub type ULONGLONG = u64;
 pub type WORD = u16;

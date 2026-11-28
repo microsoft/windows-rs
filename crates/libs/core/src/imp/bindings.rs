@@ -86,7 +86,7 @@ pub struct IAgileReference_Vtbl {
     ) -> windows_core::HRESULT,
 }
 pub type IID = windows_core::GUID;
-#[allow(dead_code)]
+#[cfg_attr(target_arch = "x86", allow(dead_code))]
 pub type INT_PTR = isize;
 windows_core::imp::define_interface!(
     IWeakReference,

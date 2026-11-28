@@ -44,6 +44,42 @@ impl Cfg {
     }
 
     pub fn write(&self, config: &Config, not: bool) -> TokenStream {
+        let features = self.required_features(config);
+        if features.is_empty() {
+            return quote! {};
+        }
+        let condition = Self::feature_condition(&features);
+        if not {
+            quote! { #[cfg(not(#condition))] }
+        } else {
+            quote! { #[cfg(#condition)] }
+        }
+    }
+
+    pub fn write_any(conditions: impl Iterator<Item = Self>, config: &Config) -> TokenStream {
+        let alternatives: BTreeSet<_> = conditions
+            .map(|cfg| cfg.required_features(config))
+            .collect();
+        if alternatives.iter().any(BTreeSet::is_empty) {
+            return quote! {};
+        }
+        let alternatives: Vec<_> = alternatives.iter().map(Self::feature_condition).collect();
+        if let [condition] = alternatives.as_slice() {
+            quote! { #[cfg(#condition)] }
+        } else {
+            quote! { #[cfg(any(#(#alternatives),*))] }
+        }
+    }
+
+    fn feature_condition(features: &BTreeSet<String>) -> TokenStream {
+        if features.len() == 1 {
+            quote! { #(feature = #features)* }
+        } else {
+            quote! { all(#(feature = #features),*) }
+        }
+    }
+
+    fn required_features(&self, config: &Config) -> BTreeSet<String> {
         let mut compact = BTreeSet::<&'static str>::new();
 
         for feature in self.features.iter().rev() {
@@ -75,27 +111,7 @@ impl Cfg {
             features.insert(namespace_feature(dependency));
         }
 
-        let mut tokens = quote! {};
-
-        match features.len() {
-            0 => {}
-            1 => {
-                if not {
-                    tokens.combine(quote! { #[cfg(not(#(feature = #features)*))] });
-                } else {
-                    tokens.combine(quote! { #[cfg(#(feature = #features)*)] });
-                }
-            }
-            _ => {
-                if not {
-                    tokens.combine(quote! { #[cfg(not(all( #(feature = #features),* )))] });
-                } else {
-                    tokens.combine(quote! { #[cfg(all( #(feature = #features),* ))] });
-                }
-            }
-        }
-
-        tokens
+        features
     }
 }
 

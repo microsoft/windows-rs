@@ -78,14 +78,16 @@ impl Config<'_> {
     }
 
     /// Writes the metadata architecture gate for `def`. Under `--dead-code`, a definition that
-    /// selected items reach on only some of its architectures allows `dead_code` rather than
+    /// selected items reach on only some architectures allows `dead_code` on the others without
     /// narrowing the gate the metadata declares.
     pub fn write_reached_arches(&self, ty: &Type, def: TypeDef) -> TokenStream {
         let own = def.arches();
         let available = arch_mask(own);
         let arches = write_arch_bits(own);
-        if self.bindgen.dead_code && available & self.plan.types.reached_arches(ty) != available {
-            quote! { #arches #[allow(dead_code)] }
+        let unused = available & !self.plan.types.reached_arches(ty);
+        if self.bindgen.dead_code && unused != 0 {
+            let condition = write_arch_condition(unused).unwrap();
+            quote! { #arches #[cfg_attr(#condition, allow(dead_code))] }
         } else {
             arches
         }

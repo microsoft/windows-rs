@@ -1,4 +1,94 @@
 #[test]
+fn factory_helper_features() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("factory-helper-features");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let winmd = scratch.join("input.winmd");
+    windows_rdl::reader()
+        .input("input/factory_features.rdl")
+        .output(&winmd)
+        .write()
+        .unwrap();
+    let core = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap()
+        .join("libs")
+        .join("core");
+    for full in [false, true] {
+        for selected in [false, true] {
+            let output = scratch.join(format!("{full}-{selected}"));
+            std::fs::create_dir_all(output.join("src")).unwrap();
+            let manifest = output.join("Cargo.toml");
+            std::fs::write(
+                &manifest,
+                format!(
+                    "[package]\nname = \"factory-helper-features\"\nversion = \"0.0.0\"\n\
+                     edition = \"2024\"\n[workspace]\n[dependencies]\n\
+                     windows-core = {{ path = '{}' }}\n\
+                     [lints.rust]\nwarnings = \"deny\"\nnonstandard_style = \"allow\"\n\
+                     [features]\nFoundation = []\n# generated features\n",
+                    core.display()
+                ),
+            )
+            .unwrap();
+            let mut builder = windows_bindgen::builder();
+            builder.input(&winmd).package().output(&output);
+            if selected {
+                builder.filters([
+                    "Windows.Api.Widget::Left",
+                    "Windows.Api.Always",
+                    "Windows.Right.IRightValue",
+                ]);
+            } else {
+                builder.filter("Windows.Api");
+            }
+            if full {
+                builder.full();
+            }
+            builder.write();
+            let mut source = String::from(
+                "pub mod Windows;\n\
+                 pub fn always() -> windows_core::Result<i32> { Windows::Api::Always::Value() }\n\
+                 #[cfg(feature = \"Left\")]\n\
+                 pub fn left(value: &Windows::Left::ILeftValue) -> windows_core::Result<i32> {\n\
+                     Windows::Api::Widget::Left(value)\n\
+                 }\n",
+            );
+            if !selected {
+                source.push_str(
+                    "#[cfg(feature = \"Right\")]\n\
+                     pub fn right(value: &Windows::Right::IRightValue) -> windows_core::Result<i32> {\n\
+                         Windows::Api::Widget::Right(value)\n\
+                     }\n",
+                );
+            }
+            std::fs::write(output.join("src").join("lib.rs"), source).unwrap();
+            for features in ["Api", "Api,Left", "Api,Right", "Api,Left,Right"] {
+                let result = std::process::Command::new("cargo")
+                    .args([
+                        "check",
+                        "--quiet",
+                        "--offline",
+                        "--features",
+                        features,
+                        "--manifest-path",
+                    ])
+                    .arg(&manifest)
+                    .arg("--target-dir")
+                    .arg(scratch.join("build"))
+                    .output()
+                    .unwrap();
+                assert!(
+                    result.status.success(),
+                    "full={full} selected={selected} {features}: {}",
+                    String::from_utf8_lossy(&result.stderr)
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn legacy_projection() {
     let scratch = std::path::Path::new(env!("OUT_DIR")).join("legacy-projection");
     std::fs::create_dir_all(scratch.join("src")).unwrap();
