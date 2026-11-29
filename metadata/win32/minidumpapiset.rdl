@@ -70,7 +70,7 @@ mod Windows {
                 Status: HRESULT,
             },
         }
-        extern fn MINIDUMP_CALLBACK_ROUTINE(#[in] #[out] CallbackParam: PVOID, #[in] CallbackInput: PMINIDUMP_CALLBACK_INPUT, #[in] #[out] CallbackOutput: PMINIDUMP_CALLBACK_OUTPUT) -> BOOL;
+        extern fn MINIDUMP_CALLBACK_ROUTINE(#[in] #[out] CallbackParam: PVOID, #[in] #[read_only] CallbackInput: PMINIDUMP_CALLBACK_INPUT, #[in] #[out] CallbackOutput: PMINIDUMP_CALLBACK_OUTPUT) -> BOOL;
         #[repr(i32)]
         enum MINIDUMP_CALLBACK_TYPE {
             ModuleCallback = 0,
@@ -994,9 +994,9 @@ mod Windows {
             ModuleWriteCodeSegs = 64,
         }
         #[library("dbghelp.dll")]
-        extern fn MiniDumpReadDumpStream(#[in] BaseOfDump: PVOID, #[in] StreamNumber: ULONG, #[out] Dir: *mut PMINIDUMP_DIRECTORY, #[out] StreamPointer: *mut PVOID, #[opt] #[out] StreamSize: *mut ULONG) -> BOOL;
+        extern fn MiniDumpReadDumpStream(#[in] #[read_only] BaseOfDump: PVOID, #[in] StreamNumber: ULONG, #[out] Dir: *mut PMINIDUMP_DIRECTORY, #[out] StreamPointer: *mut PVOID, #[opt] #[out] StreamSize: *mut ULONG) -> BOOL;
         #[library("dbghelp.dll")]
-        extern fn MiniDumpWriteDump(#[in] hProcess: HANDLE, #[in] ProcessId: DWORD, #[in] hFile: HANDLE, #[in] DumpType: MINIDUMP_TYPE, #[in] #[opt] ExceptionParam: PMINIDUMP_EXCEPTION_INFORMATION, #[in] #[opt] UserStreamParam: PMINIDUMP_USER_STREAM_INFORMATION, #[in] #[opt] CallbackParam: PMINIDUMP_CALLBACK_INFORMATION) -> BOOL;
+        extern fn MiniDumpWriteDump(#[in] #[read_only] hProcess: HANDLE, #[in] ProcessId: DWORD, #[in] #[read_only] hFile: HANDLE, #[in] DumpType: MINIDUMP_TYPE, #[in] #[opt] #[read_only] ExceptionParam: PMINIDUMP_EXCEPTION_INFORMATION, #[in] #[opt] #[read_only] UserStreamParam: PMINIDUMP_USER_STREAM_INFORMATION, #[in] #[opt] #[read_only] CallbackParam: PMINIDUMP_CALLBACK_INFORMATION) -> BOOL;
         type PCPU_INFORMATION = *mut CPU_INFORMATION;
         type PMINIDUMP_CALLBACK_INFORMATION = *mut MINIDUMP_CALLBACK_INFORMATION;
         type PMINIDUMP_CALLBACK_INPUT = *mut MINIDUMP_CALLBACK_INPUT;

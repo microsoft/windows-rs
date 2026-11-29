@@ -7,17 +7,17 @@ mod Windows {
         const ANRUS_PRIORITY_AUDIO_DYNAMIC_DUCK: i32 = 16;
         const ANRUS_TOUCH_MODIFICATION_ACTIVE: i32 = 2;
         #[library("OLEACC.dll")]
-        extern fn AccNotifyTouchInteraction(#[in] hwndApp: HWND, #[in] hwndTarget: HWND, #[in] ptTarget: POINT) -> HRESULT;
+        extern fn AccNotifyTouchInteraction(#[in] #[read_only] hwndApp: HWND, #[in] #[read_only] hwndTarget: HWND, #[in] ptTarget: POINT) -> HRESULT;
         #[library("OLEACC.dll")]
-        extern fn AccSetRunningUtilityState(#[in] hwndApp: HWND, #[in] dwUtilityStateMask: DWORD, #[in] dwUtilityState: DWORD) -> HRESULT;
+        extern fn AccSetRunningUtilityState(#[in] #[read_only] hwndApp: HWND, #[in] dwUtilityStateMask: DWORD, #[in] dwUtilityState: DWORD) -> HRESULT;
         #[library("OLEACC.dll")]
         extern fn AccessibleChildren(#[in] paccContainer: IAccessible, #[in] iChildStart: LONG, #[in] cChildren: LONG, #[buffer(cChildren)] #[out] rgvarChildren: *mut VARIANT, #[out] pcObtained: *mut LONG) -> HRESULT;
         #[library("OLEACC.dll")]
-        extern fn AccessibleObjectFromEvent(#[in] hwnd: HWND, #[in] dwId: DWORD, #[in] dwChildId: DWORD, #[out] ppacc: *mut IAccessible, #[out] pvarChild: *mut VARIANT) -> HRESULT;
+        extern fn AccessibleObjectFromEvent(#[in] #[read_only] hwnd: HWND, #[in] dwId: DWORD, #[in] dwChildId: DWORD, #[out] ppacc: *mut IAccessible, #[out] pvarChild: *mut VARIANT) -> HRESULT;
         #[library("OLEACC.dll")]
         extern fn AccessibleObjectFromPoint(#[in] ptScreen: POINT, #[out] ppacc: *mut IAccessible, #[out] pvarChild: *mut VARIANT) -> HRESULT;
         #[library("OLEACC.dll")]
-        extern fn AccessibleObjectFromWindow(#[in] hwnd: HWND, #[in] dwId: DWORD, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
+        extern fn AccessibleObjectFromWindow(#[in] #[read_only] hwnd: HWND, #[in] dwId: DWORD, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
         #[repr(i32)]
         enum AnnoScope {
             ANNO_THIS = 0,
@@ -26,11 +26,11 @@ mod Windows {
         const CAccPropServices: GUID = 0xb5f8350b_0548_48b1_a6ee_88bd00b4a5e7;
         const CLSID_AccPropServices: GUID = 0xb5f8350b_0548_48b1_a6ee_88bd00b4a5e7;
         #[library("OLEACC.dll")]
-        extern fn CreateStdAccessibleObject(#[in] hwnd: HWND, #[in] idObject: LONG, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
+        extern fn CreateStdAccessibleObject(#[in] #[read_only] hwnd: HWND, #[in] idObject: LONG, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
         #[library("OLEACC.dll")]
-        extern fn CreateStdAccessibleProxyA(#[in] hwnd: HWND, #[in] pClassName: LPCSTR, #[in] idObject: LONG, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
+        extern fn CreateStdAccessibleProxyA(#[in] #[read_only] hwnd: HWND, #[in] #[read_only] pClassName: LPCSTR, #[in] idObject: LONG, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
         #[library("OLEACC.dll")]
-        extern fn CreateStdAccessibleProxyW(#[in] hwnd: HWND, #[in] pClassName: LPCWSTR, #[in] idObject: LONG, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
+        extern fn CreateStdAccessibleProxyW(#[in] #[read_only] hwnd: HWND, #[in] #[read_only] pClassName: LPCWSTR, #[in] idObject: LONG, #[in] riid: &IID, #[out] ppvObject: *mut *mut void) -> HRESULT;
         const DISPID_ACC_CHILD: i32 = -5002;
         const DISPID_ACC_CHILDCOUNT: i32 = -5001;
         const DISPID_ACC_DEFAULTACTION: i32 = -5013;

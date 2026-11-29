@@ -40,12 +40,12 @@ mod Windows {
         interface ISpatialAudioMetadataWriter: IUnknown {
             fn Open(&self, #[in] metadataItems: ISpatialAudioMetadataItems) -> HRESULT;
             fn WriteNextItem(&self, #[in] frameOffset: UINT16) -> HRESULT;
-            fn WriteNextItemCommand(&self, #[in] commandID: BYTE, #[buffer(bytes(valueBufferLength))] #[in] #[opt] valueBuffer: *const void, #[in] valueBufferLength: UINT32) -> HRESULT;
+            fn WriteNextItemCommand(&self, #[in] commandID: BYTE, #[buffer(bytes(valueBufferLength))] #[in] #[opt] #[read_only] valueBuffer: *const void, #[in] valueBufferLength: UINT32) -> HRESULT;
             fn Close(&self) -> HRESULT;
         }
         #[guid(0x0df2c94b_f5f9_472d_af6b_c46e0ac9cd05)]
         interface ISpatialAudioObjectForMetadataCommands: ISpatialAudioObjectBase {
-            fn WriteNextMetadataCommand(&self, #[in] commandID: BYTE, #[buffer(bytes(valueBufferLength))] #[in] #[opt] valueBuffer: *mut void, #[in] valueBufferLength: UINT32) -> HRESULT;
+            fn WriteNextMetadataCommand(&self, #[in] commandID: BYTE, #[buffer(bytes(valueBufferLength))] #[in] #[opt] #[read_only] valueBuffer: *mut void, #[in] valueBufferLength: UINT32) -> HRESULT;
         }
         #[guid(0xddea49ff_3bc0_4377_8aad_9fbcfd808566)]
         interface ISpatialAudioObjectForMetadataItems: ISpatialAudioObjectBase {

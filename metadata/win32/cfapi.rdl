@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        extern fn CF_CALLBACK(#[in] CallbackInfo: *const CF_CALLBACK_INFO, #[in] CallbackParameters: *const CF_CALLBACK_PARAMETERS);
+        extern fn CF_CALLBACK(#[in] #[read_only] CallbackInfo: *const CF_CALLBACK_INFO, #[in] #[read_only] CallbackParameters: *const CF_CALLBACK_PARAMETERS);
         #[flags]
         #[repr(i32)]
         enum CF_CALLBACK_CANCEL_FLAGS {
@@ -644,75 +644,75 @@ mod Windows {
             CF_UPDATE_FLAG_ALLOW_PARTIAL = 1024,
         }
         #[library("cldapi.dll")]
-        extern fn CfCloseHandle(#[in] FileHandle: HANDLE);
+        extern fn CfCloseHandle(#[in] #[read_only] FileHandle: HANDLE);
         #[library("cldapi.dll")]
-        extern fn CfConnectSyncRoot(#[in] SyncRootPath: LPCWSTR, #[in] CallbackTable: *const CF_CALLBACK_REGISTRATION, #[in] #[opt] CallbackContext: LPCVOID, #[in] ConnectFlags: CF_CONNECT_FLAGS, #[out] ConnectionKey: *mut CF_CONNECTION_KEY) -> HRESULT;
+        extern fn CfConnectSyncRoot(#[in] #[read_only] SyncRootPath: LPCWSTR, #[in] #[read_only] CallbackTable: *const CF_CALLBACK_REGISTRATION, #[in] #[opt] #[read_only] CallbackContext: LPCVOID, #[in] ConnectFlags: CF_CONNECT_FLAGS, #[out] ConnectionKey: *mut CF_CONNECTION_KEY) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfConvertToPlaceholder(#[in] FileHandle: HANDLE, #[buffer(bytes(FileIdentityLength))] #[in] #[opt] FileIdentity: LPCVOID, #[in] FileIdentityLength: DWORD, #[in] ConvertFlags: CF_CONVERT_FLAGS, #[opt] #[out] ConvertUsn: *mut USN, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn CfConvertToPlaceholder(#[in] #[read_only] FileHandle: HANDLE, #[buffer(bytes(FileIdentityLength))] #[in] #[opt] #[read_only] FileIdentity: LPCVOID, #[in] FileIdentityLength: DWORD, #[in] ConvertFlags: CF_CONVERT_FLAGS, #[opt] #[out] ConvertUsn: *mut USN, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfCreatePlaceholders(#[in] BaseDirectoryPath: LPCWSTR, #[buffer(PlaceholderCount)] #[in] #[out] PlaceholderArray: *mut CF_PLACEHOLDER_CREATE_INFO, #[in] PlaceholderCount: DWORD, #[in] CreateFlags: CF_CREATE_FLAGS, #[opt] #[out] EntriesProcessed: PDWORD) -> HRESULT;
+        extern fn CfCreatePlaceholders(#[in] #[read_only] BaseDirectoryPath: LPCWSTR, #[buffer(PlaceholderCount)] #[in] #[out] PlaceholderArray: *mut CF_PLACEHOLDER_CREATE_INFO, #[in] PlaceholderCount: DWORD, #[in] CreateFlags: CF_CREATE_FLAGS, #[opt] #[out] EntriesProcessed: PDWORD) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfDehydratePlaceholder(#[in] FileHandle: HANDLE, #[in] StartingOffset: LARGE_INTEGER, #[in] Length: LARGE_INTEGER, #[in] DehydrateFlags: CF_DEHYDRATE_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn CfDehydratePlaceholder(#[in] #[read_only] FileHandle: HANDLE, #[in] StartingOffset: LARGE_INTEGER, #[in] Length: LARGE_INTEGER, #[in] DehydrateFlags: CF_DEHYDRATE_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
         #[library("cldapi.dll")]
         extern fn CfDisconnectSyncRoot(#[in] ConnectionKey: CF_CONNECTION_KEY) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfExecute(#[in] OpInfo: *const CF_OPERATION_INFO, #[in] #[out] OpParams: *mut CF_OPERATION_PARAMETERS) -> HRESULT;
+        extern fn CfExecute(#[in] #[read_only] OpInfo: *const CF_OPERATION_INFO, #[in] #[out] OpParams: *mut CF_OPERATION_PARAMETERS) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetCorrelationVector(#[in] FileHandle: HANDLE, #[out] CorrelationVector: PCORRELATION_VECTOR) -> HRESULT;
+        extern fn CfGetCorrelationVector(#[in] #[read_only] FileHandle: HANDLE, #[out] CorrelationVector: PCORRELATION_VECTOR) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetPlaceholderInfo(#[in] FileHandle: HANDLE, #[in] InfoClass: CF_PLACEHOLDER_INFO_CLASS, #[incomplete] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: PDWORD) -> HRESULT;
+        extern fn CfGetPlaceholderInfo(#[in] #[read_only] FileHandle: HANDLE, #[in] InfoClass: CF_PLACEHOLDER_INFO_CLASS, #[incomplete] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: PDWORD) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetPlaceholderRangeInfo(#[in] FileHandle: HANDLE, #[in] InfoClass: CF_PLACEHOLDER_RANGE_INFO_CLASS, #[in] StartingOffset: LARGE_INTEGER, #[in] Length: LARGE_INTEGER, #[incomplete] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: PDWORD) -> HRESULT;
+        extern fn CfGetPlaceholderRangeInfo(#[in] #[read_only] FileHandle: HANDLE, #[in] InfoClass: CF_PLACEHOLDER_RANGE_INFO_CLASS, #[in] StartingOffset: LARGE_INTEGER, #[in] Length: LARGE_INTEGER, #[incomplete] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: PDWORD) -> HRESULT;
         #[library("cldapi.dll")]
         extern fn CfGetPlaceholderRangeInfoForHydration(#[in] ConnectionKey: CF_CONNECTION_KEY, #[in] TransferKey: CF_TRANSFER_KEY, #[in] FileId: LARGE_INTEGER, #[in] InfoClass: CF_PLACEHOLDER_RANGE_INFO_CLASS, #[in] StartingOffset: LARGE_INTEGER, #[in] RangeLength: LARGE_INTEGER, #[buffer(bytes(InfoBufferSize))] #[out] InfoBuffer: PVOID, #[in] InfoBufferSize: DWORD, #[opt] #[out] InfoBufferWritten: PDWORD) -> HRESULT;
         #[library("cldapi.dll")]
         extern fn CfGetPlaceholderStateFromAttributeTag(#[in] FileAttributes: DWORD, #[in] ReparseTag: DWORD) -> CF_PLACEHOLDER_STATE;
         #[library("cldapi.dll")]
-        extern fn CfGetPlaceholderStateFromFileInfo(#[in] InfoBuffer: LPCVOID, #[in] InfoClass: FILE_INFO_BY_HANDLE_CLASS) -> CF_PLACEHOLDER_STATE;
+        extern fn CfGetPlaceholderStateFromFileInfo(#[in] #[read_only] InfoBuffer: LPCVOID, #[in] InfoClass: FILE_INFO_BY_HANDLE_CLASS) -> CF_PLACEHOLDER_STATE;
         #[library("cldapi.dll")]
-        extern fn CfGetPlaceholderStateFromFindData(#[in] FindData: *const WIN32_FIND_DATA) -> CF_PLACEHOLDER_STATE;
+        extern fn CfGetPlaceholderStateFromFindData(#[in] #[read_only] FindData: *const WIN32_FIND_DATA) -> CF_PLACEHOLDER_STATE;
         #[library("cldapi.dll")]
         extern fn CfGetPlatformInfo(#[out] PlatformVersion: *mut CF_PLATFORM_INFO) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetSyncRootInfoByHandle(#[in] FileHandle: HANDLE, #[in] InfoClass: CF_SYNC_ROOT_INFO_CLASS, #[out] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: *mut DWORD) -> HRESULT;
+        extern fn CfGetSyncRootInfoByHandle(#[in] #[read_only] FileHandle: HANDLE, #[in] InfoClass: CF_SYNC_ROOT_INFO_CLASS, #[out] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: *mut DWORD) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetSyncRootInfoByPath(#[in] FilePath: LPCWSTR, #[in] InfoClass: CF_SYNC_ROOT_INFO_CLASS, #[out] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: *mut DWORD) -> HRESULT;
+        extern fn CfGetSyncRootInfoByPath(#[in] #[read_only] FilePath: LPCWSTR, #[in] InfoClass: CF_SYNC_ROOT_INFO_CLASS, #[out] InfoBuffer: PVOID, #[in] InfoBufferLength: DWORD, #[opt] #[out] ReturnedLength: *mut DWORD) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetTransferKey(#[in] FileHandle: HANDLE, #[out] TransferKey: *mut CF_TRANSFER_KEY) -> HRESULT;
+        extern fn CfGetTransferKey(#[in] #[read_only] FileHandle: HANDLE, #[out] TransferKey: *mut CF_TRANSFER_KEY) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfGetWin32HandleFromProtectedHandle(#[in] ProtectedHandle: HANDLE) -> HANDLE;
+        extern fn CfGetWin32HandleFromProtectedHandle(#[in] #[read_only] ProtectedHandle: HANDLE) -> HANDLE;
         #[library("cldapi.dll")]
-        extern fn CfHydratePlaceholder(#[in] FileHandle: HANDLE, #[in] StartingOffset: LARGE_INTEGER, #[in] Length: LARGE_INTEGER, #[in] HydrateFlags: CF_HYDRATE_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn CfHydratePlaceholder(#[in] #[read_only] FileHandle: HANDLE, #[in] StartingOffset: LARGE_INTEGER, #[in] Length: LARGE_INTEGER, #[in] HydrateFlags: CF_HYDRATE_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfOpenFileWithOplock(#[in] FilePath: LPCWSTR, #[in] Flags: CF_OPEN_FILE_FLAGS, #[out] ProtectedHandle: PHANDLE) -> HRESULT;
+        extern fn CfOpenFileWithOplock(#[in] #[read_only] FilePath: LPCWSTR, #[in] Flags: CF_OPEN_FILE_FLAGS, #[out] ProtectedHandle: PHANDLE) -> HRESULT;
         #[library("cldapi.dll")]
         extern fn CfQuerySyncProviderStatus(#[in] ConnectionKey: CF_CONNECTION_KEY, #[out] ProviderStatus: *mut CF_SYNC_PROVIDER_STATUS) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfReferenceProtectedHandle(#[in] ProtectedHandle: HANDLE) -> BOOLEAN;
+        extern fn CfReferenceProtectedHandle(#[in] #[read_only] ProtectedHandle: HANDLE) -> BOOLEAN;
         #[library("cldapi.dll")]
-        extern fn CfRegisterSyncRoot(#[in] SyncRootPath: LPCWSTR, #[in] Registration: *const CF_SYNC_REGISTRATION, #[in] Policies: *const CF_SYNC_POLICIES, #[in] RegisterFlags: CF_REGISTER_FLAGS) -> HRESULT;
+        extern fn CfRegisterSyncRoot(#[in] #[read_only] SyncRootPath: LPCWSTR, #[in] #[read_only] Registration: *const CF_SYNC_REGISTRATION, #[in] #[read_only] Policies: *const CF_SYNC_POLICIES, #[in] RegisterFlags: CF_REGISTER_FLAGS) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfReleaseProtectedHandle(#[in] ProtectedHandle: HANDLE);
+        extern fn CfReleaseProtectedHandle(#[in] #[read_only] ProtectedHandle: HANDLE);
         #[library("cldapi.dll")]
-        extern fn CfReleaseTransferKey(#[in] FileHandle: HANDLE, #[out] TransferKey: *mut CF_TRANSFER_KEY);
+        extern fn CfReleaseTransferKey(#[in] #[read_only] FileHandle: HANDLE, #[out] TransferKey: *mut CF_TRANSFER_KEY);
         #[library("cldapi.dll")]
         extern fn CfReportProviderProgress(#[in] ConnectionKey: CF_CONNECTION_KEY, #[in] TransferKey: CF_TRANSFER_KEY, #[in] ProviderProgressTotal: LARGE_INTEGER, #[in] ProviderProgressCompleted: LARGE_INTEGER) -> HRESULT;
         #[library("cldapi.dll")]
         extern fn CfReportProviderProgress2(#[in] ConnectionKey: CF_CONNECTION_KEY, #[in] TransferKey: CF_TRANSFER_KEY, #[in] RequestKey: CF_REQUEST_KEY, #[in] ProviderProgressTotal: LARGE_INTEGER, #[in] ProviderProgressCompleted: LARGE_INTEGER, #[in] TargetSessionId: DWORD) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfReportSyncStatus(#[in] SyncRootPath: LPCWSTR, #[in] #[opt] SyncStatus: *mut CF_SYNC_STATUS) -> HRESULT;
+        extern fn CfReportSyncStatus(#[in] #[read_only] SyncRootPath: LPCWSTR, #[in] #[opt] #[read_only] SyncStatus: *mut CF_SYNC_STATUS) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfRevertPlaceholder(#[in] FileHandle: HANDLE, #[in] RevertFlags: CF_REVERT_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn CfRevertPlaceholder(#[in] #[read_only] FileHandle: HANDLE, #[in] RevertFlags: CF_REVERT_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfSetCorrelationVector(#[in] FileHandle: HANDLE, #[in] CorrelationVector: PCORRELATION_VECTOR) -> HRESULT;
+        extern fn CfSetCorrelationVector(#[in] #[read_only] FileHandle: HANDLE, #[in] #[read_only] CorrelationVector: PCORRELATION_VECTOR) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfSetInSyncState(#[in] FileHandle: HANDLE, #[in] InSyncState: CF_IN_SYNC_STATE, #[in] InSyncFlags: CF_SET_IN_SYNC_FLAGS, #[in] #[opt] #[out] InSyncUsn: *mut USN) -> HRESULT;
+        extern fn CfSetInSyncState(#[in] #[read_only] FileHandle: HANDLE, #[in] InSyncState: CF_IN_SYNC_STATE, #[in] InSyncFlags: CF_SET_IN_SYNC_FLAGS, #[in] #[opt] #[out] InSyncUsn: *mut USN) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfSetPinState(#[in] FileHandle: HANDLE, #[in] PinState: CF_PIN_STATE, #[in] PinFlags: CF_SET_PIN_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn CfSetPinState(#[in] #[read_only] FileHandle: HANDLE, #[in] PinState: CF_PIN_STATE, #[in] PinFlags: CF_SET_PIN_FLAGS, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfUnregisterSyncRoot(#[in] SyncRootPath: LPCWSTR) -> HRESULT;
+        extern fn CfUnregisterSyncRoot(#[in] #[read_only] SyncRootPath: LPCWSTR) -> HRESULT;
         #[library("cldapi.dll")]
-        extern fn CfUpdatePlaceholder(#[in] FileHandle: HANDLE, #[in] #[opt] FsMetadata: *const CF_FS_METADATA, #[buffer(bytes(FileIdentityLength))] #[in] #[opt] FileIdentity: LPCVOID, #[in] FileIdentityLength: DWORD, #[buffer(DehydrateRangeCount)] #[in] #[opt] DehydrateRangeArray: *const CF_FILE_RANGE, #[in] DehydrateRangeCount: DWORD, #[in] UpdateFlags: CF_UPDATE_FLAGS, #[in] #[opt] #[out] UpdateUsn: *mut USN, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn CfUpdatePlaceholder(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] FsMetadata: *const CF_FS_METADATA, #[buffer(bytes(FileIdentityLength))] #[in] #[opt] #[read_only] FileIdentity: LPCVOID, #[in] FileIdentityLength: DWORD, #[buffer(DehydrateRangeCount)] #[in] #[opt] #[read_only] DehydrateRangeArray: *const CF_FILE_RANGE, #[in] DehydrateRangeCount: DWORD, #[in] UpdateFlags: CF_UPDATE_FLAGS, #[in] #[opt] #[out] UpdateUsn: *mut USN, #[in] #[opt] #[out] Overlapped: LPOVERLAPPED) -> HRESULT;
         #[library("cldapi.dll")]
         extern fn CfUpdateSyncProviderStatus(#[in] ConnectionKey: CF_CONNECTION_KEY, #[in] ProviderStatus: CF_SYNC_PROVIDER_STATUS) -> HRESULT;
         type PCF_CONNECTION_KEY = *mut CF_CONNECTION_KEY;

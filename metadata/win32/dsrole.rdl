@@ -49,9 +49,9 @@ mod Windows {
             PreviousServerState: DSROLE_SERVER_STATE,
         }
         #[library("NETAPI32.dll")]
-        extern fn DsRoleFreeMemory(Buffer: PVOID);
+        extern fn DsRoleFreeMemory(#[in] Buffer: PVOID);
         #[library("NETAPI32.dll")]
-        extern fn DsRoleGetPrimaryDomainInformation(lpServer: LPCWSTR, InfoLevel: DSROLE_PRIMARY_DOMAIN_INFO_LEVEL, Buffer: *mut PBYTE) -> DWORD;
+        extern fn DsRoleGetPrimaryDomainInformation(#[in] #[opt] lpServer: LPCWSTR, #[in] InfoLevel: DSROLE_PRIMARY_DOMAIN_INFO_LEVEL, #[out] Buffer: *mut PBYTE) -> DWORD;
         type PDSROLE_OPERATION_STATE_INFO = *mut DSROLE_OPERATION_STATE_INFO;
         type PDSROLE_PRIMARY_DOMAIN_INFO_BASIC = *mut DSROLE_PRIMARY_DOMAIN_INFO_BASIC;
         type PDSROLE_SERVER_STATE = *mut DSROLE_SERVER_STATE;

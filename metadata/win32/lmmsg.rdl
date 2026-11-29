@@ -15,15 +15,15 @@ mod Windows {
             msgi1_forward: LPWSTR,
         }
         #[library("NETAPI32.dll")]
-        extern fn NetMessageBufferSend(#[in] #[opt] servername: LPCWSTR, #[in] msgname: LPCWSTR, #[in] fromname: LPCWSTR, #[in] buf: LPBYTE, #[in] buflen: DWORD) -> DWORD;
+        extern fn NetMessageBufferSend(#[in] #[opt] #[read_only] servername: LPCWSTR, #[in] #[read_only] msgname: LPCWSTR, #[in] #[read_only] fromname: LPCWSTR, #[in] #[read_only] buf: LPBYTE, #[in] buflen: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetMessageNameAdd(#[in] #[opt] servername: LPCWSTR, #[in] msgname: LPCWSTR) -> DWORD;
+        extern fn NetMessageNameAdd(#[in] #[opt] #[read_only] servername: LPCWSTR, #[in] #[read_only] msgname: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetMessageNameDel(#[in] #[opt] servername: LPCWSTR, #[in] msgname: LPCWSTR) -> DWORD;
+        extern fn NetMessageNameDel(#[in] #[opt] #[read_only] servername: LPCWSTR, #[in] #[read_only] msgname: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetMessageNameEnum(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[in] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[out] resume_handle: LPDWORD) -> DWORD;
+        extern fn NetMessageNameEnum(#[in] #[opt] #[read_only] servername: LPCWSTR, #[in] level: DWORD, #[in] #[read_only] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[out] resume_handle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetMessageNameGetInfo(#[in] #[opt] servername: LPCWSTR, #[in] msgname: LPCWSTR, #[in] level: DWORD, #[in] bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetMessageNameGetInfo(#[in] #[opt] #[read_only] servername: LPCWSTR, #[in] #[read_only] msgname: LPCWSTR, #[in] level: DWORD, #[in] #[read_only] bufptr: *mut LPBYTE) -> DWORD;
         type PMSG_INFO_0 = *mut MSG_INFO_0;
         type PMSG_INFO_1 = *mut MSG_INFO_1;
     }

@@ -15,73 +15,73 @@ mod Windows {
             DPF_STOPPED = 16,
         }
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromBooleanVector(#[buffer(cElems)] #[in] #[opt] prgf: *const BOOL, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromBooleanVector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgf: *const BOOL, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromBuffer(#[buffer(bytes(cb))] #[in] pv: *const void, #[in] cb: UINT, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromBuffer(#[buffer(bytes(cb))] #[in] #[read_only] pv: *const void, #[in] cb: UINT, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn InitPropVariantFromCLSID(#[in] clsid: &IID, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromDoubleVector(#[buffer(cElems)] #[in] #[opt] prgn: *const DOUBLE, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromDoubleVector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const DOUBLE, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromFileTime(#[in] pftIn: *const FILETIME, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromFileTime(#[in] #[read_only] pftIn: *const FILETIME, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromFileTimeVector(#[buffer(cElems)] #[in] #[opt] prgft: *const FILETIME, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromFileTimeVector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgft: *const FILETIME, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn InitPropVariantFromGUIDAsString(#[in] guid: &GUID, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromInt16Vector(#[buffer(cElems)] #[in] #[opt] prgn: *const SHORT, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromInt16Vector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const SHORT, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromInt32Vector(#[buffer(cElems)] #[in] #[opt] prgn: *const LONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromInt32Vector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const LONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromInt64Vector(#[buffer(cElems)] #[in] #[opt] prgn: *const LONGLONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromInt64Vector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const LONGLONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn InitPropVariantFromPropVariantVectorElem(#[in] propvarIn: &PROPVARIANT, #[in] iElem: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromResource(#[in] hinst: HINSTANCE, #[in] id: UINT, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromResource(#[in] #[read_only] hinst: HINSTANCE, #[in] id: UINT, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromStrRet(#[in] #[out] pstrret: *mut STRRET, #[in] #[opt] pidl: LPCITEMIDLIST, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromStrRet(#[in] #[out] pstrret: *mut STRRET, #[in] #[opt] #[read_only] pidl: LPCITEMIDLIST, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromStringAsVector(#[in] #[opt] psz: PCWSTR, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromStringAsVector(#[in] #[opt] #[read_only] psz: PCWSTR, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromStringVector(#[buffer(cElems)] #[in] #[opt] prgsz: *mut PCWSTR, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromStringVector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgsz: *mut PCWSTR, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromUInt16Vector(#[buffer(cElems)] #[in] #[opt] prgn: *const USHORT, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromUInt16Vector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const USHORT, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromUInt32Vector(#[buffer(cElems)] #[in] #[opt] prgn: *const ULONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromUInt32Vector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const ULONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitPropVariantFromUInt64Vector(#[buffer(cElems)] #[in] #[opt] prgn: *const ULONGLONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn InitPropVariantFromUInt64Vector(#[buffer(cElems)] #[in] #[opt] #[read_only] prgn: *const ULONGLONG, #[in] cElems: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn InitPropVariantVectorFromPropVariant(#[in] propvarSingle: &PROPVARIANT, #[out] ppropvarVector: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromBooleanArray(#[buffer(cElems)] #[in] prgf: *const BOOL, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromBooleanArray(#[buffer(cElems)] #[in] #[read_only] prgf: *const BOOL, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromBuffer(#[buffer(bytes(cb))] #[in] pv: *const void, #[in] cb: UINT, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromBuffer(#[buffer(bytes(cb))] #[in] #[read_only] pv: *const void, #[in] cb: UINT, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromDoubleArray(#[buffer(cElems)] #[in] prgn: *const DOUBLE, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromDoubleArray(#[buffer(cElems)] #[in] #[read_only] prgn: *const DOUBLE, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromFileTime(#[in] pft: *const FILETIME, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromFileTime(#[in] #[read_only] pft: *const FILETIME, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromFileTimeArray(#[buffer(cElems)] #[in] #[opt] prgft: *const FILETIME, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromFileTimeArray(#[buffer(cElems)] #[in] #[opt] #[read_only] prgft: *const FILETIME, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn InitVariantFromGUIDAsString(#[in] guid: &GUID, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromInt16Array(#[buffer(cElems)] #[in] prgn: *const SHORT, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromInt16Array(#[buffer(cElems)] #[in] #[read_only] prgn: *const SHORT, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromInt32Array(#[buffer(cElems)] #[in] prgn: *const LONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromInt32Array(#[buffer(cElems)] #[in] #[read_only] prgn: *const LONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromInt64Array(#[buffer(cElems)] #[in] prgn: *const LONGLONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromInt64Array(#[buffer(cElems)] #[in] #[read_only] prgn: *const LONGLONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromResource(#[in] hinst: HINSTANCE, #[in] id: UINT, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromResource(#[in] #[read_only] hinst: HINSTANCE, #[in] id: UINT, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromStrRet(#[in] pstrret: *mut STRRET, #[in] pidl: LPCITEMIDLIST, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromStrRet(#[in] #[read_only] pstrret: *mut STRRET, #[in] #[read_only] pidl: LPCITEMIDLIST, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromStringArray(#[buffer(cElems)] #[in] prgsz: *mut PCWSTR, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromStringArray(#[buffer(cElems)] #[in] #[read_only] prgsz: *mut PCWSTR, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromUInt16Array(#[buffer(cElems)] #[in] prgn: *const USHORT, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromUInt16Array(#[buffer(cElems)] #[in] #[read_only] prgn: *const USHORT, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromUInt32Array(#[buffer(cElems)] #[in] prgn: *const ULONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromUInt32Array(#[buffer(cElems)] #[in] #[read_only] prgn: *const ULONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn InitVariantFromUInt64Array(#[buffer(cElems)] #[in] prgn: *const ULONGLONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
+        extern fn InitVariantFromUInt64Array(#[buffer(cElems)] #[in] #[read_only] prgn: *const ULONGLONG, #[in] cElems: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn InitVariantFromVariantArrayElem(#[in] varIn: &VARIANT, #[in] iElem: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         type PROPVAR_CHANGE_FLAGS = i32;
@@ -198,7 +198,7 @@ mod Windows {
         #[must_use]
         extern fn PropVariantToStringVectorAlloc(#[in] propvar: &PROPVARIANT, #[incomplete] #[out] pprgsz: *mut *mut PWSTR, #[out] pcElem: *mut ULONG) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PropVariantToStringWithDefault(#[in] propvarIn: &PROPVARIANT, #[in] #[opt] pszDefault: LPCWSTR) -> PCWSTR;
+        extern fn PropVariantToStringWithDefault(#[in] propvarIn: &PROPVARIANT, #[in] #[opt] #[read_only] pszDefault: LPCWSTR) -> PCWSTR;
         #[library("PROPSYS.dll")]
         extern fn PropVariantToUInt16(#[in] propvarIn: &PROPVARIANT, #[out] puiRet: *mut USHORT) -> HRESULT;
         #[library("PROPSYS.dll")]
@@ -227,12 +227,12 @@ mod Windows {
         #[library("PROPSYS.dll")]
         extern fn PropVariantToUInt64WithDefault(#[in] propvarIn: &PROPVARIANT, #[in] ullDefault: ULONGLONG) -> ULONGLONG;
         #[library("PROPSYS.dll")]
-        extern fn PropVariantToVariant(#[in] pPropVar: *const PROPVARIANT, #[out] pVar: *mut VARIANT) -> HRESULT;
+        extern fn PropVariantToVariant(#[in] #[read_only] pPropVar: *const PROPVARIANT, #[out] pVar: *mut VARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn StgDeserializePropVariant(#[in] pprop: *const SERIALIZEDPROPERTYVALUE, #[in] cbMax: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn StgDeserializePropVariant(#[in] #[read_only] pprop: *const SERIALIZEDPROPERTYVALUE, #[in] cbMax: ULONG, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         #[must_use]
-        extern fn StgSerializePropVariant(#[in] ppropvar: *const PROPVARIANT, #[incomplete] #[out] ppProp: *mut *mut SERIALIZEDPROPERTYVALUE, #[out] pcb: *mut ULONG) -> HRESULT;
+        extern fn StgSerializePropVariant(#[in] #[read_only] ppropvar: *const PROPVARIANT, #[incomplete] #[out] ppProp: *mut *mut SERIALIZEDPROPERTYVALUE, #[out] pcb: *mut ULONG) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn VariantCompare(#[in] var1: &VARIANT, #[in] var2: &VARIANT) -> i32;
         #[library("PROPSYS.dll")]
@@ -310,7 +310,7 @@ mod Windows {
         #[library("PROPSYS.dll")]
         extern fn VariantToInt64WithDefault(#[in] varIn: &VARIANT, #[in] llDefault: LONGLONG) -> LONGLONG;
         #[library("PROPSYS.dll")]
-        extern fn VariantToPropVariant(#[in] pVar: *const VARIANT, #[out] pPropVar: *mut PROPVARIANT) -> HRESULT;
+        extern fn VariantToPropVariant(#[in] #[read_only] pVar: *const VARIANT, #[out] pPropVar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         #[must_use]
         extern fn VariantToStrRet(#[in] varIn: &VARIANT, #[out] pstrret: *mut STRRET) -> HRESULT;
@@ -326,7 +326,7 @@ mod Windows {
         #[must_use]
         extern fn VariantToStringArrayAlloc(#[in] var: &VARIANT, #[incomplete] #[out] pprgsz: *mut *mut PWSTR, #[out] pcElem: *mut ULONG) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn VariantToStringWithDefault(#[in] varIn: &VARIANT, #[in] #[opt] pszDefault: LPCWSTR) -> PCWSTR;
+        extern fn VariantToStringWithDefault(#[in] varIn: &VARIANT, #[in] #[opt] #[read_only] pszDefault: LPCWSTR) -> PCWSTR;
         #[library("PROPSYS.dll")]
         extern fn VariantToUInt16(#[in] varIn: &VARIANT, #[out] puiRet: *mut USHORT) -> HRESULT;
         #[library("PROPSYS.dll")]

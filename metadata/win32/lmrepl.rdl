@@ -14,35 +14,35 @@ mod Windows {
         type LPREPL_INFO_1002 = *mut REPL_INFO_1002;
         type LPREPL_INFO_1003 = *mut REPL_INFO_1003;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirAdd(servername: LPCWSTR, level: DWORD, buf: LPBYTE, parm_err: LPDWORD) -> DWORD;
+        extern fn NetReplExportDirAdd(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[in] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirDel(servername: LPCWSTR, dirname: LPCWSTR) -> DWORD;
+        extern fn NetReplExportDirDel(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirEnum(servername: LPCWSTR, level: DWORD, bufptr: *mut LPBYTE, prefmaxlen: DWORD, entriesread: LPDWORD, totalentries: LPDWORD, resumehandle: LPDWORD) -> DWORD;
+        extern fn NetReplExportDirEnum(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resumehandle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirGetInfo(servername: LPCWSTR, dirname: LPCWSTR, level: DWORD, bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetReplExportDirGetInfo(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR, #[in] level: DWORD, #[out] bufptr: *mut LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirLock(servername: LPCWSTR, dirname: LPCWSTR) -> DWORD;
+        extern fn NetReplExportDirLock(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirSetInfo(servername: LPCWSTR, dirname: LPCWSTR, level: DWORD, buf: LPBYTE, parm_err: LPDWORD) -> DWORD;
+        extern fn NetReplExportDirSetInfo(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR, #[in] level: DWORD, #[in] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplExportDirUnlock(servername: LPCWSTR, dirname: LPCWSTR, unlockforce: DWORD) -> DWORD;
+        extern fn NetReplExportDirUnlock(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR, #[in] unlockforce: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplGetInfo(servername: LPCWSTR, level: DWORD, bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetReplGetInfo(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[out] bufptr: *mut LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplImportDirAdd(servername: LPCWSTR, level: DWORD, buf: LPBYTE, parm_err: LPDWORD) -> DWORD;
+        extern fn NetReplImportDirAdd(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[in] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplImportDirDel(servername: LPCWSTR, dirname: LPCWSTR) -> DWORD;
+        extern fn NetReplImportDirDel(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplImportDirEnum(servername: LPCWSTR, level: DWORD, bufptr: *mut LPBYTE, prefmaxlen: DWORD, entriesread: LPDWORD, totalentries: LPDWORD, resumehandle: LPDWORD) -> DWORD;
+        extern fn NetReplImportDirEnum(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resumehandle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplImportDirGetInfo(servername: LPCWSTR, dirname: LPCWSTR, level: DWORD, bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetReplImportDirGetInfo(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR, #[in] level: DWORD, #[out] bufptr: *mut LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplImportDirLock(servername: LPCWSTR, dirname: LPCWSTR) -> DWORD;
+        extern fn NetReplImportDirLock(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplImportDirUnlock(servername: LPCWSTR, dirname: LPCWSTR, unlockforce: DWORD) -> DWORD;
+        extern fn NetReplImportDirUnlock(#[in] #[opt] servername: LPCWSTR, #[in] dirname: LPCWSTR, #[in] unlockforce: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetReplSetInfo(servername: LPCWSTR, level: DWORD, buf: LPBYTE, parm_err: LPDWORD) -> DWORD;
+        extern fn NetReplSetInfo(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[in] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         type PREPL_EDIR_INFO_0 = *mut REPL_EDIR_INFO_0;
         type PREPL_EDIR_INFO_1 = *mut REPL_EDIR_INFO_1;
         type PREPL_EDIR_INFO_1000 = *mut REPL_EDIR_INFO_1000;

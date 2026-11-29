@@ -1,0 +1,19 @@
+#[win32]
+mod Fixture {
+    extern "C" fn Conditional(flag: i32, #[incomplete] value: MutableInt);
+    extern "C" fn DirectionClassic(#[in] value: MutableInt);
+    extern "C" fn DirectionMidl(#[in] value: MutableInt);
+    extern "C" fn DirectionRpc(#[in] value: MutableInt);
+    type MutableInt = *mut i32;
+    type MutableText = *mut u16;
+    extern "C" fn PointeeConst(value: *const i32);
+    extern "C" fn PointerConst(value: MutableInt);
+    extern "C" fn ReadOnlyAlias(#[in] #[read_only] value: MutableInt);
+    extern "C" fn ReadOnlyDirect(#[in] #[read_only] value: *mut i32);
+    extern "C" fn ReadOnlyOptional(#[in] #[opt] #[read_only] value: MutableInt);
+    extern "C" fn ReadOnlyPointers(#[in] #[read_only] value: *mut *mut i32);
+    extern "C" fn ReadOnlyText(#[in] #[null_terminated] #[read_only] value: MutableText);
+    extern "C" fn ReadOnlyVolatile(#[in] #[read_only] value: *mut i32);
+    extern "C" fn Scalar(#[in] value: i32);
+    extern "C" fn Writable(#[in] #[out] value: MutableInt);
+}

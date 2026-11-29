@@ -197,7 +197,7 @@ mod Windows {
         const DO_SYSTEM_SYSTEM_PARTITION: i32 = 2097152;
         const DO_VERIFY_VOLUME: i32 = 2;
         const DO_VOLUME_DEVICE_OBJECT: i32 = 1048576;
-        extern fn DRIVER_FS_NOTIFICATION(#[in] DeviceObject: *mut DEVICE_OBJECT, #[in] FsActive: BOOLEAN);
+        extern fn DRIVER_FS_NOTIFICATION(#[in] #[read_only] DeviceObject: *mut DEVICE_OBJECT, #[in] FsActive: BOOLEAN);
         struct DUAL_OPLOCK_KEY_ECP_CONTEXT {
             ParentOplockKey: GUID,
             TargetOplockKey: GUID,
@@ -895,7 +895,7 @@ mod Windows {
         const FLAGS_END_OF_FILE_INFO_EX_EXTEND_PAGING: i32 = 1;
         const FLAGS_END_OF_FILE_INFO_EX_NO_EXTRA_PAGING_EXTEND: i32 = 2;
         const FLAGS_END_OF_FILE_INFO_EX_TIME_CONSTRAINED: i32 = 4;
-        extern fn FREE_VIRTUAL_MEMORY_EX_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
+        extern fn FREE_VIRTUAL_MEMORY_EX_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] #[read_only] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
         struct FSCTL_GHOST_FILE_EXTENTS_INPUT_BUFFER {
             FileOffset: LARGE_INTEGER,
             ByteCount: LARGE_INTEGER,
@@ -1684,106 +1684,106 @@ mod Windows {
         const NO_8DOT3_NAME_PRESENT: i32 = 1;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAccessCheckAndAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] ObjectTypeName: PUNICODE_STRING, #[in] ObjectName: PUNICODE_STRING, #[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] DesiredAccess: ACCESS_MASK, #[in] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[out] GrantedAccess: PACCESS_MASK, #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
+        extern fn NtAccessCheckAndAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] #[read_only] ObjectTypeName: PUNICODE_STRING, #[in] #[read_only] ObjectName: PUNICODE_STRING, #[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] DesiredAccess: ACCESS_MASK, #[in] #[read_only] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[out] GrantedAccess: PACCESS_MASK, #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAccessCheckByTypeAndAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] ObjectTypeName: PUNICODE_STRING, #[in] ObjectName: PUNICODE_STRING, #[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] PrincipalSelfSid: PSID, #[in] DesiredAccess: ACCESS_MASK, #[in] AuditType: AUDIT_EVENT_TYPE, #[in] Flags: ULONG, #[buffer(ObjectTypeListLength)] #[in] #[opt] ObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: ULONG, #[in] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[out] GrantedAccess: PACCESS_MASK, #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
+        extern fn NtAccessCheckByTypeAndAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] #[read_only] ObjectTypeName: PUNICODE_STRING, #[in] #[read_only] ObjectName: PUNICODE_STRING, #[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] #[read_only] PrincipalSelfSid: PSID, #[in] DesiredAccess: ACCESS_MASK, #[in] AuditType: AUDIT_EVENT_TYPE, #[in] Flags: ULONG, #[buffer(ObjectTypeListLength)] #[in] #[opt] #[read_only] ObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: ULONG, #[in] #[read_only] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[out] GrantedAccess: PACCESS_MASK, #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAccessCheckByTypeResultListAndAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] ObjectTypeName: PUNICODE_STRING, #[in] ObjectName: PUNICODE_STRING, #[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] PrincipalSelfSid: PSID, #[in] DesiredAccess: ACCESS_MASK, #[in] AuditType: AUDIT_EVENT_TYPE, #[in] Flags: ULONG, #[buffer(ObjectTypeListLength)] #[in] #[opt] ObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: ULONG, #[in] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[buffer(ObjectTypeListLength)] #[out] GrantedAccess: PACCESS_MASK, #[buffer(ObjectTypeListLength)] #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
+        extern fn NtAccessCheckByTypeResultListAndAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] #[read_only] ObjectTypeName: PUNICODE_STRING, #[in] #[read_only] ObjectName: PUNICODE_STRING, #[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] #[read_only] PrincipalSelfSid: PSID, #[in] DesiredAccess: ACCESS_MASK, #[in] AuditType: AUDIT_EVENT_TYPE, #[in] Flags: ULONG, #[buffer(ObjectTypeListLength)] #[in] #[opt] #[read_only] ObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: ULONG, #[in] #[read_only] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[buffer(ObjectTypeListLength)] #[out] GrantedAccess: PACCESS_MASK, #[buffer(ObjectTypeListLength)] #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAccessCheckByTypeResultListAndAuditAlarmByHandle(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] ClientToken: HANDLE, #[in] ObjectTypeName: PUNICODE_STRING, #[in] ObjectName: PUNICODE_STRING, #[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] PrincipalSelfSid: PSID, #[in] DesiredAccess: ACCESS_MASK, #[in] AuditType: AUDIT_EVENT_TYPE, #[in] Flags: ULONG, #[buffer(ObjectTypeListLength)] #[in] #[opt] ObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: ULONG, #[in] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[buffer(ObjectTypeListLength)] #[out] GrantedAccess: PACCESS_MASK, #[buffer(ObjectTypeListLength)] #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
+        extern fn NtAccessCheckByTypeResultListAndAuditAlarmByHandle(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] #[read_only] ClientToken: HANDLE, #[in] #[read_only] ObjectTypeName: PUNICODE_STRING, #[in] #[read_only] ObjectName: PUNICODE_STRING, #[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] #[read_only] PrincipalSelfSid: PSID, #[in] DesiredAccess: ACCESS_MASK, #[in] AuditType: AUDIT_EVENT_TYPE, #[in] Flags: ULONG, #[buffer(ObjectTypeListLength)] #[in] #[opt] #[read_only] ObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: ULONG, #[in] #[read_only] GenericMapping: PGENERIC_MAPPING, #[in] ObjectCreation: BOOLEAN, #[buffer(ObjectTypeListLength)] #[out] GrantedAccess: PACCESS_MASK, #[buffer(ObjectTypeListLength)] #[out] AccessStatus: PNTSTATUS, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAdjustGroupsToken(#[in] TokenHandle: HANDLE, #[in] ResetToDefault: BOOLEAN, #[in] #[opt] NewState: PTOKEN_GROUPS, BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[opt] #[out] PreviousState: PTOKEN_GROUPS, #[out] ReturnLength: PULONG) -> NTSTATUS;
+        extern fn NtAdjustGroupsToken(#[in] #[read_only] TokenHandle: HANDLE, #[in] ResetToDefault: BOOLEAN, #[in] #[opt] #[read_only] NewState: PTOKEN_GROUPS, BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[opt] #[out] PreviousState: PTOKEN_GROUPS, #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAdjustPrivilegesToken(#[in] TokenHandle: HANDLE, #[in] DisableAllPrivileges: BOOLEAN, #[in] #[opt] NewState: PTOKEN_PRIVILEGES, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[opt] #[out] PreviousState: PTOKEN_PRIVILEGES, #[incomplete] #[out] ReturnLength: PULONG) -> NTSTATUS;
+        extern fn NtAdjustPrivilegesToken(#[in] #[read_only] TokenHandle: HANDLE, #[in] DisableAllPrivileges: BOOLEAN, #[in] #[opt] #[read_only] NewState: PTOKEN_PRIVILEGES, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[opt] #[out] PreviousState: PTOKEN_PRIVILEGES, #[incomplete] #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtAllocateVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] ZeroBits: ULONG_PTR, #[in] #[out] RegionSize: PSIZE_T, #[in] AllocationType: ULONG, #[in] Protect: ULONG) -> NTSTATUS;
+        extern fn NtAllocateVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] ZeroBits: ULONG_PTR, #[in] #[out] RegionSize: PSIZE_T, #[in] AllocationType: ULONG, #[in] Protect: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtCloseObjectAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] GenerateOnClose: BOOLEAN) -> NTSTATUS;
+        extern fn NtCloseObjectAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] GenerateOnClose: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtCopyFileChunk(#[in] SourceHandle: HANDLE, #[in] DestHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] Length: ULONG, #[in] SourceOffset: PLARGE_INTEGER, #[in] DestOffset: PLARGE_INTEGER, #[in] #[opt] SourceKey: PULONG, #[in] #[opt] DestKey: PULONG, #[in] Flags: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn NtCreateSection(#[out] SectionHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] #[opt] MaximumSize: PLARGE_INTEGER, #[in] SectionPageProtection: ULONG, #[in] AllocationAttributes: ULONG, #[in] #[opt] FileHandle: HANDLE) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtDeleteObjectAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] GenerateOnClose: BOOLEAN) -> NTSTATUS;
+        extern fn NtCopyFileChunk(#[in] #[read_only] SourceHandle: HANDLE, #[in] #[read_only] DestHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] Length: ULONG, #[in] #[read_only] SourceOffset: PLARGE_INTEGER, #[in] #[read_only] DestOffset: PLARGE_INTEGER, #[in] #[opt] #[read_only] SourceKey: PULONG, #[in] #[opt] #[read_only] DestKey: PULONG, #[in] Flags: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtDuplicateToken(#[in] ExistingTokenHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] EffectiveOnly: BOOLEAN, #[in] TokenType: TOKEN_TYPE, #[out] NewTokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn NtCreateSection(#[out] SectionHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] #[opt] #[read_only] MaximumSize: PLARGE_INTEGER, #[in] SectionPageProtection: ULONG, #[in] AllocationAttributes: ULONG, #[in] #[opt] #[read_only] FileHandle: HANDLE) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtDeleteObjectAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] GenerateOnClose: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtFilterToken(#[in] ExistingTokenHandle: HANDLE, #[in] Flags: ULONG, #[in] #[opt] SidsToDisable: PTOKEN_GROUPS, #[in] #[opt] PrivilegesToDelete: PTOKEN_PRIVILEGES, #[in] #[opt] RestrictedSids: PTOKEN_GROUPS, #[out] NewTokenHandle: PHANDLE) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtFlushBuffersFileEx(#[in] FileHandle: HANDLE, #[in] Flags: ULONG, #[buffer(bytes(ParametersSize))] #[in] Parameters: PVOID, #[in] ParametersSize: ULONG, #[out] IoStatusBlock: PIO_STATUS_BLOCK) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtFreeVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtFsControlFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] FsControlCode: ULONG, #[buffer(bytes(InputBufferLength))] #[in] #[opt] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[buffer(bytes(OutputBufferLength))] #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
+        extern fn NtDuplicateToken(#[in] #[read_only] ExistingTokenHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] EffectiveOnly: BOOLEAN, #[in] TokenType: TOKEN_TYPE, #[out] NewTokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtImpersonateAnonymousToken(#[in] ThreadHandle: HANDLE) -> NTSTATUS;
+        extern fn NtFilterToken(#[in] #[read_only] ExistingTokenHandle: HANDLE, #[in] Flags: ULONG, #[in] #[opt] #[read_only] SidsToDisable: PTOKEN_GROUPS, #[in] #[opt] #[read_only] PrivilegesToDelete: PTOKEN_PRIVILEGES, #[in] #[opt] #[read_only] RestrictedSids: PTOKEN_GROUPS, #[out] NewTokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtLockFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] ByteOffset: PLARGE_INTEGER, #[in] Length: PLARGE_INTEGER, #[in] Key: ULONG, #[in] FailImmediately: BOOLEAN, #[in] ExclusiveLock: BOOLEAN) -> NTSTATUS;
+        extern fn NtFlushBuffersFileEx(#[in] #[read_only] FileHandle: HANDLE, #[in] Flags: ULONG, #[buffer(bytes(ParametersSize))] #[in] #[read_only] Parameters: PVOID, #[in] ParametersSize: ULONG, #[out] IoStatusBlock: PIO_STATUS_BLOCK) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtOpenObjectAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] ObjectTypeName: PUNICODE_STRING, #[in] ObjectName: PUNICODE_STRING, #[in] #[opt] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] ClientToken: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] GrantedAccess: ACCESS_MASK, #[in] #[opt] Privileges: PPRIVILEGE_SET, #[in] ObjectCreation: BOOLEAN, #[in] AccessGranted: BOOLEAN, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
+        extern fn NtFreeVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        #[must_use]
-        extern fn NtOpenProcessToken(#[in] ProcessHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn NtOpenProcessTokenEx(#[in] ProcessHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn NtFsControlFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] FsControlCode: ULONG, #[buffer(bytes(InputBufferLength))] #[in] #[opt] #[read_only] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[buffer(bytes(OutputBufferLength))] #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtOpenThreadToken(#[in] ThreadHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] OpenAsSelf: BOOLEAN, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn NtImpersonateAnonymousToken(#[in] #[read_only] ThreadHandle: HANDLE) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtLockFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] #[read_only] ByteOffset: PLARGE_INTEGER, #[in] #[read_only] Length: PLARGE_INTEGER, #[in] Key: ULONG, #[in] FailImmediately: BOOLEAN, #[in] ExclusiveLock: BOOLEAN) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtOpenObjectAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] #[read_only] ObjectTypeName: PUNICODE_STRING, #[in] #[read_only] ObjectName: PUNICODE_STRING, #[in] #[opt] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[read_only] ClientToken: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] GrantedAccess: ACCESS_MASK, #[in] #[opt] #[read_only] Privileges: PPRIVILEGE_SET, #[in] ObjectCreation: BOOLEAN, #[in] AccessGranted: BOOLEAN, #[out] GenerateOnClose: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtOpenThreadTokenEx(#[in] ThreadHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] OpenAsSelf: BOOLEAN, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn NtOpenProcessToken(#[in] #[read_only] ProcessHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtPrivilegeCheck(#[in] ClientToken: HANDLE, #[in] #[out] RequiredPrivileges: PPRIVILEGE_SET, #[out] Result: PBOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtPrivilegeObjectAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] #[opt] HandleId: PVOID, #[in] ClientToken: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] Privileges: PPRIVILEGE_SET, #[in] AccessGranted: BOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtPrivilegedServiceAuditAlarm(#[in] SubsystemName: PUNICODE_STRING, #[in] ServiceName: PUNICODE_STRING, #[in] ClientToken: HANDLE, #[in] Privileges: PPRIVILEGE_SET, #[in] AccessGranted: BOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQueryDirectoryFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] ReturnSingleEntry: BOOLEAN, #[in] #[opt] FileName: PUNICODE_STRING, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQueryDirectoryFileEx(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] QueryFlags: ULONG, #[in] #[opt] FileName: PUNICODE_STRING) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQueryInformationByName(#[in] ObjectAttributes: POBJECT_ATTRIBUTES, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQueryInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQueryQuotaInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] ReturnSingleEntry: BOOLEAN, #[buffer(bytes(SidListLength))] #[in] #[opt] SidList: PVOID, #[in] SidListLength: ULONG, #[in] #[incomplete] #[opt] StartSid: PSID, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQuerySecurityObject(#[in] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[buffer(bytes(Length))] #[opt] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Length: ULONG, #[out] LengthNeeded: PULONG) -> NTSTATUS;
+        extern fn NtOpenProcessTokenEx(#[in] #[read_only] ProcessHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtQueryVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[opt] BaseAddress: PVOID, #[in] MemoryInformationClass: MEMORY_INFORMATION_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtQueryVolumeInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FsInformation: PVOID, #[in] Length: ULONG, #[in] FsInformationClass: FS_INFORMATION_CLASS) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtReadFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] #[opt] ByteOffset: PLARGE_INTEGER, #[in] #[opt] Key: PULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn NtSetInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS) -> NTSTATUS;
+        extern fn NtOpenThreadToken(#[in] #[read_only] ThreadHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] OpenAsSelf: BOOLEAN, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn NtSetInformationVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] VmInformationClass: VIRTUAL_MEMORY_INFORMATION_CLASS, #[in] NumberOfEntries: ULONG_PTR, #[buffer(NumberOfEntries)] #[in] VirtualAddresses: PMEMORY_RANGE_ENTRY, #[buffer(bytes(VmInformationLength))] #[in] VmInformation: PVOID, #[in] VmInformationLength: ULONG) -> NTSTATUS;
+        extern fn NtOpenThreadTokenEx(#[in] #[read_only] ThreadHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] OpenAsSelf: BOOLEAN, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtSetQuotaInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Length: ULONG) -> NTSTATUS;
+        #[must_use]
+        extern fn NtPrivilegeCheck(#[in] #[read_only] ClientToken: HANDLE, #[in] #[out] RequiredPrivileges: PPRIVILEGE_SET, #[out] Result: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtSetSecurityObject(#[in] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[in] SecurityDescriptor: PSECURITY_DESCRIPTOR) -> NTSTATUS;
+        extern fn NtPrivilegeObjectAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[opt] #[read_only] HandleId: PVOID, #[in] #[read_only] ClientToken: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[read_only] Privileges: PPRIVILEGE_SET, #[in] AccessGranted: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtSetVolumeInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] FsInformation: PVOID, #[in] Length: ULONG, #[in] FsInformationClass: FS_INFORMATION_CLASS) -> NTSTATUS;
+        extern fn NtPrivilegedServiceAuditAlarm(#[in] #[read_only] SubsystemName: PUNICODE_STRING, #[in] #[read_only] ServiceName: PUNICODE_STRING, #[in] #[read_only] ClientToken: HANDLE, #[in] #[read_only] Privileges: PPRIVILEGE_SET, #[in] AccessGranted: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtUnlockFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] ByteOffset: PLARGE_INTEGER, #[in] Length: PLARGE_INTEGER, #[in] Key: ULONG) -> NTSTATUS;
+        extern fn NtQueryDirectoryFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] ReturnSingleEntry: BOOLEAN, #[in] #[opt] #[read_only] FileName: PUNICODE_STRING, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtWriteFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Length: ULONG, #[in] #[opt] ByteOffset: PLARGE_INTEGER, #[in] #[opt] Key: PULONG) -> NTSTATUS;
+        extern fn NtQueryDirectoryFileEx(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] QueryFlags: ULONG, #[in] #[opt] #[read_only] FileName: PUNICODE_STRING) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtQueryInformationByName(#[in] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtQueryInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtQueryQuotaInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] ReturnSingleEntry: BOOLEAN, #[buffer(bytes(SidListLength))] #[in] #[opt] #[read_only] SidList: PVOID, #[in] SidListLength: ULONG, #[in] #[incomplete] #[opt] StartSid: PSID, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtQuerySecurityObject(#[in] #[read_only] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[buffer(bytes(Length))] #[opt] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Length: ULONG, #[out] LengthNeeded: PULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        #[must_use]
+        extern fn NtQueryVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[opt] #[read_only] BaseAddress: PVOID, #[in] MemoryInformationClass: MEMORY_INFORMATION_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtQueryVolumeInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FsInformation: PVOID, #[in] Length: ULONG, #[in] FsInformationClass: FS_INFORMATION_CLASS) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtReadFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] #[opt] #[read_only] ByteOffset: PLARGE_INTEGER, #[in] #[opt] #[read_only] Key: PULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtSetInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        #[must_use]
+        extern fn NtSetInformationVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] VmInformationClass: VIRTUAL_MEMORY_INFORMATION_CLASS, #[in] NumberOfEntries: ULONG_PTR, #[buffer(NumberOfEntries)] #[in] #[read_only] VirtualAddresses: PMEMORY_RANGE_ENTRY, #[buffer(bytes(VmInformationLength))] #[in] #[read_only] VmInformation: PVOID, #[in] VmInformationLength: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtSetQuotaInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Length: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtSetSecurityObject(#[in] #[read_only] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtSetVolumeInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] FsInformation: PVOID, #[in] Length: ULONG, #[in] FsInformationClass: FS_INFORMATION_CLASS) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtUnlockFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] #[read_only] ByteOffset: PLARGE_INTEGER, #[in] #[read_only] Length: PLARGE_INTEGER, #[in] Key: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn NtWriteFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Length: ULONG, #[in] #[opt] #[read_only] ByteOffset: PLARGE_INTEGER, #[in] #[opt] #[read_only] Key: PULONG) -> NTSTATUS;
         struct OPEN_REPARSE_LIST {
             OpenReparseList: LIST_ENTRY,
         }
@@ -1839,10 +1839,10 @@ mod Windows {
         }
         const OPLOCK_UPPER_FLAG_CHECK_NO_BREAK: i32 = 65536;
         const OPLOCK_UPPER_FLAG_NOTIFY_REFRESH_READ: i32 = 131072;
-        extern fn PACQUIRE_FOR_LAZY_WRITE(#[in] Context: PVOID, #[in] Wait: BOOLEAN) -> BOOLEAN;
-        extern fn PACQUIRE_FOR_LAZY_WRITE_EX(#[in] Context: PVOID, #[in] InFlags: ULONG, #[in] #[out] OutFlags: PULONG) -> BOOLEAN;
-        extern fn PACQUIRE_FOR_READ_AHEAD(#[in] Context: PVOID, #[in] Wait: BOOLEAN) -> BOOLEAN;
-        extern fn PASYNC_READ_COMPLETION_CALLBACK(#[in] Context: PVOID) -> BOOLEAN;
+        extern fn PACQUIRE_FOR_LAZY_WRITE(#[in] #[read_only] Context: PVOID, #[in] Wait: BOOLEAN) -> BOOLEAN;
+        extern fn PACQUIRE_FOR_LAZY_WRITE_EX(#[in] #[read_only] Context: PVOID, #[in] InFlags: ULONG, #[in] #[out] OutFlags: PULONG) -> BOOLEAN;
+        extern fn PACQUIRE_FOR_READ_AHEAD(#[in] #[read_only] Context: PVOID, #[in] Wait: BOOLEAN) -> BOOLEAN;
+        extern fn PASYNC_READ_COMPLETION_CALLBACK(#[in] #[read_only] Context: PVOID) -> BOOLEAN;
         type PBASE_MCB = *mut BASE_MCB;
         type PCACHE_MANAGER_CALLBACKS = *mut CACHE_MANAGER_CALLBACKS;
         type PCACHE_MANAGER_CALLBACKS_EX = *mut CACHE_MANAGER_CALLBACKS_EX;
@@ -1852,9 +1852,9 @@ mod Windows {
         type PCC_DIRTY_PAGES_INFO = *mut CC_DIRTY_PAGES_INFO;
         type PCC_ERROR_CALLBACK_CONTEXT = *mut CC_ERROR_CALLBACK_CONTEXT;
         type PCC_FILE_SIZES = *mut CC_FILE_SIZES;
-        extern fn PCC_POST_DEFERRED_WRITE(#[in] Context1: PVOID, #[in] Context2: PVOID);
-        extern fn PCHECK_FOR_TRAVERSE_ACCESS(#[in] NotifyContext: PVOID, #[in] #[opt] TargetContext: PVOID, #[in] SubjectContext: PSECURITY_SUBJECT_CONTEXT) -> BOOLEAN;
-        extern fn PCOMPLETE_LOCK_IRP_ROUTINE(#[in] Context: PVOID, #[in] Irp: PIRP) -> NTSTATUS;
+        extern fn PCC_POST_DEFERRED_WRITE(#[in] #[read_only] Context1: PVOID, #[in] #[read_only] Context2: PVOID);
+        extern fn PCHECK_FOR_TRAVERSE_ACCESS(#[in] #[read_only] NotifyContext: PVOID, #[in] #[opt] #[read_only] TargetContext: PVOID, #[in] #[read_only] SubjectContext: PSECURITY_SUBJECT_CONTEXT) -> BOOLEAN;
+        extern fn PCOMPLETE_LOCK_IRP_ROUTINE(#[in] #[read_only] Context: PVOID, #[in] #[read_only] Irp: PIRP) -> NTSTATUS;
         type PCOMPRESSED_DATA_INFO = *mut COMPRESSED_DATA_INFO;
         type PCOPY_INFORMATION = *mut COPY_INFORMATION;
         type PCREATE_REDIRECTION_ECP_CONTEXT = *mut CREATE_REDIRECTION_ECP_CONTEXT;
@@ -1862,8 +1862,8 @@ mod Windows {
         type PCSV_QUERY_FILE_REVISION_ECP_CONTEXT = *mut CSV_QUERY_FILE_REVISION_ECP_CONTEXT;
         type PCSV_QUERY_FILE_REVISION_ECP_CONTEXT_FILE_ID_128 = *mut CSV_QUERY_FILE_REVISION_ECP_CONTEXT_FILE_ID_128;
         type PCSV_SET_HANDLE_PROPERTIES_ECP_CONTEXT = *mut CSV_SET_HANDLE_PROPERTIES_ECP_CONTEXT;
-        extern fn PDIRTY_PAGE_ROUTINE(#[in] FileObject: PFILE_OBJECT, #[in] FileOffset: PLARGE_INTEGER, #[in] Length: ULONG, #[in] OldestLsn: PLARGE_INTEGER, #[in] NewestLsn: PLARGE_INTEGER, #[in] Context1: PVOID, #[in] Context2: PVOID);
-        extern fn PDRIVER_FS_NOTIFICATION(#[in] DeviceObject: *mut DEVICE_OBJECT, #[in] FsActive: BOOLEAN);
+        extern fn PDIRTY_PAGE_ROUTINE(#[in] #[read_only] FileObject: PFILE_OBJECT, #[in] #[read_only] FileOffset: PLARGE_INTEGER, #[in] Length: ULONG, #[in] #[read_only] OldestLsn: PLARGE_INTEGER, #[in] #[read_only] NewestLsn: PLARGE_INTEGER, #[in] #[read_only] Context1: PVOID, #[in] #[read_only] Context2: PVOID);
+        extern fn PDRIVER_FS_NOTIFICATION(#[in] #[read_only] DeviceObject: *mut DEVICE_OBJECT, #[in] FsActive: BOOLEAN);
         type PDUAL_OPLOCK_KEY_ECP_CONTEXT = *mut DUAL_OPLOCK_KEY_ECP_CONTEXT;
         type PDUPLICATE_CLUSTER_DATA = *mut DUPLICATE_CLUSTER_DATA;
         type PECP_HEADER = *mut _ECP_HEADER;
@@ -1871,7 +1871,7 @@ mod Windows {
         type PECP_OPEN_PARAMETERS = *mut ECP_OPEN_PARAMETERS;
         type PEOF_WAIT_BLOCK = *mut EOF_WAIT_BLOCK;
         type PEXTENT_READ_CACHE_INFO_BUFFER = *mut EXTENT_READ_CACHE_INFO_BUFFER;
-        extern fn PEXTERNAL_CACHE_CALLBACK_EX(#[in] ExternalCacheContext: PVOID, #[in] DirtyPagesInfo: PCC_DIRTY_PAGES_INFO);
+        extern fn PEXTERNAL_CACHE_CALLBACK_EX(#[in] #[read_only] ExternalCacheContext: PVOID, #[in] #[read_only] DirtyPagesInfo: PCC_DIRTY_PAGES_INFO);
         type PFILE_ACCESS_INFORMATION = *mut FILE_ACCESS_INFORMATION;
         type PFILE_ALLOCATION_INFORMATION = *mut FILE_ALLOCATION_INFORMATION;
         type PFILE_ALL_INFORMATION = *mut FILE_ALL_INFORMATION;
@@ -1941,10 +1941,10 @@ mod Windows {
         type PFILE_TIMESTAMPS = *mut FILE_TIMESTAMPS;
         type PFILE_TRACKING_INFORMATION = *mut FILE_TRACKING_INFORMATION;
         type PFILE_VOLUME_NAME_INFORMATION = *mut FILE_VOLUME_NAME_INFORMATION;
-        extern fn PFILTER_REPORT_CHANGE(#[in] NotifyContext: PVOID, #[in] FilterContext: PVOID) -> BOOLEAN;
-        extern fn PFLUSH_TO_LSN(#[in] LogHandle: PVOID, #[in] Lsn: LARGE_INTEGER);
-        extern fn PFN_FSRTLTEARDOWNPERSTREAMCONTEXTS(#[in] AdvancedHeader: PFSRTL_ADVANCED_FCB_HEADER);
-        extern fn PFREE_VIRTUAL_MEMORY_EX_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
+        extern fn PFILTER_REPORT_CHANGE(#[in] #[read_only] NotifyContext: PVOID, #[in] #[read_only] FilterContext: PVOID) -> BOOLEAN;
+        extern fn PFLUSH_TO_LSN(#[in] #[read_only] LogHandle: PVOID, #[in] Lsn: LARGE_INTEGER);
+        extern fn PFN_FSRTLTEARDOWNPERSTREAMCONTEXTS(#[in] #[read_only] AdvancedHeader: PFSRTL_ADVANCED_FCB_HEADER);
+        extern fn PFREE_VIRTUAL_MEMORY_EX_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] #[read_only] ProcessHandle: HANDLE, #[in] #[incomplete] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
         type PFSCTL_GHOST_FILE_EXTENTS_INPUT_BUFFER = *mut FSCTL_GHOST_FILE_EXTENTS_INPUT_BUFFER;
         type PFSCTL_QUERY_GHOSTED_FILE_EXTENTS_INPUT_RANGE = *mut FSCTL_QUERY_GHOSTED_FILE_EXTENTS_INPUT_RANGE;
         type PFSCTL_QUERY_GHOSTED_FILE_EXTENTS_OUTPUT = *mut FSCTL_QUERY_GHOSTED_FILE_EXTENTS_OUTPUT;
@@ -1955,18 +1955,18 @@ mod Windows {
         type PFSRTL_AUXILIARY_BUFFER = *mut FSRTL_AUXILIARY_BUFFER;
         type PFSRTL_CHANGE_BACKING_TYPE = *mut FSRTL_CHANGE_BACKING_TYPE;
         type PFSRTL_COMMON_FCB_HEADER = *mut FSRTL_COMMON_FCB_HEADER;
-        extern fn PFSRTL_EXTRA_CREATE_PARAMETER_CLEANUP_CALLBACK(#[in] #[out] EcpContext: PVOID, #[in] EcpType: LPCGUID);
+        extern fn PFSRTL_EXTRA_CREATE_PARAMETER_CLEANUP_CALLBACK(#[in] #[out] EcpContext: PVOID, #[in] #[read_only] EcpType: LPCGUID);
         type PFSRTL_MUP_PROVIDER_INFO_LEVEL_1 = *mut FSRTL_MUP_PROVIDER_INFO_LEVEL_1;
         type PFSRTL_MUP_PROVIDER_INFO_LEVEL_2 = *mut FSRTL_MUP_PROVIDER_INFO_LEVEL_2;
         type PFSRTL_PER_FILEOBJECT_CONTEXT = *mut FSRTL_PER_FILEOBJECT_CONTEXT;
         type PFSRTL_PER_FILE_CONTEXT = *mut FSRTL_PER_FILE_CONTEXT;
         type PFSRTL_PER_STREAM_CONTEXT = *mut FSRTL_PER_STREAM_CONTEXT;
-        extern fn PFSRTL_STACK_OVERFLOW_ROUTINE(#[in] Context: PVOID, #[in] Event: PKEVENT);
+        extern fn PFSRTL_STACK_OVERFLOW_ROUTINE(#[in] #[read_only] Context: PVOID, #[in] #[read_only] Event: PKEVENT);
         type PFSRTL_UNC_PROVIDER_REGISTRATION = *mut FSRTL_UNC_PROVIDER_REGISTRATION;
-        extern fn PFS_FILTER_CALLBACK(#[in] Data: PFS_FILTER_CALLBACK_DATA, #[out] CompletionContext: *mut PVOID) -> NTSTATUS;
+        extern fn PFS_FILTER_CALLBACK(#[in] #[read_only] Data: PFS_FILTER_CALLBACK_DATA, #[out] CompletionContext: *mut PVOID) -> NTSTATUS;
         type PFS_FILTER_CALLBACKS = *mut FS_FILTER_CALLBACKS;
         type PFS_FILTER_CALLBACK_DATA = *mut FS_FILTER_CALLBACK_DATA;
-        extern fn PFS_FILTER_COMPLETION_CALLBACK(#[in] Data: PFS_FILTER_CALLBACK_DATA, #[in] OperationStatus: NTSTATUS, #[in] CompletionContext: PVOID);
+        extern fn PFS_FILTER_COMPLETION_CALLBACK(#[in] #[read_only] Data: PFS_FILTER_CALLBACK_DATA, #[in] OperationStatus: NTSTATUS, #[in] #[read_only] CompletionContext: PVOID);
         type PFS_FILTER_PARAMETERS = *mut FS_FILTER_PARAMETERS;
         type PFS_FILTER_SECTION_SYNC_OUTPUT = *mut FS_FILTER_SECTION_SYNC_OUTPUT;
         type PFS_FILTER_SECTION_SYNC_TYPE = *mut FS_FILTER_SECTION_SYNC_TYPE;
@@ -2042,11 +2042,11 @@ mod Windows {
         type POPEN_REPARSE_LIST = *mut OPEN_REPARSE_LIST;
         type POPEN_REPARSE_LIST_ENTRY = *mut OPEN_REPARSE_LIST_ENTRY;
         type POPLOCK = *mut PVOID;
-        extern fn POPLOCK_FS_PREPOST_IRP(#[in] Context: PVOID, #[in] #[opt] Irp: PIRP);
+        extern fn POPLOCK_FS_PREPOST_IRP(#[in] #[read_only] Context: PVOID, #[in] #[opt] #[read_only] Irp: PIRP);
         type POPLOCK_KEY_ECP_CONTEXT = *mut OPLOCK_KEY_ECP_CONTEXT;
         type POPLOCK_NOTIFY_PARAMS = *mut OPLOCK_NOTIFY_PARAMS;
-        extern fn POPLOCK_NOTIFY_ROUTINE(#[in] NotifyParams: POPLOCK_NOTIFY_PARAMS) -> NTSTATUS;
-        extern fn POPLOCK_WAIT_COMPLETE_ROUTINE(#[in] Context: PVOID, #[in] #[opt] Irp: PIRP);
+        extern fn POPLOCK_NOTIFY_ROUTINE(#[in] #[read_only] NotifyParams: POPLOCK_NOTIFY_PARAMS) -> NTSTATUS;
+        extern fn POPLOCK_WAIT_COMPLETE_ROUTINE(#[in] #[read_only] Context: PVOID, #[in] #[opt] #[read_only] Irp: PIRP);
         const PO_CB_AC_STATUS: i32 = 1;
         const PO_CB_BUTTON_COLLISION: i32 = 2;
         const PO_CB_LID_SWITCH_STATE: i32 = 4;
@@ -2062,7 +2062,7 @@ mod Windows {
         type PPREFIX_TABLE_ENTRY = *mut PREFIX_TABLE_ENTRY;
         type PPUBLIC_BCB = *mut PUBLIC_BCB;
         type PQUERY_DIRECT_ACCESS_EXTENTS = *mut QUERY_DIRECT_ACCESS_EXTENTS;
-        extern fn PQUERY_LOG_USAGE(#[in] LogHandle: PVOID, #[out] PercentageFull: PUSHORT);
+        extern fn PQUERY_LOG_USAGE(#[in] #[read_only] LogHandle: PVOID, #[out] PercentageFull: PUSHORT);
         type PQUERY_ON_CREATE_EA_INFORMATION = *mut QUERY_ON_CREATE_EA_INFORMATION;
         type PQUERY_ON_CREATE_ECP_CONTEXT = *mut QUERY_ON_CREATE_ECP_CONTEXT;
         type PQUERY_ON_CREATE_FILE_LX_INFORMATION = *mut QUERY_ON_CREATE_FILE_LX_INFORMATION;
@@ -2072,7 +2072,7 @@ mod Windows {
         type PQUERY_PATH_REQUEST = *mut QUERY_PATH_REQUEST;
         type PQUERY_PATH_REQUEST_EX = *mut QUERY_PATH_REQUEST_EX;
         type PQUERY_PATH_RESPONSE = *mut QUERY_PATH_RESPONSE;
-        extern fn PQUERY_VIRTUAL_MEMORY_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] ProcessHandle: HANDLE, #[in] #[opt] BaseAddress: PVOID, #[in] MemoryInformationClass: HEAP_MEMORY_INFO_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
+        extern fn PQUERY_VIRTUAL_MEMORY_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] #[read_only] ProcessHandle: HANDLE, #[in] #[opt] #[read_only] BaseAddress: PVOID, #[in] MemoryInformationClass: HEAP_MEMORY_INFO_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
         type PREAD_AHEAD_PARAMETERS = *mut READ_AHEAD_PARAMETERS;
         type PREAD_LIST = *mut READ_LIST;
         struct PREFETCH_OPEN_ECP_CONTEXT {
@@ -2119,8 +2119,8 @@ mod Windows {
         type PREFS_VOLUME_COUNTER_INFO_INPUT_BUFFER = *mut REFS_VOLUME_COUNTER_INFO_INPUT_BUFFER;
         type PREFS_VOLUME_DEDUP_INFO_INPUT_BUFFER = *mut REFS_VOLUME_DEDUP_INFO_INPUT_BUFFER;
         type PREFS_VOLUME_DEDUP_INFO_OUTPUT_BUFFER = *mut REFS_VOLUME_DEDUP_INFO_OUTPUT_BUFFER;
-        extern fn PRELEASE_FROM_LAZY_WRITE(#[in] Context: PVOID);
-        extern fn PRELEASE_FROM_READ_AHEAD(#[in] Context: PVOID);
+        extern fn PRELEASE_FROM_LAZY_WRITE(#[in] #[read_only] Context: PVOID);
+        extern fn PRELEASE_FROM_READ_AHEAD(#[in] #[read_only] Context: PVOID);
         type PREMOTE_LINK_TRACKING_INFORMATION = *mut REMOTE_LINK_TRACKING_INFORMATION;
         type PREPARSE_INDEX_KEY = *mut REPARSE_INDEX_KEY;
         type PRKAPC_STATE = *mut KAPC_STATE;
@@ -2128,7 +2128,7 @@ mod Windows {
         type PRKQUEUE = *mut KQUEUE;
         extern fn PRTL_ALLOCATE_STRING_ROUTINE(#[in] NumberOfBytes: SIZE_T) -> PVOID;
         extern fn PRTL_FREE_STRING_ROUTINE(#[in] #[incomplete] Buffer: PVOID);
-        extern fn PRTL_HEAP_COMMIT_ROUTINE(#[in] Base: PVOID, #[in] #[out] CommitAddress: *mut PVOID, #[in] #[out] CommitSize: PSIZE_T) -> NTSTATUS;
+        extern fn PRTL_HEAP_COMMIT_ROUTINE(#[in] #[read_only] Base: PVOID, #[in] #[out] CommitAddress: *mut PVOID, #[in] #[out] CommitSize: PSIZE_T) -> NTSTATUS;
         type PRTL_HEAP_MEMORY_LIMIT_DATA = *mut RTL_HEAP_MEMORY_LIMIT_DATA;
         type PRTL_HEAP_MEMORY_LIMIT_INFO = *mut RTL_HEAP_MEMORY_LIMIT_INFO;
         type PRTL_HEAP_PARAMETERS = *mut RTL_HEAP_PARAMETERS;
@@ -2139,8 +2139,8 @@ mod Windows {
         type PSE_AUDIT_INFO = *mut SE_AUDIT_INFO;
         type PSE_AUDIT_OPERATION = *mut SE_AUDIT_OPERATION;
         type PSE_EXPORTS = *mut SE_EXPORTS;
-        extern fn PSE_LOGON_SESSION_TERMINATED_ROUTINE(#[in] LogonId: PLUID) -> NTSTATUS;
-        extern fn PSE_LOGON_SESSION_TERMINATED_ROUTINE_EX(#[in] LogonId: PLUID, #[in] pServerSilo: PESILO, #[in] #[opt] Context: PVOID) -> NTSTATUS;
+        extern fn PSE_LOGON_SESSION_TERMINATED_ROUTINE(#[in] #[read_only] LogonId: PLUID) -> NTSTATUS;
+        extern fn PSE_LOGON_SESSION_TERMINATED_ROUTINE_EX(#[in] #[read_only] LogonId: PLUID, #[in] #[read_only] pServerSilo: PESILO, #[in] #[opt] #[read_only] Context: PVOID) -> NTSTATUS;
         const PSMP_MAXIMUM_SYSAPP_CLAIM_VALUES: i32 = 4;
         const PSMP_MINIMUM_SYSAPP_CLAIM_VALUES: i32 = 2;
         type PSOCKADDR_STORAGE_NFS = *mut sockaddr_storage;
@@ -2156,7 +2156,7 @@ mod Windows {
         }
         type PUNICODE_PREFIX_TABLE = *mut UNICODE_PREFIX_TABLE;
         type PUNICODE_PREFIX_TABLE_ENTRY = *mut UNICODE_PREFIX_TABLE_ENTRY;
-        extern fn PUNLOCK_ROUTINE(#[in] Context: PVOID, #[in] FileLockInfo: PFILE_LOCK_INFO);
+        extern fn PUNLOCK_ROUTINE(#[in] #[read_only] Context: PVOID, #[in] #[read_only] FileLockInfo: PFILE_LOCK_INFO);
         const PURGE_WITH_ACTIVE_VIEWS: i32 = 8;
         type PVBN = *mut VBN;
         type PVCN_RANGE_INPUT_BUFFER = *mut VCN_RANGE_INPUT_BUFFER;
@@ -2164,13 +2164,13 @@ mod Windows {
         type PVOLUME_REFS_INFO_BUFFER = *mut VOLUME_REFS_INFO_BUFFER;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn PfxFindPrefix(#[in] PrefixTable: PPREFIX_TABLE, #[in] FullName: PSTRING) -> PPREFIX_TABLE_ENTRY;
+        extern fn PfxFindPrefix(#[in] #[read_only] PrefixTable: PPREFIX_TABLE, #[in] #[read_only] FullName: PSTRING) -> PPREFIX_TABLE_ENTRY;
         #[library("ntdll.dll")]
         extern fn PfxInitialize(#[out] PrefixTable: PPREFIX_TABLE);
         #[library("ntdll.dll")]
-        extern fn PfxInsertPrefix(#[in] PrefixTable: PPREFIX_TABLE, #[in] #[incomplete] Prefix: PSTRING, #[out] PrefixTableEntry: PPREFIX_TABLE_ENTRY) -> BOOLEAN;
+        extern fn PfxInsertPrefix(#[in] #[read_only] PrefixTable: PPREFIX_TABLE, #[in] #[incomplete] Prefix: PSTRING, #[out] PrefixTableEntry: PPREFIX_TABLE_ENTRY) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn PfxRemovePrefix(#[in] PrefixTable: PPREFIX_TABLE, #[in] PrefixTableEntry: PPREFIX_TABLE_ENTRY);
+        extern fn PfxRemovePrefix(#[in] #[read_only] PrefixTable: PPREFIX_TABLE, #[in] #[read_only] PrefixTableEntry: PPREFIX_TABLE_ENTRY);
         const QUERY_DIRECT_ACCESS_DATA_EXTENTS: i32 = 2;
         struct QUERY_DIRECT_ACCESS_EXTENTS {
             FileOffset: LONGLONG,
@@ -2264,7 +2264,7 @@ mod Windows {
         struct QUERY_PATH_RESPONSE {
             LengthAccepted: ULONG,
         }
-        extern fn QUERY_VIRTUAL_MEMORY_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] ProcessHandle: HANDLE, #[in] #[opt] BaseAddress: PVOID, #[in] MemoryInformationClass: HEAP_MEMORY_INFO_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
+        extern fn QUERY_VIRTUAL_MEMORY_CALLBACK(#[in] #[out] CallbackContext: HANDLE, #[in] #[read_only] ProcessHandle: HANDLE, #[in] #[opt] #[read_only] BaseAddress: PVOID, #[in] MemoryInformationClass: HEAP_MEMORY_INFO_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
         const QoCFileEaInformation: i32 = 4;
         const QoCFileLxInformation: i32 = 2;
         const QoCFileSecurityInformation: i32 = 16;
@@ -2576,7 +2576,7 @@ mod Windows {
         const RTL_DUPLICATE_UNICODE_STRING_ALLOCATE_NULL_STRING: i32 = 2;
         const RTL_DUPLICATE_UNICODE_STRING_NULL_TERMINATE: i32 = 1;
         extern fn RTL_FREE_STRING_ROUTINE(#[in] #[incomplete] Buffer: PVOID);
-        extern fn RTL_HEAP_COMMIT_ROUTINE(#[in] Base: PVOID, #[in] #[out] CommitAddress: *mut PVOID, #[in] #[out] CommitSize: PSIZE_T) -> NTSTATUS;
+        extern fn RTL_HEAP_COMMIT_ROUTINE(#[in] #[read_only] Base: PVOID, #[in] #[out] CommitAddress: *mut PVOID, #[in] #[out] CommitSize: PSIZE_T) -> NTSTATUS;
         const RTL_HEAP_MEMORY_LIMIT_CURRENT_VERSION: i32 = 1;
         struct RTL_HEAP_MEMORY_LIMIT_DATA {
             CommitLimitBytes: SIZE_T,
@@ -2616,72 +2616,72 @@ mod Windows {
         #[encoding("utf-16")]
         const RTL_SYSTEM_VOLUME_INFORMATION_FOLDER: String = "System Volume Information";
         #[library("ntdll.dll")]
-        extern fn RtlAbsoluteToSelfRelativeSD(#[in] AbsoluteSecurityDescriptor: PSECURITY_DESCRIPTOR, #[buffer(bytes(*BufferLength))] #[opt] #[out] SelfRelativeSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[out] BufferLength: PULONG) -> NTSTATUS;
+        extern fn RtlAbsoluteToSelfRelativeSD(#[in] #[read_only] AbsoluteSecurityDescriptor: PSECURITY_DESCRIPTOR, #[buffer(bytes(*BufferLength))] #[opt] #[out] SelfRelativeSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[out] BufferLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlAddAccessAllowedAce(#[in] #[out] Acl: PACL, #[in] AceRevision: ULONG, #[in] AccessMask: ACCESS_MASK, #[in] Sid: PSID) -> NTSTATUS;
+        extern fn RtlAddAccessAllowedAce(#[in] #[out] Acl: PACL, #[in] AceRevision: ULONG, #[in] AccessMask: ACCESS_MASK, #[in] #[read_only] Sid: PSID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlAddAccessAllowedAceEx(#[in] #[out] Acl: PACL, #[in] AceRevision: ULONG, #[in] AceFlags: ULONG, #[in] AccessMask: ACCESS_MASK, #[in] Sid: PSID) -> NTSTATUS;
+        extern fn RtlAddAccessAllowedAceEx(#[in] #[out] Acl: PACL, #[in] AceRevision: ULONG, #[in] AceFlags: ULONG, #[in] AccessMask: ACCESS_MASK, #[in] #[read_only] Sid: PSID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlAddAce(#[in] #[out] Acl: PACL, #[in] AceRevision: ULONG, #[in] StartingAceIndex: ULONG, #[buffer(bytes(AceListLength))] #[in] AceList: PVOID, #[in] AceListLength: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn RtlAllocateAndInitializeSid(#[in] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR, #[in] SubAuthority0: ULONG, #[in] SubAuthority1: ULONG, #[in] SubAuthority2: ULONG, #[in] SubAuthority3: ULONG, #[in] SubAuthority4: ULONG, #[in] SubAuthority5: ULONG, #[in] SubAuthority6: ULONG, #[in] SubAuthority7: ULONG, #[out] Sid: *mut PSID) -> NTSTATUS;
+        extern fn RtlAddAce(#[in] #[out] Acl: PACL, #[in] AceRevision: ULONG, #[in] StartingAceIndex: ULONG, #[buffer(bytes(AceListLength))] #[in] #[read_only] AceList: PVOID, #[in] AceListLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlAllocateAndInitializeSidEx(#[in] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR, #[buffer(SubAuthorityCount)] #[in] SubAuthorities: PULONG, #[out] Sid: *mut PSID) -> NTSTATUS;
+        extern fn RtlAllocateAndInitializeSid(#[in] #[read_only] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR, #[in] SubAuthority0: ULONG, #[in] SubAuthority1: ULONG, #[in] SubAuthority2: ULONG, #[in] SubAuthority3: ULONG, #[in] SubAuthority4: ULONG, #[in] SubAuthority5: ULONG, #[in] SubAuthority6: ULONG, #[in] SubAuthority7: ULONG, #[out] Sid: *mut PSID) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlAllocateHeap(#[in] HeapHandle: PVOID, #[in] #[opt] Flags: ULONG, #[in] Size: SIZE_T) -> PVOID;
-        #[library("ntdll.dll")]
-        extern fn RtlAppendStringToString(#[in] #[out] Destination: PSTRING, #[in] Source: *const STRING) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlCompareAltitudes(#[in] Altitude1: PCUNICODE_STRING, #[in] Altitude2: PCUNICODE_STRING) -> LONG;
+        extern fn RtlAllocateAndInitializeSidEx(#[in] #[read_only] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR, #[buffer(SubAuthorityCount)] #[in] #[read_only] SubAuthorities: PULONG, #[out] Sid: *mut PSID) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlCompareMemoryUlong(#[buffer(bytes(Length))] #[in] Source: PVOID, #[in] Length: SIZE_T, #[in] Pattern: ULONG) -> SIZE_T;
+        extern fn RtlAllocateHeap(#[in] #[read_only] HeapHandle: PVOID, #[in] #[opt] Flags: ULONG, #[in] Size: SIZE_T) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlCompressBuffer(#[in] CompressionFormatAndEngine: USHORT, #[buffer(bytes(UncompressedBufferSize))] #[in] UncompressedBuffer: PUCHAR, #[in] UncompressedBufferSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[out] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, #[in] UncompressedChunkSize: ULONG, #[out] FinalCompressedSize: PULONG, #[in] WorkSpace: PVOID) -> NTSTATUS;
+        extern fn RtlAppendStringToString(#[in] #[out] Destination: PSTRING, #[in] #[read_only] Source: *const STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlCopyLuid(#[out] DestinationLuid: PLUID, #[in] SourceLuid: PLUID);
+        extern fn RtlCompareAltitudes(#[in] #[read_only] Altitude1: PCUNICODE_STRING, #[in] #[read_only] Altitude2: PCUNICODE_STRING) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlCopySid(#[in] DestinationSidLength: ULONG, #[buffer(bytes(DestinationSidLength))] #[out] DestinationSid: PSID, #[in] SourceSid: PSID) -> NTSTATUS;
+        #[must_use]
+        extern fn RtlCompareMemoryUlong(#[buffer(bytes(Length))] #[in] #[read_only] Source: PVOID, #[in] Length: SIZE_T, #[in] Pattern: ULONG) -> SIZE_T;
+        #[library("ntdll.dll")]
+        extern fn RtlCompressBuffer(#[in] CompressionFormatAndEngine: USHORT, #[buffer(bytes(UncompressedBufferSize))] #[in] #[read_only] UncompressedBuffer: PUCHAR, #[in] UncompressedBufferSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[out] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, #[in] UncompressedChunkSize: ULONG, #[out] FinalCompressedSize: PULONG, #[in] #[read_only] WorkSpace: PVOID) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlCopyLuid(#[out] DestinationLuid: PLUID, #[in] #[read_only] SourceLuid: PLUID);
+        #[library("ntdll.dll")]
+        extern fn RtlCopySid(#[in] DestinationSidLength: ULONG, #[buffer(bytes(DestinationSidLength))] #[out] DestinationSid: PSID, #[in] #[read_only] SourceSid: PSID) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlCreateAcl(#[buffer(bytes(AclLength))] #[out] Acl: PACL, #[in] AclLength: ULONG, #[in] AclRevision: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlCreateHeap(#[in] Flags: ULONG, #[in] #[opt] HeapBase: PVOID, #[in] #[opt] ReserveSize: SIZE_T, #[in] #[opt] CommitSize: SIZE_T, #[in] #[opt] Lock: PVOID, #[incomplete] Parameters: PRTL_HEAP_PARAMETERS) -> PVOID;
+        extern fn RtlCreateHeap(#[in] Flags: ULONG, #[in] #[opt] #[read_only] HeapBase: PVOID, #[in] #[opt] ReserveSize: SIZE_T, #[in] #[opt] CommitSize: SIZE_T, #[in] #[opt] #[read_only] Lock: PVOID, #[incomplete] Parameters: PRTL_HEAP_PARAMETERS) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlCreateServiceSid(#[in] ServiceName: PUNICODE_STRING, #[buffer(bytes(*ServiceSidLength))] #[opt] #[out] ServiceSid: PSID, #[in] #[out] ServiceSidLength: PULONG) -> NTSTATUS;
+        extern fn RtlCreateServiceSid(#[in] #[read_only] ServiceName: PUNICODE_STRING, #[buffer(bytes(*ServiceSidLength))] #[opt] #[out] ServiceSid: PSID, #[in] #[out] ServiceSidLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlCreateSystemVolumeInformationFolder(#[in] VolumeRootPath: PCUNICODE_STRING) -> NTSTATUS;
+        extern fn RtlCreateSystemVolumeInformationFolder(#[in] #[read_only] VolumeRootPath: PCUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlCreateUnicodeString(#[incomplete] #[out] DestinationString: PUNICODE_STRING, #[in] #[null_terminated] SourceString: PCWSTR) -> BOOLEAN;
+        extern fn RtlCreateUnicodeString(#[incomplete] #[out] DestinationString: PUNICODE_STRING, #[in] #[null_terminated] #[read_only] SourceString: PCWSTR) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlCreateVirtualAccountSid(#[in] Name: PCUNICODE_STRING, #[in] BaseSubAuthority: ULONG, #[buffer(bytes(*SidLength))] #[out] Sid: PSID, #[in] #[out] SidLength: PULONG) -> NTSTATUS;
+        extern fn RtlCreateVirtualAccountSid(#[in] #[read_only] Name: PCUNICODE_STRING, #[in] BaseSubAuthority: ULONG, #[buffer(bytes(*SidLength))] #[out] Sid: PSID, #[in] #[out] SidLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlCustomCPToUnicodeN(#[in] CustomCP: PCPTABLEINFO, #[buffer(bytes(MaxBytesInUnicodeString))] #[out] UnicodeString: PWCH, #[in] MaxBytesInUnicodeString: ULONG, #[opt] #[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInCustomCPString))] #[in] CustomCPString: PCH, #[in] BytesInCustomCPString: ULONG) -> NTSTATUS;
+        extern fn RtlCustomCPToUnicodeN(#[in] #[read_only] CustomCP: PCPTABLEINFO, #[buffer(bytes(MaxBytesInUnicodeString))] #[out] UnicodeString: PWCH, #[in] MaxBytesInUnicodeString: ULONG, #[opt] #[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInCustomCPString))] #[in] #[read_only] CustomCPString: PCH, #[in] BytesInCustomCPString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlDecompressBuffer(#[in] CompressionFormat: USHORT, #[buffer(bytes(UncompressedBufferSize))] #[out] UncompressedBuffer: PUCHAR, #[in] UncompressedBufferSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[in] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, #[out] FinalUncompressedSize: PULONG) -> NTSTATUS;
+        extern fn RtlDecompressBuffer(#[in] CompressionFormat: USHORT, #[buffer(bytes(UncompressedBufferSize))] #[out] UncompressedBuffer: PUCHAR, #[in] UncompressedBufferSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[in] #[read_only] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, #[out] FinalUncompressedSize: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlDecompressBufferEx(#[in] CompressionFormat: USHORT, #[buffer(bytes(UncompressedBufferSize))] #[out] UncompressedBuffer: PUCHAR, #[in] UncompressedBufferSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[in] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, #[out] FinalUncompressedSize: PULONG, #[in] #[opt] WorkSpace: PVOID) -> NTSTATUS;
+        extern fn RtlDecompressBufferEx(#[in] CompressionFormat: USHORT, #[buffer(bytes(UncompressedBufferSize))] #[out] UncompressedBuffer: PUCHAR, #[in] UncompressedBufferSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[in] #[read_only] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, #[out] FinalUncompressedSize: PULONG, #[in] #[opt] #[read_only] WorkSpace: PVOID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlDecompressFragment(#[in] CompressionFormat: USHORT, #[buffer(bytes(UncompressedFragmentSize))] #[out] UncompressedFragment: PUCHAR, #[in] UncompressedFragmentSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[in] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, FragmentOffset: ULONG, #[out] FinalUncompressedSize: PULONG, #[in] WorkSpace: PVOID) -> NTSTATUS;
+        extern fn RtlDecompressFragment(#[in] CompressionFormat: USHORT, #[buffer(bytes(UncompressedFragmentSize))] #[out] UncompressedFragment: PUCHAR, #[in] UncompressedFragmentSize: ULONG, #[buffer(bytes(CompressedBufferSize))] #[in] #[read_only] CompressedBuffer: PUCHAR, #[in] CompressedBufferSize: ULONG, FragmentOffset: ULONG, #[out] FinalUncompressedSize: PULONG, #[in] #[read_only] WorkSpace: PVOID) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlDeleteAce(#[in] #[out] Acl: PACL, #[in] AceIndex: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlDestroyHeap(#[in] #[incomplete] HeapHandle: PVOID) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlDowncaseUnicodeString(#[incomplete] DestinationString: PUNICODE_STRING, #[in] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
+        extern fn RtlDowncaseUnicodeString(#[incomplete] DestinationString: PUNICODE_STRING, #[in] #[read_only] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlDuplicateUnicodeString(#[in] Flags: ULONG, #[in] StringIn: PCUNICODE_STRING, #[incomplete] #[out] StringOut: PUNICODE_STRING) -> NTSTATUS;
+        extern fn RtlDuplicateUnicodeString(#[in] Flags: ULONG, #[in] #[read_only] StringIn: PCUNICODE_STRING, #[incomplete] #[out] StringOut: PUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEqualPrefixSid(#[in] Sid1: PSID, #[in] Sid2: PSID) -> BOOLEAN;
+        extern fn RtlEqualPrefixSid(#[in] #[read_only] Sid1: PSID, #[in] #[read_only] Sid2: PSID) -> BOOLEAN;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEqualSid(#[in] Sid1: PSID, #[in] Sid2: PSID) -> BOOLEAN;
+        extern fn RtlEqualSid(#[in] #[read_only] Sid1: PSID, #[in] #[read_only] Sid2: PSID) -> BOOLEAN;
         #[arch(X86 | Arm64)]
         #[library("ntdll.dll")]
         extern fn RtlFillMemoryUlong(#[buffer(bytes(Length))] #[out] Destination: PVOID, #[in] Length: SIZE_T, #[in] Pattern: ULONG);
@@ -2689,77 +2689,77 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlFillMemoryUlonglong(#[buffer(bytes(Length))] #[out] Destination: PVOID, #[in] Length: SIZE_T, #[in] Pattern: ULONGLONG);
         #[library("ntdll.dll")]
-        extern fn RtlFreeHeap(#[in] HeapHandle: PVOID, #[in] #[opt] Flags: ULONG, #[incomplete] BaseAddress: PVOID) -> LOGICAL;
+        extern fn RtlFreeHeap(#[in] #[read_only] HeapHandle: PVOID, #[in] #[opt] Flags: ULONG, #[incomplete] BaseAddress: PVOID) -> LOGICAL;
         #[library("ntdll.dll")]
         extern fn RtlFreeSid(#[in] #[incomplete] Sid: PSID) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlGenerate8dot3Name(#[in] Name: PCUNICODE_STRING, #[in] AllowExtendedCharacters: BOOLEAN, #[in] #[out] Context: PGENERATE_NAME_CONTEXT, #[in] #[out] Name8dot3: PUNICODE_STRING) -> NTSTATUS;
+        extern fn RtlGenerate8dot3Name(#[in] #[read_only] Name: PCUNICODE_STRING, #[in] AllowExtendedCharacters: BOOLEAN, #[in] #[out] Context: PGENERATE_NAME_CONTEXT, #[in] #[out] Name8dot3: PUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlGetAce(#[in] Acl: PACL, #[in] AceIndex: ULONG, #[out] Ace: *mut PVOID) -> NTSTATUS;
+        extern fn RtlGetAce(#[in] #[read_only] Acl: PACL, #[in] AceIndex: ULONG, #[out] Ace: *mut PVOID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlGetAcesBufferSize(#[in] Acl: PACL, #[out] AcesBufferSize: PULONG) -> NTSTATUS;
+        extern fn RtlGetAcesBufferSize(#[in] #[read_only] Acl: PACL, #[out] AcesBufferSize: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlGetCompressionWorkSpaceSize(#[in] CompressionFormatAndEngine: USHORT, #[out] CompressBufferWorkSpaceSize: PULONG, #[out] CompressFragmentWorkSpaceSize: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlGetDaclSecurityDescriptor(#[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] DaclPresent: PBOOLEAN, #[out] Dacl: *mut PACL, #[incomplete] DaclDefaulted: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlGetDaclSecurityDescriptor(#[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] DaclPresent: PBOOLEAN, #[out] Dacl: *mut PACL, #[incomplete] DaclDefaulted: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlGetGroupSecurityDescriptor(#[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] Group: *mut PSID, #[incomplete] GroupDefaulted: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlGetGroupSecurityDescriptor(#[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] Group: *mut PSID, #[incomplete] GroupDefaulted: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlGetOwnerSecurityDescriptor(#[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] Owner: *mut PSID, #[incomplete] OwnerDefaulted: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlGetOwnerSecurityDescriptor(#[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] Owner: *mut PSID, #[incomplete] OwnerDefaulted: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlGetSaclSecurityDescriptor(#[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] SaclPresent: PBOOLEAN, #[out] Sacl: *mut PACL, #[out] SaclDefaulted: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlGetSaclSecurityDescriptor(#[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[out] SaclPresent: PBOOLEAN, #[out] Sacl: *mut PACL, #[out] SaclDefaulted: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlIdentifierAuthoritySid(#[in] Sid: PSID) -> PSID_IDENTIFIER_AUTHORITY;
+        extern fn RtlIdentifierAuthoritySid(#[in] #[read_only] Sid: PSID) -> PSID_IDENTIFIER_AUTHORITY;
         #[library("ntdll.dll")]
-        extern fn RtlIdnToAscii(#[in] Flags: ULONG, #[in] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
+        extern fn RtlIdnToAscii(#[in] Flags: ULONG, #[in] #[read_only] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlIdnToNameprepUnicode(#[in] Flags: ULONG, #[in] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
+        extern fn RtlIdnToNameprepUnicode(#[in] Flags: ULONG, #[in] #[read_only] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlIdnToUnicode(#[in] Flags: ULONG, #[in] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
+        extern fn RtlIdnToUnicode(#[in] Flags: ULONG, #[in] #[read_only] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlInitCodePageTable(#[buffer(2)] #[in] #[opt] TableBase: PUSHORT, #[in] #[out] CodePageTable: PCPTABLEINFO);
+        extern fn RtlInitCodePageTable(#[buffer(2)] #[in] #[opt] #[read_only] TableBase: PUSHORT, #[in] #[out] CodePageTable: PCPTABLEINFO);
         #[library("ntdll.dll")]
         extern fn RtlInitUnicodeStringEx(#[out] DestinationString: PUNICODE_STRING, #[in] #[incomplete] #[null_terminated] #[opt] SourceString: PCWSTR) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlInitializeSid(#[out] Sid: PSID, #[in] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR) -> NTSTATUS;
+        extern fn RtlInitializeSid(#[out] Sid: PSID, #[in] #[read_only] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern "C" fn RtlInitializeSidEx(#[incomplete] #[out] Sid: PSID, #[in] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR, ...) -> NTSTATUS;
+        extern "C" fn RtlInitializeSidEx(#[incomplete] #[out] Sid: PSID, #[in] #[read_only] IdentifierAuthority: PSID_IDENTIFIER_AUTHORITY, #[in] SubAuthorityCount: UCHAR, ...) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlIsCloudFilesPlaceholder(#[in] FileAttributes: ULONG, #[in] ReparseTag: ULONG) -> BOOLEAN;
         #[library("ntdll.dll")]
         extern fn RtlIsNonEmptyDirectoryReparsePointAllowed(#[in] ReparseTag: ULONG) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlIsNormalizedString(#[in] NormForm: ULONG, #[in] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[out] Normalized: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlIsNormalizedString(#[in] NormForm: ULONG, #[in] #[read_only] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[out] Normalized: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlIsPartialPlaceholder(#[in] FileAttributes: ULONG, #[in] ReparseTag: ULONG) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlIsPartialPlaceholderFileHandle(#[in] FileHandle: HANDLE, #[out] IsPartialPlaceholder: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlIsPartialPlaceholderFileHandle(#[in] #[read_only] FileHandle: HANDLE, #[out] IsPartialPlaceholder: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlIsPartialPlaceholderFileInfo(#[in] InfoBuffer: *const void, #[in] InfoClass: FILE_INFORMATION_CLASS, #[out] IsPartialPlaceholder: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlIsPartialPlaceholderFileInfo(#[in] #[read_only] InfoBuffer: *const void, #[in] InfoClass: FILE_INFORMATION_CLASS, #[out] IsPartialPlaceholder: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlLengthRequiredSid(#[in] SubAuthorityCount: ULONG) -> ULONG;
         #[library("ntdll.dll")]
-        extern fn RtlLengthSid(#[in] Sid: PSID) -> ULONG;
+        extern fn RtlLengthSid(#[in] #[read_only] Sid: PSID) -> ULONG;
         #[library("ntdll.dll")]
-        extern fn RtlMultiByteToUnicodeN(#[buffer(bytes(MaxBytesInUnicodeString))] #[out] UnicodeString: PWCH, #[in] MaxBytesInUnicodeString: ULONG, #[opt] #[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInMultiByteString))] #[in] MultiByteString: *const CHAR, #[in] BytesInMultiByteString: ULONG) -> NTSTATUS;
+        extern fn RtlMultiByteToUnicodeN(#[buffer(bytes(MaxBytesInUnicodeString))] #[out] UnicodeString: PWCH, #[in] MaxBytesInUnicodeString: ULONG, #[opt] #[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInMultiByteString))] #[in] #[read_only] MultiByteString: *const CHAR, #[in] BytesInMultiByteString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlMultiByteToUnicodeSize(#[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInMultiByteString))] #[in] MultiByteString: *const CHAR, #[in] BytesInMultiByteString: ULONG) -> NTSTATUS;
+        extern fn RtlMultiByteToUnicodeSize(#[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInMultiByteString))] #[in] #[read_only] MultiByteString: *const CHAR, #[in] BytesInMultiByteString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlNormalizeString(#[in] NormForm: ULONG, #[in] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
+        extern fn RtlNormalizeString(#[in] NormForm: ULONG, #[in] #[read_only] SourceString: PCWSTR, #[in] SourceStringLength: LONG, #[buffer(*DestinationStringLength)] #[out] DestinationString: PWSTR, #[in] #[out] DestinationStringLength: PLONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlNtStatusToDosErrorNoTeb(#[in] Status: NTSTATUS) -> ULONG;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlOemStringToUnicodeString(#[incomplete] DestinationString: PUNICODE_STRING, #[in] SourceString: PCOEM_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
+        extern fn RtlOemStringToUnicodeString(#[incomplete] DestinationString: PUNICODE_STRING, #[in] #[read_only] SourceString: PCOEM_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlOemToUnicodeN(#[buffer(bytes(MaxBytesInUnicodeString))] #[out] UnicodeString: PWCH, #[in] MaxBytesInUnicodeString: ULONG, #[opt] #[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInOemString))] #[in] OemString: PCCH, #[in] BytesInOemString: ULONG) -> NTSTATUS;
+        extern fn RtlOemToUnicodeN(#[buffer(bytes(MaxBytesInUnicodeString))] #[out] UnicodeString: PWCH, #[in] MaxBytesInUnicodeString: ULONG, #[opt] #[out] BytesInUnicodeString: PULONG, #[buffer(bytes(BytesInOemString))] #[in] #[read_only] OemString: PCCH, #[in] BytesInOemString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlPrefixString(#[in] String1: *const STRING, #[in] String2: *const STRING, #[in] CaseInSensitive: BOOLEAN) -> BOOLEAN;
+        extern fn RtlPrefixString(#[in] #[read_only] String1: *const STRING, #[in] #[read_only] String2: *const STRING, #[in] CaseInSensitive: BOOLEAN) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlQueryPackageIdentity(#[in] TokenObject: PVOID, #[buffer(bytes(*PackageSize))] #[out] PackageFullName: PWSTR, #[in] #[out] PackageSize: PSIZE_T, #[incomplete] #[opt] #[out] AppId: PWSTR, #[in] #[opt] #[out] AppIdSize: PSIZE_T, #[opt] #[out] Packaged: PBOOLEAN) -> NTSTATUS;
+        extern fn RtlQueryPackageIdentity(#[in] #[read_only] TokenObject: PVOID, #[buffer(bytes(*PackageSize))] #[out] PackageFullName: PWSTR, #[in] #[out] PackageSize: PSIZE_T, #[incomplete] #[opt] #[out] AppId: PWSTR, #[in] #[opt] #[out] AppIdSize: PSIZE_T, #[opt] #[out] Packaged: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlQueryPackageIdentityEx(#[in] TokenObject: PVOID, #[buffer(bytes(*PackageSize))] #[out] PackageFullName: PWSTR, #[in] #[out] PackageSize: PSIZE_T, #[incomplete] #[opt] #[out] AppId: PWSTR, #[in] #[opt] #[out] AppIdSize: PSIZE_T, #[opt] #[out] DynamicId: LPGUID, #[opt] #[out] Flags: PULONG64) -> NTSTATUS;
+        extern fn RtlQueryPackageIdentityEx(#[in] #[read_only] TokenObject: PVOID, #[buffer(bytes(*PackageSize))] #[out] PackageFullName: PWSTR, #[in] #[out] PackageSize: PSIZE_T, #[incomplete] #[opt] #[out] AppId: PWSTR, #[in] #[opt] #[out] AppIdSize: PSIZE_T, #[opt] #[out] DynamicId: LPGUID, #[opt] #[out] Flags: PULONG64) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlQueryProcessPlaceholderCompatibilityMode() -> CHAR;
         #[library("ntdll.dll")]
@@ -2769,58 +2769,58 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlRandomEx(#[in] #[out] Seed: PULONG) -> ULONG;
         #[library("ntdll.dll")]
-        extern fn RtlReplaceSidInSd(#[in] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] OldSid: PSID, #[in] NewSid: PSID, #[out] NumChanges: *mut ULONG) -> NTSTATUS;
+        extern fn RtlReplaceSidInSd(#[in] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[read_only] OldSid: PSID, #[in] #[read_only] NewSid: PSID, #[out] NumChanges: *mut ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlSecondsSince1970ToTime(#[in] ElapsedSeconds: ULONG, #[out] Time: PLARGE_INTEGER);
         #[library("ntdll.dll")]
         extern fn RtlSecondsSince1980ToTime(#[in] ElapsedSeconds: ULONG, #[out] Time: PLARGE_INTEGER);
         #[library("ntdll.dll")]
-        extern fn RtlSelfRelativeToAbsoluteSD(#[in] SelfRelativeSecurityDescriptor: PSECURITY_DESCRIPTOR, #[buffer(bytes(*AbsoluteSecurityDescriptorSize))] #[opt] #[out] AbsoluteSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[out] AbsoluteSecurityDescriptorSize: PULONG, #[buffer(bytes(*DaclSize))] #[opt] #[out] Dacl: PACL, #[in] #[out] DaclSize: PULONG, #[buffer(bytes(*SaclSize))] #[opt] #[out] Sacl: PACL, #[in] #[out] SaclSize: PULONG, #[buffer(bytes(*OwnerSize))] #[opt] #[out] Owner: PSID, #[in] #[out] OwnerSize: PULONG, #[buffer(bytes(*PrimaryGroupSize))] #[opt] #[out] PrimaryGroup: PSID, #[in] #[out] PrimaryGroupSize: PULONG) -> NTSTATUS;
+        extern fn RtlSelfRelativeToAbsoluteSD(#[in] #[read_only] SelfRelativeSecurityDescriptor: PSECURITY_DESCRIPTOR, #[buffer(bytes(*AbsoluteSecurityDescriptorSize))] #[opt] #[out] AbsoluteSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[out] AbsoluteSecurityDescriptorSize: PULONG, #[buffer(bytes(*DaclSize))] #[opt] #[out] Dacl: PACL, #[in] #[out] DaclSize: PULONG, #[buffer(bytes(*SaclSize))] #[opt] #[out] Sacl: PACL, #[in] #[out] SaclSize: PULONG, #[buffer(bytes(*OwnerSize))] #[opt] #[out] Owner: PSID, #[in] #[out] OwnerSize: PULONG, #[buffer(bytes(*PrimaryGroupSize))] #[opt] #[out] PrimaryGroup: PSID, #[in] #[out] PrimaryGroupSize: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlSetGroupSecurityDescriptor(#[in] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] Group: PSID, #[in] GroupDefaulted: BOOLEAN) -> NTSTATUS;
+        extern fn RtlSetGroupSecurityDescriptor(#[in] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] #[read_only] Group: PSID, #[in] GroupDefaulted: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlSetOwnerSecurityDescriptor(#[in] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] Owner: PSID, #[in] OwnerDefaulted: BOOLEAN) -> NTSTATUS;
+        extern fn RtlSetOwnerSecurityDescriptor(#[in] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] #[read_only] Owner: PSID, #[in] OwnerDefaulted: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlSetProcessPlaceholderCompatibilityMode(#[in] Mode: CHAR) -> CHAR;
         #[library("ntdll.dll")]
         extern fn RtlSetThreadPlaceholderCompatibilityMode(#[in] Mode: CHAR) -> CHAR;
         #[library("ntdll.dll")]
-        extern fn RtlSubAuthorityCountSid(#[in] Sid: PSID) -> PUCHAR;
+        extern fn RtlSubAuthorityCountSid(#[in] #[read_only] Sid: PSID) -> PUCHAR;
         #[library("ntdll.dll")]
-        extern fn RtlSubAuthoritySid(#[in] Sid: PSID, #[in] SubAuthority: ULONG) -> PULONG;
+        extern fn RtlSubAuthoritySid(#[in] #[read_only] Sid: PSID, #[in] SubAuthority: ULONG) -> PULONG;
         #[library("ntdll.dll")]
-        extern fn RtlTimeToSecondsSince1980(#[in] Time: PLARGE_INTEGER, #[out] ElapsedSeconds: PULONG) -> BOOLEAN;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn RtlUnicodeStringToCountedOemString(#[incomplete] DestinationString: POEM_STRING, #[in] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlUnicodeToCustomCPN(#[in] CustomCP: PCPTABLEINFO, #[buffer(bytes(MaxBytesInCustomCPString))] #[out] CustomCPString: PCH, #[in] MaxBytesInCustomCPString: ULONG, #[opt] #[out] BytesInCustomCPString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlUnicodeToMultiByteN(#[buffer(bytes(MaxBytesInMultiByteString))] #[out] MultiByteString: PCHAR, #[in] MaxBytesInMultiByteString: ULONG, #[opt] #[out] BytesInMultiByteString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlUnicodeToOemN(#[buffer(bytes(MaxBytesInOemString))] #[out] OemString: PCHAR, #[in] MaxBytesInOemString: ULONG, #[opt] #[out] BytesInOemString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        extern fn RtlTimeToSecondsSince1980(#[in] #[read_only] Time: PLARGE_INTEGER, #[out] ElapsedSeconds: PULONG) -> BOOLEAN;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlUpcaseUnicodeStringToCountedOemString(#[incomplete] DestinationString: POEM_STRING, #[in] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
+        extern fn RtlUnicodeStringToCountedOemString(#[incomplete] DestinationString: POEM_STRING, #[in] #[read_only] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlUnicodeToCustomCPN(#[in] #[read_only] CustomCP: PCPTABLEINFO, #[buffer(bytes(MaxBytesInCustomCPString))] #[out] CustomCPString: PCH, #[in] MaxBytesInCustomCPString: ULONG, #[opt] #[out] BytesInCustomCPString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlUnicodeToMultiByteN(#[buffer(bytes(MaxBytesInMultiByteString))] #[out] MultiByteString: PCHAR, #[in] MaxBytesInMultiByteString: ULONG, #[opt] #[out] BytesInMultiByteString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlUnicodeToOemN(#[buffer(bytes(MaxBytesInOemString))] #[out] OemString: PCHAR, #[in] MaxBytesInOemString: ULONG, #[opt] #[out] BytesInOemString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlUpcaseUnicodeStringToOemString(#[incomplete] DestinationString: POEM_STRING, #[in] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlUpcaseUnicodeToCustomCPN(#[in] CustomCP: PCPTABLEINFO, #[buffer(bytes(MaxBytesInCustomCPString))] #[out] CustomCPString: PCH, #[in] MaxBytesInCustomCPString: ULONG, #[opt] #[out] BytesInCustomCPString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlUpcaseUnicodeToMultiByteN(#[buffer(bytes(MaxBytesInMultiByteString))] #[out] MultiByteString: PCHAR, #[in] MaxBytesInMultiByteString: ULONG, #[opt] #[out] BytesInMultiByteString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn RtlUpcaseUnicodeToOemN(#[buffer(bytes(MaxBytesInOemString))] #[out] OemString: PCHAR, #[in] MaxBytesInOemString: ULONG, #[opt] #[out] BytesInOemString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        extern fn RtlUpcaseUnicodeStringToCountedOemString(#[incomplete] DestinationString: POEM_STRING, #[in] #[read_only] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlValidSid(#[in] Sid: PSID) -> BOOLEAN;
+        extern fn RtlUpcaseUnicodeStringToOemString(#[incomplete] DestinationString: POEM_STRING, #[in] #[read_only] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlUpcaseUnicodeToCustomCPN(#[in] #[read_only] CustomCP: PCPTABLEINFO, #[buffer(bytes(MaxBytesInCustomCPString))] #[out] CustomCPString: PCH, #[in] MaxBytesInCustomCPString: ULONG, #[opt] #[out] BytesInCustomCPString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlUpcaseUnicodeToMultiByteN(#[buffer(bytes(MaxBytesInMultiByteString))] #[out] MultiByteString: PCHAR, #[in] MaxBytesInMultiByteString: ULONG, #[opt] #[out] BytesInMultiByteString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn RtlUpcaseUnicodeToOemN(#[buffer(bytes(MaxBytesInOemString))] #[out] OemString: PCHAR, #[in] MaxBytesInOemString: ULONG, #[opt] #[out] BytesInOemString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PCWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlValidateUnicodeString(#[reserved] Flags: ULONG, #[in] String: PCUNICODE_STRING) -> NTSTATUS;
+        extern fn RtlValidSid(#[in] #[read_only] Sid: PSID) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlxOemStringToUnicodeSize(#[in] OemString: PCOEM_STRING) -> ULONG;
+        #[must_use]
+        extern fn RtlValidateUnicodeString(#[reserved] Flags: ULONG, #[in] #[read_only] String: PCUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlxUnicodeStringToOemSize(#[in] UnicodeString: PCUNICODE_STRING) -> ULONG;
+        extern fn RtlxOemStringToUnicodeSize(#[in] #[read_only] OemString: PCOEM_STRING) -> ULONG;
+        #[library("ntdll.dll")]
+        extern fn RtlxUnicodeStringToOemSize(#[in] #[read_only] UnicodeString: PCUNICODE_STRING) -> ULONG;
         struct SECURITY_CLIENT_CONTEXT {
             SecurityQos: SECURITY_QUALITY_OF_SERVICE,
             ClientToken: PACCESS_TOKEN,
@@ -2947,8 +2947,8 @@ mod Windows {
             SeAppSiloPromptForAccessCapabilitySid: PSID,
             SeAppSiloAccessToPublisherDirectoryCapabilitySid: PSID,
         }
-        extern fn SE_LOGON_SESSION_TERMINATED_ROUTINE(#[in] LogonId: PLUID) -> NTSTATUS;
-        extern fn SE_LOGON_SESSION_TERMINATED_ROUTINE_EX(#[in] LogonId: PLUID, #[in] pServerSilo: PESILO, #[in] #[opt] Context: PVOID) -> NTSTATUS;
+        extern fn SE_LOGON_SESSION_TERMINATED_ROUTINE(#[in] #[read_only] LogonId: PLUID) -> NTSTATUS;
+        extern fn SE_LOGON_SESSION_TERMINATED_ROUTINE_EX(#[in] #[read_only] LogonId: PLUID, #[in] #[read_only] pServerSilo: PESILO, #[in] #[opt] #[read_only] Context: PVOID) -> NTSTATUS;
         const SE_SERVER_SECURITY: i32 = 128;
         struct SOV_RANGE_CHECK_DATA {
             RemoveZone: BOOLEAN,
@@ -2991,7 +2991,7 @@ mod Windows {
         const SYSTEM_PAGE_PRIORITY_BITS: i32 = 3;
         const SYSTEM_PAGE_PRIORITY_LEVELS: i32 = 8;
         type SspiAsyncContext = _SspiAsyncContext;
-        extern fn SspiAsyncNotifyCallback(#[in] Handle: *mut SspiAsyncContext, #[in] #[opt] CallbackData: PVOID);
+        extern fn SspiAsyncNotifyCallback(#[in] #[read_only] Handle: *mut SspiAsyncContext, #[in] #[opt] #[read_only] CallbackData: PVOID);
         const TOKEN_AUDIT_NO_CHILD_PROCESS: i32 = 2097152;
         const TOKEN_AUDIT_REDIRECTION_TRUST: i32 = 8388608;
         const TOKEN_DO_NOT_USE_GLOBAL_ATTRIBS_FOR_QUERY: i32 = 131072;
@@ -3160,67 +3160,67 @@ mod Windows {
         const WCIFS_REDIRECTION_FLAGS_CREATE_SERVICED_FROM_SCRATCH: i32 = 2;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn ZwAllocateVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[out] BaseAddress: *mut PVOID, #[in] ZeroBits: ULONG_PTR, #[in] #[out] RegionSize: PSIZE_T, #[in] AllocationType: ULONG, #[in] Protect: ULONG) -> NTSTATUS;
+        extern fn ZwAllocateVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[out] BaseAddress: *mut PVOID, #[in] ZeroBits: ULONG_PTR, #[in] #[out] RegionSize: PSIZE_T, #[in] AllocationType: ULONG, #[in] Protect: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwCreateEvent(#[out] EventHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] EventType: EVENT_TYPE, #[in] InitialState: BOOLEAN) -> NTSTATUS;
+        extern fn ZwCreateEvent(#[out] EventHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] EventType: EVENT_TYPE, #[in] InitialState: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwDeleteFile(#[in] ObjectAttributes: POBJECT_ATTRIBUTES) -> NTSTATUS;
+        extern fn ZwDeleteFile(#[in] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwDuplicateObject(#[in] SourceProcessHandle: HANDLE, #[in] SourceHandle: HANDLE, #[in] #[opt] TargetProcessHandle: HANDLE, #[opt] #[out] TargetHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] HandleAttributes: ULONG, #[in] Options: ULONG) -> NTSTATUS;
+        extern fn ZwDuplicateObject(#[in] #[read_only] SourceProcessHandle: HANDLE, #[in] #[read_only] SourceHandle: HANDLE, #[in] #[opt] #[read_only] TargetProcessHandle: HANDLE, #[opt] #[out] TargetHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] HandleAttributes: ULONG, #[in] Options: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwDuplicateToken(#[in] ExistingTokenHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] EffectiveOnly: BOOLEAN, #[in] TokenType: TOKEN_TYPE, #[out] NewTokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn ZwDuplicateToken(#[in] #[read_only] ExistingTokenHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] EffectiveOnly: BOOLEAN, #[in] TokenType: TOKEN_TYPE, #[out] NewTokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwFlushBuffersFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK) -> NTSTATUS;
+        extern fn ZwFlushBuffersFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwFlushBuffersFileEx(#[in] FileHandle: HANDLE, #[in] FLags: ULONG, #[buffer(bytes(ParametersSize))] #[in] Parameters: PVOID, #[in] ParametersSize: ULONG, #[out] IoStatusBlock: PIO_STATUS_BLOCK) -> NTSTATUS;
+        extern fn ZwFlushBuffersFileEx(#[in] #[read_only] FileHandle: HANDLE, #[in] FLags: ULONG, #[buffer(bytes(ParametersSize))] #[in] #[read_only] Parameters: PVOID, #[in] ParametersSize: ULONG, #[out] IoStatusBlock: PIO_STATUS_BLOCK) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwFlushVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[out] IoStatus: PIO_STATUS_BLOCK) -> NTSTATUS;
+        extern fn ZwFlushVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[out] IoStatus: PIO_STATUS_BLOCK) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwFreeVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
+        extern fn ZwFreeVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[out] BaseAddress: *mut PVOID, #[in] #[out] RegionSize: PSIZE_T, #[in] FreeType: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwFsControlFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] FsControlCode: ULONG, #[buffer(bytes(InputBufferLength))] #[in] #[opt] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[buffer(bytes(OutputBufferLength))] #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
+        extern fn ZwFsControlFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] FsControlCode: ULONG, #[buffer(bytes(InputBufferLength))] #[in] #[opt] #[read_only] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[buffer(bytes(OutputBufferLength))] #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwLockFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] ByteOffset: PLARGE_INTEGER, #[in] Length: PLARGE_INTEGER, #[in] Key: ULONG, #[in] FailImmediately: BOOLEAN, #[in] ExclusiveLock: BOOLEAN) -> NTSTATUS;
+        extern fn ZwLockFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] #[read_only] ByteOffset: PLARGE_INTEGER, #[in] #[read_only] Length: PLARGE_INTEGER, #[in] Key: ULONG, #[in] FailImmediately: BOOLEAN, #[in] ExclusiveLock: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwNotifyChangeKey(#[in] KeyHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] CompletionFilter: ULONG, #[in] WatchTree: BOOLEAN, #[buffer(bytes(BufferSize))] #[opt] #[out] Buffer: PVOID, #[in] BufferSize: ULONG, #[in] Asynchronous: BOOLEAN) -> NTSTATUS;
+        extern fn ZwNotifyChangeKey(#[in] #[read_only] KeyHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] CompletionFilter: ULONG, #[in] WatchTree: BOOLEAN, #[buffer(bytes(BufferSize))] #[opt] #[out] Buffer: PVOID, #[in] BufferSize: ULONG, #[in] Asynchronous: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwOpenDirectoryObject(#[out] DirectoryHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] ObjectAttributes: POBJECT_ATTRIBUTES) -> NTSTATUS;
+        extern fn ZwOpenDirectoryObject(#[out] DirectoryHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwOpenProcessTokenEx(#[in] ProcessHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn ZwOpenProcessTokenEx(#[in] #[read_only] ProcessHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwOpenThreadTokenEx(#[in] ThreadHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] OpenAsSelf: BOOLEAN, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
+        extern fn ZwOpenThreadTokenEx(#[in] #[read_only] ThreadHandle: HANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] OpenAsSelf: BOOLEAN, #[in] HandleAttributes: ULONG, #[out] TokenHandle: PHANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwQueryDirectoryFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] ReturnSingleEntry: BOOLEAN, #[in] #[opt] FileName: PUNICODE_STRING, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
+        extern fn ZwQueryDirectoryFile(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] ReturnSingleEntry: BOOLEAN, #[in] #[opt] #[read_only] FileName: PUNICODE_STRING, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwQueryDirectoryFileEx(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] QueryFlags: ULONG, #[in] #[opt] FileName: PUNICODE_STRING) -> NTSTATUS;
+        extern fn ZwQueryDirectoryFileEx(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] FileInformation: PVOID, #[in] Length: ULONG, #[in] FileInformationClass: FILE_INFORMATION_CLASS, #[in] QueryFlags: ULONG, #[in] #[opt] #[read_only] FileName: PUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwQueryEaFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] ReturnSingleEntry: BOOLEAN, #[buffer(bytes(EaListLength))] #[in] #[opt] EaList: PVOID, #[in] EaListLength: ULONG, #[in] #[opt] EaIndex: PULONG, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
+        extern fn ZwQueryEaFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] ReturnSingleEntry: BOOLEAN, #[buffer(bytes(EaListLength))] #[in] #[opt] #[read_only] EaList: PVOID, #[in] EaListLength: ULONG, #[in] #[opt] #[read_only] EaIndex: PULONG, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwQueryObject(#[in] #[opt] Handle: HANDLE, #[in] ObjectInformationClass: OBJECT_INFORMATION_CLASS, #[buffer(bytes(ObjectInformationLength))] #[opt] #[out] ObjectInformation: PVOID, #[in] ObjectInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
+        extern fn ZwQueryObject(#[in] #[opt] #[read_only] Handle: HANDLE, #[in] ObjectInformationClass: OBJECT_INFORMATION_CLASS, #[buffer(bytes(ObjectInformationLength))] #[opt] #[out] ObjectInformation: PVOID, #[in] ObjectInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwQueryQuotaInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] ReturnSingleEntry: BOOLEAN, #[buffer(bytes(SidListLength))] #[in] #[opt] SidList: PVOID, #[in] SidListLength: ULONG, #[in] #[opt] StartSid: PSID, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
+        extern fn ZwQueryQuotaInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Length: ULONG, #[in] ReturnSingleEntry: BOOLEAN, #[buffer(bytes(SidListLength))] #[in] #[opt] #[read_only] SidList: PVOID, #[in] SidListLength: ULONG, #[in] #[opt] #[read_only] StartSid: PSID, #[in] RestartScan: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwQuerySecurityObject(#[in] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[buffer(bytes(Length))] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Length: ULONG, #[out] LengthNeeded: PULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn ZwQueryVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] #[opt] BaseAddress: PVOID, #[in] MemoryInformationClass: MEMORY_INFORMATION_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn ZwSetEaFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Length: ULONG) -> NTSTATUS;
-        #[library("ntdll.dll")]
-        extern fn ZwSetEvent(#[in] EventHandle: HANDLE, #[opt] #[out] PreviousState: PLONG) -> NTSTATUS;
+        extern fn ZwQuerySecurityObject(#[in] #[read_only] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[buffer(bytes(Length))] #[out] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Length: ULONG, #[out] LengthNeeded: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn ZwSetInformationVirtualMemory(#[in] ProcessHandle: HANDLE, #[in] VmInformationClass: VIRTUAL_MEMORY_INFORMATION_CLASS, #[in] NumberOfEntries: ULONG_PTR, #[buffer(NumberOfEntries)] #[in] VirtualAddresses: PMEMORY_RANGE_ENTRY, #[buffer(bytes(VmInformationLength))] #[in] VmInformation: PVOID, #[in] VmInformationLength: ULONG) -> NTSTATUS;
+        extern fn ZwQueryVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[opt] #[read_only] BaseAddress: PVOID, #[in] MemoryInformationClass: MEMORY_INFORMATION_CLASS, #[buffer(bytes(MemoryInformationLength))] #[out] MemoryInformation: PVOID, #[in] MemoryInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwSetQuotaInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Length: ULONG) -> NTSTATUS;
+        extern fn ZwSetEaFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Length: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwSetSecurityObject(#[in] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[in] SecurityDescriptor: PSECURITY_DESCRIPTOR) -> NTSTATUS;
+        extern fn ZwSetEvent(#[in] #[read_only] EventHandle: HANDLE, #[opt] #[out] PreviousState: PLONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwSetVolumeInformationFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] FsInformation: PVOID, #[in] Length: ULONG, #[in] FsInformationClass: FS_INFORMATION_CLASS) -> NTSTATUS;
+        #[must_use]
+        extern fn ZwSetInformationVirtualMemory(#[in] #[read_only] ProcessHandle: HANDLE, #[in] VmInformationClass: VIRTUAL_MEMORY_INFORMATION_CLASS, #[in] NumberOfEntries: ULONG_PTR, #[buffer(NumberOfEntries)] #[in] #[read_only] VirtualAddresses: PMEMORY_RANGE_ENTRY, #[buffer(bytes(VmInformationLength))] #[in] #[read_only] VmInformation: PVOID, #[in] VmInformationLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwUnlockFile(#[in] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] ByteOffset: PLARGE_INTEGER, #[in] Length: PLARGE_INTEGER, #[in] Key: ULONG) -> NTSTATUS;
+        extern fn ZwSetQuotaInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Length: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwWaitForSingleObject(#[in] Handle: HANDLE, #[in] Alertable: BOOLEAN, #[in] #[opt] Timeout: PLARGE_INTEGER) -> NTSTATUS;
+        extern fn ZwSetSecurityObject(#[in] #[read_only] Handle: HANDLE, #[in] SecurityInformation: SECURITY_INFORMATION, #[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn ZwSetVolumeInformationFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[buffer(bytes(Length))] #[in] #[read_only] FsInformation: PVOID, #[in] Length: ULONG, #[in] FsInformationClass: FS_INFORMATION_CLASS) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn ZwUnlockFile(#[in] #[read_only] FileHandle: HANDLE, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] #[read_only] ByteOffset: PLARGE_INTEGER, #[in] #[read_only] Length: PLARGE_INTEGER, #[in] Key: ULONG) -> NTSTATUS;
+        #[library("ntdll.dll")]
+        extern fn ZwWaitForSingleObject(#[in] #[read_only] Handle: HANDLE, #[in] Alertable: BOOLEAN, #[in] #[opt] #[read_only] Timeout: PLARGE_INTEGER) -> NTSTATUS;
         struct _ECP_HEADER {}
         #[repr(i32)]
         enum _LCN_WEAK_REFERENCE_STATE {

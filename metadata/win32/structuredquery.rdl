@@ -28,7 +28,7 @@ mod Windows {
             fn MakeNot(&self, #[in] #[opt] pcSub: ICondition, #[in] fSimplify: BOOL, #[out] #[retval] ppcResult: *mut ICondition) -> HRESULT;
             fn MakeAndOr(&self, #[in] ct: CONDITION_TYPE, #[in] #[opt] peuSubs: IEnumUnknown, #[in] fSimplify: BOOL, #[out] #[retval] ppcResult: *mut ICondition) -> HRESULT;
             fn MakeLeaf(&self, #[in] #[opt] pszPropertyName: LPCWSTR, #[in] cop: CONDITION_OPERATION, #[in] #[opt] pszValueType: LPCWSTR, #[in] ppropvar: *const PROPVARIANT, #[in] #[opt] pPropertyNameTerm: IRichChunk, #[in] #[opt] pOperationTerm: IRichChunk, #[in] #[opt] pValueTerm: IRichChunk, #[in] fExpand: BOOL, #[out] #[retval] ppcResult: *mut ICondition) -> HRESULT;
-            fn Resolve(&self, #[in] pc: ICondition, #[in] sqro: STRUCTURED_QUERY_RESOLVE_OPTION, #[in] #[opt] pstReferenceTime: *const SYSTEMTIME, #[out] #[retval] ppcResolved: *mut ICondition) -> HRESULT;
+            fn Resolve(&self, #[in] pc: ICondition, #[in] sqro: STRUCTURED_QUERY_RESOLVE_OPTION, #[in] #[opt] #[read_only] pstReferenceTime: *const SYSTEMTIME, #[out] #[retval] ppcResolved: *mut ICondition) -> HRESULT;
         }
         #[guid(0x71d222e1_432f_429e_8c13_b6dafde5077a)]
         interface IConditionFactory2: IConditionFactory {
@@ -36,11 +36,11 @@ mod Windows {
             fn CreateNegation(&self, #[in] pcSub: ICondition, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn CreateCompoundFromObjectArray(&self, #[in] ct: CONDITION_TYPE, #[in] #[opt] poaSubs: IObjectArray, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn CreateCompoundFromArray(&self, #[in] ct: CONDITION_TYPE, #[in] ppcondSubs: *mut ICondition, #[in] cSubs: ULONG, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn CreateStringLeaf(&self, #[in] propkey: &PROPERTYKEY, #[in] cop: CONDITION_OPERATION, #[in] pszValue: LPCWSTR, #[in] #[opt] pszLocaleName: LPCWSTR, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+            fn CreateStringLeaf(&self, #[in] propkey: &PROPERTYKEY, #[in] cop: CONDITION_OPERATION, #[in] pszValue: LPCWSTR, #[in] #[opt] #[read_only] pszLocaleName: LPCWSTR, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn CreateIntegerLeaf(&self, #[in] propkey: &PROPERTYKEY, #[in] cop: CONDITION_OPERATION, #[in] lValue: INT32, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn CreateBooleanLeaf(&self, #[in] propkey: &PROPERTYKEY, #[in] cop: CONDITION_OPERATION, #[in] fValue: BOOL, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn CreateLeaf(&self, #[in] propkey: &PROPERTYKEY, #[in] cop: CONDITION_OPERATION, #[in] propvar: &PROPVARIANT, #[in] #[opt] pszSemanticType: LPCWSTR, #[in] #[opt] pszLocaleName: LPCWSTR, #[in] #[opt] pPropertyNameTerm: IRichChunk, #[in] #[opt] pOperationTerm: IRichChunk, #[in] #[opt] pValueTerm: IRichChunk, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn ResolveCondition(&self, #[in] pc: ICondition, #[in] sqro: STRUCTURED_QUERY_RESOLVE_OPTION, #[in] #[opt] pstReferenceTime: *const SYSTEMTIME, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+            fn CreateLeaf(&self, #[in] propkey: &PROPERTYKEY, #[in] cop: CONDITION_OPERATION, #[in] propvar: &PROPVARIANT, #[in] #[opt] #[read_only] pszSemanticType: LPCWSTR, #[in] #[opt] #[read_only] pszLocaleName: LPCWSTR, #[in] #[opt] pPropertyNameTerm: IRichChunk, #[in] #[opt] pOperationTerm: IRichChunk, #[in] #[opt] pValueTerm: IRichChunk, #[in] cco: CONDITION_CREATION_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+            fn ResolveCondition(&self, #[in] pc: ICondition, #[in] sqro: STRUCTURED_QUERY_RESOLVE_OPTION, #[in] #[opt] #[read_only] pstReferenceTime: *const SYSTEMTIME, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         }
         #[guid(0x92d2cc58_4386_45a3_b98c_7e0ce64a4117)]
         interface IConditionGenerator: IUnknown {

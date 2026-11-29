@@ -8,51 +8,51 @@ mod Windows {
             DS_MANGLE_OBJECT_RDN_FOR_NAME_CONFLICT = 2,
         }
         #[library("NTDSAPI.dll")]
-        extern fn DsCrackSpn2A(#[buffer(cSpn)] #[in] pszSpn: LPCSTR, #[in] cSpn: DWORD, #[in] #[opt] #[out] pcServiceClass: LPDWORD, #[incomplete] #[opt] #[out] ServiceClass: LPSTR, #[in] #[opt] #[out] pcServiceName: LPDWORD, #[incomplete] #[opt] #[out] ServiceName: LPSTR, #[in] #[opt] #[out] pcInstanceName: LPDWORD, #[incomplete] #[opt] #[out] InstanceName: LPSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
+        extern fn DsCrackSpn2A(#[buffer(cSpn)] #[in] #[read_only] pszSpn: LPCSTR, #[in] cSpn: DWORD, #[in] #[opt] #[out] pcServiceClass: LPDWORD, #[incomplete] #[opt] #[out] ServiceClass: LPSTR, #[in] #[opt] #[out] pcServiceName: LPDWORD, #[incomplete] #[opt] #[out] ServiceName: LPSTR, #[in] #[opt] #[out] pcInstanceName: LPDWORD, #[incomplete] #[opt] #[out] InstanceName: LPSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsCrackSpn2W(#[buffer(cSpn)] #[in] pszSpn: LPCWSTR, #[in] cSpn: DWORD, #[in] #[opt] #[out] pcServiceClass: *mut DWORD, #[incomplete] #[opt] #[out] ServiceClass: LPWSTR, #[in] #[opt] #[out] pcServiceName: *mut DWORD, #[incomplete] #[opt] #[out] ServiceName: LPWSTR, #[in] #[opt] #[out] pcInstanceName: *mut DWORD, #[incomplete] #[opt] #[out] InstanceName: LPWSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
+        extern fn DsCrackSpn2W(#[buffer(cSpn)] #[in] #[read_only] pszSpn: LPCWSTR, #[in] cSpn: DWORD, #[in] #[opt] #[out] pcServiceClass: *mut DWORD, #[incomplete] #[opt] #[out] ServiceClass: LPWSTR, #[in] #[opt] #[out] pcServiceName: *mut DWORD, #[incomplete] #[opt] #[out] ServiceName: LPWSTR, #[in] #[opt] #[out] pcInstanceName: *mut DWORD, #[incomplete] #[opt] #[out] InstanceName: LPWSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsCrackSpn3W(#[in] pszSpn: LPCWSTR, cSpn: DWORD, pcHostName: *mut DWORD, #[buffer(*pcHostName)] #[out] HostName: LPWSTR, pcInstanceName: *mut DWORD, #[buffer(*pcInstanceName)] #[out] InstanceName: LPWSTR, pPortNumber: *mut USHORT, pcDomainName: *mut DWORD, #[buffer(*pcDomainName)] #[out] DomainName: LPWSTR, pcRealmName: *mut DWORD, #[buffer(*pcRealmName)] #[out] RealmName: LPWSTR) -> DWORD;
+        extern fn DsCrackSpn3W(#[in] #[read_only] pszSpn: LPCWSTR, #[in] cSpn: DWORD, #[in] #[out] pcHostName: *mut DWORD, #[buffer(*pcHostName)] #[out] HostName: LPWSTR, #[in] #[out] pcInstanceName: *mut DWORD, #[buffer(*pcInstanceName)] #[out] InstanceName: LPWSTR, #[out] pPortNumber: *mut USHORT, #[in] #[out] pcDomainName: *mut DWORD, #[buffer(*pcDomainName)] #[out] DomainName: LPWSTR, #[in] #[out] pcRealmName: *mut DWORD, #[buffer(*pcRealmName)] #[out] RealmName: LPWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsCrackSpn4W(#[in] pszSpn: LPCWSTR, cSpn: DWORD, pcHostName: *mut DWORD, #[buffer(*pcHostName)] #[out] HostName: LPWSTR, pcInstanceName: *mut DWORD, #[buffer(*pcInstanceName)] #[out] InstanceName: LPWSTR, pcPortName: *mut DWORD, #[buffer(*pcPortName)] #[out] PortName: LPWSTR, pcDomainName: *mut DWORD, #[buffer(*pcDomainName)] #[out] DomainName: LPWSTR, pcRealmName: *mut DWORD, #[buffer(*pcRealmName)] #[out] RealmName: LPWSTR) -> DWORD;
-        #[library("NTDSAPI.dll")]
-        #[must_use]
-        extern fn DsCrackSpnA(#[in] pszSpn: LPCSTR, #[in] #[opt] #[out] pcServiceClass: LPDWORD, #[incomplete] #[opt] #[out] ServiceClass: LPSTR, #[in] #[opt] #[out] pcServiceName: LPDWORD, #[incomplete] #[opt] #[out] ServiceName: LPSTR, #[in] #[opt] #[out] pcInstanceName: LPDWORD, #[incomplete] #[opt] #[out] InstanceName: LPSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
+        extern fn DsCrackSpn4W(#[in] #[read_only] pszSpn: LPCWSTR, #[in] cSpn: DWORD, #[in] #[out] pcHostName: *mut DWORD, #[buffer(*pcHostName)] #[out] HostName: LPWSTR, #[in] #[out] pcInstanceName: *mut DWORD, #[buffer(*pcInstanceName)] #[out] InstanceName: LPWSTR, #[in] #[out] pcPortName: *mut DWORD, #[buffer(*pcPortName)] #[out] PortName: LPWSTR, #[in] #[out] pcDomainName: *mut DWORD, #[buffer(*pcDomainName)] #[out] DomainName: LPWSTR, #[in] #[out] pcRealmName: *mut DWORD, #[buffer(*pcRealmName)] #[out] RealmName: LPWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsCrackSpnW(#[in] pszSpn: LPCWSTR, #[in] #[opt] #[out] pcServiceClass: *mut DWORD, #[incomplete] #[opt] #[out] ServiceClass: LPWSTR, #[in] #[opt] #[out] pcServiceName: *mut DWORD, #[incomplete] #[opt] #[out] ServiceName: LPWSTR, #[in] #[opt] #[out] pcInstanceName: *mut DWORD, #[incomplete] #[opt] #[out] InstanceName: LPWSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
+        extern fn DsCrackSpnA(#[in] #[read_only] pszSpn: LPCSTR, #[in] #[opt] #[out] pcServiceClass: LPDWORD, #[incomplete] #[opt] #[out] ServiceClass: LPSTR, #[in] #[opt] #[out] pcServiceName: LPDWORD, #[incomplete] #[opt] #[out] ServiceName: LPSTR, #[in] #[opt] #[out] pcInstanceName: LPDWORD, #[incomplete] #[opt] #[out] InstanceName: LPSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsCrackUnquotedMangledRdnA(#[buffer(cchRDN)] #[in] pszRDN: LPCSTR, cchRDN: DWORD, #[opt] #[out] pGuid: *mut GUID, #[opt] #[out] peDsMangleFor: *mut DS_MANGLE_FOR) -> BOOL;
+        #[must_use]
+        extern fn DsCrackSpnW(#[in] #[read_only] pszSpn: LPCWSTR, #[in] #[opt] #[out] pcServiceClass: *mut DWORD, #[incomplete] #[opt] #[out] ServiceClass: LPWSTR, #[in] #[opt] #[out] pcServiceName: *mut DWORD, #[incomplete] #[opt] #[out] ServiceName: LPWSTR, #[in] #[opt] #[out] pcInstanceName: *mut DWORD, #[incomplete] #[opt] #[out] InstanceName: LPWSTR, #[opt] #[out] pInstancePort: *mut USHORT) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsCrackUnquotedMangledRdnW(#[buffer(cchRDN)] #[in] pszRDN: LPCWSTR, cchRDN: DWORD, #[opt] #[out] pGuid: *mut GUID, #[opt] #[out] peDsMangleFor: *mut DS_MANGLE_FOR) -> BOOL;
+        extern fn DsCrackUnquotedMangledRdnA(#[buffer(cchRDN)] #[in] #[read_only] pszRDN: LPCSTR, cchRDN: DWORD, #[opt] #[out] pGuid: *mut GUID, #[opt] #[out] peDsMangleFor: *mut DS_MANGLE_FOR) -> BOOL;
+        #[library("NTDSAPI.dll")]
+        extern fn DsCrackUnquotedMangledRdnW(#[buffer(cchRDN)] #[in] #[read_only] pszRDN: LPCWSTR, cchRDN: DWORD, #[opt] #[out] pGuid: *mut GUID, #[opt] #[out] peDsMangleFor: *mut DS_MANGLE_FOR) -> BOOL;
         #[library("NTDSAPI.dll")]
         #[must_use]
         extern fn DsGetRdnW(#[in] #[incomplete] #[out] ppDN: *mut LPCWCH, #[in] #[out] pcDN: *mut DWORD, #[incomplete] #[out] ppKey: *mut LPCWCH, #[out] pcKey: *mut DWORD, #[incomplete] #[out] ppVal: *mut LPCWCH, #[out] pcVal: *mut DWORD) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsIsMangledDnA(#[in] pszDn: LPCSTR, eDsMangleFor: DS_MANGLE_FOR) -> BOOL;
+        extern fn DsIsMangledDnA(#[in] #[read_only] pszDn: LPCSTR, eDsMangleFor: DS_MANGLE_FOR) -> BOOL;
         #[library("NTDSAPI.dll")]
-        extern fn DsIsMangledDnW(#[in] pszDn: LPCWSTR, eDsMangleFor: DS_MANGLE_FOR) -> BOOL;
+        extern fn DsIsMangledDnW(#[in] #[read_only] pszDn: LPCWSTR, eDsMangleFor: DS_MANGLE_FOR) -> BOOL;
         #[library("NTDSAPI.dll")]
-        extern fn DsIsMangledRdnValueA(#[buffer(cRdn)] #[in] pszRdn: LPCSTR, cRdn: DWORD, eDsMangleForDesired: DS_MANGLE_FOR) -> BOOL;
+        extern fn DsIsMangledRdnValueA(#[buffer(cRdn)] #[in] #[read_only] pszRdn: LPCSTR, cRdn: DWORD, eDsMangleForDesired: DS_MANGLE_FOR) -> BOOL;
         #[library("NTDSAPI.dll")]
-        extern fn DsIsMangledRdnValueW(#[buffer(cRdn)] #[in] pszRdn: LPCWSTR, cRdn: DWORD, eDsMangleForDesired: DS_MANGLE_FOR) -> BOOL;
-        #[library("NTDSAPI.dll")]
-        #[must_use]
-        extern fn DsMakeSpnA(#[in] ServiceClass: LPCSTR, #[in] ServiceName: LPCSTR, #[in] #[opt] InstanceName: LPCSTR, #[in] InstancePort: USHORT, #[in] #[opt] Referrer: LPCSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[opt] #[out] pszSpn: LPSTR) -> DWORD;
+        extern fn DsIsMangledRdnValueW(#[buffer(cRdn)] #[in] #[read_only] pszRdn: LPCWSTR, cRdn: DWORD, eDsMangleForDesired: DS_MANGLE_FOR) -> BOOL;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsMakeSpnW(#[in] ServiceClass: LPCWSTR, #[in] ServiceName: LPCWSTR, #[in] #[opt] InstanceName: LPCWSTR, #[in] InstancePort: USHORT, #[in] #[opt] Referrer: LPCWSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[opt] #[out] pszSpn: LPWSTR) -> DWORD;
+        extern fn DsMakeSpnA(#[in] #[read_only] ServiceClass: LPCSTR, #[in] #[read_only] ServiceName: LPCSTR, #[in] #[opt] #[read_only] InstanceName: LPCSTR, #[in] InstancePort: USHORT, #[in] #[opt] #[read_only] Referrer: LPCSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[opt] #[out] pszSpn: LPSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsQuoteRdnValueA(cUnquotedRdnValueLength: DWORD, #[buffer(cUnquotedRdnValueLength)] #[in] psUnquotedRdnValue: LPCCH, #[in] #[out] pcQuotedRdnValueLength: *mut DWORD, #[buffer(*pcQuotedRdnValueLength)] #[out] psQuotedRdnValue: LPCH) -> DWORD;
+        extern fn DsMakeSpnW(#[in] #[read_only] ServiceClass: LPCWSTR, #[in] #[read_only] ServiceName: LPCWSTR, #[in] #[opt] #[read_only] InstanceName: LPCWSTR, #[in] InstancePort: USHORT, #[in] #[opt] #[read_only] Referrer: LPCWSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[opt] #[out] pszSpn: LPWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsQuoteRdnValueW(cUnquotedRdnValueLength: DWORD, #[buffer(cUnquotedRdnValueLength)] #[in] psUnquotedRdnValue: LPCWCH, #[in] #[out] pcQuotedRdnValueLength: *mut DWORD, #[buffer(*pcQuotedRdnValueLength)] #[out] psQuotedRdnValue: LPWCH) -> DWORD;
+        extern fn DsQuoteRdnValueA(cUnquotedRdnValueLength: DWORD, #[buffer(cUnquotedRdnValueLength)] #[in] #[read_only] psUnquotedRdnValue: LPCCH, #[in] #[out] pcQuotedRdnValueLength: *mut DWORD, #[buffer(*pcQuotedRdnValueLength)] #[out] psQuotedRdnValue: LPCH) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsUnquoteRdnValueA(cQuotedRdnValueLength: DWORD, #[buffer(cQuotedRdnValueLength)] #[in] psQuotedRdnValue: LPCCH, #[in] #[out] pcUnquotedRdnValueLength: *mut DWORD, #[buffer(*pcUnquotedRdnValueLength)] #[out] psUnquotedRdnValue: LPCH) -> DWORD;
+        extern fn DsQuoteRdnValueW(cUnquotedRdnValueLength: DWORD, #[buffer(cUnquotedRdnValueLength)] #[in] #[read_only] psUnquotedRdnValue: LPCWCH, #[in] #[out] pcQuotedRdnValueLength: *mut DWORD, #[buffer(*pcQuotedRdnValueLength)] #[out] psQuotedRdnValue: LPWCH) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsUnquoteRdnValueW(cQuotedRdnValueLength: DWORD, #[buffer(cQuotedRdnValueLength)] #[in] psQuotedRdnValue: LPCWCH, #[in] #[out] pcUnquotedRdnValueLength: *mut DWORD, #[buffer(*pcUnquotedRdnValueLength)] #[out] psUnquotedRdnValue: LPWCH) -> DWORD;
+        extern fn DsUnquoteRdnValueA(cQuotedRdnValueLength: DWORD, #[buffer(cQuotedRdnValueLength)] #[in] #[read_only] psQuotedRdnValue: LPCCH, #[in] #[out] pcUnquotedRdnValueLength: *mut DWORD, #[buffer(*pcUnquotedRdnValueLength)] #[out] psUnquotedRdnValue: LPCH) -> DWORD;
+        #[library("NTDSAPI.dll")]
+        #[must_use]
+        extern fn DsUnquoteRdnValueW(cQuotedRdnValueLength: DWORD, #[buffer(cQuotedRdnValueLength)] #[in] #[read_only] psQuotedRdnValue: LPCWCH, #[in] #[out] pcUnquotedRdnValueLength: *mut DWORD, #[buffer(*pcUnquotedRdnValueLength)] #[out] psUnquotedRdnValue: LPWCH) -> DWORD;
     }
 }

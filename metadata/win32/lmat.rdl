@@ -26,13 +26,13 @@ mod Windows {
         type LPAT_ENUM = *mut AT_ENUM;
         type LPAT_INFO = *mut AT_INFO;
         #[library("NETAPI32.dll")]
-        extern fn NetScheduleJobAdd(Servername: LPCWSTR, Buffer: LPBYTE, JobId: LPDWORD) -> DWORD;
+        extern fn NetScheduleJobAdd(#[in] #[opt] Servername: LPCWSTR, #[in] Buffer: LPBYTE, #[out] JobId: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetScheduleJobDel(Servername: LPCWSTR, MinJobId: DWORD, MaxJobId: DWORD) -> DWORD;
+        extern fn NetScheduleJobDel(#[in] #[opt] Servername: LPCWSTR, #[in] MinJobId: DWORD, #[in] MaxJobId: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetScheduleJobEnum(Servername: LPCWSTR, PointerToBuffer: *mut LPBYTE, PrefferedMaximumLength: DWORD, EntriesRead: LPDWORD, TotalEntries: LPDWORD, ResumeHandle: LPDWORD) -> DWORD;
+        extern fn NetScheduleJobEnum(#[in] #[opt] Servername: LPCWSTR, #[out] PointerToBuffer: *mut LPBYTE, #[in] PrefferedMaximumLength: DWORD, #[out] EntriesRead: LPDWORD, #[out] TotalEntries: LPDWORD, #[in] #[out] ResumeHandle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetScheduleJobGetInfo(Servername: LPCWSTR, JobId: DWORD, PointerToBuffer: *mut LPBYTE) -> DWORD;
+        extern fn NetScheduleJobGetInfo(#[in] #[opt] Servername: LPCWSTR, #[in] JobId: DWORD, #[out] PointerToBuffer: *mut LPBYTE) -> DWORD;
         type PAT_ENUM = *mut AT_ENUM;
         type PAT_INFO = *mut AT_INFO;
     }

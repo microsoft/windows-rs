@@ -4,9 +4,9 @@ mod Windows {
         const ATTRIB_MATTE: i32 = 2;
         const ATTRIB_TRANSPARENCY: i32 = 1;
         #[library("mscms.dll")]
-        extern fn AssociateColorProfileWithDeviceA(#[in] #[opt] pMachineName: PCSTR, #[in] pProfileName: PCSTR, #[in] pDeviceName: PCSTR) -> BOOL;
+        extern fn AssociateColorProfileWithDeviceA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] #[read_only] pProfileName: PCSTR, #[in] #[read_only] pDeviceName: PCSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn AssociateColorProfileWithDeviceW(#[in] #[opt] pMachineName: PCWSTR, #[in] pProfileName: PCWSTR, #[in] pDeviceName: PCWSTR) -> BOOL;
+        extern fn AssociateColorProfileWithDeviceW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] #[read_only] pProfileName: PCWSTR, #[in] #[read_only] pDeviceName: PCWSTR) -> BOOL;
         const BEST_MODE: i32 = 3;
         #[repr(i32)]
         enum BMFORMAT {
@@ -62,39 +62,39 @@ mod Windows {
         const CLASS_PRINTER: i32 = 1886549106;
         const CLASS_SCANNER: i32 = 1935896178;
         #[library("ICM32.dll")]
-        extern fn CMCheckColors(#[in] hcmTransform: HCMTRANSFORM, #[buffer(nColors)] #[in] lpaInputColors: LPCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] lpaResult: LPBYTE) -> BOOL;
+        extern fn CMCheckColors(#[in] #[read_only] hcmTransform: HCMTRANSFORM, #[buffer(nColors)] #[in] #[read_only] lpaInputColors: LPCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] lpaResult: LPBYTE) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMCheckColorsInGamut(#[in] hcmTransform: HCMTRANSFORM, #[buffer(nCount)] #[in] lpaRGBTriple: *mut RGBTRIPLE, #[buffer(bytes(nCount))] #[out] lpaResult: LPBYTE, nCount: UINT) -> BOOL;
+        extern fn CMCheckColorsInGamut(#[in] #[read_only] hcmTransform: HCMTRANSFORM, #[buffer(nCount)] #[in] #[read_only] lpaRGBTriple: *mut RGBTRIPLE, #[buffer(bytes(nCount))] #[out] lpaResult: LPBYTE, nCount: UINT) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMCheckRGBs(#[in] hcmTransform: HCMTRANSFORM, #[in] lpSrcBits: LPVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwStride: DWORD, #[incomplete] #[out] lpaResult: LPBYTE, pfnCallback: PBMCALLBACKFN, ulCallbackData: LPARAM) -> BOOL;
+        extern fn CMCheckRGBs(#[in] #[read_only] hcmTransform: HCMTRANSFORM, #[in] #[read_only] lpSrcBits: LPVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwStride: DWORD, #[incomplete] #[out] lpaResult: LPBYTE, pfnCallback: PBMCALLBACKFN, ulCallbackData: LPARAM) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMConvertColorNameToIndex(#[in] hProfile: HPROFILE, #[buffer(dwCount)] #[in] paColorName: PCOLOR_NAME, #[buffer(dwCount)] #[out] paIndex: PDWORD, dwCount: DWORD) -> BOOL;
+        extern fn CMConvertColorNameToIndex(#[in] #[read_only] hProfile: HPROFILE, #[buffer(dwCount)] #[in] #[read_only] paColorName: PCOLOR_NAME, #[buffer(dwCount)] #[out] paIndex: PDWORD, dwCount: DWORD) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMConvertIndexToColorName(#[in] hProfile: HPROFILE, #[buffer(dwCount)] #[in] paIndex: PDWORD, #[buffer(dwCount)] #[out] paColorName: PCOLOR_NAME, dwCount: DWORD) -> BOOL;
+        extern fn CMConvertIndexToColorName(#[in] #[read_only] hProfile: HPROFILE, #[buffer(dwCount)] #[in] #[read_only] paIndex: PDWORD, #[buffer(dwCount)] #[out] paColorName: PCOLOR_NAME, dwCount: DWORD) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMCreateDeviceLinkProfile(#[buffer(nProfiles)] #[in] pahProfiles: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] padwIntents: PDWORD, nIntents: DWORD, dwFlags: DWORD, #[incomplete] #[out] lpProfileData: *mut LPBYTE) -> BOOL;
+        extern fn CMCreateDeviceLinkProfile(#[buffer(nProfiles)] #[in] #[read_only] pahProfiles: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] #[read_only] padwIntents: PDWORD, nIntents: DWORD, dwFlags: DWORD, #[incomplete] #[out] lpProfileData: *mut LPBYTE) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMCreateMultiProfileTransform(#[buffer(nProfiles)] #[in] pahProfiles: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] padwIntents: PDWORD, nIntents: DWORD, dwFlags: DWORD) -> HCMTRANSFORM;
+        extern fn CMCreateMultiProfileTransform(#[buffer(nProfiles)] #[in] #[read_only] pahProfiles: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] #[read_only] padwIntents: PDWORD, nIntents: DWORD, dwFlags: DWORD) -> HCMTRANSFORM;
         #[library("ICM32.dll")]
         extern fn CMCreateProfile(#[in] #[out] lpColorSpace: LPLOGCOLORSPACEA, #[out] lpProfileData: *mut LPDEVCHARACTER) -> BOOL;
         #[library("ICM32.dll")]
         extern fn CMCreateProfileW(#[in] #[out] lpColorSpace: LPLOGCOLORSPACEW, #[out] lpProfileData: *mut LPDEVCHARACTER) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMCreateTransform(#[in] lpColorSpace: LPLOGCOLORSPACEA, #[in] lpDevCharacter: LPDEVCHARACTER, #[in] lpTargetDevCharacter: LPDEVCHARACTER) -> HCMTRANSFORM;
+        extern fn CMCreateTransform(#[in] #[read_only] lpColorSpace: LPLOGCOLORSPACEA, #[in] #[read_only] lpDevCharacter: LPDEVCHARACTER, #[in] #[read_only] lpTargetDevCharacter: LPDEVCHARACTER) -> HCMTRANSFORM;
         #[library("ICM32.dll")]
-        extern fn CMCreateTransformExt(#[in] lpColorSpace: LPLOGCOLORSPACEA, #[in] lpDevCharacter: LPDEVCHARACTER, #[in] lpTargetDevCharacter: LPDEVCHARACTER, #[in] dwFlags: DWORD) -> HCMTRANSFORM;
+        extern fn CMCreateTransformExt(#[in] #[read_only] lpColorSpace: LPLOGCOLORSPACEA, #[in] #[read_only] lpDevCharacter: LPDEVCHARACTER, #[in] #[read_only] lpTargetDevCharacter: LPDEVCHARACTER, #[in] dwFlags: DWORD) -> HCMTRANSFORM;
         #[library("ICM32.dll")]
-        extern fn CMCreateTransformExtW(#[in] lpColorSpace: LPLOGCOLORSPACEW, #[in] lpDevCharacter: LPDEVCHARACTER, #[in] lpTargetDevCharacter: LPDEVCHARACTER, #[in] dwFlags: DWORD) -> HCMTRANSFORM;
+        extern fn CMCreateTransformExtW(#[in] #[read_only] lpColorSpace: LPLOGCOLORSPACEW, #[in] #[read_only] lpDevCharacter: LPDEVCHARACTER, #[in] #[read_only] lpTargetDevCharacter: LPDEVCHARACTER, #[in] dwFlags: DWORD) -> HCMTRANSFORM;
         #[library("ICM32.dll")]
-        extern fn CMCreateTransformW(#[in] lpColorSpace: LPLOGCOLORSPACEW, #[in] lpDevCharacter: LPDEVCHARACTER, #[in] lpTargetDevCharacter: LPDEVCHARACTER) -> HCMTRANSFORM;
+        extern fn CMCreateTransformW(#[in] #[read_only] lpColorSpace: LPLOGCOLORSPACEW, #[in] #[read_only] lpDevCharacter: LPDEVCHARACTER, #[in] #[read_only] lpTargetDevCharacter: LPDEVCHARACTER) -> HCMTRANSFORM;
         #[library("ICM32.dll")]
         extern fn CMDeleteTransform(#[in] #[out] hcmTransform: HCMTRANSFORM) -> BOOL;
         #[library("ICM32.dll")]
         extern fn CMGetInfo(dwInfo: DWORD) -> DWORD;
         #[library("ICM32.dll")]
-        extern fn CMGetNamedProfileInfo(#[in] hProfile: HPROFILE, #[in] #[out] pNamedProfileInfo: PNAMED_PROFILE_INFO) -> BOOL;
+        extern fn CMGetNamedProfileInfo(#[in] #[read_only] hProfile: HPROFILE, #[in] #[out] pNamedProfileInfo: PNAMED_PROFILE_INFO) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMIsProfileValid(#[in] hProfile: HPROFILE, #[out] lpbValid: LPBOOL) -> BOOL;
+        extern fn CMIsProfileValid(#[in] #[read_only] hProfile: HPROFILE, #[out] lpbValid: LPBOOL) -> BOOL;
         const CMM_DESCRIPTION: i32 = 5;
         const CMM_DLL_VERSION: i32 = 3;
         const CMM_DRIVER_VERSION: i32 = 2;
@@ -122,13 +122,13 @@ mod Windows {
         const CMS_USEDESCRIPTION: i32 = 512;
         const CMS_USEHOOK: i32 = 128;
         #[library("ICM32.dll")]
-        extern fn CMTranslateColors(#[in] hcmTransform: HCMTRANSFORM, #[buffer(nColors)] #[in] lpaInputColors: LPCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] lpaOutputColors: LPCOLOR, ctOutput: COLORTYPE) -> BOOL;
+        extern fn CMTranslateColors(#[in] #[read_only] hcmTransform: HCMTRANSFORM, #[buffer(nColors)] #[in] #[read_only] lpaInputColors: LPCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] lpaOutputColors: LPCOLOR, ctOutput: COLORTYPE) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMTranslateRGB(#[in] hcmTransform: HCMTRANSFORM, ColorRef: COLORREF, #[out] lpColorRef: LPCOLORREF, dwFlags: DWORD) -> BOOL;
+        extern fn CMTranslateRGB(#[in] #[read_only] hcmTransform: HCMTRANSFORM, ColorRef: COLORREF, #[out] lpColorRef: LPCOLORREF, dwFlags: DWORD) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMTranslateRGBs(#[in] hcmTransform: HCMTRANSFORM, #[in] lpSrcBits: LPVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwStride: DWORD, #[out] lpDestBits: LPVOID, bmOutput: BMFORMAT, dwTranslateDirection: DWORD) -> BOOL;
+        extern fn CMTranslateRGBs(#[in] #[read_only] hcmTransform: HCMTRANSFORM, #[in] #[read_only] lpSrcBits: LPVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwStride: DWORD, #[out] lpDestBits: LPVOID, bmOutput: BMFORMAT, dwTranslateDirection: DWORD) -> BOOL;
         #[library("ICM32.dll")]
-        extern fn CMTranslateRGBsExt(#[in] hcmTransform: HCMTRANSFORM, #[in] lpSrcBits: LPVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwInputStride: DWORD, #[out] lpDestBits: LPVOID, bmOutput: BMFORMAT, dwOutputStride: DWORD, lpfnCallback: LPBMCALLBACKFN, ulCallbackData: LPARAM) -> BOOL;
+        extern fn CMTranslateRGBsExt(#[in] #[read_only] hcmTransform: HCMTRANSFORM, #[in] #[read_only] lpSrcBits: LPVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwInputStride: DWORD, #[out] lpDestBits: LPVOID, bmOutput: BMFORMAT, dwOutputStride: DWORD, lpfnCallback: LPBMCALLBACKFN, ulCallbackData: LPARAM) -> BOOL;
         struct CMYKCOLOR {
             cyan: WORD,
             magenta: WORD,
@@ -247,13 +247,13 @@ mod Windows {
         const CSA_Lab: i32 = 8;
         const CSA_RGB: i32 = 6;
         #[library("mscms.dll")]
-        extern fn CheckBitmapBits(#[in] hColorTransform: HTRANSFORM, #[in] pSrcBits: PVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwStride: DWORD, #[incomplete] #[out] paResult: PBYTE, #[in] #[opt] pfnCallback: PBMCALLBACKFN, #[in] #[opt] lpCallbackData: LPARAM) -> BOOL;
+        extern fn CheckBitmapBits(#[in] #[read_only] hColorTransform: HTRANSFORM, #[in] #[read_only] pSrcBits: PVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwStride: DWORD, #[incomplete] #[out] paResult: PBYTE, #[in] #[opt] pfnCallback: PBMCALLBACKFN, #[in] #[opt] lpCallbackData: LPARAM) -> BOOL;
         #[library("mscms.dll")]
-        extern fn CheckColors(#[in] hColorTransform: HTRANSFORM, #[buffer(nColors)] #[in] paInputColors: PCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] paResult: PBYTE) -> BOOL;
+        extern fn CheckColors(#[in] #[read_only] hColorTransform: HTRANSFORM, #[buffer(nColors)] #[in] #[read_only] paInputColors: PCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] paResult: PBYTE) -> BOOL;
         #[library("mscms.dll")]
-        extern fn CloseColorProfile(#[in] #[opt] hProfile: HPROFILE) -> BOOL;
+        extern fn CloseColorProfile(#[in] #[opt] #[read_only] hProfile: HPROFILE) -> BOOL;
         #[library("mscms.dll")]
-        extern fn ColorProfileAddDisplayAssociation(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] profileName: PCWSTR, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32, #[in] setAsDefault: BOOL, #[in] associateAsAdvancedColor: BOOL) -> HRESULT;
+        extern fn ColorProfileAddDisplayAssociation(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] profileName: PCWSTR, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32, #[in] setAsDefault: BOOL, #[in] associateAsAdvancedColor: BOOL) -> HRESULT;
         #[library("mscms.dll")]
         extern fn ColorProfileGetDeviceCapabilities(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32, #[in] capsType: WCS_DEVICE_CAPABILITIES_TYPE, #[out] outputCapabilities: PVOID) -> HRESULT;
         #[library("mscms.dll")]
@@ -263,32 +263,32 @@ mod Windows {
         #[library("mscms.dll")]
         extern fn ColorProfileGetDisplayUserScope(#[in] targetAdapterID: LUID, #[in] sourceID: UINT32, #[out] scope: *mut WCS_PROFILE_MANAGEMENT_SCOPE) -> HRESULT;
         #[library("mscms.dll")]
-        extern fn ColorProfileRemoveDisplayAssociation(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] profileName: PCWSTR, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32, #[in] dissociateAdvancedColor: BOOL) -> HRESULT;
+        extern fn ColorProfileRemoveDisplayAssociation(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] profileName: PCWSTR, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32, #[in] dissociateAdvancedColor: BOOL) -> HRESULT;
         #[library("mscms.dll")]
-        extern fn ColorProfileSetDisplayDefaultAssociation(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] profileName: PCWSTR, #[in] profileType: COLORPROFILETYPE, #[in] profileSubType: COLORPROFILESUBTYPE, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32) -> HRESULT;
+        extern fn ColorProfileSetDisplayDefaultAssociation(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] profileName: PCWSTR, #[in] profileType: COLORPROFILETYPE, #[in] profileSubType: COLORPROFILESUBTYPE, #[in] targetAdapterID: LUID, #[in] sourceID: UINT32) -> HRESULT;
         #[library("mscms.dll")]
-        extern fn ConvertColorNameToIndex(#[in] hProfile: HPROFILE, #[buffer(dwCount)] #[in] paColorName: PCOLOR_NAME, #[buffer(dwCount)] #[out] paIndex: PDWORD, dwCount: DWORD) -> BOOL;
+        extern fn ConvertColorNameToIndex(#[in] #[read_only] hProfile: HPROFILE, #[buffer(dwCount)] #[in] #[read_only] paColorName: PCOLOR_NAME, #[buffer(dwCount)] #[out] paIndex: PDWORD, dwCount: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn ConvertIndexToColorName(#[in] hProfile: HPROFILE, #[buffer(dwCount)] #[in] paIndex: PDWORD, #[buffer(dwCount)] #[out] paColorName: PCOLOR_NAME, dwCount: DWORD) -> BOOL;
+        extern fn ConvertIndexToColorName(#[in] #[read_only] hProfile: HPROFILE, #[buffer(dwCount)] #[in] #[read_only] paIndex: PDWORD, #[buffer(dwCount)] #[out] paColorName: PCOLOR_NAME, dwCount: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn CreateColorTransformA(#[in] pLogColorSpace: LPLOGCOLORSPACEA, #[in] hDestProfile: HPROFILE, #[in] hTargetProfile: HPROFILE, dwFlags: DWORD) -> HTRANSFORM;
+        extern fn CreateColorTransformA(#[in] #[read_only] pLogColorSpace: LPLOGCOLORSPACEA, #[in] #[read_only] hDestProfile: HPROFILE, #[in] #[read_only] hTargetProfile: HPROFILE, dwFlags: DWORD) -> HTRANSFORM;
         #[library("mscms.dll")]
-        extern fn CreateColorTransformW(#[in] pLogColorSpace: LPLOGCOLORSPACEW, #[in] hDestProfile: HPROFILE, #[in] hTargetProfile: HPROFILE, dwFlags: DWORD) -> HTRANSFORM;
+        extern fn CreateColorTransformW(#[in] #[read_only] pLogColorSpace: LPLOGCOLORSPACEW, #[in] #[read_only] hDestProfile: HPROFILE, #[in] #[read_only] hTargetProfile: HPROFILE, dwFlags: DWORD) -> HTRANSFORM;
         #[library("mscms.dll")]
-        extern fn CreateDeviceLinkProfile(#[buffer(nProfiles)] #[in] hProfile: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] padwIntent: PDWORD, nIntents: DWORD, dwFlags: DWORD, #[incomplete] #[out] pProfileData: *mut PBYTE, indexPreferredCMM: DWORD) -> BOOL;
+        extern fn CreateDeviceLinkProfile(#[buffer(nProfiles)] #[in] #[read_only] hProfile: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] #[read_only] padwIntent: PDWORD, nIntents: DWORD, dwFlags: DWORD, #[incomplete] #[out] pProfileData: *mut PBYTE, indexPreferredCMM: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn CreateMultiProfileTransform(#[buffer(nProfiles)] #[in] pahProfiles: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] padwIntent: PDWORD, nIntents: DWORD, dwFlags: DWORD, indexPreferredCMM: DWORD) -> HTRANSFORM;
+        extern fn CreateMultiProfileTransform(#[buffer(nProfiles)] #[in] #[read_only] pahProfiles: PHPROFILE, nProfiles: DWORD, #[buffer(nIntents)] #[in] #[read_only] padwIntent: PDWORD, nIntents: DWORD, dwFlags: DWORD, indexPreferredCMM: DWORD) -> HTRANSFORM;
         #[library("mscms.dll")]
-        extern fn CreateProfileFromLogColorSpaceA(#[in] pLogColorSpace: LPLOGCOLORSPACEA, #[incomplete] #[out] pProfile: *mut PBYTE) -> BOOL;
+        extern fn CreateProfileFromLogColorSpaceA(#[in] #[read_only] pLogColorSpace: LPLOGCOLORSPACEA, #[incomplete] #[out] pProfile: *mut PBYTE) -> BOOL;
         #[library("mscms.dll")]
-        extern fn CreateProfileFromLogColorSpaceW(#[in] pLogColorSpace: LPLOGCOLORSPACEW, #[incomplete] #[out] pProfile: *mut PBYTE) -> BOOL;
+        extern fn CreateProfileFromLogColorSpaceW(#[in] #[read_only] pLogColorSpace: LPLOGCOLORSPACEW, #[incomplete] #[out] pProfile: *mut PBYTE) -> BOOL;
         const DONT_USE_EMBEDDED_WCS_PROFILES: i32 = 1;
         #[library("mscms.dll")]
         extern fn DeleteColorTransform(#[in] #[out] hxform: HTRANSFORM) -> BOOL;
         #[library("mscms.dll")]
-        extern fn DisassociateColorProfileFromDeviceA(#[in] #[opt] pMachineName: PCSTR, #[in] pProfileName: PCSTR, #[in] pDeviceName: PCSTR) -> BOOL;
+        extern fn DisassociateColorProfileFromDeviceA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] #[read_only] pProfileName: PCSTR, #[in] #[read_only] pDeviceName: PCSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn DisassociateColorProfileFromDeviceW(#[in] #[opt] pMachineName: PCWSTR, #[in] pProfileName: PCWSTR, #[in] pDeviceName: PCWSTR) -> BOOL;
+        extern fn DisassociateColorProfileFromDeviceW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] #[read_only] pProfileName: PCWSTR, #[in] #[read_only] pDeviceName: PCWSTR) -> BOOL;
         const ENABLE_GAMUT_CHECKING: i32 = 65536;
         struct ENUMTYPEA {
             dwSize: DWORD,
@@ -355,9 +355,9 @@ mod Windows {
         const ET_SIGNATURE: i32 = 256;
         const ET_STANDARDDISPLAYCOLOR: i32 = 131072;
         #[library("mscms.dll")]
-        extern fn EnumColorProfilesA(#[in] #[opt] pMachineName: PCSTR, #[in] pEnumRecord: PENUMTYPEA, #[buffer(bytes(*pdwSizeOfEnumerationBuffer))] #[opt] #[out] pEnumerationBuffer: PBYTE, #[in] #[out] pdwSizeOfEnumerationBuffer: PDWORD, #[opt] #[out] pnProfiles: PDWORD) -> BOOL;
+        extern fn EnumColorProfilesA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] #[read_only] pEnumRecord: PENUMTYPEA, #[buffer(bytes(*pdwSizeOfEnumerationBuffer))] #[opt] #[out] pEnumerationBuffer: PBYTE, #[in] #[out] pdwSizeOfEnumerationBuffer: PDWORD, #[opt] #[out] pnProfiles: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn EnumColorProfilesW(#[in] #[opt] pMachineName: PCWSTR, #[in] pEnumRecord: PENUMTYPEW, #[buffer(bytes(*pdwSizeOfEnumerationBuffer))] #[opt] #[out] pEnumerationBuffer: PBYTE, #[in] #[out] pdwSizeOfEnumerationBuffer: PDWORD, #[opt] #[out] pnProfiles: PDWORD) -> BOOL;
+        extern fn EnumColorProfilesW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] #[read_only] pEnumRecord: PENUMTYPEW, #[buffer(bytes(*pdwSizeOfEnumerationBuffer))] #[opt] #[out] pEnumerationBuffer: PBYTE, #[in] #[out] pdwSizeOfEnumerationBuffer: PDWORD, #[opt] #[out] pnProfiles: PDWORD) -> BOOL;
         const FAST_TRANSLATE: i32 = 262144;
         const FLAG_DEPENDENTONDATA: i32 = 2;
         const FLAG_EMBEDDEDPROFILE: i32 = 1;
@@ -371,35 +371,35 @@ mod Windows {
             gray: WORD,
         }
         #[library("mscms.dll")]
-        extern fn GetCMMInfo(#[in] hColorTransform: HTRANSFORM, #[in] param1: DWORD) -> DWORD;
+        extern fn GetCMMInfo(#[in] #[read_only] hColorTransform: HTRANSFORM, #[in] param1: DWORD) -> DWORD;
         #[deprecated("GetColorDirectoryW is deprecated and might not work on all platforms. For more info, see MSDN.")]
         #[library("mscms.dll")]
-        extern fn GetColorDirectoryA(#[in] #[opt] pMachineName: PCSTR, #[buffer(bytes(*pdwSize))] #[opt] #[out] pBuffer: PSTR, #[in] #[out] pdwSize: PDWORD) -> BOOL;
+        extern fn GetColorDirectoryA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[buffer(bytes(*pdwSize))] #[opt] #[out] pBuffer: PSTR, #[in] #[out] pdwSize: PDWORD) -> BOOL;
         #[deprecated("GetColorDirectoryA is deprecated and might not work on all platforms. For more info, see MSDN.")]
         #[library("mscms.dll")]
-        extern fn GetColorDirectoryW(#[in] #[opt] pMachineName: PCWSTR, #[buffer(bytes(*pdwSize))] #[opt] #[out] pBuffer: PWSTR, #[in] #[out] pdwSize: PDWORD) -> BOOL;
+        extern fn GetColorDirectoryW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[buffer(bytes(*pdwSize))] #[opt] #[out] pBuffer: PWSTR, #[in] #[out] pdwSize: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetColorProfileElement(#[in] hProfile: HPROFILE, tag: TAGTYPE, dwOffset: DWORD, #[in] #[out] pcbElement: PDWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pElement: PVOID, #[out] pbReference: PBOOL) -> BOOL;
+        extern fn GetColorProfileElement(#[in] #[read_only] hProfile: HPROFILE, tag: TAGTYPE, dwOffset: DWORD, #[in] #[out] pcbElement: PDWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pElement: PVOID, #[out] pbReference: PBOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetColorProfileElementTag(#[in] hProfile: HPROFILE, dwIndex: DWORD, #[out] pTag: PTAGTYPE) -> BOOL;
+        extern fn GetColorProfileElementTag(#[in] #[read_only] hProfile: HPROFILE, dwIndex: DWORD, #[out] pTag: PTAGTYPE) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetColorProfileFromHandle(#[in] hProfile: HPROFILE, #[buffer(bytes(*pcbProfile))] #[opt] #[out] pProfile: PBYTE, #[in] #[out] pcbProfile: PDWORD) -> BOOL;
+        extern fn GetColorProfileFromHandle(#[in] #[read_only] hProfile: HPROFILE, #[buffer(bytes(*pcbProfile))] #[opt] #[out] pProfile: PBYTE, #[in] #[out] pcbProfile: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetColorProfileHeader(#[in] hProfile: HPROFILE, #[out] pHeader: PPROFILEHEADER) -> BOOL;
+        extern fn GetColorProfileHeader(#[in] #[read_only] hProfile: HPROFILE, #[out] pHeader: PPROFILEHEADER) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetCountColorProfileElements(#[in] hProfile: HPROFILE, #[out] pnElementCount: PDWORD) -> BOOL;
+        extern fn GetCountColorProfileElements(#[in] #[read_only] hProfile: HPROFILE, #[out] pnElementCount: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetNamedProfileInfo(#[in] hProfile: HPROFILE, #[in] #[incomplete] #[out] pNamedProfileInfo: PNAMED_PROFILE_INFO) -> BOOL;
+        extern fn GetNamedProfileInfo(#[in] #[read_only] hProfile: HPROFILE, #[in] #[incomplete] #[out] pNamedProfileInfo: PNAMED_PROFILE_INFO) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetPS2ColorRenderingDictionary(#[in] hProfile: HPROFILE, dwIntent: DWORD, #[buffer(bytes(*pcbPS2ColorRenderingDictionary))] #[opt] #[out] pPS2ColorRenderingDictionary: PBYTE, #[in] #[out] pcbPS2ColorRenderingDictionary: PDWORD, #[in] #[out] pbBinary: PBOOL) -> BOOL;
+        extern fn GetPS2ColorRenderingDictionary(#[in] #[read_only] hProfile: HPROFILE, dwIntent: DWORD, #[buffer(bytes(*pcbPS2ColorRenderingDictionary))] #[opt] #[out] pPS2ColorRenderingDictionary: PBYTE, #[in] #[out] pcbPS2ColorRenderingDictionary: PDWORD, #[in] #[out] pbBinary: PBOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetPS2ColorRenderingIntent(#[in] hProfile: HPROFILE, dwIntent: DWORD, #[buffer(bytes(*pcbPS2ColorRenderingIntent))] #[opt] #[out] pBuffer: PBYTE, #[in] #[out] pcbPS2ColorRenderingIntent: PDWORD) -> BOOL;
+        extern fn GetPS2ColorRenderingIntent(#[in] #[read_only] hProfile: HPROFILE, dwIntent: DWORD, #[buffer(bytes(*pcbPS2ColorRenderingIntent))] #[opt] #[out] pBuffer: PBYTE, #[in] #[out] pcbPS2ColorRenderingIntent: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetPS2ColorSpaceArray(#[in] hProfile: HPROFILE, dwIntent: DWORD, dwCSAType: DWORD, #[buffer(bytes(*pcbPS2ColorSpaceArray))] #[opt] #[out] pPS2ColorSpaceArray: PBYTE, #[in] #[out] pcbPS2ColorSpaceArray: PDWORD, #[out] pbBinary: PBOOL) -> BOOL;
+        extern fn GetPS2ColorSpaceArray(#[in] #[read_only] hProfile: HPROFILE, dwIntent: DWORD, dwCSAType: DWORD, #[buffer(bytes(*pcbPS2ColorSpaceArray))] #[opt] #[out] pPS2ColorSpaceArray: PBYTE, #[in] #[out] pcbPS2ColorSpaceArray: PDWORD, #[out] pbBinary: PBOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetStandardColorSpaceProfileA(#[in] #[opt] pMachineName: PCSTR, #[in] dwSCS: DWORD, #[buffer(bytes(*pcbSize))] #[opt] #[out] pBuffer: PSTR, #[in] #[out] pcbSize: PDWORD) -> BOOL;
+        extern fn GetStandardColorSpaceProfileA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] dwSCS: DWORD, #[buffer(bytes(*pcbSize))] #[opt] #[out] pBuffer: PSTR, #[in] #[out] pcbSize: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn GetStandardColorSpaceProfileW(#[in] #[opt] pMachineName: PCWSTR, #[in] dwSCS: DWORD, #[buffer(bytes(*pcbSize))] #[opt] #[out] pBuffer: PWSTR, #[in] #[out] pcbSize: PDWORD) -> BOOL;
+        extern fn GetStandardColorSpaceProfileW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] dwSCS: DWORD, #[buffer(bytes(*pcbSize))] #[opt] #[out] pBuffer: PWSTR, #[in] #[out] pcbSize: PDWORD) -> BOOL;
         type HCMTRANSFORM = *mut void;
         type HPROFILE = *mut void;
         type HTRANSFORM = *mut void;
@@ -412,13 +412,13 @@ mod Windows {
         const INTENT_RELATIVE_COLORIMETRIC: i32 = 1;
         const INTENT_SATURATION: i32 = 2;
         #[library("mscms.dll")]
-        extern fn InstallColorProfileA(#[in] #[opt] pMachineName: PCSTR, #[in] pProfileName: PCSTR) -> BOOL;
+        extern fn InstallColorProfileA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] #[read_only] pProfileName: PCSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn InstallColorProfileW(#[in] #[opt] pMachineName: PCWSTR, #[in] pProfileName: PCWSTR) -> BOOL;
+        extern fn InstallColorProfileW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] #[read_only] pProfileName: PCWSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn IsColorProfileTagPresent(#[in] hProfile: HPROFILE, tag: TAGTYPE, #[out] pbPresent: PBOOL) -> BOOL;
+        extern fn IsColorProfileTagPresent(#[in] #[read_only] hProfile: HPROFILE, tag: TAGTYPE, #[out] pbPresent: PBOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn IsColorProfileValid(#[in] hProfile: HPROFILE, #[out] pbValid: PBOOL) -> BOOL;
+        extern fn IsColorProfileValid(#[in] #[read_only] hProfile: HPROFILE, #[out] pbValid: PBOOL) -> BOOL;
         extern fn LPBMCALLBACKFN(param0: ULONG, param1: ULONG, param2: LPARAM) -> BOOL;
         type LPBMFORMAT = *mut BMFORMAT;
         type LPCOLOR = *mut COLOR;
@@ -454,9 +454,9 @@ mod Windows {
         }
         const NORMAL_MODE: i32 = 2;
         #[library("mscms.dll")]
-        extern fn OpenColorProfileA(#[in] pProfile: PPROFILE, dwDesiredAccess: DWORD, dwShareMode: DWORD, dwCreationMode: DWORD) -> HPROFILE;
+        extern fn OpenColorProfileA(#[in] #[read_only] pProfile: PPROFILE, dwDesiredAccess: DWORD, dwShareMode: DWORD, dwCreationMode: DWORD) -> HPROFILE;
         #[library("mscms.dll")]
-        extern fn OpenColorProfileW(#[in] pProfile: PPROFILE, dwDesiredAccess: DWORD, dwShareMode: DWORD, dwCreationMode: DWORD) -> HPROFILE;
+        extern fn OpenColorProfileW(#[in] #[read_only] pProfile: PPROFILE, dwDesiredAccess: DWORD, dwShareMode: DWORD, dwCreationMode: DWORD) -> HPROFILE;
         extern fn PBMCALLBACKFN(param0: ULONG, param1: ULONG, param2: LPARAM) -> BOOL;
         type PBMFORMAT = *mut BMFORMAT;
         extern fn PCMSCALLBACKA(param0: *mut COLORMATCHSETUPA, param1: LPARAM) -> BOOL;
@@ -513,9 +513,9 @@ mod Windows {
             blue: WORD,
         }
         #[library("mscms.dll")]
-        extern fn RegisterCMMA(#[in] #[opt] pMachineName: PCSTR, #[in] cmmID: DWORD, #[in] pCMMdll: PCSTR) -> BOOL;
+        extern fn RegisterCMMA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] cmmID: DWORD, #[in] #[read_only] pCMMdll: PCSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn RegisterCMMW(#[in] #[opt] pMachineName: PCWSTR, #[in] cmmID: DWORD, #[in] pCMMdll: PCWSTR) -> BOOL;
+        extern fn RegisterCMMW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] cmmID: DWORD, #[in] #[read_only] pCMMdll: PCWSTR) -> BOOL;
         const SEQUENTIAL_TRANSFORM: u32 = 2155872256;
         const SPACE_2_CHANNEL: i32 = 843271250;
         const SPACE_3_CHANNEL: i32 = 860048466;
@@ -538,35 +538,35 @@ mod Windows {
         #[library("mscms.dll")]
         extern fn SelectCMM(dwCMMType: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn SetColorProfileElement(#[in] hProfile: HPROFILE, tag: TAGTYPE, dwOffset: DWORD, #[in] pcbElement: PDWORD, #[buffer(*pcbElement)] #[in] pElement: PVOID) -> BOOL;
+        extern fn SetColorProfileElement(#[in] #[read_only] hProfile: HPROFILE, tag: TAGTYPE, dwOffset: DWORD, #[in] #[read_only] pcbElement: PDWORD, #[buffer(*pcbElement)] #[in] #[read_only] pElement: PVOID) -> BOOL;
         #[library("mscms.dll")]
-        extern fn SetColorProfileElementReference(#[in] hProfile: HPROFILE, newTag: TAGTYPE, refTag: TAGTYPE) -> BOOL;
+        extern fn SetColorProfileElementReference(#[in] #[read_only] hProfile: HPROFILE, newTag: TAGTYPE, refTag: TAGTYPE) -> BOOL;
         #[library("mscms.dll")]
-        extern fn SetColorProfileElementSize(#[in] hProfile: HPROFILE, tagType: TAGTYPE, pcbElement: DWORD) -> BOOL;
+        extern fn SetColorProfileElementSize(#[in] #[read_only] hProfile: HPROFILE, tagType: TAGTYPE, pcbElement: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn SetColorProfileHeader(#[in] hProfile: HPROFILE, #[in] #[incomplete] pHeader: PPROFILEHEADER) -> BOOL;
+        extern fn SetColorProfileHeader(#[in] #[read_only] hProfile: HPROFILE, #[in] #[incomplete] pHeader: PPROFILEHEADER) -> BOOL;
         #[library("mscms.dll")]
-        extern fn SetStandardColorSpaceProfileA(#[in] #[opt] pMachineName: PCSTR, dwProfileID: DWORD, #[in] pProfilename: PCSTR) -> BOOL;
+        extern fn SetStandardColorSpaceProfileA(#[in] #[opt] #[read_only] pMachineName: PCSTR, dwProfileID: DWORD, #[in] #[read_only] pProfilename: PCSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn SetStandardColorSpaceProfileW(#[in] #[opt] pMachineName: PCWSTR, dwProfileID: DWORD, #[in] pProfileName: PCWSTR) -> BOOL;
+        extern fn SetStandardColorSpaceProfileW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, dwProfileID: DWORD, #[in] #[read_only] pProfileName: PCWSTR) -> BOOL;
         #[library("ICMUI.DLL")]
         extern fn SetupColorMatchingA(#[in] #[incomplete] #[out] pcms: PCOLORMATCHSETUPA) -> BOOL;
         #[library("ICMUI.DLL")]
         extern fn SetupColorMatchingW(#[in] #[incomplete] #[out] pcms: PCOLORMATCHSETUPW) -> BOOL;
         type TAGTYPE = u32;
         #[library("mscms.dll")]
-        extern fn TranslateBitmapBits(#[in] hColorTransform: HTRANSFORM, #[in] pSrcBits: PVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwInputStride: DWORD, #[out] pDestBits: PVOID, bmOutput: BMFORMAT, dwOutputStride: DWORD, #[in] #[opt] pfnCallBack: PBMCALLBACKFN, #[in] #[opt] ulCallbackData: LPARAM) -> BOOL;
+        extern fn TranslateBitmapBits(#[in] #[read_only] hColorTransform: HTRANSFORM, #[in] #[read_only] pSrcBits: PVOID, bmInput: BMFORMAT, dwWidth: DWORD, dwHeight: DWORD, dwInputStride: DWORD, #[out] pDestBits: PVOID, bmOutput: BMFORMAT, dwOutputStride: DWORD, #[in] #[opt] pfnCallBack: PBMCALLBACKFN, #[in] #[opt] ulCallbackData: LPARAM) -> BOOL;
         #[library("mscms.dll")]
-        extern fn TranslateColors(#[in] hColorTransform: HTRANSFORM, #[buffer(nColors)] #[in] paInputColors: PCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] paOutputColors: PCOLOR, ctOutput: COLORTYPE) -> BOOL;
+        extern fn TranslateColors(#[in] #[read_only] hColorTransform: HTRANSFORM, #[buffer(nColors)] #[in] #[read_only] paInputColors: PCOLOR, nColors: DWORD, ctInput: COLORTYPE, #[buffer(nColors)] #[out] paOutputColors: PCOLOR, ctOutput: COLORTYPE) -> BOOL;
         const USE_RELATIVE_COLORIMETRIC: i32 = 131072;
         #[library("mscms.dll")]
-        extern fn UninstallColorProfileA(#[in] #[opt] pMachineName: PCSTR, #[in] pProfileName: PCSTR, bDelete: BOOL) -> BOOL;
+        extern fn UninstallColorProfileA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] #[read_only] pProfileName: PCSTR, bDelete: BOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn UninstallColorProfileW(#[in] #[opt] pMachineName: PCWSTR, #[in] pProfileName: PCWSTR, bDelete: BOOL) -> BOOL;
+        extern fn UninstallColorProfileW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] #[read_only] pProfileName: PCWSTR, bDelete: BOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn UnregisterCMMA(#[in] #[opt] pMachineName: PCSTR, #[in] cmmID: DWORD) -> BOOL;
+        extern fn UnregisterCMMA(#[in] #[opt] #[read_only] pMachineName: PCSTR, #[in] cmmID: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn UnregisterCMMW(#[in] #[opt] pMachineName: PCWSTR, #[in] cmmID: DWORD) -> BOOL;
+        extern fn UnregisterCMMW(#[in] #[opt] #[read_only] pMachineName: PCWSTR, #[in] cmmID: DWORD) -> BOOL;
         const WCS_ALWAYS: i32 = 2097152;
         const WCS_DEFAULT: i32 = 0;
         #[repr(i32)]
@@ -594,41 +594,41 @@ mod Windows {
             WCS_PROFILE_MANAGEMENT_SCOPE_CURRENT_USER = 1,
         }
         #[library("mscms.dll")]
-        extern fn WcsAssociateColorProfileWithDevice(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] pProfileName: PCWSTR, #[in] pDeviceName: PCWSTR) -> BOOL;
+        extern fn WcsAssociateColorProfileWithDevice(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] pProfileName: PCWSTR, #[in] #[read_only] pDeviceName: PCWSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsCheckColors(#[in] hColorTransform: HTRANSFORM, #[in] nColors: DWORD, #[in] nInputChannels: DWORD, #[in] cdtInput: COLORDATATYPE, #[in] cbInput: DWORD, #[buffer(bytes(cbInput))] #[in] pInputData: PVOID, #[buffer(nColors)] #[out] paResult: PBYTE) -> BOOL;
+        extern fn WcsCheckColors(#[in] #[read_only] hColorTransform: HTRANSFORM, #[in] nColors: DWORD, #[in] nInputChannels: DWORD, #[in] cdtInput: COLORDATATYPE, #[in] cbInput: DWORD, #[buffer(bytes(cbInput))] #[in] #[read_only] pInputData: PVOID, #[buffer(nColors)] #[out] paResult: PBYTE) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsCreateIccProfile(#[in] hWcsProfile: HPROFILE, #[in] dwOptions: DWORD) -> HPROFILE;
+        extern fn WcsCreateIccProfile(#[in] #[read_only] hWcsProfile: HPROFILE, #[in] dwOptions: DWORD) -> HPROFILE;
         #[library("mscms.dll")]
-        extern fn WcsDisassociateColorProfileFromDevice(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] pProfileName: PCWSTR, #[in] pDeviceName: PCWSTR) -> BOOL;
+        extern fn WcsDisassociateColorProfileFromDevice(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] pProfileName: PCWSTR, #[in] #[read_only] pDeviceName: PCWSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsEnumColorProfiles(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] pEnumRecord: PENUMTYPEW, #[buffer(bytes(dwSize))] #[out] pBuffer: PBYTE, #[in] dwSize: DWORD, #[opt] #[out] pnProfiles: PDWORD) -> BOOL;
+        extern fn WcsEnumColorProfiles(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] pEnumRecord: PENUMTYPEW, #[buffer(bytes(dwSize))] #[out] pBuffer: PBYTE, #[in] dwSize: DWORD, #[opt] #[out] pnProfiles: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsEnumColorProfilesSize(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] pEnumRecord: PENUMTYPEW, #[out] pdwSize: PDWORD) -> BOOL;
+        extern fn WcsEnumColorProfilesSize(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[read_only] pEnumRecord: PENUMTYPEW, #[out] pdwSize: PDWORD) -> BOOL;
         #[library("mscms.dll")]
         extern fn WcsGetCalibrationManagementState(#[out] pbIsEnabled: *mut BOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsGetDefaultColorProfile(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[opt] pDeviceName: PCWSTR, #[in] cptColorProfileType: COLORPROFILETYPE, #[in] cpstColorProfileSubType: COLORPROFILESUBTYPE, #[in] dwProfileID: DWORD, #[in] cbProfileName: DWORD, #[buffer(bytes(cbProfileName))] #[out] pProfileName: LPWSTR) -> BOOL;
+        extern fn WcsGetDefaultColorProfile(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[opt] #[read_only] pDeviceName: PCWSTR, #[in] cptColorProfileType: COLORPROFILETYPE, #[in] cpstColorProfileSubType: COLORPROFILESUBTYPE, #[in] dwProfileID: DWORD, #[in] cbProfileName: DWORD, #[buffer(bytes(cbProfileName))] #[out] pProfileName: LPWSTR) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsGetDefaultColorProfileSize(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[opt] pDeviceName: PCWSTR, #[in] cptColorProfileType: COLORPROFILETYPE, #[in] cpstColorProfileSubType: COLORPROFILESUBTYPE, #[in] dwProfileID: DWORD, #[out] pcbProfileName: PDWORD) -> BOOL;
+        extern fn WcsGetDefaultColorProfileSize(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[opt] #[read_only] pDeviceName: PCWSTR, #[in] cptColorProfileType: COLORPROFILETYPE, #[in] cpstColorProfileSubType: COLORPROFILESUBTYPE, #[in] dwProfileID: DWORD, #[out] pcbProfileName: PDWORD) -> BOOL;
         #[library("mscms.dll")]
         extern fn WcsGetDefaultRenderingIntent(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[out] pdwRenderingIntent: PDWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsGetUsePerUserProfiles(#[in] pDeviceName: LPCWSTR, #[in] dwDeviceClass: DWORD, #[out] pUsePerUserProfiles: PBOOL) -> BOOL;
+        extern fn WcsGetUsePerUserProfiles(#[in] #[read_only] pDeviceName: LPCWSTR, #[in] dwDeviceClass: DWORD, #[out] pUsePerUserProfiles: PBOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsOpenColorProfileA(#[in] pCDMPProfile: PPROFILE, #[in] #[opt] pCAMPProfile: PPROFILE, #[in] #[opt] pGMMPProfile: PPROFILE, #[in] dwDesireAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationMode: DWORD, #[in] dwFlags: DWORD) -> HPROFILE;
+        extern fn WcsOpenColorProfileA(#[in] #[read_only] pCDMPProfile: PPROFILE, #[in] #[opt] #[read_only] pCAMPProfile: PPROFILE, #[in] #[opt] #[read_only] pGMMPProfile: PPROFILE, #[in] dwDesireAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationMode: DWORD, #[in] dwFlags: DWORD) -> HPROFILE;
         #[library("mscms.dll")]
-        extern fn WcsOpenColorProfileW(#[in] pCDMPProfile: PPROFILE, #[in] #[opt] pCAMPProfile: PPROFILE, #[in] #[opt] pGMMPProfile: PPROFILE, #[in] dwDesireAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationMode: DWORD, #[in] dwFlags: DWORD) -> HPROFILE;
+        extern fn WcsOpenColorProfileW(#[in] #[read_only] pCDMPProfile: PPROFILE, #[in] #[opt] #[read_only] pCAMPProfile: PPROFILE, #[in] #[opt] #[read_only] pGMMPProfile: PPROFILE, #[in] dwDesireAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationMode: DWORD, #[in] dwFlags: DWORD) -> HPROFILE;
         #[library("mscms.dll")]
         extern fn WcsSetCalibrationManagementState(#[in] bIsEnabled: BOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsSetDefaultColorProfile(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[opt] pDeviceName: PCWSTR, #[in] cptColorProfileType: COLORPROFILETYPE, #[in] cpstColorProfileSubType: COLORPROFILESUBTYPE, #[in] dwProfileID: DWORD, #[in] #[opt] pProfileName: LPCWSTR) -> BOOL;
+        extern fn WcsSetDefaultColorProfile(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] #[opt] #[read_only] pDeviceName: PCWSTR, #[in] cptColorProfileType: COLORPROFILETYPE, #[in] cpstColorProfileSubType: COLORPROFILESUBTYPE, #[in] dwProfileID: DWORD, #[in] #[opt] #[read_only] pProfileName: LPCWSTR) -> BOOL;
         #[library("mscms.dll")]
         extern fn WcsSetDefaultRenderingIntent(#[in] scope: WCS_PROFILE_MANAGEMENT_SCOPE, #[in] dwRenderingIntent: DWORD) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsSetUsePerUserProfiles(#[in] pDeviceName: LPCWSTR, #[in] dwDeviceClass: DWORD, #[in] usePerUserProfiles: BOOL) -> BOOL;
+        extern fn WcsSetUsePerUserProfiles(#[in] #[read_only] pDeviceName: LPCWSTR, #[in] dwDeviceClass: DWORD, #[in] usePerUserProfiles: BOOL) -> BOOL;
         #[library("mscms.dll")]
-        extern fn WcsTranslateColors(#[in] hColorTransform: HTRANSFORM, #[in] nColors: DWORD, #[in] nInputChannels: DWORD, #[in] cdtInput: COLORDATATYPE, #[in] cbInput: DWORD, #[buffer(bytes(cbInput))] #[in] pInputData: PVOID, #[in] nOutputChannels: DWORD, #[in] cdtOutput: COLORDATATYPE, #[in] cbOutput: DWORD, #[buffer(bytes(cbOutput))] #[out] pOutputData: PVOID) -> BOOL;
+        extern fn WcsTranslateColors(#[in] #[read_only] hColorTransform: HTRANSFORM, #[in] nColors: DWORD, #[in] nInputChannels: DWORD, #[in] cdtInput: COLORDATATYPE, #[in] cbInput: DWORD, #[buffer(bytes(cbInput))] #[in] #[read_only] pInputData: PVOID, #[in] nOutputChannels: DWORD, #[in] cdtOutput: COLORDATATYPE, #[in] cbOutput: DWORD, #[buffer(bytes(cbOutput))] #[out] pOutputData: PVOID) -> BOOL;
         struct XYZCOLOR {
             X: WORD,
             Y: WORD,

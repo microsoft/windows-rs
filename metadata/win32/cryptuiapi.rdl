@@ -243,25 +243,25 @@ mod Windows {
         const CRYPTUI_WIZ_IMPORT_TO_LOCALMACHINE: i32 = 1048576;
         const CRYPTUI_WIZ_NO_UI: i32 = 1;
         #[library("CRYPTUI.dll")]
-        extern fn CertSelectionGetSerializedBlob(#[in] pcsi: PCERT_SELECTUI_INPUT, #[out] ppOutBuffer: *mut *mut void, #[out] pulOutBufferSize: *mut ULONG) -> HRESULT;
+        extern fn CertSelectionGetSerializedBlob(#[in] #[read_only] pcsi: PCERT_SELECTUI_INPUT, #[out] ppOutBuffer: *mut *mut void, #[out] pulOutBufferSize: *mut ULONG) -> HRESULT;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIDlgCertMgr(#[in] pCryptUICertMgr: PCCRYPTUI_CERT_MGR_STRUCT) -> BOOL;
+        extern fn CryptUIDlgCertMgr(#[in] #[read_only] pCryptUICertMgr: PCCRYPTUI_CERT_MGR_STRUCT) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIDlgSelectCertificateFromStore(#[in] hCertStore: HCERTSTORE, #[in] #[opt] hwnd: HWND, #[in] #[opt] pwszTitle: LPCWSTR, #[in] #[opt] pwszDisplayString: LPCWSTR, #[in] dwDontUseColumn: DWORD, #[in] dwFlags: DWORD, #[in] pvReserved: *mut void) -> PCCERT_CONTEXT;
+        extern fn CryptUIDlgSelectCertificateFromStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pwszTitle: LPCWSTR, #[in] #[opt] #[read_only] pwszDisplayString: LPCWSTR, #[in] dwDontUseColumn: DWORD, #[in] dwFlags: DWORD, #[in] #[read_only] pvReserved: *mut void) -> PCCERT_CONTEXT;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIDlgViewCertificateA(#[in] pCertViewInfo: PCCRYPTUI_VIEWCERTIFICATE_STRUCTA, #[out] pfPropertiesChanged: *mut BOOL) -> BOOL;
+        extern fn CryptUIDlgViewCertificateA(#[in] #[read_only] pCertViewInfo: PCCRYPTUI_VIEWCERTIFICATE_STRUCTA, #[out] pfPropertiesChanged: *mut BOOL) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIDlgViewCertificateW(#[in] pCertViewInfo: PCCRYPTUI_VIEWCERTIFICATE_STRUCTW, #[out] pfPropertiesChanged: *mut BOOL) -> BOOL;
+        extern fn CryptUIDlgViewCertificateW(#[in] #[read_only] pCertViewInfo: PCCRYPTUI_VIEWCERTIFICATE_STRUCTW, #[out] pfPropertiesChanged: *mut BOOL) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIDlgViewContext(#[in] dwContextType: DWORD, #[in] pvContext: *const void, #[in] #[opt] hwnd: HWND, #[in] #[opt] pwszTitle: LPCWSTR, #[in] dwFlags: DWORD, #[in] pvReserved: *mut void) -> BOOL;
+        extern fn CryptUIDlgViewContext(#[in] dwContextType: DWORD, #[in] #[read_only] pvContext: *const void, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pwszTitle: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[read_only] pvReserved: *mut void) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIWizDigitalSign(#[in] dwFlags: DWORD, #[in] #[opt] hwndParent: HWND, #[in] #[opt] pwszWizardTitle: LPCWSTR, #[in] pDigitalSignInfo: PCCRYPTUI_WIZ_DIGITAL_SIGN_INFO, #[opt] #[out] ppSignContext: *mut PCCRYPTUI_WIZ_DIGITAL_SIGN_CONTEXT) -> BOOL;
+        extern fn CryptUIWizDigitalSign(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] pwszWizardTitle: LPCWSTR, #[in] #[read_only] pDigitalSignInfo: PCCRYPTUI_WIZ_DIGITAL_SIGN_INFO, #[opt] #[out] ppSignContext: *mut PCCRYPTUI_WIZ_DIGITAL_SIGN_CONTEXT) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIWizExport(#[in] dwFlags: DWORD, #[in] #[opt] hwndParent: HWND, #[in] #[opt] pwszWizardTitle: LPCWSTR, #[in] pExportInfo: PCCRYPTUI_WIZ_EXPORT_INFO, #[in] #[opt] pvoid: *mut void) -> BOOL;
+        extern fn CryptUIWizExport(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] pwszWizardTitle: LPCWSTR, #[in] #[read_only] pExportInfo: PCCRYPTUI_WIZ_EXPORT_INFO, #[in] #[opt] #[read_only] pvoid: *mut void) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIWizFreeDigitalSignContext(#[in] pSignContext: PCCRYPTUI_WIZ_DIGITAL_SIGN_CONTEXT) -> BOOL;
+        extern fn CryptUIWizFreeDigitalSignContext(#[in] #[read_only] pSignContext: PCCRYPTUI_WIZ_DIGITAL_SIGN_CONTEXT) -> BOOL;
         #[library("CRYPTUI.dll")]
-        extern fn CryptUIWizImport(#[in] dwFlags: DWORD, #[in] #[opt] hwndParent: HWND, #[in] #[opt] pwszWizardTitle: LPCWSTR, #[in] #[opt] pImportSrc: PCCRYPTUI_WIZ_IMPORT_SRC_INFO, #[in] #[opt] hDestCertStore: HCERTSTORE) -> BOOL;
+        extern fn CryptUIWizImport(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] pwszWizardTitle: LPCWSTR, #[in] #[opt] #[read_only] pImportSrc: PCCRYPTUI_WIZ_IMPORT_SRC_INFO, #[in] #[opt] #[read_only] hDestCertStore: HCERTSTORE) -> BOOL;
         type PCCRYPTUI_CERT_MGR_STRUCT = *const CRYPTUI_CERT_MGR_STRUCT;
         type PCCRYPTUI_VIEWCERTIFICATE_STRUCTA = *const CRYPTUI_VIEWCERTIFICATE_STRUCTA;
         type PCCRYPTUI_VIEWCERTIFICATE_STRUCTW = *const CRYPTUI_VIEWCERTIFICATE_STRUCTW;

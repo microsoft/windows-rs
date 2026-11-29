@@ -207,7 +207,7 @@ mod Windows {
             BdCbStatusPrepareForUnload = 2,
         }
         const BMC_NOTIFY_TYPE_GUID: GUID = 0x487565ba_6494_4367_95ca_4eff893522f6;
-        extern fn BOOT_DRIVER_CALLBACK_FUNCTION(#[in] #[opt] CallbackContext: PVOID, #[in] Classification: BDCB_CALLBACK_TYPE, #[in] #[out] ImageInformation: PBDCB_IMAGE_INFORMATION);
+        extern fn BOOT_DRIVER_CALLBACK_FUNCTION(#[in] #[opt] #[read_only] CallbackContext: PVOID, #[in] Classification: BDCB_CALLBACK_TYPE, #[in] #[out] ImageInformation: PBDCB_IMAGE_INFORMATION);
         const BOOT_NOTIFY_TYPE_GUID: GUID = 0x3d61a466_ab40_409a_a698_f362d464b38f;
         #[repr(i32)]
         enum BUS_DATA_TYPE {
@@ -629,7 +629,7 @@ mod Windows {
             AsULONGLONG: ULONGLONG,
         }
         const DOE_READ_DELAY: i32 = 10000;
-        extern fn DRIVER_REINITIALIZE(#[in] DriverObject: *mut DRIVER_OBJECT, #[in] #[opt] Context: PVOID, #[in] Count: ULONG);
+        extern fn DRIVER_REINITIALIZE(#[in] #[read_only] DriverObject: *mut DRIVER_OBJECT, #[in] #[opt] #[read_only] Context: PVOID, #[in] Count: ULONG);
         const DRIVER_VERIFIER_FORCE_IRQL_CHECKING: i32 = 2;
         const DRIVER_VERIFIER_INJECT_ALLOCATION_FAILURES: i32 = 4;
         const DRIVER_VERIFIER_IO_CHECKING: i32 = 16;
@@ -644,7 +644,7 @@ mod Windows {
         const DRVO_LEGACY_RESOURCES: i32 = 64;
         const DRVO_REINIT_REGISTERED: i32 = 8;
         #[library("ntdll.dll")]
-        extern fn DbgPrompt(#[in] #[null_terminated] Prompt: PCCH, #[buffer(bytes(Length))] #[out] Response: PCH, #[in] Length: ULONG) -> ULONG;
+        extern fn DbgPrompt(#[in] #[null_terminated] #[read_only] Prompt: PCCH, #[buffer(bytes(Length))] #[out] Response: PCH, #[in] Length: ULONG) -> ULONG;
         #[packed(1)]
         struct EFI_ACPI_RAS_SIGNAL_TABLE {
             Header: WHEA_ACPI_HEADER,
@@ -673,7 +673,7 @@ mod Windows {
         const ERRTYP_TIMEOUT: i32 = 25;
         const ERRTYP_TLB: i32 = 5;
         const ERRTYP_UNIMPL: i32 = 19;
-        extern fn EXPAND_STACK_CALLOUT(#[in] #[opt] Parameter: PVOID);
+        extern fn EXPAND_STACK_CALLOUT(#[in] #[opt] #[read_only] Parameter: PVOID);
         #[repr(i32)]
         enum EXTENDED_AGP_REGISTER {
             IsochStatus = 0,
@@ -922,7 +922,7 @@ mod Windows {
             Size: USHORT,
             NotificationType: HAL_PMU_NOTIFICATION_TYPE,
         }
-        extern fn HAL_PMU_NOTIFICATION_CALLBACK(#[in] #[opt] Context: PVOID, #[in] Notification: PHAL_PMU_NOTIFICATION);
+        extern fn HAL_PMU_NOTIFICATION_CALLBACK(#[in] #[opt] #[read_only] Context: PVOID, #[in] #[read_only] Notification: PHAL_PMU_NOTIFICATION);
         #[repr(i32)]
         enum HAL_PMU_NOTIFICATION_TYPE {
             HalPmuAvailableNotification = 0,
@@ -1057,7 +1057,7 @@ mod Windows {
             Reserved: ULONG,
             Index: ULONG64,
         }
-        extern fn HVL_WHEA_ERROR_NOTIFICATION(#[in] RecoveryContext: PWHEA_RECOVERY_CONTEXT, #[in] Poisoned: BOOLEAN) -> NTSTATUS;
+        extern fn HVL_WHEA_ERROR_NOTIFICATION(#[in] #[read_only] RecoveryContext: PWHEA_RECOVERY_CONTEXT, #[in] Poisoned: BOOLEAN) -> NTSTATUS;
         const IMAGE_ADDRESSING_MODE_32BIT: i32 = 3;
         const INIT_NOTIFY_TYPE_GUID: GUID = 0xcc5263e8_9308_454a_89d0_340bd39bc98e;
         const INJECT_ERRTYPE_MEMORY_CORRECTABLE: i32 = 8;
@@ -1719,7 +1719,7 @@ mod Windows {
         const NX_SUPPORT_POLICY_OPTIN: i32 = 2;
         const NX_SUPPORT_POLICY_OPTOUT: i32 = 3;
         #[library("ntdll.dll")]
-        extern fn NtOpenProcess(#[out] ProcessHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] #[opt] ClientId: PCLIENT_ID) -> NTSTATUS;
+        extern fn NtOpenProcess(#[out] ProcessHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] #[opt] #[read_only] ClientId: PCLIENT_ID) -> NTSTATUS;
         struct OPLOCK_KEY_CONTEXT {
             Version: USHORT,
             Flags: USHORT,
@@ -1780,7 +1780,7 @@ mod Windows {
         type PBDCB_IMAGE_INFORMATION = *mut BDCB_IMAGE_INFORMATION;
         type PBDCB_STATUS_UPDATE_CONTEXT = *mut BDCB_STATUS_UPDATE_CONTEXT;
         type PBDCB_STATUS_UPDATE_TYPE = *mut BDCB_STATUS_UPDATE_TYPE;
-        extern fn PBOOT_DRIVER_CALLBACK_FUNCTION(#[in] #[opt] CallbackContext: PVOID, #[in] Classification: BDCB_CALLBACK_TYPE, #[in] #[out] ImageInformation: PBDCB_IMAGE_INFORMATION);
+        extern fn PBOOT_DRIVER_CALLBACK_FUNCTION(#[in] #[opt] #[read_only] CallbackContext: PVOID, #[in] Classification: BDCB_CALLBACK_TYPE, #[in] #[out] ImageInformation: PBDCB_IMAGE_INFORMATION);
         type PBUS_DATA_TYPE = *mut BUS_DATA_TYPE;
         const PCCARD_DEVICE_PCI: i32 = 16;
         const PCCARD_DUP_LEGACY_BASE: i32 = 6;
@@ -3277,7 +3277,7 @@ mod Windows {
             },
             AsULONG: ULONG,
         }
-        extern fn PCI_EXPRESS_WAKE_CONTROL(#[in] Context: PVOID, #[in] EnableWake: BOOLEAN);
+        extern fn PCI_EXPRESS_WAKE_CONTROL(#[in] #[read_only] Context: PVOID, #[in] EnableWake: BOOLEAN);
         struct PCI_FIRMWARE_BUS_CAPS {
             Type: USHORT,
             Length: USHORT,
@@ -3406,7 +3406,7 @@ mod Windows {
             PciExpress = 3,
         }
         const PCI_INVALID_ALTERNATE_FUNCTION_NUMBER: i32 = 255;
-        extern fn PCI_LINE_TO_PIN(#[in] Context: PVOID, #[in] PciNewData: PPCI_COMMON_CONFIG, #[in] PciOldData: PPCI_COMMON_CONFIG);
+        extern fn PCI_LINE_TO_PIN(#[in] #[read_only] Context: PVOID, #[in] #[read_only] PciNewData: PPCI_COMMON_CONFIG, #[in] #[read_only] PciOldData: PPCI_COMMON_CONFIG);
         struct PCI_LINK_CONFIG_INTERFACE_V1 {
             Size: USHORT,
             Version: USHORT,
@@ -3467,12 +3467,12 @@ mod Windows {
             PciOscControlBitCompletionTimeout = 256,
             PciOscControlBitFirmwareIntermediaryConfig = 512,
         }
-        extern fn PCI_PIN_TO_LINE(#[in] Context: PVOID, #[in] PciData: PPCI_COMMON_CONFIG);
-        extern fn PCI_PREPARE_MULTISTAGE_RESUME(#[in] Context: PVOID);
-        extern fn PCI_READ_WRITE_CONFIG(#[in] Context: PVOID, #[in] BusOffset: ULONG, #[in] Slot: ULONG, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
+        extern fn PCI_PIN_TO_LINE(#[in] #[read_only] Context: PVOID, #[in] #[read_only] PciData: PPCI_COMMON_CONFIG);
+        extern fn PCI_PREPARE_MULTISTAGE_RESUME(#[in] #[read_only] Context: PVOID);
+        extern fn PCI_READ_WRITE_CONFIG(#[in] #[read_only] Context: PVOID, #[in] BusOffset: ULONG, #[in] Slot: ULONG, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
         const PCI_RECOVERY_SECTION_GUID: GUID = 0xdd060800_f6e1_4204_ac27_c4bca9568402;
         const PCI_RESERVED_VENDOR_ID: i32 = 1;
-        extern fn PCI_ROOT_BUS_CAPABILITY(#[in] Context: PVOID, #[out] HardwareCapability: PPCI_ROOT_BUS_HARDWARE_CAPABILITY);
+        extern fn PCI_ROOT_BUS_CAPABILITY(#[in] #[read_only] Context: PVOID, #[out] HardwareCapability: PPCI_ROOT_BUS_HARDWARE_CAPABILITY);
         struct PCI_ROOT_BUS_HARDWARE_CAPABILITY {
             SecondaryInterface: PCI_HARDWARE_INTERFACE,
             Anonymous: struct {
@@ -3550,8 +3550,8 @@ mod Windows {
         type PCONFIGURATION_TYPE = *mut CONFIGURATION_TYPE;
         type PCONTROLLER_OBJECT = *mut CONTROLLER_OBJECT;
         type PCPE_DRIVER_INFO = *mut CPE_DRIVER_INFO;
-        extern fn PCREATE_PROCESS_NOTIFY_ROUTINE(#[in] ParentId: HANDLE, #[in] ProcessId: HANDLE, #[in] Create: BOOLEAN);
-        extern fn PCREATE_THREAD_NOTIFY_ROUTINE(#[in] ProcessId: HANDLE, #[in] ThreadId: HANDLE, #[in] Create: BOOLEAN);
+        extern fn PCREATE_PROCESS_NOTIFY_ROUTINE(#[in] #[read_only] ParentId: HANDLE, #[in] #[read_only] ProcessId: HANDLE, #[in] Create: BOOLEAN);
+        extern fn PCREATE_THREAD_NOTIFY_ROUTINE(#[in] #[read_only] ProcessId: HANDLE, #[in] #[read_only] ThreadId: HANDLE, #[in] Create: BOOLEAN);
         type PCREATE_USER_PROCESS_ECP_CONTEXT = *mut CREATE_USER_PROCESS_ECP_CONTEXT;
         #[arch(Arm64)]
         const PCR_BTI_MITIGATION_CSWAP_HVC: i32 = 16;
@@ -3605,29 +3605,29 @@ mod Windows {
         type PDOE_HEADER_1 = *mut DOE_HEADER_1;
         type PDOE_HEADER_2 = *mut DOE_HEADER_2;
         type PDOE_OBJECT_HEADER = *mut DOE_OBJECT_HEADER;
-        extern fn PDRIVER_CMC_EXCEPTION_CALLBACK(#[in] Context: PVOID, #[in] CmcLog: PCMC_EXCEPTION);
-        extern fn PDRIVER_CPE_EXCEPTION_CALLBACK(#[in] Context: PVOID, #[in] CmcLog: PCPE_EXCEPTION);
+        extern fn PDRIVER_CMC_EXCEPTION_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] CmcLog: PCMC_EXCEPTION);
+        extern fn PDRIVER_CPE_EXCEPTION_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] CmcLog: PCPE_EXCEPTION);
         #[arch(Arm64)]
-        extern "C" fn PDRIVER_EXCPTN_CALLBACK(#[in] Context: PVOID, #[in] TrapFrame: *mut KTRAP_FRAME, #[in] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] Exception: PVOID);
+        extern "C" fn PDRIVER_EXCPTN_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] TrapFrame: *mut KTRAP_FRAME, #[in] #[read_only] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] #[read_only] Exception: PVOID);
         #[arch(X64)]
-        extern "C" fn PDRIVER_EXCPTN_CALLBACK(#[in] Context: PVOID, #[in] TrapFrame: *mut KTRAP_FRAME, #[in] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] Exception: PMCA_EXCEPTION) -> ERROR_SEVERITY;
+        extern "C" fn PDRIVER_EXCPTN_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] TrapFrame: *mut KTRAP_FRAME, #[in] #[read_only] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] #[read_only] Exception: PMCA_EXCEPTION) -> ERROR_SEVERITY;
         #[arch(X86)]
-        extern fn PDRIVER_EXCPTN_CALLBACK(#[in] Context: PVOID, #[in] BankLog: PMCA_EXCEPTION);
+        extern fn PDRIVER_EXCPTN_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] BankLog: PMCA_EXCEPTION);
         #[arch(Arm64)]
-        extern "C" fn PDRIVER_MCA_EXCEPTION_CALLBACK(#[in] Context: PVOID, #[in] TrapFrame: *mut KTRAP_FRAME, #[in] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] Exception: PVOID);
+        extern "C" fn PDRIVER_MCA_EXCEPTION_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] TrapFrame: *mut KTRAP_FRAME, #[in] #[read_only] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] #[read_only] Exception: PVOID);
         #[arch(X64)]
-        extern "C" fn PDRIVER_MCA_EXCEPTION_CALLBACK(#[in] Context: PVOID, #[in] TrapFrame: *mut KTRAP_FRAME, #[in] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] Exception: PMCA_EXCEPTION) -> ERROR_SEVERITY;
+        extern "C" fn PDRIVER_MCA_EXCEPTION_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] TrapFrame: *mut KTRAP_FRAME, #[in] #[read_only] ExceptionFrame: *mut KEXCEPTION_FRAME, #[in] #[read_only] Exception: PMCA_EXCEPTION) -> ERROR_SEVERITY;
         #[arch(X86)]
-        extern fn PDRIVER_MCA_EXCEPTION_CALLBACK(#[in] Context: PVOID, #[in] BankLog: PMCA_EXCEPTION);
-        extern fn PDRIVER_REINITIALIZE(#[in] DriverObject: *mut DRIVER_OBJECT, #[in] #[opt] Context: PVOID, #[in] Count: ULONG);
+        extern fn PDRIVER_MCA_EXCEPTION_CALLBACK(#[in] #[read_only] Context: PVOID, #[in] #[read_only] BankLog: PMCA_EXCEPTION);
+        extern fn PDRIVER_REINITIALIZE(#[in] #[read_only] DriverObject: *mut DRIVER_OBJECT, #[in] #[opt] #[read_only] Context: PVOID, #[in] Count: ULONG);
         type PDRIVER_VERIFIER_THUNK_PAIRS = *mut DRIVER_VERIFIER_THUNK_PAIRS;
-        extern fn PDRIVER_VERIFIER_THUNK_ROUTINE(#[in] Context: PVOID) -> ULONG_PTR;
+        extern fn PDRIVER_VERIFIER_THUNK_ROUTINE(#[in] #[read_only] Context: PVOID) -> ULONG_PTR;
         type PEFI_ACPI_RAS_SIGNAL_TABLE = *mut EFI_ACPI_RAS_SIGNAL_TABLE;
         const PEI_NOTIFY_TYPE_GUID: GUID = 0x09a9d5ac_5204_4214_96e5_94992e752bcd;
         type PEJOB = *mut _EJOB;
         type PERROR_SOURCE_INFO = *mut ERROR_SOURCE_INFO;
         type PESILO = *mut _EJOB;
-        extern fn PEXPAND_STACK_CALLOUT(#[in] #[opt] Parameter: PVOID);
+        extern fn PEXPAND_STACK_CALLOUT(#[in] #[opt] #[read_only] Parameter: PVOID);
         type PEXTENDED_AGP_REGISTER = *mut EXTENDED_AGP_REGISTER;
         type PFILE_ALIGNMENT_INFORMATION = *mut FILE_ALIGNMENT_INFORMATION;
         type PFILE_ATTRIBUTE_TAG_INFORMATION = *mut FILE_ATTRIBUTE_TAG_INFORMATION;
@@ -3646,7 +3646,7 @@ mod Windows {
         type PFILE_VALID_DATA_LENGTH_INFORMATION = *mut FILE_VALID_DATA_LENGTH_INFORMATION;
         extern "C" fn PFNFTH(#[in] #[out] SystemFirmwareTableInfo: PSYSTEM_FIRMWARE_TABLE_INFORMATION) -> NTSTATUS;
         extern fn PFN_IN_USE_PAGE_OFFLINE_NOTIFY(#[in] Page: PFN_NUMBER, #[in] Poisoned: BOOLEAN, #[in] #[out] Context: PVOID, #[out] CallbackStatus: PNTSTATUS) -> BOOLEAN;
-        extern fn PFN_WHEA_HIGH_IRQL_LOG_SEL_EVENT_HANDLER(#[in] Context: PVOID, #[in] OsSelRecord: PIPMI_OS_SEL_RECORD) -> NTSTATUS;
+        extern fn PFN_WHEA_HIGH_IRQL_LOG_SEL_EVENT_HANDLER(#[in] #[read_only] Context: PVOID, #[in] #[read_only] OsSelRecord: PIPMI_OS_SEL_RECORD) -> NTSTATUS;
         #[must_use]
         extern fn PGET_LOCATION_STRING(#[in] #[opt] #[out] Context: PVOID, #[incomplete] #[out] LocationStrings: *mut PZZWSTR) -> NTSTATUS;
         extern fn PHALIOREADWRITEHANDLER(#[in] fRead: BOOLEAN, #[in] dwAddr: ULONG, #[in] dwSize: ULONG, #[in] #[out] pdwData: PULONG) -> NTSTATUS;
@@ -3662,7 +3662,7 @@ mod Windows {
         type PHAL_ERROR_INFO = *mut HAL_ERROR_INFO;
         type PHAL_PLATFORM_INFORMATION = *mut HAL_PLATFORM_INFORMATION;
         type PHAL_PMU_NOTIFICATION = *mut HAL_PMU_NOTIFICATION;
-        extern fn PHAL_PMU_NOTIFICATION_CALLBACK(#[in] #[opt] Context: PVOID, #[in] Notification: PHAL_PMU_NOTIFICATION);
+        extern fn PHAL_PMU_NOTIFICATION_CALLBACK(#[in] #[opt] #[read_only] Context: PVOID, #[in] #[read_only] Notification: PHAL_PMU_NOTIFICATION);
         type PHAL_POST_SLEEP_STATS = *mut HAL_POST_SLEEP_STATS;
         type PHAL_POWER_INFORMATION = *mut HAL_POWER_INFORMATION;
         type PHAL_PROCESSOR_SPEED_INFORMATION = *mut HAL_PROCESSOR_SPEED_INFORMATION;
@@ -3672,7 +3672,7 @@ mod Windows {
         type PHAL_SET_INFORMATION_CLASS = *mut HAL_SET_INFORMATION_CLASS;
         type PHAL_UNREGISTER_PMU_NOTIFICATION_INPUT = *mut HAL_UNREGISTER_PMU_NOTIFICATION_INPUT;
         type PHARDWARE_COUNTER = *mut HARDWARE_COUNTER;
-        extern fn PHVL_WHEA_ERROR_NOTIFICATION(#[in] RecoveryContext: PWHEA_RECOVERY_CONTEXT, #[in] Poisoned: BOOLEAN) -> NTSTATUS;
+        extern fn PHVL_WHEA_ERROR_NOTIFICATION(#[in] #[read_only] RecoveryContext: PWHEA_RECOVERY_CONTEXT, #[in] Poisoned: BOOLEAN) -> NTSTATUS;
         struct PHYSICAL_COUNTER_EVENT_BUFFER_CONFIGURATION {
             OverflowHandler: PPHYSICAL_COUNTER_EVENT_BUFFER_OVERFLOW_HANDLER,
             CustomEventBufferEntrySize: ULONG,
@@ -3714,7 +3714,7 @@ mod Windows {
         type PIO_FOEXT_SHADOW_FILE = *mut IO_FOEXT_SHADOW_FILE;
         type PIO_FOEXT_SILO_PARAMETERS = *mut IO_FOEXT_SILO_PARAMETERS;
         type PIO_QUERY_DEVICE_DATA_FORMAT = *mut IO_QUERY_DEVICE_DATA_FORMAT;
-        extern fn PIO_QUERY_DEVICE_ROUTINE(#[in] Context: PVOID, #[in] PathName: PUNICODE_STRING, #[in] BusType: INTERFACE_TYPE, #[in] BusNumber: ULONG, #[in] BusInformation: *mut PKEY_VALUE_FULL_INFORMATION, #[in] ControllerType: CONFIGURATION_TYPE, #[in] ControllerNumber: ULONG, #[in] ControllerInformation: *mut PKEY_VALUE_FULL_INFORMATION, #[in] PeripheralType: CONFIGURATION_TYPE, #[in] PeripheralNumber: ULONG, #[in] PeripheralInformation: *mut PKEY_VALUE_FULL_INFORMATION) -> NTSTATUS;
+        extern fn PIO_QUERY_DEVICE_ROUTINE(#[in] #[read_only] Context: PVOID, #[in] #[read_only] PathName: PUNICODE_STRING, #[in] BusType: INTERFACE_TYPE, #[in] BusNumber: ULONG, #[in] #[read_only] BusInformation: *mut PKEY_VALUE_FULL_INFORMATION, #[in] ControllerType: CONFIGURATION_TYPE, #[in] ControllerNumber: ULONG, #[in] #[read_only] ControllerInformation: *mut PKEY_VALUE_FULL_INFORMATION, #[in] PeripheralType: CONFIGURATION_TYPE, #[in] PeripheralNumber: ULONG, #[in] #[read_only] PeripheralInformation: *mut PKEY_VALUE_FULL_INFORMATION) -> NTSTATUS;
         type PIPMI_OS_SEL_RECORD = *mut IPMI_OS_SEL_RECORD;
         type PIPMI_OS_SEL_RECORD_TYPE = *mut IPMI_OS_SEL_RECORD_TYPE;
         #[arch(Arm64)]
@@ -3748,7 +3748,7 @@ mod Windows {
         type PMEMORY_DEFECT_FLAGS = *mut MEMORY_DEFECT_FLAGS;
         const PMEM_ERROR_SECTION_GUID: GUID = 0x81687003_dbfd_4728_9ffd_f0904f97597d;
         type PMMCOPY_ADDRESS = *mut MM_COPY_ADDRESS;
-        extern fn PMM_ROTATE_COPY_CALLBACK_FUNCTION(#[in] DestinationMdl: PMDL, #[in] SourceMdl: PMDL, #[in] Context: PVOID) -> NTSTATUS;
+        extern fn PMM_ROTATE_COPY_CALLBACK_FUNCTION(#[in] #[read_only] DestinationMdl: PMDL, #[in] #[read_only] SourceMdl: PMDL, #[in] #[read_only] Context: PVOID) -> NTSTATUS;
         type PMM_ROTATE_DIRECTION = *mut MM_ROTATE_DIRECTION;
         type PMU_TELEMETRY_SECTION = *mut MU_TELEMETRY_SECTION;
         struct PM_DISPATCH_TABLE {
@@ -3899,7 +3899,7 @@ mod Windows {
         type PPCI_EXPRESS_TPH_ST_TABLE_ENTRY = *mut PCI_EXPRESS_TPH_ST_TABLE_ENTRY;
         type PPCI_EXPRESS_USB4_DESIGNATED_VENDOR_SPECIFIC_HEADER = *mut PCI_EXPRESS_USB4_DESIGNATED_VENDOR_SPECIFIC_HEADER;
         type PPCI_EXPRESS_USB4_DESIGNATED_VENDOR_SPECIFIC_PORT_ATTRIBUTES = *mut PCI_EXPRESS_USB4_DESIGNATED_VENDOR_SPECIFIC_PORT_ATTRIBUTES;
-        extern fn PPCI_EXPRESS_WAKE_CONTROL(#[in] Context: PVOID, #[in] EnableWake: BOOLEAN);
+        extern fn PPCI_EXPRESS_WAKE_CONTROL(#[in] #[read_only] Context: PVOID, #[in] EnableWake: BOOLEAN);
         type PPCI_FIRMWARE_BUS_CAPS = *mut PCI_FIRMWARE_BUS_CAPS;
         type PPCI_FIRMWARE_BUS_CAPS_RETURN_BUFFER = *mut PCI_FIRMWARE_BUS_CAPS_RETURN_BUFFER;
         type PPCI_FPB_CAPABILITIES_REGISTER = *mut PCI_FPB_CAPABILITIES_REGISTER;
@@ -3914,16 +3914,16 @@ mod Windows {
         type PPCI_FPB_VECTOR_ACCESS_DATA_REGISTER = *mut PCI_FPB_VECTOR_ACCESS_DATA_REGISTER;
         extern fn PPCI_GET_LINK_INFORMATION(#[in] #[out] Context: PVOID, #[out] LinkInformation: PPCI_LINK_INFORMATION) -> NTSTATUS;
         type PPCI_HARDWARE_INTERFACE = *mut PCI_HARDWARE_INTERFACE;
-        extern fn PPCI_LINE_TO_PIN(#[in] Context: PVOID, #[in] PciNewData: PPCI_COMMON_CONFIG, #[in] PciOldData: PPCI_COMMON_CONFIG);
+        extern fn PPCI_LINE_TO_PIN(#[in] #[read_only] Context: PVOID, #[in] #[read_only] PciNewData: PPCI_COMMON_CONFIG, #[in] #[read_only] PciOldData: PPCI_COMMON_CONFIG);
         type PPCI_LINK_CONFIG_INTERFACE_V1 = *mut PCI_LINK_CONFIG_INTERFACE_V1;
         type PPCI_LINK_INFORMATION = *mut PCI_LINK_INFORMATION;
         type PPCI_LINK_SPEED = *mut PCI_LINK_SPEED;
         type PPCI_LINK_WIDTH = *mut PCI_LINK_WIDTH;
         type PPCI_OSC_CONTROL_BITS = *mut PCI_OSC_CONTROL_BITS;
-        extern fn PPCI_PIN_TO_LINE(#[in] Context: PVOID, #[in] PciData: PPCI_COMMON_CONFIG);
-        extern fn PPCI_PREPARE_MULTISTAGE_RESUME(#[in] Context: PVOID);
-        extern fn PPCI_READ_WRITE_CONFIG(#[in] Context: PVOID, #[in] BusOffset: ULONG, #[in] Slot: ULONG, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
-        extern fn PPCI_ROOT_BUS_CAPABILITY(#[in] Context: PVOID, #[out] HardwareCapability: PPCI_ROOT_BUS_HARDWARE_CAPABILITY);
+        extern fn PPCI_PIN_TO_LINE(#[in] #[read_only] Context: PVOID, #[in] #[read_only] PciData: PPCI_COMMON_CONFIG);
+        extern fn PPCI_PREPARE_MULTISTAGE_RESUME(#[in] #[read_only] Context: PVOID);
+        extern fn PPCI_READ_WRITE_CONFIG(#[in] #[read_only] Context: PVOID, #[in] BusOffset: ULONG, #[in] Slot: ULONG, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
+        extern fn PPCI_ROOT_BUS_CAPABILITY(#[in] #[read_only] Context: PVOID, #[out] HardwareCapability: PPCI_ROOT_BUS_HARDWARE_CAPABILITY);
         type PPCI_ROOT_BUS_HARDWARE_CAPABILITY = *mut PCI_ROOT_BUS_HARDWARE_CAPABILITY;
         type PPCI_ROOT_BUS_OSC_CONTROL_FIELD = *mut PCI_ROOT_BUS_OSC_CONTROL_FIELD;
         type PPCI_ROOT_BUS_OSC_SUPPORT_FIELD = *mut PCI_ROOT_BUS_OSC_SUPPORT_FIELD;
@@ -3932,8 +3932,8 @@ mod Windows {
         type PPCI_USB4_EXPRESS_DESIGNATED_VENDOR_SPECIFIC_CAPABILITY = *mut PCI_EXPRESS_USB4_DESIGNATED_VENDOR_SPECIFIC_CAPABILITY;
         type PPCI_VENDOR_SPECIFIC_CAPABILITY = *mut PCI_VENDOR_SPECIFIC_CAPABILITY;
         type PPHYSICAL_COUNTER_EVENT_BUFFER_CONFIGURATION = *mut PHYSICAL_COUNTER_EVENT_BUFFER_CONFIGURATION;
-        extern fn PPHYSICAL_COUNTER_EVENT_BUFFER_OVERFLOW_HANDLER(#[in] EventBuffer: PVOID, #[in] EntrySize: SIZE_T, #[in] NumberOfEntries: SIZE_T, #[in] OwningHandle: HANDLE);
-        extern fn PPHYSICAL_COUNTER_OVERFLOW_HANDLER(#[in] OverflowBits: ULONGLONG, #[in] OwningHandle: HANDLE);
+        extern fn PPHYSICAL_COUNTER_EVENT_BUFFER_OVERFLOW_HANDLER(#[in] #[read_only] EventBuffer: PVOID, #[in] EntrySize: SIZE_T, #[in] NumberOfEntries: SIZE_T, #[in] #[read_only] OwningHandle: HANDLE);
+        extern fn PPHYSICAL_COUNTER_OVERFLOW_HANDLER(#[in] OverflowBits: ULONGLONG, #[in] #[read_only] OwningHandle: HANDLE);
         type PPHYSICAL_COUNTER_RESOURCE_DESCRIPTOR = *mut PHYSICAL_COUNTER_RESOURCE_DESCRIPTOR;
         type PPHYSICAL_COUNTER_RESOURCE_LIST = *mut PHYSICAL_COUNTER_RESOURCE_LIST;
         type PPHYSICAL_MEMORY_RANGE = *mut PHYSICAL_MEMORY_RANGE;
@@ -4122,19 +4122,19 @@ mod Windows {
             FaultingVa: PVOID,
         }
         const PROTECTED_POOL: i32 = 0;
-        extern fn PRTL_AVL_ALLOCATE_ROUTINE(#[in] Table: *mut RTL_AVL_TABLE, #[in] ByteSize: CLONG) -> PVOID;
-        extern fn PRTL_AVL_COMPARE_ROUTINE(#[in] Table: *mut RTL_AVL_TABLE, #[in] FirstStruct: PVOID, #[in] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
-        extern fn PRTL_AVL_FREE_ROUTINE(#[in] Table: *mut RTL_AVL_TABLE, #[in] #[incomplete] Buffer: PVOID);
-        extern fn PRTL_AVL_MATCH_FUNCTION(#[in] Table: *mut RTL_AVL_TABLE, #[in] UserData: PVOID, #[in] MatchData: PVOID) -> NTSTATUS;
+        extern fn PRTL_AVL_ALLOCATE_ROUTINE(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] ByteSize: CLONG) -> PVOID;
+        extern fn PRTL_AVL_COMPARE_ROUTINE(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] #[read_only] FirstStruct: PVOID, #[in] #[read_only] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
+        extern fn PRTL_AVL_FREE_ROUTINE(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] #[incomplete] Buffer: PVOID);
+        extern fn PRTL_AVL_MATCH_FUNCTION(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] #[read_only] UserData: PVOID, #[in] #[read_only] MatchData: PVOID) -> NTSTATUS;
         type PRTL_AVL_TABLE = *mut RTL_AVL_TABLE;
         type PRTL_BALANCED_LINKS = *mut RTL_BALANCED_LINKS;
         type PRTL_DYNAMIC_HASH_TABLE = *mut RTL_DYNAMIC_HASH_TABLE;
         type PRTL_DYNAMIC_HASH_TABLE_CONTEXT = *mut RTL_DYNAMIC_HASH_TABLE_CONTEXT;
         type PRTL_DYNAMIC_HASH_TABLE_ENTRY = *mut RTL_DYNAMIC_HASH_TABLE_ENTRY;
         type PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR = *mut RTL_DYNAMIC_HASH_TABLE_ENUMERATOR;
-        extern fn PRTL_GENERIC_ALLOCATE_ROUTINE(#[in] Table: *mut RTL_GENERIC_TABLE, #[in] ByteSize: CLONG) -> PVOID;
-        extern fn PRTL_GENERIC_COMPARE_ROUTINE(#[in] Table: *mut RTL_GENERIC_TABLE, #[in] FirstStruct: PVOID, #[in] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
-        extern fn PRTL_GENERIC_FREE_ROUTINE(#[in] Table: *mut RTL_GENERIC_TABLE, #[in] #[incomplete] Buffer: PVOID);
+        extern fn PRTL_GENERIC_ALLOCATE_ROUTINE(#[in] #[read_only] Table: *mut RTL_GENERIC_TABLE, #[in] ByteSize: CLONG) -> PVOID;
+        extern fn PRTL_GENERIC_COMPARE_ROUTINE(#[in] #[read_only] Table: *mut RTL_GENERIC_TABLE, #[in] #[read_only] FirstStruct: PVOID, #[in] #[read_only] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
+        extern fn PRTL_GENERIC_FREE_ROUTINE(#[in] #[read_only] Table: *mut RTL_GENERIC_TABLE, #[in] #[incomplete] Buffer: PVOID);
         type PRTL_GENERIC_TABLE = *mut RTL_GENERIC_TABLE;
         extern fn PRTL_RUN_ONCE_INIT_FN(#[in] #[out] RunOnce: PRTL_RUN_ONCE, #[in] #[opt] #[out] Parameter: PVOID, #[in] #[opt] #[out] Context: *mut PVOID) -> ULONG;
         type PRTL_SPLAY_LINKS = *mut RTL_SPLAY_LINKS;
@@ -4175,11 +4175,11 @@ mod Windows {
             },
         }
         #[must_use]
-        extern fn PSHED_PI_ATTEMPT_ERROR_RECOVERY(#[in] #[opt] #[out] PluginContext: PVOID, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[in] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
+        extern fn PSHED_PI_ATTEMPT_ERROR_RECOVERY(#[in] #[opt] #[out] PluginContext: PVOID, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[in] #[read_only] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
         extern fn PSHED_PI_CLEAR_ERROR_RECORD(#[in] #[opt] #[out] PluginContext: PVOID, #[in] Flags: ULONG, #[in] ErrorRecordId: ULONGLONG) -> NTSTATUS;
-        extern fn PSHED_PI_CLEAR_ERROR_STATUS(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[in] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
-        extern fn PSHED_PI_DISABLE_ERROR_SOURCE(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR) -> NTSTATUS;
-        extern fn PSHED_PI_ENABLE_ERROR_SOURCE(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR) -> NTSTATUS;
+        extern fn PSHED_PI_CLEAR_ERROR_STATUS(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[read_only] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[in] #[read_only] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
+        extern fn PSHED_PI_DISABLE_ERROR_SOURCE(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[read_only] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR) -> NTSTATUS;
+        extern fn PSHED_PI_ENABLE_ERROR_SOURCE(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[read_only] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR) -> NTSTATUS;
         #[repr(i32)]
         enum PSHED_PI_ERR_READING_PCIE_OVERRIDES {
             PshedPiErrReadingPcieOverridesNoErr = 0,
@@ -4190,7 +4190,7 @@ mod Windows {
             PshedPiErrReadingPcieOverridesNoCapOffset = 5,
             PshedPiErrReadingPcieOverridesNotBinary = 6,
         }
-        extern fn PSHED_PI_FINALIZE_ERROR_RECORD(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[in] #[out] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
+        extern fn PSHED_PI_FINALIZE_ERROR_RECORD(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[read_only] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[in] #[out] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
         #[must_use]
         extern fn PSHED_PI_GET_ALL_ERROR_SOURCES(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[out] Count: PULONG, #[buffer(bytes(*Length))] #[in] #[out] ErrorSrcs: *mut PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] #[out] Length: PULONG) -> NTSTATUS;
         #[must_use]
@@ -4201,17 +4201,17 @@ mod Windows {
         extern fn PSHED_PI_INJECT_ERROR(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorType: ULONGLONG, #[in] Parameter1: ULONGLONG, #[in] Parameter2: ULONGLONG, #[in] Parameter3: ULONGLONG, #[in] Parameter4: ULONGLONG) -> NTSTATUS;
         #[must_use]
         extern fn PSHED_PI_READ_ERROR_RECORD(#[in] #[opt] #[out] PluginContext: PVOID, #[in] Flags: ULONG, #[in] ErrorRecordId: ULONGLONG, #[out] NextErrorRecordId: PULONGLONG, #[in] #[out] RecordLength: PULONG, #[buffer(bytes(*RecordLength))] #[out] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
-        extern fn PSHED_PI_RETRIEVE_ERROR_INFO(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] BufferLength: ULONGLONG, #[buffer(bytes(BufferLength))] #[in] #[out] Packet: PWHEA_ERROR_PACKET) -> NTSTATUS;
+        extern fn PSHED_PI_RETRIEVE_ERROR_INFO(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[read_only] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR, #[in] BufferLength: ULONGLONG, #[buffer(bytes(BufferLength))] #[in] #[out] Packet: PWHEA_ERROR_PACKET) -> NTSTATUS;
         #[must_use]
-        extern fn PSHED_PI_SET_ERROR_SOURCE_INFO(#[in] #[opt] #[out] PluginContext: PVOID, #[in] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR) -> NTSTATUS;
+        extern fn PSHED_PI_SET_ERROR_SOURCE_INFO(#[in] #[opt] #[out] PluginContext: PVOID, #[in] #[read_only] ErrorSource: PWHEA_ERROR_SOURCE_DESCRIPTOR) -> NTSTATUS;
         #[must_use]
-        extern fn PSHED_PI_VENDOR_DEFINED(#[in] VendorDefinedAction: PSHED_PI_VENDOR_DEFINED_ACTION, #[in] Offset: UINT32, #[in] InputLength: UINT32, #[buffer(bytes(InputLength))] #[in] InputBuffer: PUINT8, #[in] #[out] OutputLength: PUINT32, #[buffer(bytes(*OutputLength))] #[out] OutputBuffer: PUINT8) -> NTSTATUS;
+        extern fn PSHED_PI_VENDOR_DEFINED(#[in] VendorDefinedAction: PSHED_PI_VENDOR_DEFINED_ACTION, #[in] Offset: UINT32, #[in] InputLength: UINT32, #[buffer(bytes(InputLength))] #[in] #[read_only] InputBuffer: PUINT8, #[in] #[out] OutputLength: PUINT32, #[buffer(bytes(*OutputLength))] #[out] OutputBuffer: PUINT8) -> NTSTATUS;
         #[repr(i32)]
         enum PSHED_PI_VENDOR_DEFINED_ACTION {
             VendorDefinedRead = 0,
             VendorDefinedWrite = 1,
         }
-        extern fn PSHED_PI_WRITE_ERROR_RECORD(#[in] #[opt] #[out] PluginContext: PVOID, #[in] Flags: ULONG, #[in] RecordLength: ULONG, #[buffer(bytes(RecordLength))] #[in] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
+        extern fn PSHED_PI_WRITE_ERROR_RECORD(#[in] #[opt] #[out] PluginContext: PVOID, #[in] Flags: ULONG, #[in] RecordLength: ULONG, #[buffer(bytes(RecordLength))] #[in] #[read_only] ErrorRecord: PWHEA_ERROR_RECORD) -> NTSTATUS;
         #[packed(1)]
         struct PSHED_PLATFORM_DETAILS {
             Version: UINT32,
@@ -4237,12 +4237,12 @@ mod Windows {
         const PS_INVALID_SILO_CONTEXT_SLOT: u32 = 4294967295;
         #[arch(X86)]
         const PTE_PER_PAGE: i32 = 512;
-        extern fn PTIMER_APC_ROUTINE(#[in] TimerContext: PVOID, #[in] TimerLowValue: ULONG, #[in] TimerHighValue: LONG);
+        extern fn PTIMER_APC_ROUTINE(#[in] #[read_only] TimerContext: PVOID, #[in] TimerLowValue: ULONG, #[in] TimerHighValue: LONG);
         type PTIMER_SET_COALESCABLE_TIMER_INFO = *mut TIMER_SET_COALESCABLE_TIMER_INFO;
         #[arch(X86)]
         const PTI_SHIFT: i32 = 12;
-        extern fn PTRANSLATE_RESOURCE_HANDLER(#[in] #[opt] #[out] Context: PVOID, #[in] Source: PCM_PARTIAL_RESOURCE_DESCRIPTOR, #[in] Direction: RESOURCE_TRANSLATION_DIRECTION, #[in] #[opt] AlternativesCount: ULONG, #[buffer(AlternativesCount)] #[in] #[opt] Alternatives: *mut IO_RESOURCE_DESCRIPTOR, #[in] PhysicalDeviceObject: PDEVICE_OBJECT, #[out] Target: PCM_PARTIAL_RESOURCE_DESCRIPTOR) -> NTSTATUS;
-        extern fn PTRANSLATE_RESOURCE_REQUIREMENTS_HANDLER(#[in] #[opt] #[out] Context: PVOID, #[in] Source: PIO_RESOURCE_DESCRIPTOR, #[in] PhysicalDeviceObject: PDEVICE_OBJECT, #[out] TargetCount: PULONG, #[buffer(*TargetCount)] #[out] Target: *mut PIO_RESOURCE_DESCRIPTOR) -> NTSTATUS;
+        extern fn PTRANSLATE_RESOURCE_HANDLER(#[in] #[opt] #[out] Context: PVOID, #[in] #[read_only] Source: PCM_PARTIAL_RESOURCE_DESCRIPTOR, #[in] Direction: RESOURCE_TRANSLATION_DIRECTION, #[in] #[opt] AlternativesCount: ULONG, #[buffer(AlternativesCount)] #[in] #[opt] #[read_only] Alternatives: *mut IO_RESOURCE_DESCRIPTOR, #[in] #[read_only] PhysicalDeviceObject: PDEVICE_OBJECT, #[out] Target: PCM_PARTIAL_RESOURCE_DESCRIPTOR) -> NTSTATUS;
+        extern fn PTRANSLATE_RESOURCE_REQUIREMENTS_HANDLER(#[in] #[opt] #[out] Context: PVOID, #[in] #[read_only] Source: PIO_RESOURCE_DESCRIPTOR, #[in] #[read_only] PhysicalDeviceObject: PDEVICE_OBJECT, #[out] TargetCount: PULONG, #[buffer(*TargetCount)] #[out] Target: *mut PIO_RESOURCE_DESCRIPTOR) -> NTSTATUS;
         type PTRANSLATOR_INTERFACE = *mut TRANSLATOR_INTERFACE;
         type PTXN_PARAMETER_BLOCK = *mut TXN_PARAMETER_BLOCK;
         type PVM_COUNTERS = *mut VM_COUNTERS;
@@ -4541,9 +4541,9 @@ mod Windows {
         type PXPF_RECOVERY_INFO = *mut XPF_RECOVERY_INFO;
         type PZONE_HEADER = *mut ZONE_HEADER;
         type PZONE_SEGMENT_HEADER = *mut ZONE_SEGMENT_HEADER;
-        extern fn PciLine2Pin(#[in] BusHandler: *mut _BUS_HANDLER, #[in] RootHandler: *mut _BUS_HANDLER, #[in] SlotNumber: PCI_SLOT_NUMBER, #[in] PciNewData: PPCI_COMMON_CONFIG, #[in] PciOldData: PPCI_COMMON_CONFIG);
-        extern fn PciPin2Line(#[in] BusHandler: *mut _BUS_HANDLER, #[in] RootHandler: *mut _BUS_HANDLER, #[in] SlotNumber: PCI_SLOT_NUMBER, #[in] PciData: PPCI_COMMON_CONFIG);
-        extern fn PciReadWriteConfig(#[in] BusHandler: *mut _BUS_HANDLER, #[in] Slot: PCI_SLOT_NUMBER, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG);
+        extern fn PciLine2Pin(#[in] #[read_only] BusHandler: *mut _BUS_HANDLER, #[in] #[read_only] RootHandler: *mut _BUS_HANDLER, #[in] SlotNumber: PCI_SLOT_NUMBER, #[in] #[read_only] PciNewData: PPCI_COMMON_CONFIG, #[in] #[read_only] PciOldData: PPCI_COMMON_CONFIG);
+        extern fn PciPin2Line(#[in] #[read_only] BusHandler: *mut _BUS_HANDLER, #[in] #[read_only] RootHandler: *mut _BUS_HANDLER, #[in] SlotNumber: PCI_SLOT_NUMBER, #[in] #[read_only] PciData: PPCI_COMMON_CONFIG);
+        extern fn PciReadWriteConfig(#[in] #[read_only] BusHandler: *mut _BUS_HANDLER, #[in] Slot: PCI_SLOT_NUMBER, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG);
         const PshedFADiscovery: i32 = 1;
         const PshedFAErrorInfoRetrieval: i32 = 8;
         const PshedFAErrorInjection: i32 = 32;
@@ -4557,10 +4557,10 @@ mod Windows {
             TranslateChildToParent = 0,
             TranslateParentToChild = 1,
         }
-        extern fn RTL_AVL_ALLOCATE_ROUTINE(#[in] Table: *mut RTL_AVL_TABLE, #[in] ByteSize: CLONG) -> PVOID;
-        extern fn RTL_AVL_COMPARE_ROUTINE(#[in] Table: *mut RTL_AVL_TABLE, #[in] FirstStruct: PVOID, #[in] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
-        extern fn RTL_AVL_FREE_ROUTINE(#[in] Table: *mut RTL_AVL_TABLE, #[in] #[incomplete] Buffer: PVOID);
-        extern fn RTL_AVL_MATCH_FUNCTION(#[in] Table: *mut RTL_AVL_TABLE, #[in] UserData: PVOID, #[in] MatchData: PVOID) -> NTSTATUS;
+        extern fn RTL_AVL_ALLOCATE_ROUTINE(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] ByteSize: CLONG) -> PVOID;
+        extern fn RTL_AVL_COMPARE_ROUTINE(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] #[read_only] FirstStruct: PVOID, #[in] #[read_only] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
+        extern fn RTL_AVL_FREE_ROUTINE(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] #[incomplete] Buffer: PVOID);
+        extern fn RTL_AVL_MATCH_FUNCTION(#[in] #[read_only] Table: *mut RTL_AVL_TABLE, #[in] #[read_only] UserData: PVOID, #[in] #[read_only] MatchData: PVOID) -> NTSTATUS;
         struct RTL_AVL_TABLE {
             BalancedRoot: RTL_BALANCED_LINKS,
             OrderedPointer: PVOID,
@@ -4609,15 +4609,15 @@ mod Windows {
             ChainHead: PLIST_ENTRY,
             BucketIndex: ULONG,
         }
-        extern fn RTL_GENERIC_ALLOCATE_ROUTINE(#[in] Table: *mut RTL_GENERIC_TABLE, #[in] ByteSize: CLONG) -> PVOID;
+        extern fn RTL_GENERIC_ALLOCATE_ROUTINE(#[in] #[read_only] Table: *mut RTL_GENERIC_TABLE, #[in] ByteSize: CLONG) -> PVOID;
         #[repr(i32)]
         enum RTL_GENERIC_COMPARE_RESULTS {
             GenericLessThan = 0,
             GenericGreaterThan = 1,
             GenericEqual = 2,
         }
-        extern fn RTL_GENERIC_COMPARE_ROUTINE(#[in] Table: *mut RTL_GENERIC_TABLE, #[in] FirstStruct: PVOID, #[in] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
-        extern fn RTL_GENERIC_FREE_ROUTINE(#[in] Table: *mut RTL_GENERIC_TABLE, #[in] #[incomplete] Buffer: PVOID);
+        extern fn RTL_GENERIC_COMPARE_ROUTINE(#[in] #[read_only] Table: *mut RTL_GENERIC_TABLE, #[in] #[read_only] FirstStruct: PVOID, #[in] #[read_only] SecondStruct: PVOID) -> RTL_GENERIC_COMPARE_RESULTS;
+        extern fn RTL_GENERIC_FREE_ROUTINE(#[in] #[read_only] Table: *mut RTL_GENERIC_TABLE, #[in] #[incomplete] Buffer: PVOID);
         struct RTL_GENERIC_TABLE {
             TableRoot: PRTL_SPLAY_LINKS,
             InsertOrderList: LIST_ENTRY,
@@ -4640,11 +4640,11 @@ mod Windows {
         const RTL_STACK_WALKING_MODE_FRAMES_TO_SKIP_SHIFT: i32 = 8;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlCompareString(#[in] String1: *const STRING, #[in] String2: *const STRING, #[in] CaseInSensitive: BOOLEAN) -> LONG;
+        extern fn RtlCompareString(#[in] #[read_only] String1: *const STRING, #[in] #[read_only] String2: *const STRING, #[in] CaseInSensitive: BOOLEAN) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlContractHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE) -> BOOLEAN;
+        extern fn RtlContractHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlCopyString(#[out] DestinationString: PSTRING, #[in] #[opt] SourceString: *const STRING);
+        extern fn RtlCopyString(#[out] DestinationString: PSTRING, #[in] #[opt] #[read_only] SourceString: *const STRING);
         #[library("ntdll.dll")]
         #[must_use]
         extern fn RtlCreateHashTable(#[in] #[incomplete] #[out] HashTable: *mut PRTL_DYNAMIC_HASH_TABLE, #[in] Shift: ULONG, #[reserved] Flags: ULONG) -> BOOLEAN;
@@ -4652,46 +4652,46 @@ mod Windows {
         #[must_use]
         extern fn RtlCreateHashTableEx(#[in] #[incomplete] #[out] HashTable: *mut PRTL_DYNAMIC_HASH_TABLE, #[in] InitialSize: ULONG, #[in] Shift: ULONG, #[reserved] Flags: ULONG) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlDelete(#[in] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
+        extern fn RtlDelete(#[in] #[read_only] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
         #[library("ntdll.dll")]
-        extern fn RtlDeleteElementGenericTable(#[in] Table: PRTL_GENERIC_TABLE, #[in] Buffer: PVOID) -> BOOLEAN;
+        extern fn RtlDeleteElementGenericTable(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[in] #[read_only] Buffer: PVOID) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlDeleteElementGenericTableAvl(#[in] Table: PRTL_AVL_TABLE, #[in] Buffer: PVOID) -> BOOLEAN;
+        extern fn RtlDeleteElementGenericTableAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[read_only] Buffer: PVOID) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlDeleteElementGenericTableAvlEx(#[in] Table: PRTL_AVL_TABLE, #[in] NodeOrParent: PVOID);
+        extern fn RtlDeleteElementGenericTableAvlEx(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[read_only] NodeOrParent: PVOID);
         #[library("ntdll.dll")]
         extern fn RtlDeleteHashTable(#[in] #[incomplete] HashTable: PRTL_DYNAMIC_HASH_TABLE);
         #[library("ntdll.dll")]
-        extern fn RtlDeleteNoSplay(#[in] Links: PRTL_SPLAY_LINKS, #[in] #[out] Root: *mut PRTL_SPLAY_LINKS);
+        extern fn RtlDeleteNoSplay(#[in] #[read_only] Links: PRTL_SPLAY_LINKS, #[in] #[out] Root: *mut PRTL_SPLAY_LINKS);
         #[library("ntdll.dll")]
-        extern fn RtlEndEnumerationHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR);
+        extern fn RtlEndEnumerationHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR);
         #[library("ntdll.dll")]
-        extern fn RtlEndStrongEnumerationHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR);
+        extern fn RtlEndStrongEnumerationHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR);
         #[library("ntdll.dll")]
-        extern fn RtlEndWeakEnumerationHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR);
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn RtlEnumerateEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
+        extern fn RtlEndWeakEnumerationHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR);
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEnumerateGenericTable(#[in] Table: PRTL_GENERIC_TABLE, #[in] Restart: BOOLEAN) -> PVOID;
+        extern fn RtlEnumerateEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEnumerateGenericTableAvl(#[in] Table: PRTL_AVL_TABLE, #[in] Restart: BOOLEAN) -> PVOID;
+        extern fn RtlEnumerateGenericTable(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[in] Restart: BOOLEAN) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEnumerateGenericTableLikeADirectory(#[in] Table: PRTL_AVL_TABLE, #[in] #[opt] MatchFunction: PRTL_AVL_MATCH_FUNCTION, #[in] #[opt] MatchData: PVOID, #[in] NextFlag: ULONG, #[in] #[out] RestartKey: *mut PVOID, #[in] #[out] DeleteCount: PULONG, #[in] Buffer: PVOID) -> PVOID;
+        extern fn RtlEnumerateGenericTableAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] Restart: BOOLEAN) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEnumerateGenericTableWithoutSplaying(#[in] Table: PRTL_GENERIC_TABLE, #[in] #[out] RestartKey: *mut PVOID) -> PVOID;
+        extern fn RtlEnumerateGenericTableLikeADirectory(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[opt] MatchFunction: PRTL_AVL_MATCH_FUNCTION, #[in] #[opt] #[read_only] MatchData: PVOID, #[in] NextFlag: ULONG, #[in] #[out] RestartKey: *mut PVOID, #[in] #[out] DeleteCount: PULONG, #[in] #[read_only] Buffer: PVOID) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEnumerateGenericTableWithoutSplayingAvl(#[in] Table: PRTL_AVL_TABLE, #[in] #[out] RestartKey: *mut PVOID) -> PVOID;
+        extern fn RtlEnumerateGenericTableWithoutSplaying(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[in] #[out] RestartKey: *mut PVOID) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlEqualString(#[in] String1: *const STRING, #[in] String2: *const STRING, #[in] CaseInSensitive: BOOLEAN) -> BOOLEAN;
+        extern fn RtlEnumerateGenericTableWithoutSplayingAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[out] RestartKey: *mut PVOID) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlExpandHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE) -> BOOLEAN;
+        #[must_use]
+        extern fn RtlEqualString(#[in] #[read_only] String1: *const STRING, #[in] #[read_only] String2: *const STRING, #[in] CaseInSensitive: BOOLEAN) -> BOOLEAN;
+        #[library("ntdll.dll")]
+        extern fn RtlExpandHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE) -> BOOLEAN;
         #[library("ntdll.dll")]
         extern fn RtlGetActiveConsoleId() -> ULONG;
         #[library("ntdll.dll")]
@@ -4700,53 +4700,53 @@ mod Windows {
         extern fn RtlGetConsoleSessionForegroundProcessId() -> ULONGLONG;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlGetElementGenericTable(#[in] Table: PRTL_GENERIC_TABLE, #[in] I: ULONG) -> PVOID;
+        extern fn RtlGetElementGenericTable(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[in] I: ULONG) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlGetElementGenericTableAvl(#[in] Table: PRTL_AVL_TABLE, #[in] I: ULONG) -> PVOID;
+        extern fn RtlGetElementGenericTableAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] I: ULONG) -> PVOID;
         #[library("ntdll.dll")]
         extern fn RtlGetEnabledExtendedFeatures(#[in] FeatureMask: ULONG64) -> ULONG64;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlGetNextEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
+        extern fn RtlGetNextEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[read_only] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
         #[library("ntdll.dll")]
         extern fn RtlGetNtProductType(#[out] NtProductType: PNT_PRODUCT_TYPE) -> BOOLEAN;
         #[library("ntdll.dll")]
         extern fn RtlGetNtSystemRoot() -> PCWSTR;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlGetPersistedStateLocation(#[in] SourceID: PCWSTR, #[in] #[opt] CustomValue: PCWSTR, #[in] #[opt] DefaultPath: PCWSTR, #[in] StateLocationType: STATE_LOCATION_TYPE, #[buffer(bytes(BufferLengthIn))] #[opt] #[out] TargetPath: PWCHAR, #[in] BufferLengthIn: ULONG, #[opt] #[out] BufferLengthOut: PULONG) -> NTSTATUS;
+        extern fn RtlGetPersistedStateLocation(#[in] #[read_only] SourceID: PCWSTR, #[in] #[opt] #[read_only] CustomValue: PCWSTR, #[in] #[opt] #[read_only] DefaultPath: PCWSTR, #[in] StateLocationType: STATE_LOCATION_TYPE, #[buffer(bytes(BufferLengthIn))] #[opt] #[out] TargetPath: PWCHAR, #[in] BufferLengthIn: ULONG, #[opt] #[out] BufferLengthOut: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlGetSuiteMask() -> ULONG;
         #[library("ntdll.dll")]
-        extern fn RtlInitEnumerationHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> BOOLEAN;
+        extern fn RtlInitEnumerationHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlInitStrongEnumerationHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> BOOLEAN;
+        extern fn RtlInitStrongEnumerationHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlInitWeakEnumerationHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> BOOLEAN;
+        extern fn RtlInitWeakEnumerationHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlInitializeGenericTable(#[out] Table: PRTL_GENERIC_TABLE, #[in] CompareRoutine: PRTL_GENERIC_COMPARE_ROUTINE, #[in] AllocateRoutine: PRTL_GENERIC_ALLOCATE_ROUTINE, #[in] FreeRoutine: PRTL_GENERIC_FREE_ROUTINE, #[in] #[opt] TableContext: PVOID);
+        extern fn RtlInitializeGenericTable(#[out] Table: PRTL_GENERIC_TABLE, #[in] CompareRoutine: PRTL_GENERIC_COMPARE_ROUTINE, #[in] AllocateRoutine: PRTL_GENERIC_ALLOCATE_ROUTINE, #[in] FreeRoutine: PRTL_GENERIC_FREE_ROUTINE, #[in] #[opt] #[read_only] TableContext: PVOID);
         #[library("ntdll.dll")]
-        extern fn RtlInitializeGenericTableAvl(#[out] Table: PRTL_AVL_TABLE, #[in] CompareRoutine: PRTL_AVL_COMPARE_ROUTINE, #[in] AllocateRoutine: PRTL_AVL_ALLOCATE_ROUTINE, #[in] FreeRoutine: PRTL_AVL_FREE_ROUTINE, #[in] #[opt] TableContext: PVOID);
+        extern fn RtlInitializeGenericTableAvl(#[out] Table: PRTL_AVL_TABLE, #[in] CompareRoutine: PRTL_AVL_COMPARE_ROUTINE, #[in] AllocateRoutine: PRTL_AVL_ALLOCATE_ROUTINE, #[in] FreeRoutine: PRTL_AVL_FREE_ROUTINE, #[in] #[opt] #[read_only] TableContext: PVOID);
         #[library("ntdll.dll")]
-        extern fn RtlInsertElementGenericTable(#[in] Table: PRTL_GENERIC_TABLE, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN) -> PVOID;
+        extern fn RtlInsertElementGenericTable(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlInsertElementGenericTableAvl(#[in] Table: PRTL_AVL_TABLE, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN) -> PVOID;
+        extern fn RtlInsertElementGenericTableAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlInsertElementGenericTableFull(#[in] Table: PRTL_GENERIC_TABLE, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN, #[in] NodeOrParent: PVOID, #[in] SearchResult: TABLE_SEARCH_RESULT) -> PVOID;
+        extern fn RtlInsertElementGenericTableFull(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN, #[in] #[read_only] NodeOrParent: PVOID, #[in] SearchResult: TABLE_SEARCH_RESULT) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlInsertElementGenericTableFullAvl(#[in] Table: PRTL_AVL_TABLE, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN, #[in] NodeOrParent: PVOID, #[in] SearchResult: TABLE_SEARCH_RESULT) -> PVOID;
+        extern fn RtlInsertElementGenericTableFullAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID, #[in] BufferSize: CLONG, #[opt] #[out] NewElement: PBOOLEAN, #[in] #[read_only] NodeOrParent: PVOID, #[in] SearchResult: TABLE_SEARCH_RESULT) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlInsertEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[incomplete] Entry: PRTL_DYNAMIC_HASH_TABLE_ENTRY, #[in] Signature: ULONG_PTR, #[in] #[opt] #[out] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> BOOLEAN;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn RtlIsApiSetImplemented(#[in] apiSetName: PCSTR) -> NTSTATUS;
+        extern fn RtlInsertEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[incomplete] Entry: PRTL_DYNAMIC_HASH_TABLE_ENTRY, #[in] Signature: ULONG_PTR, #[in] #[opt] #[out] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> BOOLEAN;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlIsGenericTableEmpty(#[in] Table: PRTL_GENERIC_TABLE) -> BOOLEAN;
+        extern fn RtlIsApiSetImplemented(#[in] #[read_only] apiSetName: PCSTR) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlIsGenericTableEmptyAvl(#[in] Table: PRTL_AVL_TABLE) -> BOOLEAN;
+        extern fn RtlIsGenericTableEmpty(#[in] #[read_only] Table: PRTL_GENERIC_TABLE) -> BOOLEAN;
+        #[library("ntdll.dll")]
+        #[must_use]
+        extern fn RtlIsGenericTableEmptyAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE) -> BOOLEAN;
         #[library("ntdll.dll")]
         #[must_use]
         extern fn RtlIsMultiSessionSku() -> BOOLEAN;
@@ -4761,44 +4761,44 @@ mod Windows {
         extern fn RtlLargeIntegerDivide(#[in] Dividend: LARGE_INTEGER, #[in] Divisor: LARGE_INTEGER, #[opt] #[out] Remainder: PLARGE_INTEGER) -> LARGE_INTEGER;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlLookupElementGenericTable(#[in] Table: PRTL_GENERIC_TABLE, #[in] Buffer: PVOID) -> PVOID;
+        extern fn RtlLookupElementGenericTable(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[in] #[read_only] Buffer: PVOID) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlLookupElementGenericTableAvl(#[in] Table: PRTL_AVL_TABLE, #[in] Buffer: PVOID) -> PVOID;
+        extern fn RtlLookupElementGenericTableAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[read_only] Buffer: PVOID) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlLookupElementGenericTableFull(#[in] Table: PRTL_GENERIC_TABLE, #[in] Buffer: PVOID, #[out] NodeOrParent: *mut PVOID, #[out] SearchResult: *mut TABLE_SEARCH_RESULT) -> PVOID;
+        extern fn RtlLookupElementGenericTableFull(#[in] #[read_only] Table: PRTL_GENERIC_TABLE, #[in] #[read_only] Buffer: PVOID, #[out] NodeOrParent: *mut PVOID, #[out] SearchResult: *mut TABLE_SEARCH_RESULT) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlLookupElementGenericTableFullAvl(#[in] Table: PRTL_AVL_TABLE, #[in] Buffer: PVOID, #[out] NodeOrParent: *mut PVOID, #[out] SearchResult: *mut TABLE_SEARCH_RESULT) -> PVOID;
-        #[library("ntdll.dll")]
-        #[must_use]
-        extern fn RtlLookupEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] Signature: ULONG_PTR, #[opt] #[out] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
+        extern fn RtlLookupElementGenericTableFullAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[read_only] Buffer: PVOID, #[out] NodeOrParent: *mut PVOID, #[out] SearchResult: *mut TABLE_SEARCH_RESULT) -> PVOID;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlLookupFirstMatchingElementGenericTableAvl(#[in] Table: PRTL_AVL_TABLE, #[in] Buffer: PVOID, #[out] RestartKey: *mut PVOID) -> PVOID;
-        #[library("ntdll.dll")]
-        extern fn RtlMapGenericMask(#[in] #[out] AccessMask: PACCESS_MASK, #[in] GenericMapping: *const GENERIC_MAPPING);
-        #[library("ntdll.dll")]
-        extern fn RtlNumberGenericTableElements(#[in] Table: PRTL_GENERIC_TABLE) -> ULONG;
-        #[library("ntdll.dll")]
-        extern fn RtlNumberGenericTableElementsAvl(#[in] Table: PRTL_AVL_TABLE) -> ULONG;
+        extern fn RtlLookupEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] Signature: ULONG_PTR, #[opt] #[out] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlPrefixUnicodeString(#[in] String1: PCUNICODE_STRING, #[in] String2: PCUNICODE_STRING, #[in] CaseInSensitive: BOOLEAN) -> BOOLEAN;
+        extern fn RtlLookupFirstMatchingElementGenericTableAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE, #[in] #[read_only] Buffer: PVOID, #[out] RestartKey: *mut PVOID) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlQueryRegistryValueWithFallback(#[in] #[opt] PrimaryHandle: HANDLE, #[in] #[opt] FallbackHandle: HANDLE, #[in] ValueName: PUNICODE_STRING, #[in] ValueLength: ULONG, #[opt] #[out] ValueType: PULONG, #[buffer(bytes(ValueLength))] #[out] ValueData: PVOID, #[incomplete] ResultLength: PULONG) -> NTSTATUS;
+        extern fn RtlMapGenericMask(#[in] #[out] AccessMask: PACCESS_MASK, #[in] #[read_only] GenericMapping: *const GENERIC_MAPPING);
+        #[library("ntdll.dll")]
+        extern fn RtlNumberGenericTableElements(#[in] #[read_only] Table: PRTL_GENERIC_TABLE) -> ULONG;
+        #[library("ntdll.dll")]
+        extern fn RtlNumberGenericTableElementsAvl(#[in] #[read_only] Table: PRTL_AVL_TABLE) -> ULONG;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlRealPredecessor(#[in] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
+        extern fn RtlPrefixUnicodeString(#[in] #[read_only] String1: PCUNICODE_STRING, #[in] #[read_only] String2: PCUNICODE_STRING, #[in] CaseInSensitive: BOOLEAN) -> BOOLEAN;
+        #[library("ntdll.dll")]
+        extern fn RtlQueryRegistryValueWithFallback(#[in] #[opt] #[read_only] PrimaryHandle: HANDLE, #[in] #[opt] #[read_only] FallbackHandle: HANDLE, #[in] #[read_only] ValueName: PUNICODE_STRING, #[in] ValueLength: ULONG, #[opt] #[out] ValueType: PULONG, #[buffer(bytes(ValueLength))] #[out] ValueData: PVOID, #[incomplete] ResultLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlRealSuccessor(#[in] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
+        extern fn RtlRealPredecessor(#[in] #[read_only] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
         #[library("ntdll.dll")]
-        extern fn RtlRemoveEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] Entry: PRTL_DYNAMIC_HASH_TABLE_ENTRY, #[in] #[opt] #[out] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> BOOLEAN;
+        #[must_use]
+        extern fn RtlRealSuccessor(#[in] #[read_only] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
+        #[library("ntdll.dll")]
+        extern fn RtlRemoveEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[read_only] Entry: PRTL_DYNAMIC_HASH_TABLE_ENTRY, #[in] #[opt] #[out] Context: PRTL_DYNAMIC_HASH_TABLE_CONTEXT) -> BOOLEAN;
         #[library("ntdll.dll")]
         #[must_use]
         extern fn RtlRunOnceBeginInitialize(#[in] #[out] RunOnce: PRTL_RUN_ONCE, #[in] Flags: ULONG, #[opt] #[out] Context: *mut PVOID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlRunOnceComplete(#[in] #[out] RunOnce: PRTL_RUN_ONCE, #[in] Flags: ULONG, #[in] #[opt] Context: PVOID) -> NTSTATUS;
+        extern fn RtlRunOnceComplete(#[in] #[out] RunOnce: PRTL_RUN_ONCE, #[in] Flags: ULONG, #[in] #[opt] #[read_only] Context: PVOID) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlRunOnceExecuteOnce(#[in] #[out] RunOnce: PRTL_RUN_ONCE, #[in] InitFn: PRTL_RUN_ONCE_INIT_FN, #[in] #[opt] #[out] Parameter: PVOID, #[opt] #[out] Context: *mut PVOID) -> NTSTATUS;
         #[library("ntdll.dll")]
@@ -4807,24 +4807,24 @@ mod Windows {
         extern fn RtlSplay(#[in] #[out] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlStronglyEnumerateEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
+        extern fn RtlStronglyEnumerateEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlSubtreePredecessor(#[in] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
+        extern fn RtlSubtreePredecessor(#[in] #[read_only] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlSubtreeSuccessor(#[in] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
+        extern fn RtlSubtreeSuccessor(#[in] #[read_only] Links: PRTL_SPLAY_LINKS) -> PRTL_SPLAY_LINKS;
         #[library("ntdll.dll")]
-        extern fn RtlUpcaseUnicodeString(#[incomplete] DestinationString: PUNICODE_STRING, #[in] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
+        extern fn RtlUpcaseUnicodeString(#[incomplete] DestinationString: PUNICODE_STRING, #[in] #[read_only] SourceString: PCUNICODE_STRING, #[in] AllocateDestinationString: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlUpperChar(#[in] Character: CHAR) -> CHAR;
         #[library("ntdll.dll")]
-        extern fn RtlUpperString(#[in] #[out] DestinationString: PSTRING, #[in] SourceString: *const STRING);
+        extern fn RtlUpperString(#[in] #[out] DestinationString: PSTRING, #[in] #[read_only] SourceString: *const STRING);
         #[library("ntdll.dll")]
         extern fn RtlWalkFrameChain(#[incomplete] #[out] Callers: *mut PVOID, #[in] Count: ULONG, #[in] Flags: ULONG) -> ULONG;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlWeaklyEnumerateEntryHashTable(#[in] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
+        extern fn RtlWeaklyEnumerateEntryHashTable(#[in] #[read_only] HashTable: PRTL_DYNAMIC_HASH_TABLE, #[in] #[out] Enumerator: PRTL_DYNAMIC_HASH_TABLE_ENUMERATOR) -> PRTL_DYNAMIC_HASH_TABLE_ENTRY;
         const SCI_NOTIFY_TYPE_GUID: GUID = 0xe9d59197_94ee_4a4f_8ad8_9b7d8bd93d2e;
         const SEA_NOTIFY_TYPE_GUID: GUID = 0x9a78788a_bbe8_11e4_809e_67611e5d46b0;
         const SEA_SECTION_GUID: GUID = 0xf5fe48a6_84ce_4c1e_aa64_20c9a53099f1;
@@ -4876,8 +4876,8 @@ mod Windows {
             MsrAddr: UINT32,
             Value: UINT64,
         }
-        extern fn SILO_CONTEXT_CLEANUP_CALLBACK(#[in] SiloContext: PVOID);
-        extern fn SILO_MONITOR_CREATE_CALLBACK(#[in] Silo: PESILO) -> NTSTATUS;
+        extern fn SILO_CONTEXT_CLEANUP_CALLBACK(#[in] #[read_only] SiloContext: PVOID);
+        extern fn SILO_MONITOR_CREATE_CALLBACK(#[in] #[read_only] Silo: PESILO) -> NTSTATUS;
         struct SILO_MONITOR_REGISTRATION {
             Version: UCHAR,
             MonitorHost: BOOLEAN,
@@ -4891,7 +4891,7 @@ mod Windows {
             TerminateCallback: SILO_MONITOR_TERMINATE_CALLBACK,
         }
         const SILO_MONITOR_REGISTRATION_VERSION: i32 = 1;
-        extern fn SILO_MONITOR_TERMINATE_CALLBACK(#[in] Silo: PESILO);
+        extern fn SILO_MONITOR_TERMINATE_CALLBACK(#[in] #[read_only] Silo: PESILO);
         const SINGLE_GROUP_LEGACY_API: i32 = 1;
         struct SOC_SUBSYSTEM_FAILURE_DETAILS {
             SubsysType: SOC_SUBSYSTEM_TYPE,
@@ -8689,25 +8689,25 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn ZwAllocateLocallyUniqueId(#[out] Luid: PLUID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwCancelTimer(#[in] TimerHandle: HANDLE, #[opt] #[out] CurrentState: PBOOLEAN) -> NTSTATUS;
+        extern fn ZwCancelTimer(#[in] #[read_only] TimerHandle: HANDLE, #[opt] #[out] CurrentState: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwCreateTimer(#[out] TimerHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] TimerType: TIMER_TYPE) -> NTSTATUS;
+        extern fn ZwCreateTimer(#[out] TimerHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] TimerType: TIMER_TYPE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwDisplayString(#[in] String: PUNICODE_STRING) -> NTSTATUS;
+        extern fn ZwDisplayString(#[in] #[read_only] String: PUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwOpenProcess(#[out] ProcessHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] #[opt] ClientId: PCLIENT_ID) -> NTSTATUS;
+        extern fn ZwOpenProcess(#[out] ProcessHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES, #[in] #[opt] #[read_only] ClientId: PCLIENT_ID) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwOpenTimer(#[out] TimerHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] ObjectAttributes: POBJECT_ATTRIBUTES) -> NTSTATUS;
+        extern fn ZwOpenTimer(#[out] TimerHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] #[read_only] ObjectAttributes: POBJECT_ATTRIBUTES) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwPowerInformation(#[in] InformationLevel: POWER_INFORMATION_LEVEL, #[buffer(bytes(InputBufferLength))] #[in] #[opt] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[buffer(bytes(OutputBufferLength))] #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
+        extern fn ZwPowerInformation(#[in] InformationLevel: POWER_INFORMATION_LEVEL, #[buffer(bytes(InputBufferLength))] #[in] #[opt] #[read_only] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[buffer(bytes(OutputBufferLength))] #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwSetInformationThread(#[in] ThreadHandle: HANDLE, #[in] ThreadInformationClass: THREADINFOCLASS, #[buffer(bytes(ThreadInformationLength))] #[in] ThreadInformation: PVOID, #[in] ThreadInformationLength: ULONG) -> NTSTATUS;
+        extern fn ZwSetInformationThread(#[in] #[read_only] ThreadHandle: HANDLE, #[in] ThreadInformationClass: THREADINFOCLASS, #[buffer(bytes(ThreadInformationLength))] #[in] #[read_only] ThreadInformation: PVOID, #[in] ThreadInformationLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwSetTimer(#[in] TimerHandle: HANDLE, #[in] DueTime: PLARGE_INTEGER, #[in] #[opt] TimerApcRoutine: PTIMER_APC_ROUTINE, #[in] #[opt] TimerContext: PVOID, #[in] ResumeTimer: BOOLEAN, #[in] #[opt] Period: LONG, #[opt] #[out] PreviousState: PBOOLEAN) -> NTSTATUS;
+        extern fn ZwSetTimer(#[in] #[read_only] TimerHandle: HANDLE, #[in] #[read_only] DueTime: PLARGE_INTEGER, #[in] #[opt] TimerApcRoutine: PTIMER_APC_ROUTINE, #[in] #[opt] #[read_only] TimerContext: PVOID, #[in] ResumeTimer: BOOLEAN, #[in] #[opt] Period: LONG, #[opt] #[out] PreviousState: PBOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwSetTimerEx(#[in] TimerHandle: HANDLE, #[in] TimerSetInformationClass: TIMER_SET_INFORMATION_CLASS, #[buffer(bytes(TimerSetInformationLength))] #[in] #[opt] #[out] TimerSetInformation: PVOID, #[in] TimerSetInformationLength: ULONG) -> NTSTATUS;
+        extern fn ZwSetTimerEx(#[in] #[read_only] TimerHandle: HANDLE, #[in] TimerSetInformationClass: TIMER_SET_INFORMATION_CLASS, #[buffer(bytes(TimerSetInformationLength))] #[in] #[opt] #[out] TimerSetInformation: PVOID, #[in] TimerSetInformationLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn ZwTerminateProcess(#[in] #[opt] ProcessHandle: HANDLE, #[in] ExitStatus: NTSTATUS) -> NTSTATUS;
+        extern fn ZwTerminateProcess(#[in] #[opt] #[read_only] ProcessHandle: HANDLE, #[in] ExitStatus: NTSTATUS) -> NTSTATUS;
         struct _BUS_HANDLER {}
         struct _CREATE_DISK {}
         struct _DEVICE_HANDLER_OBJECT {}
@@ -8738,41 +8738,41 @@ mod Windows {
         extern fn _WHEA_ERROR_SOURCE_UNINITIALIZE(#[in] #[opt] #[out] Context: PVOID);
         extern fn _WHEA_ERROR_SOURCE_UNINITIALIZE_DEVICE_DRIVER(#[in] #[opt] #[out] Context: PVOID);
         extern fn _WHEA_SIGNAL_HANDLER_OVERRIDE_CALLBACK(#[in] #[opt] #[out] Context: UINT_PTR) -> BOOLEAN;
-        extern fn pHalAssignSlotResources(#[in] RegistryPath: PUNICODE_STRING, #[in] DriverClassName: PUNICODE_STRING, #[in] DriverObject: PDRIVER_OBJECT, #[in] DeviceObject: PDEVICE_OBJECT, #[in] BusType: INTERFACE_TYPE, #[in] BusNumber: ULONG, #[in] SlotNumber: ULONG, #[in] #[out] AllocatedResources: *mut PCM_RESOURCE_LIST) -> NTSTATUS;
+        extern fn pHalAssignSlotResources(#[in] #[read_only] RegistryPath: PUNICODE_STRING, #[in] #[opt] #[read_only] DriverClassName: PUNICODE_STRING, #[in] #[read_only] DriverObject: PDRIVER_OBJECT, #[in] #[read_only] DeviceObject: PDEVICE_OBJECT, #[in] BusType: INTERFACE_TYPE, #[in] BusNumber: ULONG, #[in] SlotNumber: ULONG, #[in] #[out] AllocatedResources: *mut PCM_RESOURCE_LIST) -> NTSTATUS;
         extern fn pHalEndMirroring(#[in] PassNumber: ULONG) -> NTSTATUS;
         extern fn pHalEndOfBoot();
         extern fn pHalFfaMsgSendDirectReq2(#[in] #[out] Parameters: *mut _FFA_MSG_SEND_DIRECT_REQ2_PARAMETERS) -> NTSTATUS;
-        extern fn pHalFfaRegisterNotification(#[in] RegistrationParameters: *mut _FFA_NOTIFICATION_REGISTRATION_PARAMETERS, #[out] Token: *mut PVOID) -> NTSTATUS;
-        extern fn pHalFfaRunTarget(#[in] InputParameters: *mut _FFA_RUN_TARGET_INPUT_PARAMETERS, #[out] OutputParameters: *mut _FFA_RUN_TARGET_OUTPUT_PARAMETERS) -> NTSTATUS;
-        extern fn pHalFfaUnregisterNotification(#[in] Token: PVOID) -> NTSTATUS;
+        extern fn pHalFfaRegisterNotification(#[in] #[read_only] RegistrationParameters: *mut _FFA_NOTIFICATION_REGISTRATION_PARAMETERS, #[out] Token: *mut PVOID) -> NTSTATUS;
+        extern fn pHalFfaRunTarget(#[in] #[read_only] InputParameters: *mut _FFA_RUN_TARGET_INPUT_PARAMETERS, #[out] OutputParameters: *mut _FFA_RUN_TARGET_OUTPUT_PARAMETERS) -> NTSTATUS;
+        extern fn pHalFfaUnregisterNotification(#[in] #[read_only] Token: PVOID) -> NTSTATUS;
         extern fn pHalFindBusAddressTranslation(#[in] BusAddress: PHYSICAL_ADDRESS, #[in] #[out] AddressSpace: PULONG, #[out] TranslatedAddress: PPHYSICAL_ADDRESS, #[in] #[out] Context: PULONG_PTR, #[in] NextBus: BOOLEAN) -> BOOLEAN;
-        extern fn pHalGetAcpiTable(#[in] Signature: ULONG, #[in] #[opt] OemId: PCSTR, #[in] #[opt] OemTableId: PCSTR) -> PVOID;
+        extern fn pHalGetAcpiTable(#[in] Signature: ULONG, #[in] #[opt] #[read_only] OemId: PCSTR, #[in] #[opt] #[read_only] OemTableId: PCSTR) -> PVOID;
         extern fn pHalGetInterruptTranslator(#[in] ParentInterfaceType: INTERFACE_TYPE, #[in] ParentBusNumber: ULONG, #[in] BridgeInterfaceType: INTERFACE_TYPE, #[in] Size: USHORT, #[in] Version: USHORT, #[out] Translator: PTRANSLATOR_INTERFACE, #[out] BridgeBusNumber: PULONG) -> NTSTATUS;
         extern fn pHalGetPrmCache(#[out] FirmwareList: *mut PLIST_ENTRY, #[out] UpdateList: *mut PLIST_ENTRY);
         extern fn pHalHaltSystem();
         extern fn pHalInitPnpDriver() -> NTSTATUS;
-        extern fn pHalInitPowerManagement(#[in] PmDriverDispatchTable: PPM_DISPATCH_TABLE, #[out] PmHalDispatchTable: *mut PPM_DISPATCH_TABLE) -> NTSTATUS;
-        extern fn pHalInvokePrmFwHandler(#[in] HandlerGuid: LPGUID, #[in] ParameterBuffer: PVOID, #[in] ContextBuffer: PVOID) -> NTSTATUS;
+        extern fn pHalInitPowerManagement(#[in] #[read_only] PmDriverDispatchTable: PPM_DISPATCH_TABLE, #[out] PmHalDispatchTable: *mut PPM_DISPATCH_TABLE) -> NTSTATUS;
+        extern fn pHalInvokePrmFwHandler(#[in] #[read_only] HandlerGuid: LPGUID, #[in] #[read_only] ParameterBuffer: PVOID, #[in] #[read_only] ContextBuffer: PVOID) -> NTSTATUS;
         extern fn pHalMirrorPhysicalMemory(#[in] PhysicalAddress: PHYSICAL_ADDRESS, #[in] NumberOfBytes: LARGE_INTEGER) -> NTSTATUS;
         extern fn pHalMirrorVerify(#[in] PhysicalAddress: PHYSICAL_ADDRESS, #[in] NumberOfBytes: LARGE_INTEGER) -> NTSTATUS;
-        extern fn pHalQueryBusSlots(#[in] BusHandler: PBUS_HANDLER, #[in] BufferSize: ULONG, #[out] SlotNumbers: PULONG, #[out] ReturnedLength: PULONG) -> NTSTATUS;
+        extern fn pHalQueryBusSlots(#[in] #[read_only] BusHandler: PBUS_HANDLER, #[in] BufferSize: ULONG, #[out] SlotNumbers: PULONG, #[out] ReturnedLength: PULONG) -> NTSTATUS;
         extern fn pHalQuerySystemInformation(#[in] InformationClass: HAL_QUERY_INFORMATION_CLASS, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[out] Buffer: PVOID, #[out] ReturnedLength: PULONG) -> NTSTATUS;
         extern fn pHalResetDisplay() -> BOOLEAN;
         extern fn pHalSetPciErrorHandlerCallback(#[in] Callback: PCI_ERROR_HANDLER_CALLBACK);
-        extern fn pHalSetSystemInformation(#[in] InformationClass: HAL_SET_INFORMATION_CLASS, #[in] BufferSize: ULONG, #[in] Buffer: PVOID) -> NTSTATUS;
+        extern fn pHalSetSystemInformation(#[in] InformationClass: HAL_SET_INFORMATION_CLASS, #[in] BufferSize: ULONG, #[in] #[read_only] Buffer: PVOID) -> NTSTATUS;
         extern fn pHalStartMirroring() -> NTSTATUS;
         extern fn pHalTranslateBusAddress(#[in] InterfaceType: INTERFACE_TYPE, #[in] BusNumber: ULONG, #[in] BusAddress: PHYSICAL_ADDRESS, #[in] #[out] AddressSpace: PULONG, #[out] TranslatedAddress: PPHYSICAL_ADDRESS) -> BOOLEAN;
         extern fn pHalVectorToIDTEntry(Vector: ULONG) -> UCHAR;
         extern fn pKdCheckPowerButton();
-        extern fn pKdEnumerateDebuggingDevices(#[in] LoaderBlock: PVOID, #[in] #[out] Device: PDEBUG_DEVICE_DESCRIPTOR, #[in] Callback: PDEBUG_DEVICE_FOUND_FUNCTION) -> NTSTATUS;
-        extern fn pKdGetAcpiTablePhase0(#[in] LoaderBlock: *mut _LOADER_PARAMETER_BLOCK, #[in] Signature: ULONG) -> PVOID;
+        extern fn pKdEnumerateDebuggingDevices(#[in] #[read_only] LoaderBlock: PVOID, #[in] #[out] Device: PDEBUG_DEVICE_DESCRIPTOR, #[in] Callback: PDEBUG_DEVICE_FOUND_FUNCTION) -> NTSTATUS;
+        extern fn pKdGetAcpiTablePhase0(#[in] #[read_only] LoaderBlock: *mut _LOADER_PARAMETER_BLOCK, #[in] Signature: ULONG) -> PVOID;
         extern fn pKdGetPciDataByOffset(#[in] BusNumber: ULONG, #[in] SlotNumber: ULONG, #[buffer(bytes(Length))] #[out] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
         extern fn pKdMapPhysicalMemory64(#[in] PhysicalAddress: PHYSICAL_ADDRESS, #[in] NumberPages: ULONG, #[in] FlushCurrentTLB: BOOLEAN) -> PVOID;
         extern fn pKdReleaseIntegratedDeviceForDebugging(#[in] #[out] IntegratedDevice: PDEBUG_DEVICE_DESCRIPTOR) -> NTSTATUS;
         extern fn pKdReleasePciDeviceForDebugging(#[in] #[out] PciDevice: PDEBUG_DEVICE_DESCRIPTOR) -> NTSTATUS;
-        extern fn pKdSetPciDataByOffset(#[in] BusNumber: ULONG, #[in] SlotNumber: ULONG, #[buffer(bytes(Length))] #[in] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
-        extern fn pKdSetupIntegratedDeviceForDebugging(#[in] LoaderBlock: PVOID, #[in] #[out] IntegratedDevice: PDEBUG_DEVICE_DESCRIPTOR) -> NTSTATUS;
-        extern fn pKdSetupPciDeviceForDebugging(#[in] LoaderBlock: PVOID, #[in] #[out] PciDevice: PDEBUG_DEVICE_DESCRIPTOR) -> NTSTATUS;
-        extern fn pKdUnmapVirtualAddress(#[in] VirtualAddress: PVOID, #[in] NumberPages: ULONG, #[in] FlushCurrentTLB: BOOLEAN);
+        extern fn pKdSetPciDataByOffset(#[in] BusNumber: ULONG, #[in] SlotNumber: ULONG, #[buffer(bytes(Length))] #[in] #[read_only] Buffer: PVOID, #[in] Offset: ULONG, #[in] Length: ULONG) -> ULONG;
+        extern fn pKdSetupIntegratedDeviceForDebugging(#[in] #[read_only] LoaderBlock: PVOID, #[in] #[opt] #[out] IntegratedDevice: PDEBUG_DEVICE_DESCRIPTOR) -> NTSTATUS;
+        extern fn pKdSetupPciDeviceForDebugging(#[in] #[read_only] LoaderBlock: PVOID, #[in] #[opt] #[out] PciDevice: PDEBUG_DEVICE_DESCRIPTOR) -> NTSTATUS;
+        extern fn pKdUnmapVirtualAddress(#[in] #[read_only] VirtualAddress: PVOID, #[in] NumberPages: ULONG, #[in] FlushCurrentTLB: BOOLEAN);
     }
 }

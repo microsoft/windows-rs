@@ -90,74 +90,74 @@ mod Windows {
         const CRYPTCAT_VERSION_1: i32 = 256;
         const CRYPTCAT_VERSION_2: i32 = 512;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminAcquireContext(#[out] phCatAdmin: *mut HCATADMIN, #[in] #[opt] pgSubsystem: *const GUID, #[reserved] dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminAcquireContext(#[out] phCatAdmin: *mut HCATADMIN, #[in] #[opt] #[read_only] pgSubsystem: *const GUID, #[reserved] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminAcquireContext2(#[out] phCatAdmin: *mut HCATADMIN, #[in] #[opt] pgSubsystem: *const GUID, #[in] #[opt] pwszHashAlgorithm: PCWSTR, #[in] #[opt] pStrongHashPolicy: PCCERT_STRONG_SIGN_PARA, #[reserved] dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminAcquireContext2(#[out] phCatAdmin: *mut HCATADMIN, #[in] #[opt] #[read_only] pgSubsystem: *const GUID, #[in] #[opt] #[read_only] pwszHashAlgorithm: PCWSTR, #[in] #[opt] #[read_only] pStrongHashPolicy: PCCERT_STRONG_SIGN_PARA, #[reserved] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminAddCatalog(#[in] hCatAdmin: HCATADMIN, #[in] pwszCatalogFile: PWSTR, #[in] #[opt] pwszSelectBaseName: PWSTR, #[in] dwFlags: DWORD) -> HCATINFO;
+        extern fn CryptCATAdminAddCatalog(#[in] #[read_only] hCatAdmin: HCATADMIN, #[in] #[read_only] pwszCatalogFile: PWSTR, #[in] #[opt] #[read_only] pwszSelectBaseName: PWSTR, #[in] dwFlags: DWORD) -> HCATINFO;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminCalcHashFromFileHandle(#[in] hFile: HANDLE, #[in] #[out] pcbHash: *mut DWORD, #[buffer(bytes(*pcbHash))] #[opt] #[out] pbHash: *mut BYTE, #[reserved] dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminCalcHashFromFileHandle(#[in] #[read_only] hFile: HANDLE, #[in] #[out] pcbHash: *mut DWORD, #[buffer(bytes(*pcbHash))] #[opt] #[out] pbHash: *mut BYTE, #[reserved] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminCalcHashFromFileHandle2(#[in] hCatAdmin: HCATADMIN, #[in] hFile: HANDLE, #[in] #[out] pcbHash: *mut DWORD, #[buffer(bytes(*pcbHash))] #[opt] #[out] pbHash: *mut BYTE, #[reserved] dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminCalcHashFromFileHandle2(#[in] #[read_only] hCatAdmin: HCATADMIN, #[in] #[read_only] hFile: HANDLE, #[in] #[out] pcbHash: *mut DWORD, #[buffer(bytes(*pcbHash))] #[opt] #[out] pbHash: *mut BYTE, #[reserved] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminEnumCatalogFromHash(#[in] hCatAdmin: HCATADMIN, #[buffer(bytes(cbHash))] #[in] pbHash: *mut BYTE, #[in] cbHash: DWORD, #[reserved] dwFlags: DWORD, #[in] #[opt] #[out] phPrevCatInfo: *mut HCATINFO) -> HCATINFO;
+        extern fn CryptCATAdminEnumCatalogFromHash(#[in] #[read_only] hCatAdmin: HCATADMIN, #[buffer(bytes(cbHash))] #[in] #[read_only] pbHash: *mut BYTE, #[in] cbHash: DWORD, #[reserved] dwFlags: DWORD, #[in] #[opt] #[out] phPrevCatInfo: *mut HCATINFO) -> HCATINFO;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminPauseServiceForBackup(dwFlags: DWORD, fResume: BOOL) -> BOOL;
+        extern fn CryptCATAdminPauseServiceForBackup(#[in] dwFlags: DWORD, #[in] fResume: BOOL) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminReleaseCatalogContext(hCatAdmin: HCATADMIN, hCatInfo: HCATINFO, dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminReleaseCatalogContext(#[in] hCatAdmin: HCATADMIN, #[in] hCatInfo: HCATINFO, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminReleaseContext(hCatAdmin: HCATADMIN, dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminReleaseContext(#[in] hCatAdmin: HCATADMIN, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminRemoveCatalog(hCatAdmin: HCATADMIN, pwszCatalogFile: LPCWSTR, dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminRemoveCatalog(#[in] hCatAdmin: HCATADMIN, #[in] pwszCatalogFile: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAdminResolveCatalogPath(#[in] hCatAdmin: HCATADMIN, #[in] #[null_terminated] pwszCatalogFile: *mut WCHAR, #[in] #[out] psCatInfo: *mut CATALOG_INFO, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATAdminResolveCatalogPath(#[in] #[read_only] hCatAdmin: HCATADMIN, #[in] #[null_terminated] #[read_only] pwszCatalogFile: *mut WCHAR, #[in] #[out] psCatInfo: *mut CATALOG_INFO, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATAllocSortedMemberInfo(hCatalog: HANDLE, #[in] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATMEMBER;
+        extern fn CryptCATAllocSortedMemberInfo(#[in] hCatalog: HANDLE, #[in] #[read_only] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATMEMBER;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATCDFClose(pCDF: *mut CRYPTCATCDF) -> BOOL;
+        extern fn CryptCATCDFClose(#[in] pCDF: *mut CRYPTCATCDF) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATCDFEnumAttributes(pCDF: *mut CRYPTCATCDF, pMember: *mut CRYPTCATMEMBER, pPrevAttr: *mut CRYPTCATATTRIBUTE, pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATCDFEnumAttributes(#[in] pCDF: *mut CRYPTCATCDF, #[in] pMember: *mut CRYPTCATMEMBER, #[in] pPrevAttr: *mut CRYPTCATATTRIBUTE, #[in] #[opt] pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
         extern fn CryptCATCDFEnumCatAttributes(pCDF: *mut CRYPTCATCDF, pPrevAttr: *mut CRYPTCATATTRIBUTE, pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATCDFEnumMembers(pCDF: *mut CRYPTCATCDF, pPrevMember: *mut CRYPTCATMEMBER, pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATMEMBER;
+        extern fn CryptCATCDFEnumMembers(#[in] pCDF: *mut CRYPTCATCDF, #[in] pPrevMember: *mut CRYPTCATMEMBER, #[in] #[opt] pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATMEMBER;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATCDFOpen(#[in] pwszFilePath: LPWSTR, #[in] #[opt] pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATCDF;
+        extern fn CryptCATCDFOpen(#[in] #[read_only] pwszFilePath: LPWSTR, #[in] #[opt] pfnParseError: PFN_CDF_PARSE_ERROR_CALLBACK) -> *mut CRYPTCATCDF;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATCatalogInfoFromContext(#[in] hCatInfo: HCATINFO, #[in] #[out] psCatInfo: *mut CATALOG_INFO, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptCATCatalogInfoFromContext(#[in] #[read_only] hCatInfo: HCATINFO, #[in] #[out] psCatInfo: *mut CATALOG_INFO, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATClose(hCatalog: HANDLE) -> BOOL;
+        extern fn CryptCATClose(#[in] hCatalog: HANDLE) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATEnumerateAttr(hCatalog: HANDLE, pCatMember: *mut CRYPTCATMEMBER, pPrevAttr: *mut CRYPTCATATTRIBUTE) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATEnumerateAttr(#[in] hCatalog: HANDLE, #[in] pCatMember: *mut CRYPTCATMEMBER, #[in] pPrevAttr: *mut CRYPTCATATTRIBUTE) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATEnumerateCatAttr(hCatalog: HANDLE, pPrevAttr: *mut CRYPTCATATTRIBUTE) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATEnumerateCatAttr(#[in] hCatalog: HANDLE, #[in] pPrevAttr: *mut CRYPTCATATTRIBUTE) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATEnumerateMember(hCatalog: HANDLE, pPrevMember: *mut CRYPTCATMEMBER) -> *mut CRYPTCATMEMBER;
+        extern fn CryptCATEnumerateMember(#[in] hCatalog: HANDLE, #[in] pPrevMember: *mut CRYPTCATMEMBER) -> *mut CRYPTCATMEMBER;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATFreeSortedMemberInfo(hCatalog: HANDLE, pCatMember: *mut CRYPTCATMEMBER);
+        extern fn CryptCATFreeSortedMemberInfo(#[in] hCatalog: HANDLE, #[in] pCatMember: *mut CRYPTCATMEMBER);
         #[library("WINTRUST.dll")]
-        extern fn CryptCATGetAttrInfo(hCatalog: HANDLE, pCatMember: *mut CRYPTCATMEMBER, #[in] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATGetAttrInfo(#[in] hCatalog: HANDLE, #[in] pCatMember: *mut CRYPTCATMEMBER, #[in] #[read_only] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATGetCatAttrInfo(hCatalog: HANDLE, #[in] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATGetCatAttrInfo(#[in] hCatalog: HANDLE, #[in] #[read_only] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATGetMemberInfo(hCatalog: HANDLE, #[in] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATMEMBER;
+        extern fn CryptCATGetMemberInfo(#[in] hCatalog: HANDLE, #[in] #[read_only] pwszReferenceTag: LPWSTR) -> *mut CRYPTCATMEMBER;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATHandleFromStore(pCatStore: *mut CRYPTCATSTORE) -> HANDLE;
+        extern fn CryptCATHandleFromStore(#[in] pCatStore: *mut CRYPTCATSTORE) -> HANDLE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATOpen(#[in] pwszFileName: LPWSTR, fdwOpenFlags: DWORD, hProv: HCRYPTPROV, dwPublicVersion: DWORD, dwEncodingType: DWORD) -> HANDLE;
+        extern fn CryptCATOpen(#[in] #[read_only] pwszFileName: LPWSTR, #[in] fdwOpenFlags: DWORD, #[in] #[opt] hProv: HCRYPTPROV, #[in] #[opt] dwPublicVersion: DWORD, #[in] #[opt] dwEncodingType: DWORD) -> HANDLE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATPersistStore(hCatalog: HANDLE) -> BOOL;
+        extern fn CryptCATPersistStore(#[in] hCatalog: HANDLE) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATPutAttrInfo(hCatalog: HANDLE, pCatMember: *mut CRYPTCATMEMBER, #[in] pwszReferenceTag: LPWSTR, dwAttrTypeAndAction: DWORD, cbData: DWORD, pbData: *mut BYTE) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATPutAttrInfo(#[in] hCatalog: HANDLE, #[in] pCatMember: *mut CRYPTCATMEMBER, #[in] #[read_only] pwszReferenceTag: LPWSTR, #[in] dwAttrTypeAndAction: DWORD, #[in] cbData: DWORD, #[in] pbData: *mut BYTE) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATPutCatAttrInfo(hCatalog: HANDLE, #[in] pwszReferenceTag: LPWSTR, dwAttrTypeAndAction: DWORD, cbData: DWORD, pbData: *mut BYTE) -> *mut CRYPTCATATTRIBUTE;
+        extern fn CryptCATPutCatAttrInfo(#[in] hCatalog: HANDLE, #[in] #[read_only] pwszReferenceTag: LPWSTR, #[in] dwAttrTypeAndAction: DWORD, #[in] cbData: DWORD, #[in] pbData: *mut BYTE) -> *mut CRYPTCATATTRIBUTE;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATPutMemberInfo(hCatalog: HANDLE, #[in] #[opt] pwszFileName: LPWSTR, #[in] pwszReferenceTag: LPWSTR, pgSubjectType: *mut GUID, dwCertVersion: DWORD, cbSIPIndirectData: DWORD, pbSIPIndirectData: *mut BYTE) -> *mut CRYPTCATMEMBER;
+        extern fn CryptCATPutMemberInfo(#[in] hCatalog: HANDLE, #[in] #[opt] #[read_only] pwszFileName: LPWSTR, #[in] #[read_only] pwszReferenceTag: LPWSTR, #[in] pgSubjectType: *mut GUID, #[in] dwCertVersion: DWORD, #[in] cbSIPIndirectData: DWORD, #[in] pbSIPIndirectData: *mut BYTE) -> *mut CRYPTCATMEMBER;
         #[library("WINTRUST.dll")]
-        extern fn CryptCATStoreFromHandle(hCatalog: HANDLE) -> *mut CRYPTCATSTORE;
+        extern fn CryptCATStoreFromHandle(#[in] hCatalog: HANDLE) -> *mut CRYPTCATSTORE;
         type HCATINFO = *mut void;
         #[library("WINTRUST.dll")]
-        extern fn IsCatalogFile(hFile: HANDLE, #[in] #[null_terminated] #[opt] pwszFileName: *mut WCHAR) -> BOOL;
+        extern fn IsCatalogFile(#[in] #[opt] hFile: HANDLE, #[in] #[null_terminated] #[opt] #[read_only] pwszFileName: *mut WCHAR) -> BOOL;
         extern fn PFN_CDF_PARSE_ERROR_CALLBACK(dwErrorArea: DWORD, dwLocalError: DWORD, pwszLine: *mut WCHAR);
         #[encoding("ansi")]
         const szOID_CATALOG_LIST: String = "1.3.6.1.4.1.311.12.1.1";

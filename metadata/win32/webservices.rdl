@@ -1,10 +1,10 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        extern fn WS_ABANDON_MESSAGE_CALLBACK(#[in] channelInstance: *mut void, #[in] message: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_ABORT_CHANNEL_CALLBACK(#[in] channelInstance: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_ABORT_LISTENER_CALLBACK(#[in] listenerInstance: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_ACCEPT_CHANNEL_CALLBACK(#[in] listenerInstance: *mut void, #[in] channelInstance: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ABANDON_MESSAGE_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ABORT_CHANNEL_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ABORT_LISTENER_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ACCEPT_CHANNEL_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] #[read_only] channelInstance: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_ADDRESSING_VERSION {
             WS_ADDRESSING_VERSION_0_9 = 1,
@@ -13,9 +13,9 @@ mod Windows {
         }
         type WS_ANY_ATTRIBUTE = _WS_ANY_ATTRIBUTE;
         type WS_ANY_ATTRIBUTES = _WS_ANY_ATTRIBUTES;
-        extern fn WS_ASYNC_CALLBACK(#[in] errorCode: HRESULT, #[in] callbackModel: WS_CALLBACK_MODEL, #[in] #[opt] callbackState: *mut void);
+        extern fn WS_ASYNC_CALLBACK(#[in] errorCode: HRESULT, #[in] callbackModel: WS_CALLBACK_MODEL, #[in] #[opt] #[read_only] callbackState: *mut void);
         type WS_ASYNC_CONTEXT = _WS_ASYNC_CONTEXT;
-        extern fn WS_ASYNC_FUNCTION(#[in] hr: HRESULT, #[in] callbackModel: WS_CALLBACK_MODEL, #[in] #[opt] callbackState: *mut void, #[in] #[out] next: *mut WS_ASYNC_OPERATION, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ASYNC_FUNCTION(#[in] hr: HRESULT, #[in] callbackModel: WS_CALLBACK_MODEL, #[in] #[opt] #[read_only] callbackState: *mut void, #[in] #[out] next: *mut WS_ASYNC_OPERATION, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_ASYNC_OPERATION = _WS_ASYNC_OPERATION;
         type WS_ASYNC_STATE = _WS_ASYNC_STATE;
         type WS_ATTRIBUTE_DESCRIPTION = _WS_ATTRIBUTE_DESCRIPTION;
@@ -55,7 +55,7 @@ mod Windows {
             WS_CALL_PROPERTY_CALL_ID = 3,
         }
         type WS_CAPI_ASYMMETRIC_SECURITY_KEY_HANDLE = _WS_CAPI_ASYMMETRIC_SECURITY_KEY_HANDLE;
-        extern fn WS_CERTIFICATE_VALIDATION_CALLBACK(#[in] certContext: PCCERT_CONTEXT, #[in] #[opt] state: *mut void) -> HRESULT;
+        extern fn WS_CERTIFICATE_VALIDATION_CALLBACK(#[in] #[read_only] certContext: PCCERT_CONTEXT, #[in] #[opt] #[read_only] state: *mut void) -> HRESULT;
         type WS_CERTIFICATE_VALIDATION_CALLBACK_CONTEXT = _WS_CERTIFICATE_VALIDATION_CALLBACK_CONTEXT;
         type WS_CERT_CREDENTIAL = _WS_CERT_CREDENTIAL;
         #[repr(i32)]
@@ -70,7 +70,7 @@ mod Windows {
         const WS_CERT_FAILURE_REVOCATION_OFFLINE: i32 = 16;
         const WS_CERT_FAILURE_UNTRUSTED_ROOT: i32 = 4;
         const WS_CERT_FAILURE_WRONG_USAGE: i32 = 8;
-        extern fn WS_CERT_ISSUER_LIST_NOTIFICATION_CALLBACK(#[in] #[opt] certIssuerListNotificationCallbackState: *mut void, #[in] issuerList: *const SecPkgContext_IssuerListInfoEx, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CERT_ISSUER_LIST_NOTIFICATION_CALLBACK(#[in] #[opt] #[read_only] certIssuerListNotificationCallbackState: *mut void, #[in] #[read_only] issuerList: *const SecPkgContext_IssuerListInfoEx, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_CERT_MESSAGE_SECURITY_BINDING_CONSTRAINT = _WS_CERT_MESSAGE_SECURITY_BINDING_CONSTRAINT;
         type WS_CERT_SIGNED_SAML_AUTHENTICATOR = _WS_CERT_SIGNED_SAML_AUTHENTICATOR;
         type WS_CHANNEL = _WS_CHANNEL;
@@ -170,19 +170,19 @@ mod Windows {
             WS_CHARSET_UTF16BE = 3,
         }
         type WS_CHAR_ARRAY_DESCRIPTION = _WS_CHAR_ARRAY_DESCRIPTION;
-        extern fn WS_CLOSE_CHANNEL_CALLBACK(#[in] channelInstance: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_CLOSE_LISTENER_CALLBACK(#[in] listenerInstance: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CLOSE_CHANNEL_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CLOSE_LISTENER_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_CONTRACT_DESCRIPTION = _WS_CONTRACT_DESCRIPTION;
         #[repr(i32)]
         enum WS_COOKIE_MODE {
             WS_MANUAL_COOKIE_MODE = 1,
             WS_AUTO_COOKIE_MODE = 2,
         }
-        extern fn WS_CREATE_CHANNEL_CALLBACK(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(bytes(channelParametersSize))] #[in] channelParameters: *const void, #[in] channelParametersSize: ULONG, #[out] channelInstance: *mut *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_CREATE_CHANNEL_FOR_LISTENER_CALLBACK(#[in] listenerInstance: *mut void, #[buffer(bytes(channelParametersSize))] #[in] channelParameters: *const void, #[in] channelParametersSize: ULONG, #[out] channelInstance: *mut *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_CREATE_DECODER_CALLBACK(#[in] createContext: *mut void, #[in] readCallback: WS_READ_CALLBACK, #[in] readContext: *mut void, #[out] decoderContext: *mut *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_CREATE_ENCODER_CALLBACK(#[in] createContext: *mut void, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] writeContext: *mut void, #[out] encoderContext: *mut *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_CREATE_LISTENER_CALLBACK(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(bytes(listenerParametersSize))] #[in] listenerParameters: *const void, #[in] listenerParametersSize: ULONG, #[out] listenerInstance: *mut *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CREATE_CHANNEL_CALLBACK(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(bytes(channelParametersSize))] #[in] #[read_only] channelParameters: *const void, #[in] channelParametersSize: ULONG, #[out] channelInstance: *mut *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CREATE_CHANNEL_FOR_LISTENER_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[buffer(bytes(channelParametersSize))] #[in] #[read_only] channelParameters: *const void, #[in] channelParametersSize: ULONG, #[out] channelInstance: *mut *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CREATE_DECODER_CALLBACK(#[in] #[read_only] createContext: *mut void, #[in] readCallback: WS_READ_CALLBACK, #[in] #[read_only] readContext: *mut void, #[out] decoderContext: *mut *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CREATE_ENCODER_CALLBACK(#[in] #[read_only] createContext: *mut void, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[read_only] writeContext: *mut void, #[out] encoderContext: *mut *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_CREATE_LISTENER_CALLBACK(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(bytes(listenerParametersSize))] #[in] #[read_only] listenerParameters: *const void, #[in] listenerParametersSize: ULONG, #[out] listenerInstance: *mut *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_CUSTOM_CERT_CREDENTIAL = _WS_CUSTOM_CERT_CREDENTIAL;
         type WS_CUSTOM_CHANNEL_CALLBACKS = _WS_CUSTOM_CHANNEL_CALLBACKS;
         type WS_CUSTOM_HTTP_PROXY = _WS_CUSTOM_HTTP_PROXY;
@@ -197,24 +197,24 @@ mod Windows {
             WS_DATETIME_FORMAT_NONE = 2,
         }
         type WS_DECIMAL_DESCRIPTION = _WS_DECIMAL_DESCRIPTION;
-        extern fn WS_DECODER_DECODE_CALLBACK(#[in] encoderContext: *mut void, #[buffer(bytes(maxLength))] #[out] buffer: *mut void, #[in] maxLength: ULONG, #[out] length: *mut ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_DECODER_END_CALLBACK(#[in] encoderContext: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_DECODER_GET_CONTENT_TYPE_CALLBACK(#[in] decoderContext: *mut void, #[in] contentType: *const WS_STRING, #[in] #[opt] contentEncoding: *const WS_STRING, #[out] newContentType: *mut WS_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_DECODER_START_CALLBACK(#[in] encoderContext: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_DECODER_DECODE_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[buffer(bytes(maxLength))] #[out] buffer: *mut void, #[in] maxLength: ULONG, #[out] length: *mut ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_DECODER_END_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_DECODER_GET_CONTENT_TYPE_CALLBACK(#[in] #[read_only] decoderContext: *mut void, #[in] #[read_only] contentType: *const WS_STRING, #[in] #[opt] #[read_only] contentEncoding: *const WS_STRING, #[out] newContentType: *mut WS_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_DECODER_START_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_DEFAULT_VALUE = _WS_DEFAULT_VALUE;
         type WS_DEFAULT_WINDOWS_INTEGRATED_AUTH_CREDENTIAL = _WS_DEFAULT_WINDOWS_INTEGRATED_AUTH_CREDENTIAL;
         type WS_DISALLOWED_USER_AGENT_SUBSTRINGS = _WS_DISALLOWED_USER_AGENT_SUBSTRINGS;
         type WS_DNS_ENDPOINT_IDENTITY = _WS_DNS_ENDPOINT_IDENTITY;
         type WS_DOUBLE_DESCRIPTION = _WS_DOUBLE_DESCRIPTION;
         type WS_DURATION = _WS_DURATION;
-        extern fn WS_DURATION_COMPARISON_CALLBACK(#[in] duration1: *const WS_DURATION, #[in] duration2: *const WS_DURATION, #[out] result: *mut i32, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_DURATION_COMPARISON_CALLBACK(#[in] #[read_only] duration1: *const WS_DURATION, #[in] #[read_only] duration2: *const WS_DURATION, #[out] result: *mut i32, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_DURATION_DESCRIPTION = _WS_DURATION_DESCRIPTION;
-        extern fn WS_DYNAMIC_STRING_CALLBACK(#[in] #[opt] callbackState: *mut void, #[in] string: *const WS_XML_STRING, #[out] found: *mut BOOL, #[out] id: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_DYNAMIC_STRING_CALLBACK(#[in] #[opt] #[read_only] callbackState: *mut void, #[in] #[read_only] string: *const WS_XML_STRING, #[out] found: *mut BOOL, #[out] id: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_ELEMENT_DESCRIPTION = _WS_ELEMENT_DESCRIPTION;
-        extern fn WS_ENCODER_ENCODE_CALLBACK(#[in] encoderContext: *mut void, #[buffer(count)] #[in] buffers: *const WS_BYTES, #[in] count: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_ENCODER_END_CALLBACK(#[in] encoderContext: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_ENCODER_GET_CONTENT_TYPE_CALLBACK(#[in] encoderContext: *mut void, #[in] contentType: *const WS_STRING, #[out] newContentType: *mut WS_STRING, #[out] contentEncoding: *mut WS_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_ENCODER_START_CALLBACK(#[in] encoderContext: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ENCODER_ENCODE_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[buffer(count)] #[in] #[read_only] buffers: *const WS_BYTES, #[in] count: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ENCODER_END_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ENCODER_GET_CONTENT_TYPE_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[in] #[read_only] contentType: *const WS_STRING, #[out] newContentType: *mut WS_STRING, #[out] contentEncoding: *mut WS_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_ENCODER_START_CALLBACK(#[in] #[read_only] encoderContext: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_ENCODING {
             WS_ENCODING_XML_BINARY_1 = 0,
@@ -315,13 +315,13 @@ mod Windows {
         const WS_FIELD_OTHER_NAMESPACE: i32 = 16;
         const WS_FIELD_POINTER: i32 = 1;
         type WS_FLOAT_DESCRIPTION = _WS_FLOAT_DESCRIPTION;
-        extern fn WS_FREE_CHANNEL_CALLBACK(#[in] channelInstance: *mut void);
-        extern fn WS_FREE_DECODER_CALLBACK(#[in] decoderContext: *mut void);
-        extern fn WS_FREE_ENCODER_CALLBACK(#[in] encoderContext: *mut void);
-        extern fn WS_FREE_LISTENER_CALLBACK(#[in] listenerInstance: *mut void);
-        extern fn WS_GET_CERT_CALLBACK(#[in] #[opt] getCertCallbackState: *mut void, #[in] #[opt] targetAddress: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] viaUri: *const WS_STRING, #[out] cert: *mut *const CERT_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_GET_CHANNEL_PROPERTY_CALLBACK(#[in] channelInstance: *mut void, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_GET_LISTENER_PROPERTY_CALLBACK(#[in] listenerInstance: *mut void, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_FREE_CHANNEL_CALLBACK(#[in] #[read_only] channelInstance: *mut void);
+        extern fn WS_FREE_DECODER_CALLBACK(#[in] #[read_only] decoderContext: *mut void);
+        extern fn WS_FREE_ENCODER_CALLBACK(#[in] #[read_only] encoderContext: *mut void);
+        extern fn WS_FREE_LISTENER_CALLBACK(#[in] #[read_only] listenerInstance: *mut void);
+        extern fn WS_GET_CERT_CALLBACK(#[in] #[opt] #[read_only] getCertCallbackState: *mut void, #[in] #[opt] #[read_only] targetAddress: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] #[read_only] viaUri: *const WS_STRING, #[out] cert: *mut *const CERT_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_GET_CHANNEL_PROPERTY_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_GET_LISTENER_PROPERTY_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_GUID_DESCRIPTION = _WS_GUID_DESCRIPTION;
         #[repr(i32)]
         enum WS_HEADER_TYPE {
@@ -375,7 +375,7 @@ mod Windows {
             WS_HTTP_PROXY_SETTING_MODE_NONE = 2,
             WS_HTTP_PROXY_SETTING_MODE_CUSTOM = 3,
         }
-        extern fn WS_HTTP_REDIRECT_CALLBACK(#[in] #[opt] state: *mut void, #[in] originalUrl: *const WS_STRING, #[in] newUrl: *const WS_STRING) -> HRESULT;
+        extern fn WS_HTTP_REDIRECT_CALLBACK(#[in] #[opt] #[read_only] state: *mut void, #[in] #[read_only] originalUrl: *const WS_STRING, #[in] #[read_only] newUrl: *const WS_STRING) -> HRESULT;
         type WS_HTTP_REDIRECT_CALLBACK_CONTEXT = _WS_HTTP_REDIRECT_CALLBACK_CONTEXT;
         const WS_HTTP_REQUEST_MAPPING_VERB: i32 = 2;
         const WS_HTTP_RESPONSE_MAPPING_STATUS_CODE: i32 = 1;
@@ -404,7 +404,7 @@ mod Windows {
             WS_IP_VERSION_AUTO = 3,
         }
         type WS_ISSUED_TOKEN_MESSAGE_SECURITY_BINDING_CONSTRAINT = _WS_ISSUED_TOKEN_MESSAGE_SECURITY_BINDING_CONSTRAINT;
-        extern fn WS_IS_DEFAULT_VALUE_CALLBACK(#[in] descriptionData: *const void, #[buffer(bytes(valueSize))] #[in] value: *const void, #[buffer(bytes(valueSize))] #[in] #[opt] defaultValue: *const void, #[in] valueSize: ULONG, #[out] isDefault: *mut BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_IS_DEFAULT_VALUE_CALLBACK(#[in] #[read_only] descriptionData: *const void, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[buffer(bytes(valueSize))] #[in] #[opt] #[read_only] defaultValue: *const void, #[in] valueSize: ULONG, #[out] isDefault: *mut BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_ITEM_RANGE = _WS_ITEM_RANGE;
         type WS_KERBEROS_APREQ_MESSAGE_SECURITY_BINDING = _WS_KERBEROS_APREQ_MESSAGE_SECURITY_BINDING;
         type WS_KERBEROS_APREQ_MESSAGE_SECURITY_BINDING_CONSTRAINT = _WS_KERBEROS_APREQ_MESSAGE_SECURITY_BINDING_CONSTRAINT;
@@ -454,7 +454,7 @@ mod Windows {
         const WS_MATCH_URL_THIS_HOST: i32 = 31;
         type WS_MESSAGE = _WS_MESSAGE;
         type WS_MESSAGE_DESCRIPTION = _WS_MESSAGE_DESCRIPTION;
-        extern fn WS_MESSAGE_DONE_CALLBACK(#[in] #[opt] doneCallbackState: *mut void);
+        extern fn WS_MESSAGE_DONE_CALLBACK(#[in] #[opt] #[read_only] doneCallbackState: *mut void);
         #[repr(i32)]
         enum WS_MESSAGE_INITIALIZATION {
             WS_BLANK_MESSAGE = 0,
@@ -549,9 +549,9 @@ mod Windows {
         type WS_NETPIPE_URL = _WS_NETPIPE_URL;
         type WS_NETTCP_URL = _WS_NETTCP_URL;
         type WS_OPAQUE_WINDOWS_INTEGRATED_AUTH_CREDENTIAL = _WS_OPAQUE_WINDOWS_INTEGRATED_AUTH_CREDENTIAL;
-        extern fn WS_OPEN_CHANNEL_CALLBACK(#[in] channelInstance: *mut void, #[in] endpointAddress: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_OPEN_LISTENER_CALLBACK(#[in] listenerInstance: *mut void, #[in] url: *const WS_STRING, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_OPERATION_CANCEL_CALLBACK(#[in] reason: WS_SERVICE_CANCEL_REASON, #[in] #[opt] state: *mut void);
+        extern fn WS_OPEN_CHANNEL_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[read_only] endpointAddress: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_OPEN_LISTENER_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] #[read_only] url: *const WS_STRING, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_OPERATION_CANCEL_CALLBACK(#[in] reason: WS_SERVICE_CANCEL_REASON, #[in] #[opt] #[read_only] state: *mut void);
         type WS_OPERATION_CONTEXT = _WS_OPERATION_CONTEXT;
         #[repr(i32)]
         enum WS_OPERATION_CONTEXT_PROPERTY_ID {
@@ -566,7 +566,7 @@ mod Windows {
             WS_OPERATION_CONTEXT_PROPERTY_ENDPOINT_ADDRESS = 8,
         }
         type WS_OPERATION_DESCRIPTION = _WS_OPERATION_DESCRIPTION;
-        extern fn WS_OPERATION_FREE_STATE_CALLBACK(#[in] #[opt] state: *mut void);
+        extern fn WS_OPERATION_FREE_STATE_CALLBACK(#[in] #[opt] #[read_only] state: *mut void);
         #[repr(i32)]
         enum WS_OPERATION_STYLE {
             WS_NON_RPC_LITERAL_OPERATION = 0,
@@ -607,7 +607,7 @@ mod Windows {
             WS_PROTECTION_LEVEL_SIGN = 2,
             WS_PROTECTION_LEVEL_SIGN_AND_ENCRYPT = 3,
         }
-        extern fn WS_PROXY_MESSAGE_CALLBACK(#[in] message: *mut WS_MESSAGE, #[in] heap: *mut WS_HEAP, #[in] state: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_PROXY_MESSAGE_CALLBACK(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] heap: *mut WS_HEAP, #[in] #[read_only] state: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_PROXY_MESSAGE_CALLBACK_CONTEXT = _WS_PROXY_MESSAGE_CALLBACK_CONTEXT;
         type WS_PROXY_PROPERTY = _WS_PROXY_PROPERTY;
         #[repr(i32)]
@@ -620,12 +620,12 @@ mod Windows {
             WS_PROXY_PROPERTY_MAX_CLOSE_TIMEOUT = 5,
             WS_PROXY_FAULT_LANG_ID = 6,
         }
-        extern fn WS_PULL_BYTES_CALLBACK(#[in] #[opt] callbackState: *mut void, #[buffer(bytes(maxSize))] #[out] bytes: *mut void, #[in] maxSize: ULONG, #[out] actualSize: *mut ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_PUSH_BYTES_CALLBACK(#[in] #[opt] callbackState: *mut void, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[opt] writeCallbackState: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_PULL_BYTES_CALLBACK(#[in] #[opt] #[read_only] callbackState: *mut void, #[buffer(bytes(maxSize))] #[out] bytes: *mut void, #[in] maxSize: ULONG, #[out] actualSize: *mut ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_PUSH_BYTES_CALLBACK(#[in] #[opt] #[read_only] callbackState: *mut void, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[opt] #[read_only] writeCallbackState: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_RAW_SYMMETRIC_SECURITY_KEY_HANDLE = _WS_RAW_SYMMETRIC_SECURITY_KEY_HANDLE;
-        extern fn WS_READ_CALLBACK(#[in] #[opt] callbackState: *mut void, #[buffer(bytes(maxSize))] #[out] bytes: *mut void, #[in] maxSize: ULONG, #[out] actualSize: *mut ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_READ_MESSAGE_END_CALLBACK(#[in] channelInstance: *mut void, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_READ_MESSAGE_START_CALLBACK(#[in] channelInstance: *mut void, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_READ_CALLBACK(#[in] #[opt] #[read_only] callbackState: *mut void, #[buffer(bytes(maxSize))] #[out] bytes: *mut void, #[in] maxSize: ULONG, #[out] actualSize: *mut ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_READ_MESSAGE_END_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_READ_MESSAGE_START_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_READ_OPTION {
             WS_READ_REQUIRED_VALUE = 1,
@@ -634,7 +634,7 @@ mod Windows {
             WS_READ_NILLABLE_POINTER = 4,
             WS_READ_NILLABLE_VALUE = 5,
         }
-        extern fn WS_READ_TYPE_CALLBACK(#[in] reader: *mut WS_XML_READER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] descriptionData: *const void, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_READ_TYPE_CALLBACK(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] #[read_only] descriptionData: *const void, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_RECEIVE_OPTION {
             WS_RECEIVE_REQUIRED_MESSAGE = 1,
@@ -670,8 +670,8 @@ mod Windows {
             WS_REQUEST_SECURITY_TOKEN_PROPERTY_MESSAGE_PROPERTIES = 12,
             WS_REQUEST_SECURITY_TOKEN_PROPERTY_BEARER_KEY_TYPE_VERSION = 13,
         }
-        extern fn WS_RESET_CHANNEL_CALLBACK(#[in] channelInstance: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_RESET_LISTENER_CALLBACK(#[in] listenerInstance: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_RESET_CHANNEL_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_RESET_LISTENER_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_RSA_ENDPOINT_IDENTITY = _WS_RSA_ENDPOINT_IDENTITY;
         type WS_SAML_AUTHENTICATOR = _WS_SAML_AUTHENTICATOR;
         #[repr(i32)]
@@ -884,13 +884,13 @@ mod Windows {
             WS_SECURITY_TOKEN_REFERENCE_MODE_SECURITY_CONTEXT_ID = 4,
             WS_SECURITY_TOKEN_REFERENCE_MODE_SAML_ASSERTION_ID = 5,
         }
-        extern fn WS_SERVICE_ACCEPT_CHANNEL_CALLBACK(#[in] context: *const WS_OPERATION_CONTEXT, #[out] channelState: *mut *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SERVICE_ACCEPT_CHANNEL_CALLBACK(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[out] channelState: *mut *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_SERVICE_CANCEL_REASON {
             WS_SERVICE_HOST_ABORT = 0,
             WS_SERVICE_CHANNEL_FAULTED = 1,
         }
-        extern fn WS_SERVICE_CLOSE_CHANNEL_CALLBACK(#[in] context: *const WS_OPERATION_CONTEXT, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT) -> HRESULT;
+        extern fn WS_SERVICE_CLOSE_CHANNEL_CALLBACK(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT) -> HRESULT;
         type WS_SERVICE_CONTRACT = _WS_SERVICE_CONTRACT;
         type WS_SERVICE_ENDPOINT = _WS_SERVICE_ENDPOINT;
         type WS_SERVICE_ENDPOINT_METADATA = _WS_SERVICE_ENDPOINT_METADATA;
@@ -924,7 +924,7 @@ mod Windows {
             WS_SERVICE_HOST_STATE_CLOSED = 4,
             WS_SERVICE_HOST_STATE_FAULTED = 5,
         }
-        extern fn WS_SERVICE_MESSAGE_RECEIVE_CALLBACK(#[in] context: *const WS_OPERATION_CONTEXT, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SERVICE_MESSAGE_RECEIVE_CALLBACK(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_SERVICE_METADATA = _WS_SERVICE_METADATA;
         type WS_SERVICE_METADATA_DOCUMENT = _WS_SERVICE_METADATA_DOCUMENT;
         const WS_SERVICE_OPERATION_MESSAGE_NILLABLE_ELEMENT: i32 = 1;
@@ -950,12 +950,12 @@ mod Windows {
             WS_SERVICE_PROXY_STATE_CLOSED = 4,
             WS_SERVICE_PROXY_STATE_FAULTED = 5,
         }
-        extern fn WS_SERVICE_SECURITY_CALLBACK(#[in] context: *const WS_OPERATION_CONTEXT, #[out] authorized: *mut BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SERVICE_SECURITY_CALLBACK(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[out] authorized: *mut BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_SERVICE_SECURITY_IDENTITIES = _WS_SERVICE_SECURITY_IDENTITIES;
-        extern fn WS_SERVICE_STUB_CALLBACK(#[in] context: *const WS_OPERATION_CONTEXT, #[in] frame: *mut void, #[in] callback: *const void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_SET_CHANNEL_PROPERTY_CALLBACK(#[in] channelInstance: *mut void, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_SET_LISTENER_PROPERTY_CALLBACK(#[in] listenerInstance: *mut void, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_SHUTDOWN_SESSION_CHANNEL_CALLBACK(#[in] channelInstance: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SERVICE_STUB_CALLBACK(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[in] #[read_only] frame: *mut void, #[in] #[read_only] callback: *const void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SET_CHANNEL_PROPERTY_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SET_LISTENER_PROPERTY_CALLBACK(#[in] #[read_only] listenerInstance: *mut void, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_SHUTDOWN_SESSION_CHANNEL_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_SOAPUDP_URL = _WS_SOAPUDP_URL;
         type WS_SPN_ENDPOINT_IDENTITY = _WS_SPN_ENDPOINT_IDENTITY;
         type WS_SSL_TRANSPORT_SECURITY_BINDING = _WS_SSL_TRANSPORT_SECURITY_BINDING;
@@ -1278,8 +1278,8 @@ mod Windows {
         type WS_USERNAME_MESSAGE_SECURITY_BINDING_POLICY_DESCRIPTION = _WS_USERNAME_MESSAGE_SECURITY_BINDING_POLICY_DESCRIPTION;
         type WS_USERNAME_MESSAGE_SECURITY_BINDING_TEMPLATE = _WS_USERNAME_MESSAGE_SECURITY_BINDING_TEMPLATE;
         type WS_UTF8_ARRAY_DESCRIPTION = _WS_UTF8_ARRAY_DESCRIPTION;
-        extern fn WS_VALIDATE_PASSWORD_CALLBACK(#[in] #[opt] passwordValidatorCallbackState: *mut void, #[in] username: *const WS_STRING, #[in] password: *const WS_STRING, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_VALIDATE_SAML_CALLBACK(#[in] #[opt] samlValidatorCallbackState: *mut void, #[in] samlAssertion: *mut WS_XML_BUFFER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_VALIDATE_PASSWORD_CALLBACK(#[in] #[opt] #[read_only] passwordValidatorCallbackState: *mut void, #[in] #[read_only] username: *const WS_STRING, #[in] #[read_only] password: *const WS_STRING, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_VALIDATE_SAML_CALLBACK(#[in] #[opt] #[read_only] samlValidatorCallbackState: *mut void, #[in] #[read_only] samlAssertion: *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_VALUE_TYPE {
             WS_BOOL_VALUE_TYPE = 0,
@@ -1313,9 +1313,9 @@ mod Windows {
             WS_WINDOWS_INTEGRATED_AUTH_PACKAGE_NTLM = 2,
             WS_WINDOWS_INTEGRATED_AUTH_PACKAGE_SPNEGO = 3,
         }
-        extern fn WS_WRITE_CALLBACK(#[in] #[opt] callbackState: *mut void, #[buffer(count)] #[in] buffers: *const WS_BYTES, #[in] count: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_WRITE_MESSAGE_END_CALLBACK(#[in] channelInstance: *mut void, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
-        extern fn WS_WRITE_MESSAGE_START_CALLBACK(#[in] channelInstance: *mut void, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_WRITE_CALLBACK(#[in] #[opt] #[read_only] callbackState: *mut void, #[buffer(count)] #[in] #[read_only] buffers: *const WS_BYTES, #[in] count: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_WRITE_MESSAGE_END_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_WRITE_MESSAGE_START_CALLBACK(#[in] #[read_only] channelInstance: *mut void, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[repr(i32)]
         enum WS_WRITE_OPTION {
             WS_WRITE_REQUIRED_VALUE = 1,
@@ -1323,7 +1323,7 @@ mod Windows {
             WS_WRITE_NILLABLE_VALUE = 3,
             WS_WRITE_NILLABLE_POINTER = 4,
         }
-        extern fn WS_WRITE_TYPE_CALLBACK(#[in] writer: *mut WS_XML_WRITER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] descriptionData: *const void, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WS_WRITE_TYPE_CALLBACK(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] #[read_only] descriptionData: *const void, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         type WS_WSZ_DESCRIPTION = _WS_WSZ_DESCRIPTION;
         type WS_XML_ATTRIBUTE = _WS_XML_ATTRIBUTE;
         type WS_XML_BASE64_TEXT = _WS_XML_BASE64_TEXT;
@@ -1499,391 +1499,391 @@ mod Windows {
         type WS_XML_WRITER_STREAM_OUTPUT = _WS_XML_WRITER_STREAM_OUTPUT;
         type WS_XML_WRITER_TEXT_ENCODING = _WS_XML_WRITER_TEXT_ENCODING;
         #[library("webservices.dll")]
-        extern fn WsAbandonCall(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] callId: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAbandonCall(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] callId: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAbandonMessage(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAbandonMessage(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAbortChannel(#[in] channel: *mut WS_CHANNEL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAbortChannel(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAbortListener(#[in] listener: *mut WS_LISTENER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAbortListener(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAbortServiceHost(#[in] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAbortServiceHost(#[in] #[read_only] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAbortServiceProxy(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAbortServiceProxy(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAcceptChannel(#[in] listener: *mut WS_LISTENER, #[in] channel: *mut WS_CHANNEL, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAcceptChannel(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAddCustomHeader(#[in] message: *mut WS_MESSAGE, #[in] headerDescription: *const WS_ELEMENT_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] headerAttributes: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAddCustomHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] headerDescription: *const WS_ELEMENT_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] headerAttributes: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAddErrorString(#[in] error: *mut WS_ERROR, #[in] string: *const WS_STRING) -> HRESULT;
+        extern fn WsAddErrorString(#[in] #[read_only] error: *mut WS_ERROR, #[in] #[read_only] string: *const WS_STRING) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAddMappedHeader(#[in] message: *mut WS_MESSAGE, #[in] headerName: *const WS_XML_STRING, #[in] valueType: WS_TYPE, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAddMappedHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] headerName: *const WS_XML_STRING, #[in] valueType: WS_TYPE, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAddressMessage(#[in] message: *mut WS_MESSAGE, #[in] #[opt] address: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAddressMessage(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] address: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAlloc(#[in] heap: *mut WS_HEAP, #[in] size: SIZE_T, #[incomplete] #[out] ptr: *mut *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAlloc(#[in] #[read_only] heap: *mut WS_HEAP, #[in] size: SIZE_T, #[incomplete] #[out] ptr: *mut *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsAsyncExecute(#[in] asyncState: *mut WS_ASYNC_STATE, #[in] operation: WS_ASYNC_FUNCTION, #[in] callbackModel: WS_CALLBACK_MODEL, #[in] #[opt] callbackState: *mut void, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsAsyncExecute(#[in] #[read_only] asyncState: *mut WS_ASYNC_STATE, #[in] operation: WS_ASYNC_FUNCTION, #[in] callbackModel: WS_CALLBACK_MODEL, #[in] #[opt] #[read_only] callbackState: *mut void, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCall(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] operation: *const WS_OPERATION_DESCRIPTION, #[in] #[opt] arguments: *mut *const void, #[in] heap: *mut WS_HEAP, #[buffer(callPropertyCount)] #[in] #[opt] callProperties: *const WS_CALL_PROPERTY, #[in] callPropertyCount: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCall(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[read_only] operation: *const WS_OPERATION_DESCRIPTION, #[in] #[opt] #[read_only] arguments: *mut *const void, #[in] #[read_only] heap: *mut WS_HEAP, #[buffer(callPropertyCount)] #[in] #[opt] #[read_only] callProperties: *const WS_CALL_PROPERTY, #[in] callPropertyCount: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCheckMustUnderstandHeaders(#[in] message: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCheckMustUnderstandHeaders(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCloseChannel(#[in] channel: *mut WS_CHANNEL, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCloseChannel(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCloseListener(#[in] listener: *mut WS_LISTENER, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCloseListener(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCloseServiceHost(#[in] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCloseServiceHost(#[in] #[read_only] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCloseServiceProxy(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCloseServiceProxy(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCombineUrl(#[in] baseUrl: *const WS_STRING, #[in] referenceUrl: *const WS_STRING, #[in] flags: ULONG, #[in] heap: *mut WS_HEAP, #[out] resultUrl: *mut WS_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCombineUrl(#[in] #[read_only] baseUrl: *const WS_STRING, #[in] #[read_only] referenceUrl: *const WS_STRING, #[in] flags: ULONG, #[in] #[read_only] heap: *mut WS_HEAP, #[out] resultUrl: *mut WS_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCopyError(#[in] source: *mut WS_ERROR, #[in] destination: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCopyError(#[in] #[read_only] source: *mut WS_ERROR, #[in] #[read_only] destination: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCopyNode(#[in] writer: *mut WS_XML_WRITER, #[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCopyNode(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateChannel(#[in] channelType: WS_CHANNEL_TYPE, #[in] channelBinding: WS_CHANNEL_BINDING, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_CHANNEL_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] securityDescription: *const WS_SECURITY_DESCRIPTION, #[out] channel: *mut *mut WS_CHANNEL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateChannel(#[in] channelType: WS_CHANNEL_TYPE, #[in] channelBinding: WS_CHANNEL_BINDING, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_CHANNEL_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] securityDescription: *const WS_SECURITY_DESCRIPTION, #[out] channel: *mut *mut WS_CHANNEL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateChannelForListener(#[in] listener: *mut WS_LISTENER, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_CHANNEL_PROPERTY, #[in] propertyCount: ULONG, #[out] channel: *mut *mut WS_CHANNEL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateChannelForListener(#[in] #[read_only] listener: *mut WS_LISTENER, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_CHANNEL_PROPERTY, #[in] propertyCount: ULONG, #[out] channel: *mut *mut WS_CHANNEL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateError(#[buffer(propertyCount)] #[in] #[opt] properties: *const WS_ERROR_PROPERTY, #[in] propertyCount: ULONG, #[out] error: *mut *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateError(#[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_ERROR_PROPERTY, #[in] propertyCount: ULONG, #[out] error: *mut *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateFaultFromError(#[in] error: *mut WS_ERROR, #[in] faultErrorCode: HRESULT, #[in] faultDisclosure: WS_FAULT_DISCLOSURE, #[in] heap: *mut WS_HEAP, #[out] fault: *mut WS_FAULT) -> HRESULT;
+        extern fn WsCreateFaultFromError(#[in] #[read_only] error: *mut WS_ERROR, #[in] faultErrorCode: HRESULT, #[in] faultDisclosure: WS_FAULT_DISCLOSURE, #[in] #[read_only] heap: *mut WS_HEAP, #[out] fault: *mut WS_FAULT) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateHeap(#[in] maxSize: SIZE_T, #[in] trimSize: SIZE_T, #[in] #[opt] properties: *const WS_HEAP_PROPERTY, #[in] propertyCount: ULONG, #[out] heap: *mut *mut WS_HEAP, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateHeap(#[in] maxSize: SIZE_T, #[in] trimSize: SIZE_T, #[in] #[opt] #[read_only] properties: *const WS_HEAP_PROPERTY, #[in] propertyCount: ULONG, #[out] heap: *mut *mut WS_HEAP, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateListener(#[in] channelType: WS_CHANNEL_TYPE, #[in] channelBinding: WS_CHANNEL_BINDING, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_LISTENER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] securityDescription: *const WS_SECURITY_DESCRIPTION, #[out] listener: *mut *mut WS_LISTENER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateListener(#[in] channelType: WS_CHANNEL_TYPE, #[in] channelBinding: WS_CHANNEL_BINDING, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_LISTENER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] securityDescription: *const WS_SECURITY_DESCRIPTION, #[out] listener: *mut *mut WS_LISTENER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateMessage(#[in] envelopeVersion: WS_ENVELOPE_VERSION, #[in] addressingVersion: WS_ADDRESSING_VERSION, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_MESSAGE_PROPERTY, #[in] propertyCount: ULONG, #[out] message: *mut *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateMessage(#[in] envelopeVersion: WS_ENVELOPE_VERSION, #[in] addressingVersion: WS_ADDRESSING_VERSION, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_MESSAGE_PROPERTY, #[in] propertyCount: ULONG, #[out] message: *mut *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateMessageForChannel(#[in] channel: *mut WS_CHANNEL, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_MESSAGE_PROPERTY, #[in] propertyCount: ULONG, #[out] message: *mut *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateMessageForChannel(#[in] #[read_only] channel: *mut WS_CHANNEL, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_MESSAGE_PROPERTY, #[in] propertyCount: ULONG, #[out] message: *mut *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateMetadata(#[buffer(propertyCount)] #[in] #[opt] properties: *const WS_METADATA_PROPERTY, #[in] propertyCount: ULONG, #[out] metadata: *mut *mut WS_METADATA, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateMetadata(#[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_METADATA_PROPERTY, #[in] propertyCount: ULONG, #[out] metadata: *mut *mut WS_METADATA, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateReader(#[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[out] reader: *mut *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateReader(#[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[out] reader: *mut *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateServiceEndpointFromTemplate(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_SERVICE_ENDPOINT_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] addressUrl: *const WS_STRING, #[in] contract: *const WS_SERVICE_CONTRACT, #[in] #[opt] authorizationCallback: WS_SERVICE_SECURITY_CALLBACK, #[in] heap: *mut WS_HEAP, #[in] templateType: WS_BINDING_TEMPLATE_TYPE, #[buffer(bytes(templateSize))] #[in] #[opt] templateValue: *mut void, #[in] templateSize: ULONG, #[in] templateDescription: *const void, #[in] templateDescriptionSize: ULONG, #[out] serviceEndpoint: *mut *mut WS_SERVICE_ENDPOINT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateServiceEndpointFromTemplate(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_SERVICE_ENDPOINT_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] addressUrl: *const WS_STRING, #[in] #[read_only] contract: *const WS_SERVICE_CONTRACT, #[in] #[opt] authorizationCallback: WS_SERVICE_SECURITY_CALLBACK, #[in] #[read_only] heap: *mut WS_HEAP, #[in] templateType: WS_BINDING_TEMPLATE_TYPE, #[buffer(bytes(templateSize))] #[in] #[opt] #[read_only] templateValue: *mut void, #[in] templateSize: ULONG, #[in] #[read_only] templateDescription: *const void, #[in] templateDescriptionSize: ULONG, #[out] serviceEndpoint: *mut *mut WS_SERVICE_ENDPOINT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateServiceHost(#[buffer(endpointCount)] #[in] #[opt] endpoints: *mut *const WS_SERVICE_ENDPOINT, #[in] endpointCount: USHORT, #[buffer(servicePropertyCount)] #[in] #[opt] serviceProperties: *const WS_SERVICE_PROPERTY, #[in] servicePropertyCount: ULONG, #[out] serviceHost: *mut *mut WS_SERVICE_HOST, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateServiceHost(#[buffer(endpointCount)] #[in] #[opt] #[read_only] endpoints: *mut *const WS_SERVICE_ENDPOINT, #[in] endpointCount: USHORT, #[buffer(servicePropertyCount)] #[in] #[opt] #[read_only] serviceProperties: *const WS_SERVICE_PROPERTY, #[in] servicePropertyCount: ULONG, #[out] serviceHost: *mut *mut WS_SERVICE_HOST, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateServiceProxy(#[in] channelType: WS_CHANNEL_TYPE, #[in] channelBinding: WS_CHANNEL_BINDING, #[in] #[opt] securityDescription: *const WS_SECURITY_DESCRIPTION, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_PROXY_PROPERTY, #[in] propertyCount: ULONG, #[buffer(channelPropertyCount)] #[in] #[opt] channelProperties: *const WS_CHANNEL_PROPERTY, #[in] channelPropertyCount: ULONG, #[out] serviceProxy: *mut *mut WS_SERVICE_PROXY, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateServiceProxy(#[in] channelType: WS_CHANNEL_TYPE, #[in] channelBinding: WS_CHANNEL_BINDING, #[in] #[opt] #[read_only] securityDescription: *const WS_SECURITY_DESCRIPTION, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_PROXY_PROPERTY, #[in] propertyCount: ULONG, #[buffer(channelPropertyCount)] #[in] #[opt] #[read_only] channelProperties: *const WS_CHANNEL_PROPERTY, #[in] channelPropertyCount: ULONG, #[out] serviceProxy: *mut *mut WS_SERVICE_PROXY, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateServiceProxyFromTemplate(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_PROXY_PROPERTY, #[in] propertyCount: ULONG, #[in] templateType: WS_BINDING_TEMPLATE_TYPE, #[buffer(bytes(templateSize))] #[in] #[opt] templateValue: *mut void, #[in] templateSize: ULONG, #[in] templateDescription: *const void, #[in] templateDescriptionSize: ULONG, #[out] serviceProxy: *mut *mut WS_SERVICE_PROXY, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateServiceProxyFromTemplate(#[in] channelType: WS_CHANNEL_TYPE, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_PROXY_PROPERTY, #[in] propertyCount: ULONG, #[in] templateType: WS_BINDING_TEMPLATE_TYPE, #[buffer(bytes(templateSize))] #[in] #[opt] #[read_only] templateValue: *mut void, #[in] templateSize: ULONG, #[in] #[read_only] templateDescription: *const void, #[in] templateDescriptionSize: ULONG, #[out] serviceProxy: *mut *mut WS_SERVICE_PROXY, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateWriter(#[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[out] writer: *mut *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateWriter(#[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[out] writer: *mut *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateXmlBuffer(#[in] heap: *mut WS_HEAP, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_BUFFER_PROPERTY, #[in] propertyCount: ULONG, #[out] buffer: *mut *mut WS_XML_BUFFER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateXmlBuffer(#[in] #[read_only] heap: *mut WS_HEAP, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_BUFFER_PROPERTY, #[in] propertyCount: ULONG, #[out] buffer: *mut *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsCreateXmlSecurityToken(#[in] #[opt] tokenXml: *mut WS_XML_BUFFER, #[in] #[opt] tokenKey: *mut WS_SECURITY_KEY_HANDLE, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_SECURITY_TOKEN_PROPERTY, #[in] propertyCount: ULONG, #[out] token: *mut *mut WS_SECURITY_TOKEN, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsCreateXmlSecurityToken(#[in] #[opt] #[read_only] tokenXml: *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] tokenKey: *mut WS_SECURITY_KEY_HANDLE, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_SECURITY_TOKEN_PROPERTY, #[in] propertyCount: ULONG, #[out] token: *mut *mut WS_SECURITY_TOKEN, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsDateTimeToFileTime(#[in] dateTime: *const WS_DATETIME, #[out] fileTime: *mut FILETIME, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsDateTimeToFileTime(#[in] #[read_only] dateTime: *const WS_DATETIME, #[out] fileTime: *mut FILETIME, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsDecodeUrl(#[in] url: *const WS_STRING, #[in] flags: ULONG, #[in] heap: *mut WS_HEAP, #[out] outUrl: *mut *mut WS_URL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsDecodeUrl(#[in] #[read_only] url: *const WS_STRING, #[in] flags: ULONG, #[in] #[read_only] heap: *mut WS_HEAP, #[out] outUrl: *mut *mut WS_URL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsEncodeUrl(#[in] url: *const WS_URL, #[in] flags: ULONG, #[in] heap: *mut WS_HEAP, #[out] outUrl: *mut WS_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsEncodeUrl(#[in] #[read_only] url: *const WS_URL, #[in] flags: ULONG, #[in] #[read_only] heap: *mut WS_HEAP, #[out] outUrl: *mut WS_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsEndReaderCanonicalization(#[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsEndReaderCanonicalization(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsEndWriterCanonicalization(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsEndWriterCanonicalization(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFileTimeToDateTime(#[in] fileTime: *const FILETIME, #[out] dateTime: *mut WS_DATETIME, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsFileTimeToDateTime(#[in] #[read_only] fileTime: *const FILETIME, #[out] dateTime: *mut WS_DATETIME, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFillBody(#[in] message: *mut WS_MESSAGE, #[in] minSize: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsFillBody(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] minSize: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFillReader(#[in] reader: *mut WS_XML_READER, #[in] minSize: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsFillReader(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] minSize: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFindAttribute(#[in] reader: *mut WS_XML_READER, #[in] localName: *const WS_XML_STRING, #[in] ns: *const WS_XML_STRING, #[in] required: BOOL, #[out] attributeIndex: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsFindAttribute(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] required: BOOL, #[out] attributeIndex: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFlushBody(#[in] message: *mut WS_MESSAGE, #[in] minSize: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsFlushBody(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] minSize: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFlushWriter(#[in] writer: *mut WS_XML_WRITER, #[in] minSize: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsFlushWriter(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] minSize: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsFreeChannel(#[in] channel: *mut WS_CHANNEL);
+        extern fn WsFreeChannel(#[in] #[read_only] channel: *mut WS_CHANNEL);
         #[library("webservices.dll")]
-        extern fn WsFreeError(#[in] error: *mut WS_ERROR);
+        extern fn WsFreeError(#[in] #[read_only] error: *mut WS_ERROR);
         #[library("webservices.dll")]
-        extern fn WsFreeHeap(#[in] heap: *mut WS_HEAP);
+        extern fn WsFreeHeap(#[in] #[read_only] heap: *mut WS_HEAP);
         #[library("webservices.dll")]
-        extern fn WsFreeListener(#[in] listener: *mut WS_LISTENER);
+        extern fn WsFreeListener(#[in] #[read_only] listener: *mut WS_LISTENER);
         #[library("webservices.dll")]
-        extern fn WsFreeMessage(#[in] message: *mut WS_MESSAGE);
+        extern fn WsFreeMessage(#[in] #[read_only] message: *mut WS_MESSAGE);
         #[library("webservices.dll")]
-        extern fn WsFreeMetadata(#[in] metadata: *mut WS_METADATA);
+        extern fn WsFreeMetadata(#[in] #[read_only] metadata: *mut WS_METADATA);
         #[library("webservices.dll")]
-        extern fn WsFreeReader(#[in] reader: *mut WS_XML_READER);
+        extern fn WsFreeReader(#[in] #[read_only] reader: *mut WS_XML_READER);
         #[library("webservices.dll")]
-        extern fn WsFreeSecurityToken(#[in] token: *mut WS_SECURITY_TOKEN);
+        extern fn WsFreeSecurityToken(#[in] #[read_only] token: *mut WS_SECURITY_TOKEN);
         #[library("webservices.dll")]
-        extern fn WsFreeServiceHost(#[in] serviceHost: *mut WS_SERVICE_HOST);
+        extern fn WsFreeServiceHost(#[in] #[read_only] serviceHost: *mut WS_SERVICE_HOST);
         #[library("webservices.dll")]
-        extern fn WsFreeServiceProxy(#[in] serviceProxy: *mut WS_SERVICE_PROXY);
+        extern fn WsFreeServiceProxy(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY);
         #[library("webservices.dll")]
-        extern fn WsFreeWriter(#[in] writer: *mut WS_XML_WRITER);
+        extern fn WsFreeWriter(#[in] #[read_only] writer: *mut WS_XML_WRITER);
         #[library("webservices.dll")]
-        extern fn WsGetChannelProperty(#[in] channel: *mut WS_CHANNEL, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetChannelProperty(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetCustomHeader(#[in] message: *mut WS_MESSAGE, #[in] customHeaderDescription: *const WS_ELEMENT_DESCRIPTION, #[in] repeatingOption: WS_REPEATING_HEADER_OPTION, #[in] headerIndex: ULONG, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[opt] #[out] headerAttributes: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetCustomHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] customHeaderDescription: *const WS_ELEMENT_DESCRIPTION, #[in] repeatingOption: WS_REPEATING_HEADER_OPTION, #[in] headerIndex: ULONG, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[opt] #[out] headerAttributes: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetDictionary(#[in] encoding: WS_ENCODING, #[out] dictionary: *mut *mut WS_XML_DICTIONARY, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetDictionary(#[in] encoding: WS_ENCODING, #[out] dictionary: *mut *mut WS_XML_DICTIONARY, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetErrorProperty(#[in] error: *mut WS_ERROR, #[in] id: WS_ERROR_PROPERTY_ID, #[buffer(bytes(bufferSize))] #[out] buffer: *mut void, #[in] bufferSize: ULONG) -> HRESULT;
+        extern fn WsGetErrorProperty(#[in] #[read_only] error: *mut WS_ERROR, #[in] id: WS_ERROR_PROPERTY_ID, #[buffer(bytes(bufferSize))] #[out] buffer: *mut void, #[in] bufferSize: ULONG) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetErrorString(#[in] error: *mut WS_ERROR, #[in] index: ULONG, #[out] string: *mut WS_STRING) -> HRESULT;
+        extern fn WsGetErrorString(#[in] #[read_only] error: *mut WS_ERROR, #[in] index: ULONG, #[out] string: *mut WS_STRING) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetFaultErrorDetail(#[in] error: *mut WS_ERROR, #[in] faultDetailDescription: *const WS_FAULT_DETAIL_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG) -> HRESULT;
+        extern fn WsGetFaultErrorDetail(#[in] #[read_only] error: *mut WS_ERROR, #[in] #[read_only] faultDetailDescription: *const WS_FAULT_DETAIL_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetFaultErrorProperty(#[in] error: *mut WS_ERROR, #[in] id: WS_FAULT_ERROR_PROPERTY_ID, #[buffer(bytes(bufferSize))] #[out] buffer: *mut void, #[in] bufferSize: ULONG) -> HRESULT;
+        extern fn WsGetFaultErrorProperty(#[in] #[read_only] error: *mut WS_ERROR, #[in] id: WS_FAULT_ERROR_PROPERTY_ID, #[buffer(bytes(bufferSize))] #[out] buffer: *mut void, #[in] bufferSize: ULONG) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetHeader(#[in] message: *mut WS_MESSAGE, #[in] headerType: WS_HEADER_TYPE, #[in] valueType: WS_TYPE, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] headerType: WS_HEADER_TYPE, #[in] valueType: WS_TYPE, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetHeaderAttributes(#[in] message: *mut WS_MESSAGE, #[in] reader: *mut WS_XML_READER, #[out] headerAttributes: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetHeaderAttributes(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] reader: *mut WS_XML_READER, #[out] headerAttributes: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetHeapProperty(#[in] heap: *mut WS_HEAP, #[in] id: WS_HEAP_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetHeapProperty(#[in] #[read_only] heap: *mut WS_HEAP, #[in] id: WS_HEAP_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetListenerProperty(#[in] listener: *mut WS_LISTENER, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetListenerProperty(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetMappedHeader(#[in] message: *mut WS_MESSAGE, #[in] headerName: *const WS_XML_STRING, #[in] repeatingOption: WS_REPEATING_HEADER_OPTION, #[in] headerIndex: ULONG, #[in] valueType: WS_TYPE, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetMappedHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] headerName: *const WS_XML_STRING, #[in] repeatingOption: WS_REPEATING_HEADER_OPTION, #[in] headerIndex: ULONG, #[in] valueType: WS_TYPE, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetMessageProperty(#[in] message: *mut WS_MESSAGE, #[in] id: WS_MESSAGE_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetMessageProperty(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] id: WS_MESSAGE_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetMetadataEndpoints(#[in] metadata: *mut WS_METADATA, #[out] endpoints: *mut WS_METADATA_ENDPOINTS, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetMetadataEndpoints(#[in] #[read_only] metadata: *mut WS_METADATA, #[out] endpoints: *mut WS_METADATA_ENDPOINTS, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetMetadataProperty(#[in] metadata: *mut WS_METADATA, #[in] id: WS_METADATA_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetMetadataProperty(#[in] #[read_only] metadata: *mut WS_METADATA, #[in] id: WS_METADATA_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetMissingMetadataDocumentAddress(#[in] metadata: *mut WS_METADATA, #[out] address: *mut *mut WS_ENDPOINT_ADDRESS, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetMissingMetadataDocumentAddress(#[in] #[read_only] metadata: *mut WS_METADATA, #[out] address: *mut *mut WS_ENDPOINT_ADDRESS, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetNamespaceFromPrefix(#[in] reader: *mut WS_XML_READER, #[in] prefix: *const WS_XML_STRING, #[in] required: BOOL, #[out] ns: *mut *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetNamespaceFromPrefix(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] prefix: *const WS_XML_STRING, #[in] required: BOOL, #[out] ns: *mut *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetOperationContextProperty(#[in] context: *const WS_OPERATION_CONTEXT, #[in] id: WS_OPERATION_CONTEXT_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetOperationContextProperty(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[in] id: WS_OPERATION_CONTEXT_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetPolicyAlternativeCount(#[in] policy: *mut WS_POLICY, #[out] count: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetPolicyAlternativeCount(#[in] #[read_only] policy: *mut WS_POLICY, #[out] count: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetPolicyProperty(#[in] policy: *mut WS_POLICY, #[in] id: WS_POLICY_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetPolicyProperty(#[in] #[read_only] policy: *mut WS_POLICY, #[in] id: WS_POLICY_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetPrefixFromNamespace(#[in] writer: *mut WS_XML_WRITER, #[in] ns: *const WS_XML_STRING, #[in] required: BOOL, #[out] prefix: *mut *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetPrefixFromNamespace(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] required: BOOL, #[out] prefix: *mut *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetReaderNode(#[in] xmlReader: *mut WS_XML_READER, #[out] node: *mut *const WS_XML_NODE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetReaderNode(#[in] #[read_only] xmlReader: *mut WS_XML_READER, #[out] node: *mut *const WS_XML_NODE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetReaderPosition(#[in] reader: *mut WS_XML_READER, #[out] nodePosition: *mut WS_XML_NODE_POSITION, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetReaderPosition(#[in] #[read_only] reader: *mut WS_XML_READER, #[out] nodePosition: *mut WS_XML_NODE_POSITION, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetReaderProperty(#[in] reader: *mut WS_XML_READER, #[in] id: WS_XML_READER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetReaderProperty(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] id: WS_XML_READER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetSecurityContextProperty(#[in] securityContext: *mut WS_SECURITY_CONTEXT, #[in] id: WS_SECURITY_CONTEXT_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetSecurityContextProperty(#[in] #[read_only] securityContext: *mut WS_SECURITY_CONTEXT, #[in] id: WS_SECURITY_CONTEXT_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetSecurityTokenProperty(#[in] securityToken: *mut WS_SECURITY_TOKEN, #[in] id: WS_SECURITY_TOKEN_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] heap: *mut WS_HEAP, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetSecurityTokenProperty(#[in] #[read_only] securityToken: *mut WS_SECURITY_TOKEN, #[in] id: WS_SECURITY_TOKEN_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetServiceHostProperty(#[in] serviceHost: *mut WS_SERVICE_HOST, #[in] id: WS_SERVICE_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetServiceHostProperty(#[in] #[read_only] serviceHost: *mut WS_SERVICE_HOST, #[in] id: WS_SERVICE_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetServiceProxyProperty(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] id: WS_PROXY_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetServiceProxyProperty(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] id: WS_PROXY_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetWriterPosition(#[in] writer: *mut WS_XML_WRITER, #[out] nodePosition: *mut WS_XML_NODE_POSITION, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetWriterPosition(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[out] nodePosition: *mut WS_XML_NODE_POSITION, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetWriterProperty(#[in] writer: *mut WS_XML_WRITER, #[in] id: WS_XML_WRITER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetWriterProperty(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] id: WS_XML_WRITER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsGetXmlAttribute(#[in] reader: *mut WS_XML_READER, #[in] localName: *const WS_XML_STRING, #[in] heap: *mut WS_HEAP, #[incomplete] #[opt] #[out] valueChars: *mut *mut WCHAR, #[out] valueCharCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsGetXmlAttribute(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[read_only] heap: *mut WS_HEAP, #[incomplete] #[opt] #[out] valueChars: *mut *mut WCHAR, #[out] valueCharCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsInitializeMessage(#[in] message: *mut WS_MESSAGE, #[in] initialization: WS_MESSAGE_INITIALIZATION, #[in] #[opt] sourceMessage: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsInitializeMessage(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] initialization: WS_MESSAGE_INITIALIZATION, #[in] #[opt] #[read_only] sourceMessage: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsMarkHeaderAsUnderstood(#[in] message: *mut WS_MESSAGE, #[in] headerPosition: *const WS_XML_NODE_POSITION, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsMarkHeaderAsUnderstood(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] headerPosition: *const WS_XML_NODE_POSITION, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsMatchPolicyAlternative(#[in] policy: *mut WS_POLICY, #[in] alternativeIndex: ULONG, #[in] policyConstraints: *mut WS_POLICY_CONSTRAINTS, #[in] matchRequired: BOOL, #[in] heap: *mut WS_HEAP, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsMatchPolicyAlternative(#[in] #[read_only] policy: *mut WS_POLICY, #[in] alternativeIndex: ULONG, #[in] #[read_only] policyConstraints: *mut WS_POLICY_CONSTRAINTS, #[in] matchRequired: BOOL, #[in] #[read_only] heap: *mut WS_HEAP, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsMoveReader(#[in] reader: *mut WS_XML_READER, #[in] moveTo: WS_MOVE_TO, #[opt] #[out] found: *mut BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsMoveReader(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] moveTo: WS_MOVE_TO, #[opt] #[out] found: *mut BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsMoveWriter(#[in] writer: *mut WS_XML_WRITER, #[in] moveTo: WS_MOVE_TO, #[opt] #[out] found: *mut BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsMoveWriter(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] moveTo: WS_MOVE_TO, #[opt] #[out] found: *mut BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsOpenChannel(#[in] channel: *mut WS_CHANNEL, #[in] endpointAddress: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsOpenChannel(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] endpointAddress: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsOpenListener(#[in] listener: *mut WS_LISTENER, #[in] url: *const WS_STRING, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsOpenListener(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] #[read_only] url: *const WS_STRING, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsOpenServiceHost(#[in] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsOpenServiceHost(#[in] #[read_only] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsOpenServiceProxy(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] address: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsOpenServiceProxy(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[read_only] address: *const WS_ENDPOINT_ADDRESS, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsPullBytes(#[in] writer: *mut WS_XML_WRITER, #[in] callback: WS_PULL_BYTES_CALLBACK, #[in] #[opt] callbackState: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsPullBytes(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] callback: WS_PULL_BYTES_CALLBACK, #[in] #[opt] #[read_only] callbackState: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsPushBytes(#[in] writer: *mut WS_XML_WRITER, #[in] callback: WS_PUSH_BYTES_CALLBACK, #[in] #[opt] callbackState: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsPushBytes(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] callback: WS_PUSH_BYTES_CALLBACK, #[in] #[opt] #[read_only] callbackState: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadArray(#[in] reader: *mut WS_XML_READER, #[in] localName: *const WS_XML_STRING, #[in] ns: *const WS_XML_STRING, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(arraySize))] #[opt] #[out] array: *mut void, #[in] arraySize: ULONG, #[in] itemOffset: ULONG, #[in] itemCount: ULONG, #[out] actualItemCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadArray(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(arraySize))] #[opt] #[out] array: *mut void, #[in] arraySize: ULONG, #[in] itemOffset: ULONG, #[in] itemCount: ULONG, #[out] actualItemCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadAttribute(#[in] reader: *mut WS_XML_READER, #[in] attributeDescription: *const WS_ATTRIBUTE_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadAttribute(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] attributeDescription: *const WS_ATTRIBUTE_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadBody(#[in] message: *mut WS_MESSAGE, #[in] bodyDescription: *const WS_ELEMENT_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadBody(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] bodyDescription: *const WS_ELEMENT_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadBytes(#[in] reader: *mut WS_XML_READER, #[buffer(bytes(maxByteCount))] #[out] bytes: *mut void, #[in] maxByteCount: ULONG, #[out] actualByteCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadBytes(#[in] #[read_only] reader: *mut WS_XML_READER, #[buffer(bytes(maxByteCount))] #[out] bytes: *mut void, #[in] maxByteCount: ULONG, #[out] actualByteCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadChars(#[in] reader: *mut WS_XML_READER, #[buffer(maxCharCount)] #[out] chars: *mut WCHAR, #[in] maxCharCount: ULONG, #[out] actualCharCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadChars(#[in] #[read_only] reader: *mut WS_XML_READER, #[buffer(maxCharCount)] #[out] chars: *mut WCHAR, #[in] maxCharCount: ULONG, #[out] actualCharCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadCharsUtf8(#[in] reader: *mut WS_XML_READER, #[buffer(maxByteCount)] #[out] bytes: *mut BYTE, #[in] maxByteCount: ULONG, #[out] actualByteCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadCharsUtf8(#[in] #[read_only] reader: *mut WS_XML_READER, #[buffer(maxByteCount)] #[out] bytes: *mut BYTE, #[in] maxByteCount: ULONG, #[out] actualByteCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadElement(#[in] reader: *mut WS_XML_READER, #[in] elementDescription: *const WS_ELEMENT_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadElement(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] elementDescription: *const WS_ELEMENT_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadEndAttribute(#[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadEndAttribute(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadEndElement(#[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadEndElement(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadEndpointAddressExtension(#[in] reader: *mut WS_XML_READER, #[in] endpointAddress: *mut WS_ENDPOINT_ADDRESS, #[in] extensionType: WS_ENDPOINT_ADDRESS_EXTENSION_TYPE, #[in] readOption: WS_READ_OPTION, #[in] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadEndpointAddressExtension(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] endpointAddress: *mut WS_ENDPOINT_ADDRESS, #[in] extensionType: WS_ENDPOINT_ADDRESS_EXTENSION_TYPE, #[in] readOption: WS_READ_OPTION, #[in] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadEnvelopeEnd(#[in] message: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadEnvelopeEnd(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadEnvelopeStart(#[in] message: *mut WS_MESSAGE, #[in] reader: *mut WS_XML_READER, #[in] #[opt] doneCallback: WS_MESSAGE_DONE_CALLBACK, #[in] #[opt] doneCallbackState: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadEnvelopeStart(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] doneCallback: WS_MESSAGE_DONE_CALLBACK, #[in] #[opt] #[read_only] doneCallbackState: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadMessageEnd(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadMessageEnd(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadMessageStart(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadMessageStart(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadMetadata(#[in] metadata: *mut WS_METADATA, #[in] reader: *mut WS_XML_READER, #[in] url: *const WS_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadMetadata(#[in] #[read_only] metadata: *mut WS_METADATA, #[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] url: *const WS_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadNode(#[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadNode(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadQualifiedName(#[in] reader: *mut WS_XML_READER, #[in] heap: *mut WS_HEAP, #[opt] #[out] prefix: *mut WS_XML_STRING, #[out] localName: *mut WS_XML_STRING, #[opt] #[out] ns: *mut WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadQualifiedName(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] heap: *mut WS_HEAP, #[opt] #[out] prefix: *mut WS_XML_STRING, #[out] localName: *mut WS_XML_STRING, #[opt] #[out] ns: *mut WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadStartAttribute(#[in] reader: *mut WS_XML_READER, #[in] attributeIndex: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadStartAttribute(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] attributeIndex: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadStartElement(#[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadStartElement(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadToStartElement(#[in] reader: *mut WS_XML_READER, #[in] #[opt] localName: *const WS_XML_STRING, #[in] #[opt] ns: *const WS_XML_STRING, #[opt] #[out] found: *mut BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadToStartElement(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] localName: *const WS_XML_STRING, #[in] #[opt] #[read_only] ns: *const WS_XML_STRING, #[opt] #[out] found: *mut BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadType(#[in] reader: *mut WS_XML_READER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] r#type: WS_TYPE, #[in] #[opt] typeDescription: *const void, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadType(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] r#type: WS_TYPE, #[in] #[opt] #[read_only] typeDescription: *const void, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadValue(#[in] reader: *mut WS_XML_READER, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadValue(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadXmlBuffer(#[in] reader: *mut WS_XML_READER, #[in] heap: *mut WS_HEAP, #[out] xmlBuffer: *mut *mut WS_XML_BUFFER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadXmlBuffer(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] heap: *mut WS_HEAP, #[out] xmlBuffer: *mut *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReadXmlBufferFromBytes(#[in] reader: *mut WS_XML_READER, #[in] #[opt] encoding: *const WS_XML_READER_ENCODING, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[buffer(bytes(byteCount))] #[in] bytes: *const void, #[in] byteCount: ULONG, #[in] heap: *mut WS_HEAP, #[out] xmlBuffer: *mut *mut WS_XML_BUFFER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReadXmlBufferFromBytes(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] encoding: *const WS_XML_READER_ENCODING, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[buffer(bytes(byteCount))] #[in] #[read_only] bytes: *const void, #[in] byteCount: ULONG, #[in] #[read_only] heap: *mut WS_HEAP, #[out] xmlBuffer: *mut *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsReceiveMessage(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[buffer(messageDescriptionCount)] #[in] messageDescriptions: *mut *const WS_MESSAGE_DESCRIPTION, #[in] messageDescriptionCount: ULONG, #[in] receiveOption: WS_RECEIVE_OPTION, #[in] readBodyOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[opt] #[out] index: *mut ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsReceiveMessage(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[buffer(messageDescriptionCount)] #[in] #[read_only] messageDescriptions: *mut *const WS_MESSAGE_DESCRIPTION, #[in] messageDescriptionCount: ULONG, #[in] receiveOption: WS_RECEIVE_OPTION, #[in] readBodyOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[out] value: *mut void, #[in] valueSize: ULONG, #[opt] #[out] index: *mut ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRegisterOperationForCancel(#[in] context: *const WS_OPERATION_CONTEXT, #[in] cancelCallback: WS_OPERATION_CANCEL_CALLBACK, #[in] #[opt] freestateCallback: WS_OPERATION_FREE_STATE_CALLBACK, #[in] #[opt] userState: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRegisterOperationForCancel(#[in] #[read_only] context: *const WS_OPERATION_CONTEXT, #[in] cancelCallback: WS_OPERATION_CANCEL_CALLBACK, #[in] #[opt] freestateCallback: WS_OPERATION_FREE_STATE_CALLBACK, #[in] #[opt] #[read_only] userState: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRemoveCustomHeader(#[in] message: *mut WS_MESSAGE, #[in] headerName: *const WS_XML_STRING, #[in] headerNs: *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRemoveCustomHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] headerName: *const WS_XML_STRING, #[in] #[read_only] headerNs: *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRemoveHeader(#[in] message: *mut WS_MESSAGE, #[in] headerType: WS_HEADER_TYPE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRemoveHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] headerType: WS_HEADER_TYPE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRemoveMappedHeader(#[in] message: *mut WS_MESSAGE, #[in] headerName: *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRemoveMappedHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] headerName: *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRemoveNode(#[in] nodePosition: *const WS_XML_NODE_POSITION, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRemoveNode(#[in] #[read_only] nodePosition: *const WS_XML_NODE_POSITION, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRequestReply(#[in] channel: *mut WS_CHANNEL, #[in] requestMessage: *mut WS_MESSAGE, #[in] requestMessageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(requestBodyValueSize))] #[in] #[opt] requestBodyValue: *const void, #[in] requestBodyValueSize: ULONG, #[in] replyMessage: *mut WS_MESSAGE, #[in] replyMessageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[opt] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRequestReply(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] requestMessage: *mut WS_MESSAGE, #[in] #[read_only] requestMessageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(requestBodyValueSize))] #[in] #[opt] #[read_only] requestBodyValue: *const void, #[in] requestBodyValueSize: ULONG, #[in] #[read_only] replyMessage: *mut WS_MESSAGE, #[in] #[read_only] replyMessageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] readOption: WS_READ_OPTION, #[in] #[opt] #[read_only] heap: *mut WS_HEAP, #[buffer(bytes(valueSize))] #[opt] #[out] value: *mut void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRequestSecurityToken(#[in] channel: *mut WS_CHANNEL, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_REQUEST_SECURITY_TOKEN_PROPERTY, #[in] propertyCount: ULONG, #[out] token: *mut *mut WS_SECURITY_TOKEN, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRequestSecurityToken(#[in] #[read_only] channel: *mut WS_CHANNEL, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_REQUEST_SECURITY_TOKEN_PROPERTY, #[in] propertyCount: ULONG, #[out] token: *mut *mut WS_SECURITY_TOKEN, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetChannel(#[in] channel: *mut WS_CHANNEL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetChannel(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetError(#[in] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetError(#[in] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetHeap(#[in] heap: *mut WS_HEAP, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetHeap(#[in] #[read_only] heap: *mut WS_HEAP, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetListener(#[in] listener: *mut WS_LISTENER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetListener(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetMessage(#[in] message: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetMessage(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetMetadata(#[in] metadata: *mut WS_METADATA, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetMetadata(#[in] #[read_only] metadata: *mut WS_METADATA, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetServiceHost(#[in] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetServiceHost(#[in] #[read_only] serviceHost: *mut WS_SERVICE_HOST, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsResetServiceProxy(#[in] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsResetServiceProxy(#[in] #[read_only] serviceProxy: *mut WS_SERVICE_PROXY, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsRevokeSecurityContext(#[in] securityContext: *mut WS_SECURITY_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsRevokeSecurityContext(#[in] #[read_only] securityContext: *mut WS_SECURITY_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSendFaultMessageForError(#[in] channel: *mut WS_CHANNEL, #[in] replyMessage: *mut WS_MESSAGE, #[in] faultError: *mut WS_ERROR, #[in] faultErrorCode: HRESULT, #[in] faultDisclosure: WS_FAULT_DISCLOSURE, #[in] requestMessage: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSendFaultMessageForError(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] replyMessage: *mut WS_MESSAGE, #[in] #[read_only] faultError: *mut WS_ERROR, #[in] faultErrorCode: HRESULT, #[in] faultDisclosure: WS_FAULT_DISCLOSURE, #[in] #[read_only] requestMessage: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSendMessage(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[in] messageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(bodyValueSize))] #[in] #[opt] bodyValue: *const void, #[in] bodyValueSize: ULONG, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSendMessage(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] messageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(bodyValueSize))] #[in] #[opt] #[read_only] bodyValue: *const void, #[in] bodyValueSize: ULONG, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSendReplyMessage(#[in] channel: *mut WS_CHANNEL, #[in] replyMessage: *mut WS_MESSAGE, #[in] replyMessageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(replyBodyValueSize))] #[in] #[opt] replyBodyValue: *const void, #[in] replyBodyValueSize: ULONG, #[in] requestMessage: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSendReplyMessage(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] replyMessage: *mut WS_MESSAGE, #[in] #[read_only] replyMessageDescription: *const WS_MESSAGE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(replyBodyValueSize))] #[in] #[opt] #[read_only] replyBodyValue: *const void, #[in] replyBodyValueSize: ULONG, #[in] #[read_only] requestMessage: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetChannelProperty(#[in] channel: *mut WS_CHANNEL, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetChannelProperty(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] id: WS_CHANNEL_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetErrorProperty(#[in] error: *mut WS_ERROR, #[in] id: WS_ERROR_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG) -> HRESULT;
+        extern fn WsSetErrorProperty(#[in] #[read_only] error: *mut WS_ERROR, #[in] id: WS_ERROR_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetFaultErrorDetail(#[in] error: *mut WS_ERROR, #[in] faultDetailDescription: *const WS_FAULT_DETAIL_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] value: *const void, #[in] valueSize: ULONG) -> HRESULT;
+        extern fn WsSetFaultErrorDetail(#[in] #[read_only] error: *mut WS_ERROR, #[in] #[read_only] faultDetailDescription: *const WS_FAULT_DETAIL_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] #[read_only] value: *const void, #[in] valueSize: ULONG) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetFaultErrorProperty(#[in] error: *mut WS_ERROR, #[in] id: WS_FAULT_ERROR_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG) -> HRESULT;
+        extern fn WsSetFaultErrorProperty(#[in] #[read_only] error: *mut WS_ERROR, #[in] id: WS_FAULT_ERROR_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetHeader(#[in] message: *mut WS_MESSAGE, #[in] headerType: WS_HEADER_TYPE, #[in] valueType: WS_TYPE, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetHeader(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] headerType: WS_HEADER_TYPE, #[in] valueType: WS_TYPE, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetInput(#[in] reader: *mut WS_XML_READER, #[in] #[opt] encoding: *const WS_XML_READER_ENCODING, #[in] #[opt] input: *const WS_XML_READER_INPUT, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetInput(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] encoding: *const WS_XML_READER_ENCODING, #[in] #[opt] #[read_only] input: *const WS_XML_READER_INPUT, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetInputToBuffer(#[in] reader: *mut WS_XML_READER, #[in] buffer: *mut WS_XML_BUFFER, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetInputToBuffer(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] buffer: *mut WS_XML_BUFFER, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_READER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetListenerProperty(#[in] listener: *mut WS_LISTENER, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetListenerProperty(#[in] #[read_only] listener: *mut WS_LISTENER, #[in] id: WS_LISTENER_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetMessageProperty(#[in] message: *mut WS_MESSAGE, #[in] id: WS_MESSAGE_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetMessageProperty(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] id: WS_MESSAGE_PROPERTY_ID, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetOutput(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] encoding: *const WS_XML_WRITER_ENCODING, #[in] #[opt] output: *const WS_XML_WRITER_OUTPUT, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetOutput(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] encoding: *const WS_XML_WRITER_ENCODING, #[in] #[opt] #[read_only] output: *const WS_XML_WRITER_OUTPUT, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetOutputToBuffer(#[in] writer: *mut WS_XML_WRITER, #[in] buffer: *mut WS_XML_BUFFER, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetOutputToBuffer(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] buffer: *mut WS_XML_BUFFER, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetReaderPosition(#[in] reader: *mut WS_XML_READER, #[in] nodePosition: *const WS_XML_NODE_POSITION, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetReaderPosition(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[read_only] nodePosition: *const WS_XML_NODE_POSITION, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSetWriterPosition(#[in] writer: *mut WS_XML_WRITER, #[in] nodePosition: *const WS_XML_NODE_POSITION, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSetWriterPosition(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] nodePosition: *const WS_XML_NODE_POSITION, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsShutdownSessionChannel(#[in] channel: *mut WS_CHANNEL, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsShutdownSessionChannel(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsSkipNode(#[in] reader: *mut WS_XML_READER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsSkipNode(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsStartReaderCanonicalization(#[in] reader: *mut WS_XML_READER, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[opt] writeCallbackState: *mut void, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_CANONICALIZATION_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsStartReaderCanonicalization(#[in] #[read_only] reader: *mut WS_XML_READER, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[opt] #[read_only] writeCallbackState: *mut void, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_CANONICALIZATION_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsStartWriterCanonicalization(#[in] writer: *mut WS_XML_WRITER, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[opt] writeCallbackState: *mut void, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_CANONICALIZATION_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsStartWriterCanonicalization(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] writeCallback: WS_WRITE_CALLBACK, #[in] #[opt] #[read_only] writeCallbackState: *mut void, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_CANONICALIZATION_PROPERTY, #[in] propertyCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsTrimXmlWhitespace(#[buffer(charCount)] #[in] chars: *mut WCHAR, #[in] charCount: ULONG, #[incomplete] #[out] trimmedChars: *mut *mut WCHAR, #[out] trimmedCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsTrimXmlWhitespace(#[buffer(charCount)] #[in] #[read_only] chars: *mut WCHAR, #[in] charCount: ULONG, #[incomplete] #[out] trimmedChars: *mut *mut WCHAR, #[out] trimmedCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsVerifyXmlNCName(#[buffer(ncNameCharCount)] #[in] ncNameChars: *const WCHAR, #[in] ncNameCharCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsVerifyXmlNCName(#[buffer(ncNameCharCount)] #[in] #[read_only] ncNameChars: *const WCHAR, #[in] ncNameCharCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteArray(#[in] writer: *mut WS_XML_WRITER, #[in] localName: *const WS_XML_STRING, #[in] ns: *const WS_XML_STRING, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(arraySize))] #[in] #[opt] array: *const void, #[in] arraySize: ULONG, #[in] itemOffset: ULONG, #[in] itemCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteArray(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(arraySize))] #[in] #[opt] #[read_only] array: *const void, #[in] arraySize: ULONG, #[in] itemOffset: ULONG, #[in] itemCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteAttribute(#[in] writer: *mut WS_XML_WRITER, #[in] attributeDescription: *const WS_ATTRIBUTE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteAttribute(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] attributeDescription: *const WS_ATTRIBUTE_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteBody(#[in] message: *mut WS_MESSAGE, #[in] bodyDescription: *const WS_ELEMENT_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteBody(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] bodyDescription: *const WS_ELEMENT_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteBytes(#[in] writer: *mut WS_XML_WRITER, #[buffer(bytes(byteCount))] #[in] bytes: *const void, #[in] byteCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteBytes(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[buffer(bytes(byteCount))] #[in] #[read_only] bytes: *const void, #[in] byteCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteChars(#[in] writer: *mut WS_XML_WRITER, #[buffer(charCount)] #[in] chars: *const WCHAR, #[in] charCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteChars(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[buffer(charCount)] #[in] #[read_only] chars: *const WCHAR, #[in] charCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteCharsUtf8(#[in] writer: *mut WS_XML_WRITER, #[buffer(byteCount)] #[in] bytes: *const BYTE, #[in] byteCount: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteCharsUtf8(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[buffer(byteCount)] #[in] #[read_only] bytes: *const BYTE, #[in] byteCount: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteElement(#[in] writer: *mut WS_XML_WRITER, #[in] elementDescription: *const WS_ELEMENT_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteElement(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] elementDescription: *const WS_ELEMENT_DESCRIPTION, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteEndAttribute(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteEndAttribute(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteEndCData(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteEndCData(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteEndElement(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteEndElement(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteEndStartElement(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteEndStartElement(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteEnvelopeEnd(#[in] message: *mut WS_MESSAGE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteEnvelopeEnd(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteEnvelopeStart(#[in] message: *mut WS_MESSAGE, #[in] writer: *mut WS_XML_WRITER, #[in] #[opt] doneCallback: WS_MESSAGE_DONE_CALLBACK, #[in] #[opt] doneCallbackState: *mut void, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteEnvelopeStart(#[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] doneCallback: WS_MESSAGE_DONE_CALLBACK, #[in] #[opt] #[read_only] doneCallbackState: *mut void, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteMessageEnd(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteMessageEnd(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteMessageStart(#[in] channel: *mut WS_CHANNEL, #[in] message: *mut WS_MESSAGE, #[in] #[opt] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteMessageStart(#[in] #[read_only] channel: *mut WS_CHANNEL, #[in] #[read_only] message: *mut WS_MESSAGE, #[in] #[opt] #[read_only] asyncContext: *const WS_ASYNC_CONTEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteNode(#[in] writer: *mut WS_XML_WRITER, #[in] node: *const WS_XML_NODE, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteNode(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] node: *const WS_XML_NODE, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteQualifiedName(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] prefix: *const WS_XML_STRING, #[in] localName: *const WS_XML_STRING, #[in] #[opt] ns: *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteQualifiedName(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] prefix: *const WS_XML_STRING, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[opt] #[read_only] ns: *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteStartAttribute(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] prefix: *const WS_XML_STRING, #[in] localName: *const WS_XML_STRING, #[in] ns: *const WS_XML_STRING, #[in] singleQuote: BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteStartAttribute(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] prefix: *const WS_XML_STRING, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] singleQuote: BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteStartCData(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteStartCData(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteStartElement(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] prefix: *const WS_XML_STRING, #[in] localName: *const WS_XML_STRING, #[in] ns: *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteStartElement(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] prefix: *const WS_XML_STRING, #[in] #[read_only] localName: *const WS_XML_STRING, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteText(#[in] writer: *mut WS_XML_WRITER, #[in] text: *const WS_XML_TEXT, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteText(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] text: *const WS_XML_TEXT, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteType(#[in] writer: *mut WS_XML_WRITER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] r#type: WS_TYPE, #[in] #[opt] typeDescription: *const void, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteType(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] typeMapping: WS_TYPE_MAPPING, #[in] r#type: WS_TYPE, #[in] #[opt] #[read_only] typeDescription: *const void, #[in] writeOption: WS_WRITE_OPTION, #[buffer(bytes(valueSize))] #[in] #[opt] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteValue(#[in] writer: *mut WS_XML_WRITER, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(valueSize))] #[in] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteValue(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] valueType: WS_VALUE_TYPE, #[buffer(bytes(valueSize))] #[in] #[read_only] value: *const void, #[in] valueSize: ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteXmlBuffer(#[in] writer: *mut WS_XML_WRITER, #[in] xmlBuffer: *mut WS_XML_BUFFER, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteXmlBuffer(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] xmlBuffer: *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteXmlBufferToBytes(#[in] writer: *mut WS_XML_WRITER, #[in] xmlBuffer: *mut WS_XML_BUFFER, #[in] #[opt] encoding: *const WS_XML_WRITER_ENCODING, #[buffer(propertyCount)] #[in] #[opt] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[in] heap: *mut WS_HEAP, #[incomplete] #[out] bytes: *mut *mut void, #[out] byteCount: *mut ULONG, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteXmlBufferToBytes(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[read_only] xmlBuffer: *mut WS_XML_BUFFER, #[in] #[opt] #[read_only] encoding: *const WS_XML_WRITER_ENCODING, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const WS_XML_WRITER_PROPERTY, #[in] propertyCount: ULONG, #[in] #[read_only] heap: *mut WS_HEAP, #[incomplete] #[out] bytes: *mut *mut void, #[out] byteCount: *mut ULONG, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsWriteXmlnsAttribute(#[in] writer: *mut WS_XML_WRITER, #[in] #[opt] prefix: *const WS_XML_STRING, #[in] ns: *const WS_XML_STRING, #[in] singleQuote: BOOL, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsWriteXmlnsAttribute(#[in] #[read_only] writer: *mut WS_XML_WRITER, #[in] #[opt] #[read_only] prefix: *const WS_XML_STRING, #[in] #[read_only] ns: *const WS_XML_STRING, #[in] singleQuote: BOOL, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         #[library("webservices.dll")]
-        extern fn WsXmlStringEquals(#[in] string1: *const WS_XML_STRING, #[in] string2: *const WS_XML_STRING, #[in] #[opt] error: *mut WS_ERROR) -> HRESULT;
+        extern fn WsXmlStringEquals(#[in] #[read_only] string1: *const WS_XML_STRING, #[in] #[read_only] string2: *const WS_XML_STRING, #[in] #[opt] #[read_only] error: *mut WS_ERROR) -> HRESULT;
         struct _WS_ANY_ATTRIBUTE {
             localName: WS_XML_STRING,
             ns: WS_XML_STRING,

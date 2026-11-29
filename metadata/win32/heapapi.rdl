@@ -13,33 +13,33 @@ mod Windows {
             cbMaxReserve: SIZE_T,
         }
         #[library("KERNEL32.dll")]
-        extern fn HeapAlloc(#[in] hHeap: HANDLE, #[in] dwFlags: DWORD, #[in] dwBytes: SIZE_T) -> LPVOID;
+        extern fn HeapAlloc(#[in] #[read_only] hHeap: HANDLE, #[in] dwFlags: DWORD, #[in] dwBytes: SIZE_T) -> LPVOID;
         #[library("KERNEL32.dll")]
-        extern fn HeapCompact(#[in] hHeap: HANDLE, #[in] dwFlags: DWORD) -> SIZE_T;
+        extern fn HeapCompact(#[in] #[read_only] hHeap: HANDLE, #[in] dwFlags: DWORD) -> SIZE_T;
         #[library("KERNEL32.dll")]
         extern fn HeapCreate(#[in] flOptions: DWORD, #[in] dwInitialSize: SIZE_T, #[in] dwMaximumSize: SIZE_T) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn HeapDestroy(#[in] hHeap: HANDLE) -> BOOL;
+        extern fn HeapDestroy(#[in] #[read_only] hHeap: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn HeapFree(#[in] #[out] hHeap: HANDLE, #[in] dwFlags: DWORD, #[incomplete] lpMem: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn HeapLock(#[in] hHeap: HANDLE) -> BOOL;
+        extern fn HeapLock(#[in] #[read_only] hHeap: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn HeapQueryInformation(#[in] #[opt] HeapHandle: HANDLE, #[in] HeapInformationClass: HEAP_INFORMATION_CLASS, #[buffer(bytes(HeapInformationLength))] #[opt] #[out] HeapInformation: PVOID, #[in] HeapInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> BOOL;
+        extern fn HeapQueryInformation(#[in] #[opt] #[read_only] HeapHandle: HANDLE, #[in] HeapInformationClass: HEAP_INFORMATION_CLASS, #[buffer(bytes(HeapInformationLength))] #[opt] #[out] HeapInformation: PVOID, #[in] HeapInformationLength: SIZE_T, #[opt] #[out] ReturnLength: PSIZE_T) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn HeapReAlloc(#[in] #[out] hHeap: HANDLE, #[in] dwFlags: DWORD, #[incomplete] lpMem: LPVOID, #[in] dwBytes: SIZE_T) -> LPVOID;
         #[library("KERNEL32.dll")]
-        extern fn HeapSetInformation(#[in] #[opt] HeapHandle: HANDLE, #[in] HeapInformationClass: HEAP_INFORMATION_CLASS, #[buffer(bytes(HeapInformationLength))] #[in] #[opt] HeapInformation: PVOID, #[in] HeapInformationLength: SIZE_T) -> BOOL;
+        extern fn HeapSetInformation(#[in] #[opt] #[read_only] HeapHandle: HANDLE, #[in] HeapInformationClass: HEAP_INFORMATION_CLASS, #[buffer(bytes(HeapInformationLength))] #[in] #[opt] #[read_only] HeapInformation: PVOID, #[in] HeapInformationLength: SIZE_T) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn HeapSize(#[in] hHeap: HANDLE, #[in] dwFlags: DWORD, #[in] lpMem: LPCVOID) -> SIZE_T;
+        extern fn HeapSize(#[in] #[read_only] hHeap: HANDLE, #[in] dwFlags: DWORD, #[in] #[read_only] lpMem: LPCVOID) -> SIZE_T;
         #[library("KERNEL32.dll")]
-        extern fn HeapSummary(#[in] hHeap: HANDLE, #[in] dwFlags: DWORD, #[out] lpSummary: LPHEAP_SUMMARY) -> BOOL;
+        extern fn HeapSummary(#[in] #[read_only] hHeap: HANDLE, #[in] dwFlags: DWORD, #[out] lpSummary: LPHEAP_SUMMARY) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn HeapUnlock(#[in] hHeap: HANDLE) -> BOOL;
+        extern fn HeapUnlock(#[in] #[read_only] hHeap: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn HeapValidate(#[in] hHeap: HANDLE, #[in] dwFlags: DWORD, #[in] #[opt] lpMem: LPCVOID) -> BOOL;
+        extern fn HeapValidate(#[in] #[read_only] hHeap: HANDLE, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpMem: LPCVOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn HeapWalk(#[in] hHeap: HANDLE, #[in] #[out] lpEntry: LPPROCESS_HEAP_ENTRY) -> BOOL;
+        extern fn HeapWalk(#[in] #[read_only] hHeap: HANDLE, #[in] #[out] lpEntry: LPPROCESS_HEAP_ENTRY) -> BOOL;
         type LPHEAP_SUMMARY = *mut HEAP_SUMMARY;
         type PHEAP_SUMMARY = *mut HEAP_SUMMARY;
     }

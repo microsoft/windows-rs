@@ -4,12 +4,12 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn CloseHandle(#[in] #[incomplete] hObject: HANDLE) -> BOOL;
         #[library("api-ms-win-core-handle-l1-1-0.dll")]
-        extern fn CompareObjectHandles(#[in] hFirstObjectHandle: HANDLE, #[in] hSecondObjectHandle: HANDLE) -> BOOL;
+        extern fn CompareObjectHandles(#[in] #[read_only] hFirstObjectHandle: HANDLE, #[in] #[read_only] hSecondObjectHandle: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn DuplicateHandle(#[in] hSourceProcessHandle: HANDLE, #[in] hSourceHandle: HANDLE, #[in] hTargetProcessHandle: HANDLE, #[out] lpTargetHandle: LPHANDLE, #[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] dwOptions: DWORD) -> BOOL;
+        extern fn DuplicateHandle(#[in] #[read_only] hSourceProcessHandle: HANDLE, #[in] #[read_only] hSourceHandle: HANDLE, #[in] #[read_only] hTargetProcessHandle: HANDLE, #[out] lpTargetHandle: LPHANDLE, #[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] dwOptions: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetHandleInformation(#[in] hObject: HANDLE, #[out] lpdwFlags: LPDWORD) -> BOOL;
+        extern fn GetHandleInformation(#[in] #[read_only] hObject: HANDLE, #[out] lpdwFlags: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetHandleInformation(#[in] hObject: HANDLE, #[in] dwMask: DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn SetHandleInformation(#[in] #[read_only] hObject: HANDLE, #[in] dwMask: DWORD, #[in] dwFlags: DWORD) -> BOOL;
     }
 }

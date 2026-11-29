@@ -142,24 +142,24 @@ mod Windows {
         interface ID3D11Device1: ID3D11Device {
             fn GetImmediateContext1(&self, #[out] ppImmediateContext: *mut ID3D11DeviceContext1);
             fn CreateDeferredContext1(&self, ContextFlags: UINT, #[opt] #[out] ppDeferredContext: *mut ID3D11DeviceContext1) -> HRESULT;
-            fn CreateBlendState1(&self, #[in] pBlendStateDesc: *const D3D11_BLEND_DESC1, #[opt] #[out] ppBlendState: *mut ID3D11BlendState1) -> HRESULT;
-            fn CreateRasterizerState1(&self, #[in] pRasterizerDesc: *const D3D11_RASTERIZER_DESC1, #[opt] #[out] ppRasterizerState: *mut ID3D11RasterizerState1) -> HRESULT;
-            fn CreateDeviceContextState(&self, Flags: UINT, #[buffer(FeatureLevels)] #[in] pFeatureLevels: *const D3D_FEATURE_LEVEL, FeatureLevels: UINT, SDKVersion: UINT, EmulatedInterface: &IID, #[opt] #[out] pChosenFeatureLevel: *mut D3D_FEATURE_LEVEL, #[opt] #[out] ppContextState: *mut ID3DDeviceContextState) -> HRESULT;
-            fn OpenSharedResource1(&self, #[in] hResource: HANDLE, #[in] returnedInterface: &IID, #[iid_is] #[out] ppResource: *mut *mut void) -> HRESULT;
-            fn OpenSharedResourceByName(&self, #[in] lpName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] returnedInterface: &IID, #[iid_is] #[out] ppResource: *mut *mut void) -> HRESULT;
+            fn CreateBlendState1(&self, #[in] #[read_only] pBlendStateDesc: *const D3D11_BLEND_DESC1, #[opt] #[out] ppBlendState: *mut ID3D11BlendState1) -> HRESULT;
+            fn CreateRasterizerState1(&self, #[in] #[read_only] pRasterizerDesc: *const D3D11_RASTERIZER_DESC1, #[opt] #[out] ppRasterizerState: *mut ID3D11RasterizerState1) -> HRESULT;
+            fn CreateDeviceContextState(&self, Flags: UINT, #[buffer(FeatureLevels)] #[in] #[read_only] pFeatureLevels: *const D3D_FEATURE_LEVEL, FeatureLevels: UINT, SDKVersion: UINT, EmulatedInterface: &IID, #[opt] #[out] pChosenFeatureLevel: *mut D3D_FEATURE_LEVEL, #[opt] #[out] ppContextState: *mut ID3DDeviceContextState) -> HRESULT;
+            fn OpenSharedResource1(&self, #[in] #[read_only] hResource: HANDLE, #[in] returnedInterface: &IID, #[iid_is] #[out] ppResource: *mut *mut void) -> HRESULT;
+            fn OpenSharedResourceByName(&self, #[in] #[read_only] lpName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] returnedInterface: &IID, #[iid_is] #[out] ppResource: *mut *mut void) -> HRESULT;
         }
         #[guid(0xbb2c6faa_b5fb_4082_8e6b_388b8cfa90e1)]
         interface ID3D11DeviceContext1: ID3D11DeviceContext {
-            fn CopySubresourceRegion1(&self, #[in] pDstResource: ID3D11Resource, #[in] DstSubresource: UINT, #[in] DstX: UINT, #[in] DstY: UINT, #[in] DstZ: UINT, #[in] pSrcResource: ID3D11Resource, #[in] SrcSubresource: UINT, #[in] #[opt] pSrcBox: *const D3D11_BOX, #[in] CopyFlags: UINT);
-            fn UpdateSubresource1(&self, #[in] pDstResource: ID3D11Resource, #[in] DstSubresource: UINT, #[in] #[opt] pDstBox: *const D3D11_BOX, #[in] pSrcData: *const void, #[in] SrcRowPitch: UINT, #[in] SrcDepthPitch: UINT, #[in] CopyFlags: UINT);
+            fn CopySubresourceRegion1(&self, #[in] pDstResource: ID3D11Resource, #[in] DstSubresource: UINT, #[in] DstX: UINT, #[in] DstY: UINT, #[in] DstZ: UINT, #[in] pSrcResource: ID3D11Resource, #[in] SrcSubresource: UINT, #[in] #[opt] #[read_only] pSrcBox: *const D3D11_BOX, #[in] CopyFlags: UINT);
+            fn UpdateSubresource1(&self, #[in] pDstResource: ID3D11Resource, #[in] DstSubresource: UINT, #[in] #[opt] #[read_only] pDstBox: *const D3D11_BOX, #[in] #[read_only] pSrcData: *const void, #[in] SrcRowPitch: UINT, #[in] SrcDepthPitch: UINT, #[in] CopyFlags: UINT);
             fn DiscardResource(&self, #[in] pResource: ID3D11Resource);
             fn DiscardView(&self, #[in] pResourceView: ID3D11View);
-            fn VSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] pNumConstants: *const UINT);
-            fn HSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] pNumConstants: *const UINT);
-            fn DSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] pNumConstants: *const UINT);
-            fn GSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] pNumConstants: *const UINT);
-            fn PSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] pNumConstants: *const UINT);
-            fn CSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] pNumConstants: *const UINT);
+            fn VSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pNumConstants: *const UINT);
+            fn HSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pNumConstants: *const UINT);
+            fn DSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pNumConstants: *const UINT);
+            fn GSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pNumConstants: *const UINT);
+            fn PSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pNumConstants: *const UINT);
+            fn CSSetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] ppConstantBuffers: *const ID3D11Buffer, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pFirstConstant: *const UINT, #[buffer(NumBuffers)] #[in] #[opt] #[read_only] pNumConstants: *const UINT);
             fn VSGetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[opt] #[out] ppConstantBuffers: *mut ID3D11Buffer, #[buffer(NumBuffers)] #[opt] #[out] pFirstConstant: *mut UINT, #[buffer(NumBuffers)] #[opt] #[out] pNumConstants: *mut UINT);
             fn HSGetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[opt] #[out] ppConstantBuffers: *mut ID3D11Buffer, #[buffer(NumBuffers)] #[opt] #[out] pFirstConstant: *mut UINT, #[buffer(NumBuffers)] #[opt] #[out] pNumConstants: *mut UINT);
             fn DSGetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[opt] #[out] ppConstantBuffers: *mut ID3D11Buffer, #[buffer(NumBuffers)] #[opt] #[out] pFirstConstant: *mut UINT, #[buffer(NumBuffers)] #[opt] #[out] pNumConstants: *mut UINT);
@@ -167,8 +167,8 @@ mod Windows {
             fn PSGetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[opt] #[out] ppConstantBuffers: *mut ID3D11Buffer, #[buffer(NumBuffers)] #[opt] #[out] pFirstConstant: *mut UINT, #[buffer(NumBuffers)] #[opt] #[out] pNumConstants: *mut UINT);
             fn CSGetConstantBuffers1(&self, StartSlot: UINT, NumBuffers: UINT, #[buffer(NumBuffers)] #[opt] #[out] ppConstantBuffers: *mut ID3D11Buffer, #[buffer(NumBuffers)] #[opt] #[out] pFirstConstant: *mut UINT, #[buffer(NumBuffers)] #[opt] #[out] pNumConstants: *mut UINT);
             fn SwapDeviceContextState(&self, #[in] pState: ID3DDeviceContextState, #[opt] #[out] ppPreviousState: *mut ID3DDeviceContextState);
-            fn ClearView(&self, #[in] pView: ID3D11View, #[in] Color: *const FLOAT, #[buffer(NumRects)] #[in] #[opt] pRect: *const D3D11_RECT, NumRects: UINT);
-            fn DiscardView1(&self, #[in] pResourceView: ID3D11View, #[buffer(NumRects)] #[in] #[opt] pRects: *const D3D11_RECT, NumRects: UINT);
+            fn ClearView(&self, #[in] pView: ID3D11View, #[in] #[read_only] Color: *const FLOAT, #[buffer(NumRects)] #[in] #[opt] #[read_only] pRect: *const D3D11_RECT, NumRects: UINT);
+            fn DiscardView1(&self, #[in] pResourceView: ID3D11View, #[buffer(NumRects)] #[in] #[opt] #[read_only] pRects: *const D3D11_RECT, NumRects: UINT);
         }
         #[guid(0x1217d7a6_5039_418c_b042_9cbe256afd6e)]
         interface ID3D11RasterizerState1: ID3D11RasterizerState {
@@ -176,11 +176,11 @@ mod Windows {
         }
         #[guid(0xa7f026da_a5f8_4487_a564_15e34357651e)]
         interface ID3D11VideoContext1: ID3D11VideoContext {
-            fn SubmitDecoderBuffers1(&self, #[in] pDecoder: ID3D11VideoDecoder, #[in] NumBuffers: UINT, #[buffer(NumBuffers)] #[in] pBufferDesc: *const D3D11_VIDEO_DECODER_BUFFER_DESC1) -> HRESULT;
-            fn GetDataForNewHardwareKey(&self, #[in] pCryptoSession: ID3D11CryptoSession, #[in] PrivateInputSize: UINT, #[buffer(PrivateInputSize)] #[in] pPrivatInputData: *const void, #[out] pPrivateOutputData: *mut UINT64) -> HRESULT;
+            fn SubmitDecoderBuffers1(&self, #[in] pDecoder: ID3D11VideoDecoder, #[in] NumBuffers: UINT, #[buffer(NumBuffers)] #[in] #[read_only] pBufferDesc: *const D3D11_VIDEO_DECODER_BUFFER_DESC1) -> HRESULT;
+            fn GetDataForNewHardwareKey(&self, #[in] pCryptoSession: ID3D11CryptoSession, #[in] PrivateInputSize: UINT, #[buffer(PrivateInputSize)] #[in] #[read_only] pPrivatInputData: *const void, #[out] pPrivateOutputData: *mut UINT64) -> HRESULT;
             fn CheckCryptoSessionStatus(&self, #[in] pCryptoSession: ID3D11CryptoSession, #[out] pStatus: *mut D3D11_CRYPTO_SESSION_STATUS) -> HRESULT;
-            fn DecoderEnableDownsampling(&self, #[in] pDecoder: ID3D11VideoDecoder, #[in] InputColorSpace: DXGI_COLOR_SPACE_TYPE, #[in] pOutputDesc: *const D3D11_VIDEO_SAMPLE_DESC, #[in] ReferenceFrameCount: UINT) -> HRESULT;
-            fn DecoderUpdateDownsampling(&self, #[in] pDecoder: ID3D11VideoDecoder, #[in] pOutputDesc: *const D3D11_VIDEO_SAMPLE_DESC) -> HRESULT;
+            fn DecoderEnableDownsampling(&self, #[in] pDecoder: ID3D11VideoDecoder, #[in] InputColorSpace: DXGI_COLOR_SPACE_TYPE, #[in] #[read_only] pOutputDesc: *const D3D11_VIDEO_SAMPLE_DESC, #[in] ReferenceFrameCount: UINT) -> HRESULT;
+            fn DecoderUpdateDownsampling(&self, #[in] pDecoder: ID3D11VideoDecoder, #[in] #[read_only] pOutputDesc: *const D3D11_VIDEO_SAMPLE_DESC) -> HRESULT;
             fn VideoProcessorSetOutputColorSpace1(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] ColorSpace: DXGI_COLOR_SPACE_TYPE);
             fn VideoProcessorSetOutputShaderUsage(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] ShaderUsage: BOOL);
             fn VideoProcessorGetOutputColorSpace1(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[out] pColorSpace: *mut DXGI_COLOR_SPACE_TYPE);
@@ -189,14 +189,14 @@ mod Windows {
             fn VideoProcessorSetStreamMirror(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] StreamIndex: UINT, #[in] Enable: BOOL, #[in] FlipHorizontal: BOOL, #[in] FlipVertical: BOOL);
             fn VideoProcessorGetStreamColorSpace1(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] StreamIndex: UINT, #[out] pColorSpace: *mut DXGI_COLOR_SPACE_TYPE);
             fn VideoProcessorGetStreamMirror(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] StreamIndex: UINT, #[out] pEnable: *mut BOOL, #[out] pFlipHorizontal: *mut BOOL, #[out] pFlipVertical: *mut BOOL);
-            fn VideoProcessorGetBehaviorHints(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] OutputWidth: UINT, #[in] OutputHeight: UINT, #[in] OutputFormat: DXGI_FORMAT, #[in] StreamCount: UINT, #[buffer(StreamCount)] #[in] pStreams: *const D3D11_VIDEO_PROCESSOR_STREAM_BEHAVIOR_HINT, #[out] pBehaviorHints: *mut UINT) -> HRESULT;
+            fn VideoProcessorGetBehaviorHints(&self, #[in] pVideoProcessor: ID3D11VideoProcessor, #[in] OutputWidth: UINT, #[in] OutputHeight: UINT, #[in] OutputFormat: DXGI_FORMAT, #[in] StreamCount: UINT, #[buffer(StreamCount)] #[in] #[read_only] pStreams: *const D3D11_VIDEO_PROCESSOR_STREAM_BEHAVIOR_HINT, #[out] pBehaviorHints: *mut UINT) -> HRESULT;
         }
         #[guid(0x29da1d51_1321_4454_804b_f5fc9f861f0f)]
         interface ID3D11VideoDevice1: ID3D11VideoDevice {
-            fn GetCryptoSessionPrivateDataSize(&self, #[in] pCryptoType: *const GUID, #[in] #[opt] pDecoderProfile: *const GUID, #[in] pKeyExchangeType: *const GUID, #[out] pPrivateInputSize: *mut UINT, #[out] pPrivateOutputSize: *mut UINT) -> HRESULT;
-            fn GetVideoDecoderCaps(&self, #[in] pDecoderProfile: *const GUID, #[in] SampleWidth: UINT, #[in] SampleHeight: UINT, #[in] pFrameRate: *const DXGI_RATIONAL, #[in] BitRate: UINT, #[in] #[opt] pCryptoType: *const GUID, #[out] pDecoderCaps: *mut UINT) -> HRESULT;
-            fn CheckVideoDecoderDownsampling(&self, #[in] pInputDesc: *const D3D11_VIDEO_DECODER_DESC, #[in] InputColorSpace: DXGI_COLOR_SPACE_TYPE, #[in] pInputConfig: *const D3D11_VIDEO_DECODER_CONFIG, #[in] pFrameRate: *const DXGI_RATIONAL, #[in] pOutputDesc: *const D3D11_VIDEO_SAMPLE_DESC, #[out] pSupported: *mut BOOL, #[out] pRealTimeHint: *mut BOOL) -> HRESULT;
-            fn RecommendVideoDecoderDownsampleParameters(&self, #[in] pInputDesc: *const D3D11_VIDEO_DECODER_DESC, #[in] InputColorSpace: DXGI_COLOR_SPACE_TYPE, #[in] pInputConfig: *const D3D11_VIDEO_DECODER_CONFIG, #[in] pFrameRate: *const DXGI_RATIONAL, #[out] pRecommendedOutputDesc: *mut D3D11_VIDEO_SAMPLE_DESC) -> HRESULT;
+            fn GetCryptoSessionPrivateDataSize(&self, #[in] #[read_only] pCryptoType: *const GUID, #[in] #[opt] #[read_only] pDecoderProfile: *const GUID, #[in] #[read_only] pKeyExchangeType: *const GUID, #[out] pPrivateInputSize: *mut UINT, #[out] pPrivateOutputSize: *mut UINT) -> HRESULT;
+            fn GetVideoDecoderCaps(&self, #[in] #[read_only] pDecoderProfile: *const GUID, #[in] SampleWidth: UINT, #[in] SampleHeight: UINT, #[in] #[read_only] pFrameRate: *const DXGI_RATIONAL, #[in] BitRate: UINT, #[in] #[opt] #[read_only] pCryptoType: *const GUID, #[out] pDecoderCaps: *mut UINT) -> HRESULT;
+            fn CheckVideoDecoderDownsampling(&self, #[in] #[read_only] pInputDesc: *const D3D11_VIDEO_DECODER_DESC, #[in] InputColorSpace: DXGI_COLOR_SPACE_TYPE, #[in] #[read_only] pInputConfig: *const D3D11_VIDEO_DECODER_CONFIG, #[in] #[read_only] pFrameRate: *const DXGI_RATIONAL, #[in] #[read_only] pOutputDesc: *const D3D11_VIDEO_SAMPLE_DESC, #[out] pSupported: *mut BOOL, #[out] pRealTimeHint: *mut BOOL) -> HRESULT;
+            fn RecommendVideoDecoderDownsampleParameters(&self, #[in] #[read_only] pInputDesc: *const D3D11_VIDEO_DECODER_DESC, #[in] InputColorSpace: DXGI_COLOR_SPACE_TYPE, #[in] #[read_only] pInputConfig: *const D3D11_VIDEO_DECODER_CONFIG, #[in] #[read_only] pFrameRate: *const DXGI_RATIONAL, #[out] pRecommendedOutputDesc: *mut D3D11_VIDEO_SAMPLE_DESC) -> HRESULT;
         }
         #[guid(0x465217f2_5568_43cf_b5b9_f61d54531ca1)]
         interface ID3D11VideoProcessorEnumerator1: ID3D11VideoProcessorEnumerator {
@@ -206,9 +206,9 @@ mod Windows {
         interface ID3DDeviceContextState: ID3D11DeviceChild {}
         #[guid(0xb2daad8b_03d4_4dbf_95eb_32ab4b63d0ab)]
         interface ID3DUserDefinedAnnotation: IUnknown {
-            fn BeginEvent(&self, #[in] Name: LPCWSTR) -> INT;
+            fn BeginEvent(&self, #[in] #[read_only] Name: LPCWSTR) -> INT;
             fn EndEvent(&self) -> INT;
-            fn SetMarker(&self, #[in] Name: LPCWSTR);
+            fn SetMarker(&self, #[in] #[read_only] Name: LPCWSTR);
             fn GetStatus(&self) -> BOOL;
         }
         const IID_ID3D11BlendState1: GUID = 0xcc86fabe_da55_401d_85e7_e3c9de2877e9;

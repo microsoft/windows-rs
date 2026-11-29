@@ -205,21 +205,21 @@ mod Windows {
             fn GetProperty(&self, property: DXCoreAdapterProperty, bufferSize: size_t, #[buffer(bytes(bufferSize))] #[out] propertyData: *mut void) -> HRESULT;
             fn GetPropertySize(&self, property: DXCoreAdapterProperty, #[out] bufferSize: *mut size_t) -> HRESULT;
             fn IsQueryStateSupported(&self, property: DXCoreAdapterState) -> bool;
-            fn QueryState(&self, state: DXCoreAdapterState, inputStateDetailsSize: size_t, #[buffer(bytes(inputStateDetailsSize))] #[in] #[opt] inputStateDetails: *const void, outputBufferSize: size_t, #[buffer(bytes(outputBufferSize))] #[out] outputBuffer: *mut void) -> HRESULT;
+            fn QueryState(&self, state: DXCoreAdapterState, inputStateDetailsSize: size_t, #[buffer(bytes(inputStateDetailsSize))] #[in] #[opt] #[read_only] inputStateDetails: *const void, outputBufferSize: size_t, #[buffer(bytes(outputBufferSize))] #[out] outputBuffer: *mut void) -> HRESULT;
             fn IsSetStateSupported(&self, property: DXCoreAdapterState) -> bool;
-            fn SetState(&self, state: DXCoreAdapterState, inputStateDetailsSize: size_t, #[buffer(bytes(inputStateDetailsSize))] #[in] #[opt] inputStateDetails: *const void, inputDataSize: size_t, #[buffer(bytes(inputDataSize))] #[in] inputData: *const void) -> HRESULT;
+            fn SetState(&self, state: DXCoreAdapterState, inputStateDetailsSize: size_t, #[buffer(bytes(inputStateDetailsSize))] #[in] #[opt] #[read_only] inputStateDetails: *const void, inputDataSize: size_t, #[buffer(bytes(inputDataSize))] #[in] #[read_only] inputData: *const void) -> HRESULT;
             fn GetFactory(&self, riid: &IID, #[iid_is] #[out] ppvFactory: *mut *mut void) -> HRESULT;
         }
         #[guid(0xa0783366_cfa3_43be_9d79_55b2da97c63c)]
         interface IDXCoreAdapter1: IDXCoreAdapter {
-            fn GetPropertyWithInput(&self, property: DXCoreAdapterProperty, inputPropertyDetailsSize: size_t, #[buffer(bytes(inputPropertyDetailsSize))] #[in] #[opt] inputPropertyDetails: *const void, outputBufferSize: size_t, #[buffer(bytes(outputBufferSize))] #[out] outputBuffer: *mut void) -> HRESULT;
+            fn GetPropertyWithInput(&self, property: DXCoreAdapterProperty, inputPropertyDetailsSize: size_t, #[buffer(bytes(inputPropertyDetailsSize))] #[in] #[opt] #[read_only] inputPropertyDetails: *const void, outputBufferSize: size_t, #[buffer(bytes(outputBufferSize))] #[out] outputBuffer: *mut void) -> HRESULT;
         }
         #[guid(0x78ee5945_c36e_4b13_a669_005dd11c0f06)]
         interface IDXCoreAdapterFactory: IUnknown {
-            fn CreateAdapterList(&self, numAttributes: uint32_t, #[buffer(numAttributes)] #[in] filterAttributes: *const GUID, riid: &IID, #[iid_is] #[out] ppvAdapterList: *mut *mut void) -> HRESULT;
+            fn CreateAdapterList(&self, numAttributes: uint32_t, #[buffer(numAttributes)] #[in] #[read_only] filterAttributes: *const GUID, riid: &IID, #[iid_is] #[out] ppvAdapterList: *mut *mut void) -> HRESULT;
             fn GetAdapterByLuid(&self, adapterLUID: &LUID, riid: &IID, #[iid_is] #[out] ppvAdapter: *mut *mut void) -> HRESULT;
             fn IsNotificationTypeSupported(&self, notificationType: DXCoreNotificationType) -> bool;
-            fn RegisterEventNotification(&self, #[in] dxCoreObject: IUnknown, notificationType: DXCoreNotificationType, #[in] callbackFunction: PFN_DXCORE_NOTIFICATION_CALLBACK, #[in] #[opt] callbackContext: *mut void, #[out] eventCookie: *mut uint32_t) -> HRESULT;
+            fn RegisterEventNotification(&self, #[in] dxCoreObject: IUnknown, notificationType: DXCoreNotificationType, #[in] callbackFunction: PFN_DXCORE_NOTIFICATION_CALLBACK, #[in] #[opt] #[read_only] callbackContext: *mut void, #[out] eventCookie: *mut uint32_t) -> HRESULT;
             fn UnregisterEventNotification(&self, eventCookie: uint32_t) -> HRESULT;
         }
         #[guid(0xd5682e19_6d21_401c_827a_9a51a4ea35d7)]
@@ -236,7 +236,7 @@ mod Windows {
             fn GetAdapterCount(&self) -> uint32_t;
             fn IsStale(&self) -> bool;
             fn GetFactory(&self, riid: &IID, #[iid_is] #[out] ppvFactory: *mut *mut void) -> HRESULT;
-            fn Sort(&self, numPreferences: uint32_t, #[buffer(numPreferences)] #[in] preferences: *const DXCoreAdapterPreference) -> HRESULT;
+            fn Sort(&self, numPreferences: uint32_t, #[buffer(numPreferences)] #[in] #[read_only] preferences: *const DXCoreAdapterPreference) -> HRESULT;
             fn IsAdapterPreferenceSupported(&self, preference: DXCoreAdapterPreference) -> bool;
         }
         const IID_IDXCoreAdapter: GUID = 0xf0db4c7f_fe5a_42a2_bd62_f2a6cf6fc83e;
@@ -245,7 +245,7 @@ mod Windows {
         const IID_IDXCoreAdapterFactory1: GUID = 0xd5682e19_6d21_401c_827a_9a51a4ea35d7;
         const IID_IDXCoreAdapterFactory2: GUID = 0xb2b98767_bfed_412b_bbde_509171b226ba;
         const IID_IDXCoreAdapterList: GUID = 0x526c7776_40e9_459b_b711_f32ad76dfc28;
-        extern fn PFN_DXCORE_NOTIFICATION_CALLBACK(notificationType: DXCoreNotificationType, #[in] object: IUnknown, #[in] #[opt] context: *mut void);
+        extern fn PFN_DXCORE_NOTIFICATION_CALLBACK(notificationType: DXCoreNotificationType, #[in] object: IUnknown, #[in] #[opt] #[read_only] context: *mut void);
         const _FACDXCORE: i32 = 2176;
     }
 }

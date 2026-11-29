@@ -784,13 +784,13 @@ mod Windows {
         #[library("WINMM.dll")]
         extern fn mciGetCreatorTask(#[in] mciId: MCIDEVICEID) -> HTASK;
         #[library("WINMM.dll")]
-        extern fn mciGetDeviceIDA(#[in] pszDevice: LPCSTR) -> MCIDEVICEID;
+        extern fn mciGetDeviceIDA(#[in] #[read_only] pszDevice: LPCSTR) -> MCIDEVICEID;
         #[library("WINMM.dll")]
-        extern fn mciGetDeviceIDFromElementIDA(#[in] dwElementID: DWORD, #[in] lpstrType: LPCSTR) -> MCIDEVICEID;
+        extern fn mciGetDeviceIDFromElementIDA(#[in] dwElementID: DWORD, #[in] #[read_only] lpstrType: LPCSTR) -> MCIDEVICEID;
         #[library("WINMM.dll")]
-        extern fn mciGetDeviceIDFromElementIDW(#[in] dwElementID: DWORD, #[in] lpstrType: LPCWSTR) -> MCIDEVICEID;
+        extern fn mciGetDeviceIDFromElementIDW(#[in] dwElementID: DWORD, #[in] #[read_only] lpstrType: LPCWSTR) -> MCIDEVICEID;
         #[library("WINMM.dll")]
-        extern fn mciGetDeviceIDW(#[in] pszDevice: LPCWSTR) -> MCIDEVICEID;
+        extern fn mciGetDeviceIDW(#[in] #[read_only] pszDevice: LPCWSTR) -> MCIDEVICEID;
         #[library("WINMM.dll")]
         extern fn mciGetDriverData(wDeviceID: MCIDEVICEID) -> DWORD_PTR;
         #[library("WINMM.dll")]
@@ -798,7 +798,7 @@ mod Windows {
         #[library("WINMM.dll")]
         extern fn mciGetErrorStringW(#[in] mcierr: MCIERROR, #[buffer(cchText)] #[out] pszText: LPWSTR, #[in] cchText: UINT) -> BOOL;
         #[library("WINMM.dll")]
-        extern fn mciGetYieldProc(#[in] mciId: MCIDEVICEID, #[in] pdwYieldData: LPDWORD) -> YIELDPROC;
+        extern fn mciGetYieldProc(#[in] mciId: MCIDEVICEID, #[in] #[read_only] pdwYieldData: LPDWORD) -> YIELDPROC;
         #[library("WINMM.dll")]
         extern fn mciLoadCommandResource(hInstance: HANDLE, lpResName: LPCWSTR, wType: UINT) -> UINT;
         #[library("WINMM.dll")]
@@ -806,9 +806,9 @@ mod Windows {
         #[library("WINMM.dll")]
         extern fn mciSendCommandW(#[in] mciId: MCIDEVICEID, #[in] uMsg: UINT, #[in] #[opt] dwParam1: DWORD_PTR, #[in] #[opt] dwParam2: DWORD_PTR) -> MCIERROR;
         #[library("WINMM.dll")]
-        extern fn mciSendStringA(#[in] lpstrCommand: LPCSTR, #[buffer(uReturnLength)] #[opt] #[out] lpstrReturnString: LPSTR, #[in] uReturnLength: UINT, #[in] #[opt] hwndCallback: HWND) -> MCIERROR;
+        extern fn mciSendStringA(#[in] #[read_only] lpstrCommand: LPCSTR, #[buffer(uReturnLength)] #[opt] #[out] lpstrReturnString: LPSTR, #[in] uReturnLength: UINT, #[in] #[opt] #[read_only] hwndCallback: HWND) -> MCIERROR;
         #[library("WINMM.dll")]
-        extern fn mciSendStringW(#[in] lpstrCommand: LPCWSTR, #[buffer(uReturnLength)] #[opt] #[out] lpstrReturnString: LPWSTR, #[in] uReturnLength: UINT, #[in] #[opt] hwndCallback: HWND) -> MCIERROR;
+        extern fn mciSendStringW(#[in] #[read_only] lpstrCommand: LPCWSTR, #[buffer(uReturnLength)] #[opt] #[out] lpstrReturnString: LPWSTR, #[in] uReturnLength: UINT, #[in] #[opt] #[read_only] hwndCallback: HWND) -> MCIERROR;
         #[library("WINMM.dll")]
         extern fn mciSetDriverData(wDeviceID: MCIDEVICEID, dwData: DWORD_PTR) -> BOOL;
         #[library("WINMM.dll")]

@@ -3,6 +3,6 @@ mod Windows {
     mod Win32 {
         #[library("api-ms-win-core-winrt-registration-l1-1-0.dll")]
         #[must_use]
-        extern fn RoGetServerActivatableClasses(#[in] serverName: HSTRING, #[incomplete] activatableClassIds: *mut *mut HSTRING, #[out] count: *mut DWORD) -> HRESULT;
+        extern fn RoGetServerActivatableClasses(#[in] #[read_only] serverName: HSTRING, #[incomplete] activatableClassIds: *mut *mut HSTRING, #[out] count: *mut DWORD) -> HRESULT;
     }
 }

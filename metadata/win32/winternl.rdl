@@ -103,37 +103,37 @@ mod Windows {
         }
         const LOGONID_CURRENT: ULONG = 4294967295;
         #[library("ntdll.dll")]
-        extern fn NtClose(Handle: HANDLE) -> NTSTATUS;
+        extern fn NtClose(#[in] Handle: HANDLE) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtCreateFile(FileHandle: PHANDLE, DesiredAccess: ACCESS_MASK, ObjectAttributes: POBJECT_ATTRIBUTES, IoStatusBlock: PIO_STATUS_BLOCK, AllocationSize: PLARGE_INTEGER, FileAttributes: ULONG, ShareAccess: ULONG, CreateDisposition: ULONG, CreateOptions: ULONG, EaBuffer: PVOID, EaLength: ULONG) -> NTSTATUS;
+        extern fn NtCreateFile(#[out] FileHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] ObjectAttributes: POBJECT_ATTRIBUTES, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] #[opt] AllocationSize: PLARGE_INTEGER, #[in] FileAttributes: ULONG, #[in] ShareAccess: ULONG, #[in] CreateDisposition: ULONG, #[in] CreateOptions: ULONG, #[in] #[opt] EaBuffer: PVOID, #[in] EaLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtDeviceIoControlFile(FileHandle: HANDLE, Event: HANDLE, ApcRoutine: PIO_APC_ROUTINE, ApcContext: PVOID, IoStatusBlock: PIO_STATUS_BLOCK, IoControlCode: ULONG, InputBuffer: PVOID, InputBufferLength: ULONG, OutputBuffer: PVOID, OutputBufferLength: ULONG) -> NTSTATUS;
+        extern fn NtDeviceIoControlFile(#[in] FileHandle: HANDLE, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] IoControlCode: ULONG, #[in] #[opt] InputBuffer: PVOID, #[in] InputBufferLength: ULONG, #[opt] #[out] OutputBuffer: PVOID, #[in] OutputBufferLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtNotifyChangeMultipleKeys(#[in] MasterKeyHandle: HANDLE, #[in] #[opt] Count: ULONG, #[buffer(Count)] #[in] #[opt] SubordinateObjects: *mut OBJECT_ATTRIBUTES, #[in] #[opt] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] CompletionFilter: ULONG, #[in] WatchTree: BOOLEAN, #[buffer(bytes(BufferSize))] #[opt] #[out] Buffer: PVOID, #[in] BufferSize: ULONG, #[in] Asynchronous: BOOLEAN) -> NTSTATUS;
+        extern fn NtNotifyChangeMultipleKeys(#[in] #[read_only] MasterKeyHandle: HANDLE, #[in] #[opt] Count: ULONG, #[buffer(Count)] #[in] #[opt] #[read_only] SubordinateObjects: *mut OBJECT_ATTRIBUTES, #[in] #[opt] #[read_only] Event: HANDLE, #[in] #[opt] ApcRoutine: PIO_APC_ROUTINE, #[in] #[opt] #[read_only] ApcContext: PVOID, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] CompletionFilter: ULONG, #[in] WatchTree: BOOLEAN, #[buffer(bytes(BufferSize))] #[opt] #[out] Buffer: PVOID, #[in] BufferSize: ULONG, #[in] Asynchronous: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtOpenFile(FileHandle: PHANDLE, DesiredAccess: ACCESS_MASK, ObjectAttributes: POBJECT_ATTRIBUTES, IoStatusBlock: PIO_STATUS_BLOCK, ShareAccess: ULONG, OpenOptions: ULONG) -> NTSTATUS;
+        extern fn NtOpenFile(#[out] FileHandle: PHANDLE, #[in] DesiredAccess: ACCESS_MASK, #[in] ObjectAttributes: POBJECT_ATTRIBUTES, #[out] IoStatusBlock: PIO_STATUS_BLOCK, #[in] ShareAccess: ULONG, #[in] OpenOptions: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtQueryInformationProcess(ProcessHandle: HANDLE, ProcessInformationClass: PROCESSINFOCLASS, ProcessInformation: PVOID, ProcessInformationLength: ULONG, ReturnLength: PULONG) -> NTSTATUS;
+        extern fn NtQueryInformationProcess(#[in] ProcessHandle: HANDLE, #[in] ProcessInformationClass: PROCESSINFOCLASS, #[out] ProcessInformation: PVOID, #[in] ProcessInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtQueryInformationThread(ThreadHandle: HANDLE, ThreadInformationClass: THREADINFOCLASS, ThreadInformation: PVOID, ThreadInformationLength: ULONG, ReturnLength: PULONG) -> NTSTATUS;
+        extern fn NtQueryInformationThread(#[in] ThreadHandle: HANDLE, #[in] ThreadInformationClass: THREADINFOCLASS, #[out] ThreadInformation: PVOID, #[in] ThreadInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtQueryMultipleValueKey(#[in] KeyHandle: HANDLE, #[buffer(EntryCount)] #[in] #[out] ValueEntries: PKEY_VALUE_ENTRY, #[in] EntryCount: ULONG, #[buffer(bytes(*BufferLength))] #[out] ValueBuffer: PVOID, #[in] #[out] BufferLength: PULONG, #[opt] #[out] RequiredBufferLength: PULONG) -> NTSTATUS;
+        extern fn NtQueryMultipleValueKey(#[in] #[read_only] KeyHandle: HANDLE, #[buffer(EntryCount)] #[in] #[out] ValueEntries: PKEY_VALUE_ENTRY, #[in] EntryCount: ULONG, #[buffer(bytes(*BufferLength))] #[out] ValueBuffer: PVOID, #[in] #[out] BufferLength: PULONG, #[opt] #[out] RequiredBufferLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtQueryObject(#[in] #[opt] Handle: HANDLE, #[in] ObjectInformationClass: OBJECT_INFORMATION_CLASS, #[buffer(bytes(ObjectInformationLength))] #[opt] #[out] ObjectInformation: PVOID, #[in] ObjectInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
+        extern fn NtQueryObject(#[in] #[opt] #[read_only] Handle: HANDLE, #[in] ObjectInformationClass: OBJECT_INFORMATION_CLASS, #[buffer(bytes(ObjectInformationLength))] #[opt] #[out] ObjectInformation: PVOID, #[in] ObjectInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtQuerySystemInformation(SystemInformationClass: SYSTEM_INFORMATION_CLASS, SystemInformation: PVOID, SystemInformationLength: ULONG, ReturnLength: PULONG) -> NTSTATUS;
+        extern fn NtQuerySystemInformation(#[in] SystemInformationClass: SYSTEM_INFORMATION_CLASS, #[out] SystemInformation: PVOID, #[in] SystemInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtQuerySystemTime(SystemTime: PLARGE_INTEGER) -> NTSTATUS;
+        extern fn NtQuerySystemTime(#[out] SystemTime: PLARGE_INTEGER) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn NtQueryTimerResolution(#[out] MaximumTime: PULONG, #[out] MinimumTime: PULONG, #[out] CurrentTime: PULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtRenameKey(#[in] KeyHandle: HANDLE, #[in] NewName: PUNICODE_STRING) -> NTSTATUS;
+        extern fn NtRenameKey(#[in] #[read_only] KeyHandle: HANDLE, #[in] #[read_only] NewName: PUNICODE_STRING) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtSetInformationKey(#[in] KeyHandle: HANDLE, #[in] KeySetInformationClass: KEY_SET_INFORMATION_CLASS, #[buffer(bytes(KeySetInformationLength))] #[in] KeySetInformation: PVOID, #[in] KeySetInformationLength: ULONG) -> NTSTATUS;
+        extern fn NtSetInformationKey(#[in] #[read_only] KeyHandle: HANDLE, #[in] KeySetInformationClass: KEY_SET_INFORMATION_CLASS, #[buffer(bytes(KeySetInformationLength))] #[in] #[read_only] KeySetInformation: PVOID, #[in] KeySetInformationLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtSetInformationThread(#[in] ThreadHandle: HANDLE, #[in] ThreadInformationClass: THREADINFOCLASS, #[buffer(bytes(ThreadInformationLength))] #[in] ThreadInformation: PVOID, #[in] ThreadInformationLength: ULONG) -> NTSTATUS;
+        extern fn NtSetInformationThread(#[in] #[read_only] ThreadHandle: HANDLE, #[in] ThreadInformationClass: THREADINFOCLASS, #[buffer(bytes(ThreadInformationLength))] #[in] #[read_only] ThreadInformation: PVOID, #[in] ThreadInformationLength: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn NtWaitForSingleObject(Handle: HANDLE, Alertable: BOOLEAN, Timeout: PLARGE_INTEGER) -> NTSTATUS;
+        extern fn NtWaitForSingleObject(#[in] Handle: HANDLE, #[in] Alertable: BOOLEAN, #[in] #[opt] Timeout: PLARGE_INTEGER) -> NTSTATUS;
         struct OBJECT_ATTRIBUTES {
             Length: ULONG,
             RootDirectory: HANDLE,
@@ -278,9 +278,9 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlInitUnicodeString(DestinationString: PUNICODE_STRING, SourceString: PCWSTR);
         #[library("ntdll.dll")]
-        extern fn RtlIsNameLegalDOS8Dot3(Name: PUNICODE_STRING, OemName: POEM_STRING, NameContainsSpaces: PBOOLEAN) -> BOOLEAN;
+        extern fn RtlIsNameLegalDOS8Dot3(#[in] Name: PUNICODE_STRING, #[in] #[opt] #[out] OemName: POEM_STRING, #[in] #[opt] #[out] NameContainsSpaces: PBOOLEAN) -> BOOLEAN;
         #[library("ntdll.dll")]
-        extern fn RtlLocalTimeToSystemTime(LocalTime: PLARGE_INTEGER, SystemTime: PLARGE_INTEGER) -> NTSTATUS;
+        extern fn RtlLocalTimeToSystemTime(#[in] LocalTime: PLARGE_INTEGER, #[out] SystemTime: PLARGE_INTEGER) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlNtStatusToDosError(Status: NTSTATUS) -> ULONG;
         #[library("ntdll.dll")]
@@ -290,7 +290,7 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlUnicodeStringToOemString(DestinationString: POEM_STRING, SourceString: PCUNICODE_STRING, AllocateDestinationString: BOOLEAN) -> NTSTATUS;
         #[library("ntdll.dll")]
-        extern fn RtlUnicodeToMultiByteSize(#[out] BytesInMultiByteString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] UnicodeString: PWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
+        extern fn RtlUnicodeToMultiByteSize(#[out] BytesInMultiByteString: PULONG, #[buffer(bytes(BytesInUnicodeString))] #[in] #[read_only] UnicodeString: PWCH, #[in] BytesInUnicodeString: ULONG) -> NTSTATUS;
         #[library("ntdll.dll")]
         extern fn RtlUniform(Seed: PULONG) -> ULONG;
         const SERVERNAME_CURRENT: HANDLE = 0;

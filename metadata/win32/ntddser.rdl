@@ -52,8 +52,8 @@ mod Windows {
         const ODD_PARITY: i32 = 1;
         type PSERENUM_PORT_DESC = *mut SERENUM_PORT_DESC;
         type PSERENUM_PORT_PARAMETERS = *mut SERENUM_PORT_PARAMETERS;
-        extern "C" fn PSERENUM_READPORT(#[in] SerPortAddress: PVOID) -> UCHAR;
-        extern "C" fn PSERENUM_WRITEPORT(#[in] SerPortAddress: PVOID, #[in] Value: UCHAR);
+        extern "C" fn PSERENUM_READPORT(#[in] #[read_only] SerPortAddress: PVOID) -> UCHAR;
+        extern "C" fn PSERENUM_WRITEPORT(#[in] #[read_only] SerPortAddress: PVOID, #[in] Value: UCHAR);
         type PSERIALCONFIG = *mut SERIALCONFIG;
         type PSERIALPERF_STATS = *mut SERIALPERF_STATS;
         type PSERIAL_BASIC_SETTINGS = *mut SERIAL_BASIC_SETTINGS;

@@ -2,9 +2,9 @@
 mod Windows {
     mod Win32 {
         #[library("ADVAPI32.dll")]
-        extern fn AbortSystemShutdownA(#[in] #[opt] lpMachineName: LPSTR) -> BOOL;
+        extern fn AbortSystemShutdownA(#[in] #[opt] #[read_only] lpMachineName: LPSTR) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn AbortSystemShutdownW(#[in] #[opt] lpMachineName: LPWSTR) -> BOOL;
+        extern fn AbortSystemShutdownW(#[in] #[opt] #[read_only] lpMachineName: LPWSTR) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CheckForHiberboot(#[in] #[out] pHiberboot: PBOOLEAN, #[in] bClearFlag: BOOLEAN) -> DWORD;
         const HKEY_CLASSES_ROOT: HKEY = -2147483648;
@@ -18,17 +18,17 @@ mod Windows {
         const HKEY_PERFORMANCE_TEXT: HKEY = -2147483568;
         const HKEY_USERS: HKEY = -2147483645;
         #[library("ADVAPI32.dll")]
-        extern fn InitiateShutdownA(#[in] #[opt] lpMachineName: LPSTR, #[in] #[opt] lpMessage: LPSTR, #[in] dwGracePeriod: DWORD, #[in] dwShutdownFlags: DWORD, #[in] dwReason: DWORD) -> DWORD;
+        extern fn InitiateShutdownA(#[in] #[opt] #[read_only] lpMachineName: LPSTR, #[in] #[opt] #[read_only] lpMessage: LPSTR, #[in] dwGracePeriod: DWORD, #[in] dwShutdownFlags: DWORD, #[in] dwReason: DWORD) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn InitiateShutdownW(#[in] #[opt] lpMachineName: LPWSTR, #[in] #[opt] lpMessage: LPWSTR, #[in] dwGracePeriod: DWORD, #[in] dwShutdownFlags: DWORD, #[in] dwReason: DWORD) -> DWORD;
+        extern fn InitiateShutdownW(#[in] #[opt] #[read_only] lpMachineName: LPWSTR, #[in] #[opt] #[read_only] lpMessage: LPWSTR, #[in] dwGracePeriod: DWORD, #[in] dwShutdownFlags: DWORD, #[in] dwReason: DWORD) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn InitiateSystemShutdownA(#[in] #[opt] lpMachineName: LPSTR, #[in] #[opt] lpMessage: LPSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL) -> BOOL;
+        extern fn InitiateSystemShutdownA(#[in] #[opt] #[read_only] lpMachineName: LPSTR, #[in] #[opt] #[read_only] lpMessage: LPSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn InitiateSystemShutdownExA(#[in] #[opt] lpMachineName: LPSTR, #[in] #[opt] lpMessage: LPSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL, #[in] dwReason: DWORD) -> BOOL;
+        extern fn InitiateSystemShutdownExA(#[in] #[opt] #[read_only] lpMachineName: LPSTR, #[in] #[opt] #[read_only] lpMessage: LPSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL, #[in] dwReason: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn InitiateSystemShutdownExW(#[in] #[opt] lpMachineName: LPWSTR, #[in] #[opt] lpMessage: LPWSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL, #[in] dwReason: DWORD) -> BOOL;
+        extern fn InitiateSystemShutdownExW(#[in] #[opt] #[read_only] lpMachineName: LPWSTR, #[in] #[opt] #[read_only] lpMessage: LPWSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL, #[in] dwReason: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn InitiateSystemShutdownW(#[in] #[opt] lpMachineName: LPWSTR, #[in] #[opt] lpMessage: LPWSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL) -> BOOL;
+        extern fn InitiateSystemShutdownW(#[in] #[opt] #[read_only] lpMachineName: LPWSTR, #[in] #[opt] #[read_only] lpMessage: LPWSTR, #[in] dwTimeout: DWORD, #[in] bForceAppsClosed: BOOL, #[in] bRebootAfterShutdown: BOOL) -> BOOL;
         type LSTATUS = i32;
         const MAX_SHUTDOWN_TIMEOUT: i32 = 315360000;
         type PPROVIDER = *mut REG_PROVIDER;
@@ -95,169 +95,169 @@ mod Windows {
         const RRF_WOW64_MASK: i32 = 196608;
         const RRF_ZEROONFAILURE: i32 = 536870912;
         #[library("ADVAPI32.dll")]
-        extern fn RegCloseKey(#[in] hKey: HKEY) -> LSTATUS;
+        extern fn RegCloseKey(#[in] #[read_only] hKey: HKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegConnectRegistryA(#[in] #[opt] lpMachineName: LPCSTR, #[in] hKey: HKEY, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegConnectRegistryA(#[in] #[opt] #[read_only] lpMachineName: LPCSTR, #[in] #[read_only] hKey: HKEY, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegConnectRegistryExA(#[in] #[opt] lpMachineName: LPCSTR, #[in] hKey: HKEY, #[in] Flags: ULONG, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegConnectRegistryExA(#[in] #[opt] #[read_only] lpMachineName: LPCSTR, #[in] #[read_only] hKey: HKEY, #[in] Flags: ULONG, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegConnectRegistryExW(#[in] #[opt] lpMachineName: LPCWSTR, #[in] hKey: HKEY, #[in] Flags: ULONG, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegConnectRegistryExW(#[in] #[opt] #[read_only] lpMachineName: LPCWSTR, #[in] #[read_only] hKey: HKEY, #[in] Flags: ULONG, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegConnectRegistryW(#[in] #[opt] lpMachineName: LPCWSTR, #[in] hKey: HKEY, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegConnectRegistryW(#[in] #[opt] #[read_only] lpMachineName: LPCWSTR, #[in] #[read_only] hKey: HKEY, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCopyTreeA(#[in] hKeySrc: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] hKeyDest: HKEY) -> LSTATUS;
+        extern fn RegCopyTreeA(#[in] #[read_only] hKeySrc: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[read_only] hKeyDest: HKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCopyTreeW(#[in] hKeySrc: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] hKeyDest: HKEY) -> LSTATUS;
+        extern fn RegCopyTreeW(#[in] #[read_only] hKeySrc: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[read_only] hKeyDest: HKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCreateKeyA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegCreateKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCreateKeyExA(#[in] hKey: HKEY, #[in] lpSubKey: LPCSTR, #[reserved] Reserved: DWORD, #[in] #[opt] lpClass: LPSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD) -> LSTATUS;
+        extern fn RegCreateKeyExA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCSTR, #[reserved] Reserved: DWORD, #[in] #[opt] #[read_only] lpClass: LPSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCreateKeyExW(#[in] hKey: HKEY, #[in] lpSubKey: LPCWSTR, #[reserved] Reserved: DWORD, #[in] #[opt] lpClass: LPWSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD) -> LSTATUS;
+        extern fn RegCreateKeyExW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCWSTR, #[reserved] Reserved: DWORD, #[in] #[opt] #[read_only] lpClass: LPWSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCreateKeyTransactedA(#[in] hKey: HKEY, #[in] lpSubKey: LPCSTR, #[reserved] Reserved: DWORD, #[in] #[opt] lpClass: LPSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD, #[in] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
+        extern fn RegCreateKeyTransactedA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCSTR, #[reserved] Reserved: DWORD, #[in] #[opt] #[read_only] lpClass: LPSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD, #[in] #[read_only] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCreateKeyTransactedW(#[in] hKey: HKEY, #[in] lpSubKey: LPCWSTR, #[reserved] Reserved: DWORD, #[in] #[opt] lpClass: LPWSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD, #[in] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
+        extern fn RegCreateKeyTransactedW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCWSTR, #[reserved] Reserved: DWORD, #[in] #[opt] #[read_only] lpClass: LPWSTR, #[in] dwOptions: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] phkResult: PHKEY, #[opt] #[out] lpdwDisposition: LPDWORD, #[in] #[read_only] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegCreateKeyW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegCreateKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyA(#[in] hKey: HKEY, #[in] lpSubKey: LPCSTR) -> LSTATUS;
+        extern fn RegDeleteKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyExA(#[in] hKey: HKEY, #[in] lpSubKey: LPCSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD) -> LSTATUS;
+        extern fn RegDeleteKeyExA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyExW(#[in] hKey: HKEY, #[in] lpSubKey: LPCWSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD) -> LSTATUS;
+        extern fn RegDeleteKeyExW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCWSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyTransactedA(#[in] hKey: HKEY, #[in] lpSubKey: LPCSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD, #[in] hTransaction: HANDLE, #[reserved] pExtendedParameter: PVOID) -> LSTATUS;
+        extern fn RegDeleteKeyTransactedA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD, #[in] #[read_only] hTransaction: HANDLE, #[reserved] pExtendedParameter: PVOID) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyTransactedW(#[in] hKey: HKEY, #[in] lpSubKey: LPCWSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD, #[in] hTransaction: HANDLE, #[reserved] pExtendedParameter: PVOID) -> LSTATUS;
+        extern fn RegDeleteKeyTransactedW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCWSTR, #[in] samDesired: REGSAM, #[reserved] Reserved: DWORD, #[in] #[read_only] hTransaction: HANDLE, #[reserved] pExtendedParameter: PVOID) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyValueA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] #[opt] lpValueName: LPCSTR) -> LSTATUS;
+        extern fn RegDeleteKeyValueA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[opt] #[read_only] lpValueName: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyValueW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] #[opt] lpValueName: LPCWSTR) -> LSTATUS;
+        extern fn RegDeleteKeyValueW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[opt] #[read_only] lpValueName: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteKeyW(#[in] hKey: HKEY, #[in] lpSubKey: LPCWSTR) -> LSTATUS;
+        extern fn RegDeleteKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpSubKey: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteTreeA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR) -> LSTATUS;
+        extern fn RegDeleteTreeA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteTreeW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR) -> LSTATUS;
+        extern fn RegDeleteTreeW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteValueA(#[in] hKey: HKEY, #[in] #[opt] lpValueName: LPCSTR) -> LSTATUS;
+        extern fn RegDeleteValueA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpValueName: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDeleteValueW(#[in] hKey: HKEY, #[in] #[opt] lpValueName: LPCWSTR) -> LSTATUS;
+        extern fn RegDeleteValueW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpValueName: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
         extern fn RegDisablePredefinedCache() -> LSTATUS;
         #[library("ADVAPI32.dll")]
         extern fn RegDisablePredefinedCacheEx() -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegDisableReflectionKey(#[in] hBase: HKEY) -> LONG;
+        extern fn RegDisableReflectionKey(#[in] #[read_only] hBase: HKEY) -> LONG;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnableReflectionKey(#[in] hBase: HKEY) -> LONG;
+        extern fn RegEnableReflectionKey(#[in] #[read_only] hBase: HKEY) -> LONG;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnumKeyA(#[in] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(cchName)] #[opt] #[out] lpName: LPSTR, #[in] cchName: DWORD) -> LSTATUS;
+        extern fn RegEnumKeyA(#[in] #[read_only] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(cchName)] #[opt] #[out] lpName: LPSTR, #[in] cchName: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnumKeyExA(#[in] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchName)] #[opt] #[out] lpName: LPSTR, #[in] #[out] lpcchName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[incomplete] #[opt] #[out] lpClass: LPSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
+        extern fn RegEnumKeyExA(#[in] #[read_only] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchName)] #[opt] #[out] lpName: LPSTR, #[in] #[out] lpcchName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[incomplete] #[opt] #[out] lpClass: LPSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnumKeyExW(#[in] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchName)] #[opt] #[out] lpName: LPWSTR, #[in] #[out] lpcchName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[incomplete] #[opt] #[out] lpClass: LPWSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
+        extern fn RegEnumKeyExW(#[in] #[read_only] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchName)] #[opt] #[out] lpName: LPWSTR, #[in] #[out] lpcchName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[incomplete] #[opt] #[out] lpClass: LPWSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnumKeyW(#[in] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(cchName)] #[opt] #[out] lpName: LPWSTR, #[in] cchName: DWORD) -> LSTATUS;
+        extern fn RegEnumKeyW(#[in] #[read_only] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(cchName)] #[opt] #[out] lpName: LPWSTR, #[in] cchName: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnumValueA(#[in] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchValueName)] #[opt] #[out] lpValueName: LPSTR, #[in] #[out] lpcchValueName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[in] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
+        extern fn RegEnumValueA(#[in] #[read_only] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchValueName)] #[opt] #[out] lpValueName: LPSTR, #[in] #[out] lpcchValueName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[in] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegEnumValueW(#[in] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchValueName)] #[opt] #[out] lpValueName: LPWSTR, #[in] #[out] lpcchValueName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[in] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
+        extern fn RegEnumValueW(#[in] #[read_only] hKey: HKEY, #[in] dwIndex: DWORD, #[buffer(*lpcchValueName)] #[opt] #[out] lpValueName: LPWSTR, #[in] #[out] lpcchValueName: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[in] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegFlushKey(#[in] hKey: HKEY) -> LSTATUS;
+        extern fn RegFlushKey(#[in] #[read_only] hKey: HKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegGetKeySecurity(#[in] hKey: HKEY, #[in] SecurityInformation: SECURITY_INFORMATION, #[buffer(bytes(*lpcbSecurityDescriptor))] #[opt] #[out] pSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[out] lpcbSecurityDescriptor: LPDWORD) -> LSTATUS;
+        extern fn RegGetKeySecurity(#[in] #[read_only] hKey: HKEY, #[in] SecurityInformation: SECURITY_INFORMATION, #[buffer(bytes(*lpcbSecurityDescriptor))] #[opt] #[out] pSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[out] lpcbSecurityDescriptor: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegGetValueA(#[in] hkey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] #[opt] lpValue: LPCSTR, #[in] dwFlags: DWORD, #[opt] #[out] pdwType: LPDWORD, #[incomplete] #[opt] #[out] pvData: PVOID, #[in] #[opt] #[out] pcbData: LPDWORD) -> LSTATUS;
+        extern fn RegGetValueA(#[in] #[read_only] hkey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[opt] #[read_only] lpValue: LPCSTR, #[in] dwFlags: DWORD, #[opt] #[out] pdwType: LPDWORD, #[incomplete] #[opt] #[out] pvData: PVOID, #[in] #[opt] #[out] pcbData: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegGetValueW(#[in] hkey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] #[opt] lpValue: LPCWSTR, #[in] dwFlags: DWORD, #[opt] #[out] pdwType: LPDWORD, #[incomplete] #[opt] #[out] pvData: PVOID, #[in] #[opt] #[out] pcbData: LPDWORD) -> LSTATUS;
+        extern fn RegGetValueW(#[in] #[read_only] hkey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[opt] #[read_only] lpValue: LPCWSTR, #[in] dwFlags: DWORD, #[opt] #[out] pdwType: LPDWORD, #[incomplete] #[opt] #[out] pvData: PVOID, #[in] #[opt] #[out] pcbData: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegLoadAppKeyA(#[in] lpFile: LPCSTR, #[out] phkResult: PHKEY, #[in] samDesired: REGSAM, #[in] dwOptions: DWORD, #[reserved] Reserved: DWORD) -> LSTATUS;
+        extern fn RegLoadAppKeyA(#[in] #[read_only] lpFile: LPCSTR, #[out] phkResult: PHKEY, #[in] samDesired: REGSAM, #[in] dwOptions: DWORD, #[reserved] Reserved: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegLoadAppKeyW(#[in] lpFile: LPCWSTR, #[out] phkResult: PHKEY, #[in] samDesired: REGSAM, #[in] dwOptions: DWORD, #[reserved] Reserved: DWORD) -> LSTATUS;
+        extern fn RegLoadAppKeyW(#[in] #[read_only] lpFile: LPCWSTR, #[out] phkResult: PHKEY, #[in] samDesired: REGSAM, #[in] dwOptions: DWORD, #[reserved] Reserved: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegLoadKeyA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] lpFile: LPCSTR) -> LSTATUS;
+        extern fn RegLoadKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[read_only] lpFile: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegLoadKeyW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] lpFile: LPCWSTR) -> LSTATUS;
+        extern fn RegLoadKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[read_only] lpFile: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegLoadMUIStringA(#[in] hKey: HKEY, #[in] #[opt] pszValue: LPCSTR, #[buffer(bytes(cbOutBuf))] #[opt] #[out] pszOutBuf: LPSTR, #[in] cbOutBuf: DWORD, #[opt] #[out] pcbData: LPDWORD, #[in] Flags: DWORD, #[in] #[opt] pszDirectory: LPCSTR) -> LSTATUS;
+        extern fn RegLoadMUIStringA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] pszValue: LPCSTR, #[buffer(bytes(cbOutBuf))] #[opt] #[out] pszOutBuf: LPSTR, #[in] cbOutBuf: DWORD, #[opt] #[out] pcbData: LPDWORD, #[in] Flags: DWORD, #[in] #[opt] #[read_only] pszDirectory: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegLoadMUIStringW(#[in] hKey: HKEY, #[in] #[opt] pszValue: LPCWSTR, #[buffer(bytes(cbOutBuf))] #[opt] #[out] pszOutBuf: LPWSTR, #[in] cbOutBuf: DWORD, #[opt] #[out] pcbData: LPDWORD, #[in] Flags: DWORD, #[in] #[opt] pszDirectory: LPCWSTR) -> LSTATUS;
+        extern fn RegLoadMUIStringW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] pszValue: LPCWSTR, #[buffer(bytes(cbOutBuf))] #[opt] #[out] pszOutBuf: LPWSTR, #[in] cbOutBuf: DWORD, #[opt] #[out] pcbData: LPDWORD, #[in] Flags: DWORD, #[in] #[opt] #[read_only] pszDirectory: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegNotifyChangeKeyValue(#[in] hKey: HKEY, #[in] bWatchSubtree: BOOL, #[in] dwNotifyFilter: DWORD, #[in] #[opt] hEvent: HANDLE, #[in] fAsynchronous: BOOL) -> LSTATUS;
+        extern fn RegNotifyChangeKeyValue(#[in] #[read_only] hKey: HKEY, #[in] bWatchSubtree: BOOL, #[in] dwNotifyFilter: DWORD, #[in] #[opt] #[read_only] hEvent: HANDLE, #[in] fAsynchronous: BOOL) -> LSTATUS;
         #[library("ADVAPI32.dll")]
         extern fn RegOpenCurrentUser(#[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenKeyA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegOpenKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenKeyExA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegOpenKeyExA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenKeyExW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegOpenKeyExW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenKeyTransactedA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY, #[in] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
+        extern fn RegOpenKeyTransactedA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY, #[in] #[read_only] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenKeyTransactedW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY, #[in] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
+        extern fn RegOpenKeyTransactedW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[opt] ulOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY, #[in] #[read_only] hTransaction: HANDLE, #[reserved] pExtendedParemeter: PVOID) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenKeyW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegOpenKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOpenUserClassesRoot(#[in] hToken: HANDLE, #[reserved] dwOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
+        extern fn RegOpenUserClassesRoot(#[in] #[read_only] hToken: HANDLE, #[reserved] dwOptions: DWORD, #[in] samDesired: REGSAM, #[out] phkResult: PHKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegOverridePredefKey(#[in] hKey: HKEY, #[in] #[opt] hNewHKey: HKEY) -> LSTATUS;
+        extern fn RegOverridePredefKey(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] hNewHKey: HKEY) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryInfoKeyA(#[in] hKey: HKEY, #[incomplete] #[opt] #[out] lpClass: LPSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpcSubKeys: LPDWORD, #[opt] #[out] lpcbMaxSubKeyLen: LPDWORD, #[opt] #[out] lpcbMaxClassLen: LPDWORD, #[opt] #[out] lpcValues: LPDWORD, #[opt] #[out] lpcbMaxValueNameLen: LPDWORD, #[opt] #[out] lpcbMaxValueLen: LPDWORD, #[opt] #[out] lpcbSecurityDescriptor: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
+        extern fn RegQueryInfoKeyA(#[in] #[read_only] hKey: HKEY, #[incomplete] #[opt] #[out] lpClass: LPSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpcSubKeys: LPDWORD, #[opt] #[out] lpcbMaxSubKeyLen: LPDWORD, #[opt] #[out] lpcbMaxClassLen: LPDWORD, #[opt] #[out] lpcValues: LPDWORD, #[opt] #[out] lpcbMaxValueNameLen: LPDWORD, #[opt] #[out] lpcbMaxValueLen: LPDWORD, #[opt] #[out] lpcbSecurityDescriptor: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryInfoKeyW(#[in] hKey: HKEY, #[incomplete] #[opt] #[out] lpClass: LPWSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpcSubKeys: LPDWORD, #[opt] #[out] lpcbMaxSubKeyLen: LPDWORD, #[opt] #[out] lpcbMaxClassLen: LPDWORD, #[opt] #[out] lpcValues: LPDWORD, #[opt] #[out] lpcbMaxValueNameLen: LPDWORD, #[opt] #[out] lpcbMaxValueLen: LPDWORD, #[opt] #[out] lpcbSecurityDescriptor: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
+        extern fn RegQueryInfoKeyW(#[in] #[read_only] hKey: HKEY, #[incomplete] #[opt] #[out] lpClass: LPWSTR, #[in] #[opt] #[out] lpcchClass: LPDWORD, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpcSubKeys: LPDWORD, #[opt] #[out] lpcbMaxSubKeyLen: LPDWORD, #[opt] #[out] lpcbMaxClassLen: LPDWORD, #[opt] #[out] lpcValues: LPDWORD, #[opt] #[out] lpcbMaxValueNameLen: LPDWORD, #[opt] #[out] lpcbMaxValueLen: LPDWORD, #[opt] #[out] lpcbSecurityDescriptor: LPDWORD, #[opt] #[out] lpftLastWriteTime: PFILETIME) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryMultipleValuesA(#[in] hKey: HKEY, #[buffer(num_vals)] #[out] val_list: PVALENTA, #[in] num_vals: DWORD, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] ldwTotsize: LPDWORD) -> LSTATUS;
+        extern fn RegQueryMultipleValuesA(#[in] #[read_only] hKey: HKEY, #[buffer(num_vals)] #[out] val_list: PVALENTA, #[in] num_vals: DWORD, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] ldwTotsize: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryMultipleValuesW(#[in] hKey: HKEY, #[buffer(num_vals)] #[out] val_list: PVALENTW, #[in] num_vals: DWORD, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] ldwTotsize: LPDWORD) -> LSTATUS;
+        extern fn RegQueryMultipleValuesW(#[in] #[read_only] hKey: HKEY, #[buffer(num_vals)] #[out] val_list: PVALENTW, #[in] num_vals: DWORD, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] ldwTotsize: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryReflectionKey(#[in] hBase: HKEY, #[out] bIsReflectionDisabled: *mut BOOL) -> LONG;
+        extern fn RegQueryReflectionKey(#[in] #[read_only] hBase: HKEY, #[out] bIsReflectionDisabled: *mut BOOL) -> LONG;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryValueA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[incomplete] #[opt] #[out] lpData: LPSTR, #[in] #[opt] #[out] lpcbData: PLONG) -> LSTATUS;
+        extern fn RegQueryValueA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[incomplete] #[opt] #[out] lpData: LPSTR, #[in] #[opt] #[out] lpcbData: PLONG) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryValueExA(#[in] hKey: HKEY, #[in] #[opt] lpValueName: LPCSTR, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[incomplete] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
+        extern fn RegQueryValueExA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpValueName: LPCSTR, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[incomplete] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryValueExW(#[in] hKey: HKEY, #[in] #[opt] lpValueName: LPCWSTR, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[incomplete] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
+        extern fn RegQueryValueExW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpValueName: LPCWSTR, #[reserved] lpReserved: LPDWORD, #[opt] #[out] lpType: LPDWORD, #[incomplete] #[opt] #[out] lpData: LPBYTE, #[incomplete] #[opt] #[out] lpcbData: LPDWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegQueryValueW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[incomplete] #[opt] #[out] lpData: LPWSTR, #[in] #[opt] #[out] lpcbData: PLONG) -> LSTATUS;
+        extern fn RegQueryValueW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[incomplete] #[opt] #[out] lpData: LPWSTR, #[in] #[opt] #[out] lpcbData: PLONG) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegRenameKey(#[in] hKey: HKEY, #[in] #[opt] lpSubKeyName: LPCWSTR, #[in] lpNewKeyName: LPCWSTR) -> LSTATUS;
+        extern fn RegRenameKey(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKeyName: LPCWSTR, #[in] #[read_only] lpNewKeyName: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegReplaceKeyA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] lpNewFile: LPCSTR, #[in] lpOldFile: LPCSTR) -> LSTATUS;
+        extern fn RegReplaceKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[read_only] lpNewFile: LPCSTR, #[in] #[read_only] lpOldFile: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegReplaceKeyW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] lpNewFile: LPCWSTR, #[in] lpOldFile: LPCWSTR) -> LSTATUS;
+        extern fn RegReplaceKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[read_only] lpNewFile: LPCWSTR, #[in] #[read_only] lpOldFile: LPCWSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegRestoreKeyA(#[in] hKey: HKEY, #[in] lpFile: LPCSTR, #[in] dwFlags: DWORD) -> LSTATUS;
+        extern fn RegRestoreKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpFile: LPCSTR, #[in] dwFlags: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegRestoreKeyW(#[in] hKey: HKEY, #[in] lpFile: LPCWSTR, #[in] dwFlags: DWORD) -> LSTATUS;
+        extern fn RegRestoreKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpFile: LPCWSTR, #[in] dwFlags: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSaveKeyA(#[in] hKey: HKEY, #[in] lpFile: LPCSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> LSTATUS;
+        extern fn RegSaveKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpFile: LPCSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSaveKeyExA(#[in] hKey: HKEY, #[in] lpFile: LPCSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] Flags: DWORD) -> LSTATUS;
+        extern fn RegSaveKeyExA(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpFile: LPCSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] Flags: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSaveKeyExW(#[in] hKey: HKEY, #[in] lpFile: LPCWSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] Flags: DWORD) -> LSTATUS;
+        extern fn RegSaveKeyExW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpFile: LPCWSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] Flags: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSaveKeyW(#[in] hKey: HKEY, #[in] lpFile: LPCWSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> LSTATUS;
+        extern fn RegSaveKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[read_only] lpFile: LPCWSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetKeySecurity(#[in] hKey: HKEY, #[in] SecurityInformation: SECURITY_INFORMATION, #[in] pSecurityDescriptor: PSECURITY_DESCRIPTOR) -> LSTATUS;
+        extern fn RegSetKeySecurity(#[in] #[read_only] hKey: HKEY, #[in] SecurityInformation: SECURITY_INFORMATION, #[in] #[read_only] pSecurityDescriptor: PSECURITY_DESCRIPTOR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetKeyValueA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] #[opt] lpValueName: LPCSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] lpData: LPCVOID, #[in] cbData: DWORD) -> LSTATUS;
+        extern fn RegSetKeyValueA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] #[opt] #[read_only] lpValueName: LPCSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] lpData: LPCVOID, #[in] cbData: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetKeyValueW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] #[opt] lpValueName: LPCWSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] lpData: LPCVOID, #[in] cbData: DWORD) -> LSTATUS;
+        extern fn RegSetKeyValueW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] #[opt] #[read_only] lpValueName: LPCWSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] lpData: LPCVOID, #[in] cbData: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetValueA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] lpData: LPCSTR, #[in] cbData: DWORD) -> LSTATUS;
+        extern fn RegSetValueA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] lpData: LPCSTR, #[in] cbData: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetValueExA(#[in] hKey: HKEY, #[in] #[opt] lpValueName: LPCSTR, #[reserved] Reserved: DWORD, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] lpData: *const BYTE, #[in] cbData: DWORD) -> LSTATUS;
+        extern fn RegSetValueExA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpValueName: LPCSTR, #[reserved] Reserved: DWORD, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] lpData: *const BYTE, #[in] cbData: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetValueExW(#[in] hKey: HKEY, #[in] #[opt] lpValueName: LPCWSTR, #[reserved] Reserved: DWORD, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] lpData: *const BYTE, #[in] cbData: DWORD) -> LSTATUS;
+        extern fn RegSetValueExW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpValueName: LPCWSTR, #[reserved] Reserved: DWORD, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] lpData: *const BYTE, #[in] cbData: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegSetValueW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] lpData: LPCWSTR, #[in] cbData: DWORD) -> LSTATUS;
+        extern fn RegSetValueW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR, #[in] dwType: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] lpData: LPCWSTR, #[in] cbData: DWORD) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegUnLoadKeyA(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCSTR) -> LSTATUS;
+        extern fn RegUnLoadKeyA(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCSTR) -> LSTATUS;
         #[library("ADVAPI32.dll")]
-        extern fn RegUnLoadKeyW(#[in] hKey: HKEY, #[in] #[opt] lpSubKey: LPCWSTR) -> LSTATUS;
+        extern fn RegUnLoadKeyW(#[in] #[read_only] hKey: HKEY, #[in] #[opt] #[read_only] lpSubKey: LPCWSTR) -> LSTATUS;
         const SHUTDOWN_ARSO: i32 = 8192;
         const SHUTDOWN_CHECK_SAFE_FOR_SERVER: i32 = 16384;
         const SHUTDOWN_FORCE_OTHERS: i32 = 1;

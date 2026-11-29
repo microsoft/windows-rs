@@ -62,62 +62,62 @@ mod Windows {
         const ASC_RET_USED_DCE_STYLE: i32 = 512;
         const ASC_RET_USE_SESSION_KEY: i32 = 32;
         #[library("Secur32.dll")]
-        extern fn AcceptSecurityContext(#[in] #[opt] phCredential: PCredHandle, #[in] #[opt] phContext: PCtxtHandle, #[in] #[opt] pInput: PSecBufferDesc, #[in] fContextReq: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn AcceptSecurityContext(#[in] #[opt] #[read_only] phCredential: PCredHandle, #[in] #[opt] #[read_only] phContext: PCtxtHandle, #[in] #[opt] #[read_only] pInput: PSecBufferDesc, #[in] fContextReq: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn AcquireCredentialsHandleA(#[in] #[opt] pszPrincipal: LPSTR, #[in] pszPackage: LPSTR, #[in] fCredentialUse: u32, #[in] #[opt] pvLogonId: *mut void, #[in] #[opt] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] pvGetKeyArgument: *mut void, #[out] phCredential: PCredHandle, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn AcquireCredentialsHandleA(#[in] #[opt] #[read_only] pszPrincipal: LPSTR, #[in] #[read_only] pszPackage: LPSTR, #[in] fCredentialUse: u32, #[in] #[opt] #[read_only] pvLogonId: *mut void, #[in] #[opt] #[read_only] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] #[read_only] pvGetKeyArgument: *mut void, #[out] phCredential: PCredHandle, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn AcquireCredentialsHandleW(#[in] #[opt] pszPrincipal: LPWSTR, #[in] pszPackage: LPWSTR, #[in] fCredentialUse: u32, #[in] #[opt] pvLogonId: *mut void, #[in] #[opt] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] pvGetKeyArgument: *mut void, #[out] phCredential: PCredHandle, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn AcquireCredentialsHandleW(#[in] #[opt] #[read_only] pszPrincipal: LPWSTR, #[in] #[read_only] pszPackage: LPWSTR, #[in] fCredentialUse: u32, #[in] #[opt] #[read_only] pvLogonId: *mut void, #[in] #[opt] #[read_only] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] #[read_only] pvGetKeyArgument: *mut void, #[out] phCredential: PCredHandle, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn AddCredentialsA(#[in] hCredentials: PCredHandle, #[in] #[opt] pszPrincipal: LPSTR, #[in] pszPackage: LPSTR, #[in] fCredentialUse: u32, #[in] #[opt] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] pvGetKeyArgument: *mut void, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn AddCredentialsA(#[in] #[read_only] hCredentials: PCredHandle, #[in] #[opt] #[read_only] pszPrincipal: LPSTR, #[in] #[read_only] pszPackage: LPSTR, #[in] fCredentialUse: u32, #[in] #[opt] #[read_only] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] #[read_only] pvGetKeyArgument: *mut void, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn AddCredentialsW(#[in] hCredentials: PCredHandle, #[in] #[opt] pszPrincipal: LPWSTR, #[in] pszPackage: LPWSTR, #[in] fCredentialUse: u32, #[in] #[opt] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] pvGetKeyArgument: *mut void, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn AddCredentialsW(#[in] #[read_only] hCredentials: PCredHandle, #[in] #[opt] #[read_only] pszPrincipal: LPWSTR, #[in] #[read_only] pszPackage: LPWSTR, #[in] fCredentialUse: u32, #[in] #[opt] #[read_only] pAuthData: *mut void, #[in] #[opt] pGetKeyFn: SEC_GET_KEY_FN, #[in] #[opt] #[read_only] pvGetKeyArgument: *mut void, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn AddSecurityPackageA(#[in] pszPackageName: LPSTR, #[in] #[opt] pOptions: PSECURITY_PACKAGE_OPTIONS) -> SECURITY_STATUS;
+        extern fn AddSecurityPackageA(#[in] #[read_only] pszPackageName: LPSTR, #[in] #[opt] #[read_only] pOptions: PSECURITY_PACKAGE_OPTIONS) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn AddSecurityPackageW(#[in] pszPackageName: LPWSTR, #[in] #[opt] pOptions: PSECURITY_PACKAGE_OPTIONS) -> SECURITY_STATUS;
+        extern fn AddSecurityPackageW(#[in] #[read_only] pszPackageName: LPWSTR, #[in] #[opt] #[read_only] pOptions: PSECURITY_PACKAGE_OPTIONS) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn ApplyControlToken(#[in] phContext: PCtxtHandle, #[in] pInput: PSecBufferDesc) -> SECURITY_STATUS;
+        extern fn ApplyControlToken(#[in] #[read_only] phContext: PCtxtHandle, #[in] #[read_only] pInput: PSecBufferDesc) -> SECURITY_STATUS;
         extern fn CHANGE_PASSWORD_FN_A(param0: *mut SEC_CHAR, param1: *mut SEC_CHAR, param2: *mut SEC_CHAR, param3: *mut SEC_CHAR, param4: *mut SEC_CHAR, param5: BOOLEAN, param6: u32, param7: PSecBufferDesc) -> SECURITY_STATUS;
         extern fn CHANGE_PASSWORD_FN_W(param0: *mut SEC_WCHAR, param1: *mut SEC_WCHAR, param2: *mut SEC_WCHAR, param3: *mut SEC_WCHAR, param4: *mut SEC_WCHAR, param5: BOOLEAN, param6: u32, param7: PSecBufferDesc) -> SECURITY_STATUS;
         extern fn COMPLETE_AUTH_TOKEN_FN(param0: PCtxtHandle, param1: PSecBufferDesc) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn ChangeAccountPasswordA(#[in] pszPackageName: *mut SEC_CHAR, #[in] pszDomainName: *mut SEC_CHAR, #[in] pszAccountName: *mut SEC_CHAR, #[in] pszOldPassword: *mut SEC_CHAR, #[in] pszNewPassword: *mut SEC_CHAR, #[in] bImpersonating: BOOLEAN, #[in] dwReserved: u32, #[in] #[out] pOutput: PSecBufferDesc) -> SECURITY_STATUS;
+        extern fn ChangeAccountPasswordA(#[in] #[read_only] pszPackageName: *mut SEC_CHAR, #[in] #[read_only] pszDomainName: *mut SEC_CHAR, #[in] #[read_only] pszAccountName: *mut SEC_CHAR, #[in] #[read_only] pszOldPassword: *mut SEC_CHAR, #[in] #[read_only] pszNewPassword: *mut SEC_CHAR, #[in] bImpersonating: BOOLEAN, #[in] dwReserved: u32, #[in] #[out] pOutput: PSecBufferDesc) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn ChangeAccountPasswordW(#[in] pszPackageName: *mut SEC_WCHAR, #[in] pszDomainName: *mut SEC_WCHAR, #[in] pszAccountName: *mut SEC_WCHAR, #[in] pszOldPassword: *mut SEC_WCHAR, #[in] pszNewPassword: *mut SEC_WCHAR, #[in] bImpersonating: BOOLEAN, #[in] dwReserved: u32, #[in] #[out] pOutput: PSecBufferDesc) -> SECURITY_STATUS;
+        extern fn ChangeAccountPasswordW(#[in] #[read_only] pszPackageName: *mut SEC_WCHAR, #[in] #[read_only] pszDomainName: *mut SEC_WCHAR, #[in] #[read_only] pszAccountName: *mut SEC_WCHAR, #[in] #[read_only] pszOldPassword: *mut SEC_WCHAR, #[in] #[read_only] pszNewPassword: *mut SEC_WCHAR, #[in] bImpersonating: BOOLEAN, #[in] dwReserved: u32, #[in] #[out] pOutput: PSecBufferDesc) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn CompleteAuthToken(#[in] phContext: PCtxtHandle, #[in] pToken: PSecBufferDesc) -> SECURITY_STATUS;
+        extern fn CompleteAuthToken(#[in] #[read_only] phContext: PCtxtHandle, #[in] #[read_only] pToken: PSecBufferDesc) -> SECURITY_STATUS;
         type CredHandle = SecHandle;
         type CtxtHandle = SecHandle;
         extern fn DECRYPT_MESSAGE_FN(param0: PCtxtHandle, param1: PSecBufferDesc, param2: u32, param3: *mut u32) -> SECURITY_STATUS;
         extern fn DELETE_SECURITY_CONTEXT_FN(param0: PCtxtHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn DecryptMessage(#[in] phContext: PCtxtHandle, #[in] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32, #[opt] #[out] pfQOP: *mut u32) -> SECURITY_STATUS;
+        extern fn DecryptMessage(#[in] #[read_only] phContext: PCtxtHandle, #[in] #[read_only] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32, #[opt] #[out] pfQOP: *mut u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn DeleteSecurityContext(#[in] phContext: PCtxtHandle) -> SECURITY_STATUS;
+        extern fn DeleteSecurityContext(#[in] #[read_only] phContext: PCtxtHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn DeleteSecurityPackageA(#[in] pszPackageName: LPSTR) -> SECURITY_STATUS;
+        extern fn DeleteSecurityPackageA(#[in] #[read_only] pszPackageName: LPSTR) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn DeleteSecurityPackageW(#[in] pszPackageName: LPWSTR) -> SECURITY_STATUS;
+        extern fn DeleteSecurityPackageW(#[in] #[read_only] pszPackageName: LPWSTR) -> SECURITY_STATUS;
         extern fn ENCRYPT_MESSAGE_FN(param0: PCtxtHandle, param1: u32, param2: PSecBufferDesc, param3: u32) -> SECURITY_STATUS;
         extern fn ENUMERATE_SECURITY_PACKAGES_FN_A(param0: *mut u32, param1: *mut PSecPkgInfoA) -> SECURITY_STATUS;
         extern fn ENUMERATE_SECURITY_PACKAGES_FN_W(param0: *mut u32, param1: *mut PSecPkgInfoW) -> SECURITY_STATUS;
         extern fn EXPORT_SECURITY_CONTEXT_FN(param0: PCtxtHandle, param1: ULONG, param2: PSecBuffer, param3: *mut *mut void) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn EncryptMessage(#[in] phContext: PCtxtHandle, #[in] fQOP: u32, #[in] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32) -> SECURITY_STATUS;
+        extern fn EncryptMessage(#[in] #[read_only] phContext: PCtxtHandle, #[in] fQOP: u32, #[in] #[read_only] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn EnumerateSecurityPackagesA(#[out] pcPackages: *mut u32, #[out] ppPackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn EnumerateSecurityPackagesW(#[out] pcPackages: *mut u32, #[out] ppPackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn ExportSecurityContext(#[in] phContext: PCtxtHandle, #[in] fFlags: ULONG, #[out] pPackedContext: PSecBuffer, #[out] pToken: *mut *mut void) -> SECURITY_STATUS;
+        extern fn ExportSecurityContext(#[in] #[read_only] phContext: PCtxtHandle, #[in] fFlags: ULONG, #[out] pPackedContext: PSecBuffer, #[out] pToken: *mut *mut void) -> SECURITY_STATUS;
         extern fn FREE_CONTEXT_BUFFER_FN(#[in] #[out] param0: PVOID) -> SECURITY_STATUS;
         extern fn FREE_CREDENTIALS_HANDLE_FN(param0: PCredHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn FreeContextBuffer(#[in] #[out] pvContextBuffer: PVOID) -> SECURITY_STATUS;
         #[library("Secur32.dll", import = "FreeCredentialsHandle")]
-        extern fn FreeCredentialHandle(#[in] phCredential: PCredHandle) -> SECURITY_STATUS;
+        extern fn FreeCredentialHandle(#[in] #[read_only] phCredential: PCredHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn FreeCredentialsHandle(#[in] phCredential: PCredHandle) -> SECURITY_STATUS;
+        extern fn FreeCredentialsHandle(#[in] #[read_only] phCredential: PCredHandle) -> SECURITY_STATUS;
         extern fn IMPERSONATE_SECURITY_CONTEXT_FN(param0: PCtxtHandle) -> SECURITY_STATUS;
         extern fn IMPORT_SECURITY_CONTEXT_FN_A(param0: *mut SEC_CHAR, param1: PSecBuffer, param2: *mut void, param3: PCtxtHandle) -> SECURITY_STATUS;
         extern fn IMPORT_SECURITY_CONTEXT_FN_W(param0: *mut SEC_WCHAR, param1: PSecBuffer, param2: *mut void, param3: PCtxtHandle) -> SECURITY_STATUS;
@@ -193,19 +193,19 @@ mod Windows {
         const ISSP_MODE: i32 = 1;
         #[library("Secur32.dll")]
         #[must_use]
-        extern fn ImpersonateSecurityContext(#[in] phContext: PCtxtHandle) -> SECURITY_STATUS;
+        extern fn ImpersonateSecurityContext(#[in] #[read_only] phContext: PCtxtHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn ImportSecurityContextA(#[in] pszPackage: LPSTR, #[in] pPackedContext: PSecBuffer, #[in] Token: *mut void, #[out] phContext: PCtxtHandle) -> SECURITY_STATUS;
+        extern fn ImportSecurityContextA(#[in] #[read_only] pszPackage: LPSTR, #[in] #[read_only] pPackedContext: PSecBuffer, #[in] #[read_only] Token: *mut void, #[out] phContext: PCtxtHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn ImportSecurityContextW(#[in] pszPackage: LPWSTR, #[in] pPackedContext: PSecBuffer, #[in] Token: *mut void, #[out] phContext: PCtxtHandle) -> SECURITY_STATUS;
+        extern fn ImportSecurityContextW(#[in] #[read_only] pszPackage: LPWSTR, #[in] #[read_only] pPackedContext: PSecBuffer, #[in] #[read_only] Token: *mut void, #[out] phContext: PCtxtHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn InitSecurityInterfaceA() -> PSecurityFunctionTableA;
         #[library("Secur32.dll")]
         extern fn InitSecurityInterfaceW() -> PSecurityFunctionTableW;
         #[library("Secur32.dll")]
-        extern fn InitializeSecurityContextA(#[in] #[opt] phCredential: PCredHandle, #[in] #[opt] phContext: PCtxtHandle, #[in] #[opt] pszTargetName: *mut SEC_CHAR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn InitializeSecurityContextA(#[in] #[opt] #[read_only] phCredential: PCredHandle, #[in] #[opt] #[read_only] phContext: PCtxtHandle, #[in] #[opt] #[read_only] pszTargetName: *mut SEC_CHAR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[read_only] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn InitializeSecurityContextW(#[in] #[opt] phCredential: PCredHandle, #[in] #[opt] phContext: PCtxtHandle, #[in] #[opt] pszTargetName: *mut SEC_WCHAR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn InitializeSecurityContextW(#[in] #[opt] #[read_only] phCredential: PCredHandle, #[in] #[opt] #[read_only] phContext: PCtxtHandle, #[in] #[opt] #[read_only] pszTargetName: *mut SEC_WCHAR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[read_only] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         const KDC_NETWORK_DISCOVERY_FLAGS_DS13_REQUIRED: u32 = 2147483648;
         const KDC_NETWORK_SETTINGS_FLAGS_CONFIGURE_DISCOVERY: i32 = 1073741824;
         const KDC_NETWORK_SETTINGS_FLAGS_CONFIGURE_PROXY: u32 = 2147483648;
@@ -216,7 +216,7 @@ mod Windows {
         extern fn MAKE_SIGNATURE_FN(param0: PCtxtHandle, param1: u32, param2: PSecBufferDesc, param3: u32) -> SECURITY_STATUS;
         const MAX_PROTOCOL_ID_SIZE: i32 = 255;
         #[library("Secur32.dll")]
-        extern fn MakeSignature(#[in] phContext: PCtxtHandle, #[in] fQOP: u32, #[in] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32) -> SECURITY_STATUS;
+        extern fn MakeSignature(#[in] #[read_only] phContext: PCtxtHandle, #[in] fQOP: u32, #[in] #[read_only] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32) -> SECURITY_STATUS;
         type PCredHandle = *mut SecHandle;
         type PCtxtHandle = *mut SecHandle;
         type PSECPKG_APP_MODE_INFO = *mut SECPKG_APP_MODE_INFO;
@@ -318,30 +318,30 @@ mod Windows {
         extern fn QUERY_SECURITY_PACKAGE_INFO_FN_A(param0: *mut SEC_CHAR, param1: *mut PSecPkgInfoA) -> SECURITY_STATUS;
         extern fn QUERY_SECURITY_PACKAGE_INFO_FN_W(param0: *mut SEC_WCHAR, param1: *mut PSecPkgInfoW) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QueryContextAttributesA(#[in] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[out] pBuffer: *mut void) -> SECURITY_STATUS;
+        extern fn QueryContextAttributesA(#[in] #[read_only] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[out] pBuffer: *mut void) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
-        extern fn QueryContextAttributesExA(#[in] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn QueryContextAttributesExA(#[in] #[read_only] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
-        extern fn QueryContextAttributesExW(#[in] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn QueryContextAttributesExW(#[in] #[read_only] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QueryContextAttributesW(#[in] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[out] pBuffer: *mut void) -> SECURITY_STATUS;
+        extern fn QueryContextAttributesW(#[in] #[read_only] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[out] pBuffer: *mut void) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QueryCredentialsAttributesA(#[in] phCredential: PCredHandle, #[in] ulAttribute: u32, #[in] #[out] pBuffer: *mut void) -> SECURITY_STATUS;
+        extern fn QueryCredentialsAttributesA(#[in] #[read_only] phCredential: PCredHandle, #[in] ulAttribute: u32, #[in] #[out] pBuffer: *mut void) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
-        extern fn QueryCredentialsAttributesExA(#[in] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn QueryCredentialsAttributesExA(#[in] #[read_only] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
-        extern fn QueryCredentialsAttributesExW(#[in] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn QueryCredentialsAttributesExW(#[in] #[read_only] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[out] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QueryCredentialsAttributesW(#[in] phCredential: PCredHandle, #[in] ulAttribute: u32, #[in] #[out] pBuffer: *mut void) -> SECURITY_STATUS;
+        extern fn QueryCredentialsAttributesW(#[in] #[read_only] phCredential: PCredHandle, #[in] ulAttribute: u32, #[in] #[out] pBuffer: *mut void) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QuerySecurityContextToken(#[in] phContext: PCtxtHandle, #[out] Token: *mut *mut void) -> SECURITY_STATUS;
+        extern fn QuerySecurityContextToken(#[in] #[read_only] phContext: PCtxtHandle, #[out] Token: *mut *mut void) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QuerySecurityPackageInfoA(#[in] pszPackageName: LPSTR, #[out] ppPackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
+        extern fn QuerySecurityPackageInfoA(#[in] #[read_only] pszPackageName: LPSTR, #[out] ppPackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn QuerySecurityPackageInfoW(#[in] pszPackageName: LPWSTR, #[out] ppPackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
+        extern fn QuerySecurityPackageInfoW(#[in] #[read_only] pszPackageName: LPWSTR, #[out] ppPackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
         extern fn REVERT_SECURITY_CONTEXT_FN(param0: PCtxtHandle) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn RevertSecurityContext(#[in] phContext: PCtxtHandle) -> SECURITY_STATUS;
+        extern fn RevertSecurityContext(#[in] #[read_only] phContext: PCtxtHandle) -> SECURITY_STATUS;
         #[repr(i32)]
         enum SASL_AUTHZID_STATE {
             Sasl_AuthZIDForbidden = 0,
@@ -755,31 +755,31 @@ mod Windows {
         const SSPIPFC_USE_CREDUIBROKER: i32 = 8;
         const SSPIPFC_VALID_FLAGS: i32 = 15;
         #[library("Secur32.dll")]
-        extern fn SaslAcceptSecurityContext(#[in] #[opt] phCredential: PCredHandle, #[in] #[opt] phContext: PCtxtHandle, #[in] #[opt] pInput: PSecBufferDesc, #[in] fContextReq: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn SaslAcceptSecurityContext(#[in] #[opt] #[read_only] phCredential: PCredHandle, #[in] #[opt] #[read_only] phContext: PCtxtHandle, #[in] #[opt] #[read_only] pInput: PSecBufferDesc, #[in] fContextReq: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn SaslEnumerateProfilesA(#[out] ProfileList: *mut LPSTR, #[out] ProfileCount: *mut ULONG) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn SaslEnumerateProfilesW(#[out] ProfileList: *mut LPWSTR, #[out] ProfileCount: *mut ULONG) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslGetContextOption(#[in] ContextHandle: PCtxtHandle, #[in] Option: ULONG, #[out] Value: PVOID, #[in] Size: ULONG, #[opt] #[out] Needed: PULONG) -> SECURITY_STATUS;
+        extern fn SaslGetContextOption(#[in] #[read_only] ContextHandle: PCtxtHandle, #[in] Option: ULONG, #[out] Value: PVOID, #[in] Size: ULONG, #[opt] #[out] Needed: PULONG) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslGetProfilePackageA(#[in] ProfileName: LPSTR, #[out] PackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
+        extern fn SaslGetProfilePackageA(#[in] #[read_only] ProfileName: LPSTR, #[out] PackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslGetProfilePackageW(#[in] ProfileName: LPWSTR, #[out] PackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
+        extern fn SaslGetProfilePackageW(#[in] #[read_only] ProfileName: LPWSTR, #[out] PackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslIdentifyPackageA(#[in] pInput: PSecBufferDesc, #[out] PackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
+        extern fn SaslIdentifyPackageA(#[in] #[read_only] pInput: PSecBufferDesc, #[out] PackageInfo: *mut PSecPkgInfoA) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslIdentifyPackageW(#[in] pInput: PSecBufferDesc, #[out] PackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
+        extern fn SaslIdentifyPackageW(#[in] #[read_only] pInput: PSecBufferDesc, #[out] PackageInfo: *mut PSecPkgInfoW) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslInitializeSecurityContextA(#[in] #[opt] phCredential: PCredHandle, #[in] #[opt] phContext: PCtxtHandle, #[in] #[opt] pszTargetName: LPSTR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn SaslInitializeSecurityContextA(#[in] #[opt] #[read_only] phCredential: PCredHandle, #[in] #[opt] #[read_only] phContext: PCtxtHandle, #[in] #[opt] #[read_only] pszTargetName: LPSTR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[read_only] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslInitializeSecurityContextW(#[in] #[opt] phCredential: PCredHandle, #[in] #[opt] phContext: PCtxtHandle, #[in] #[opt] pszTargetName: LPWSTR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
+        extern fn SaslInitializeSecurityContextW(#[in] #[opt] #[read_only] phCredential: PCredHandle, #[in] #[opt] #[read_only] phContext: PCtxtHandle, #[in] #[opt] #[read_only] pszTargetName: LPWSTR, #[in] fContextReq: u32, #[in] Reserved1: u32, #[in] TargetDataRep: u32, #[in] #[opt] #[read_only] pInput: PSecBufferDesc, #[in] Reserved2: u32, #[in] #[opt] #[out] phNewContext: PCtxtHandle, #[in] #[opt] #[out] pOutput: PSecBufferDesc, #[out] pfContextAttr: *mut u32, #[opt] #[out] ptsExpiry: PTimeStamp) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SaslSetContextOption(#[in] ContextHandle: PCtxtHandle, #[in] Option: ULONG, #[in] Value: PVOID, #[in] Size: ULONG) -> SECURITY_STATUS;
+        extern fn SaslSetContextOption(#[in] #[read_only] ContextHandle: PCtxtHandle, #[in] Option: ULONG, #[in] #[read_only] Value: PVOID, #[in] Size: ULONG) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
-        extern fn SecAllocateAndSetCallTarget(#[buffer(bytes(cchIpAddress))] #[in] #[opt] lpIpAddress: PUCHAR, #[in] cchIpAddress: ULONG, #[in] #[opt] TargetName: LPWSTR, #[out] FreeCallContext: *mut i32) -> SECURITY_STATUS;
+        extern fn SecAllocateAndSetCallTarget(#[buffer(bytes(cchIpAddress))] #[in] #[opt] #[read_only] lpIpAddress: PUCHAR, #[in] cchIpAddress: ULONG, #[in] #[opt] #[read_only] TargetName: LPWSTR, #[out] FreeCallContext: *mut i32) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
-        extern fn SecAllocateAndSetIPAddress(#[buffer(bytes(cchIpAddress))] #[in] lpIpAddress: PUCHAR, #[in] cchIpAddress: ULONG, #[out] FreeCallContext: *mut i32) -> SECURITY_STATUS;
+        extern fn SecAllocateAndSetIPAddress(#[buffer(bytes(cchIpAddress))] #[in] #[read_only] lpIpAddress: PUCHAR, #[in] cchIpAddress: ULONG, #[out] FreeCallContext: *mut i32) -> SECURITY_STATUS;
         struct SecBuffer {
             cbBuffer: u32,
             BufferType: u32,
@@ -1086,63 +1086,63 @@ mod Windows {
             QueryCredentialsAttributesExW: QUERY_CREDENTIALS_ATTRIBUTES_EX_FN_W,
         }
         #[library("Secur32.dll")]
-        extern fn SetContextAttributesA(#[in] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn SetContextAttributesA(#[in] #[read_only] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[read_only] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SetContextAttributesW(#[in] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn SetContextAttributesW(#[in] #[read_only] phContext: PCtxtHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[read_only] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SetCredentialsAttributesA(#[in] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn SetCredentialsAttributesA(#[in] #[read_only] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[read_only] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SetCredentialsAttributesW(#[in] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
+        extern fn SetCredentialsAttributesW(#[in] #[read_only] phCredential: PCredHandle, #[in] ulAttribute: u32, #[buffer(bytes(cbBuffer))] #[in] #[read_only] pBuffer: *mut void, #[in] cbBuffer: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiCompareAuthIdentities(#[in] #[opt] AuthIdentity1: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] AuthIdentity2: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[opt] #[out] SameSuppliedUser: PBOOLEAN, #[opt] #[out] SameSuppliedIdentity: PBOOLEAN) -> SECURITY_STATUS;
+        extern fn SspiCompareAuthIdentities(#[in] #[opt] #[read_only] AuthIdentity1: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] #[read_only] AuthIdentity2: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[opt] #[out] SameSuppliedUser: PBOOLEAN, #[opt] #[out] SameSuppliedIdentity: PBOOLEAN) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiCopyAuthIdentity(#[in] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[incomplete] #[out] AuthDataCopy: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
+        extern fn SspiCopyAuthIdentity(#[in] #[read_only] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[incomplete] #[out] AuthDataCopy: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn SspiDecryptAuthIdentity(#[in] #[out] EncryptedAuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
         extern fn SspiDecryptAuthIdentityEx(#[in] Options: ULONG, #[in] #[out] EncryptedAuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiEncodeAuthIdentityAsStrings(#[in] pAuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] ppszUserName: *mut PCWSTR, #[out] ppszDomainName: *mut PCWSTR, #[opt] #[out] ppszPackedCredentialsString: *mut PCWSTR) -> SECURITY_STATUS;
+        extern fn SspiEncodeAuthIdentityAsStrings(#[in] #[read_only] pAuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] ppszUserName: *mut PCWSTR, #[out] ppszDomainName: *mut PCWSTR, #[opt] #[out] ppszPackedCredentialsString: *mut PCWSTR) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiEncodeStringsAsAuthIdentity(#[in] #[opt] pszUserName: PCWSTR, #[in] #[opt] pszDomainName: PCWSTR, #[in] #[opt] pszPackedCredentialsString: PCWSTR, #[incomplete] #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
+        extern fn SspiEncodeStringsAsAuthIdentity(#[in] #[opt] #[read_only] pszUserName: PCWSTR, #[in] #[opt] #[read_only] pszDomainName: PCWSTR, #[in] #[opt] #[read_only] pszPackedCredentialsString: PCWSTR, #[incomplete] #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn SspiEncryptAuthIdentity(#[in] #[out] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("SspiCli.dll")]
         extern fn SspiEncryptAuthIdentityEx(#[in] Options: ULONG, #[in] #[out] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiExcludePackage(#[in] #[opt] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] pszPackageName: PCWSTR, #[out] ppNewAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
+        extern fn SspiExcludePackage(#[in] #[opt] #[read_only] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[read_only] pszPackageName: PCWSTR, #[out] ppNewAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
         extern fn SspiFreeAuthIdentity(#[in] #[incomplete] #[opt] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE);
         #[library("Secur32.dll")]
-        extern fn SspiGetTargetHostName(#[in] pszTargetName: PCWSTR, #[out] pszHostName: *mut PWSTR) -> SECURITY_STATUS;
+        extern fn SspiGetTargetHostName(#[in] #[read_only] pszTargetName: PCWSTR, #[out] pszHostName: *mut PWSTR) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiIsAuthIdentityEncrypted(#[in] EncryptedAuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> BOOLEAN;
+        extern fn SspiIsAuthIdentityEncrypted(#[in] #[read_only] EncryptedAuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> BOOLEAN;
         #[library("credui.dll")]
         extern fn SspiIsPromptingNeeded(#[in] ErrorOrNtStatus: u32) -> BOOLEAN;
         #[library("Secur32.dll")]
-        extern fn SspiLocalFree(#[in] #[opt] DataBuffer: PVOID);
+        extern fn SspiLocalFree(#[in] #[opt] #[read_only] DataBuffer: PVOID);
         #[library("Secur32.dll")]
-        extern fn SspiMarshalAuthIdentity(#[in] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] AuthIdentityLength: *mut u32, #[incomplete] #[out] AuthIdentityByteArray: *mut *mut i8) -> SECURITY_STATUS;
+        extern fn SspiMarshalAuthIdentity(#[in] #[read_only] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] AuthIdentityLength: *mut u32, #[incomplete] #[out] AuthIdentityByteArray: *mut *mut i8) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiPrepareForCredRead(#[in] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] pszTargetName: PCWSTR, #[out] pCredmanCredentialType: PULONG, #[out] ppszCredmanTargetName: *mut PCWSTR) -> SECURITY_STATUS;
+        extern fn SspiPrepareForCredRead(#[in] #[read_only] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[read_only] pszTargetName: PCWSTR, #[out] pCredmanCredentialType: PULONG, #[out] ppszCredmanTargetName: *mut PCWSTR) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiPrepareForCredWrite(#[in] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] pszTargetName: PCWSTR, #[out] pCredmanCredentialType: PULONG, #[out] ppszCredmanTargetName: *mut PCWSTR, #[out] ppszCredmanUserName: *mut PCWSTR, #[incomplete] #[out] ppCredentialBlob: *mut PUCHAR, #[out] pCredentialBlobSize: PULONG) -> SECURITY_STATUS;
+        extern fn SspiPrepareForCredWrite(#[in] #[read_only] AuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] #[read_only] pszTargetName: PCWSTR, #[out] pCredmanCredentialType: PULONG, #[out] ppszCredmanTargetName: *mut PCWSTR, #[out] ppszCredmanUserName: *mut PCWSTR, #[incomplete] #[out] ppCredentialBlob: *mut PUCHAR, #[out] pCredentialBlobSize: PULONG) -> SECURITY_STATUS;
         #[library("credui.dll")]
-        extern fn SspiPromptForCredentialsA(#[in] pszTargetName: PCSTR, #[in] #[opt] pUiInfo: PVOID, #[in] dwAuthError: u32, #[in] pszPackage: PCSTR, #[in] #[opt] pInputAuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] #[out] pfSave: *mut i32, #[in] dwFlags: u32) -> u32;
+        extern fn SspiPromptForCredentialsA(#[in] #[read_only] pszTargetName: PCSTR, #[in] #[opt] #[read_only] pUiInfo: PVOID, #[in] dwAuthError: u32, #[in] #[read_only] pszPackage: PCSTR, #[in] #[opt] #[read_only] pInputAuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] #[out] pfSave: *mut i32, #[in] dwFlags: u32) -> u32;
         #[library("credui.dll")]
-        extern fn SspiPromptForCredentialsW(#[in] pszTargetName: PCWSTR, #[in] #[opt] pUiInfo: PVOID, #[in] dwAuthError: u32, #[in] pszPackage: PCWSTR, #[in] #[opt] pInputAuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] #[out] pfSave: *mut i32, #[in] dwFlags: u32) -> u32;
+        extern fn SspiPromptForCredentialsW(#[in] #[read_only] pszTargetName: PCWSTR, #[in] #[opt] #[read_only] pUiInfo: PVOID, #[in] dwAuthError: u32, #[in] #[read_only] pszPackage: PCWSTR, #[in] #[opt] #[read_only] pInputAuthIdentity: PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE, #[in] #[opt] #[out] pfSave: *mut i32, #[in] dwFlags: u32) -> u32;
         #[library("SspiCli.dll")]
         extern fn SspiSetChannelBindingFlags(#[in] #[out] pBindings: *mut SecPkgContext_Bindings, flags: u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiUnmarshalAuthIdentity(#[in] AuthIdentityLength: u32, #[buffer(bytes(AuthIdentityLength))] #[in] AuthIdentityByteArray: *mut i8, #[incomplete] #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
+        extern fn SspiUnmarshalAuthIdentity(#[in] AuthIdentityLength: u32, #[buffer(bytes(AuthIdentityLength))] #[in] #[read_only] AuthIdentityByteArray: *mut i8, #[incomplete] #[out] ppAuthIdentity: *mut PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiValidateAuthIdentity(#[in] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
+        extern fn SspiValidateAuthIdentity(#[in] #[read_only] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn SspiZeroAuthIdentity(#[in] #[opt] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE);
+        extern fn SspiZeroAuthIdentity(#[in] #[opt] #[read_only] AuthData: PSEC_WINNT_AUTH_IDENTITY_OPAQUE);
         type TimeStamp = LARGE_INTEGER;
         extern fn VERIFY_SIGNATURE_FN(param0: PCtxtHandle, param1: PSecBufferDesc, param2: u32, param3: *mut u32) -> SECURITY_STATUS;
         #[library("Secur32.dll")]
-        extern fn VerifySignature(#[in] phContext: PCtxtHandle, #[in] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32, #[out] pfQOP: *mut u32) -> SECURITY_STATUS;
+        extern fn VerifySignature(#[in] #[read_only] phContext: PCtxtHandle, #[in] #[read_only] pMessage: PSecBufferDesc, #[in] MessageSeqNo: u32, #[out] pfQOP: *mut u32) -> SECURITY_STATUS;
         type _SECURITY_INTEGER = LARGE_INTEGER;
     }
 }

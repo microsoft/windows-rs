@@ -3,12 +3,12 @@ mod Windows {
     mod Win32 {
         #[guid(0x46eb5926_582e_4017_9fdf_e8998daa0950)]
         interface IImageList: IUnknown {
-            fn Add(&self, #[in] hbmImage: HBITMAP, #[in] #[opt] hbmMask: HBITMAP, #[out] pi: *mut i32) -> HRESULT;
-            fn ReplaceIcon(&self, i: i32, #[in] hicon: HICON, #[out] pi: *mut i32) -> HRESULT;
+            fn Add(&self, #[in] #[read_only] hbmImage: HBITMAP, #[in] #[opt] #[read_only] hbmMask: HBITMAP, #[out] pi: *mut i32) -> HRESULT;
+            fn ReplaceIcon(&self, i: i32, #[in] #[read_only] hicon: HICON, #[out] pi: *mut i32) -> HRESULT;
             fn SetOverlayImage(&self, iImage: i32, iOverlay: i32) -> HRESULT;
-            fn Replace(&self, i: i32, #[in] hbmImage: HBITMAP, #[in] #[opt] hbmMask: HBITMAP) -> HRESULT;
-            fn AddMasked(&self, #[in] hbmImage: HBITMAP, crMask: COLORREF, #[out] pi: *mut i32) -> HRESULT;
-            fn Draw(&self, #[in] pimldp: *mut IMAGELISTDRAWPARAMS) -> HRESULT;
+            fn Replace(&self, i: i32, #[in] #[read_only] hbmImage: HBITMAP, #[in] #[opt] #[read_only] hbmMask: HBITMAP) -> HRESULT;
+            fn AddMasked(&self, #[in] #[read_only] hbmImage: HBITMAP, crMask: COLORREF, #[out] pi: *mut i32) -> HRESULT;
+            fn Draw(&self, #[in] #[read_only] pimldp: *mut IMAGELISTDRAWPARAMS) -> HRESULT;
             fn Remove(&self, i: i32) -> HRESULT;
             fn GetIcon(&self, i: i32, flags: UINT, #[out] picon: *mut HICON) -> HRESULT;
             fn GetImageInfo(&self, i: i32, #[out] pImageInfo: *mut IMAGEINFO) -> HRESULT;
@@ -24,8 +24,8 @@ mod Windows {
             fn GetBkColor(&self, #[out] pclr: *mut COLORREF) -> HRESULT;
             fn BeginDrag(&self, iTrack: i32, dxHotspot: i32, dyHotspot: i32) -> HRESULT;
             fn EndDrag(&self) -> HRESULT;
-            fn DragEnter(&self, #[in] #[opt] hwndLock: HWND, x: i32, y: i32) -> HRESULT;
-            fn DragLeave(&self, #[in] #[opt] hwndLock: HWND) -> HRESULT;
+            fn DragEnter(&self, #[in] #[opt] #[read_only] hwndLock: HWND, x: i32, y: i32) -> HRESULT;
+            fn DragLeave(&self, #[in] #[opt] #[read_only] hwndLock: HWND) -> HRESULT;
             fn DragMove(&self, x: i32, y: i32) -> HRESULT;
             fn SetDragCursorImage(&self, #[in] punk: IUnknown, iDrag: i32, dxHotspot: i32, dyHotspot: i32) -> HRESULT;
             fn DragShowNolock(&self, fShow: BOOL) -> HRESULT;
@@ -42,10 +42,10 @@ mod Windows {
             fn GetCallback(&self, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn ForceImagePresent(&self, #[in] iImage: i32, dwFlags: DWORD) -> HRESULT;
             fn DiscardImages(&self, #[in] iFirstImage: i32, #[in] iLastImage: i32, #[in] dwFlags: DWORD) -> HRESULT;
-            fn PreloadImages(&self, #[in] pimldp: *mut IMAGELISTDRAWPARAMS) -> HRESULT;
+            fn PreloadImages(&self, #[in] #[read_only] pimldp: *mut IMAGELISTDRAWPARAMS) -> HRESULT;
             fn GetStatistics(&self, #[in] #[out] pils: *mut IMAGELISTSTATS) -> HRESULT;
             fn Initialize(&self, #[in] cx: i32, #[in] cy: i32, #[in] flags: UINT, #[in] cInitial: i32, #[in] cGrow: i32) -> HRESULT;
-            fn Replace2(&self, #[in] i: i32, #[in] hbmImage: HBITMAP, #[in] #[opt] hbmMask: HBITMAP, #[in] #[opt] punk: IUnknown, #[in] dwFlags: DWORD) -> HRESULT;
+            fn Replace2(&self, #[in] i: i32, #[in] #[read_only] hbmImage: HBITMAP, #[in] #[opt] #[read_only] hbmMask: HBITMAP, #[in] #[opt] punk: IUnknown, #[in] dwFlags: DWORD) -> HRESULT;
             fn ReplaceFromImageList(&self, #[in] i: i32, #[in] pil: IImageList, #[in] iSrc: i32, #[in] #[opt] punk: IUnknown, #[in] dwFlags: DWORD) -> HRESULT;
         }
         const ILDI_PURGE: i32 = 1;

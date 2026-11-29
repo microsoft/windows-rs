@@ -27,54 +27,54 @@ mod Windows {
         extern fn CreateThreadpoolCleanupGroup() -> PTP_CLEANUP_GROUP;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn CreateThreadpoolIo(#[in] fl: HANDLE, #[in] pfnio: PTP_WIN32_IO_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_IO;
+        extern fn CreateThreadpoolIo(#[in] #[read_only] fl: HANDLE, #[in] pfnio: PTP_WIN32_IO_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] #[read_only] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_IO;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn CreateThreadpoolTimer(#[in] pfnti: PTP_TIMER_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_TIMER;
+        extern fn CreateThreadpoolTimer(#[in] pfnti: PTP_TIMER_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] #[read_only] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_TIMER;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn CreateThreadpoolWait(#[in] pfnwa: PTP_WAIT_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_WAIT;
+        extern fn CreateThreadpoolWait(#[in] pfnwa: PTP_WAIT_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] #[read_only] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_WAIT;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn CreateThreadpoolWork(#[in] pfnwk: PTP_WORK_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_WORK;
+        extern fn CreateThreadpoolWork(#[in] pfnwk: PTP_WORK_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] #[read_only] pcbe: PTP_CALLBACK_ENVIRON) -> PTP_WORK;
         #[library("KERNEL32.dll")]
         extern fn DisassociateCurrentThreadFromCallback(#[in] #[out] pci: PTP_CALLBACK_INSTANCE);
         #[library("KERNEL32.dll")]
-        extern fn FreeLibraryWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] r#mod: HMODULE);
+        extern fn FreeLibraryWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] #[read_only] r#mod: HMODULE);
         #[library("KERNEL32.dll")]
         extern fn IsThreadpoolTimerSet(#[in] #[out] pti: PTP_TIMER) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn LeaveCriticalSectionWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] #[out] pcs: PCRITICAL_SECTION);
         extern fn PTP_WIN32_IO_CALLBACK(#[in] #[out] Instance: PTP_CALLBACK_INSTANCE, #[in] #[opt] #[out] Context: PVOID, #[in] #[opt] #[out] Overlapped: PVOID, #[in] IoResult: ULONG, #[in] NumberOfBytesTransferred: ULONG_PTR, #[in] #[out] Io: PTP_IO);
         #[library("KERNEL32.dll")]
-        extern fn QueryThreadpoolStackInformation(#[in] ptpp: PTP_POOL, #[out] ptpsi: PTP_POOL_STACK_INFORMATION) -> BOOL;
+        extern fn QueryThreadpoolStackInformation(#[in] #[read_only] ptpp: PTP_POOL, #[out] ptpsi: PTP_POOL_STACK_INFORMATION) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ReleaseMutexWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] r#mut: HANDLE);
+        extern fn ReleaseMutexWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] #[read_only] r#mut: HANDLE);
         #[library("KERNEL32.dll")]
-        extern fn ReleaseSemaphoreWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] sem: HANDLE, #[in] crel: DWORD);
+        extern fn ReleaseSemaphoreWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] #[read_only] sem: HANDLE, #[in] crel: DWORD);
         #[library("KERNEL32.dll")]
-        extern fn SetEventWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] evt: HANDLE);
+        extern fn SetEventWhenCallbackReturns(#[in] #[out] pci: PTP_CALLBACK_INSTANCE, #[in] #[read_only] evt: HANDLE);
         #[library("KERNEL32.dll")]
-        extern fn SetThreadpoolStackInformation(#[in] #[out] ptpp: PTP_POOL, #[in] ptpsi: PTP_POOL_STACK_INFORMATION) -> BOOL;
+        extern fn SetThreadpoolStackInformation(#[in] #[out] ptpp: PTP_POOL, #[in] #[read_only] ptpsi: PTP_POOL_STACK_INFORMATION) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetThreadpoolThreadMaximum(#[in] #[out] ptpp: PTP_POOL, #[in] cthrdMost: DWORD);
         #[library("KERNEL32.dll")]
         extern fn SetThreadpoolThreadMinimum(#[in] #[out] ptpp: PTP_POOL, #[in] cthrdMic: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadpoolTimer(#[in] #[out] pti: PTP_TIMER, #[in] #[opt] pftDueTime: PFILETIME, #[in] msPeriod: DWORD, #[in] #[opt] msWindowLength: DWORD);
+        extern fn SetThreadpoolTimer(#[in] #[out] pti: PTP_TIMER, #[in] #[opt] #[read_only] pftDueTime: PFILETIME, #[in] msPeriod: DWORD, #[in] #[opt] msWindowLength: DWORD);
         #[library("KERNEL32.dll")]
-        extern fn SetThreadpoolTimerEx(#[in] #[out] pti: PTP_TIMER, #[in] #[opt] pftDueTime: PFILETIME, #[in] msPeriod: DWORD, #[in] #[opt] msWindowLength: DWORD) -> BOOL;
+        extern fn SetThreadpoolTimerEx(#[in] #[out] pti: PTP_TIMER, #[in] #[opt] #[read_only] pftDueTime: PFILETIME, #[in] msPeriod: DWORD, #[in] #[opt] msWindowLength: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadpoolWait(#[in] #[out] pwa: PTP_WAIT, #[in] #[opt] h: HANDLE, #[in] #[opt] pftTimeout: PFILETIME);
+        extern fn SetThreadpoolWait(#[in] #[out] pwa: PTP_WAIT, #[in] #[opt] #[read_only] h: HANDLE, #[in] #[opt] #[read_only] pftTimeout: PFILETIME);
         #[library("KERNEL32.dll")]
-        extern fn SetThreadpoolWaitEx(#[in] #[out] pwa: PTP_WAIT, #[in] #[opt] h: HANDLE, #[in] #[opt] pftTimeout: PFILETIME, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetThreadpoolWaitEx(#[in] #[out] pwa: PTP_WAIT, #[in] #[opt] #[read_only] h: HANDLE, #[in] #[opt] #[read_only] pftTimeout: PFILETIME, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn StartThreadpoolIo(#[in] #[out] pio: PTP_IO);
         #[library("KERNEL32.dll")]
         extern fn SubmitThreadpoolWork(#[in] #[out] pwk: PTP_WORK);
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn TrySubmitThreadpoolCallback(#[in] pfns: PTP_SIMPLE_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] pcbe: PTP_CALLBACK_ENVIRON) -> BOOL;
+        extern fn TrySubmitThreadpoolCallback(#[in] pfns: PTP_SIMPLE_CALLBACK, #[in] #[opt] #[out] pv: PVOID, #[in] #[opt] #[read_only] pcbe: PTP_CALLBACK_ENVIRON) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn WaitForThreadpoolIoCallbacks(#[in] #[out] pio: PTP_IO, #[in] fCancelPendingCallbacks: BOOL);
         #[library("KERNEL32.dll")]

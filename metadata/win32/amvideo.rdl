@@ -89,7 +89,7 @@ mod Windows {
             fn GetMonitor(&self, #[out] Monitor: *mut i32) -> HRESULT;
             fn HideOnDeactivate(&self, Hide: i32) -> HRESULT;
             fn IsHideOnDeactivate(&self) -> HRESULT;
-            fn SetCaption(&self, #[in] strCaption: BSTR) -> HRESULT;
+            fn SetCaption(&self, #[in] #[read_only] strCaption: BSTR) -> HRESULT;
             fn GetCaption(&self, #[out] pstrCaption: *mut BSTR) -> HRESULT;
             fn SetDefault(&self) -> HRESULT;
         }
@@ -130,7 +130,7 @@ mod Windows {
             #[override_slot(16)]
             fn IsHideOnDeactivate(&self) -> HRESULT;
             #[override_slot(17)]
-            fn SetCaption(&self, #[in] strCaption: BSTR) -> HRESULT;
+            fn SetCaption(&self, #[in] #[read_only] strCaption: BSTR) -> HRESULT;
             #[override_slot(18)]
             fn GetCaption(&self, #[out] pstrCaption: *mut BSTR) -> HRESULT;
             #[override_slot(19)]

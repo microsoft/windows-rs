@@ -1164,6 +1164,7 @@ impl Capture<'_> {
         default: Option<CXCursor>,
     ) -> Result<Vec<Attribute>, Error> {
         let mut result = Vec::new();
+        let mut nested = Vec::new();
         for child in children(cursor) {
             let kind = unsafe { clang_getCursorKind(child) };
             if unsafe { clang_isAttribute(kind) } != 0 {
@@ -1190,12 +1191,8 @@ impl Capture<'_> {
                         unsafe { clang_getCursorKind(cursor) },
                         CXCursor_FunctionDecl | CXCursor_CXXMethod
                     )
-                    && !self.attributes(child)?.is_empty()
                 {
-                    return Err(unsupported(
-                        child,
-                        "attributed callback parameter is unsupported",
-                    ));
+                    nested.push(self.parameter(child)?);
                 }
             } else if default.is_some_and(|default| Cursor(default) == Cursor(child)) {
                 continue;
@@ -1224,6 +1221,16 @@ impl Capture<'_> {
                     return Err(unsupported(child, "unsupported declaration child"));
                 }
             }
+        }
+        self.parameter_contracts(cursor, &mut nested)?;
+        if nested.iter().any(|parameter| {
+            !parameter.attributes.is_empty()
+                || resolve::parameter_flags(parameter) != resolve::ParameterFlags::default()
+        }) {
+            return Err(unsupported(
+                cursor,
+                "attributed callback parameter is unsupported",
+            ));
         }
         Ok(result)
     }

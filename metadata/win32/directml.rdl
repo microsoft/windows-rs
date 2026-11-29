@@ -1512,11 +1512,11 @@ mod Windows {
         }
         #[guid(0x29c687dc_de74_4e3b_ab00_1168f2fc3cfc)]
         interface IDMLBindingTable: IDMLDeviceChild {
-            fn BindInputs(&self, bindingCount: UINT, #[buffer(bindingCount)] #[in] #[opt] bindings: *const DML_BINDING_DESC);
-            fn BindOutputs(&self, bindingCount: UINT, #[buffer(bindingCount)] #[in] #[opt] bindings: *const DML_BINDING_DESC);
-            fn BindTemporaryResource(&self, #[in] #[opt] binding: *const DML_BINDING_DESC);
-            fn BindPersistentResource(&self, #[in] #[opt] binding: *const DML_BINDING_DESC);
-            fn Reset(&self, #[in] #[opt] desc: *const DML_BINDING_TABLE_DESC) -> HRESULT;
+            fn BindInputs(&self, bindingCount: UINT, #[buffer(bindingCount)] #[in] #[opt] #[read_only] bindings: *const DML_BINDING_DESC);
+            fn BindOutputs(&self, bindingCount: UINT, #[buffer(bindingCount)] #[in] #[opt] #[read_only] bindings: *const DML_BINDING_DESC);
+            fn BindTemporaryResource(&self, #[in] #[opt] #[read_only] binding: *const DML_BINDING_DESC);
+            fn BindPersistentResource(&self, #[in] #[opt] #[read_only] binding: *const DML_BINDING_DESC);
+            fn Reset(&self, #[in] #[opt] #[read_only] desc: *const DML_BINDING_TABLE_DESC) -> HRESULT;
         }
         #[guid(0xe6857a76_2e3e_4fdd_bff4_5d2ba10fb453)]
         interface IDMLCommandRecorder: IDMLDeviceChild {
@@ -1530,14 +1530,14 @@ mod Windows {
         }
         #[guid(0x6dbd6437_96fd_423f_a98c_ae5e7c2a573f)]
         interface IDMLDevice: IDMLObject {
-            fn CheckFeatureSupport(&self, feature: DML_FEATURE, featureQueryDataSize: UINT, #[buffer(bytes(featureQueryDataSize))] #[in] #[opt] featureQueryData: *const void, featureSupportDataSize: UINT, #[buffer(bytes(featureSupportDataSize))] #[out] featureSupportData: *mut void) -> HRESULT;
+            fn CheckFeatureSupport(&self, feature: DML_FEATURE, featureQueryDataSize: UINT, #[buffer(bytes(featureQueryDataSize))] #[in] #[opt] #[read_only] featureQueryData: *const void, featureSupportDataSize: UINT, #[buffer(bytes(featureSupportDataSize))] #[out] featureSupportData: *mut void) -> HRESULT;
             fn CreateOperator(&self, desc: *const DML_OPERATOR_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppv: *mut *mut void) -> HRESULT;
             fn CompileOperator(&self, op: IDMLOperator, flags: DML_EXECUTION_FLAGS, riid: &IID, #[iid_is] #[opt] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn CreateOperatorInitializer(&self, operatorCount: UINT, #[buffer(operatorCount)] #[in] #[opt] operators: *const IDMLCompiledOperator, riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+            fn CreateOperatorInitializer(&self, operatorCount: UINT, #[buffer(operatorCount)] #[in] #[opt] #[read_only] operators: *const IDMLCompiledOperator, riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn CreateCommandRecorder(&self, riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn CreateBindingTable(&self, #[in] #[opt] desc: *const DML_BINDING_TABLE_DESC, riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn Evict(&self, count: UINT, #[buffer(count)] #[in] ppObjects: *const IDMLPageable) -> HRESULT;
-            fn MakeResident(&self, count: UINT, #[buffer(count)] #[in] ppObjects: *const IDMLPageable) -> HRESULT;
+            fn CreateBindingTable(&self, #[in] #[opt] #[read_only] desc: *const DML_BINDING_TABLE_DESC, riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+            fn Evict(&self, count: UINT, #[buffer(count)] #[in] #[read_only] ppObjects: *const IDMLPageable) -> HRESULT;
+            fn MakeResident(&self, count: UINT, #[buffer(count)] #[in] #[read_only] ppObjects: *const IDMLPageable) -> HRESULT;
             fn GetDeviceRemovedReason(&self) -> HRESULT;
             fn GetParentDevice(&self, riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         }
@@ -1556,7 +1556,7 @@ mod Windows {
         #[guid(0xc8263aac_9e0c_4a2d_9b8e_007521a3317c)]
         interface IDMLObject: IUnknown {
             fn GetPrivateData(&self, guid: &GUID, #[in] #[out] dataSize: *mut UINT, #[buffer(bytes(*dataSize))] #[opt] #[out] data: *mut void) -> HRESULT;
-            fn SetPrivateData(&self, guid: &GUID, dataSize: UINT, #[buffer(bytes(dataSize))] #[in] #[opt] data: *const void) -> HRESULT;
+            fn SetPrivateData(&self, guid: &GUID, dataSize: UINT, #[buffer(bytes(dataSize))] #[in] #[opt] #[read_only] data: *const void) -> HRESULT;
             fn SetPrivateDataInterface(&self, guid: &GUID, #[in] #[opt] data: IUnknown) -> HRESULT;
             fn SetName(&self, name: PCWSTR) -> HRESULT;
         }
@@ -1564,7 +1564,7 @@ mod Windows {
         interface IDMLOperator: IDMLDeviceChild {}
         #[guid(0x427c1113_435c_469c_8676_4d5dd072f813)]
         interface IDMLOperatorInitializer: IDMLDispatchable {
-            fn Reset(&self, operatorCount: UINT, #[buffer(operatorCount)] #[in] #[opt] operators: *const IDMLCompiledOperator) -> HRESULT;
+            fn Reset(&self, operatorCount: UINT, #[buffer(operatorCount)] #[in] #[opt] #[read_only] operators: *const IDMLCompiledOperator) -> HRESULT;
         }
         #[guid(0xb1ab0825_4542_4a4b_8617_6dde6e8f6201)]
         interface IDMLPageable: IDMLDeviceChild {}

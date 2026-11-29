@@ -3,201 +3,201 @@ mod Windows {
     mod Win32 {
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvAcceptPartitionMigration(#[in] MigrationHandle: HANDLE, #[out] Partition: *mut WHV_PARTITION_HANDLE) -> HRESULT;
+        extern fn WHvAcceptPartitionMigration(#[in] #[read_only] MigrationHandle: HANDLE, #[out] Partition: *mut WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvAdviseGpaRange(#[in] Partition: WHV_PARTITION_HANDLE, #[buffer(GpaRangesCount)] #[in] GpaRanges: *const WHV_MEMORY_RANGE_ENTRY, #[in] GpaRangesCount: UINT32, #[in] Advice: WHV_ADVISE_GPA_RANGE_CODE, #[buffer(bytes(AdviceBufferSizeInBytes))] #[in] AdviceBuffer: *const void, #[in] AdviceBufferSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvAdviseGpaRange(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[buffer(GpaRangesCount)] #[in] #[read_only] GpaRanges: *const WHV_MEMORY_RANGE_ENTRY, #[in] GpaRangesCount: UINT32, #[in] Advice: WHV_ADVISE_GPA_RANGE_CODE, #[buffer(bytes(AdviceBufferSizeInBytes))] #[in] #[read_only] AdviceBuffer: *const void, #[in] AdviceBufferSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvAllocateVpciResource(#[in] #[opt] ProviderId: *const GUID, #[in] Flags: WHV_ALLOCATE_VPCI_RESOURCE_FLAGS, #[buffer(ResourceDescriptorSizeInBytes)] #[in] #[opt] ResourceDescriptor: *const void, #[in] ResourceDescriptorSizeInBytes: UINT32, #[out] VpciResource: *mut HANDLE) -> HRESULT;
+        extern fn WHvAllocateVpciResource(#[in] #[opt] #[read_only] ProviderId: *const GUID, #[in] Flags: WHV_ALLOCATE_VPCI_RESOURCE_FLAGS, #[buffer(ResourceDescriptorSizeInBytes)] #[in] #[opt] #[read_only] ResourceDescriptor: *const void, #[in] ResourceDescriptorSizeInBytes: UINT32, #[out] VpciResource: *mut HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern "C" fn WHvCancelPartitionMigration(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern "C" fn WHvCancelPartitionMigration(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvCancelRunVirtualProcessor(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Flags: UINT32) -> HRESULT;
+        extern fn WHvCancelRunVirtualProcessor(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Flags: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern "C" fn WHvCompletePartitionMigration(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern "C" fn WHvCompletePartitionMigration(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvCreateNotificationPort(#[in] Partition: WHV_PARTITION_HANDLE, #[in] Parameters: *const WHV_NOTIFICATION_PORT_PARAMETERS, #[in] EventHandle: HANDLE, #[out] PortHandle: *mut WHV_NOTIFICATION_PORT_HANDLE) -> HRESULT;
+        extern fn WHvCreateNotificationPort(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] Parameters: *const WHV_NOTIFICATION_PORT_PARAMETERS, #[in] #[read_only] EventHandle: HANDLE, #[out] PortHandle: *mut WHV_NOTIFICATION_PORT_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
         extern fn WHvCreatePartition(#[out] Partition: *mut WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvCreateTrigger(#[in] Partition: WHV_PARTITION_HANDLE, #[in] Parameters: *const WHV_TRIGGER_PARAMETERS, #[out] TriggerHandle: *mut WHV_TRIGGER_HANDLE, #[out] EventHandle: *mut HANDLE) -> HRESULT;
+        extern fn WHvCreateTrigger(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] Parameters: *const WHV_TRIGGER_PARAMETERS, #[out] TriggerHandle: *mut WHV_TRIGGER_HANDLE, #[out] EventHandle: *mut HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvCreateVirtualProcessor(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Flags: UINT32) -> HRESULT;
+        extern fn WHvCreateVirtualProcessor(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Flags: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvCreateVirtualProcessor2(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(PropertyCount)] #[in] Properties: *const WHV_VIRTUAL_PROCESSOR_PROPERTY, #[in] PropertyCount: UINT32) -> HRESULT;
+        extern fn WHvCreateVirtualProcessor2(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(PropertyCount)] #[in] #[read_only] Properties: *const WHV_VIRTUAL_PROCESSOR_PROPERTY, #[in] PropertyCount: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvCreateVpciDevice(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] VpciResource: HANDLE, #[in] Flags: WHV_CREATE_VPCI_DEVICE_FLAGS, #[in] #[opt] NotificationEventHandle: HANDLE) -> HRESULT;
+        extern fn WHvCreateVpciDevice(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] #[read_only] VpciResource: HANDLE, #[in] Flags: WHV_CREATE_VPCI_DEVICE_FLAGS, #[in] #[opt] #[read_only] NotificationEventHandle: HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvDeleteNotificationPort(#[in] Partition: WHV_PARTITION_HANDLE, #[in] PortHandle: WHV_NOTIFICATION_PORT_HANDLE) -> HRESULT;
+        extern fn WHvDeleteNotificationPort(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] PortHandle: WHV_NOTIFICATION_PORT_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvDeletePartition(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern fn WHvDeletePartition(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvDeleteTrigger(#[in] Partition: WHV_PARTITION_HANDLE, #[in] TriggerHandle: WHV_TRIGGER_HANDLE) -> HRESULT;
+        extern fn WHvDeleteTrigger(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] TriggerHandle: WHV_TRIGGER_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvDeleteVirtualProcessor(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32) -> HRESULT;
+        extern fn WHvDeleteVirtualProcessor(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvDeleteVpciDevice(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64) -> HRESULT;
+        extern fn WHvDeleteVpciDevice(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
         extern fn WHvGetCapability(#[in] CapabilityCode: WHV_CAPABILITY_CODE, #[buffer(bytes(CapabilityBufferSizeInBytes))] #[out] CapabilityBuffer: *mut void, #[in] CapabilityBufferSizeInBytes: UINT32, #[opt] #[out] WrittenSizeInBytes: *mut UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetInterruptTargetVpSet(#[in] Partition: WHV_PARTITION_HANDLE, #[in] Destination: UINT64, #[in] DestinationMode: WHV_INTERRUPT_DESTINATION_MODE, #[buffer(VpCount)] #[out] TargetVps: *mut UINT32, #[in] VpCount: UINT32, #[out] TargetVpCount: *mut UINT32) -> HRESULT;
+        extern fn WHvGetInterruptTargetVpSet(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] Destination: UINT64, #[in] DestinationMode: WHV_INTERRUPT_DESTINATION_MODE, #[buffer(VpCount)] #[out] TargetVps: *mut UINT32, #[in] VpCount: UINT32, #[out] TargetVpCount: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetPartitionCounters(#[in] Partition: WHV_PARTITION_HANDLE, #[in] CounterSet: WHV_PARTITION_COUNTER_SET, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
+        extern fn WHvGetPartitionCounters(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] CounterSet: WHV_PARTITION_COUNTER_SET, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetPartitionProperty(#[in] Partition: WHV_PARTITION_HANDLE, #[in] PropertyCode: WHV_PARTITION_PROPERTY_CODE, #[buffer(bytes(PropertyBufferSizeInBytes))] #[out] PropertyBuffer: *mut void, #[in] PropertyBufferSizeInBytes: UINT32, #[opt] #[out] WrittenSizeInBytes: *mut UINT32) -> HRESULT;
+        extern fn WHvGetPartitionProperty(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] PropertyCode: WHV_PARTITION_PROPERTY_CODE, #[buffer(bytes(PropertyBufferSizeInBytes))] #[out] PropertyBuffer: *mut void, #[in] PropertyBufferSizeInBytes: UINT32, #[opt] #[out] WrittenSizeInBytes: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorCounters(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] CounterSet: WHV_PROCESSOR_COUNTER_SET, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVirtualProcessorCounters(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] CounterSet: WHV_PROCESSOR_COUNTER_SET, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorCpuidOutput(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Eax: UINT32, #[in] Ecx: UINT32, #[out] CpuidOutput: *mut WHV_CPUID_OUTPUT) -> HRESULT;
+        extern fn WHvGetVirtualProcessorCpuidOutput(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Eax: UINT32, #[in] Ecx: UINT32, #[out] CpuidOutput: *mut WHV_CPUID_OUTPUT) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorInterruptControllerState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[out] State: *mut void, #[in] StateSize: UINT32, #[opt] #[out] WrittenSize: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVirtualProcessorInterruptControllerState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[out] State: *mut void, #[in] StateSize: UINT32, #[opt] #[out] WrittenSize: *mut UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorInterruptControllerState2(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[out] State: *mut void, #[in] StateSize: UINT32, #[opt] #[out] WrittenSize: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVirtualProcessorInterruptControllerState2(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[out] State: *mut void, #[in] StateSize: UINT32, #[opt] #[out] WrittenSize: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorRegisters(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(RegisterCount)] #[in] RegisterNames: *const WHV_REGISTER_NAME, #[in] RegisterCount: UINT32, #[buffer(RegisterCount)] #[out] RegisterValues: *mut WHV_REGISTER_VALUE) -> HRESULT;
+        extern fn WHvGetVirtualProcessorRegisters(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(RegisterCount)] #[in] #[read_only] RegisterNames: *const WHV_REGISTER_NAME, #[in] RegisterCount: UINT32, #[buffer(RegisterCount)] #[out] RegisterValues: *mut WHV_REGISTER_VALUE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] StateType: WHV_VIRTUAL_PROCESSOR_STATE_TYPE, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVirtualProcessorState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] StateType: WHV_VIRTUAL_PROCESSOR_STATE_TYPE, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVirtualProcessorXsaveState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[out] BytesWritten: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVirtualProcessorXsaveState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(BufferSizeInBytes))] #[out] Buffer: *mut void, #[in] BufferSizeInBytes: UINT32, #[out] BytesWritten: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVpciDeviceInterruptTarget(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Index: UINT32, #[in] MultiMessageNumber: UINT32, #[buffer(bytes(TargetSizeInBytes))] #[out] Target: *mut WHV_VPCI_INTERRUPT_TARGET, #[in] TargetSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVpciDeviceInterruptTarget(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Index: UINT32, #[in] MultiMessageNumber: UINT32, #[buffer(bytes(TargetSizeInBytes))] #[out] Target: *mut WHV_VPCI_INTERRUPT_TARGET, #[in] TargetSizeInBytes: UINT32, #[opt] #[out] BytesWritten: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVpciDeviceNotification(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[buffer(bytes(NotificationSizeInBytes))] #[out] Notification: *mut WHV_VPCI_DEVICE_NOTIFICATION, #[in] NotificationSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvGetVpciDeviceNotification(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[buffer(bytes(NotificationSizeInBytes))] #[out] Notification: *mut WHV_VPCI_DEVICE_NOTIFICATION, #[in] NotificationSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvGetVpciDeviceProperty(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] PropertyCode: WHV_VPCI_DEVICE_PROPERTY_CODE, #[buffer(bytes(PropertyBufferSizeInBytes))] #[out] PropertyBuffer: *mut void, #[in] PropertyBufferSizeInBytes: UINT32, #[opt] #[out] WrittenSizeInBytes: *mut UINT32) -> HRESULT;
+        extern fn WHvGetVpciDeviceProperty(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] PropertyCode: WHV_VPCI_DEVICE_PROPERTY_CODE, #[buffer(bytes(PropertyBufferSizeInBytes))] #[out] PropertyBuffer: *mut void, #[in] PropertyBufferSizeInBytes: UINT32, #[opt] #[out] WrittenSizeInBytes: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvMapGpaRange(#[in] Partition: WHV_PARTITION_HANDLE, #[in] SourceAddress: *mut void, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] SizeInBytes: UINT64, #[in] Flags: WHV_MAP_GPA_RANGE_FLAGS) -> HRESULT;
+        extern fn WHvMapGpaRange(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] SourceAddress: *mut void, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] SizeInBytes: UINT64, #[in] Flags: WHV_MAP_GPA_RANGE_FLAGS) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvMapGpaRange2(#[in] Partition: WHV_PARTITION_HANDLE, #[in] Process: HANDLE, #[in] SourceAddress: *mut void, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] SizeInBytes: UINT64, #[in] Flags: WHV_MAP_GPA_RANGE_FLAGS) -> HRESULT;
+        extern fn WHvMapGpaRange2(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] Process: HANDLE, #[in] #[read_only] SourceAddress: *mut void, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] SizeInBytes: UINT64, #[in] Flags: WHV_MAP_GPA_RANGE_FLAGS) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvMapVpciDeviceInterrupt(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Index: UINT32, #[in] MessageCount: UINT32, #[in] Target: *const WHV_VPCI_INTERRUPT_TARGET, #[out] MsiAddress: *mut UINT64, #[out] MsiData: *mut UINT32) -> HRESULT;
+        extern fn WHvMapVpciDeviceInterrupt(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Index: UINT32, #[in] MessageCount: UINT32, #[in] #[read_only] Target: *const WHV_VPCI_INTERRUPT_TARGET, #[out] MsiAddress: *mut UINT64, #[out] MsiData: *mut UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvMapVpciDeviceMmioRanges(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[out] MappingCount: *mut UINT32, #[incomplete] #[out] Mappings: *mut *mut WHV_VPCI_MMIO_MAPPING) -> HRESULT;
+        extern fn WHvMapVpciDeviceMmioRanges(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[out] MappingCount: *mut UINT32, #[incomplete] #[out] Mappings: *mut *mut WHV_VPCI_MMIO_MAPPING) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvPostVirtualProcessorSynicMessage(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] SintIndex: UINT32, #[buffer(bytes(MessageSizeInBytes))] #[in] Message: *const void, #[in] MessageSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvPostVirtualProcessorSynicMessage(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] SintIndex: UINT32, #[buffer(bytes(MessageSizeInBytes))] #[in] #[read_only] Message: *const void, #[in] MessageSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvQueryGpaRangeDirtyBitmap(#[in] Partition: WHV_PARTITION_HANDLE, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] RangeSizeInBytes: UINT64, #[buffer(bytes(BitmapSizeInBytes))] #[incomplete] #[opt] #[out] Bitmap: *mut UINT64, #[in] BitmapSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvQueryGpaRangeDirtyBitmap(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] RangeSizeInBytes: UINT64, #[buffer(bytes(BitmapSizeInBytes))] #[incomplete] #[opt] #[out] Bitmap: *mut UINT64, #[in] BitmapSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvReadGpaRange(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] Controls: WHV_ACCESS_GPA_CONTROLS, #[buffer(bytes(DataSizeInBytes))] #[out] Data: PVOID, #[in] DataSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvReadGpaRange(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] Controls: WHV_ACCESS_GPA_CONTROLS, #[buffer(bytes(DataSizeInBytes))] #[out] Data: PVOID, #[in] DataSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvReadVpciDeviceRegister(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Register: *const WHV_VPCI_DEVICE_REGISTER, #[incomplete] #[out] Data: *mut void) -> HRESULT;
+        extern fn WHvReadVpciDeviceRegister(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] #[read_only] Register: *const WHV_VPCI_DEVICE_REGISTER, #[incomplete] #[out] Data: *mut void) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvRegisterPartitionDoorbellEvent(#[in] Partition: WHV_PARTITION_HANDLE, #[in] MatchData: *const WHV_DOORBELL_MATCH_DATA, #[in] EventHandle: HANDLE) -> HRESULT;
+        extern fn WHvRegisterPartitionDoorbellEvent(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] MatchData: *const WHV_DOORBELL_MATCH_DATA, #[in] #[read_only] EventHandle: HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvRequestInterrupt(#[in] Partition: WHV_PARTITION_HANDLE, #[in] Interrupt: *const WHV_INTERRUPT_CONTROL, #[in] InterruptControlSize: UINT32) -> HRESULT;
+        extern fn WHvRequestInterrupt(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] Interrupt: *const WHV_INTERRUPT_CONTROL, #[in] InterruptControlSize: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvRequestVpciDeviceInterrupt(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] MsiAddress: UINT64, #[in] MsiData: UINT32) -> HRESULT;
+        extern fn WHvRequestVpciDeviceInterrupt(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] MsiAddress: UINT64, #[in] MsiData: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvResetPartition(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern fn WHvResetPartition(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvResumePartitionTime(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern fn WHvResumePartitionTime(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvRetargetVpciDeviceInterrupt(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] MsiAddress: UINT64, #[in] MsiData: UINT32, #[in] Target: *const WHV_VPCI_INTERRUPT_TARGET) -> HRESULT;
+        extern fn WHvRetargetVpciDeviceInterrupt(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] MsiAddress: UINT64, #[in] MsiData: UINT32, #[in] #[read_only] Target: *const WHV_VPCI_INTERRUPT_TARGET) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvRunVirtualProcessor(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(ExitContextSizeInBytes))] #[out] ExitContext: *mut void, #[in] ExitContextSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvRunVirtualProcessor(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(ExitContextSizeInBytes))] #[out] ExitContext: *mut void, #[in] ExitContextSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetNotificationPortProperty(#[in] Partition: WHV_PARTITION_HANDLE, #[in] PortHandle: WHV_NOTIFICATION_PORT_HANDLE, #[in] PropertyCode: WHV_NOTIFICATION_PORT_PROPERTY_CODE, #[in] PropertyValue: WHV_NOTIFICATION_PORT_PROPERTY) -> HRESULT;
+        extern fn WHvSetNotificationPortProperty(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] PortHandle: WHV_NOTIFICATION_PORT_HANDLE, #[in] PropertyCode: WHV_NOTIFICATION_PORT_PROPERTY_CODE, #[in] PropertyValue: WHV_NOTIFICATION_PORT_PROPERTY) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetPartitionProperty(#[in] Partition: WHV_PARTITION_HANDLE, #[in] PropertyCode: WHV_PARTITION_PROPERTY_CODE, #[buffer(bytes(PropertyBufferSizeInBytes))] #[in] PropertyBuffer: *const void, #[in] PropertyBufferSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvSetPartitionProperty(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] PropertyCode: WHV_PARTITION_PROPERTY_CODE, #[buffer(bytes(PropertyBufferSizeInBytes))] #[in] #[read_only] PropertyBuffer: *const void, #[in] PropertyBufferSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetVirtualProcessorInterruptControllerState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[in] State: *const void, #[in] StateSize: UINT32) -> HRESULT;
+        extern fn WHvSetVirtualProcessorInterruptControllerState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[in] #[read_only] State: *const void, #[in] StateSize: UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetVirtualProcessorInterruptControllerState2(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[in] State: *const void, #[in] StateSize: UINT32) -> HRESULT;
+        extern fn WHvSetVirtualProcessorInterruptControllerState2(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(StateSize))] #[in] #[read_only] State: *const void, #[in] StateSize: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetVirtualProcessorRegisters(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(RegisterCount)] #[in] RegisterNames: *const WHV_REGISTER_NAME, #[in] RegisterCount: UINT32, #[buffer(RegisterCount)] #[in] RegisterValues: *const WHV_REGISTER_VALUE) -> HRESULT;
+        extern fn WHvSetVirtualProcessorRegisters(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(RegisterCount)] #[in] #[read_only] RegisterNames: *const WHV_REGISTER_NAME, #[in] RegisterCount: UINT32, #[buffer(RegisterCount)] #[in] #[read_only] RegisterValues: *const WHV_REGISTER_VALUE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetVirtualProcessorState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] StateType: WHV_VIRTUAL_PROCESSOR_STATE_TYPE, #[buffer(bytes(BufferSizeInBytes))] #[in] Buffer: *const void, #[in] BufferSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvSetVirtualProcessorState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] StateType: WHV_VIRTUAL_PROCESSOR_STATE_TYPE, #[buffer(bytes(BufferSizeInBytes))] #[in] #[read_only] Buffer: *const void, #[in] BufferSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetVirtualProcessorXsaveState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(BufferSizeInBytes))] #[in] Buffer: *const void, #[in] BufferSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvSetVirtualProcessorXsaveState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[buffer(bytes(BufferSizeInBytes))] #[in] #[read_only] Buffer: *const void, #[in] BufferSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetVpciDevicePowerState(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] PowerState: DEVICE_POWER_STATE) -> HRESULT;
+        extern fn WHvSetVpciDevicePowerState(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] PowerState: DEVICE_POWER_STATE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSetupPartition(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern fn WHvSetupPartition(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSignalVirtualProcessorSynicEvent(#[in] Partition: WHV_PARTITION_HANDLE, #[in] SynicEvent: WHV_SYNIC_EVENT_PARAMETERS, #[opt] #[out] NewlySignaled: *mut BOOL) -> HRESULT;
+        extern fn WHvSignalVirtualProcessorSynicEvent(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] SynicEvent: WHV_SYNIC_EVENT_PARAMETERS, #[opt] #[out] NewlySignaled: *mut BOOL) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvStartPartitionMigration(#[in] Partition: WHV_PARTITION_HANDLE, #[out] MigrationHandle: *mut HANDLE) -> HRESULT;
+        extern fn WHvStartPartitionMigration(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[out] MigrationHandle: *mut HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvSuspendPartitionTime(#[in] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
+        extern fn WHvSuspendPartitionTime(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvTranslateGva(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Gva: WHV_GUEST_VIRTUAL_ADDRESS, #[in] TranslateFlags: WHV_TRANSLATE_GVA_FLAGS, #[out] TranslationResult: *mut WHV_TRANSLATE_GVA_RESULT, #[out] Gpa: *mut WHV_GUEST_PHYSICAL_ADDRESS) -> HRESULT;
+        extern fn WHvTranslateGva(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] Gva: WHV_GUEST_VIRTUAL_ADDRESS, #[in] TranslateFlags: WHV_TRANSLATE_GVA_FLAGS, #[out] TranslationResult: *mut WHV_TRANSLATE_GVA_RESULT, #[out] Gpa: *mut WHV_GUEST_PHYSICAL_ADDRESS) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvUnmapGpaRange(#[in] Partition: WHV_PARTITION_HANDLE, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] SizeInBytes: UINT64) -> HRESULT;
+        extern fn WHvUnmapGpaRange(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] SizeInBytes: UINT64) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvUnmapVpciDeviceInterrupt(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Index: UINT32) -> HRESULT;
+        extern fn WHvUnmapVpciDeviceInterrupt(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Index: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvUnmapVpciDeviceMmioRanges(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64) -> HRESULT;
+        extern fn WHvUnmapVpciDeviceMmioRanges(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvUnregisterPartitionDoorbellEvent(#[in] Partition: WHV_PARTITION_HANDLE, #[in] MatchData: *const WHV_DOORBELL_MATCH_DATA) -> HRESULT;
+        extern fn WHvUnregisterPartitionDoorbellEvent(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] MatchData: *const WHV_DOORBELL_MATCH_DATA) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvUpdateTriggerParameters(#[in] Partition: WHV_PARTITION_HANDLE, #[in] Parameters: *const WHV_TRIGGER_PARAMETERS, #[in] TriggerHandle: WHV_TRIGGER_HANDLE) -> HRESULT;
+        extern fn WHvUpdateTriggerParameters(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] #[read_only] Parameters: *const WHV_TRIGGER_PARAMETERS, #[in] #[read_only] TriggerHandle: WHV_TRIGGER_HANDLE) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvWriteGpaRange(#[in] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] Controls: WHV_ACCESS_GPA_CONTROLS, #[buffer(bytes(DataSizeInBytes))] #[in] Data: *const void, #[in] DataSizeInBytes: UINT32) -> HRESULT;
+        extern fn WHvWriteGpaRange(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] VpIndex: UINT32, #[in] GuestAddress: WHV_GUEST_PHYSICAL_ADDRESS, #[in] Controls: WHV_ACCESS_GPA_CONTROLS, #[buffer(bytes(DataSizeInBytes))] #[in] #[read_only] Data: *const void, #[in] DataSizeInBytes: UINT32) -> HRESULT;
         #[arch(X64 | Arm64)]
         #[library("WinHvPlatform.dll")]
-        extern fn WHvWriteVpciDeviceRegister(#[in] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] Register: *const WHV_VPCI_DEVICE_REGISTER, #[in] #[incomplete] Data: *const void) -> HRESULT;
+        extern fn WHvWriteVpciDeviceRegister(#[in] #[read_only] Partition: WHV_PARTITION_HANDLE, #[in] LogicalDeviceId: UINT64, #[in] #[read_only] Register: *const WHV_VPCI_DEVICE_REGISTER, #[in] #[incomplete] Data: *const void) -> HRESULT;
     }
 }

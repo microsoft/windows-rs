@@ -1,5 +1,76 @@
 include!(concat!(env!("OUT_DIR"), "/generated_tests.rs"));
 
+#[test]
+fn read_only_pointer_levels() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("read-only");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let metadata = scratch.join("input.winmd");
+    windows_rdl::reader()
+        .input("input/read_only.rdl")
+        .output(&metadata)
+        .write()
+        .unwrap();
+    for style in ["minimal", "full", "sys"] {
+        let output = scratch.join(format!("{style}.rs"));
+        let mut builder = windows_bindgen::builder();
+        builder.input(&metadata).filter("Test").output(&output);
+        match style {
+            "full" => {
+                builder.full();
+            }
+            "sys" => {
+                builder.sys();
+            }
+            _ => {}
+        }
+        builder.write();
+        let source = std::fs::read_to_string(output).unwrap();
+        let source: String = source
+            .chars()
+            .filter(|value| !value.is_whitespace())
+            .collect();
+        for expected in [
+            "fnDirect(value:*consti32)",
+            "fnIndirect(value:Alias)",
+            "fnNested(value:*const*muti32)",
+            "fnNestedAlias(value:Pointers)",
+            "fnPointerToAlias(value:*constPointer)",
+            "fnPointerToHandle(value:*constHandle)",
+            "fnString(value:Text)",
+            "fnDirection(value:*muti32)",
+            "fnDirectionAlias(value:Alias)",
+            "fnAlreadyConst(value:ConstPointer)",
+            "fnNominal(value:Handle)",
+            "typePointer=*muti32;",
+            "typeText=*mutu16;",
+            "typeCallback=Option<unsafeextern\"system\"fn(value:Pointer)>;",
+            "typeDirectionCallback=Option<unsafeextern\"system\"fn(value:Pointer)>;",
+        ] {
+            assert!(
+                source.contains(expected),
+                "{style}: missing {expected}\n{source}"
+            );
+        }
+        let core = if style == "sys" { "" } else { "windows_core::" };
+        for (name, ty) in [
+            ("ReadNarrow", "PCSTR"),
+            ("ReadWide", "PCWSTR"),
+            ("DirectionNarrow", "PSTR"),
+            ("DirectionWide", "PWSTR"),
+            ("OutputWide", "PWSTR"),
+        ] {
+            assert!(
+                source.contains(&format!("fn{name}(value:{core}{ty})")),
+                "{style}: {name} must use {ty}"
+            );
+        }
+        assert!(source.contains(&format!("fnPointerToWide(value:*const{core}PWSTR)")));
+        assert!(source.contains(&format!(
+            "typeStringCallback=Option<unsafeextern\"system\"fn(value:{core}PCWSTR)>;"
+        )));
+    }
+}
+
 fn filter_contract_output(case: &str, style: &str, filters: &[&str]) -> String {
     let scratch = std::path::Path::new(env!("OUT_DIR"))
         .join("filter-contracts")
@@ -1948,6 +2019,20 @@ fn default_metadata_output(name: &str, style: &str, filters: &[&str]) -> String 
     }
     builder.write();
     std::fs::read_to_string(output).unwrap()
+}
+
+#[test]
+fn real_read_only_handles_retain_typedefs() {
+    let rich = default_metadata_output(
+        "read-only-handles",
+        "full",
+        &[
+            "IUIAnimationStoryboard2.AddTransitionAtKeyframe",
+            "IDXGIFactory2.CreateSwapChainForHwnd",
+        ],
+    );
+    assert!(rich.contains("startkeyframe: UI_ANIMATION_KEYFRAME,"));
+    assert!(rich.contains("hwnd: HWND,"));
 }
 
 #[test]

@@ -236,59 +236,59 @@ mod Windows {
             ProviderNameOffset: ULONG,
         }
         #[library("tdh.dll")]
-        extern fn TdhAggregatePayloadFilters(#[in] PayloadFilterCount: ULONG, #[buffer(PayloadFilterCount)] #[in] PayloadFilterPtrs: *mut PVOID, #[buffer(PayloadFilterCount)] #[in] #[opt] EventMatchALLFlags: PBOOLEAN, #[out] EventFilterDescriptor: PEVENT_FILTER_DESCRIPTOR) -> TDHSTATUS;
+        extern fn TdhAggregatePayloadFilters(#[in] PayloadFilterCount: ULONG, #[buffer(PayloadFilterCount)] #[in] #[read_only] PayloadFilterPtrs: *mut PVOID, #[buffer(PayloadFilterCount)] #[in] #[opt] #[read_only] EventMatchALLFlags: PBOOLEAN, #[out] EventFilterDescriptor: PEVENT_FILTER_DESCRIPTOR) -> TDHSTATUS;
         #[library("tdh.dll")]
         extern fn TdhCleanupPayloadEventFilterDescriptor(#[in] #[out] EventFilterDescriptor: PEVENT_FILTER_DESCRIPTOR) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhCloseDecodingHandle(#[in] Handle: TDH_HANDLE) -> TDHSTATUS;
+        extern fn TdhCloseDecodingHandle(#[in] #[read_only] Handle: TDH_HANDLE) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhCreatePayloadFilter(#[in] ProviderGuid: LPCGUID, #[in] EventDescriptor: PCEVENT_DESCRIPTOR, #[in] EventMatchANY: BOOLEAN, #[in] PayloadPredicateCount: ULONG, #[buffer(PayloadPredicateCount)] #[in] PayloadPredicates: PPAYLOAD_FILTER_PREDICATE, #[out] PayloadFilter: *mut PVOID) -> TDHSTATUS;
+        extern fn TdhCreatePayloadFilter(#[in] #[read_only] ProviderGuid: LPCGUID, #[in] #[read_only] EventDescriptor: PCEVENT_DESCRIPTOR, #[in] EventMatchANY: BOOLEAN, #[in] PayloadPredicateCount: ULONG, #[buffer(PayloadPredicateCount)] #[in] #[read_only] PayloadPredicates: PPAYLOAD_FILTER_PREDICATE, #[out] PayloadFilter: *mut PVOID) -> TDHSTATUS;
         #[library("tdh.dll")]
         extern fn TdhDeletePayloadFilter(#[in] #[out] PayloadFilter: *mut PVOID) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhEnumerateManifestProviderEvents(#[in] ProviderGuid: LPGUID, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PPROVIDER_EVENT_INFO, #[in] #[out] BufferSize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhEnumerateManifestProviderEvents(#[in] #[read_only] ProviderGuid: LPGUID, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PPROVIDER_EVENT_INFO, #[in] #[out] BufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhEnumerateProviderFieldInformation(#[in] pGuid: LPGUID, #[in] EventFieldType: EVENT_FIELD_TYPE, #[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PPROVIDER_FIELD_INFOARRAY, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhEnumerateProviderFieldInformation(#[in] #[read_only] pGuid: LPGUID, #[in] EventFieldType: EVENT_FIELD_TYPE, #[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PPROVIDER_FIELD_INFOARRAY, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhEnumerateProviderFilters(#[in] Guid: LPGUID, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] TdhContext: PTDH_CONTEXT, #[out] FilterCount: *mut ULONG, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: *mut PPROVIDER_FILTER_INFO, #[in] #[out] BufferSize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhEnumerateProviderFilters(#[in] #[read_only] Guid: LPGUID, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] #[read_only] TdhContext: PTDH_CONTEXT, #[out] FilterCount: *mut ULONG, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: *mut PPROVIDER_FILTER_INFO, #[in] #[out] BufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
         extern fn TdhEnumerateProviders(#[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PPROVIDER_ENUMERATION_INFO, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
         extern fn TdhEnumerateProvidersForDecodingSource(filter: DECODING_SOURCE, #[buffer(bytes(bufferSize))] #[opt] #[out] buffer: *mut PROVIDER_ENUMERATION_INFO, bufferSize: ULONG, #[out] bufferRequired: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhFormatProperty(#[in] EventInfo: PTRACE_EVENT_INFO, #[in] #[opt] MapInfo: PEVENT_MAP_INFO, #[in] PointerSize: ULONG, #[in] PropertyInType: USHORT, #[in] PropertyOutType: USHORT, #[in] PropertyLength: USHORT, #[in] UserDataLength: USHORT, #[buffer(bytes(UserDataLength))] #[in] UserData: PBYTE, #[in] #[out] BufferSize: PULONG, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PWCHAR, #[out] UserDataConsumed: PUSHORT) -> TDHSTATUS;
+        extern fn TdhFormatProperty(#[in] #[read_only] EventInfo: PTRACE_EVENT_INFO, #[in] #[opt] #[read_only] MapInfo: PEVENT_MAP_INFO, #[in] PointerSize: ULONG, #[in] PropertyInType: USHORT, #[in] PropertyOutType: USHORT, #[in] PropertyLength: USHORT, #[in] UserDataLength: USHORT, #[buffer(bytes(UserDataLength))] #[in] #[read_only] UserData: PBYTE, #[in] #[out] BufferSize: PULONG, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PWCHAR, #[out] UserDataConsumed: PUSHORT) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetDecodingParameter(#[in] Handle: TDH_HANDLE, #[in] #[out] TdhContext: PTDH_CONTEXT) -> TDHSTATUS;
+        extern fn TdhGetDecodingParameter(#[in] #[read_only] Handle: TDH_HANDLE, #[in] #[out] TdhContext: PTDH_CONTEXT) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetEventInformation(#[in] Event: PEVENT_RECORD, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] TdhContext: PTDH_CONTEXT, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PTRACE_EVENT_INFO, #[in] #[out] BufferSize: PULONG) -> TDHSTATUS;
+        extern fn TdhGetEventInformation(#[in] #[read_only] Event: PEVENT_RECORD, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] #[read_only] TdhContext: PTDH_CONTEXT, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PTRACE_EVENT_INFO, #[in] #[out] BufferSize: PULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetEventMapInformation(#[in] pEvent: PEVENT_RECORD, #[in] pMapName: PWSTR, #[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PEVENT_MAP_INFO, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhGetEventMapInformation(#[in] #[read_only] pEvent: PEVENT_RECORD, #[in] #[read_only] pMapName: PWSTR, #[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PEVENT_MAP_INFO, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetManifestEventInformation(#[in] ProviderGuid: LPGUID, #[in] EventDescriptor: PEVENT_DESCRIPTOR, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PTRACE_EVENT_INFO, #[in] #[out] BufferSize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhGetManifestEventInformation(#[in] #[read_only] ProviderGuid: LPGUID, #[in] #[read_only] EventDescriptor: PEVENT_DESCRIPTOR, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PTRACE_EVENT_INFO, #[in] #[out] BufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetProperty(#[in] pEvent: PEVENT_RECORD, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] pTdhContext: PTDH_CONTEXT, #[in] PropertyDataCount: ULONG, #[buffer(PropertyDataCount)] #[in] pPropertyData: PPROPERTY_DATA_DESCRIPTOR, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[out] pBuffer: PBYTE) -> TDHSTATUS;
+        extern fn TdhGetProperty(#[in] #[read_only] pEvent: PEVENT_RECORD, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] #[read_only] pTdhContext: PTDH_CONTEXT, #[in] PropertyDataCount: ULONG, #[buffer(PropertyDataCount)] #[in] #[read_only] pPropertyData: PPROPERTY_DATA_DESCRIPTOR, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[out] pBuffer: PBYTE) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetPropertySize(#[in] pEvent: PEVENT_RECORD, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] pTdhContext: PTDH_CONTEXT, #[in] PropertyDataCount: ULONG, #[buffer(PropertyDataCount)] #[in] pPropertyData: PPROPERTY_DATA_DESCRIPTOR, #[out] pPropertySize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhGetPropertySize(#[in] #[read_only] pEvent: PEVENT_RECORD, #[in] TdhContextCount: ULONG, #[buffer(TdhContextCount)] #[in] #[opt] #[read_only] pTdhContext: PTDH_CONTEXT, #[in] PropertyDataCount: ULONG, #[buffer(PropertyDataCount)] #[in] #[read_only] pPropertyData: PPROPERTY_DATA_DESCRIPTOR, #[out] pPropertySize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetWppMessage(#[in] Handle: TDH_HANDLE, #[in] EventRecord: PEVENT_RECORD, #[in] #[out] BufferSize: PULONG, #[buffer(bytes(*BufferSize))] #[out] Buffer: PBYTE) -> TDHSTATUS;
+        extern fn TdhGetWppMessage(#[in] #[read_only] Handle: TDH_HANDLE, #[in] #[read_only] EventRecord: PEVENT_RECORD, #[in] #[out] BufferSize: PULONG, #[buffer(bytes(*BufferSize))] #[out] Buffer: PBYTE) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhGetWppProperty(#[in] Handle: TDH_HANDLE, #[in] EventRecord: PEVENT_RECORD, #[in] PropertyName: PWSTR, #[in] #[out] BufferSize: PULONG, #[buffer(bytes(*BufferSize))] #[out] Buffer: PBYTE) -> TDHSTATUS;
+        extern fn TdhGetWppProperty(#[in] #[read_only] Handle: TDH_HANDLE, #[in] #[read_only] EventRecord: PEVENT_RECORD, #[in] #[read_only] PropertyName: PWSTR, #[in] #[out] BufferSize: PULONG, #[buffer(bytes(*BufferSize))] #[out] Buffer: PBYTE) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhLoadManifest(#[in] Manifest: PWSTR) -> TDHSTATUS;
+        extern fn TdhLoadManifest(#[in] #[read_only] Manifest: PWSTR) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhLoadManifestFromBinary(#[in] BinaryPath: PWSTR) -> TDHSTATUS;
+        extern fn TdhLoadManifestFromBinary(#[in] #[read_only] BinaryPath: PWSTR) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhLoadManifestFromMemory(#[buffer(bytes(cbData))] #[in] pData: LPCVOID, #[in] cbData: ULONG) -> TDHSTATUS;
+        extern fn TdhLoadManifestFromMemory(#[buffer(bytes(cbData))] #[in] #[read_only] pData: LPCVOID, #[in] cbData: ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
         extern fn TdhOpenDecodingHandle(#[out] Handle: PTDH_HANDLE) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhQueryProviderFieldInformation(#[in] pGuid: LPGUID, #[in] EventFieldValue: ULONGLONG, #[in] EventFieldType: EVENT_FIELD_TYPE, #[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PPROVIDER_FIELD_INFOARRAY, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
+        extern fn TdhQueryProviderFieldInformation(#[in] #[read_only] pGuid: LPGUID, #[in] EventFieldValue: ULONGLONG, #[in] EventFieldType: EVENT_FIELD_TYPE, #[buffer(bytes(*pBufferSize))] #[opt] #[out] pBuffer: PPROVIDER_FIELD_INFOARRAY, #[in] #[out] pBufferSize: *mut ULONG) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhSetDecodingParameter(#[in] Handle: TDH_HANDLE, #[in] TdhContext: PTDH_CONTEXT) -> TDHSTATUS;
+        extern fn TdhSetDecodingParameter(#[in] #[read_only] Handle: TDH_HANDLE, #[in] #[read_only] TdhContext: PTDH_CONTEXT) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhUnloadManifest(#[in] Manifest: PWSTR) -> TDHSTATUS;
+        extern fn TdhUnloadManifest(#[in] #[read_only] Manifest: PWSTR) -> TDHSTATUS;
         #[library("tdh.dll")]
-        extern fn TdhUnloadManifestFromMemory(#[buffer(bytes(cbData))] #[in] pData: LPCVOID, #[in] cbData: ULONG) -> TDHSTATUS;
+        extern fn TdhUnloadManifestFromMemory(#[buffer(bytes(cbData))] #[in] #[read_only] pData: LPCVOID, #[in] cbData: ULONG) -> TDHSTATUS;
         #[repr(i32)]
         enum _TDH_IN_TYPE {
             TDH_INTYPE_NULL = 0,

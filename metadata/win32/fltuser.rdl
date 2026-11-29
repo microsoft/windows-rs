@@ -10,83 +10,83 @@ mod Windows {
         const FLT_PORT_FLAG_SYNC_HANDLE: i32 = 1;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterAttach(#[in] lpFilterName: LPCWSTR, #[in] lpVolumeName: LPCWSTR, #[in] #[opt] lpInstanceName: LPCWSTR, #[in] #[opt] dwCreatedInstanceNameLength: DWORD, #[buffer(bytes(dwCreatedInstanceNameLength))] #[opt] #[out] lpCreatedInstanceName: LPWSTR) -> HRESULT;
+        extern fn FilterAttach(#[in] #[read_only] lpFilterName: LPCWSTR, #[in] #[read_only] lpVolumeName: LPCWSTR, #[in] #[opt] #[read_only] lpInstanceName: LPCWSTR, #[in] #[opt] dwCreatedInstanceNameLength: DWORD, #[buffer(bytes(dwCreatedInstanceNameLength))] #[opt] #[out] lpCreatedInstanceName: LPWSTR) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterAttachAtAltitude(#[in] lpFilterName: LPCWSTR, #[in] lpVolumeName: LPCWSTR, #[in] lpAltitude: LPCWSTR, #[in] #[opt] lpInstanceName: LPCWSTR, #[in] #[opt] dwCreatedInstanceNameLength: DWORD, #[buffer(bytes(dwCreatedInstanceNameLength))] #[opt] #[out] lpCreatedInstanceName: LPWSTR) -> HRESULT;
+        extern fn FilterAttachAtAltitude(#[in] #[read_only] lpFilterName: LPCWSTR, #[in] #[read_only] lpVolumeName: LPCWSTR, #[in] #[read_only] lpAltitude: LPCWSTR, #[in] #[opt] #[read_only] lpInstanceName: LPCWSTR, #[in] #[opt] dwCreatedInstanceNameLength: DWORD, #[buffer(bytes(dwCreatedInstanceNameLength))] #[opt] #[out] lpCreatedInstanceName: LPWSTR) -> HRESULT;
         #[library("FLTLIB.DLL")]
-        extern fn FilterClose(#[in] hFilter: HFILTER) -> HRESULT;
-        #[library("FLTLIB.DLL")]
-        #[must_use]
-        extern fn FilterConnectCommunicationPort(#[in] lpPortName: LPCWSTR, #[in] dwOptions: DWORD, #[buffer(bytes(wSizeOfContext))] #[in] #[opt] lpContext: LPCVOID, #[in] wSizeOfContext: WORD, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] hPort: *mut HANDLE) -> HRESULT;
+        extern fn FilterClose(#[in] #[read_only] hFilter: HFILTER) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterCreate(#[in] lpFilterName: LPCWSTR, #[out] hFilter: *mut HFILTER) -> HRESULT;
+        extern fn FilterConnectCommunicationPort(#[in] #[read_only] lpPortName: LPCWSTR, #[in] dwOptions: DWORD, #[buffer(bytes(wSizeOfContext))] #[in] #[opt] #[read_only] lpContext: LPCVOID, #[in] wSizeOfContext: WORD, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[out] hPort: *mut HANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterDetach(#[in] lpFilterName: LPCWSTR, #[in] lpVolumeName: LPCWSTR, #[in] #[opt] lpInstanceName: LPCWSTR) -> HRESULT;
+        extern fn FilterCreate(#[in] #[read_only] lpFilterName: LPCWSTR, #[out] hFilter: *mut HFILTER) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterFindClose(#[in] hFilterFind: HANDLE) -> HRESULT;
+        extern fn FilterDetach(#[in] #[read_only] lpFilterName: LPCWSTR, #[in] #[read_only] lpVolumeName: LPCWSTR, #[in] #[opt] #[read_only] lpInstanceName: LPCWSTR) -> HRESULT;
+        #[library("FLTLIB.DLL")]
+        #[must_use]
+        extern fn FilterFindClose(#[in] #[read_only] hFilterFind: HANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
         extern fn FilterFindFirst(#[in] dwInformationClass: FILTER_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD, #[out] lpFilterFind: LPHANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterFindNext(#[in] hFilterFind: HANDLE, #[in] dwInformationClass: FILTER_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterFindNext(#[in] #[read_only] hFilterFind: HANDLE, #[in] dwInformationClass: FILTER_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterGetDosName(#[in] lpVolumeName: LPCWSTR, #[buffer(dwDosNameBufferSize)] #[out] lpDosName: LPWSTR, #[in] dwDosNameBufferSize: DWORD) -> HRESULT;
+        extern fn FilterGetDosName(#[in] #[read_only] lpVolumeName: LPCWSTR, #[buffer(dwDosNameBufferSize)] #[out] lpDosName: LPWSTR, #[in] dwDosNameBufferSize: DWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterGetInformation(#[in] hFilter: HFILTER, #[in] dwInformationClass: FILTER_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterGetInformation(#[in] #[read_only] hFilter: HFILTER, #[in] dwInformationClass: FILTER_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterGetMessage(#[in] hPort: HANDLE, #[buffer(bytes(dwMessageBufferSize))] #[out] lpMessageBuffer: PFILTER_MESSAGE_HEADER, #[in] dwMessageBufferSize: DWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> HRESULT;
+        extern fn FilterGetMessage(#[in] #[read_only] hPort: HANDLE, #[buffer(bytes(dwMessageBufferSize))] #[out] lpMessageBuffer: PFILTER_MESSAGE_HEADER, #[in] dwMessageBufferSize: DWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> HRESULT;
         #[library("FLTLIB.DLL")]
-        extern fn FilterInstanceClose(#[in] hInstance: HFILTER_INSTANCE) -> HRESULT;
-        #[library("FLTLIB.DLL")]
-        #[must_use]
-        extern fn FilterInstanceCreate(#[in] lpFilterName: LPCWSTR, #[in] lpVolumeName: LPCWSTR, #[in] #[opt] lpInstanceName: LPCWSTR, #[out] hInstance: *mut HFILTER_INSTANCE) -> HRESULT;
+        extern fn FilterInstanceClose(#[in] #[read_only] hInstance: HFILTER_INSTANCE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterInstanceFindClose(#[in] hFilterInstanceFind: HANDLE) -> HRESULT;
+        extern fn FilterInstanceCreate(#[in] #[read_only] lpFilterName: LPCWSTR, #[in] #[read_only] lpVolumeName: LPCWSTR, #[in] #[opt] #[read_only] lpInstanceName: LPCWSTR, #[out] hInstance: *mut HFILTER_INSTANCE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterInstanceFindFirst(#[in] lpFilterName: LPCWSTR, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD, #[out] lpFilterInstanceFind: LPHANDLE) -> HRESULT;
+        extern fn FilterInstanceFindClose(#[in] #[read_only] hFilterInstanceFind: HANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterInstanceFindNext(#[in] hFilterInstanceFind: HANDLE, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterInstanceFindFirst(#[in] #[read_only] lpFilterName: LPCWSTR, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD, #[out] lpFilterInstanceFind: LPHANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterInstanceGetInformation(#[in] hInstance: HFILTER_INSTANCE, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterInstanceFindNext(#[in] #[read_only] hFilterInstanceFind: HANDLE, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterLoad(#[in] lpFilterName: LPCWSTR) -> HRESULT;
+        extern fn FilterInstanceGetInformation(#[in] #[read_only] hInstance: HFILTER_INSTANCE, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterReplyMessage(#[in] hPort: HANDLE, #[buffer(bytes(dwReplyBufferSize))] #[in] lpReplyBuffer: PFILTER_REPLY_HEADER, #[in] dwReplyBufferSize: DWORD) -> HRESULT;
+        extern fn FilterLoad(#[in] #[read_only] lpFilterName: LPCWSTR) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterSendMessage(#[in] hPort: HANDLE, #[buffer(bytes(dwInBufferSize))] #[in] lpInBuffer: LPVOID, #[in] dwInBufferSize: DWORD, #[buffer(bytes(dwOutBufferSize))] #[opt] #[out] lpOutBuffer: LPVOID, #[in] dwOutBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterReplyMessage(#[in] #[read_only] hPort: HANDLE, #[buffer(bytes(dwReplyBufferSize))] #[in] #[read_only] lpReplyBuffer: PFILTER_REPLY_HEADER, #[in] dwReplyBufferSize: DWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterUnload(#[in] lpFilterName: LPCWSTR) -> HRESULT;
+        extern fn FilterSendMessage(#[in] #[read_only] hPort: HANDLE, #[buffer(bytes(dwInBufferSize))] #[in] #[read_only] lpInBuffer: LPVOID, #[in] dwInBufferSize: DWORD, #[buffer(bytes(dwOutBufferSize))] #[opt] #[out] lpOutBuffer: LPVOID, #[in] dwOutBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
-        extern fn FilterVolumeFindClose(#[in] hVolumeFind: HANDLE) -> HRESULT;
+        #[must_use]
+        extern fn FilterUnload(#[in] #[read_only] lpFilterName: LPCWSTR) -> HRESULT;
+        #[library("FLTLIB.DLL")]
+        extern fn FilterVolumeFindClose(#[in] #[read_only] hVolumeFind: HANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
         extern fn FilterVolumeFindFirst(#[in] dwInformationClass: FILTER_VOLUME_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD, #[out] lpVolumeFind: PHANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterVolumeFindNext(#[in] hVolumeFind: HANDLE, #[in] dwInformationClass: FILTER_VOLUME_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterVolumeFindNext(#[in] #[read_only] hVolumeFind: HANDLE, #[in] dwInformationClass: FILTER_VOLUME_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
         #[library("FLTLIB.DLL")]
-        extern fn FilterVolumeInstanceFindClose(#[in] hVolumeInstanceFind: HANDLE) -> HRESULT;
-        #[library("FLTLIB.DLL")]
-        #[must_use]
-        extern fn FilterVolumeInstanceFindFirst(#[in] lpVolumeName: LPCWSTR, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD, #[out] lpVolumeInstanceFind: LPHANDLE) -> HRESULT;
+        extern fn FilterVolumeInstanceFindClose(#[in] #[read_only] hVolumeInstanceFind: HANDLE) -> HRESULT;
         #[library("FLTLIB.DLL")]
         #[must_use]
-        extern fn FilterVolumeInstanceFindNext(#[in] hVolumeInstanceFind: HANDLE, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
+        extern fn FilterVolumeInstanceFindFirst(#[in] #[read_only] lpVolumeName: LPCWSTR, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD, #[out] lpVolumeInstanceFind: LPHANDLE) -> HRESULT;
+        #[library("FLTLIB.DLL")]
+        #[must_use]
+        extern fn FilterVolumeInstanceFindNext(#[in] #[read_only] hVolumeInstanceFind: HANDLE, #[in] dwInformationClass: INSTANCE_INFORMATION_CLASS, #[buffer(bytes(dwBufferSize))] #[out] lpBuffer: LPVOID, #[in] dwBufferSize: DWORD, #[out] lpBytesReturned: LPDWORD) -> HRESULT;
     }
 }

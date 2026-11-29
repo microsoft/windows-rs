@@ -90,7 +90,7 @@ mod Windows {
         }
         extern "C" fn RM_WRITE_STATUS_CALLBACK(#[in] nPercentComplete: UINT);
         #[library("RstrtMgr.DLL")]
-        extern fn RmAddFilter(#[in] dwSessionHandle: DWORD, #[in] #[opt] strModuleName: LPCWSTR, #[in] #[opt] pProcess: *mut RM_UNIQUE_PROCESS, #[in] #[opt] strServiceShortName: LPCWSTR, #[in] FilterAction: RM_FILTER_ACTION) -> DWORD;
+        extern fn RmAddFilter(#[in] dwSessionHandle: DWORD, #[in] #[opt] #[read_only] strModuleName: LPCWSTR, #[in] #[opt] #[read_only] pProcess: *mut RM_UNIQUE_PROCESS, #[in] #[opt] #[read_only] strServiceShortName: LPCWSTR, #[in] FilterAction: RM_FILTER_ACTION) -> DWORD;
         #[library("RstrtMgr.DLL")]
         extern fn RmCancelCurrentTask(#[in] dwSessionHandle: DWORD) -> DWORD;
         #[library("RstrtMgr.DLL")]
@@ -102,9 +102,9 @@ mod Windows {
         #[library("RstrtMgr.DLL")]
         extern fn RmJoinSession(#[out] pSessionHandle: *mut DWORD, #[in] #[incomplete] strSessionKey: *const WCHAR) -> DWORD;
         #[library("RstrtMgr.DLL")]
-        extern fn RmRegisterResources(#[in] dwSessionHandle: DWORD, #[in] nFiles: UINT, #[buffer(nFiles)] #[in] #[opt] rgsFileNames: *mut LPCWSTR, #[in] nApplications: UINT, #[buffer(nApplications)] #[in] #[opt] rgApplications: *mut RM_UNIQUE_PROCESS, #[in] nServices: UINT, #[buffer(nServices)] #[in] #[opt] rgsServiceNames: *mut LPCWSTR) -> DWORD;
+        extern fn RmRegisterResources(#[in] dwSessionHandle: DWORD, #[in] nFiles: UINT, #[buffer(nFiles)] #[in] #[opt] #[read_only] rgsFileNames: *mut LPCWSTR, #[in] nApplications: UINT, #[buffer(nApplications)] #[in] #[opt] #[read_only] rgApplications: *mut RM_UNIQUE_PROCESS, #[in] nServices: UINT, #[buffer(nServices)] #[in] #[opt] #[read_only] rgsServiceNames: *mut LPCWSTR) -> DWORD;
         #[library("RstrtMgr.DLL")]
-        extern fn RmRemoveFilter(#[in] dwSessionHandle: DWORD, #[in] #[opt] strModuleName: LPCWSTR, #[in] #[opt] pProcess: *mut RM_UNIQUE_PROCESS, #[in] #[opt] strServiceShortName: LPCWSTR) -> DWORD;
+        extern fn RmRemoveFilter(#[in] dwSessionHandle: DWORD, #[in] #[opt] #[read_only] strModuleName: LPCWSTR, #[in] #[opt] #[read_only] pProcess: *mut RM_UNIQUE_PROCESS, #[in] #[opt] #[read_only] strServiceShortName: LPCWSTR) -> DWORD;
         #[library("RstrtMgr.DLL")]
         extern fn RmRestart(#[in] dwSessionHandle: DWORD, #[reserved] dwRestartFlags: DWORD, #[in] #[opt] fnStatus: RM_WRITE_STATUS_CALLBACK) -> DWORD;
         #[library("RstrtMgr.DLL")]

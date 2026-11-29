@@ -813,21 +813,21 @@ mod Windows {
         }
         const KS_TYPE_DONT_CARE: GUID = 0x00000000_0000_0000_0000_000000000000;
         #[library("ksuser.dll")]
-        extern fn KsCreateAllocator(#[in] ConnectionHandle: HANDLE, #[in] AllocatorFraming: PKSALLOCATOR_FRAMING, #[out] AllocatorHandle: PHANDLE) -> DWORD;
+        extern fn KsCreateAllocator(#[in] #[read_only] ConnectionHandle: HANDLE, #[in] #[read_only] AllocatorFraming: PKSALLOCATOR_FRAMING, #[out] AllocatorHandle: PHANDLE) -> DWORD;
         #[library("ksuser.dll")]
-        extern fn KsCreateAllocator2(#[in] ConnectionHandle: HANDLE, #[in] AllocatorFraming: PKSALLOCATOR_FRAMING, #[out] AllocatorHandle: PHANDLE) -> HRESULT;
+        extern fn KsCreateAllocator2(#[in] #[read_only] ConnectionHandle: HANDLE, #[in] #[read_only] AllocatorFraming: PKSALLOCATOR_FRAMING, #[out] AllocatorHandle: PHANDLE) -> HRESULT;
         #[library("ksuser.dll")]
-        extern fn KsCreateClock(#[in] ConnectionHandle: HANDLE, #[in] ClockCreate: PKSCLOCK_CREATE, #[out] ClockHandle: PHANDLE) -> DWORD;
+        extern fn KsCreateClock(#[in] #[read_only] ConnectionHandle: HANDLE, #[in] #[read_only] ClockCreate: PKSCLOCK_CREATE, #[out] ClockHandle: PHANDLE) -> DWORD;
         #[library("ksuser.dll")]
-        extern fn KsCreateClock2(#[in] ConnectionHandle: HANDLE, #[in] ClockCreate: PKSCLOCK_CREATE, #[out] ClockHandle: PHANDLE) -> HRESULT;
+        extern fn KsCreateClock2(#[in] #[read_only] ConnectionHandle: HANDLE, #[in] #[read_only] ClockCreate: PKSCLOCK_CREATE, #[out] ClockHandle: PHANDLE) -> HRESULT;
         #[library("ksuser.dll")]
-        extern fn KsCreatePin(#[in] FilterHandle: HANDLE, #[in] Connect: PKSPIN_CONNECT, #[in] DesiredAccess: ACCESS_MASK, #[out] ConnectionHandle: PHANDLE) -> DWORD;
+        extern fn KsCreatePin(#[in] #[read_only] FilterHandle: HANDLE, #[in] #[read_only] Connect: PKSPIN_CONNECT, #[in] DesiredAccess: ACCESS_MASK, #[out] ConnectionHandle: PHANDLE) -> DWORD;
         #[library("ksuser.dll")]
-        extern fn KsCreatePin2(#[in] FilterHandle: HANDLE, #[in] Connect: PKSPIN_CONNECT, #[in] DesiredAccess: ACCESS_MASK, #[out] ConnectionHandle: PHANDLE) -> HRESULT;
+        extern fn KsCreatePin2(#[in] #[read_only] FilterHandle: HANDLE, #[in] #[read_only] Connect: PKSPIN_CONNECT, #[in] DesiredAccess: ACCESS_MASK, #[out] ConnectionHandle: PHANDLE) -> HRESULT;
         #[library("ksuser.dll")]
-        extern fn KsCreateTopologyNode(#[in] ParentHandle: HANDLE, #[in] NodeCreate: PKSNODE_CREATE, #[in] DesiredAccess: ACCESS_MASK, #[out] NodeHandle: PHANDLE) -> DWORD;
+        extern fn KsCreateTopologyNode(#[in] #[read_only] ParentHandle: HANDLE, #[in] #[read_only] NodeCreate: PKSNODE_CREATE, #[in] DesiredAccess: ACCESS_MASK, #[out] NodeHandle: PHANDLE) -> DWORD;
         #[library("ksuser.dll")]
-        extern fn KsCreateTopologyNode2(#[in] ParentHandle: HANDLE, #[in] NodeCreate: PKSNODE_CREATE, #[in] DesiredAccess: ACCESS_MASK, #[out] NodeHandle: PHANDLE) -> HRESULT;
+        extern fn KsCreateTopologyNode2(#[in] #[read_only] ParentHandle: HANDLE, #[in] #[read_only] NodeCreate: PKSNODE_CREATE, #[in] DesiredAccess: ACCESS_MASK, #[out] NodeHandle: PHANDLE) -> HRESULT;
         union MF_MDL_SHARED_PAYLOAD_KEY {
             combined: struct {
                 pHandle: ULONG,

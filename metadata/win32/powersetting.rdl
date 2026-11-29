@@ -13,29 +13,29 @@ mod Windows {
             EffectivePowerModeGameMode = 5,
             EffectivePowerModeMixedReality = 6,
         }
-        extern fn EFFECTIVE_POWER_MODE_CALLBACK(#[in] Mode: EFFECTIVE_POWER_MODE, #[in] #[opt] Context: *mut void);
+        extern fn EFFECTIVE_POWER_MODE_CALLBACK(#[in] Mode: EFFECTIVE_POWER_MODE, #[in] #[opt] #[read_only] Context: *mut void);
         const EFFECTIVE_POWER_MODE_V1: i32 = 1;
         const EFFECTIVE_POWER_MODE_V2: i32 = 2;
         #[library("POWRPROF.dll")]
-        extern fn PowerGetActiveScheme(#[in] #[opt] UserRootPowerKey: HKEY, #[out] ActivePolicyGuid: *mut *mut GUID) -> DWORD;
+        extern fn PowerGetActiveScheme(#[in] #[opt] #[read_only] UserRootPowerKey: HKEY, #[out] ActivePolicyGuid: *mut *mut GUID) -> DWORD;
         #[library("POWRPROF.dll")]
-        extern fn PowerReadACValue(#[in] #[opt] RootPowerKey: HKEY, #[in] #[opt] SchemeGuid: *const GUID, #[in] #[opt] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] PowerSettingGuid: *const GUID, #[opt] #[out] Type: PULONG, #[incomplete] #[opt] #[out] Buffer: LPBYTE, #[in] #[opt] #[out] BufferSize: LPDWORD) -> DWORD;
+        extern fn PowerReadACValue(#[in] #[opt] #[read_only] RootPowerKey: HKEY, #[in] #[opt] #[read_only] SchemeGuid: *const GUID, #[in] #[opt] #[read_only] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] #[read_only] PowerSettingGuid: *const GUID, #[opt] #[out] Type: PULONG, #[incomplete] #[opt] #[out] Buffer: LPBYTE, #[in] #[opt] #[out] BufferSize: LPDWORD) -> DWORD;
         #[library("POWRPROF.dll")]
-        extern fn PowerReadDCValue(#[in] #[opt] RootPowerKey: HKEY, #[in] #[opt] SchemeGuid: *const GUID, #[in] #[opt] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] PowerSettingGuid: *const GUID, #[opt] #[out] Type: PULONG, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PUCHAR, #[in] #[out] BufferSize: LPDWORD) -> DWORD;
+        extern fn PowerReadDCValue(#[in] #[opt] #[read_only] RootPowerKey: HKEY, #[in] #[opt] #[read_only] SchemeGuid: *const GUID, #[in] #[opt] #[read_only] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] #[read_only] PowerSettingGuid: *const GUID, #[opt] #[out] Type: PULONG, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PUCHAR, #[in] #[out] BufferSize: LPDWORD) -> DWORD;
         #[library("POWRPROF.dll")]
         #[must_use]
-        extern fn PowerRegisterForEffectivePowerModeNotifications(#[in] Version: ULONG, #[in] Callback: EFFECTIVE_POWER_MODE_CALLBACK, #[in] #[opt] Context: PVOID, #[out] RegistrationHandle: *mut PVOID) -> HRESULT;
+        extern fn PowerRegisterForEffectivePowerModeNotifications(#[in] Version: ULONG, #[in] Callback: EFFECTIVE_POWER_MODE_CALLBACK, #[in] #[opt] #[read_only] Context: PVOID, #[out] RegistrationHandle: *mut PVOID) -> HRESULT;
         #[library("POWRPROF.dll")]
-        extern fn PowerSetActiveScheme(#[in] #[opt] UserRootPowerKey: HKEY, #[in] #[opt] SchemeGuid: *const GUID) -> DWORD;
+        extern fn PowerSetActiveScheme(#[in] #[opt] #[read_only] UserRootPowerKey: HKEY, #[in] #[opt] #[read_only] SchemeGuid: *const GUID) -> DWORD;
         #[library("POWRPROF.dll")]
-        extern fn PowerSettingRegisterNotification(#[in] SettingGuid: LPCGUID, #[in] Flags: DWORD, #[in] Recipient: HANDLE, #[out] RegistrationHandle: PHPOWERNOTIFY) -> DWORD;
+        extern fn PowerSettingRegisterNotification(#[in] #[read_only] SettingGuid: LPCGUID, #[in] Flags: DWORD, #[in] #[read_only] Recipient: HANDLE, #[out] RegistrationHandle: PHPOWERNOTIFY) -> DWORD;
         #[library("POWRPROF.dll")]
         extern fn PowerSettingUnregisterNotification(#[in] #[out] RegistrationHandle: HPOWERNOTIFY) -> DWORD;
         #[library("POWRPROF.dll")]
-        extern fn PowerUnregisterFromEffectivePowerModeNotifications(#[in] RegistrationHandle: PVOID) -> HRESULT;
+        extern fn PowerUnregisterFromEffectivePowerModeNotifications(#[in] #[read_only] RegistrationHandle: PVOID) -> HRESULT;
         #[library("POWRPROF.dll")]
-        extern fn PowerWriteACValueIndex(#[in] #[opt] RootPowerKey: HKEY, #[in] SchemeGuid: *const GUID, #[in] #[opt] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] PowerSettingGuid: *const GUID, #[in] AcValueIndex: DWORD) -> DWORD;
+        extern fn PowerWriteACValueIndex(#[in] #[opt] #[read_only] RootPowerKey: HKEY, #[in] #[read_only] SchemeGuid: *const GUID, #[in] #[opt] #[read_only] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] #[read_only] PowerSettingGuid: *const GUID, #[in] AcValueIndex: DWORD) -> DWORD;
         #[library("POWRPROF.dll")]
-        extern fn PowerWriteDCValueIndex(#[in] #[opt] RootPowerKey: HKEY, #[in] SchemeGuid: *const GUID, #[in] #[opt] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] PowerSettingGuid: *const GUID, #[in] DcValueIndex: DWORD) -> DWORD;
+        extern fn PowerWriteDCValueIndex(#[in] #[opt] #[read_only] RootPowerKey: HKEY, #[in] #[read_only] SchemeGuid: *const GUID, #[in] #[opt] #[read_only] SubGroupOfPowerSettingsGuid: *const GUID, #[in] #[opt] #[read_only] PowerSettingGuid: *const GUID, #[in] DcValueIndex: DWORD) -> DWORD;
     }
 }

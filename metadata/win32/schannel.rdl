@@ -447,11 +447,11 @@ mod Windows {
         extern fn SslDeserializeCertificateStore(#[in] SerializedCertificateStore: CERT_BLOB, #[out] ppCertContext: *mut PCCERT_CONTEXT) -> SECURITY_STATUS;
         extern fn SslDeserializeCertificateStoreFn(#[in] SerializedCertificateStore: CERT_BLOB, #[out] ppCertContext: *mut PCCERT_CONTEXT) -> SECURITY_STATUS;
         #[library("SCHANNEL.dll")]
-        extern fn SslGetExtensions(#[buffer(clientHelloByteSize)] #[in] clientHello: *const BYTE, #[in] clientHelloByteSize: DWORD, #[buffer(genericExtensionsCount)] #[in] #[out] genericExtensions: *mut SCH_EXTENSION_DATA, #[in] genericExtensionsCount: BYTE, #[out] bytesToRead: *mut DWORD, #[in] flags: SchGetExtensionsOptions) -> SECURITY_STATUS;
-        extern fn SslGetExtensionsFn(#[buffer(clientHelloByteSize)] #[in] clientHello: *const BYTE, #[in] clientHelloByteSize: DWORD, #[buffer(genericExtensionsCount)] #[in] #[out] genericExtensions: *mut SCH_EXTENSION_DATA, #[in] genericExtensionsCount: BYTE, #[out] bytesToRead: *mut DWORD, #[in] flags: SchGetExtensionsOptions) -> SECURITY_STATUS;
+        extern fn SslGetExtensions(#[buffer(clientHelloByteSize)] #[in] #[read_only] clientHello: *const BYTE, #[in] clientHelloByteSize: DWORD, #[buffer(genericExtensionsCount)] #[in] #[out] genericExtensions: *mut SCH_EXTENSION_DATA, #[in] genericExtensionsCount: BYTE, #[out] bytesToRead: *mut DWORD, #[in] flags: SchGetExtensionsOptions) -> SECURITY_STATUS;
+        extern fn SslGetExtensionsFn(#[buffer(clientHelloByteSize)] #[in] #[read_only] clientHello: *const BYTE, #[in] clientHelloByteSize: DWORD, #[buffer(genericExtensionsCount)] #[in] #[out] genericExtensions: *mut SCH_EXTENSION_DATA, #[in] genericExtensionsCount: BYTE, #[out] bytesToRead: *mut DWORD, #[in] flags: SchGetExtensionsOptions) -> SECURITY_STATUS;
         #[library("SCHANNEL.dll")]
-        extern fn SslGetServerIdentity(#[buffer(bytes(ClientHelloSize))] #[in] ClientHello: PBYTE, #[in] ClientHelloSize: DWORD, #[incomplete] #[out] ServerIdentity: *mut PBYTE, #[out] ServerIdentitySize: PDWORD, #[in] Flags: DWORD) -> SECURITY_STATUS;
-        extern fn SslGetServerIdentityFn(#[buffer(bytes(ClientHelloSize))] #[in] ClientHello: PBYTE, #[in] ClientHelloSize: DWORD, #[incomplete] #[out] ServerIdentity: *mut PBYTE, #[out] ServerIdentitySize: PDWORD, #[in] Flags: DWORD) -> SECURITY_STATUS;
+        extern fn SslGetServerIdentity(#[buffer(bytes(ClientHelloSize))] #[in] #[read_only] ClientHello: PBYTE, #[in] ClientHelloSize: DWORD, #[incomplete] #[out] ServerIdentity: *mut PBYTE, #[out] ServerIdentitySize: PDWORD, #[in] Flags: DWORD) -> SECURITY_STATUS;
+        extern fn SslGetServerIdentityFn(#[buffer(bytes(ClientHelloSize))] #[in] #[read_only] ClientHello: PBYTE, #[in] ClientHelloSize: DWORD, #[incomplete] #[out] ServerIdentity: *mut PBYTE, #[out] ServerIdentitySize: PDWORD, #[in] Flags: DWORD) -> SECURITY_STATUS;
         #[encoding("ansi")]
         const TLS1SP_NAME: String = "Microsoft TLS 1.0";
         #[encoding("ansi")]

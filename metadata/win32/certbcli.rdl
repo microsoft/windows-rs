@@ -27,61 +27,61 @@ mod Windows {
         const CSRESTORE_TYPE_MASK: i32 = 5;
         const CSRESTORE_TYPE_ONLINE: i32 = 2;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupClose(hbc: HCSBC) -> HRESULT;
+        extern fn CertSrvBackupClose(#[in] hbc: HCSBC) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupEnd(hbc: HCSBC) -> HRESULT;
+        extern fn CertSrvBackupEnd(#[in] hbc: HCSBC) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupFree(pv: *mut void);
+        extern fn CertSrvBackupFree(#[in] pv: *mut void);
         #[library("certadm.dll", import = "CertSrvBackupGetBackupLogsW")]
-        extern fn CertSrvBackupGetBackupLogs(#[in] hbc: HCSBC, #[out] ppwszzBackupLogFiles: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupGetBackupLogs(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzBackupLogFiles: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupGetBackupLogsW(#[in] hbc: HCSBC, #[out] ppwszzBackupLogFiles: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupGetBackupLogsW(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzBackupLogFiles: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvBackupGetDatabaseNamesW")]
-        extern fn CertSrvBackupGetDatabaseNames(#[in] hbc: HCSBC, #[out] ppwszzAttachmentInformation: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupGetDatabaseNames(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzAttachmentInformation: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupGetDatabaseNamesW(#[in] hbc: HCSBC, #[out] ppwszzAttachmentInformation: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupGetDatabaseNamesW(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzAttachmentInformation: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvBackupGetDynamicFileListW")]
-        extern fn CertSrvBackupGetDynamicFileList(#[in] hbc: HCSBC, #[out] ppwszzFileList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupGetDynamicFileList(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzFileList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupGetDynamicFileListW(#[in] hbc: HCSBC, #[out] ppwszzFileList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupGetDynamicFileListW(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzFileList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvBackupOpenFileW")]
-        extern fn CertSrvBackupOpenFile(hbc: HCSBC, pwszAttachmentName: *const WCHAR, cbReadHintSize: DWORD, pliFileSize: *mut LARGE_INTEGER) -> HRESULT;
+        extern fn CertSrvBackupOpenFile(#[in] hbc: HCSBC, #[in] pwszAttachmentName: *const WCHAR, #[in] cbReadHintSize: DWORD, #[out] pliFileSize: *mut LARGE_INTEGER) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupOpenFileW(hbc: HCSBC, pwszAttachmentName: *const WCHAR, cbReadHintSize: DWORD, pliFileSize: *mut LARGE_INTEGER) -> HRESULT;
+        extern fn CertSrvBackupOpenFileW(#[in] hbc: HCSBC, #[in] pwszAttachmentName: *const WCHAR, #[in] cbReadHintSize: DWORD, #[out] pliFileSize: *mut LARGE_INTEGER) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvBackupPrepareW")]
-        extern fn CertSrvBackupPrepare(pwszServerName: *const WCHAR, grbitJet: ULONG, dwBackupFlags: ULONG, phbc: *mut HCSBC) -> HRESULT;
+        extern fn CertSrvBackupPrepare(#[in] pwszServerName: *const WCHAR, #[in] grbitJet: ULONG, #[in] dwBackupFlags: ULONG, #[out] phbc: *mut HCSBC) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupPrepareW(pwszServerName: *const WCHAR, grbitJet: ULONG, dwBackupFlags: ULONG, phbc: *mut HCSBC) -> HRESULT;
+        extern fn CertSrvBackupPrepareW(#[in] pwszServerName: *const WCHAR, #[in] grbitJet: ULONG, #[in] dwBackupFlags: ULONG, #[out] phbc: *mut HCSBC) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupRead(hbc: HCSBC, pvBuffer: *mut void, cbBuffer: DWORD, pcbRead: *mut DWORD) -> HRESULT;
+        extern fn CertSrvBackupRead(#[in] hbc: HCSBC, #[out] pvBuffer: *mut void, #[in] cbBuffer: DWORD, #[out] pcbRead: *mut DWORD) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvBackupTruncateLogs(hbc: HCSBC) -> HRESULT;
+        extern fn CertSrvBackupTruncateLogs(#[in] hbc: HCSBC) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvIsServerOnlineW")]
-        extern fn CertSrvIsServerOnline(pwszServerName: *const WCHAR, pfServerOnline: *mut BOOL) -> HRESULT;
+        extern fn CertSrvIsServerOnline(#[in] pwszServerName: *const WCHAR, #[out] pfServerOnline: *mut BOOL) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvIsServerOnlineW(pwszServerName: *const WCHAR, pfServerOnline: *mut BOOL) -> HRESULT;
+        extern fn CertSrvIsServerOnlineW(#[in] pwszServerName: *const WCHAR, #[out] pfServerOnline: *mut BOOL) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvRestoreEnd(hbc: HCSBC) -> HRESULT;
+        extern fn CertSrvRestoreEnd(#[in] hbc: HCSBC) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvRestoreGetDatabaseLocationsW")]
-        extern fn CertSrvRestoreGetDatabaseLocations(#[in] hbc: HCSBC, #[out] ppwszzDatabaseLocationList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvRestoreGetDatabaseLocations(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzDatabaseLocationList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvRestoreGetDatabaseLocationsW(#[in] hbc: HCSBC, #[out] ppwszzDatabaseLocationList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
+        extern fn CertSrvRestoreGetDatabaseLocationsW(#[in] #[read_only] hbc: HCSBC, #[out] ppwszzDatabaseLocationList: *mut PWSTR, #[out] pcbSize: *mut DWORD) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvRestorePrepareW")]
-        extern fn CertSrvRestorePrepare(pwszServerName: *const WCHAR, dwRestoreFlags: ULONG, phbc: *mut HCSBC) -> HRESULT;
+        extern fn CertSrvRestorePrepare(#[in] pwszServerName: *const WCHAR, #[in] dwRestoreFlags: ULONG, #[out] phbc: *mut HCSBC) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvRestorePrepareW(pwszServerName: *const WCHAR, dwRestoreFlags: ULONG, phbc: *mut HCSBC) -> HRESULT;
+        extern fn CertSrvRestorePrepareW(#[in] pwszServerName: *const WCHAR, #[in] dwRestoreFlags: ULONG, #[out] phbc: *mut HCSBC) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvRestoreRegisterW")]
-        extern fn CertSrvRestoreRegister(hbc: HCSBC, pwszCheckPointFilePath: *const WCHAR, pwszLogPath: *const WCHAR, rgrstmap: *mut CSEDB_RSTMAPW, crstmap: LONG, pwszBackupLogPath: *const WCHAR, genLow: ULONG, genHigh: ULONG) -> HRESULT;
+        extern fn CertSrvRestoreRegister(#[in] #[opt] hbc: HCSBC, #[in] #[opt] pwszCheckPointFilePath: *const WCHAR, #[in] #[opt] pwszLogPath: *const WCHAR, #[in] #[opt] rgrstmap: *mut CSEDB_RSTMAPW, #[in] crstmap: LONG, #[in] #[opt] pwszBackupLogPath: *const WCHAR, #[in] genLow: ULONG, #[in] genHigh: ULONG) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvRestoreRegisterComplete(hbc: HCSBC, hrRestoreState: HRESULT) -> HRESULT;
+        extern fn CertSrvRestoreRegisterComplete(#[in] #[opt] hbc: HCSBC, #[in] hrRestoreState: HRESULT) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvRestoreRegisterThroughFile(hbc: HCSBC, pwszCheckPointFilePath: *const WCHAR, pwszLogPath: *const WCHAR, rgrstmap: *mut CSEDB_RSTMAPW, crstmap: LONG, pwszBackupLogPath: *const WCHAR, genLow: ULONG, genHigh: ULONG) -> HRESULT;
+        extern fn CertSrvRestoreRegisterThroughFile(#[in] hbc: HCSBC, #[in] #[opt] pwszCheckPointFilePath: *const WCHAR, #[in] #[opt] pwszLogPath: *const WCHAR, #[in] #[opt] rgrstmap: *mut CSEDB_RSTMAPW, #[in] crstmap: LONG, #[in] #[opt] pwszBackupLogPath: *const WCHAR, #[in] genLow: ULONG, #[in] genHigh: ULONG) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvRestoreRegisterW(hbc: HCSBC, pwszCheckPointFilePath: *const WCHAR, pwszLogPath: *const WCHAR, rgrstmap: *mut CSEDB_RSTMAPW, crstmap: LONG, pwszBackupLogPath: *const WCHAR, genLow: ULONG, genHigh: ULONG) -> HRESULT;
+        extern fn CertSrvRestoreRegisterW(#[in] #[opt] hbc: HCSBC, #[in] #[opt] pwszCheckPointFilePath: *const WCHAR, #[in] #[opt] pwszLogPath: *const WCHAR, #[in] #[opt] rgrstmap: *mut CSEDB_RSTMAPW, #[in] crstmap: LONG, #[in] #[opt] pwszBackupLogPath: *const WCHAR, #[in] genLow: ULONG, #[in] genHigh: ULONG) -> HRESULT;
         #[library("certadm.dll", import = "CertSrvServerControlW")]
-        extern fn CertSrvServerControl(pwszServerName: *const WCHAR, dwControlFlags: DWORD, pcbOut: *mut DWORD, ppbOut: *mut *mut BYTE) -> HRESULT;
+        extern fn CertSrvServerControl(#[in] pwszServerName: *const WCHAR, #[in] dwControlFlags: DWORD, #[opt] #[out] pcbOut: *mut DWORD, #[opt] #[out] ppbOut: *mut *mut BYTE) -> HRESULT;
         #[library("certadm.dll")]
-        extern fn CertSrvServerControlW(pwszServerName: *const WCHAR, dwControlFlags: DWORD, pcbOut: *mut DWORD, ppbOut: *mut *mut BYTE) -> HRESULT;
+        extern fn CertSrvServerControlW(#[in] pwszServerName: *const WCHAR, #[in] dwControlFlags: DWORD, #[opt] #[out] pcbOut: *mut DWORD, #[opt] #[out] ppbOut: *mut *mut BYTE) -> HRESULT;
         extern fn FNCERTSRVBACKUPCLOSE(hbc: HCSBC) -> HRESULT;
         extern fn FNCERTSRVBACKUPEND(hbc: HCSBC) -> HRESULT;
         extern fn FNCERTSRVBACKUPFREE(pv: *mut void);

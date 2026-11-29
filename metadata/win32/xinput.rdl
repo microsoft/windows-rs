@@ -142,7 +142,7 @@ mod Windows {
         #[library("XINPUT1_4.dll")]
         extern fn XInputGetState(#[in] dwUserIndex: DWORD, #[out] pState: *mut XINPUT_STATE) -> DWORD;
         #[library("XINPUT1_4.dll")]
-        extern fn XInputSetState(#[in] dwUserIndex: DWORD, #[in] pVibration: *mut XINPUT_VIBRATION) -> DWORD;
+        extern fn XInputSetState(#[in] dwUserIndex: DWORD, #[in] #[read_only] pVibration: *mut XINPUT_VIBRATION) -> DWORD;
         const XUSER_INDEX_ANY: i32 = 255;
         const XUSER_MAX_COUNT: i32 = 4;
     }

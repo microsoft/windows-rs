@@ -61,15 +61,15 @@ mod Windows {
         }
         #[guid(0x420d5b32_b90c_4da4_bef0_359f6a24a83a)]
         interface ID3D11DeviceContext2: ID3D11DeviceContext1 {
-            fn UpdateTileMappings(&self, #[in] pTiledResource: ID3D11Resource, #[in] NumTiledResourceRegions: UINT, #[buffer(NumTiledResourceRegions)] #[in] #[opt] pTiledResourceRegionStartCoordinates: *const D3D11_TILED_RESOURCE_COORDINATE, #[buffer(NumTiledResourceRegions)] #[in] #[opt] pTiledResourceRegionSizes: *const D3D11_TILE_REGION_SIZE, #[in] #[opt] pTilePool: ID3D11Buffer, #[in] NumRanges: UINT, #[buffer(NumRanges)] #[in] #[opt] pRangeFlags: *const UINT, #[buffer(NumRanges)] #[in] #[opt] pTilePoolStartOffsets: *const UINT, #[buffer(NumRanges)] #[in] #[opt] pRangeTileCounts: *const UINT, #[in] Flags: UINT) -> HRESULT;
-            fn CopyTileMappings(&self, #[in] pDestTiledResource: ID3D11Resource, #[in] pDestRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] pSourceTiledResource: ID3D11Resource, #[in] pSourceRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] pTileRegionSize: *const D3D11_TILE_REGION_SIZE, #[in] Flags: UINT) -> HRESULT;
-            fn CopyTiles(&self, #[in] pTiledResource: ID3D11Resource, #[in] pTileRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] pTileRegionSize: *const D3D11_TILE_REGION_SIZE, #[in] pBuffer: ID3D11Buffer, #[in] BufferStartOffsetInBytes: UINT64, #[in] Flags: UINT);
-            fn UpdateTiles(&self, #[in] pDestTiledResource: ID3D11Resource, #[in] pDestTileRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] pDestTileRegionSize: *const D3D11_TILE_REGION_SIZE, #[in] pSourceTileData: *const void, #[in] Flags: UINT);
+            fn UpdateTileMappings(&self, #[in] pTiledResource: ID3D11Resource, #[in] NumTiledResourceRegions: UINT, #[buffer(NumTiledResourceRegions)] #[in] #[opt] #[read_only] pTiledResourceRegionStartCoordinates: *const D3D11_TILED_RESOURCE_COORDINATE, #[buffer(NumTiledResourceRegions)] #[in] #[opt] #[read_only] pTiledResourceRegionSizes: *const D3D11_TILE_REGION_SIZE, #[in] #[opt] pTilePool: ID3D11Buffer, #[in] NumRanges: UINT, #[buffer(NumRanges)] #[in] #[opt] #[read_only] pRangeFlags: *const UINT, #[buffer(NumRanges)] #[in] #[opt] #[read_only] pTilePoolStartOffsets: *const UINT, #[buffer(NumRanges)] #[in] #[opt] #[read_only] pRangeTileCounts: *const UINT, #[in] Flags: UINT) -> HRESULT;
+            fn CopyTileMappings(&self, #[in] pDestTiledResource: ID3D11Resource, #[in] #[read_only] pDestRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] pSourceTiledResource: ID3D11Resource, #[in] #[read_only] pSourceRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] #[read_only] pTileRegionSize: *const D3D11_TILE_REGION_SIZE, #[in] Flags: UINT) -> HRESULT;
+            fn CopyTiles(&self, #[in] pTiledResource: ID3D11Resource, #[in] #[read_only] pTileRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] #[read_only] pTileRegionSize: *const D3D11_TILE_REGION_SIZE, #[in] pBuffer: ID3D11Buffer, #[in] BufferStartOffsetInBytes: UINT64, #[in] Flags: UINT);
+            fn UpdateTiles(&self, #[in] pDestTiledResource: ID3D11Resource, #[in] #[read_only] pDestTileRegionStartCoordinate: *const D3D11_TILED_RESOURCE_COORDINATE, #[in] #[read_only] pDestTileRegionSize: *const D3D11_TILE_REGION_SIZE, #[in] #[read_only] pSourceTileData: *const void, #[in] Flags: UINT);
             fn ResizeTilePool(&self, #[in] pTilePool: ID3D11Buffer, #[in] NewSizeInBytes: UINT64) -> HRESULT;
             fn TiledResourceBarrier(&self, #[in] #[opt] pTiledResourceOrViewAccessBeforeBarrier: ID3D11DeviceChild, #[in] #[opt] pTiledResourceOrViewAccessAfterBarrier: ID3D11DeviceChild);
             fn IsAnnotationEnabled(&self) -> BOOL;
-            fn SetMarkerInt(&self, #[in] pLabel: LPCWSTR, Data: INT);
-            fn BeginEventInt(&self, #[in] pLabel: LPCWSTR, Data: INT);
+            fn SetMarkerInt(&self, #[in] #[read_only] pLabel: LPCWSTR, Data: INT);
+            fn BeginEventInt(&self, #[in] #[read_only] pLabel: LPCWSTR, Data: INT);
             fn EndEvent(&self);
         }
         const IID_ID3D11Device2: GUID = 0x9d06dffa_d1e5_4d07_83a8_1bb123f2f841;

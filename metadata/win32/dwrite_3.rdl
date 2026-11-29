@@ -277,8 +277,8 @@ mod Windows {
         #[guid(0xaeec37db_c337_40f1_8e2a_9a41b167b238)]
         interface IDWriteBitmapRenderTarget3: IDWriteBitmapRenderTarget2 {
             fn GetPaintFeatureLevel(&self) -> DWRITE_PAINT_FEATURE_LEVEL;
-            fn DrawPaintGlyphRun(&self, baselineOriginX: FLOAT, baselineOriginY: FLOAT, measuringMode: DWRITE_MEASURING_MODE, #[in] glyphRun: *const DWRITE_GLYPH_RUN, glyphImageFormat: DWRITE_GLYPH_IMAGE_FORMATS, textColor: COLORREF, colorPaletteIndex: UINT32, #[opt] #[out] blackBoxRect: *mut RECT) -> HRESULT;
-            fn DrawGlyphRunWithColorSupport(&self, baselineOriginX: FLOAT, baselineOriginY: FLOAT, measuringMode: DWRITE_MEASURING_MODE, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] renderingParams: IDWriteRenderingParams, textColor: COLORREF, colorPaletteIndex: UINT32, #[opt] #[out] blackBoxRect: *mut RECT) -> HRESULT;
+            fn DrawPaintGlyphRun(&self, baselineOriginX: FLOAT, baselineOriginY: FLOAT, measuringMode: DWRITE_MEASURING_MODE, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, glyphImageFormat: DWRITE_GLYPH_IMAGE_FORMATS, textColor: COLORREF, colorPaletteIndex: UINT32, #[opt] #[out] blackBoxRect: *mut RECT) -> HRESULT;
+            fn DrawGlyphRunWithColorSupport(&self, baselineOriginX: FLOAT, baselineOriginY: FLOAT, measuringMode: DWRITE_MEASURING_MODE, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] renderingParams: IDWriteRenderingParams, textColor: COLORREF, colorPaletteIndex: UINT32, #[opt] #[out] blackBoxRect: *mut RECT) -> HRESULT;
         }
         #[guid(0x7c5f86da_c7a1_4f05_b8e1_55a179fe5a35)]
         interface IDWriteColorGlyphRunEnumerator1: IDWriteColorGlyphRunEnumerator {
@@ -286,10 +286,10 @@ mod Windows {
         }
         #[guid(0x9a1b41c3_d3bb_466a_87fc_fe67556a3b65)]
         interface IDWriteFactory3: IDWriteFactory2 {
-            fn CreateGlyphRunAnalysis(&self, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] transform: *const DWRITE_MATRIX, renderingMode: DWRITE_RENDERING_MODE1, measuringMode: DWRITE_MEASURING_MODE, gridFitMode: DWRITE_GRID_FIT_MODE, antialiasMode: DWRITE_TEXT_ANTIALIAS_MODE, baselineOriginX: FLOAT, baselineOriginY: FLOAT, #[out] #[retval] glyphRunAnalysis: *mut IDWriteGlyphRunAnalysis) -> HRESULT;
+            fn CreateGlyphRunAnalysis(&self, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] #[read_only] transform: *const DWRITE_MATRIX, renderingMode: DWRITE_RENDERING_MODE1, measuringMode: DWRITE_MEASURING_MODE, gridFitMode: DWRITE_GRID_FIT_MODE, antialiasMode: DWRITE_TEXT_ANTIALIAS_MODE, baselineOriginX: FLOAT, baselineOriginY: FLOAT, #[out] #[retval] glyphRunAnalysis: *mut IDWriteGlyphRunAnalysis) -> HRESULT;
             fn CreateCustomRenderingParams(&self, gamma: FLOAT, enhancedContrast: FLOAT, grayscaleEnhancedContrast: FLOAT, clearTypeLevel: FLOAT, pixelGeometry: DWRITE_PIXEL_GEOMETRY, renderingMode: DWRITE_RENDERING_MODE1, gridFitMode: DWRITE_GRID_FIT_MODE, #[out] #[retval] renderingParams: *mut IDWriteRenderingParams3) -> HRESULT;
             fn CreateFontFaceReference(&self, #[in] fontFile: IDWriteFontFile, faceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference) -> HRESULT;
-            fn CreateFontFaceReference(&self, #[in] #[null_terminated] filePath: *const WCHAR, #[in] #[opt] lastWriteTime: *const FILETIME, faceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference) -> HRESULT;
+            fn CreateFontFaceReference(&self, #[in] #[null_terminated] #[read_only] filePath: *const WCHAR, #[in] #[opt] #[read_only] lastWriteTime: *const FILETIME, faceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference) -> HRESULT;
             fn GetSystemFontSet(&self, #[out] #[retval] fontSet: *mut IDWriteFontSet) -> HRESULT;
             fn CreateFontSetBuilder(&self, #[out] #[retval] fontSetBuilder: *mut IDWriteFontSetBuilder) -> HRESULT;
             fn CreateFontCollectionFromFontSet(&self, fontSet: IDWriteFontSet, #[out] #[retval] fontCollection: *mut IDWriteFontCollection1) -> HRESULT;
@@ -298,27 +298,27 @@ mod Windows {
         }
         #[guid(0x4b0b5bd3_0797_4549_8ac5_fe915cc53856)]
         interface IDWriteFactory4: IDWriteFactory3 {
-            fn TranslateColorGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, desiredGlyphImageFormats: DWRITE_GLYPH_IMAGE_FORMATS, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] worldAndDpiTransform: *const DWRITE_MATRIX, colorPaletteIndex: UINT32, #[out] #[retval] colorLayers: *mut IDWriteColorGlyphRunEnumerator1) -> HRESULT;
+            fn TranslateColorGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] #[read_only] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, desiredGlyphImageFormats: DWRITE_GLYPH_IMAGE_FORMATS, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] #[read_only] worldAndDpiTransform: *const DWRITE_MATRIX, colorPaletteIndex: UINT32, #[out] #[retval] colorLayers: *mut IDWriteColorGlyphRunEnumerator1) -> HRESULT;
             fn ComputeGlyphOrigins(&self, glyphRun: *const DWRITE_GLYPH_RUN, baselineOrigin: D2D1_POINT_2F, #[incomplete] #[out] glyphOrigins: *mut D2D1_POINT_2F) -> HRESULT;
-            fn ComputeGlyphOrigins(&self, glyphRun: *const DWRITE_GLYPH_RUN, measuringMode: DWRITE_MEASURING_MODE, baselineOrigin: D2D1_POINT_2F, #[in] #[opt] worldAndDpiTransform: *const DWRITE_MATRIX, #[incomplete] #[out] glyphOrigins: *mut D2D1_POINT_2F) -> HRESULT;
+            fn ComputeGlyphOrigins(&self, glyphRun: *const DWRITE_GLYPH_RUN, measuringMode: DWRITE_MEASURING_MODE, baselineOrigin: D2D1_POINT_2F, #[in] #[opt] #[read_only] worldAndDpiTransform: *const DWRITE_MATRIX, #[incomplete] #[out] glyphOrigins: *mut D2D1_POINT_2F) -> HRESULT;
         }
         #[guid(0x958db99a_be2a_4f09_af7d_65189803d1d3)]
         interface IDWriteFactory5: IDWriteFactory4 {
             fn CreateFontSetBuilder(&self, #[out] #[retval] fontSetBuilder: *mut IDWriteFontSetBuilder1) -> HRESULT;
             fn CreateInMemoryFontFileLoader(&self, #[out] #[retval] newLoader: *mut IDWriteInMemoryFontFileLoader) -> HRESULT;
-            fn CreateHttpFontFileLoader(&self, #[in] #[null_terminated] #[opt] referrerUrl: *const u16, #[in] #[null_terminated] #[opt] extraHeaders: *const u16, #[out] #[retval] newLoader: *mut IDWriteRemoteFontFileLoader) -> HRESULT;
-            fn AnalyzeContainerType(&self, #[buffer(bytes(fileDataSize))] #[in] fileData: *const void, fileDataSize: UINT32) -> DWRITE_CONTAINER_TYPE;
-            fn UnpackFontFile(&self, containerType: DWRITE_CONTAINER_TYPE, #[buffer(bytes(fileDataSize))] #[in] fileData: *const void, fileDataSize: UINT32, #[out] #[retval] unpackedFontStream: *mut IDWriteFontFileStream) -> HRESULT;
+            fn CreateHttpFontFileLoader(&self, #[in] #[null_terminated] #[opt] #[read_only] referrerUrl: *const u16, #[in] #[null_terminated] #[opt] #[read_only] extraHeaders: *const u16, #[out] #[retval] newLoader: *mut IDWriteRemoteFontFileLoader) -> HRESULT;
+            fn AnalyzeContainerType(&self, #[buffer(bytes(fileDataSize))] #[in] #[read_only] fileData: *const void, fileDataSize: UINT32) -> DWRITE_CONTAINER_TYPE;
+            fn UnpackFontFile(&self, containerType: DWRITE_CONTAINER_TYPE, #[buffer(bytes(fileDataSize))] #[in] #[read_only] fileData: *const void, fileDataSize: UINT32, #[out] #[retval] unpackedFontStream: *mut IDWriteFontFileStream) -> HRESULT;
         }
         #[guid(0xf3744d80_21f7_42eb_b35d_995bc72fc223)]
         interface IDWriteFactory6: IDWriteFactory5 {
-            fn CreateFontFaceReference(&self, #[in] fontFile: IDWriteFontFile, faceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference1) -> HRESULT;
+            fn CreateFontFaceReference(&self, #[in] fontFile: IDWriteFontFile, faceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference1) -> HRESULT;
             fn CreateFontResource(&self, #[in] fontFile: IDWriteFontFile, faceIndex: UINT32, #[out] #[retval] fontResource: *mut IDWriteFontResource) -> HRESULT;
             fn GetSystemFontSet(&self, includeDownloadableFonts: BOOL, #[out] #[retval] fontSet: *mut IDWriteFontSet1) -> HRESULT;
             fn GetSystemFontCollection(&self, includeDownloadableFonts: BOOL, fontFamilyModel: DWRITE_FONT_FAMILY_MODEL, #[out] #[retval] fontCollection: *mut IDWriteFontCollection2) -> HRESULT;
             fn CreateFontCollectionFromFontSet(&self, fontSet: IDWriteFontSet, fontFamilyModel: DWRITE_FONT_FAMILY_MODEL, #[out] #[retval] fontCollection: *mut IDWriteFontCollection2) -> HRESULT;
             fn CreateFontSetBuilder(&self, #[out] #[retval] fontSetBuilder: *mut IDWriteFontSetBuilder2) -> HRESULT;
-            fn CreateTextFormat(&self, #[in] #[null_terminated] fontFamilyName: *const WCHAR, #[in] #[opt] fontCollection: IDWriteFontCollection, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, fontSize: FLOAT, #[in] #[null_terminated] localeName: *const WCHAR, #[out] #[retval] textFormat: *mut IDWriteTextFormat3) -> HRESULT;
+            fn CreateTextFormat(&self, #[in] #[null_terminated] #[read_only] fontFamilyName: *const WCHAR, #[in] #[opt] fontCollection: IDWriteFontCollection, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, fontSize: FLOAT, #[in] #[null_terminated] #[read_only] localeName: *const WCHAR, #[out] #[retval] textFormat: *mut IDWriteTextFormat3) -> HRESULT;
         }
         #[guid(0x35d0e0b3_9076_4d2e_a016_a91b568a06b4)]
         interface IDWriteFactory7: IDWriteFactory6 {
@@ -327,7 +327,7 @@ mod Windows {
         }
         #[guid(0xee0a7fb5_def4_4c23_a454_c9c7dc878398)]
         interface IDWriteFactory8: IDWriteFactory7 {
-            fn TranslateColorGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, desiredGlyphImageFormats: DWRITE_GLYPH_IMAGE_FORMATS, paintFeatureLevel: DWRITE_PAINT_FEATURE_LEVEL, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] worldAndDpiTransform: *const DWRITE_MATRIX, colorPaletteIndex: UINT32, #[out] #[retval] colorEnumerator: *mut IDWriteColorGlyphRunEnumerator1) -> HRESULT;
+            fn TranslateColorGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] #[read_only] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, desiredGlyphImageFormats: DWRITE_GLYPH_IMAGE_FORMATS, paintFeatureLevel: DWRITE_PAINT_FEATURE_LEVEL, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] #[read_only] worldAndDpiTransform: *const DWRITE_MATRIX, colorPaletteIndex: UINT32, #[out] #[retval] colorEnumerator: *mut IDWriteColorGlyphRunEnumerator1) -> HRESULT;
         }
         #[guid(0x29748ed6_8c9c_4a6a_be0b_d912e8538944)]
         interface IDWriteFont3: IDWriteFont2 {
@@ -345,7 +345,7 @@ mod Windows {
         #[guid(0x514039c6_4617_4064_bf8b_92ea83e506e0)]
         interface IDWriteFontCollection2: IDWriteFontCollection1 {
             fn GetFontFamily(&self, index: UINT32, #[out] #[retval] fontFamily: *mut IDWriteFontFamily2) -> HRESULT;
-            fn GetMatchingFonts(&self, #[in] #[null_terminated] familyName: *const WCHAR, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontList: *mut IDWriteFontList2) -> HRESULT;
+            fn GetMatchingFonts(&self, #[in] #[null_terminated] #[read_only] familyName: *const WCHAR, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontList: *mut IDWriteFontList2) -> HRESULT;
             fn GetFontFamilyModel(&self) -> DWRITE_FONT_FAMILY_MODEL;
             fn GetFontSet(&self, #[out] #[retval] fontSet: *mut IDWriteFontSet1) -> HRESULT;
         }
@@ -377,11 +377,11 @@ mod Windows {
             fn GetFaceNames(&self, #[out] #[retval] names: *mut IDWriteLocalizedStrings) -> HRESULT;
             fn GetInformationalStrings(&self, informationalStringID: DWRITE_INFORMATIONAL_STRING_ID, #[out] informationalStrings: *mut IDWriteLocalizedStrings, #[out] exists: *mut BOOL) -> HRESULT;
             fn HasCharacter(&self, unicodeValue: UINT32) -> BOOL;
-            fn GetRecommendedRenderingMode(&self, fontEmSize: FLOAT, dpiX: FLOAT, dpiY: FLOAT, #[in] #[opt] transform: *const DWRITE_MATRIX, isSideways: BOOL, outlineThreshold: DWRITE_OUTLINE_THRESHOLD, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] renderingParams: IDWriteRenderingParams, #[out] renderingMode: *mut DWRITE_RENDERING_MODE1, #[out] gridFitMode: *mut DWRITE_GRID_FIT_MODE) -> HRESULT;
+            fn GetRecommendedRenderingMode(&self, fontEmSize: FLOAT, dpiX: FLOAT, dpiY: FLOAT, #[in] #[opt] #[read_only] transform: *const DWRITE_MATRIX, isSideways: BOOL, outlineThreshold: DWRITE_OUTLINE_THRESHOLD, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] renderingParams: IDWriteRenderingParams, #[out] renderingMode: *mut DWRITE_RENDERING_MODE1, #[out] gridFitMode: *mut DWRITE_GRID_FIT_MODE) -> HRESULT;
             fn IsCharacterLocal(&self, unicodeValue: UINT32) -> BOOL;
             fn IsGlyphLocal(&self, glyphId: UINT16) -> BOOL;
-            fn AreCharactersLocal(&self, #[buffer(characterCount)] #[in] characters: *const WCHAR, characterCount: UINT32, enqueueIfNotLocal: BOOL, #[out] isLocal: *mut BOOL) -> HRESULT;
-            fn AreGlyphsLocal(&self, #[buffer(glyphCount)] #[in] glyphIndices: *const UINT16, glyphCount: UINT32, enqueueIfNotLocal: BOOL, #[out] isLocal: *mut BOOL) -> HRESULT;
+            fn AreCharactersLocal(&self, #[buffer(characterCount)] #[in] #[read_only] characters: *const WCHAR, characterCount: UINT32, enqueueIfNotLocal: BOOL, #[out] isLocal: *mut BOOL) -> HRESULT;
+            fn AreGlyphsLocal(&self, #[buffer(glyphCount)] #[in] #[read_only] glyphIndices: *const UINT16, glyphCount: UINT32, enqueueIfNotLocal: BOOL, #[out] isLocal: *mut BOOL) -> HRESULT;
         }
         #[guid(0x27f2a904_4eb8_441d_9678_0563f53e3e2f)]
         interface IDWriteFontFace4: IDWriteFontFace3 {
@@ -421,8 +421,8 @@ mod Windows {
             fn GetFileTime(&self, #[out] lastWriteTime: *mut FILETIME) -> HRESULT;
             fn GetLocality(&self) -> DWRITE_LOCALITY;
             fn EnqueueFontDownloadRequest(&self) -> HRESULT;
-            fn EnqueueCharacterDownloadRequest(&self, #[buffer(characterCount)] #[in] characters: *const WCHAR, characterCount: UINT32) -> HRESULT;
-            fn EnqueueGlyphDownloadRequest(&self, #[buffer(glyphCount)] #[in] glyphIndices: *const UINT16, glyphCount: UINT32) -> HRESULT;
+            fn EnqueueCharacterDownloadRequest(&self, #[buffer(characterCount)] #[in] #[read_only] characters: *const WCHAR, characterCount: UINT32) -> HRESULT;
+            fn EnqueueGlyphDownloadRequest(&self, #[buffer(glyphCount)] #[in] #[read_only] glyphIndices: *const UINT16, glyphCount: UINT32) -> HRESULT;
             fn EnqueueFileFragmentDownloadRequest(&self, fileOffset: UINT64, fragmentSize: UINT64) -> HRESULT;
         }
         #[guid(0xc081fe77_2fd1_41ac_a5a3_34983c4ba61a)]
@@ -433,7 +433,7 @@ mod Windows {
         }
         #[guid(0x2397599d_dd0d_4681_bd6a_f4f31eaade77)]
         interface IDWriteFontFallback1: IDWriteFontFallback {
-            fn MapCharacters(&self, analysisSource: IDWriteTextAnalysisSource, textPosition: UINT32, textLength: UINT32, #[in] #[opt] baseFontCollection: IDWriteFontCollection, #[in] #[null_terminated] #[opt] baseFamilyName: *const WCHAR, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, mappedLength: *mut UINT32, #[out] scale: *mut FLOAT, #[out] #[retval] mappedFontFace: *mut IDWriteFontFace5) -> HRESULT;
+            fn MapCharacters(&self, analysisSource: IDWriteTextAnalysisSource, textPosition: UINT32, textLength: UINT32, #[in] #[opt] baseFontCollection: IDWriteFontCollection, #[in] #[null_terminated] #[opt] #[read_only] baseFamilyName: *const WCHAR, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, mappedLength: *mut UINT32, #[out] scale: *mut FLOAT, #[out] #[retval] mappedFontFace: *mut IDWriteFontFace5) -> HRESULT;
         }
         #[guid(0xda20d8ef_812a_4c43_9802_62ec4abd7adf)]
         interface IDWriteFontFamily1: IDWriteFontFamily {
@@ -443,7 +443,7 @@ mod Windows {
         }
         #[guid(0x3ed49e77_a398_4261_b9cf_c126c2131ef3)]
         interface IDWriteFontFamily2: IDWriteFontFamily1 {
-            fn GetMatchingFonts(&self, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] matchingFonts: *mut IDWriteFontList2) -> HRESULT;
+            fn GetMatchingFonts(&self, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] matchingFonts: *mut IDWriteFontList2) -> HRESULT;
             fn GetFontSet(&self, #[out] #[retval] fontSet: *mut IDWriteFontSet1) -> HRESULT;
         }
         #[guid(0xda20d8ef_812a_4c43_9802_62ec4abd7ade)]
@@ -468,8 +468,8 @@ mod Windows {
             fn GetAxisValueNameCount(&self, axisIndex: UINT32) -> UINT32;
             fn GetAxisValueNames(&self, axisIndex: UINT32, axisValueIndex: UINT32, #[out] fontAxisRange: *mut DWRITE_FONT_AXIS_RANGE, #[out] #[retval] names: *mut IDWriteLocalizedStrings) -> HRESULT;
             fn HasVariations(&self) -> BOOL;
-            fn CreateFontFace(&self, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontFace: *mut IDWriteFontFace5) -> HRESULT;
-            fn CreateFontFaceReference(&self, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference1) -> HRESULT;
+            fn CreateFontFace(&self, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontFace: *mut IDWriteFontFace5) -> HRESULT;
+            fn CreateFontFaceReference(&self, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference1) -> HRESULT;
         }
         #[guid(0x53585141_d9f8_4095_8321_d73cf6bd116b)]
         interface IDWriteFontSet: IUnknown {
@@ -478,21 +478,21 @@ mod Windows {
             fn FindFontFaceReference(&self, fontFaceReference: IDWriteFontFaceReference, #[out] listIndex: *mut UINT32, #[out] exists: *mut BOOL) -> HRESULT;
             fn FindFontFace(&self, fontFace: IDWriteFontFace, #[out] listIndex: *mut UINT32, #[out] exists: *mut BOOL) -> HRESULT;
             fn GetPropertyValues(&self, propertyID: DWRITE_FONT_PROPERTY_ID, #[out] #[retval] values: *mut IDWriteStringList) -> HRESULT;
-            fn GetPropertyValues(&self, propertyID: DWRITE_FONT_PROPERTY_ID, #[in] #[null_terminated] preferredLocaleNames: *const WCHAR, #[out] #[retval] values: *mut IDWriteStringList) -> HRESULT;
+            fn GetPropertyValues(&self, propertyID: DWRITE_FONT_PROPERTY_ID, #[in] #[null_terminated] #[read_only] preferredLocaleNames: *const WCHAR, #[out] #[retval] values: *mut IDWriteStringList) -> HRESULT;
             fn GetPropertyValues(&self, listIndex: UINT32, propertyId: DWRITE_FONT_PROPERTY_ID, #[out] exists: *mut BOOL, #[out] values: *mut IDWriteLocalizedStrings) -> HRESULT;
-            fn GetPropertyOccurrenceCount(&self, #[in] property: *const DWRITE_FONT_PROPERTY, #[out] propertyOccurrenceCount: *mut UINT32) -> HRESULT;
-            fn GetMatchingFonts(&self, #[in] #[null_terminated] familyName: *const WCHAR, fontWeight: DWRITE_FONT_WEIGHT, fontStretch: DWRITE_FONT_STRETCH, fontStyle: DWRITE_FONT_STYLE, #[out] #[retval] filteredSet: *mut IDWriteFontSet) -> HRESULT;
-            fn GetMatchingFonts(&self, #[buffer(propertyCount)] #[in] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32, #[out] #[retval] filteredSet: *mut IDWriteFontSet) -> HRESULT;
+            fn GetPropertyOccurrenceCount(&self, #[in] #[read_only] property: *const DWRITE_FONT_PROPERTY, #[out] propertyOccurrenceCount: *mut UINT32) -> HRESULT;
+            fn GetMatchingFonts(&self, #[in] #[null_terminated] #[read_only] familyName: *const WCHAR, fontWeight: DWRITE_FONT_WEIGHT, fontStretch: DWRITE_FONT_STRETCH, fontStyle: DWRITE_FONT_STYLE, #[out] #[retval] filteredSet: *mut IDWriteFontSet) -> HRESULT;
+            fn GetMatchingFonts(&self, #[buffer(propertyCount)] #[in] #[read_only] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32, #[out] #[retval] filteredSet: *mut IDWriteFontSet) -> HRESULT;
         }
         #[guid(0x7e9fda85_6c92_4053_bc47_7ae3530db4d3)]
         interface IDWriteFontSet1: IDWriteFontSet {
-            fn GetMatchingFonts(&self, #[in] #[opt] fontProperty: *const DWRITE_FONT_PROPERTY, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] matchingFonts: *mut IDWriteFontSet1) -> HRESULT;
+            fn GetMatchingFonts(&self, #[in] #[opt] #[read_only] fontProperty: *const DWRITE_FONT_PROPERTY, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[out] #[retval] matchingFonts: *mut IDWriteFontSet1) -> HRESULT;
             fn GetFirstFontResources(&self, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
-            fn GetFilteredFonts(&self, #[buffer(indexCount)] #[in] indices: *const UINT32, indexCount: UINT32, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
-            fn GetFilteredFonts(&self, #[buffer(fontAxisRangeCount)] #[in] fontAxisRanges: *const DWRITE_FONT_AXIS_RANGE, fontAxisRangeCount: UINT32, selectAnyRange: BOOL, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
-            fn GetFilteredFonts(&self, #[buffer(propertyCount)] #[in] #[opt] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32, selectAnyProperty: BOOL, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
-            fn GetFilteredFontIndices(&self, #[buffer(fontAxisRangeCount)] #[in] fontAxisRanges: *const DWRITE_FONT_AXIS_RANGE, fontAxisRangeCount: UINT32, selectAnyRange: BOOL, #[buffer(maxIndexCount)] #[out] indices: *mut UINT32, maxIndexCount: UINT32, #[out] actualIndexCount: *mut UINT32) -> HRESULT;
-            fn GetFilteredFontIndices(&self, #[buffer(propertyCount)] #[in] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32, selectAnyProperty: BOOL, #[buffer(maxIndexCount)] #[out] indices: *mut UINT32, maxIndexCount: UINT32, #[out] actualIndexCount: *mut UINT32) -> HRESULT;
+            fn GetFilteredFonts(&self, #[buffer(indexCount)] #[in] #[read_only] indices: *const UINT32, indexCount: UINT32, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
+            fn GetFilteredFonts(&self, #[buffer(fontAxisRangeCount)] #[in] #[read_only] fontAxisRanges: *const DWRITE_FONT_AXIS_RANGE, fontAxisRangeCount: UINT32, selectAnyRange: BOOL, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
+            fn GetFilteredFonts(&self, #[buffer(propertyCount)] #[in] #[opt] #[read_only] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32, selectAnyProperty: BOOL, #[out] #[retval] filteredFontSet: *mut IDWriteFontSet1) -> HRESULT;
+            fn GetFilteredFontIndices(&self, #[buffer(fontAxisRangeCount)] #[in] #[read_only] fontAxisRanges: *const DWRITE_FONT_AXIS_RANGE, fontAxisRangeCount: UINT32, selectAnyRange: BOOL, #[buffer(maxIndexCount)] #[out] indices: *mut UINT32, maxIndexCount: UINT32, #[out] actualIndexCount: *mut UINT32) -> HRESULT;
+            fn GetFilteredFontIndices(&self, #[buffer(propertyCount)] #[in] #[read_only] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32, selectAnyProperty: BOOL, #[buffer(maxIndexCount)] #[out] indices: *mut UINT32, maxIndexCount: UINT32, #[out] actualIndexCount: *mut UINT32) -> HRESULT;
             fn GetFontAxisRanges(&self, listIndex: UINT32, #[buffer(maxFontAxisRangeCount)] #[out] fontAxisRanges: *mut DWRITE_FONT_AXIS_RANGE, maxFontAxisRangeCount: UINT32, #[out] actualFontAxisRangeCount: *mut UINT32) -> HRESULT;
             fn GetFontAxisRanges(&self, #[buffer(maxFontAxisRangeCount)] #[out] fontAxisRanges: *mut DWRITE_FONT_AXIS_RANGE, maxFontAxisRangeCount: UINT32, #[out] actualFontAxisRangeCount: *mut UINT32) -> HRESULT;
             fn GetFontFaceReference(&self, listIndex: UINT32, #[out] #[retval] fontFaceReference: *mut IDWriteFontFaceReference1) -> HRESULT;
@@ -512,12 +512,12 @@ mod Windows {
         }
         #[guid(0xeec175fc_bea9_4c86_8b53_ccbdd7df0c82)]
         interface IDWriteFontSet4: IDWriteFontSet3 {
-            fn ConvertWeightStretchStyleToFontAxisValues(&self, #[buffer(inputAxisCount)] #[in] #[opt] inputAxisValues: *const DWRITE_FONT_AXIS_VALUE, inputAxisCount: UINT32, fontWeight: DWRITE_FONT_WEIGHT, fontStretch: DWRITE_FONT_STRETCH, fontStyle: DWRITE_FONT_STYLE, fontSize: f32, #[buffer(5)] #[incomplete] #[out] outputAxisValues: *mut DWRITE_FONT_AXIS_VALUE) -> UINT32;
-            fn GetMatchingFonts(&self, #[in] #[null_terminated] familyName: *const WCHAR, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, allowedSimulations: DWRITE_FONT_SIMULATIONS, #[out] #[retval] matchingFonts: *mut IDWriteFontSet4) -> HRESULT;
+            fn ConvertWeightStretchStyleToFontAxisValues(&self, #[buffer(inputAxisCount)] #[in] #[opt] #[read_only] inputAxisValues: *const DWRITE_FONT_AXIS_VALUE, inputAxisCount: UINT32, fontWeight: DWRITE_FONT_WEIGHT, fontStretch: DWRITE_FONT_STRETCH, fontStyle: DWRITE_FONT_STYLE, fontSize: f32, #[buffer(5)] #[incomplete] #[out] outputAxisValues: *mut DWRITE_FONT_AXIS_VALUE) -> UINT32;
+            fn GetMatchingFonts(&self, #[in] #[null_terminated] #[read_only] familyName: *const WCHAR, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, allowedSimulations: DWRITE_FONT_SIMULATIONS, #[out] #[retval] matchingFonts: *mut IDWriteFontSet4) -> HRESULT;
         }
         #[guid(0x2f642afe_9c68_4f40_b8be_457401afcb3d)]
         interface IDWriteFontSetBuilder: IUnknown {
-            fn AddFontFaceReference(&self, #[in] fontFaceReference: IDWriteFontFaceReference, #[buffer(propertyCount)] #[in] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32) -> HRESULT;
+            fn AddFontFaceReference(&self, #[in] fontFaceReference: IDWriteFontFaceReference, #[buffer(propertyCount)] #[in] #[read_only] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32) -> HRESULT;
             fn AddFontFaceReference(&self, #[in] fontFaceReference: IDWriteFontFaceReference) -> HRESULT;
             fn AddFontSet(&self, #[in] fontSet: IDWriteFontSet) -> HRESULT;
             fn CreateFontSet(&self, #[out] #[retval] fontSet: *mut IDWriteFontSet) -> HRESULT;
@@ -528,19 +528,19 @@ mod Windows {
         }
         #[guid(0xee5ba612_b131_463c_8f4f_3189b9401e45)]
         interface IDWriteFontSetBuilder2: IDWriteFontSetBuilder1 {
-            fn AddFont(&self, #[in] fontFile: IDWriteFontFile, fontFaceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[buffer(fontAxisRangeCount)] #[in] fontAxisRanges: *const DWRITE_FONT_AXIS_RANGE, fontAxisRangeCount: UINT32, #[buffer(propertyCount)] #[in] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32) -> HRESULT;
-            fn AddFontFile(&self, #[in] #[null_terminated] filePath: *const WCHAR) -> HRESULT;
+            fn AddFont(&self, #[in] fontFile: IDWriteFontFile, fontFaceIndex: UINT32, fontSimulations: DWRITE_FONT_SIMULATIONS, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[buffer(fontAxisRangeCount)] #[in] #[read_only] fontAxisRanges: *const DWRITE_FONT_AXIS_RANGE, fontAxisRangeCount: UINT32, #[buffer(propertyCount)] #[in] #[read_only] properties: *const DWRITE_FONT_PROPERTY, propertyCount: UINT32) -> HRESULT;
+            fn AddFontFile(&self, #[in] #[null_terminated] #[read_only] filePath: *const WCHAR) -> HRESULT;
         }
         #[guid(0x4556be70_3abd_4f70_90be_421780a6f515)]
         interface IDWriteGdiInterop1: IDWriteGdiInterop {
-            fn CreateFontFromLOGFONT(&self, #[in] logFont: *const LOGFONTW, #[in] #[opt] fontCollection: IDWriteFontCollection, #[out] #[retval] font: *mut IDWriteFont) -> HRESULT;
+            fn CreateFontFromLOGFONT(&self, #[in] #[read_only] logFont: *const LOGFONTW, #[in] #[opt] fontCollection: IDWriteFontCollection, #[out] #[retval] font: *mut IDWriteFont) -> HRESULT;
             fn GetFontSignature(&self, #[in] fontFace: IDWriteFontFace, #[out] fontSignature: *mut FONTSIGNATURE) -> HRESULT;
             fn GetFontSignature(&self, #[in] font: IDWriteFont, #[out] fontSignature: *mut FONTSIGNATURE) -> HRESULT;
-            fn GetMatchingFontsByLOGFONT(&self, #[in] logFont: *const LOGFONT, #[in] fontSet: IDWriteFontSet, #[out] #[retval] filteredSet: *mut IDWriteFontSet) -> HRESULT;
+            fn GetMatchingFontsByLOGFONT(&self, #[in] #[read_only] logFont: *const LOGFONT, #[in] fontSet: IDWriteFontSet, #[out] #[retval] filteredSet: *mut IDWriteFontSet) -> HRESULT;
         }
         #[guid(0xdc102f47_a12d_4b1c_822d_9e117e33043f)]
         interface IDWriteInMemoryFontFileLoader: IDWriteFontFileLoader {
-            fn CreateInMemoryFontFileReference(&self, factory: IDWriteFactory, #[buffer(bytes(fontDataSize))] #[in] fontData: *const void, fontDataSize: UINT32, #[in] #[opt] ownerObject: IUnknown, #[out] #[retval] fontFile: *mut IDWriteFontFile) -> HRESULT;
+            fn CreateInMemoryFontFileReference(&self, factory: IDWriteFactory, #[buffer(bytes(fontDataSize))] #[in] #[read_only] fontData: *const void, fontDataSize: UINT32, #[in] #[opt] ownerObject: IUnknown, #[out] #[retval] fontFile: *mut IDWriteFontFile) -> HRESULT;
             fn GetFileCount(&self) -> UINT32;
         }
         #[guid(0x8128e912_3b97_42a5_ab6c_24aad3a86e54)]
@@ -548,7 +548,7 @@ mod Windows {
             fn SetCurrentGlyph(&self, glyphIndex: UINT32, #[buffer(bytes(structSize))] #[out] paintElement: *mut DWRITE_PAINT_ELEMENT, structSize: UINT32, #[out] clipBox: *mut D2D_RECT_F, #[opt] #[out] glyphAttributes: *mut DWRITE_PAINT_ATTRIBUTES) -> HRESULT;
             fn SetTextColor(&self, textColor: &DWRITE_COLOR_F) -> HRESULT;
             fn SetColorPaletteIndex(&self, colorPaletteIndex: UINT32) -> HRESULT;
-            fn SetCustomColorPalette(&self, #[buffer(paletteEntryCount)] #[in] paletteEntries: *const DWRITE_COLOR_F, paletteEntryCount: UINT32) -> HRESULT;
+            fn SetCustomColorPalette(&self, #[buffer(paletteEntryCount)] #[in] #[read_only] paletteEntries: *const DWRITE_COLOR_F, paletteEntryCount: UINT32) -> HRESULT;
             fn MoveToFirstChild(&self, #[buffer(bytes(structSize))] #[out] paintElement: *mut DWRITE_PAINT_ELEMENT, structSize: UINT32) -> HRESULT;
             fn MoveToNextSibling(&self, #[buffer(bytes(structSize))] #[out] paintElement: *mut DWRITE_PAINT_ELEMENT, structSize: UINT32) -> HRESULT;
             fn MoveToParent(&self) -> HRESULT;
@@ -557,16 +557,16 @@ mod Windows {
         }
         #[guid(0x68648c83_6ede_46c0_ab46_20083a887fde)]
         interface IDWriteRemoteFontFileLoader: IDWriteFontFileLoader {
-            fn CreateRemoteStreamFromKey(&self, #[buffer(bytes(fontFileReferenceKeySize))] #[in] fontFileReferenceKey: *const void, fontFileReferenceKeySize: UINT32, #[out] #[retval] fontFileStream: *mut IDWriteRemoteFontFileStream) -> HRESULT;
-            fn GetLocalityFromKey(&self, #[buffer(bytes(fontFileReferenceKeySize))] #[in] fontFileReferenceKey: *const void, fontFileReferenceKeySize: UINT32, #[out] locality: *mut DWRITE_LOCALITY) -> HRESULT;
-            fn CreateFontFileReferenceFromUrl(&self, factory: IDWriteFactory, #[in] #[null_terminated] #[opt] baseUrl: *const WCHAR, #[in] #[null_terminated] fontFileUrl: *const WCHAR, #[out] #[retval] fontFile: *mut IDWriteFontFile) -> HRESULT;
+            fn CreateRemoteStreamFromKey(&self, #[buffer(bytes(fontFileReferenceKeySize))] #[in] #[read_only] fontFileReferenceKey: *const void, fontFileReferenceKeySize: UINT32, #[out] #[retval] fontFileStream: *mut IDWriteRemoteFontFileStream) -> HRESULT;
+            fn GetLocalityFromKey(&self, #[buffer(bytes(fontFileReferenceKeySize))] #[in] #[read_only] fontFileReferenceKey: *const void, fontFileReferenceKeySize: UINT32, #[out] locality: *mut DWRITE_LOCALITY) -> HRESULT;
+            fn CreateFontFileReferenceFromUrl(&self, factory: IDWriteFactory, #[in] #[null_terminated] #[opt] #[read_only] baseUrl: *const WCHAR, #[in] #[null_terminated] #[read_only] fontFileUrl: *const WCHAR, #[out] #[retval] fontFile: *mut IDWriteFontFile) -> HRESULT;
         }
         #[guid(0x4db3757a_2c72_4ed9_b2b6_1ababe1aff9c)]
         interface IDWriteRemoteFontFileStream: IDWriteFontFileStream {
             fn GetLocalFileSize(&self, #[out] localFileSize: *mut UINT64) -> HRESULT;
             fn GetFileFragmentLocality(&self, fileOffset: UINT64, fragmentSize: UINT64, #[out] isLocal: *mut BOOL, #[incomplete] partialSize: *mut UINT64) -> HRESULT;
             fn GetLocality(&self) -> DWRITE_LOCALITY;
-            fn BeginDownload(&self, #[in] downloadOperationID: *const UUID, #[buffer(fragmentCount)] #[in] fileFragments: *const DWRITE_FILE_FRAGMENT, fragmentCount: UINT32, #[out] asyncResult: *mut IDWriteAsyncResult) -> HRESULT;
+            fn BeginDownload(&self, #[in] #[read_only] downloadOperationID: *const UUID, #[buffer(fragmentCount)] #[in] #[read_only] fileFragments: *const DWRITE_FILE_FRAGMENT, fragmentCount: UINT32, #[out] asyncResult: *mut IDWriteAsyncResult) -> HRESULT;
         }
         #[guid(0xb7924baa_391b_412a_8c5c_e44cc2d867dc)]
         interface IDWriteRenderingParams3: IDWriteRenderingParams2 {
@@ -582,12 +582,12 @@ mod Windows {
         }
         #[guid(0xf67e0edd_9e3d_4ecc_8c32_4183253dfe70)]
         interface IDWriteTextFormat2: IDWriteTextFormat1 {
-            fn SetLineSpacing(&self, #[in] lineSpacingOptions: *const DWRITE_LINE_SPACING) -> HRESULT;
+            fn SetLineSpacing(&self, #[in] #[read_only] lineSpacingOptions: *const DWRITE_LINE_SPACING) -> HRESULT;
             fn GetLineSpacing(&self, #[out] lineSpacingOptions: *mut DWRITE_LINE_SPACING) -> HRESULT;
         }
         #[guid(0x6d3b5641_e550_430d_a85b_b7bf48a93427)]
         interface IDWriteTextFormat3: IDWriteTextFormat2 {
-            fn SetFontAxisValues(&self, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32) -> HRESULT;
+            fn SetFontAxisValues(&self, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32) -> HRESULT;
             fn GetFontAxisValueCount(&self) -> UINT32;
             fn GetFontAxisValues(&self, #[buffer(fontAxisValueCount)] #[out] fontAxisValues: *mut DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32) -> HRESULT;
             fn GetAutomaticFontAxes(&self) -> DWRITE_AUTOMATIC_FONT_AXES;
@@ -596,13 +596,13 @@ mod Windows {
         #[guid(0x07ddcd52_020e_4de8_ac33_6c953d83f92d)]
         interface IDWriteTextLayout3: IDWriteTextLayout2 {
             fn InvalidateLayout(&self) -> HRESULT;
-            fn SetLineSpacing(&self, #[in] lineSpacingOptions: *const DWRITE_LINE_SPACING) -> HRESULT;
+            fn SetLineSpacing(&self, #[in] #[read_only] lineSpacingOptions: *const DWRITE_LINE_SPACING) -> HRESULT;
             fn GetLineSpacing(&self, #[out] lineSpacingOptions: *mut DWRITE_LINE_SPACING) -> HRESULT;
             fn GetLineMetrics(&self, #[buffer(maxLineCount)] #[opt] #[out] lineMetrics: *mut DWRITE_LINE_METRICS1, maxLineCount: UINT32, #[out] actualLineCount: *mut UINT32) -> HRESULT;
         }
         #[guid(0x05a9bf42_223f_4441_b5fb_8263685f55e9)]
         interface IDWriteTextLayout4: IDWriteTextLayout3 {
-            fn SetFontAxisValues(&self, #[buffer(fontAxisValueCount)] #[in] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, textRange: DWRITE_TEXT_RANGE) -> HRESULT;
+            fn SetFontAxisValues(&self, #[buffer(fontAxisValueCount)] #[in] #[read_only] fontAxisValues: *const DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, textRange: DWRITE_TEXT_RANGE) -> HRESULT;
             fn GetFontAxisValueCount(&self, currentPosition: UINT32) -> UINT32;
             fn GetFontAxisValues(&self, currentPosition: UINT32, #[buffer(fontAxisValueCount)] #[out] fontAxisValues: *mut DWRITE_FONT_AXIS_VALUE, fontAxisValueCount: UINT32, #[opt] #[out] textRange: *mut DWRITE_TEXT_RANGE) -> HRESULT;
             fn GetAutomaticFontAxes(&self) -> DWRITE_AUTOMATIC_FONT_AXES;

@@ -6,31 +6,31 @@ mod Windows {
         const APPLY_OPTION_TEST_ONLY: i32 = 4;
         const APPLY_OPTION_VALID_FLAGS: i32 = 7;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileA(#[in] PatchFileName: LPCSTR, #[in] #[opt] OldFileName: LPCSTR, #[in] NewFileName: LPCSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn ApplyPatchToFileA(#[in] #[read_only] PatchFileName: LPCSTR, #[in] #[opt] #[read_only] OldFileName: LPCSTR, #[in] #[read_only] NewFileName: LPCSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileByBuffers(#[buffer(bytes(PatchFileSize))] #[in] PatchFileMapped: PBYTE, #[in] PatchFileSize: ULONG, #[buffer(bytes(OldFileSize))] #[in] #[opt] OldFileMapped: PBYTE, #[in] OldFileSize: ULONG, #[in] #[incomplete] #[out] NewFileBuffer: *mut PBYTE, #[in] NewFileBufferSize: ULONG, #[opt] #[out] NewFileActualSize: *mut ULONG, #[opt] #[out] NewFileTime: *mut FILETIME, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn ApplyPatchToFileByBuffers(#[buffer(bytes(PatchFileSize))] #[in] #[read_only] PatchFileMapped: PBYTE, #[in] PatchFileSize: ULONG, #[buffer(bytes(OldFileSize))] #[in] #[opt] #[read_only] OldFileMapped: PBYTE, #[in] OldFileSize: ULONG, #[in] #[incomplete] #[out] NewFileBuffer: *mut PBYTE, #[in] NewFileBufferSize: ULONG, #[opt] #[out] NewFileActualSize: *mut ULONG, #[opt] #[out] NewFileTime: *mut FILETIME, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileByHandles(#[in] PatchFileHandle: HANDLE, #[in] #[opt] OldFileHandle: HANDLE, #[in] NewFileHandle: HANDLE, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn ApplyPatchToFileByHandles(#[in] #[read_only] PatchFileHandle: HANDLE, #[in] #[opt] #[read_only] OldFileHandle: HANDLE, #[in] #[read_only] NewFileHandle: HANDLE, #[in] ApplyOptionFlags: ULONG) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileByHandlesEx(#[in] PatchFileHandle: HANDLE, #[in] #[opt] OldFileHandle: HANDLE, #[in] NewFileHandle: HANDLE, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn ApplyPatchToFileByHandlesEx(#[in] #[read_only] PatchFileHandle: HANDLE, #[in] #[opt] #[read_only] OldFileHandle: HANDLE, #[in] #[read_only] NewFileHandle: HANDLE, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileExA(#[in] PatchFileName: LPCSTR, #[in] #[opt] OldFileName: LPCSTR, #[in] NewFileName: LPCSTR, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn ApplyPatchToFileExA(#[in] #[read_only] PatchFileName: LPCSTR, #[in] #[opt] #[read_only] OldFileName: LPCSTR, #[in] #[read_only] NewFileName: LPCSTR, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileExW(#[in] PatchFileName: LPCWSTR, #[in] #[opt] OldFileName: LPCWSTR, #[in] NewFileName: LPCWSTR, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn ApplyPatchToFileExW(#[in] #[read_only] PatchFileName: LPCWSTR, #[in] #[opt] #[read_only] OldFileName: LPCWSTR, #[in] #[read_only] NewFileName: LPCWSTR, #[in] ApplyOptionFlags: ULONG, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn ApplyPatchToFileW(#[in] PatchFileName: LPCWSTR, #[in] #[opt] OldFileName: LPCWSTR, #[in] NewFileName: LPCWSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn ApplyPatchToFileW(#[in] #[read_only] PatchFileName: LPCWSTR, #[in] #[opt] #[read_only] OldFileName: LPCWSTR, #[in] #[read_only] NewFileName: LPCWSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn CreatePatchFileA(#[in] #[opt] OldFileName: LPCSTR, #[in] NewFileName: LPCSTR, #[in] PatchFileName: LPCSTR, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PPATCH_OPTION_DATA) -> BOOL;
+        extern fn CreatePatchFileA(#[in] #[opt] #[read_only] OldFileName: LPCSTR, #[in] #[read_only] NewFileName: LPCSTR, #[in] #[read_only] PatchFileName: LPCSTR, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PPATCH_OPTION_DATA) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn CreatePatchFileByHandles(#[in] #[opt] OldFileHandle: HANDLE, #[in] NewFileHandle: HANDLE, #[in] PatchFileHandle: HANDLE, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PPATCH_OPTION_DATA) -> BOOL;
+        extern fn CreatePatchFileByHandles(#[in] #[opt] #[read_only] OldFileHandle: HANDLE, #[in] #[read_only] NewFileHandle: HANDLE, #[in] #[read_only] PatchFileHandle: HANDLE, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PPATCH_OPTION_DATA) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn CreatePatchFileByHandlesEx(#[in] OldFileCount: ULONG, #[buffer(OldFileCount)] #[in] OldFileInfoArray: PPATCH_OLD_FILE_INFO_H, #[in] NewFileHandle: HANDLE, #[in] PatchFileHandle: HANDLE, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PPATCH_OPTION_DATA, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn CreatePatchFileByHandlesEx(#[in] OldFileCount: ULONG, #[buffer(OldFileCount)] #[in] #[read_only] OldFileInfoArray: PPATCH_OLD_FILE_INFO_H, #[in] #[read_only] NewFileHandle: HANDLE, #[in] #[read_only] PatchFileHandle: HANDLE, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PPATCH_OPTION_DATA, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn CreatePatchFileExA(#[in] OldFileCount: ULONG, #[buffer(OldFileCount)] #[in] OldFileInfoArray: PPATCH_OLD_FILE_INFO_A, #[in] NewFileName: LPCSTR, #[in] PatchFileName: LPCSTR, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PPATCH_OPTION_DATA, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn CreatePatchFileExA(#[in] OldFileCount: ULONG, #[buffer(OldFileCount)] #[in] #[read_only] OldFileInfoArray: PPATCH_OLD_FILE_INFO_A, #[in] #[read_only] NewFileName: LPCSTR, #[in] #[read_only] PatchFileName: LPCSTR, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PPATCH_OPTION_DATA, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn CreatePatchFileExW(#[in] OldFileCount: ULONG, #[buffer(OldFileCount)] #[in] OldFileInfoArray: PPATCH_OLD_FILE_INFO_W, #[in] NewFileName: LPCWSTR, #[in] PatchFileName: LPCWSTR, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PPATCH_OPTION_DATA, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] CallbackContext: PVOID) -> BOOL;
+        extern fn CreatePatchFileExW(#[in] OldFileCount: ULONG, #[buffer(OldFileCount)] #[in] #[read_only] OldFileInfoArray: PPATCH_OLD_FILE_INFO_W, #[in] #[read_only] NewFileName: LPCWSTR, #[in] #[read_only] PatchFileName: LPCWSTR, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PPATCH_OPTION_DATA, #[in] #[opt] ProgressCallback: PPATCH_PROGRESS_CALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn CreatePatchFileW(#[in] #[opt] OldFileName: LPCWSTR, #[in] NewFileName: LPCWSTR, #[in] PatchFileName: LPCWSTR, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PPATCH_OPTION_DATA) -> BOOL;
+        extern fn CreatePatchFileW(#[in] #[opt] #[read_only] OldFileName: LPCWSTR, #[in] #[read_only] NewFileName: LPCWSTR, #[in] #[read_only] PatchFileName: LPCWSTR, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PPATCH_OPTION_DATA) -> BOOL;
         const ERROR_PATCH_BIGGER_THAN_COMPRESSED: u32 = 3222155525;
         const ERROR_PATCH_CORRUPT: u32 = 3222159618;
         const ERROR_PATCH_DECODE_FAILURE: u32 = 3222159617;
@@ -44,21 +44,21 @@ mod Windows {
         const ERROR_PATCH_SAME_FILE: u32 = 3222155523;
         const ERROR_PATCH_WRONG_FILE: u32 = 3222159620;
         #[library("mspatchc.dll")]
-        extern fn ExtractPatchHeaderToFileA(#[in] PatchFileName: LPCSTR, #[in] PatchHeaderFileName: LPCSTR) -> BOOL;
+        extern fn ExtractPatchHeaderToFileA(#[in] #[read_only] PatchFileName: LPCSTR, #[in] #[read_only] PatchHeaderFileName: LPCSTR) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn ExtractPatchHeaderToFileByHandles(#[in] PatchFileHandle: HANDLE, #[in] PatchHeaderFileHandle: HANDLE) -> BOOL;
+        extern fn ExtractPatchHeaderToFileByHandles(#[in] #[read_only] PatchFileHandle: HANDLE, #[in] #[read_only] PatchHeaderFileHandle: HANDLE) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn ExtractPatchHeaderToFileW(#[in] PatchFileName: LPCWSTR, #[in] PatchHeaderFileName: LPCWSTR) -> BOOL;
+        extern fn ExtractPatchHeaderToFileW(#[in] #[read_only] PatchFileName: LPCWSTR, #[in] #[read_only] PatchHeaderFileName: LPCWSTR) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn GetFilePatchSignatureA(#[in] FileName: LPCSTR, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPSTR) -> BOOL;
+        extern fn GetFilePatchSignatureA(#[in] #[read_only] FileName: LPCSTR, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] #[read_only] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] #[read_only] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPSTR) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn GetFilePatchSignatureByBuffer(#[buffer(bytes(FileSize))] #[in] #[out] FileBufferWritable: PBYTE, #[in] FileSize: ULONG, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPSTR) -> BOOL;
+        extern fn GetFilePatchSignatureByBuffer(#[buffer(bytes(FileSize))] #[in] #[out] FileBufferWritable: PBYTE, #[in] FileSize: ULONG, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] #[read_only] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] #[read_only] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPSTR) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn GetFilePatchSignatureByHandle(#[in] FileHandle: HANDLE, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPSTR) -> BOOL;
+        extern fn GetFilePatchSignatureByHandle(#[in] #[read_only] FileHandle: HANDLE, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] #[read_only] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] #[read_only] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPSTR) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn GetFilePatchSignatureW(#[in] FileName: LPCWSTR, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPWSTR) -> BOOL;
+        extern fn GetFilePatchSignatureW(#[in] #[read_only] FileName: LPCWSTR, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: PVOID, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] #[read_only] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] #[read_only] RetainRangeArray: PPATCH_RETAIN_RANGE, #[in] SignatureBufferSize: ULONG, #[buffer(bytes(SignatureBufferSize))] #[out] SignatureBuffer: LPWSTR) -> BOOL;
         #[library("mspatchc.dll")]
-        extern fn NormalizeFileForPatchSignature(#[buffer(bytes(FileSize))] #[in] #[out] FileBuffer: PVOID, #[in] FileSize: ULONG, #[in] OptionFlags: ULONG, #[in] #[opt] OptionData: *mut PATCH_OPTION_DATA, #[in] NewFileCoffBase: ULONG, #[in] NewFileCoffTime: ULONG, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] RetainRangeArray: PPATCH_RETAIN_RANGE) -> INT;
+        extern fn NormalizeFileForPatchSignature(#[buffer(bytes(FileSize))] #[in] #[out] FileBuffer: PVOID, #[in] FileSize: ULONG, #[in] OptionFlags: ULONG, #[in] #[opt] #[read_only] OptionData: *mut PATCH_OPTION_DATA, #[in] NewFileCoffBase: ULONG, #[in] NewFileCoffTime: ULONG, #[in] IgnoreRangeCount: ULONG, #[buffer(IgnoreRangeCount)] #[in] #[opt] #[read_only] IgnoreRangeArray: PPATCH_IGNORE_RANGE, #[in] RetainRangeCount: ULONG, #[buffer(RetainRangeCount)] #[in] #[opt] #[read_only] RetainRangeArray: PPATCH_RETAIN_RANGE) -> INT;
         struct PATCH_IGNORE_RANGE {
             OffsetInOldFile: ULONG,
             LengthInBytes: ULONG,
@@ -161,12 +161,12 @@ mod Windows {
         type PPATCH_RETAIN_RANGE = *mut PATCH_RETAIN_RANGE;
         extern fn PPATCH_SYMLOAD_CALLBACK(WhichFile: ULONG, SymbolFileName: LPCSTR, SymType: ULONG, SymbolFileCheckSum: ULONG, SymbolFileTimeDate: ULONG, ImageFileCheckSum: ULONG, ImageFileTimeDate: ULONG, CallbackContext: PVOID) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn TestApplyPatchToFileA(#[in] PatchFileName: LPCSTR, #[in] OldFileName: LPCSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn TestApplyPatchToFileA(#[in] #[read_only] PatchFileName: LPCSTR, #[in] #[read_only] OldFileName: LPCSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn TestApplyPatchToFileByBuffers(#[buffer(bytes(PatchFileSize))] #[in] PatchFileBuffer: PBYTE, #[in] PatchFileSize: ULONG, #[buffer(bytes(OldFileSize))] #[in] #[opt] OldFileBuffer: PBYTE, #[in] OldFileSize: ULONG, #[opt] #[out] NewFileSize: *mut ULONG, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn TestApplyPatchToFileByBuffers(#[buffer(bytes(PatchFileSize))] #[in] #[read_only] PatchFileBuffer: PBYTE, #[in] PatchFileSize: ULONG, #[buffer(bytes(OldFileSize))] #[in] #[opt] #[read_only] OldFileBuffer: PBYTE, #[in] OldFileSize: ULONG, #[opt] #[out] NewFileSize: *mut ULONG, #[in] ApplyOptionFlags: ULONG) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn TestApplyPatchToFileByHandles(#[in] PatchFileHandle: HANDLE, #[in] OldFileHandle: HANDLE, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn TestApplyPatchToFileByHandles(#[in] #[read_only] PatchFileHandle: HANDLE, #[in] #[read_only] OldFileHandle: HANDLE, #[in] ApplyOptionFlags: ULONG) -> BOOL;
         #[library("mspatcha.dll")]
-        extern fn TestApplyPatchToFileW(#[in] PatchFileName: LPCWSTR, #[in] OldFileName: LPCWSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
+        extern fn TestApplyPatchToFileW(#[in] #[read_only] PatchFileName: LPCWSTR, #[in] #[read_only] OldFileName: LPCWSTR, #[in] ApplyOptionFlags: ULONG) -> BOOL;
     }
 }

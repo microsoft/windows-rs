@@ -10,7 +10,7 @@ mod Windows {
         }
         #[guid(0xaa302f8d_5a22_4ba5_b392_aa8486f4c15d)]
         interface IWSDOutboundAttachment: IWSDAttachment {
-            fn Write(&self, #[buffer(dwBytesToWrite)] #[in] pBuffer: *const BYTE, #[in] dwBytesToWrite: DWORD, #[out] pdwNumberOfBytesWritten: LPDWORD) -> HRESULT;
+            fn Write(&self, #[buffer(dwBytesToWrite)] #[in] #[read_only] pBuffer: *const BYTE, #[in] dwBytesToWrite: DWORD, #[out] pdwNumberOfBytesWritten: LPDWORD) -> HRESULT;
             fn Close(&self) -> HRESULT;
             fn Abort(&self) -> HRESULT;
         }

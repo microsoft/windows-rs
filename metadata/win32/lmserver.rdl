@@ -112,33 +112,33 @@ mod Windows {
         const MAJOR_VERSION_MASK: i32 = 15;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerComputerNameAdd(#[in] #[opt] ServerName: LPWSTR, #[in] #[opt] EmulatedDomainName: LPWSTR, #[in] EmulatedServerName: LPWSTR) -> DWORD;
+        extern fn NetServerComputerNameAdd(#[in] #[opt] #[read_only] ServerName: LPWSTR, #[in] #[opt] #[read_only] EmulatedDomainName: LPWSTR, #[in] #[read_only] EmulatedServerName: LPWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerComputerNameDel(#[in] #[opt] ServerName: LPWSTR, #[in] EmulatedServerName: LPWSTR) -> DWORD;
+        extern fn NetServerComputerNameDel(#[in] #[opt] #[read_only] ServerName: LPWSTR, #[in] #[read_only] EmulatedServerName: LPWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerDiskEnum(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
+        extern fn NetServerDiskEnum(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetServerEnum(#[in] #[opt] servername: LPCWSTR, #[in] level: DWORD, #[incomplete] #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] servertype: DWORD, #[in] #[opt] domain: LPCWSTR, #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
-        #[library("NETAPI32.dll")]
-        #[must_use]
-        extern fn NetServerGetInfo(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetServerEnum(#[in] #[opt] #[read_only] servername: LPCWSTR, #[in] level: DWORD, #[incomplete] #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] servertype: DWORD, #[in] #[opt] #[read_only] domain: LPCWSTR, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerSetInfo(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] buf: LPBYTE, #[opt] #[out] ParmError: LPDWORD) -> DWORD;
+        extern fn NetServerGetInfo(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: *mut LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerTransportAdd(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[in] #[incomplete] bufptr: LPBYTE) -> DWORD;
+        extern fn NetServerSetInfo(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] buf: LPBYTE, #[opt] #[out] ParmError: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerTransportAddEx(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: LPBYTE) -> DWORD;
+        extern fn NetServerTransportAdd(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[in] #[incomplete] bufptr: LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerTransportDel(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: LPBYTE) -> DWORD;
+        extern fn NetServerTransportAddEx(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetServerTransportEnum(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
+        extern fn NetServerTransportDel(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: LPBYTE) -> DWORD;
+        #[library("NETAPI32.dll")]
+        #[must_use]
+        extern fn NetServerTransportEnum(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
         type PSERVER_INFO_100 = *mut SERVER_INFO_100;
         type PSERVER_INFO_1005 = *mut SERVER_INFO_1005;
         type PSERVER_INFO_101 = *mut SERVER_INFO_101;
@@ -1135,6 +1135,6 @@ mod Windows {
         const SW_AUTOPROF_LOAD_MASK: i32 = 1;
         const SW_AUTOPROF_SAVE_MASK: i32 = 2;
         #[library("ADVAPI32.dll")]
-        extern fn SetServiceBits(hServiceStatus: SERVICE_STATUS_HANDLE, dwServiceBits: DWORD, bSetBitsOn: BOOL, bUpdateImmediately: BOOL) -> BOOL;
+        extern fn SetServiceBits(#[in] hServiceStatus: SERVICE_STATUS_HANDLE, #[in] dwServiceBits: DWORD, #[in] bSetBitsOn: BOOL, #[in] bUpdateImmediately: BOOL) -> BOOL;
     }
 }

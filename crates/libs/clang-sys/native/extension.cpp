@@ -20,6 +20,7 @@
 #include <clang/Parse/Parser.h>
 #include <clang/Sema/Sema.h>
 #include <llvm/Config/llvm-config.h>
+#include <llvm/ADT/SmallPtrSet.h>
 #include <llvm/Support/MemAlloc.h>
 #include <llvm/Support/MemoryBuffer.h>
 #include <llvm/Support/VirtualFileSystem.h>
@@ -160,7 +161,7 @@ static WindowsClangStatus functionInfo(clang::QualType value, WindowsClangFuncti
 }
 
 unsigned windows_clang_getABIVersion(void) {
-    return 24;
+    return 26;
 }
 
 WindowsClangStatus windows_clang_getRecordInfo(
@@ -661,6 +662,38 @@ WindowsClangStatus windows_clang_getMethodQualifiers(CXType type, unsigned* qual
     return WindowsClangSuccess;
 }
 
+WindowsClangStatus windows_clang_isParameterDeclaratorParen(
+    CXCursor cursor, CXSourceLocation location, unsigned* result) {
+    if (!result) {
+        return WindowsClangInvalidArgument;
+    }
+    if (cursor.kind != CXCursor_ParmDecl) {
+        return WindowsClangWrongKind;
+    }
+    const auto* parameter = llvm::dyn_cast_or_null<clang::ParmVarDecl>(cursorDecl(cursor));
+    auto* ast = translationUnitAST(clang_Cursor_getTranslationUnit(cursor));
+    if (!parameter || !ast || location.ptr_data[0] != &ast->getSourceManager()) {
+        return WindowsClangInvalidArgument;
+    }
+    auto native = clang::SourceLocation::getFromRawEncoding(location.int_data);
+    if (native.isInvalid() || native.isMacroID()) {
+        return WindowsClangInvalidArgument;
+    }
+    const auto* info = parameter->getTypeSourceInfo();
+    if (!info) {
+        return WindowsClangWrongKind;
+    }
+    *result = 0;
+    for (auto type = info->getTypeLoc(); !type.isNull(); type = type.getNextTypeLoc()) {
+        if (auto paren = type.getAs<clang::ParenTypeLoc>();
+            !paren.isNull() && paren.getLParenLoc() == native) {
+            *result = 1;
+            break;
+        }
+    }
+    return WindowsClangSuccess;
+}
+
 WindowsClangStatus windows_clang_getParameterDefaultArgument(
     CXCursor cursor, CXCursor* expression, CXString* spelling) {
     if (!expression || !spelling) {
@@ -774,6 +807,72 @@ WindowsClangStatus windows_clang_getMacroDefinition(
         return WindowsClangWrongKind;
     }
     *definition = cursor;
+    return WindowsClangSuccess;
+}
+
+WindowsClangStatus windows_clang_macroHasParameterMarkers(CXCursor cursor, unsigned* result) {
+    if (!result) {
+        return WindowsClangInvalidArgument;
+    }
+    if (cursor.kind != CXCursor_MacroExpansion) {
+        return WindowsClangWrongKind;
+    }
+    auto unit = clang_Cursor_getTranslationUnit(cursor);
+    auto ast = translationUnitAST(unit);
+    if (!ast) {
+        return WindowsClangInvalidArgument;
+    }
+    auto location = clang_getCursorLocation(cursor);
+    auto native = clang::SourceLocation::getFromRawEncoding(location.int_data);
+    auto& sources = ast->getSourceManager();
+    auto& preprocessor = ast->getPreprocessor();
+    native = sources.getFileLoc(native);
+    auto spelling = clang_getCursorSpelling(cursor);
+    auto identifier = preprocessor.getIdentifierInfo(clang_getCString(spelling));
+    clang_disposeString(spelling);
+    auto definition = preprocessor.getMacroDefinitionAtLoc(identifier, native).getMacroInfo();
+    if (!definition) {
+        return WindowsClangWrongKind;
+    }
+    *result = 0;
+    std::vector<std::pair<const clang::MacroInfo*, clang::IdentifierInfo*>> pending{
+        { definition, identifier }
+    };
+    llvm::SmallPtrSet<const clang::MacroInfo*, 16> seen;
+    while (!pending.empty()) {
+        auto [macro, name] = pending.back();
+        pending.pop_back();
+        if (!seen.insert(macro).second) {
+            continue;
+        }
+        if (macro->isObjectLike() && macro->tokens_empty() &&
+            (name->getName() == "IN" || name->getName() == "OUT" ||
+             name->getName() == "OPTIONAL")) {
+            *result = 1;
+            return WindowsClangSuccess;
+        }
+        auto tokens = macro->tokens();
+        for (unsigned index = 0; index < tokens.size(); ++index) {
+            const auto& token = tokens[index];
+            if (token.is(clang::tok::hashhash)) {
+                return WindowsClangIndeterminate;
+            }
+            if (!token.is(clang::tok::identifier) ||
+                (index && (tokens[index - 1].is(clang::tok::hash) ||
+                           tokens[index - 1].is(clang::tok::hashhash))) ||
+                (index + 1 < tokens.size() && tokens[index + 1].is(clang::tok::hashhash))) {
+                continue;
+            }
+            auto name = token.getIdentifierInfo();
+            if (macro->isFunctionLike() && macro->getParameterNum(name) >= 0) {
+                continue;
+            }
+            auto nested = preprocessor.getMacroDefinitionAtLoc(name, native).getMacroInfo();
+            if (nested) {
+                pending.emplace_back(nested, name);
+            }
+        }
+    }
     return WindowsClangSuccess;
 }
 

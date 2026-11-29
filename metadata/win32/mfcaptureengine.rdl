@@ -32,15 +32,15 @@ mod Windows {
         }
         #[guid(0xd2d43cc8_48bb_4aa7_95db_10c06977e777)]
         interface IMFCapturePhotoSink: IMFCaptureSink {
-            fn SetOutputFileName(&self, #[in] fileName: LPCWSTR) -> HRESULT;
+            fn SetOutputFileName(&self, #[in] #[read_only] fileName: LPCWSTR) -> HRESULT;
             fn SetSampleCallback(&self, #[in] pCallback: IMFCaptureEngineOnSampleCallback) -> HRESULT;
             fn SetOutputByteStream(&self, #[in] pByteStream: IMFByteStream) -> HRESULT;
         }
         #[guid(0x77346cfd_5b49_4d73_ace0_5b52a859f2e0)]
         interface IMFCapturePreviewSink: IMFCaptureSink {
-            fn SetRenderHandle(&self, #[in] handle: HANDLE) -> HRESULT;
+            fn SetRenderHandle(&self, #[in] #[read_only] handle: HANDLE) -> HRESULT;
             fn SetRenderSurface(&self, #[in] pSurface: IUnknown) -> HRESULT;
-            fn UpdateVideo(&self, #[in] #[opt] pSrc: *const MFVideoNormalizedRect, #[in] #[opt] pDst: *const RECT, #[in] #[opt] pBorderClr: *const COLORREF) -> HRESULT;
+            fn UpdateVideo(&self, #[in] #[opt] #[read_only] pSrc: *const MFVideoNormalizedRect, #[in] #[opt] #[read_only] pDst: *const RECT, #[in] #[opt] #[read_only] pBorderClr: *const COLORREF) -> HRESULT;
             fn SetSampleCallback(&self, #[in] dwStreamSinkIndex: DWORD, #[in] pCallback: IMFCaptureEngineOnSampleCallback) -> HRESULT;
             fn GetMirrorState(&self, #[out] pfMirrorState: *mut BOOL) -> HRESULT;
             fn SetMirrorState(&self, #[in] fMirrorState: BOOL) -> HRESULT;
@@ -51,7 +51,7 @@ mod Windows {
         #[guid(0x3323b55a_f92a_4fe2_8edc_e9bfc0634d77)]
         interface IMFCaptureRecordSink: IMFCaptureSink {
             fn SetOutputByteStream(&self, #[in] pByteStream: IMFByteStream, #[in] guidContainerType: &GUID) -> HRESULT;
-            fn SetOutputFileName(&self, #[in] fileName: LPCWSTR) -> HRESULT;
+            fn SetOutputFileName(&self, #[in] #[read_only] fileName: LPCWSTR) -> HRESULT;
             fn SetSampleCallback(&self, #[in] dwStreamSinkIndex: DWORD, #[in] pCallback: IMFCaptureEngineOnSampleCallback) -> HRESULT;
             fn SetCustomSink(&self, #[in] pMediaSink: IMFMediaSink) -> HRESULT;
             fn GetRotation(&self, #[in] dwStreamIndex: DWORD, #[out] pdwRotationValue: *mut DWORD) -> HRESULT;

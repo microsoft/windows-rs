@@ -4,7 +4,7 @@
 extern "C" void BufferFunction(
     int first /* [iid_is][retval][out] */,
     /* [annotation][iid_is][retval][out] */ OUTPUT void** result,
-    void (*nested)(/* [iid_is][retval][out] */ void** value),
+    void (*nested)(void** value),
     /* prose mentioning [iid_is][retval][out] is not a MIDL attribute list */ void** prose,
     /* [out] */ OUTPUT void** ordinary);
 

@@ -14,8 +14,8 @@ mod Windows {
             fn RemoveNamespaceAt(&self, #[in] uIndex: ULONG) -> HRESULT;
             fn RemoveAllNamespaces(&self) -> HRESULT;
             fn GetScopeCount(&self, #[out] puCount: *mut ULONG) -> HRESULT;
-            fn SetScope(&self, #[in] uIndex: ULONG, #[in] pszClass: LPWSTR) -> HRESULT;
-            fn SetScopeFromText(&self, #[in] uIndex: ULONG, #[in] pszText: LPWSTR) -> HRESULT;
+            fn SetScope(&self, #[in] uIndex: ULONG, #[in] #[read_only] pszClass: LPWSTR) -> HRESULT;
+            fn SetScopeFromText(&self, #[in] uIndex: ULONG, #[in] #[read_only] pszText: LPWSTR) -> HRESULT;
             fn GetScope(&self, #[in] uIndex: ULONG, #[in] #[out] puClassNameBufSize: *mut ULONG, #[buffer(*puClassNameBufSize)] #[in] #[out] pszClass: LPWSTR, #[out] pKeyList: *mut IWbemPathKeyList) -> HRESULT;
             fn GetScopeAsText(&self, #[in] uIndex: ULONG, #[in] #[out] puTextBufSize: *mut ULONG, #[buffer(*puTextBufSize)] #[in] #[out] pszText: LPWSTR) -> HRESULT;
             fn RemoveScope(&self, #[in] uIndex: ULONG) -> HRESULT;
@@ -25,8 +25,8 @@ mod Windows {
             fn GetKeyList(&self, #[out] pOut: *mut IWbemPathKeyList) -> HRESULT;
             fn CreateClassPart(&self, #[in] lFlags: i32, #[in] Name: LPCWSTR) -> HRESULT;
             fn DeleteClassPart(&self, #[in] lFlags: i32) -> HRESULT;
-            fn IsRelative(&self, #[in] wszMachine: LPWSTR, #[in] wszNamespace: LPWSTR) -> BOOL;
-            fn IsRelativeOrChild(&self, #[in] wszMachine: LPWSTR, #[in] wszNamespace: LPWSTR, #[in] lFlags: i32) -> BOOL;
+            fn IsRelative(&self, #[in] #[read_only] wszMachine: LPWSTR, #[in] #[read_only] wszNamespace: LPWSTR) -> BOOL;
+            fn IsRelativeOrChild(&self, #[in] #[read_only] wszMachine: LPWSTR, #[in] #[read_only] wszNamespace: LPWSTR, #[in] lFlags: i32) -> BOOL;
             fn IsLocal(&self, #[in] wszMachine: LPCWSTR) -> BOOL;
             fn IsSameClassName(&self, #[in] wszClass: LPCWSTR) -> BOOL;
         }

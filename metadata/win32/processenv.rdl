@@ -2,9 +2,9 @@
 mod Windows {
     mod Win32 {
         #[library("KERNEL32.dll")]
-        extern fn ExpandEnvironmentStringsA(#[in] lpSrc: LPCSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpDst: LPSTR, #[in] nSize: DWORD) -> DWORD;
+        extern fn ExpandEnvironmentStringsA(#[in] #[read_only] lpSrc: LPCSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpDst: LPSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn ExpandEnvironmentStringsW(#[in] lpSrc: LPCWSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpDst: LPWSTR, #[in] nSize: DWORD) -> DWORD;
+        extern fn ExpandEnvironmentStringsW(#[in] #[read_only] lpSrc: LPCWSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpDst: LPWSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn FreeEnvironmentStringsA(#[in] #[null_null_terminated] penv: LPCH) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -22,32 +22,32 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetEnvironmentStringsW() -> LPWCH;
         #[library("KERNEL32.dll")]
-        extern fn GetEnvironmentVariableA(#[in] #[opt] lpName: LPCSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[in] nSize: DWORD) -> DWORD;
+        extern fn GetEnvironmentVariableA(#[in] #[opt] #[read_only] lpName: LPCSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetEnvironmentVariableW(#[in] #[opt] lpName: LPCWSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR, #[in] nSize: DWORD) -> DWORD;
+        extern fn GetEnvironmentVariableW(#[in] #[opt] #[read_only] lpName: LPCWSTR, #[buffer(nSize)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetStdHandle(#[in] nStdHandle: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn NeedCurrentDirectoryForExePathA(#[in] ExeName: LPCSTR) -> BOOL;
+        extern fn NeedCurrentDirectoryForExePathA(#[in] #[read_only] ExeName: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn NeedCurrentDirectoryForExePathW(#[in] ExeName: LPCWSTR) -> BOOL;
+        extern fn NeedCurrentDirectoryForExePathW(#[in] #[read_only] ExeName: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SearchPathA(#[in] #[opt] lpPath: LPCSTR, #[in] lpFileName: LPCSTR, #[in] #[opt] lpExtension: LPCSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[opt] #[out] lpFilePart: *mut LPSTR) -> DWORD;
+        extern fn SearchPathA(#[in] #[opt] #[read_only] lpPath: LPCSTR, #[in] #[read_only] lpFileName: LPCSTR, #[in] #[opt] #[read_only] lpExtension: LPCSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[opt] #[out] lpFilePart: *mut LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn SearchPathW(#[in] #[opt] lpPath: LPCWSTR, #[in] lpFileName: LPCWSTR, #[in] #[opt] lpExtension: LPCWSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR, #[opt] #[out] lpFilePart: *mut LPWSTR) -> DWORD;
+        extern fn SearchPathW(#[in] #[opt] #[read_only] lpPath: LPCWSTR, #[in] #[read_only] lpFileName: LPCWSTR, #[in] #[opt] #[read_only] lpExtension: LPCWSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR, #[opt] #[out] lpFilePart: *mut LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn SetCurrentDirectoryA(#[in] lpPathName: LPCSTR) -> BOOL;
+        extern fn SetCurrentDirectoryA(#[in] #[read_only] lpPathName: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetCurrentDirectoryW(#[in] lpPathName: LPCWSTR) -> BOOL;
+        extern fn SetCurrentDirectoryW(#[in] #[read_only] lpPathName: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetEnvironmentStringsW(#[in] #[null_null_terminated] NewEnvironment: LPWCH) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetEnvironmentVariableA(#[in] lpName: LPCSTR, #[in] #[opt] lpValue: LPCSTR) -> BOOL;
+        extern fn SetEnvironmentVariableA(#[in] #[read_only] lpName: LPCSTR, #[in] #[opt] #[read_only] lpValue: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetEnvironmentVariableW(#[in] lpName: LPCWSTR, #[in] #[opt] lpValue: LPCWSTR) -> BOOL;
+        extern fn SetEnvironmentVariableW(#[in] #[read_only] lpName: LPCWSTR, #[in] #[opt] #[read_only] lpValue: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetStdHandle(#[in] nStdHandle: DWORD, #[in] hHandle: HANDLE) -> BOOL;
+        extern fn SetStdHandle(#[in] nStdHandle: DWORD, #[in] #[read_only] hHandle: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetStdHandleEx(#[in] nStdHandle: DWORD, #[in] hHandle: HANDLE, #[opt] #[out] phPrevValue: PHANDLE) -> BOOL;
+        extern fn SetStdHandleEx(#[in] nStdHandle: DWORD, #[in] #[read_only] hHandle: HANDLE, #[opt] #[out] phPrevValue: PHANDLE) -> BOOL;
     }
 }

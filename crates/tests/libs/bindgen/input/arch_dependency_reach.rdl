@@ -11,10 +11,15 @@ mod Test {
     struct Record {
         value: i32,
     }
+    type RecordPointer = *const Record;
+    struct Envelope {
+        record: RecordPointer,
+    }
+    extern "system" fn RecordCallback(value: *const Envelope);
     #[arch(X64 | Arm64)]
     #[library("test.dll")]
     extern fn GetReached(#[in] index: Shared) -> Wide;
     #[arch(X86)]
     #[library("test.dll")]
-    extern fn GetReached(#[in] index: Shared, #[in] record: *const Record) -> Shared;
+    extern fn GetReached(#[in] index: Shared, #[in] record: RecordCallback) -> Shared;
 }

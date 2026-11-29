@@ -644,9 +644,9 @@ mod Windows {
         const INF_STYLE_OLDNT: i32 = 1;
         const INF_STYLE_WIN4: i32 = 2;
         #[library("SETUPAPI.dll")]
-        extern fn InstallHinfSectionA(#[in] Window: HWND, #[in] ModuleHandle: HINSTANCE, #[in] CommandLine: PCSTR, #[in] ShowCommand: INT);
+        extern fn InstallHinfSectionA(#[in] #[read_only] Window: HWND, #[in] #[read_only] ModuleHandle: HINSTANCE, #[in] #[read_only] CommandLine: PCSTR, #[in] ShowCommand: INT);
         #[library("SETUPAPI.dll")]
-        extern fn InstallHinfSectionW(#[in] Window: HWND, #[in] ModuleHandle: HINSTANCE, #[in] CommandLine: PCWSTR, #[in] ShowCommand: INT);
+        extern fn InstallHinfSectionW(#[in] #[read_only] Window: HWND, #[in] #[read_only] ModuleHandle: HINSTANCE, #[in] #[read_only] CommandLine: PCWSTR, #[in] ShowCommand: INT);
         const LINE_LEN: i32 = 256;
         const LogSevError: i32 = 2;
         const LogSevFatalError: i32 = 3;
@@ -682,7 +682,7 @@ mod Windows {
         type PCABINET_INFO_A = *mut CABINET_INFO_A;
         type PCABINET_INFO_W = *mut CABINET_INFO_W;
         type PCOINSTALLER_CONTEXT_DATA = *mut COINSTALLER_CONTEXT_DATA;
-        extern fn PDETECT_PROGRESS_NOTIFY(#[in] ProgressNotifyParam: PVOID, #[in] DetectComplete: DWORD) -> BOOL;
+        extern fn PDETECT_PROGRESS_NOTIFY(#[in] #[read_only] ProgressNotifyParam: PVOID, #[in] DetectComplete: DWORD) -> BOOL;
         type PFILEPATHS = *mut FILEPATHS_A;
         type PFILEPATHS_A = *mut FILEPATHS_A;
         type PFILEPATHS_SIGNERINFO = *mut FILEPATHS_SIGNERINFO_A;
@@ -713,7 +713,7 @@ mod Windows {
         type PSP_CLASSIMAGELIST_DATA = *mut SP_CLASSIMAGELIST_DATA;
         type PSP_CLASSINSTALL_HEADER = *mut SP_CLASSINSTALL_HEADER;
         type PSP_DETECTDEVICE_PARAMS = *mut SP_DETECTDEVICE_PARAMS;
-        extern fn PSP_DETSIG_CMPPROC(#[in] DeviceInfoSet: HDEVINFO, #[in] NewDeviceData: PSP_DEVINFO_DATA, #[in] ExistingDeviceData: PSP_DEVINFO_DATA, #[in] #[opt] CompareContext: PVOID) -> DWORD;
+        extern fn PSP_DETSIG_CMPPROC(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] NewDeviceData: PSP_DEVINFO_DATA, #[in] #[read_only] ExistingDeviceData: PSP_DEVINFO_DATA, #[in] #[opt] #[read_only] CompareContext: PVOID) -> DWORD;
         type PSP_DEVICE_INTERFACE_DATA = *mut SP_DEVICE_INTERFACE_DATA;
         type PSP_DEVICE_INTERFACE_DETAIL_DATA = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_A;
         type PSP_DEVICE_INTERFACE_DETAIL_DATA_A = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_A;
@@ -739,8 +739,8 @@ mod Windows {
         type PSP_DRVINFO_DETAIL_DATA_W = *mut SP_DRVINFO_DETAIL_DATA_W;
         type PSP_DRVINSTALL_PARAMS = *mut SP_DRVINSTALL_PARAMS;
         type PSP_ENABLECLASS_PARAMS = *mut SP_ENABLECLASS_PARAMS;
-        extern fn PSP_FILE_CALLBACK_A(#[in] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
-        extern fn PSP_FILE_CALLBACK_W(#[in] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
+        extern fn PSP_FILE_CALLBACK_A(#[in] #[read_only] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
+        extern fn PSP_FILE_CALLBACK_W(#[in] #[read_only] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
         type PSP_FILE_COPY_PARAMS = *mut SP_FILE_COPY_PARAMS_A;
         type PSP_FILE_COPY_PARAMS_A = *mut SP_FILE_COPY_PARAMS_A;
         type PSP_FILE_COPY_PARAMS_W = *mut SP_FILE_COPY_PARAMS_W;
@@ -1982,424 +1982,424 @@ mod Windows {
         const SUOI_FORCEDELETE: i32 = 1;
         const SUOI_INTERNAL1: i32 = 2;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddInstallSectionToDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] LayoutInfHandle: HINF, #[in] SectionName: PCSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAddInstallSectionToDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] LayoutInfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddInstallSectionToDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] LayoutInfHandle: HINF, #[in] SectionName: PCWSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAddInstallSectionToDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] LayoutInfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddSectionToDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] SectionName: PCSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAddSectionToDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddSectionToDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] SectionName: PCWSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAddSectionToDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddToDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] TargetFilespec: PCSTR, #[in] FileSize: LONGLONG, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAddToDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] TargetFilespec: PCSTR, #[in] FileSize: LONGLONG, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddToDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] TargetFilespec: PCWSTR, #[in] FileSize: LONGLONG, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAddToDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] TargetFilespec: PCWSTR, #[in] FileSize: LONGLONG, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddToSourceListA(#[in] Flags: DWORD, #[in] Source: PCSTR) -> BOOL;
+        extern fn SetupAddToSourceListA(#[in] Flags: DWORD, #[in] #[read_only] Source: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAddToSourceListW(#[in] Flags: DWORD, #[in] Source: PCWSTR) -> BOOL;
+        extern fn SetupAddToSourceListW(#[in] Flags: DWORD, #[in] #[read_only] Source: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAdjustDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] DriveRoot: LPCSTR, #[in] Amount: LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAdjustDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] DriveRoot: LPCSTR, #[in] Amount: LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupAdjustDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] DriveRoot: LPCWSTR, #[in] Amount: LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupAdjustDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] DriveRoot: LPCWSTR, #[in] Amount: LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupBackupErrorA(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCSTR, #[in] SourceFile: PCSTR, #[in] #[opt] TargetFile: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
+        extern fn SetupBackupErrorA(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCSTR, #[in] #[read_only] SourceFile: PCSTR, #[in] #[opt] #[read_only] TargetFile: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupBackupErrorW(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCWSTR, #[in] SourceFile: PCWSTR, #[in] #[opt] TargetFile: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
+        extern fn SetupBackupErrorW(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCWSTR, #[in] #[read_only] SourceFile: PCWSTR, #[in] #[opt] #[read_only] TargetFile: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
         #[library("SETUPAPI.dll")]
         extern fn SetupCancelTemporarySourceList() -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCloseFileQueue(#[in] QueueHandle: HSPFILEQ) -> BOOL;
+        extern fn SetupCloseFileQueue(#[in] #[read_only] QueueHandle: HSPFILEQ) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCloseInfFile(#[in] InfHandle: HINF);
+        extern fn SetupCloseInfFile(#[in] #[read_only] InfHandle: HINF);
         #[library("SETUPAPI.dll")]
         extern fn SetupCloseLog();
         #[library("SETUPAPI.dll")]
-        extern fn SetupCommitFileQueueA(#[in] #[opt] Owner: HWND, #[in] QueueHandle: HSPFILEQ, #[in] MsgHandler: PSP_FILE_CALLBACK_A, #[in] Context: PVOID) -> BOOL;
+        extern fn SetupCommitFileQueueA(#[in] #[opt] #[read_only] Owner: HWND, #[in] #[read_only] QueueHandle: HSPFILEQ, #[in] MsgHandler: PSP_FILE_CALLBACK_A, #[in] #[read_only] Context: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCommitFileQueueW(#[in] #[opt] Owner: HWND, #[in] QueueHandle: HSPFILEQ, #[in] MsgHandler: PSP_FILE_CALLBACK_W, #[in] Context: PVOID) -> BOOL;
+        extern fn SetupCommitFileQueueW(#[in] #[opt] #[read_only] Owner: HWND, #[in] #[read_only] QueueHandle: HSPFILEQ, #[in] MsgHandler: PSP_FILE_CALLBACK_W, #[in] #[read_only] Context: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupConfigureWmiFromInfSectionA(#[in] InfHandle: HINF, #[in] SectionName: PCSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupConfigureWmiFromInfSectionA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupConfigureWmiFromInfSectionW(#[in] InfHandle: HINF, #[in] SectionName: PCWSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupConfigureWmiFromInfSectionW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCopyErrorA(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCSTR, #[in] #[opt] DiskName: PCSTR, #[in] PathToSource: PCSTR, #[in] SourceFile: PCSTR, #[in] #[opt] TargetPathFile: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
+        extern fn SetupCopyErrorA(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCSTR, #[in] #[opt] #[read_only] DiskName: PCSTR, #[in] #[read_only] PathToSource: PCSTR, #[in] #[read_only] SourceFile: PCSTR, #[in] #[opt] #[read_only] TargetPathFile: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCopyErrorW(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCWSTR, #[in] #[opt] DiskName: PCWSTR, #[in] PathToSource: PCWSTR, #[in] SourceFile: PCWSTR, #[in] #[opt] TargetPathFile: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PWSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
+        extern fn SetupCopyErrorW(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCWSTR, #[in] #[opt] #[read_only] DiskName: PCWSTR, #[in] #[read_only] PathToSource: PCWSTR, #[in] #[read_only] SourceFile: PCWSTR, #[in] #[opt] #[read_only] TargetPathFile: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PWSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCopyOEMInfA(#[in] SourceInfFileName: PCSTR, #[in] #[opt] OEMSourceMediaLocation: PCSTR, #[in] OEMSourceMediaType: DWORD, #[in] CopyStyle: DWORD, #[buffer(DestinationInfFileNameSize)] #[opt] #[out] DestinationInfFileName: PSTR, #[in] DestinationInfFileNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DestinationInfFileNameComponent: *mut PSTR) -> BOOL;
+        extern fn SetupCopyOEMInfA(#[in] #[read_only] SourceInfFileName: PCSTR, #[in] #[opt] #[read_only] OEMSourceMediaLocation: PCSTR, #[in] OEMSourceMediaType: DWORD, #[in] CopyStyle: DWORD, #[buffer(DestinationInfFileNameSize)] #[opt] #[out] DestinationInfFileName: PSTR, #[in] DestinationInfFileNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DestinationInfFileNameComponent: *mut PSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupCopyOEMInfW(#[in] SourceInfFileName: PCWSTR, #[in] #[opt] OEMSourceMediaLocation: PCWSTR, #[in] OEMSourceMediaType: DWORD, #[in] CopyStyle: DWORD, #[buffer(DestinationInfFileNameSize)] #[opt] #[out] DestinationInfFileName: PWSTR, #[in] DestinationInfFileNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DestinationInfFileNameComponent: *mut PWSTR) -> BOOL;
+        extern fn SetupCopyOEMInfW(#[in] #[read_only] SourceInfFileName: PCWSTR, #[in] #[opt] #[read_only] OEMSourceMediaLocation: PCWSTR, #[in] OEMSourceMediaType: DWORD, #[in] CopyStyle: DWORD, #[buffer(DestinationInfFileNameSize)] #[opt] #[out] DestinationInfFileName: PWSTR, #[in] DestinationInfFileNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DestinationInfFileNameComponent: *mut PWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupCreateDiskSpaceListA(#[reserved] Reserved1: PVOID, #[reserved] Reserved2: DWORD, #[in] Flags: UINT) -> HDSKSPC;
         #[library("SETUPAPI.dll")]
         extern fn SetupCreateDiskSpaceListW(#[reserved] Reserved1: PVOID, #[reserved] Reserved2: DWORD, #[in] Flags: UINT) -> HDSKSPC;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDecompressOrCopyFileA(#[in] SourceFileName: PCSTR, #[in] TargetFileName: PCSTR, #[in] #[opt] CompressionType: PUINT) -> DWORD;
+        extern fn SetupDecompressOrCopyFileA(#[in] #[read_only] SourceFileName: PCSTR, #[in] #[read_only] TargetFileName: PCSTR, #[in] #[opt] #[read_only] CompressionType: PUINT) -> DWORD;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDecompressOrCopyFileW(#[in] SourceFileName: PCWSTR, #[in] TargetFileName: PCWSTR, #[in] #[opt] CompressionType: PUINT) -> DWORD;
+        extern fn SetupDecompressOrCopyFileW(#[in] #[read_only] SourceFileName: PCWSTR, #[in] #[read_only] TargetFileName: PCWSTR, #[in] #[opt] #[read_only] CompressionType: PUINT) -> DWORD;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDefaultQueueCallbackA(#[in] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
+        extern fn SetupDefaultQueueCallbackA(#[in] #[read_only] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDefaultQueueCallbackW(#[in] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
+        extern fn SetupDefaultQueueCallbackW(#[in] #[read_only] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDeleteErrorA(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCSTR, #[in] File: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
+        extern fn SetupDeleteErrorA(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCSTR, #[in] #[read_only] File: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDeleteErrorW(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCWSTR, #[in] File: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
+        extern fn SetupDeleteErrorW(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCWSTR, #[in] #[read_only] File: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
         #[library("SETUPAPI.dll")]
         extern fn SetupDestroyDiskSpaceList(#[in] #[out] DiskSpace: HDSKSPC) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiAskForOEMDisk(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiAskForOEMDisk(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupDiBuildClassInfoList(#[in] Flags: DWORD, #[buffer(ClassGuidListSize)] #[opt] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiBuildClassInfoListExA(#[in] Flags: DWORD, #[buffer(ClassGuidListSize)] #[opt] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiBuildClassInfoListExA(#[in] Flags: DWORD, #[buffer(ClassGuidListSize)] #[opt] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiBuildClassInfoListExW(#[in] Flags: DWORD, #[buffer(ClassGuidListSize)] #[opt] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiBuildClassInfoListExW(#[in] Flags: DWORD, #[buffer(ClassGuidListSize)] #[opt] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiBuildDriverInfoList(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD) -> BOOL;
+        extern fn SetupDiBuildDriverInfoList(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiCallClassInstaller(#[in] InstallFunction: DI_FUNCTION, #[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiCallClassInstaller(#[in] InstallFunction: DI_FUNCTION, #[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiCancelDriverInfoSearch(#[in] DeviceInfoSet: HDEVINFO) -> BOOL;
+        extern fn SetupDiCancelDriverInfoSearch(#[in] #[read_only] DeviceInfoSet: HDEVINFO) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiChangeState(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiChangeState(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassGuidsFromNameA(#[in] ClassName: PCSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiClassGuidsFromNameA(#[in] #[read_only] ClassName: PCSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassGuidsFromNameExA(#[in] ClassName: PCSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiClassGuidsFromNameExA(#[in] #[read_only] ClassName: PCSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassGuidsFromNameExW(#[in] ClassName: PCWSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiClassGuidsFromNameExW(#[in] #[read_only] ClassName: PCWSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassGuidsFromNameW(#[in] ClassName: PCWSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiClassGuidsFromNameW(#[in] #[read_only] ClassName: PCWSTR, #[buffer(ClassGuidListSize)] #[out] ClassGuidList: LPGUID, #[in] ClassGuidListSize: DWORD, #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassNameFromGuidA(#[in] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiClassNameFromGuidA(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassNameFromGuidExA(#[in] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiClassNameFromGuidExA(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassNameFromGuidExW(#[in] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PWSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiClassNameFromGuidExW(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PWSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiClassNameFromGuidW(#[in] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PWSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
-        #[library("SETUPAPI.dll")]
-        #[must_use]
-        extern fn SetupDiCreateDevRegKeyA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD, #[in] #[opt] InfHandle: HINF, #[in] #[opt] InfSectionName: PCSTR) -> HKEY;
+        extern fn SetupDiClassNameFromGuidW(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassNameSize)] #[out] ClassName: PWSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiCreateDevRegKeyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD, #[in] #[opt] InfHandle: HINF, #[in] #[opt] InfSectionName: PCWSTR) -> HKEY;
-        #[library("SETUPAPI.dll")]
-        extern fn SetupDiCreateDeviceInfoA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceName: PCSTR, #[in] ClassGuid: *const GUID, #[in] #[opt] DeviceDescription: PCSTR, #[in] #[opt] hwndParent: HWND, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiCreateDevRegKeyA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfSectionName: PCSTR) -> HKEY;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiCreateDeviceInfoList(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] hwndParent: HWND) -> HDEVINFO;
+        extern fn SetupDiCreateDevRegKeyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfSectionName: PCWSTR) -> HKEY;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiCreateDeviceInfoA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceName: PCSTR, #[in] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] DeviceDescription: PCSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiCreateDeviceInfoListExA(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] hwndParent: HWND, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
+        extern fn SetupDiCreateDeviceInfoList(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] hwndParent: HWND) -> HDEVINFO;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiCreateDeviceInfoListExW(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] hwndParent: HWND, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
-        #[library("SETUPAPI.dll")]
-        extern fn SetupDiCreateDeviceInfoW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceName: PCWSTR, #[in] ClassGuid: *const GUID, #[in] #[opt] DeviceDescription: PCWSTR, #[in] #[opt] hwndParent: HWND, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
-        #[library("SETUPAPI.dll")]
-        extern fn SetupDiCreateDeviceInterfaceA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InterfaceClassGuid: *const GUID, #[in] #[opt] ReferenceString: PCSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiCreateDeviceInfoListExA(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiCreateDeviceInterfaceRegKeyA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] InfHandle: HINF, #[in] #[opt] InfSectionName: PCSTR) -> HKEY;
+        extern fn SetupDiCreateDeviceInfoListExW(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiCreateDeviceInfoW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceName: PCWSTR, #[in] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] DeviceDescription: PCWSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiCreateDeviceInterfaceA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InterfaceClassGuid: *const GUID, #[in] #[opt] #[read_only] ReferenceString: PCSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiCreateDeviceInterfaceRegKeyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] InfHandle: HINF, #[in] #[opt] InfSectionName: PCWSTR) -> HKEY;
+        extern fn SetupDiCreateDeviceInterfaceRegKeyA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfSectionName: PCSTR) -> HKEY;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiCreateDeviceInterfaceW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InterfaceClassGuid: *const GUID, #[in] #[opt] ReferenceString: PCWSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        #[must_use]
+        extern fn SetupDiCreateDeviceInterfaceRegKeyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfSectionName: PCWSTR) -> HKEY;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiCreateDeviceInterfaceW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InterfaceClassGuid: *const GUID, #[in] #[opt] #[read_only] ReferenceString: PCWSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiCreateDeviceInterfaceA")]
-        extern fn SetupDiCreateInterfaceDeviceA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InterfaceClassGuid: *const GUID, #[in] #[opt] ReferenceString: PCSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiCreateInterfaceDeviceA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InterfaceClassGuid: *const GUID, #[in] #[opt] #[read_only] ReferenceString: PCSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiCreateDeviceInterfaceRegKeyA")]
         #[must_use]
-        extern fn SetupDiCreateInterfaceDeviceRegKeyA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] InfHandle: HINF, #[in] #[opt] InfSectionName: PCSTR) -> HKEY;
+        extern fn SetupDiCreateInterfaceDeviceRegKeyA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfSectionName: PCSTR) -> HKEY;
         #[library("SETUPAPI.dll", import = "SetupDiCreateDeviceInterfaceRegKeyW")]
         #[must_use]
-        extern fn SetupDiCreateInterfaceDeviceRegKeyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] InfHandle: HINF, #[in] #[opt] InfSectionName: PCWSTR) -> HKEY;
+        extern fn SetupDiCreateInterfaceDeviceRegKeyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfSectionName: PCWSTR) -> HKEY;
         #[library("SETUPAPI.dll", import = "SetupDiCreateDeviceInterfaceW")]
-        extern fn SetupDiCreateInterfaceDeviceW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InterfaceClassGuid: *const GUID, #[in] #[opt] ReferenceString: PCWSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiCreateInterfaceDeviceW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InterfaceClassGuid: *const GUID, #[in] #[opt] #[read_only] ReferenceString: PCWSTR, #[in] CreationFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDeleteDevRegKey(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD) -> BOOL;
+        extern fn SetupDiDeleteDevRegKey(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDeleteDeviceInfo(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiDeleteDeviceInfo(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDeleteDeviceInterfaceData(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiDeleteDeviceInterfaceData(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDeleteDeviceInterfaceRegKey(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD) -> BOOL;
+        extern fn SetupDiDeleteDeviceInterfaceRegKey(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiDeleteDeviceInterfaceData")]
-        extern fn SetupDiDeleteInterfaceDeviceData(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiDeleteInterfaceDeviceData(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiDeleteDeviceInterfaceRegKey")]
-        extern fn SetupDiDeleteInterfaceDeviceRegKey(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD) -> BOOL;
+        extern fn SetupDiDeleteInterfaceDeviceRegKey(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDestroyClassImageList(#[in] ClassImageListData: PSP_CLASSIMAGELIST_DATA) -> BOOL;
+        extern fn SetupDiDestroyClassImageList(#[in] #[read_only] ClassImageListData: PSP_CLASSIMAGELIST_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDestroyDeviceInfoList(#[in] DeviceInfoSet: HDEVINFO) -> BOOL;
+        extern fn SetupDiDestroyDeviceInfoList(#[in] #[read_only] DeviceInfoSet: HDEVINFO) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDestroyDriverInfoList(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD) -> BOOL;
+        extern fn SetupDiDestroyDriverInfoList(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiDrawMiniIcon(#[in] hdc: HDC, #[in] rc: RECT, #[in] MiniIconIndex: INT, #[in] Flags: DWORD) -> INT;
+        extern fn SetupDiDrawMiniIcon(#[in] #[read_only] hdc: HDC, #[in] rc: RECT, #[in] MiniIconIndex: INT, #[in] Flags: DWORD) -> INT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiEnumDeviceInfo(#[in] DeviceInfoSet: HDEVINFO, #[in] MemberIndex: DWORD, #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiEnumDeviceInfo(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] MemberIndex: DWORD, #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiEnumDeviceInterfaces(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InterfaceClassGuid: *const GUID, #[in] MemberIndex: DWORD, #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiEnumDeviceInterfaces(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InterfaceClassGuid: *const GUID, #[in] MemberIndex: DWORD, #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiEnumDriverInfoA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD, #[in] MemberIndex: DWORD, #[out] DriverInfoData: PSP_DRVINFO_DATA_A) -> BOOL;
+        extern fn SetupDiEnumDriverInfoA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD, #[in] MemberIndex: DWORD, #[out] DriverInfoData: PSP_DRVINFO_DATA_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiEnumDriverInfoW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD, #[in] MemberIndex: DWORD, #[out] DriverInfoData: PSP_DRVINFO_DATA_W) -> BOOL;
+        extern fn SetupDiEnumDriverInfoW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverType: DWORD, #[in] MemberIndex: DWORD, #[out] DriverInfoData: PSP_DRVINFO_DATA_W) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiEnumDeviceInterfaces")]
-        extern fn SetupDiEnumInterfaceDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InterfaceClassGuid: *const GUID, #[in] MemberIndex: DWORD, #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiEnumInterfaceDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InterfaceClassGuid: *const GUID, #[in] MemberIndex: DWORD, #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetActualModelsSectionA(#[in] Context: PINFCONTEXT, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetActualModelsSectionA(#[in] #[read_only] Context: PINFCONTEXT, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetActualModelsSectionW(#[in] Context: PINFCONTEXT, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PWSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetActualModelsSectionW(#[in] #[read_only] Context: PINFCONTEXT, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PWSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetActualSectionToInstallA(#[in] InfHandle: HINF, #[in] InfSectionName: PCSTR, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PSTR) -> BOOL;
+        extern fn SetupDiGetActualSectionToInstallA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] InfSectionName: PCSTR, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetActualSectionToInstallExA(#[in] InfHandle: HINF, #[in] InfSectionName: PCSTR, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetActualSectionToInstallExA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] InfSectionName: PCSTR, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetActualSectionToInstallExW(#[in] InfHandle: HINF, #[in] InfSectionName: PCWSTR, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PWSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetActualSectionToInstallExW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] InfSectionName: PCWSTR, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PWSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetActualSectionToInstallW(#[in] InfHandle: HINF, #[in] InfSectionName: PCWSTR, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PWSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PWSTR) -> BOOL;
+        extern fn SetupDiGetActualSectionToInstallW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] InfSectionName: PCWSTR, #[buffer(InfSectionWithExtSize)] #[opt] #[out] InfSectionWithExt: PWSTR, #[in] InfSectionWithExtSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] Extension: *mut PWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassBitmapIndex(#[in] #[opt] ClassGuid: *const GUID, #[out] MiniIconIndex: PINT) -> BOOL;
+        extern fn SetupDiGetClassBitmapIndex(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[out] MiniIconIndex: PINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassDescriptionA(#[in] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetClassDescriptionA(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassDescriptionExA(#[in] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassDescriptionExA(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassDescriptionExW(#[in] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PWSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassDescriptionExW(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PWSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassDescriptionW(#[in] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PWSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetClassDescriptionW(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(ClassDescriptionSize)] #[out] ClassDescription: PWSTR, #[in] ClassDescriptionSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassDevPropertySheetsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] PropertySheetHeader: LPPROPSHEETHEADERA, #[in] PropertySheetHeaderPageListSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] PropertySheetType: DWORD) -> BOOL;
+        extern fn SetupDiGetClassDevPropertySheetsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] PropertySheetHeader: LPPROPSHEETHEADERA, #[in] PropertySheetHeaderPageListSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] PropertySheetType: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassDevPropertySheetsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] PropertySheetHeader: LPPROPSHEETHEADERW, #[in] PropertySheetHeaderPageListSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] PropertySheetType: DWORD) -> BOOL;
-        #[library("SETUPAPI.dll")]
-        #[must_use]
-        extern fn SetupDiGetClassDevsA(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] Enumerator: PCSTR, #[in] #[opt] hwndParent: HWND, #[in] Flags: DWORD) -> HDEVINFO;
+        extern fn SetupDiGetClassDevPropertySheetsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] PropertySheetHeader: LPPROPSHEETHEADERW, #[in] PropertySheetHeaderPageListSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] PropertySheetType: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiGetClassDevsExA(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] Enumerator: PCSTR, #[in] #[opt] hwndParent: HWND, #[in] Flags: DWORD, #[in] #[opt] DeviceInfoSet: HDEVINFO, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
+        extern fn SetupDiGetClassDevsA(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] Enumerator: PCSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] Flags: DWORD) -> HDEVINFO;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiGetClassDevsExW(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] Enumerator: PCWSTR, #[in] #[opt] hwndParent: HWND, #[in] Flags: DWORD, #[in] #[opt] DeviceInfoSet: HDEVINFO, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
+        extern fn SetupDiGetClassDevsExA(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] Enumerator: PCSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] Flags: DWORD, #[in] #[opt] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiGetClassDevsW(#[in] #[opt] ClassGuid: *const GUID, #[in] #[opt] Enumerator: PCWSTR, #[in] #[opt] hwndParent: HWND, #[in] Flags: DWORD) -> HDEVINFO;
+        extern fn SetupDiGetClassDevsExW(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] Enumerator: PCWSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] Flags: DWORD, #[in] #[opt] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> HDEVINFO;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassImageIndex(#[in] ClassImageListData: PSP_CLASSIMAGELIST_DATA, #[in] ClassGuid: *const GUID, #[out] ImageIndex: PINT) -> BOOL;
+        #[must_use]
+        extern fn SetupDiGetClassDevsW(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] #[opt] #[read_only] Enumerator: PCWSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] Flags: DWORD) -> HDEVINFO;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiGetClassImageIndex(#[in] #[read_only] ClassImageListData: PSP_CLASSIMAGELIST_DATA, #[in] #[read_only] ClassGuid: *const GUID, #[out] ImageIndex: PINT) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupDiGetClassImageList(#[out] ClassImageListData: PSP_CLASSIMAGELIST_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassImageListExA(#[out] ClassImageListData: PSP_CLASSIMAGELIST_DATA, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassImageListExA(#[out] ClassImageListData: PSP_CLASSIMAGELIST_DATA, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassImageListExW(#[out] ClassImageListData: PSP_CLASSIMAGELIST_DATA, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassImageListExW(#[out] ClassImageListData: PSP_CLASSIMAGELIST_DATA, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassInstallParamsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[opt] #[out] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetClassInstallParamsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[opt] #[out] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassInstallParamsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[opt] #[out] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetClassInstallParamsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[opt] #[out] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassPropertyExW(#[in] ClassGuid: *const GUID, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassPropertyExW(#[in] #[read_only] ClassGuid: *const GUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassPropertyKeys(#[in] ClassGuid: *const GUID, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiGetClassPropertyKeys(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassPropertyKeysExW(#[in] ClassGuid: *const GUID, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassPropertyKeysExW(#[in] #[read_only] ClassGuid: *const GUID, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassPropertyW(#[in] ClassGuid: *const GUID, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiGetClassPropertyW(#[in] #[read_only] ClassGuid: *const GUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassRegistryPropertyA(#[in] ClassGuid: *const GUID, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassRegistryPropertyA(#[in] #[read_only] ClassGuid: *const GUID, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetClassRegistryPropertyW(#[in] ClassGuid: *const GUID, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetClassRegistryPropertyW(#[in] #[read_only] ClassGuid: *const GUID, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetCustomDevicePropertyA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] CustomPropertyName: PCSTR, #[in] Flags: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetCustomDevicePropertyA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] CustomPropertyName: PCSTR, #[in] Flags: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetCustomDevicePropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] CustomPropertyName: PCWSTR, #[in] Flags: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetCustomDevicePropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] CustomPropertyName: PCWSTR, #[in] Flags: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInfoListClass(#[in] DeviceInfoSet: HDEVINFO, #[out] ClassGuid: LPGUID) -> BOOL;
+        extern fn SetupDiGetDeviceInfoListClass(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[out] ClassGuid: LPGUID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInfoListDetailA(#[in] DeviceInfoSet: HDEVINFO, #[out] DeviceInfoSetDetailData: PSP_DEVINFO_LIST_DETAIL_DATA_A) -> BOOL;
+        extern fn SetupDiGetDeviceInfoListDetailA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[out] DeviceInfoSetDetailData: PSP_DEVINFO_LIST_DETAIL_DATA_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInfoListDetailW(#[in] DeviceInfoSet: HDEVINFO, #[out] DeviceInfoSetDetailData: PSP_DEVINFO_LIST_DETAIL_DATA_W) -> BOOL;
+        extern fn SetupDiGetDeviceInfoListDetailW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[out] DeviceInfoSetDetailData: PSP_DEVINFO_LIST_DETAIL_DATA_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInstallParamsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_A) -> BOOL;
+        extern fn SetupDiGetDeviceInstallParamsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInstallParamsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_W) -> BOOL;
+        extern fn SetupDiGetDeviceInstallParamsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInstanceIdA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(DeviceInstanceIdSize)] #[opt] #[out] DeviceInstanceId: PSTR, #[in] DeviceInstanceIdSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetDeviceInstanceIdA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(DeviceInstanceIdSize)] #[opt] #[out] DeviceInstanceId: PSTR, #[in] DeviceInstanceIdSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInstanceIdW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(DeviceInstanceIdSize)] #[opt] #[out] DeviceInstanceId: PWSTR, #[in] DeviceInstanceIdSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetDeviceInstanceIdW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(DeviceInstanceIdSize)] #[opt] #[out] DeviceInstanceId: PWSTR, #[in] DeviceInstanceIdSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInterfaceAlias(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] AliasInterfaceClassGuid: *const GUID, #[out] AliasDeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiGetDeviceInterfaceAlias(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] #[read_only] AliasInterfaceClassGuid: *const GUID, #[out] AliasDeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInterfaceDetailA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[in] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_A, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiGetDeviceInterfaceDetailA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[in] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_A, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInterfaceDetailW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_W, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiGetDeviceInterfaceDetailW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_W, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInterfacePropertyKeys(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiGetDeviceInterfacePropertyKeys(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceInterfacePropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiGetDeviceInterfacePropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDevicePropertyKeys(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiGetDevicePropertyKeys(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] PropertyKeyCount: DWORD, #[opt] #[out] RequiredPropertyKeyCount: PDWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDevicePropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiGetDevicePropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceRegistryPropertyA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetDeviceRegistryPropertyA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDeviceRegistryPropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetDeviceRegistryPropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[opt] #[out] PropertyRegDataType: PDWORD, #[buffer(bytes(PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDriverInfoDetailA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverInfoData: PSP_DRVINFO_DATA_A, #[buffer(bytes(DriverInfoDetailDataSize))] #[in] #[opt] #[out] DriverInfoDetailData: PSP_DRVINFO_DETAIL_DATA_A, #[in] DriverInfoDetailDataSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetDriverInfoDetailA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DriverInfoData: PSP_DRVINFO_DATA_A, #[buffer(bytes(DriverInfoDetailDataSize))] #[in] #[opt] #[out] DriverInfoDetailData: PSP_DRVINFO_DETAIL_DATA_A, #[in] DriverInfoDetailDataSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDriverInfoDetailW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverInfoData: PSP_DRVINFO_DATA_W, #[buffer(bytes(DriverInfoDetailDataSize))] #[in] #[opt] #[out] DriverInfoDetailData: PSP_DRVINFO_DETAIL_DATA_W, #[in] DriverInfoDetailDataSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetDriverInfoDetailW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DriverInfoData: PSP_DRVINFO_DATA_W, #[buffer(bytes(DriverInfoDetailDataSize))] #[in] #[opt] #[out] DriverInfoDetailData: PSP_DRVINFO_DETAIL_DATA_W, #[in] DriverInfoDetailDataSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDriverInstallParamsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverInfoData: PSP_DRVINFO_DATA_A, #[out] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
+        extern fn SetupDiGetDriverInstallParamsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DriverInfoData: PSP_DRVINFO_DATA_A, #[out] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetDriverInstallParamsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverInfoData: PSP_DRVINFO_DATA_W, #[out] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
+        extern fn SetupDiGetDriverInstallParamsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DriverInfoData: PSP_DRVINFO_DATA_W, #[out] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupDiGetHwProfileFriendlyNameA(#[in] HwProfile: DWORD, #[buffer(FriendlyNameSize)] #[out] FriendlyName: PSTR, #[in] FriendlyNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetHwProfileFriendlyNameExA(#[in] HwProfile: DWORD, #[buffer(FriendlyNameSize)] #[out] FriendlyName: PSTR, #[in] FriendlyNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetHwProfileFriendlyNameExA(#[in] HwProfile: DWORD, #[buffer(FriendlyNameSize)] #[out] FriendlyName: PSTR, #[in] FriendlyNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetHwProfileFriendlyNameExW(#[in] HwProfile: DWORD, #[buffer(FriendlyNameSize)] #[out] FriendlyName: PWSTR, #[in] FriendlyNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetHwProfileFriendlyNameExW(#[in] HwProfile: DWORD, #[buffer(FriendlyNameSize)] #[out] FriendlyName: PWSTR, #[in] FriendlyNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupDiGetHwProfileFriendlyNameW(#[in] HwProfile: DWORD, #[buffer(FriendlyNameSize)] #[out] FriendlyName: PWSTR, #[in] FriendlyNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupDiGetHwProfileList(#[buffer(HwProfileListSize)] #[out] HwProfileList: PDWORD, #[in] HwProfileListSize: DWORD, #[out] RequiredSize: PDWORD, #[opt] #[out] CurrentlyActiveIndex: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetHwProfileListExA(#[buffer(HwProfileListSize)] #[out] HwProfileList: PDWORD, #[in] HwProfileListSize: DWORD, #[out] RequiredSize: PDWORD, #[opt] #[out] CurrentlyActiveIndex: PDWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetHwProfileListExA(#[buffer(HwProfileListSize)] #[out] HwProfileList: PDWORD, #[in] HwProfileListSize: DWORD, #[out] RequiredSize: PDWORD, #[opt] #[out] CurrentlyActiveIndex: PDWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetHwProfileListExW(#[buffer(HwProfileListSize)] #[out] HwProfileList: PDWORD, #[in] HwProfileListSize: DWORD, #[out] RequiredSize: PDWORD, #[opt] #[out] CurrentlyActiveIndex: PDWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiGetHwProfileListExW(#[buffer(HwProfileListSize)] #[out] HwProfileList: PDWORD, #[in] HwProfileListSize: DWORD, #[out] RequiredSize: PDWORD, #[opt] #[out] CurrentlyActiveIndex: PDWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetINFClassA(#[in] InfName: PCSTR, #[out] ClassGuid: LPGUID, #[buffer(ClassNameSize)] #[out] ClassName: PSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetINFClassA(#[in] #[read_only] InfName: PCSTR, #[out] ClassGuid: LPGUID, #[buffer(ClassNameSize)] #[out] ClassName: PSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetINFClassW(#[in] InfName: PCWSTR, #[out] ClassGuid: LPGUID, #[buffer(ClassNameSize)] #[out] ClassName: PWSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupDiGetINFClassW(#[in] #[read_only] InfName: PCWSTR, #[out] ClassGuid: LPGUID, #[buffer(ClassNameSize)] #[out] ClassName: PWSTR, #[in] ClassNameSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiGetDeviceInterfaceAlias")]
-        extern fn SetupDiGetInterfaceDeviceAlias(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] AliasInterfaceClassGuid: *const GUID, #[out] AliasDeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiGetInterfaceDeviceAlias(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] #[read_only] AliasInterfaceClassGuid: *const GUID, #[out] AliasDeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiGetDeviceInterfaceDetailA")]
-        extern fn SetupDiGetInterfaceDeviceDetailA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[in] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_A, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiGetInterfaceDeviceDetailA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[in] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_A, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiGetDeviceInterfaceDetailW")]
-        extern fn SetupDiGetInterfaceDeviceDetailW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_W, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiGetInterfaceDeviceDetailW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[buffer(bytes(DeviceInterfaceDetailDataSize))] #[opt] #[out] DeviceInterfaceDetailData: PSP_DEVICE_INTERFACE_DETAIL_DATA_W, #[in] DeviceInterfaceDetailDataSize: DWORD, #[incomplete] #[opt] #[out] RequiredSize: PDWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetSelectedDevice(#[in] DeviceInfoSet: HDEVINFO, #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiGetSelectedDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetSelectedDriverA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DriverInfoData: PSP_DRVINFO_DATA_A) -> BOOL;
+        extern fn SetupDiGetSelectedDriverA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DriverInfoData: PSP_DRVINFO_DATA_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetSelectedDriverW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DriverInfoData: PSP_DRVINFO_DATA_W) -> BOOL;
+        extern fn SetupDiGetSelectedDriverW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[out] DriverInfoData: PSP_DRVINFO_DATA_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiGetWizardPage(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] InstallWizardData: PSP_INSTALLWIZARD_DATA, #[in] PageType: DWORD, #[in] Flags: DWORD) -> HPROPSHEETPAGE;
+        extern fn SetupDiGetWizardPage(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] InstallWizardData: PSP_INSTALLWIZARD_DATA, #[in] PageType: DWORD, #[in] Flags: DWORD) -> HPROPSHEETPAGE;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallClassA(#[in] #[opt] hwndParent: HWND, #[in] InfFileName: PCSTR, #[in] Flags: DWORD, #[in] #[opt] FileQueue: HSPFILEQ) -> BOOL;
+        extern fn SetupDiInstallClassA(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[read_only] InfFileName: PCSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] FileQueue: HSPFILEQ) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallClassExA(#[in] #[opt] hwndParent: HWND, #[in] #[opt] InfFileName: PCSTR, #[in] Flags: DWORD, #[in] #[opt] FileQueue: HSPFILEQ, #[in] #[opt] InterfaceClassGuid: *const GUID, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
+        extern fn SetupDiInstallClassExA(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] InfFileName: PCSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] FileQueue: HSPFILEQ, #[in] #[opt] #[read_only] InterfaceClassGuid: *const GUID, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallClassExW(#[in] #[opt] hwndParent: HWND, #[in] #[opt] InfFileName: PCWSTR, #[in] Flags: DWORD, #[in] #[opt] FileQueue: HSPFILEQ, #[in] #[opt] InterfaceClassGuid: *const GUID, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
+        extern fn SetupDiInstallClassExW(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] InfFileName: PCWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] FileQueue: HSPFILEQ, #[in] #[opt] #[read_only] InterfaceClassGuid: *const GUID, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallClassW(#[in] #[opt] hwndParent: HWND, #[in] InfFileName: PCWSTR, #[in] Flags: DWORD, #[in] #[opt] FileQueue: HSPFILEQ) -> BOOL;
+        extern fn SetupDiInstallClassW(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[read_only] InfFileName: PCWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] FileQueue: HSPFILEQ) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiInstallDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallDeviceInterfaces(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiInstallDeviceInterfaces(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiInstallDriverFiles(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiInstallDriverFiles(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiInstallDeviceInterfaces")]
-        extern fn SetupDiInstallInterfaceDevices(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiInstallInterfaceDevices(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiLoadClassIcon(#[in] ClassGuid: *const GUID, #[opt] #[out] LargeIcon: *mut HICON, #[opt] #[out] MiniIconIndex: PINT) -> BOOL;
+        extern fn SetupDiLoadClassIcon(#[in] #[read_only] ClassGuid: *const GUID, #[opt] #[out] LargeIcon: *mut HICON, #[opt] #[out] MiniIconIndex: PINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiLoadDeviceIcon(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] cxIcon: UINT, #[in] cyIcon: UINT, #[in] Flags: DWORD, #[out] hIcon: *mut HICON) -> BOOL;
-        #[library("SETUPAPI.dll")]
-        #[must_use]
-        extern fn SetupDiOpenClassRegKey(#[in] #[opt] ClassGuid: *const GUID, #[in] samDesired: REGSAM) -> HKEY;
+        extern fn SetupDiLoadDeviceIcon(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] cxIcon: UINT, #[in] cyIcon: UINT, #[in] Flags: DWORD, #[out] hIcon: *mut HICON) -> BOOL;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiOpenClassRegKeyExA(#[in] #[opt] ClassGuid: *const GUID, #[in] samDesired: REGSAM, #[in] Flags: DWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> HKEY;
+        extern fn SetupDiOpenClassRegKey(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] samDesired: REGSAM) -> HKEY;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiOpenClassRegKeyExW(#[in] #[opt] ClassGuid: *const GUID, #[in] samDesired: REGSAM, #[in] Flags: DWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> HKEY;
+        extern fn SetupDiOpenClassRegKeyExA(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] samDesired: REGSAM, #[in] Flags: DWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> HKEY;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiOpenDevRegKey(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD, #[in] samDesired: REGSAM) -> HKEY;
-        #[library("SETUPAPI.dll")]
-        extern fn SetupDiOpenDeviceInfoA(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInstanceId: PCSTR, #[in] #[opt] hwndParent: HWND, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
-        #[library("SETUPAPI.dll")]
-        extern fn SetupDiOpenDeviceInfoW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInstanceId: PCWSTR, #[in] #[opt] hwndParent: HWND, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
-        #[library("SETUPAPI.dll")]
-        extern fn SetupDiOpenDeviceInterfaceA(#[in] DeviceInfoSet: HDEVINFO, #[in] DevicePath: PCSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiOpenClassRegKeyExW(#[in] #[opt] #[read_only] ClassGuid: *const GUID, #[in] samDesired: REGSAM, #[in] Flags: DWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> HKEY;
         #[library("SETUPAPI.dll")]
         #[must_use]
-        extern fn SetupDiOpenDeviceInterfaceRegKey(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM) -> HKEY;
+        extern fn SetupDiOpenDevRegKey(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Scope: DWORD, #[in] HwProfile: DWORD, #[in] KeyType: DWORD, #[in] samDesired: REGSAM) -> HKEY;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiOpenDeviceInterfaceW(#[in] DeviceInfoSet: HDEVINFO, #[in] DevicePath: PCWSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiOpenDeviceInfoA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInstanceId: PCSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiOpenDeviceInfoW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInstanceId: PCWSTR, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiOpenDeviceInterfaceA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DevicePath: PCSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        #[library("SETUPAPI.dll")]
+        #[must_use]
+        extern fn SetupDiOpenDeviceInterfaceRegKey(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM) -> HKEY;
+        #[library("SETUPAPI.dll")]
+        extern fn SetupDiOpenDeviceInterfaceW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DevicePath: PCWSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiOpenDeviceInterfaceA")]
-        extern fn SetupDiOpenInterfaceDeviceA(#[in] DeviceInfoSet: HDEVINFO, #[in] DevicePath: PCSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiOpenInterfaceDeviceA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DevicePath: PCSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiOpenDeviceInterfaceRegKey")]
         #[must_use]
-        extern fn SetupDiOpenInterfaceDeviceRegKey(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM) -> HKEY;
+        extern fn SetupDiOpenInterfaceDeviceRegKey(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[reserved] Reserved: DWORD, #[in] samDesired: REGSAM) -> HKEY;
         #[library("SETUPAPI.dll", import = "SetupDiOpenDeviceInterfaceW")]
-        extern fn SetupDiOpenInterfaceDeviceW(#[in] DeviceInfoSet: HDEVINFO, #[in] DevicePath: PCWSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiOpenInterfaceDeviceW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DevicePath: PCWSTR, #[in] OpenFlags: DWORD, #[opt] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiRegisterCoDeviceInstallers(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiRegisterCoDeviceInstallers(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiRegisterDeviceInfo(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Flags: DWORD, #[in] #[opt] CompareProc: PSP_DETSIG_CMPPROC, #[in] #[opt] CompareContext: PVOID, #[opt] #[out] DupDeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiRegisterDeviceInfo(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Flags: DWORD, #[in] #[opt] CompareProc: PSP_DETSIG_CMPPROC, #[in] #[opt] #[read_only] CompareContext: PVOID, #[opt] #[out] DupDeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiRemoveDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiRemoveDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiRemoveDeviceInterface(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiRemoveDeviceInterface(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll", import = "SetupDiRemoveDeviceInterface")]
-        extern fn SetupDiRemoveInterfaceDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
+        extern fn SetupDiRemoveInterfaceDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiRestartDevices(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiRestartDevices(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSelectBestCompatDrv(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiSelectBestCompatDrv(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSelectDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiSelectDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSelectOEMDrv(#[in] #[opt] hwndParent: HWND, #[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiSelectOEMDrv(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetClassInstallParamsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[in] #[opt] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD) -> BOOL;
+        extern fn SetupDiSetClassInstallParamsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[in] #[opt] #[read_only] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetClassInstallParamsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[in] #[opt] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD) -> BOOL;
+        extern fn SetupDiSetClassInstallParamsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[buffer(bytes(ClassInstallParamsSize))] #[in] #[opt] #[read_only] ClassInstallParams: PSP_CLASSINSTALL_HEADER, #[in] ClassInstallParamsSize: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetClassPropertyExW(#[in] ClassGuid: *const GUID, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiSetClassPropertyExW(#[in] #[read_only] ClassGuid: *const GUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetClassPropertyW(#[in] ClassGuid: *const GUID, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiSetClassPropertyW(#[in] #[read_only] ClassGuid: *const GUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetClassRegistryPropertyA(#[in] ClassGuid: *const GUID, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD, #[in] #[opt] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiSetClassRegistryPropertyA(#[in] #[read_only] ClassGuid: *const GUID, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD, #[in] #[opt] #[read_only] MachineName: PCSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetClassRegistryPropertyW(#[in] ClassGuid: *const GUID, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD, #[in] #[opt] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiSetClassRegistryPropertyW(#[in] #[read_only] ClassGuid: *const GUID, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD, #[in] #[opt] #[read_only] MachineName: PCWSTR, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDeviceInstallParamsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_A) -> BOOL;
+        extern fn SetupDiSetDeviceInstallParamsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDeviceInstallParamsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_W) -> BOOL;
+        extern fn SetupDiSetDeviceInstallParamsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DeviceInstallParams: PSP_DEVINSTALL_PARAMS_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDeviceInterfaceDefault(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupDiSetDeviceInterfaceDefault(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDeviceInterfacePropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiSetDeviceInterfacePropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInterfaceData: PSP_DEVICE_INTERFACE_DATA, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDevicePropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupDiSetDevicePropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: DWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDeviceRegistryPropertyA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD) -> BOOL;
+        extern fn SetupDiSetDeviceRegistryPropertyA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDeviceRegistryPropertyW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD) -> BOOL;
+        extern fn SetupDiSetDeviceRegistryPropertyW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] Property: DWORD, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: *const BYTE, #[in] PropertyBufferSize: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDriverInstallParamsA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverInfoData: PSP_DRVINFO_DATA_A, #[in] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
+        extern fn SetupDiSetDriverInstallParamsA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DriverInfoData: PSP_DRVINFO_DATA_A, #[in] #[read_only] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetDriverInstallParamsW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[in] DriverInfoData: PSP_DRVINFO_DATA_W, #[in] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
+        extern fn SetupDiSetDriverInstallParamsW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[read_only] DriverInfoData: PSP_DRVINFO_DATA_W, #[in] #[read_only] DriverInstallParams: PSP_DRVINSTALL_PARAMS) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetSelectedDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiSetSelectedDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetSelectedDriverA(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[opt] #[out] DriverInfoData: PSP_DRVINFO_DATA_A) -> BOOL;
+        extern fn SetupDiSetSelectedDriverA(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[opt] #[out] DriverInfoData: PSP_DRVINFO_DATA_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiSetSelectedDriverW(#[in] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[opt] #[out] DriverInfoData: PSP_DRVINFO_DATA_W) -> BOOL;
+        extern fn SetupDiSetSelectedDriverW(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[out] DeviceInfoData: PSP_DEVINFO_DATA, #[in] #[opt] #[out] DriverInfoData: PSP_DRVINFO_DATA_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDiUnremoveDevice(#[in] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupDiUnremoveDevice(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[out] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDuplicateDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: DWORD, #[in] Flags: UINT) -> HDSKSPC;
+        extern fn SetupDuplicateDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: DWORD, #[in] Flags: UINT) -> HDSKSPC;
         #[library("SETUPAPI.dll")]
-        extern fn SetupDuplicateDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: DWORD, #[in] Flags: UINT) -> HDSKSPC;
+        extern fn SetupDuplicateDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: DWORD, #[in] Flags: UINT) -> HDSKSPC;
         #[library("SETUPAPI.dll")]
-        extern fn SetupEnumInfSectionsA(#[in] InfHandle: HINF, #[in] Index: UINT, #[buffer(Size)] #[opt] #[out] Buffer: PSTR, #[in] Size: UINT, #[opt] #[out] SizeNeeded: *mut UINT) -> BOOL;
+        extern fn SetupEnumInfSectionsA(#[in] #[read_only] InfHandle: HINF, #[in] Index: UINT, #[buffer(Size)] #[opt] #[out] Buffer: PSTR, #[in] Size: UINT, #[opt] #[out] SizeNeeded: *mut UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupEnumInfSectionsW(#[in] InfHandle: HINF, #[in] Index: UINT, #[buffer(Size)] #[opt] #[out] Buffer: PWSTR, #[in] Size: UINT, #[opt] #[out] SizeNeeded: *mut UINT) -> BOOL;
+        extern fn SetupEnumInfSectionsW(#[in] #[read_only] InfHandle: HINF, #[in] Index: UINT, #[buffer(Size)] #[opt] #[out] Buffer: PWSTR, #[in] Size: UINT, #[opt] #[out] SizeNeeded: *mut UINT) -> BOOL;
         #[repr(i32)]
         enum SetupFileLogInfo {
             SetupFileLogSourceFilename = 0,
@@ -2410,299 +2410,299 @@ mod Windows {
             SetupFileLogMax = 5,
         }
         #[library("SETUPAPI.dll")]
-        extern fn SetupFindFirstLineA(#[in] InfHandle: HINF, #[in] Section: PCSTR, #[in] #[opt] Key: PCSTR, #[out] Context: PINFCONTEXT) -> BOOL;
+        extern fn SetupFindFirstLineA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Section: PCSTR, #[in] #[opt] #[read_only] Key: PCSTR, #[out] Context: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupFindFirstLineW(#[in] InfHandle: HINF, #[in] Section: PCWSTR, #[in] #[opt] Key: PCWSTR, #[out] Context: PINFCONTEXT) -> BOOL;
+        extern fn SetupFindFirstLineW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Section: PCWSTR, #[in] #[opt] #[read_only] Key: PCWSTR, #[out] Context: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupFindNextLine(#[in] ContextIn: PINFCONTEXT, #[out] ContextOut: PINFCONTEXT) -> BOOL;
+        extern fn SetupFindNextLine(#[in] #[read_only] ContextIn: PINFCONTEXT, #[out] ContextOut: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupFindNextMatchLineA(#[in] ContextIn: PINFCONTEXT, #[in] #[opt] Key: PCSTR, #[out] ContextOut: PINFCONTEXT) -> BOOL;
+        extern fn SetupFindNextMatchLineA(#[in] #[read_only] ContextIn: PINFCONTEXT, #[in] #[opt] #[read_only] Key: PCSTR, #[out] ContextOut: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupFindNextMatchLineW(#[in] ContextIn: PINFCONTEXT, #[in] #[opt] Key: PCWSTR, #[out] ContextOut: PINFCONTEXT) -> BOOL;
+        extern fn SetupFindNextMatchLineW(#[in] #[read_only] ContextIn: PINFCONTEXT, #[in] #[opt] #[read_only] Key: PCWSTR, #[out] ContextOut: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupFreeSourceListA(#[in] #[incomplete] #[out] List: *mut *mut PCSTR, #[in] Count: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupFreeSourceListW(#[in] #[incomplete] #[out] List: *mut *mut PCWSTR, #[in] Count: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetBackupInformationA(#[in] QueueHandle: HSPFILEQ, #[in] #[out] BackupParams: PSP_BACKUP_QUEUE_PARAMS_A) -> BOOL;
+        extern fn SetupGetBackupInformationA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[out] BackupParams: PSP_BACKUP_QUEUE_PARAMS_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetBackupInformationW(#[in] QueueHandle: HSPFILEQ, #[in] #[out] BackupParams: PSP_BACKUP_QUEUE_PARAMS_W) -> BOOL;
+        extern fn SetupGetBackupInformationW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[out] BackupParams: PSP_BACKUP_QUEUE_PARAMS_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetBinaryField(#[in] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(bytes(ReturnBufferSize))] #[opt] #[out] ReturnBuffer: PBYTE, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: LPDWORD) -> BOOL;
+        extern fn SetupGetBinaryField(#[in] #[read_only] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(bytes(ReturnBufferSize))] #[opt] #[out] ReturnBuffer: PBYTE, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: LPDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFieldCount(#[in] Context: PINFCONTEXT) -> DWORD;
+        extern fn SetupGetFieldCount(#[in] #[read_only] Context: PINFCONTEXT) -> DWORD;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFileCompressionInfoA(#[in] SourceFileName: PCSTR, #[out] ActualSourceFileName: *mut PSTR, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> DWORD;
+        extern fn SetupGetFileCompressionInfoA(#[in] #[read_only] SourceFileName: PCSTR, #[out] ActualSourceFileName: *mut PSTR, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> DWORD;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFileCompressionInfoExA(#[in] SourceFileName: PCSTR, #[buffer(ActualSourceFileNameBufferLen)] #[in] #[opt] ActualSourceFileNameBuffer: PSTR, #[in] ActualSourceFileNameBufferLen: DWORD, #[opt] #[out] RequiredBufferLen: PDWORD, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> BOOL;
+        extern fn SetupGetFileCompressionInfoExA(#[in] #[read_only] SourceFileName: PCSTR, #[buffer(ActualSourceFileNameBufferLen)] #[in] #[opt] #[read_only] ActualSourceFileNameBuffer: PSTR, #[in] ActualSourceFileNameBufferLen: DWORD, #[opt] #[out] RequiredBufferLen: PDWORD, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFileCompressionInfoExW(#[in] SourceFileName: PCWSTR, #[buffer(ActualSourceFileNameBufferLen)] #[in] #[opt] ActualSourceFileNameBuffer: PWSTR, #[in] ActualSourceFileNameBufferLen: DWORD, #[opt] #[out] RequiredBufferLen: PDWORD, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> BOOL;
+        extern fn SetupGetFileCompressionInfoExW(#[in] #[read_only] SourceFileName: PCWSTR, #[buffer(ActualSourceFileNameBufferLen)] #[in] #[opt] #[read_only] ActualSourceFileNameBuffer: PWSTR, #[in] ActualSourceFileNameBufferLen: DWORD, #[opt] #[out] RequiredBufferLen: PDWORD, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFileCompressionInfoW(#[in] SourceFileName: PCWSTR, #[out] ActualSourceFileName: *mut PWSTR, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> DWORD;
+        extern fn SetupGetFileCompressionInfoW(#[in] #[read_only] SourceFileName: PCWSTR, #[out] ActualSourceFileName: *mut PWSTR, #[out] SourceFileSize: PDWORD, #[out] TargetFileSize: PDWORD, #[out] CompressionType: PUINT) -> DWORD;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFileQueueCount(#[in] FileQueue: HSPFILEQ, #[in] SubQueueFileOp: UINT, #[out] NumOperations: PUINT) -> BOOL;
+        extern fn SetupGetFileQueueCount(#[in] #[read_only] FileQueue: HSPFILEQ, #[in] SubQueueFileOp: UINT, #[out] NumOperations: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetFileQueueFlags(#[in] FileQueue: HSPFILEQ, #[out] Flags: PDWORD) -> BOOL;
+        extern fn SetupGetFileQueueFlags(#[in] #[read_only] FileQueue: HSPFILEQ, #[out] Flags: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfDriverStoreLocationA(#[in] FileName: PCSTR, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] LocaleName: PCSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfDriverStoreLocationA(#[in] #[read_only] FileName: PCSTR, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] #[read_only] LocaleName: PCSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfDriverStoreLocationW(#[in] FileName: PCWSTR, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] LocaleName: PCWSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfDriverStoreLocationW(#[in] #[read_only] FileName: PCWSTR, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] #[read_only] LocaleName: PCWSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfFileListA(#[in] #[opt] DirectoryPath: PCSTR, #[in] InfStyle: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfFileListA(#[in] #[opt] #[read_only] DirectoryPath: PCSTR, #[in] InfStyle: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfFileListW(#[in] #[opt] DirectoryPath: PCWSTR, #[in] InfStyle: DWORD, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfFileListW(#[in] #[opt] #[read_only] DirectoryPath: PCWSTR, #[in] InfStyle: DWORD, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfInformationA(#[in] InfSpec: LPCVOID, #[in] SearchControl: DWORD, #[buffer(bytes(ReturnBufferSize))] #[opt] #[out] ReturnBuffer: PSP_INF_INFORMATION, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfInformationA(#[in] #[read_only] InfSpec: LPCVOID, #[in] SearchControl: DWORD, #[buffer(bytes(ReturnBufferSize))] #[opt] #[out] ReturnBuffer: PSP_INF_INFORMATION, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfInformationW(#[in] InfSpec: LPCVOID, #[in] SearchControl: DWORD, #[buffer(bytes(ReturnBufferSize))] #[opt] #[out] ReturnBuffer: PSP_INF_INFORMATION, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfInformationW(#[in] #[read_only] InfSpec: LPCVOID, #[in] SearchControl: DWORD, #[buffer(bytes(ReturnBufferSize))] #[opt] #[out] ReturnBuffer: PSP_INF_INFORMATION, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfPublishedNameA(#[in] DriverStoreLocation: PCSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfPublishedNameA(#[in] #[read_only] DriverStoreLocation: PCSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetInfPublishedNameW(#[in] DriverStoreLocation: PCWSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetInfPublishedNameW(#[in] #[read_only] DriverStoreLocation: PCWSTR, #[buffer(ReturnBufferSize)] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetIntField(#[in] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[out] IntegerValue: PINT) -> BOOL;
+        extern fn SetupGetIntField(#[in] #[read_only] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[out] IntegerValue: PINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetLineByIndexA(#[in] InfHandle: HINF, #[in] Section: PCSTR, #[in] Index: DWORD, #[out] Context: PINFCONTEXT) -> BOOL;
+        extern fn SetupGetLineByIndexA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Section: PCSTR, #[in] Index: DWORD, #[out] Context: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetLineByIndexW(#[in] InfHandle: HINF, #[in] Section: PCWSTR, #[in] Index: DWORD, #[out] Context: PINFCONTEXT) -> BOOL;
+        extern fn SetupGetLineByIndexW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Section: PCWSTR, #[in] Index: DWORD, #[out] Context: PINFCONTEXT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetLineCountA(#[in] InfHandle: HINF, #[in] Section: PCSTR) -> LONG;
+        extern fn SetupGetLineCountA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Section: PCSTR) -> LONG;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetLineCountW(#[in] InfHandle: HINF, #[in] Section: PCWSTR) -> LONG;
+        extern fn SetupGetLineCountW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Section: PCWSTR) -> LONG;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetLineTextA(#[in] #[opt] Context: PINFCONTEXT, #[in] #[opt] InfHandle: HINF, #[in] #[opt] Section: PCSTR, #[in] #[opt] Key: PCSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetLineTextA(#[in] #[opt] #[read_only] Context: PINFCONTEXT, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] Section: PCSTR, #[in] #[opt] #[read_only] Key: PCSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetLineTextW(#[in] #[opt] Context: PINFCONTEXT, #[in] #[opt] InfHandle: HINF, #[in] #[opt] Section: PCWSTR, #[in] #[opt] Key: PCWSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetLineTextW(#[in] #[opt] #[read_only] Context: PINFCONTEXT, #[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] Section: PCWSTR, #[in] #[opt] #[read_only] Key: PCWSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetMultiSzFieldA(#[in] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: LPDWORD) -> BOOL;
+        extern fn SetupGetMultiSzFieldA(#[in] #[read_only] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: LPDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetMultiSzFieldW(#[in] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: LPDWORD) -> BOOL;
+        extern fn SetupGetMultiSzFieldW(#[in] #[read_only] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: LPDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupGetNonInteractiveMode() -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetSourceFileLocationA(#[in] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] FileName: PCSTR, #[out] SourceId: PUINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetSourceFileLocationA(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] FileName: PCSTR, #[out] SourceId: PUINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetSourceFileLocationW(#[in] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] FileName: PCWSTR, #[out] SourceId: PUINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetSourceFileLocationW(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] FileName: PCWSTR, #[out] SourceId: PUINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetSourceFileSizeA(#[in] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] FileName: PCSTR, #[in] #[opt] Section: PCSTR, #[out] FileSize: PDWORD, #[in] RoundingFactor: UINT) -> BOOL;
+        extern fn SetupGetSourceFileSizeA(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] FileName: PCSTR, #[in] #[opt] #[read_only] Section: PCSTR, #[out] FileSize: PDWORD, #[in] RoundingFactor: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetSourceFileSizeW(#[in] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] FileName: PCWSTR, #[in] #[opt] Section: PCWSTR, #[out] FileSize: PDWORD, #[in] RoundingFactor: UINT) -> BOOL;
+        extern fn SetupGetSourceFileSizeW(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] FileName: PCWSTR, #[in] #[opt] #[read_only] Section: PCWSTR, #[out] FileSize: PDWORD, #[in] RoundingFactor: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetSourceInfoA(#[in] InfHandle: HINF, #[in] SourceId: UINT, #[in] InfoDesired: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetSourceInfoA(#[in] #[read_only] InfHandle: HINF, #[in] SourceId: UINT, #[in] InfoDesired: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetSourceInfoW(#[in] InfHandle: HINF, #[in] SourceId: UINT, #[in] InfoDesired: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetSourceInfoW(#[in] #[read_only] InfHandle: HINF, #[in] SourceId: UINT, #[in] InfoDesired: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetStringFieldA(#[in] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetStringFieldA(#[in] #[read_only] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetStringFieldW(#[in] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetStringFieldW(#[in] #[read_only] Context: PINFCONTEXT, #[in] FieldIndex: DWORD, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetTargetPathA(#[in] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] Section: PCSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetTargetPathA(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] Section: PCSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupGetTargetPathW(#[in] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] Section: PCWSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupGetTargetPathW(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] Section: PCWSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupGetThreadLogToken() -> SP_LOG_TOKEN;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInitDefaultQueueCallback(#[in] #[opt] OwnerWindow: HWND) -> PVOID;
+        extern fn SetupInitDefaultQueueCallback(#[in] #[opt] #[read_only] OwnerWindow: HWND) -> PVOID;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInitDefaultQueueCallbackEx(#[in] #[opt] OwnerWindow: HWND, #[in] #[opt] AlternateProgressWindow: HWND, #[in] ProgressMessage: UINT, #[reserved] Reserved1: DWORD, #[reserved] Reserved2: PVOID) -> PVOID;
+        extern fn SetupInitDefaultQueueCallbackEx(#[in] #[opt] #[read_only] OwnerWindow: HWND, #[in] #[opt] #[read_only] AlternateProgressWindow: HWND, #[in] ProgressMessage: UINT, #[reserved] Reserved1: DWORD, #[reserved] Reserved2: PVOID) -> PVOID;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInitializeFileLogA(#[in] #[opt] LogFileName: PCSTR, #[in] Flags: DWORD) -> HSPFILELOG;
+        extern fn SetupInitializeFileLogA(#[in] #[opt] #[read_only] LogFileName: PCSTR, #[in] Flags: DWORD) -> HSPFILELOG;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInitializeFileLogW(#[in] #[opt] LogFileName: PCWSTR, #[in] Flags: DWORD) -> HSPFILELOG;
+        extern fn SetupInitializeFileLogW(#[in] #[opt] #[read_only] LogFileName: PCWSTR, #[in] Flags: DWORD) -> HSPFILELOG;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFileA(#[in] #[opt] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] SourceFile: PCSTR, #[in] #[opt] SourcePathRoot: PCSTR, #[in] #[opt] DestinationName: PCSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_A, #[in] #[opt] Context: PVOID) -> BOOL;
+        extern fn SetupInstallFileA(#[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] SourceFile: PCSTR, #[in] #[opt] #[read_only] SourcePathRoot: PCSTR, #[in] #[opt] #[read_only] DestinationName: PCSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_A, #[in] #[opt] #[read_only] Context: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFileExA(#[in] #[opt] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] SourceFile: PCSTR, #[in] #[opt] SourcePathRoot: PCSTR, #[in] #[opt] DestinationName: PCSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_A, #[in] #[opt] Context: PVOID, #[out] FileWasInUse: PBOOL) -> BOOL;
+        extern fn SetupInstallFileExA(#[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] SourceFile: PCSTR, #[in] #[opt] #[read_only] SourcePathRoot: PCSTR, #[in] #[opt] #[read_only] DestinationName: PCSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_A, #[in] #[opt] #[read_only] Context: PVOID, #[out] FileWasInUse: PBOOL) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFileExW(#[in] #[opt] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] SourceFile: PCWSTR, #[in] #[opt] SourcePathRoot: PCWSTR, #[in] #[opt] DestinationName: PCWSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_W, #[in] #[opt] Context: PVOID, #[out] FileWasInUse: PBOOL) -> BOOL;
+        extern fn SetupInstallFileExW(#[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] SourceFile: PCWSTR, #[in] #[opt] #[read_only] SourcePathRoot: PCWSTR, #[in] #[opt] #[read_only] DestinationName: PCWSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_W, #[in] #[opt] #[read_only] Context: PVOID, #[out] FileWasInUse: PBOOL) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFileW(#[in] #[opt] InfHandle: HINF, #[in] #[opt] InfContext: PINFCONTEXT, #[in] #[opt] SourceFile: PCWSTR, #[in] #[opt] SourcePathRoot: PCWSTR, #[in] #[opt] DestinationName: PCWSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_W, #[in] #[opt] Context: PVOID) -> BOOL;
+        extern fn SetupInstallFileW(#[in] #[opt] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] InfContext: PINFCONTEXT, #[in] #[opt] #[read_only] SourceFile: PCWSTR, #[in] #[opt] #[read_only] SourcePathRoot: PCWSTR, #[in] #[opt] #[read_only] DestinationName: PCWSTR, #[in] CopyStyle: DWORD, #[in] #[opt] CopyMsgHandler: PSP_FILE_CALLBACK_W, #[in] #[opt] #[read_only] Context: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFilesFromInfSectionA(#[in] InfHandle: HINF, #[in] #[opt] LayoutInfHandle: HINF, #[in] FileQueue: HSPFILEQ, #[in] SectionName: PCSTR, #[in] #[opt] SourceRootPath: PCSTR, #[in] CopyFlags: UINT) -> BOOL;
+        extern fn SetupInstallFilesFromInfSectionA(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] LayoutInfHandle: HINF, #[in] #[read_only] FileQueue: HSPFILEQ, #[in] #[read_only] SectionName: PCSTR, #[in] #[opt] #[read_only] SourceRootPath: PCSTR, #[in] CopyFlags: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFilesFromInfSectionW(#[in] InfHandle: HINF, #[in] #[opt] LayoutInfHandle: HINF, #[in] FileQueue: HSPFILEQ, #[in] SectionName: PCWSTR, #[in] #[opt] SourceRootPath: PCWSTR, #[in] CopyFlags: UINT) -> BOOL;
+        extern fn SetupInstallFilesFromInfSectionW(#[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] LayoutInfHandle: HINF, #[in] #[read_only] FileQueue: HSPFILEQ, #[in] #[read_only] SectionName: PCWSTR, #[in] #[opt] #[read_only] SourceRootPath: PCWSTR, #[in] CopyFlags: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFromInfSectionA(#[in] #[opt] Owner: HWND, #[in] InfHandle: HINF, #[in] SectionName: PCSTR, #[in] Flags: UINT, #[in] #[opt] RelativeKeyRoot: HKEY, #[in] #[opt] SourceRootPath: PCSTR, #[in] CopyFlags: UINT, #[in] #[opt] MsgHandler: PSP_FILE_CALLBACK_A, #[in] #[opt] Context: PVOID, #[in] #[opt] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupInstallFromInfSectionA(#[in] #[opt] #[read_only] Owner: HWND, #[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[in] Flags: UINT, #[in] #[opt] #[read_only] RelativeKeyRoot: HKEY, #[in] #[opt] #[read_only] SourceRootPath: PCSTR, #[in] CopyFlags: UINT, #[in] #[opt] MsgHandler: PSP_FILE_CALLBACK_A, #[in] #[opt] #[read_only] Context: PVOID, #[in] #[opt] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallFromInfSectionW(#[in] #[opt] Owner: HWND, #[in] InfHandle: HINF, #[in] SectionName: PCWSTR, #[in] Flags: UINT, #[in] #[opt] RelativeKeyRoot: HKEY, #[in] #[opt] SourceRootPath: PCWSTR, #[in] CopyFlags: UINT, #[in] #[opt] MsgHandler: PSP_FILE_CALLBACK_W, #[in] #[opt] Context: PVOID, #[in] #[opt] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
+        extern fn SetupInstallFromInfSectionW(#[in] #[opt] #[read_only] Owner: HWND, #[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[in] Flags: UINT, #[in] #[opt] #[read_only] RelativeKeyRoot: HKEY, #[in] #[opt] #[read_only] SourceRootPath: PCWSTR, #[in] CopyFlags: UINT, #[in] #[opt] MsgHandler: PSP_FILE_CALLBACK_W, #[in] #[opt] #[read_only] Context: PVOID, #[in] #[opt] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallServicesFromInfSectionA(#[in] InfHandle: HINF, #[in] SectionName: PCSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupInstallServicesFromInfSectionA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallServicesFromInfSectionExA(#[in] InfHandle: HINF, #[in] SectionName: PCSTR, #[in] Flags: DWORD, #[in] #[opt] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
+        extern fn SetupInstallServicesFromInfSectionExA(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallServicesFromInfSectionExW(#[in] InfHandle: HINF, #[in] SectionName: PCWSTR, #[in] Flags: DWORD, #[in] #[opt] DeviceInfoSet: HDEVINFO, #[in] #[opt] DeviceInfoData: PSP_DEVINFO_DATA, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
+        extern fn SetupInstallServicesFromInfSectionExW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[opt] #[read_only] DeviceInfoData: PSP_DEVINFO_DATA, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupInstallServicesFromInfSectionW(#[in] InfHandle: HINF, #[in] SectionName: PCWSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupInstallServicesFromInfSectionW(#[in] #[read_only] InfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupIterateCabinetA(#[in] CabinetFile: PCSTR, #[reserved] Reserved: DWORD, #[in] MsgHandler: PSP_FILE_CALLBACK_A, #[in] Context: PVOID) -> BOOL;
+        extern fn SetupIterateCabinetA(#[in] #[read_only] CabinetFile: PCSTR, #[reserved] Reserved: DWORD, #[in] MsgHandler: PSP_FILE_CALLBACK_A, #[in] #[read_only] Context: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupIterateCabinetW(#[in] CabinetFile: PCWSTR, #[reserved] Reserved: DWORD, #[in] MsgHandler: PSP_FILE_CALLBACK_W, #[in] Context: PVOID) -> BOOL;
+        extern fn SetupIterateCabinetW(#[in] #[read_only] CabinetFile: PCWSTR, #[reserved] Reserved: DWORD, #[in] MsgHandler: PSP_FILE_CALLBACK_W, #[in] #[read_only] Context: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupLogErrorA(#[in] MessageString: LPCSTR, #[in] Severity: DWORD) -> BOOL;
+        extern fn SetupLogErrorA(#[in] #[read_only] MessageString: LPCSTR, #[in] Severity: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupLogErrorW(#[in] MessageString: LPCWSTR, #[in] Severity: DWORD) -> BOOL;
+        extern fn SetupLogErrorW(#[in] #[read_only] MessageString: LPCWSTR, #[in] Severity: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupLogFileA(#[in] FileLogHandle: HSPFILELOG, #[in] #[opt] LogSectionName: PCSTR, #[in] SourceFilename: PCSTR, #[in] TargetFilename: PCSTR, #[in] Checksum: DWORD, #[in] #[opt] DiskTagfile: PCSTR, #[in] #[opt] DiskDescription: PCSTR, #[in] #[opt] OtherInfo: PCSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupLogFileA(#[in] #[read_only] FileLogHandle: HSPFILELOG, #[in] #[opt] #[read_only] LogSectionName: PCSTR, #[in] #[read_only] SourceFilename: PCSTR, #[in] #[read_only] TargetFilename: PCSTR, #[in] Checksum: DWORD, #[in] #[opt] #[read_only] DiskTagfile: PCSTR, #[in] #[opt] #[read_only] DiskDescription: PCSTR, #[in] #[opt] #[read_only] OtherInfo: PCSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupLogFileW(#[in] FileLogHandle: HSPFILELOG, #[in] #[opt] LogSectionName: PCWSTR, #[in] SourceFilename: PCWSTR, #[in] TargetFilename: PCWSTR, #[in] Checksum: DWORD, #[in] #[opt] DiskTagfile: PCWSTR, #[in] #[opt] DiskDescription: PCWSTR, #[in] #[opt] OtherInfo: PCWSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupLogFileW(#[in] #[read_only] FileLogHandle: HSPFILELOG, #[in] #[opt] #[read_only] LogSectionName: PCWSTR, #[in] #[read_only] SourceFilename: PCWSTR, #[in] #[read_only] TargetFilename: PCWSTR, #[in] Checksum: DWORD, #[in] #[opt] #[read_only] DiskTagfile: PCWSTR, #[in] #[opt] #[read_only] DiskDescription: PCWSTR, #[in] #[opt] #[read_only] OtherInfo: PCWSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupOpenAppendInfFileA(#[in] #[opt] FileName: PCSTR, #[in] InfHandle: HINF, #[opt] #[out] ErrorLine: PUINT) -> BOOL;
+        extern fn SetupOpenAppendInfFileA(#[in] #[opt] #[read_only] FileName: PCSTR, #[in] #[read_only] InfHandle: HINF, #[opt] #[out] ErrorLine: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupOpenAppendInfFileW(#[in] #[opt] FileName: PCWSTR, #[in] InfHandle: HINF, #[opt] #[out] ErrorLine: PUINT) -> BOOL;
+        extern fn SetupOpenAppendInfFileW(#[in] #[opt] #[read_only] FileName: PCWSTR, #[in] #[read_only] InfHandle: HINF, #[opt] #[out] ErrorLine: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupOpenFileQueue() -> HSPFILEQ;
         #[library("SETUPAPI.dll")]
-        extern fn SetupOpenInfFileA(#[in] FileName: PCSTR, #[in] #[opt] InfClass: PCSTR, #[in] InfStyle: DWORD, #[opt] #[out] ErrorLine: PUINT) -> HINF;
+        extern fn SetupOpenInfFileA(#[in] #[read_only] FileName: PCSTR, #[in] #[opt] #[read_only] InfClass: PCSTR, #[in] InfStyle: DWORD, #[opt] #[out] ErrorLine: PUINT) -> HINF;
         #[library("SETUPAPI.dll")]
-        extern fn SetupOpenInfFileW(#[in] FileName: PCWSTR, #[in] #[opt] InfClass: PCWSTR, #[in] InfStyle: DWORD, #[opt] #[out] ErrorLine: PUINT) -> HINF;
+        extern fn SetupOpenInfFileW(#[in] #[read_only] FileName: PCWSTR, #[in] #[opt] #[read_only] InfClass: PCWSTR, #[in] InfStyle: DWORD, #[opt] #[out] ErrorLine: PUINT) -> HINF;
         #[library("SETUPAPI.dll")]
         extern fn SetupOpenLog(#[in] Erase: BOOL) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupOpenMasterInf() -> HINF;
         #[library("SETUPAPI.dll")]
-        extern fn SetupPrepareQueueForRestoreA(#[in] QueueHandle: HSPFILEQ, #[in] BackupPath: PCSTR, #[in] RestoreFlags: DWORD) -> BOOL;
+        extern fn SetupPrepareQueueForRestoreA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] BackupPath: PCSTR, #[in] RestoreFlags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupPrepareQueueForRestoreW(#[in] QueueHandle: HSPFILEQ, #[in] BackupPath: PCWSTR, #[in] RestoreFlags: DWORD) -> BOOL;
+        extern fn SetupPrepareQueueForRestoreW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] BackupPath: PCWSTR, #[in] RestoreFlags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupPromptForDiskA(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCSTR, #[in] #[opt] DiskName: PCSTR, #[in] #[opt] PathToSource: PCSTR, #[in] FileSought: PCSTR, #[in] #[opt] TagFile: PCSTR, #[in] DiskPromptStyle: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
+        extern fn SetupPromptForDiskA(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCSTR, #[in] #[opt] #[read_only] DiskName: PCSTR, #[in] #[opt] #[read_only] PathToSource: PCSTR, #[in] #[read_only] FileSought: PCSTR, #[in] #[opt] #[read_only] TagFile: PCSTR, #[in] DiskPromptStyle: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupPromptForDiskW(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCWSTR, #[in] #[opt] DiskName: PCWSTR, #[in] #[opt] PathToSource: PCWSTR, #[in] FileSought: PCWSTR, #[in] #[opt] TagFile: PCWSTR, #[in] DiskPromptStyle: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PWSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
+        extern fn SetupPromptForDiskW(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCWSTR, #[in] #[opt] #[read_only] DiskName: PCWSTR, #[in] #[opt] #[read_only] PathToSource: PCWSTR, #[in] #[read_only] FileSought: PCWSTR, #[in] #[opt] #[read_only] TagFile: PCWSTR, #[in] DiskPromptStyle: DWORD, #[buffer(PathBufferSize)] #[opt] #[out] PathBuffer: PWSTR, #[in] PathBufferSize: DWORD, #[opt] #[out] PathRequiredSize: PDWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupPromptReboot(#[in] #[opt] FileQueue: HSPFILEQ, #[in] #[opt] Owner: HWND, #[in] ScanOnly: BOOL) -> INT;
+        extern fn SetupPromptReboot(#[in] #[opt] #[read_only] FileQueue: HSPFILEQ, #[in] #[opt] #[read_only] Owner: HWND, #[in] ScanOnly: BOOL) -> INT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryDrivesInDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryDrivesInDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryDrivesInDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryDrivesInDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryFileLogA(#[in] FileLogHandle: HSPFILELOG, #[in] #[opt] LogSectionName: PCSTR, #[in] TargetFilename: PCSTR, #[in] DesiredInfo: SetupFileLogInfo, #[buffer(ReturnBufferSize)] #[opt] #[out] DataOut: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryFileLogA(#[in] #[read_only] FileLogHandle: HSPFILELOG, #[in] #[opt] #[read_only] LogSectionName: PCSTR, #[in] #[read_only] TargetFilename: PCSTR, #[in] DesiredInfo: SetupFileLogInfo, #[buffer(ReturnBufferSize)] #[opt] #[out] DataOut: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryFileLogW(#[in] FileLogHandle: HSPFILELOG, #[in] #[opt] LogSectionName: PCWSTR, #[in] TargetFilename: PCWSTR, #[in] DesiredInfo: SetupFileLogInfo, #[buffer(ReturnBufferSize)] #[opt] #[out] DataOut: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryFileLogW(#[in] #[read_only] FileLogHandle: HSPFILELOG, #[in] #[opt] #[read_only] LogSectionName: PCWSTR, #[in] #[read_only] TargetFilename: PCWSTR, #[in] DesiredInfo: SetupFileLogInfo, #[buffer(ReturnBufferSize)] #[opt] #[out] DataOut: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryInfFileInformationA(#[in] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryInfFileInformationA(#[in] #[read_only] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryInfFileInformationW(#[in] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryInfFileInformationW(#[in] #[read_only] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryInfOriginalFileInformationA(#[in] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[out] OriginalFileInfo: PSP_ORIGINAL_FILE_INFO_A) -> BOOL;
+        extern fn SetupQueryInfOriginalFileInformationA(#[in] #[read_only] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[out] OriginalFileInfo: PSP_ORIGINAL_FILE_INFO_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryInfOriginalFileInformationW(#[in] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[out] OriginalFileInfo: PSP_ORIGINAL_FILE_INFO_W) -> BOOL;
+        extern fn SetupQueryInfOriginalFileInformationW(#[in] #[read_only] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[out] OriginalFileInfo: PSP_ORIGINAL_FILE_INFO_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryInfVersionInformationA(#[in] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] Key: PCSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryInfVersionInformationA(#[in] #[read_only] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] #[read_only] Key: PCSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueryInfVersionInformationW(#[in] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] Key: PCWSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
+        extern fn SetupQueryInfVersionInformationW(#[in] #[read_only] InfInformation: PSP_INF_INFORMATION, #[in] InfIndex: UINT, #[in] #[opt] #[read_only] Key: PCWSTR, #[buffer(ReturnBufferSize)] #[opt] #[out] ReturnBuffer: PWSTR, #[in] ReturnBufferSize: DWORD, #[opt] #[out] RequiredSize: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupQuerySourceListA(#[in] Flags: DWORD, #[incomplete] #[out] List: *mut *mut PCSTR, #[out] Count: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupQuerySourceListW(#[in] Flags: DWORD, #[incomplete] #[out] List: *mut *mut PCWSTR, #[out] Count: PUINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQuerySpaceRequiredOnDriveA(#[in] DiskSpace: HDSKSPC, #[in] DriveSpec: PCSTR, #[out] SpaceRequired: *mut LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupQuerySpaceRequiredOnDriveA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] DriveSpec: PCSTR, #[out] SpaceRequired: *mut LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQuerySpaceRequiredOnDriveW(#[in] DiskSpace: HDSKSPC, #[in] DriveSpec: PCWSTR, #[out] SpaceRequired: *mut LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupQuerySpaceRequiredOnDriveW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] DriveSpec: PCWSTR, #[out] SpaceRequired: *mut LONGLONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueCopyA(#[in] QueueHandle: HSPFILEQ, #[in] #[opt] SourceRootPath: PCSTR, #[in] #[opt] SourcePath: PCSTR, #[in] SourceFilename: PCSTR, #[in] #[opt] SourceDescription: PCSTR, #[in] #[opt] SourceTagfile: PCSTR, #[in] TargetDirectory: PCSTR, #[in] #[opt] TargetFilename: PCSTR, #[in] CopyStyle: DWORD) -> BOOL;
+        extern fn SetupQueueCopyA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[opt] #[read_only] SourceRootPath: PCSTR, #[in] #[opt] #[read_only] SourcePath: PCSTR, #[in] #[read_only] SourceFilename: PCSTR, #[in] #[opt] #[read_only] SourceDescription: PCSTR, #[in] #[opt] #[read_only] SourceTagfile: PCSTR, #[in] #[read_only] TargetDirectory: PCSTR, #[in] #[opt] #[read_only] TargetFilename: PCSTR, #[in] CopyStyle: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueCopyIndirectA(#[in] CopyParams: PSP_FILE_COPY_PARAMS_A) -> BOOL;
+        extern fn SetupQueueCopyIndirectA(#[in] #[read_only] CopyParams: PSP_FILE_COPY_PARAMS_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueCopyIndirectW(#[in] CopyParams: PSP_FILE_COPY_PARAMS_W) -> BOOL;
+        extern fn SetupQueueCopyIndirectW(#[in] #[read_only] CopyParams: PSP_FILE_COPY_PARAMS_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueCopySectionA(#[in] QueueHandle: HSPFILEQ, #[in] #[opt] SourceRootPath: PCSTR, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] Section: PCSTR, #[in] CopyStyle: DWORD) -> BOOL;
+        extern fn SetupQueueCopySectionA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[opt] #[read_only] SourceRootPath: PCSTR, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] Section: PCSTR, #[in] CopyStyle: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueCopySectionW(#[in] QueueHandle: HSPFILEQ, #[in] #[opt] SourceRootPath: PCWSTR, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] Section: PCWSTR, #[in] CopyStyle: DWORD) -> BOOL;
+        extern fn SetupQueueCopySectionW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[opt] #[read_only] SourceRootPath: PCWSTR, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] Section: PCWSTR, #[in] CopyStyle: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueCopyW(#[in] QueueHandle: HSPFILEQ, #[in] #[opt] SourceRootPath: PCWSTR, #[in] #[opt] SourcePath: PCWSTR, #[in] SourceFilename: PCWSTR, #[in] #[opt] SourceDescription: PCWSTR, #[in] #[opt] SourceTagfile: PCWSTR, #[in] TargetDirectory: PCWSTR, #[in] #[opt] TargetFilename: PCWSTR, #[in] CopyStyle: DWORD) -> BOOL;
+        extern fn SetupQueueCopyW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[opt] #[read_only] SourceRootPath: PCWSTR, #[in] #[opt] #[read_only] SourcePath: PCWSTR, #[in] #[read_only] SourceFilename: PCWSTR, #[in] #[opt] #[read_only] SourceDescription: PCWSTR, #[in] #[opt] #[read_only] SourceTagfile: PCWSTR, #[in] #[read_only] TargetDirectory: PCWSTR, #[in] #[opt] #[read_only] TargetFilename: PCWSTR, #[in] CopyStyle: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueDefaultCopyA(#[in] QueueHandle: HSPFILEQ, #[in] InfHandle: HINF, #[in] #[opt] SourceRootPath: PCSTR, #[in] SourceFilename: PCSTR, #[in] #[opt] TargetFilename: PCSTR, #[in] CopyStyle: DWORD) -> BOOL;
+        extern fn SetupQueueDefaultCopyA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] SourceRootPath: PCSTR, #[in] #[read_only] SourceFilename: PCSTR, #[in] #[opt] #[read_only] TargetFilename: PCSTR, #[in] CopyStyle: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueDefaultCopyW(#[in] QueueHandle: HSPFILEQ, #[in] InfHandle: HINF, #[in] #[opt] SourceRootPath: PCWSTR, #[in] SourceFilename: PCWSTR, #[in] #[opt] TargetFilename: PCWSTR, #[in] CopyStyle: DWORD) -> BOOL;
+        extern fn SetupQueueDefaultCopyW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] SourceRootPath: PCWSTR, #[in] #[read_only] SourceFilename: PCWSTR, #[in] #[opt] #[read_only] TargetFilename: PCWSTR, #[in] CopyStyle: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueDeleteA(#[in] QueueHandle: HSPFILEQ, #[in] PathPart1: PCSTR, #[in] #[opt] PathPart2: PCSTR) -> BOOL;
+        extern fn SetupQueueDeleteA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] PathPart1: PCSTR, #[in] #[opt] #[read_only] PathPart2: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueDeleteSectionA(#[in] QueueHandle: HSPFILEQ, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] Section: PCSTR) -> BOOL;
+        extern fn SetupQueueDeleteSectionA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] Section: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueDeleteSectionW(#[in] QueueHandle: HSPFILEQ, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] Section: PCWSTR) -> BOOL;
+        extern fn SetupQueueDeleteSectionW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] Section: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueDeleteW(#[in] QueueHandle: HSPFILEQ, #[in] PathPart1: PCWSTR, #[in] #[opt] PathPart2: PCWSTR) -> BOOL;
+        extern fn SetupQueueDeleteW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] PathPart1: PCWSTR, #[in] #[opt] #[read_only] PathPart2: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueRenameA(#[in] QueueHandle: HSPFILEQ, #[in] SourcePath: PCSTR, #[in] #[opt] SourceFilename: PCSTR, #[in] #[opt] TargetPath: PCSTR, #[in] TargetFilename: PCSTR) -> BOOL;
+        extern fn SetupQueueRenameA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] SourcePath: PCSTR, #[in] #[opt] #[read_only] SourceFilename: PCSTR, #[in] #[opt] #[read_only] TargetPath: PCSTR, #[in] #[read_only] TargetFilename: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueRenameSectionA(#[in] QueueHandle: HSPFILEQ, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] Section: PCSTR) -> BOOL;
+        extern fn SetupQueueRenameSectionA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] Section: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueRenameSectionW(#[in] QueueHandle: HSPFILEQ, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] Section: PCWSTR) -> BOOL;
+        extern fn SetupQueueRenameSectionW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] Section: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupQueueRenameW(#[in] QueueHandle: HSPFILEQ, #[in] SourcePath: PCWSTR, #[in] #[opt] SourceFilename: PCWSTR, #[in] #[opt] TargetPath: PCWSTR, #[in] TargetFilename: PCWSTR) -> BOOL;
+        extern fn SetupQueueRenameW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[read_only] SourcePath: PCWSTR, #[in] #[opt] #[read_only] SourceFilename: PCWSTR, #[in] #[opt] #[read_only] TargetPath: PCWSTR, #[in] #[read_only] TargetFilename: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveFileLogEntryA(#[in] FileLogHandle: HSPFILELOG, #[in] #[opt] LogSectionName: PCSTR, #[in] #[opt] TargetFilename: PCSTR) -> BOOL;
+        extern fn SetupRemoveFileLogEntryA(#[in] #[read_only] FileLogHandle: HSPFILELOG, #[in] #[opt] #[read_only] LogSectionName: PCSTR, #[in] #[opt] #[read_only] TargetFilename: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveFileLogEntryW(#[in] FileLogHandle: HSPFILELOG, #[in] #[opt] LogSectionName: PCWSTR, #[in] #[opt] TargetFilename: PCWSTR) -> BOOL;
+        extern fn SetupRemoveFileLogEntryW(#[in] #[read_only] FileLogHandle: HSPFILELOG, #[in] #[opt] #[read_only] LogSectionName: PCWSTR, #[in] #[opt] #[read_only] TargetFilename: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveFromDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] TargetFilespec: PCSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupRemoveFromDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] TargetFilespec: PCSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveFromDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] TargetFilespec: PCWSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupRemoveFromDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] TargetFilespec: PCWSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveFromSourceListA(#[in] Flags: DWORD, #[in] Source: PCSTR) -> BOOL;
+        extern fn SetupRemoveFromSourceListA(#[in] Flags: DWORD, #[in] #[read_only] Source: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveFromSourceListW(#[in] Flags: DWORD, #[in] Source: PCWSTR) -> BOOL;
+        extern fn SetupRemoveFromSourceListW(#[in] Flags: DWORD, #[in] #[read_only] Source: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveInstallSectionFromDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] LayoutInfHandle: HINF, #[in] SectionName: PCSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupRemoveInstallSectionFromDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] LayoutInfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveInstallSectionFromDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] LayoutInfHandle: HINF, #[in] SectionName: PCWSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupRemoveInstallSectionFromDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] LayoutInfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveSectionFromDiskSpaceListA(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] SectionName: PCSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupRemoveSectionFromDiskSpaceListA(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] SectionName: PCSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRemoveSectionFromDiskSpaceListW(#[in] DiskSpace: HDSKSPC, #[in] InfHandle: HINF, #[in] #[opt] ListInfHandle: HINF, #[in] SectionName: PCWSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
+        extern fn SetupRemoveSectionFromDiskSpaceListW(#[in] #[read_only] DiskSpace: HDSKSPC, #[in] #[read_only] InfHandle: HINF, #[in] #[opt] #[read_only] ListInfHandle: HINF, #[in] #[read_only] SectionName: PCWSTR, #[in] Operation: UINT, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRenameErrorA(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCSTR, #[in] SourceFile: PCSTR, #[in] TargetFile: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
+        extern fn SetupRenameErrorA(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCSTR, #[in] #[read_only] SourceFile: PCSTR, #[in] #[read_only] TargetFile: PCSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupRenameErrorW(#[in] hwndParent: HWND, #[in] #[opt] DialogTitle: PCWSTR, #[in] SourceFile: PCWSTR, #[in] TargetFile: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
+        extern fn SetupRenameErrorW(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] DialogTitle: PCWSTR, #[in] #[read_only] SourceFile: PCWSTR, #[in] #[read_only] TargetFile: PCWSTR, #[in] Win32ErrorCode: UINT, #[in] Style: DWORD) -> UINT;
         #[library("SETUPAPI.dll")]
-        extern fn SetupScanFileQueueA(#[in] FileQueue: HSPFILEQ, #[in] Flags: DWORD, #[in] #[opt] Window: HWND, #[in] #[opt] CallbackRoutine: PSP_FILE_CALLBACK_A, #[in] #[opt] CallbackContext: PVOID, #[out] Result: PDWORD) -> BOOL;
+        extern fn SetupScanFileQueueA(#[in] #[read_only] FileQueue: HSPFILEQ, #[in] Flags: DWORD, #[in] #[opt] #[read_only] Window: HWND, #[in] #[opt] CallbackRoutine: PSP_FILE_CALLBACK_A, #[in] #[opt] #[read_only] CallbackContext: PVOID, #[out] Result: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupScanFileQueueW(#[in] FileQueue: HSPFILEQ, #[in] Flags: DWORD, #[in] #[opt] Window: HWND, #[in] #[opt] CallbackRoutine: PSP_FILE_CALLBACK_W, #[in] #[opt] CallbackContext: PVOID, #[out] Result: PDWORD) -> BOOL;
+        extern fn SetupScanFileQueueW(#[in] #[read_only] FileQueue: HSPFILEQ, #[in] Flags: DWORD, #[in] #[opt] #[read_only] Window: HWND, #[in] #[opt] CallbackRoutine: PSP_FILE_CALLBACK_W, #[in] #[opt] #[read_only] CallbackContext: PVOID, #[out] Result: PDWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetDirectoryIdA(#[in] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] Directory: PCSTR) -> BOOL;
+        extern fn SetupSetDirectoryIdA(#[in] #[read_only] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] #[read_only] Directory: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetDirectoryIdExA(#[in] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] Directory: PCSTR, #[in] Flags: DWORD, #[reserved] Reserved1: DWORD, #[reserved] Reserved2: PVOID) -> BOOL;
+        extern fn SetupSetDirectoryIdExA(#[in] #[read_only] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] #[read_only] Directory: PCSTR, #[in] Flags: DWORD, #[reserved] Reserved1: DWORD, #[reserved] Reserved2: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetDirectoryIdExW(#[in] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] Directory: PCWSTR, #[in] Flags: DWORD, #[reserved] Reserved1: DWORD, #[reserved] Reserved2: PVOID) -> BOOL;
+        extern fn SetupSetDirectoryIdExW(#[in] #[read_only] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] #[read_only] Directory: PCWSTR, #[in] Flags: DWORD, #[reserved] Reserved1: DWORD, #[reserved] Reserved2: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetDirectoryIdW(#[in] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] Directory: PCWSTR) -> BOOL;
+        extern fn SetupSetDirectoryIdW(#[in] #[read_only] InfHandle: HINF, #[in] Id: DWORD, #[in] #[opt] #[read_only] Directory: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetFileQueueAlternatePlatformA(#[in] QueueHandle: HSPFILEQ, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] AlternateDefaultCatalogFile: PCSTR) -> BOOL;
+        extern fn SetupSetFileQueueAlternatePlatformA(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] #[read_only] AlternateDefaultCatalogFile: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetFileQueueAlternatePlatformW(#[in] QueueHandle: HSPFILEQ, #[in] #[opt] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] AlternateDefaultCatalogFile: PCWSTR) -> BOOL;
+        extern fn SetupSetFileQueueAlternatePlatformW(#[in] #[read_only] QueueHandle: HSPFILEQ, #[in] #[opt] #[read_only] AlternatePlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[opt] #[read_only] AlternateDefaultCatalogFile: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetFileQueueFlags(#[in] FileQueue: HSPFILEQ, #[in] FlagMask: DWORD, #[in] Flags: DWORD) -> BOOL;
+        extern fn SetupSetFileQueueFlags(#[in] #[read_only] FileQueue: HSPFILEQ, #[in] FlagMask: DWORD, #[in] Flags: DWORD) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupSetNonInteractiveMode(#[in] NonInteractiveFlag: BOOL) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetPlatformPathOverrideA(#[in] #[opt] Override: PCSTR) -> BOOL;
+        extern fn SetupSetPlatformPathOverrideA(#[in] #[opt] #[read_only] Override: PCSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetPlatformPathOverrideW(#[in] #[opt] Override: PCWSTR) -> BOOL;
+        extern fn SetupSetPlatformPathOverrideW(#[in] #[opt] #[read_only] Override: PCWSTR) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetSourceListA(#[in] Flags: DWORD, #[buffer(SourceCount)] #[in] SourceList: *mut PCSTR, #[in] SourceCount: UINT) -> BOOL;
+        extern fn SetupSetSourceListA(#[in] Flags: DWORD, #[buffer(SourceCount)] #[in] #[read_only] SourceList: *mut PCSTR, #[in] SourceCount: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupSetSourceListW(#[in] Flags: DWORD, #[buffer(SourceCount)] #[in] SourceList: *mut PCWSTR, #[in] SourceCount: UINT) -> BOOL;
+        extern fn SetupSetSourceListW(#[in] Flags: DWORD, #[buffer(SourceCount)] #[in] #[read_only] SourceList: *mut PCWSTR, #[in] SourceCount: UINT) -> BOOL;
         #[library("SETUPAPI.dll")]
         extern fn SetupSetThreadLogToken(#[in] LogToken: SP_LOG_TOKEN);
         #[library("SETUPAPI.dll")]
-        extern fn SetupTermDefaultQueueCallback(#[in] Context: PVOID);
+        extern fn SetupTermDefaultQueueCallback(#[in] #[read_only] Context: PVOID);
         #[library("SETUPAPI.dll")]
-        extern fn SetupTerminateFileLog(#[in] FileLogHandle: HSPFILELOG) -> BOOL;
+        extern fn SetupTerminateFileLog(#[in] #[read_only] FileLogHandle: HSPFILELOG) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupUninstallNewlyCopiedInfs(#[in] FileQueue: HSPFILEQ, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupUninstallNewlyCopiedInfs(#[in] #[read_only] FileQueue: HSPFILEQ, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupUninstallOEMInfA(#[in] InfFileName: PCSTR, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupUninstallOEMInfA(#[in] #[read_only] InfFileName: PCSTR, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupUninstallOEMInfW(#[in] InfFileName: PCWSTR, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
+        extern fn SetupUninstallOEMInfW(#[in] #[read_only] InfFileName: PCWSTR, #[in] Flags: DWORD, #[reserved] Reserved: PVOID) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupVerifyInfFileA(#[in] InfName: PCSTR, #[in] #[opt] AltPlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[out] InfSignerInfo: PSP_INF_SIGNER_INFO_A) -> BOOL;
+        extern fn SetupVerifyInfFileA(#[in] #[read_only] InfName: PCSTR, #[in] #[opt] #[read_only] AltPlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[out] InfSignerInfo: PSP_INF_SIGNER_INFO_A) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn SetupVerifyInfFileW(#[in] InfName: PCWSTR, #[in] #[opt] AltPlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[out] InfSignerInfo: PSP_INF_SIGNER_INFO_W) -> BOOL;
+        extern fn SetupVerifyInfFileW(#[in] #[read_only] InfName: PCWSTR, #[in] #[opt] #[read_only] AltPlatformInfo: PSP_ALTPLATFORM_INFO, #[in] #[out] InfSignerInfo: PSP_INF_SIGNER_INFO_W) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern "C" fn SetupWriteTextLog(#[in] LogToken: SP_LOG_TOKEN, #[in] Category: DWORD, #[in] Flags: DWORD, #[in] MessageStr: PCSTR, ...);
+        extern "C" fn SetupWriteTextLog(#[in] LogToken: SP_LOG_TOKEN, #[in] Category: DWORD, #[in] Flags: DWORD, #[in] #[read_only] MessageStr: PCSTR, ...);
         #[library("SETUPAPI.dll")]
-        extern "C" fn SetupWriteTextLogError(#[in] LogToken: SP_LOG_TOKEN, #[in] Category: DWORD, #[in] LogFlags: DWORD, #[in] Error: DWORD, #[in] MessageStr: PCSTR, ...);
+        extern "C" fn SetupWriteTextLogError(#[in] LogToken: SP_LOG_TOKEN, #[in] Category: DWORD, #[in] LogFlags: DWORD, #[in] Error: DWORD, #[in] #[read_only] MessageStr: PCSTR, ...);
         #[library("SETUPAPI.dll")]
-        extern fn SetupWriteTextLogInfLine(#[in] LogToken: SP_LOG_TOKEN, #[in] Flags: DWORD, #[in] InfHandle: HINF, #[in] Context: PINFCONTEXT);
+        extern fn SetupWriteTextLogInfLine(#[in] LogToken: SP_LOG_TOKEN, #[in] Flags: DWORD, #[in] #[read_only] InfHandle: HINF, #[in] #[read_only] Context: PINFCONTEXT);
         const _SETUPAPI_VER: i32 = 2560;
     }
 }

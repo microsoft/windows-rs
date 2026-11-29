@@ -705,7 +705,10 @@ pub(super) fn declaration_key(tokens: TokenStream) -> (BTreeSet<String>, String)
             attributes.insert(value);
         }
     }
-    (attributes, tokens.collect::<TokenStream>().to_string())
+    (
+        attributes,
+        windows_rdl::formatter::format(&tokens.collect::<TokenStream>().to_string()),
+    )
 }
 
 pub(super) fn normalize_type(

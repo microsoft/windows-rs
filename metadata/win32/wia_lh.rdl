@@ -123,7 +123,7 @@ mod Windows {
             fn FindItemByName(&self, #[in] lFlags: LONG, #[in] bstrFullItemName: BSTR, #[out] #[retval] ppIWiaItem2: *mut IWiaItem2) -> HRESULT;
             fn GetItemCategory(&self, #[out] pItemCategoryGUID: *mut GUID) -> HRESULT;
             fn GetItemType(&self, #[out] pItemType: *mut LONG) -> HRESULT;
-            fn DeviceDlg(&self, #[in] lFlags: LONG, #[in] hwndParent: HWND, #[in] bstrFolderName: BSTR, #[in] bstrFilename: BSTR, #[out] plNumFiles: *mut LONG, #[incomplete] #[out] ppbstrFilePaths: *mut *mut BSTR, #[in] #[opt] #[out] ppItem: *mut IWiaItem2) -> HRESULT;
+            fn DeviceDlg(&self, #[in] lFlags: LONG, #[in] #[read_only] hwndParent: HWND, #[in] #[read_only] bstrFolderName: BSTR, #[in] #[read_only] bstrFilename: BSTR, #[out] plNumFiles: *mut LONG, #[incomplete] #[out] ppbstrFilePaths: *mut *mut BSTR, #[in] #[opt] #[out] ppItem: *mut IWiaItem2) -> HRESULT;
             fn DeviceCommand(&self, #[in] lFlags: LONG, #[in] pCmdGUID: *const GUID, #[in] #[incomplete] #[out] ppIWiaItem2: *mut IWiaItem2) -> HRESULT;
             fn EnumDeviceCapabilities(&self, #[in] lFlags: LONG, #[out] #[retval] ppIEnumWIA_DEV_CAPS: *mut IEnumWIA_DEV_CAPS) -> HRESULT;
             fn CheckExtension(&self, #[in] lFlags: LONG, #[in] bstrName: BSTR, #[in] riidExtensionInterface: &IID, #[out] pbExtensionExists: *mut BOOL) -> HRESULT;

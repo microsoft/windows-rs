@@ -382,13 +382,13 @@ mod Windows {
         }
         const CONFIRMSAFETYACTION_LOADOBJECT: i32 = 1;
         #[library("urlmon.dll")]
-        extern fn CoGetClassObjectFromURL(#[in] rCLASSID: &IID, #[in] szCODE: LPCWSTR, dwFileVersionMS: DWORD, dwFileVersionLS: DWORD, #[in] szTYPE: LPCWSTR, #[in] pBindCtx: LPBINDCTX, dwClsContext: DWORD, #[reserved] pvReserved: LPVOID, riid: &IID, #[out] ppv: *mut LPVOID) -> HRESULT;
+        extern fn CoGetClassObjectFromURL(#[in] rCLASSID: &IID, #[in] #[read_only] szCODE: LPCWSTR, dwFileVersionMS: DWORD, dwFileVersionLS: DWORD, #[in] #[read_only] szTYPE: LPCWSTR, #[in] pBindCtx: LPBINDCTX, dwClsContext: DWORD, #[reserved] pvReserved: LPVOID, riid: &IID, #[out] ppv: *mut LPVOID) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CoInternetCombineIUri(#[in] pBaseUri: IUri, #[in] pRelativeUri: IUri, dwCombineFlags: DWORD, #[out] ppCombinedUri: *mut IUri, #[in] #[opt] dwReserved: DWORD_PTR) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CoInternetCombineUrl(pwzBaseUrl: LPCWSTR, pwzRelativeUrl: LPCWSTR, dwCombineFlags: DWORD, #[buffer(cchResult)] #[out] pszResult: LPWSTR, cchResult: DWORD, #[opt] #[out] pcchResult: *mut DWORD, #[reserved] dwReserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CoInternetCombineUrlEx(#[in] #[opt] pBaseUri: IUri, #[in] #[opt] pwzRelativeUrl: LPCWSTR, dwCombineFlags: DWORD, #[out] ppCombinedUri: *mut IUri, #[in] #[opt] dwReserved: DWORD_PTR) -> HRESULT;
+        extern fn CoInternetCombineUrlEx(#[in] #[opt] pBaseUri: IUri, #[in] #[opt] #[read_only] pwzRelativeUrl: LPCWSTR, dwCombineFlags: DWORD, #[out] ppCombinedUri: *mut IUri, #[in] #[opt] dwReserved: DWORD_PTR) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CoInternetCompareUrl(pwzUrl1: LPCWSTR, pwzUrl2: LPCWSTR, dwFlags: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
@@ -408,9 +408,9 @@ mod Windows {
         #[library("urlmon.dll")]
         extern fn CoInternetIsFeatureEnabledForIUri(FeatureEntry: INTERNETFEATURELIST, dwFlags: DWORD, #[in] #[opt] pIUri: IUri, #[in] #[opt] pSecMgr: IInternetSecurityManagerEx2) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CoInternetIsFeatureEnabledForUrl(FeatureEntry: INTERNETFEATURELIST, dwFlags: DWORD, #[in] #[opt] szURL: LPCWSTR, #[in] #[opt] pSecMgr: IInternetSecurityManager) -> HRESULT;
+        extern fn CoInternetIsFeatureEnabledForUrl(FeatureEntry: INTERNETFEATURELIST, dwFlags: DWORD, #[in] #[opt] #[read_only] szURL: LPCWSTR, #[in] #[opt] pSecMgr: IInternetSecurityManager) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CoInternetIsFeatureZoneElevationEnabled(#[in] #[opt] szFromURL: LPCWSTR, #[in] szToURL: LPCWSTR, #[in] #[opt] pSecMgr: IInternetSecurityManager, dwFlags: DWORD) -> HRESULT;
+        extern fn CoInternetIsFeatureZoneElevationEnabled(#[in] #[opt] #[read_only] szFromURL: LPCWSTR, #[in] #[read_only] szToURL: LPCWSTR, #[in] #[opt] pSecMgr: IInternetSecurityManager, dwFlags: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CoInternetParseIUri(#[in] pIUri: IUri, ParseAction: PARSEACTION, dwFlags: DWORD, #[buffer(cchResult)] #[out] pwzResult: LPWSTR, cchResult: DWORD, #[out] pcchResult: *mut DWORD, #[reserved] dwReserved: DWORD_PTR) -> HRESULT;
         #[library("urlmon.dll")]
@@ -420,33 +420,33 @@ mod Windows {
         #[library("urlmon.dll")]
         extern fn CoInternetSetFeatureEnabled(FeatureEntry: INTERNETFEATURELIST, dwFlags: DWORD, fEnable: BOOL) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CompareSecurityIds(#[buffer(dwLen1)] #[in] pbSecurityId1: *mut BYTE, #[in] dwLen1: DWORD, #[buffer(dwLen2)] #[in] pbSecurityId2: *mut BYTE, #[in] dwLen2: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
+        extern fn CompareSecurityIds(#[buffer(dwLen1)] #[in] #[read_only] pbSecurityId1: *mut BYTE, #[in] dwLen1: DWORD, #[buffer(dwLen2)] #[in] #[read_only] pbSecurityId2: *mut BYTE, #[in] dwLen2: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CompatFlagsFromClsid(#[in] pclsid: *mut CLSID, #[out] pdwCompatFlags: LPDWORD, #[out] pdwMiscStatusFlags: LPDWORD) -> HRESULT;
+        extern fn CompatFlagsFromClsid(#[in] #[read_only] pclsid: *mut CLSID, #[out] pdwCompatFlags: LPDWORD, #[out] pdwMiscStatusFlags: LPDWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CopyBindInfo(#[in] pcbiSrc: *const BINDINFO, #[out] pbiDest: *mut BINDINFO) -> HRESULT;
+        extern fn CopyBindInfo(#[in] #[read_only] pcbiSrc: *const BINDINFO, #[out] pbiDest: *mut BINDINFO) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CopyStgMedium(#[in] pcstgmedSrc: *const STGMEDIUM, #[out] pstgmedDest: *mut STGMEDIUM) -> HRESULT;
+        extern fn CopyStgMedium(#[in] #[read_only] pcstgmedSrc: *const STGMEDIUM, #[out] pstgmedDest: *mut STGMEDIUM) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CreateAsyncBindCtx(reserved: DWORD, #[in] pBSCb: IBindStatusCallback, #[in] #[opt] pEFetc: IEnumFORMATETC, #[out] #[retval] ppBC: *mut IBindCtx) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CreateAsyncBindCtxEx(#[in] pbc: IBindCtx, dwOptions: DWORD, #[in] pBSCb: IBindStatusCallback, #[in] #[opt] pEnum: IEnumFORMATETC, #[out] ppBC: *mut IBindCtx, reserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CreateFormatEnumerator(#[in] cfmtetc: UINT, #[buffer(cfmtetc)] #[in] rgfmtetc: *mut FORMATETC, #[out] #[retval] ppenumfmtetc: *mut IEnumFORMATETC) -> HRESULT;
+        extern fn CreateFormatEnumerator(#[in] cfmtetc: UINT, #[buffer(cfmtetc)] #[in] #[read_only] rgfmtetc: *mut FORMATETC, #[out] #[retval] ppenumfmtetc: *mut IEnumFORMATETC) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CreateIUriBuilder(#[in] #[opt] pIUri: IUri, #[in] dwFlags: DWORD, #[in] dwReserved: DWORD_PTR, #[out] #[retval] ppIUriBuilder: *mut IUriBuilder) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CreateURLMoniker(#[in] #[opt] pMkCtx: LPMONIKER, #[in] szURL: LPCWSTR, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
+        extern fn CreateURLMoniker(#[in] #[opt] pMkCtx: LPMONIKER, #[in] #[read_only] szURL: LPCWSTR, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CreateURLMonikerEx(#[in] #[opt] pMkCtx: LPMONIKER, #[in] szURL: LPCWSTR, #[out] ppmk: *mut LPMONIKER, dwFlags: DWORD) -> HRESULT;
+        extern fn CreateURLMonikerEx(#[in] #[opt] pMkCtx: LPMONIKER, #[in] #[read_only] szURL: LPCWSTR, #[out] ppmk: *mut LPMONIKER, dwFlags: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn CreateURLMonikerEx2(#[in] #[opt] pMkCtx: LPMONIKER, #[in] pUri: IUri, #[out] ppmk: *mut LPMONIKER, dwFlags: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CreateUri(#[in] pwzURI: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] dwReserved: DWORD_PTR, #[out] #[retval] ppURI: *mut IUri) -> HRESULT;
+        extern fn CreateUri(#[in] #[read_only] pwzURI: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] dwReserved: DWORD_PTR, #[out] #[retval] ppURI: *mut IUri) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CreateUriFromMultiByteString(#[in] pszANSIInputUri: LPCSTR, dwEncodingFlags: DWORD, dwCodePage: DWORD, dwCreateFlags: DWORD, #[reserved] dwReserved: DWORD_PTR, #[out] #[retval] ppUri: *mut IUri) -> HRESULT;
+        extern fn CreateUriFromMultiByteString(#[in] #[read_only] pszANSIInputUri: LPCSTR, dwEncodingFlags: DWORD, dwCodePage: DWORD, dwCreateFlags: DWORD, #[reserved] dwReserved: DWORD_PTR, #[out] #[retval] ppUri: *mut IUri) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn CreateUriWithFragment(#[in] pwzURI: LPCWSTR, #[in] #[opt] pwzFragment: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] dwReserved: DWORD_PTR, #[out] #[retval] ppURI: *mut IUri) -> HRESULT;
+        extern fn CreateUriWithFragment(#[in] #[read_only] pwzURI: LPCWSTR, #[in] #[opt] #[read_only] pwzFragment: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] dwReserved: DWORD_PTR, #[out] #[retval] ppURI: *mut IUri) -> HRESULT;
         #[packed(8)]
         struct DATAINFO {
             ulTotalSize: ULONG,
@@ -468,13 +468,13 @@ mod Windows {
         const FMFD_SERVERMIME: i32 = 8;
         const FMFD_URLASFILENAME: i32 = 1;
         #[library("urlmon.dll")]
-        extern fn FaultInIEFeature(hWnd: HWND, #[in] pClassSpec: *mut uCLSSPEC, #[in] #[opt] #[out] pQuery: *mut QUERYCONTEXT, dwFlags: DWORD) -> HRESULT;
+        extern fn FaultInIEFeature(hWnd: HWND, #[in] #[read_only] pClassSpec: *mut uCLSSPEC, #[in] #[opt] #[out] pQuery: *mut QUERYCONTEXT, dwFlags: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn FindMediaType(#[in] rgszTypes: LPCSTR, #[out] rgcfTypes: *mut CLIPFORMAT) -> HRESULT;
+        extern fn FindMediaType(#[in] #[read_only] rgszTypes: LPCSTR, #[out] rgcfTypes: *mut CLIPFORMAT) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn FindMediaTypeClass(#[in] pBC: LPBC, #[in] szType: LPCSTR, #[out] pclsID: *mut CLSID, reserved: DWORD) -> HRESULT;
+        extern fn FindMediaTypeClass(#[in] pBC: LPBC, #[in] #[read_only] szType: LPCSTR, #[out] pclsID: *mut CLSID, reserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn FindMimeFromData(#[in] #[opt] pBC: LPBC, #[in] #[opt] pwzUrl: LPCWSTR, #[buffer(bytes(cbSize))] #[in] #[opt] pBuffer: LPVOID, cbSize: DWORD, #[in] #[opt] pwzMimeProposed: LPCWSTR, dwMimeFlags: DWORD, #[out] ppwzMimeOut: *mut LPWSTR, #[reserved] dwReserved: DWORD) -> HRESULT;
+        extern fn FindMimeFromData(#[in] #[opt] pBC: LPBC, #[in] #[opt] #[read_only] pwzUrl: LPCWSTR, #[buffer(bytes(cbSize))] #[in] #[opt] #[read_only] pBuffer: LPVOID, cbSize: DWORD, #[in] #[opt] #[read_only] pwzMimeProposed: LPCWSTR, dwMimeFlags: DWORD, #[out] ppwzMimeOut: *mut LPWSTR, #[reserved] dwReserved: DWORD) -> HRESULT;
         const GET_FEATURE_FROM_PROCESS: i32 = 2;
         const GET_FEATURE_FROM_REGISTRY: i32 = 4;
         const GET_FEATURE_FROM_THREAD: i32 = 1;
@@ -484,11 +484,11 @@ mod Windows {
         const GET_FEATURE_FROM_THREAD_RESTRICTED: i32 = 128;
         const GET_FEATURE_FROM_THREAD_TRUSTED: i32 = 32;
         #[library("urlmon.dll")]
-        extern fn GetClassFileOrMime(#[in] #[opt] pBC: LPBC, #[in] #[opt] szFilename: LPCWSTR, #[buffer(bytes(cbSize))] #[in] #[opt] pBuffer: LPVOID, cbSize: DWORD, #[in] #[opt] szMime: LPCWSTR, dwReserved: DWORD, #[out] pclsid: *mut CLSID) -> HRESULT;
+        extern fn GetClassFileOrMime(#[in] #[opt] pBC: LPBC, #[in] #[opt] #[read_only] szFilename: LPCWSTR, #[buffer(bytes(cbSize))] #[in] #[opt] #[read_only] pBuffer: LPVOID, cbSize: DWORD, #[in] #[opt] #[read_only] szMime: LPCWSTR, dwReserved: DWORD, #[out] pclsid: *mut CLSID) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn GetClassURL(#[in] szURL: LPCWSTR, #[out] pClsID: *mut CLSID) -> HRESULT;
+        extern fn GetClassURL(#[in] #[read_only] szURL: LPCWSTR, #[out] pClsID: *mut CLSID) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn GetComponentIDFromCLSSPEC(#[in] pClassspec: *mut uCLSSPEC, #[out] ppszComponentID: *mut LPSTR) -> HRESULT;
+        extern fn GetComponentIDFromCLSSPEC(#[in] #[read_only] pClassspec: *mut uCLSSPEC, #[out] ppszComponentID: *mut LPSTR) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn GetSoftwareUpdateInfo(szDistUnit: LPCWSTR, #[out] psdi: LPSOFTDISTINFO) -> HRESULT;
         #[packed(8)]
@@ -506,11 +506,11 @@ mod Windows {
         #[library("urlmon.dll")]
         extern fn HlinkNavigateMoniker(#[in] #[opt] pUnk: IUnknown, #[in] #[opt] pmkTarget: IMoniker) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn HlinkNavigateString(#[in] #[opt] pUnk: IUnknown, #[in] #[opt] szTarget: LPCWSTR) -> HRESULT;
+        extern fn HlinkNavigateString(#[in] #[opt] pUnk: IUnknown, #[in] #[opt] #[read_only] szTarget: LPCWSTR) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn HlinkSimpleNavigateToMoniker(#[in] #[opt] pmkTarget: IMoniker, #[in] #[opt] szLocation: LPCWSTR, #[in] #[opt] szTargetFrameName: LPCWSTR, #[in] #[opt] pUnk: IUnknown, #[in] #[opt] pbc: IBindCtx, #[in] #[opt] param5: IBindStatusCallback, grfHLNF: DWORD, dwReserved: DWORD) -> HRESULT;
+        extern fn HlinkSimpleNavigateToMoniker(#[in] #[opt] pmkTarget: IMoniker, #[in] #[opt] #[read_only] szLocation: LPCWSTR, #[in] #[opt] #[read_only] szTargetFrameName: LPCWSTR, #[in] #[opt] pUnk: IUnknown, #[in] #[opt] pbc: IBindCtx, #[in] #[opt] param5: IBindStatusCallback, #[in] grfHLNF: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn HlinkSimpleNavigateToString(#[in] #[opt] szTarget: LPCWSTR, #[in] #[opt] szLocation: LPCWSTR, #[in] #[opt] szTargetFrameName: LPCWSTR, #[in] pUnk: IUnknown, #[in] #[opt] pbc: IBindCtx, #[in] #[opt] param5: IBindStatusCallback, grfHLNF: DWORD, dwReserved: DWORD) -> HRESULT;
+        extern fn HlinkSimpleNavigateToString(#[in] #[opt] #[read_only] szTarget: LPCWSTR, #[in] #[opt] #[read_only] szLocation: LPCWSTR, #[in] #[opt] #[read_only] szTargetFrameName: LPCWSTR, #[in] pUnk: IUnknown, #[in] #[opt] pbc: IBindCtx, #[in] #[opt] param5: IBindStatusCallback, #[in] grfHLNF: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
         #[guid(0x79eac9d0_baf9_11ce_8c82_00aa004ba90b)]
         interface IAuthenticate: IUnknown {
             fn Authenticate(&self, #[out] phwnd: *mut HWND, #[out] pszUsername: *mut LPWSTR, #[out] pszPassword: *mut LPWSTR) -> HRESULT;
@@ -631,8 +631,8 @@ mod Windows {
         #[guid(0x3af280b6_cb3f_11d0_891e_00c04fb6bfc4)]
         interface IInternetHostSecurityManager: IUnknown {
             fn GetSecurityId(&self, #[buffer(*pcbSecurityId)] #[out] pbSecurityId: *mut BYTE, #[in] #[out] pcbSecurityId: *mut DWORD, #[in] dwReserved: DWORD_PTR) -> HRESULT;
-            fn ProcessUrlAction(&self, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[out] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[buffer(cbContext)] #[in] #[opt] pContext: *mut BYTE, #[in] cbContext: DWORD, #[in] dwFlags: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
-            fn QueryCustomPolicy(&self, #[in] guidKey: &GUID, #[incomplete] #[out] ppPolicy: *mut *mut BYTE, #[out] pcbPolicy: *mut DWORD, #[buffer(cbContext)] #[in] pContext: *mut BYTE, #[in] cbContext: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
+            fn ProcessUrlAction(&self, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[out] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[buffer(cbContext)] #[in] #[opt] #[read_only] pContext: *mut BYTE, #[in] cbContext: DWORD, #[in] dwFlags: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
+            fn QueryCustomPolicy(&self, #[in] guidKey: &GUID, #[incomplete] #[out] ppPolicy: *mut *mut BYTE, #[out] pcbPolicy: *mut DWORD, #[buffer(cbContext)] #[in] #[read_only] pContext: *mut BYTE, #[in] cbContext: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
         }
         #[guid(0x79eac9eb_baf9_11ce_8c82_00aa004ba90b)]
         interface IInternetPriority: IUnknown {
@@ -684,7 +684,7 @@ mod Windows {
             fn SetSecuritySite(&self, #[in] #[opt] pSite: IInternetSecurityMgrSite) -> HRESULT;
             fn GetSecuritySite(&self, #[out] #[retval] ppSite: *mut IInternetSecurityMgrSite) -> HRESULT;
             fn MapUrlToZone(&self, #[in] pwszUrl: LPCWSTR, #[out] pdwZone: *mut DWORD, #[in] dwFlags: DWORD) -> HRESULT;
-            fn GetSecurityId(&self, #[in] pwszUrl: LPCWSTR, #[buffer(bytes(512))] #[out] pbSecurityId: *mut BYTE, #[in] #[incomplete] #[out] pcbSecurityId: *mut DWORD, #[in] dwReserved: DWORD_PTR) -> HRESULT;
+            fn GetSecurityId(&self, #[in] #[read_only] pwszUrl: LPCWSTR, #[buffer(bytes(512))] #[out] pbSecurityId: *mut BYTE, #[in] #[incomplete] #[out] pcbSecurityId: *mut DWORD, #[in] dwReserved: DWORD_PTR) -> HRESULT;
             fn ProcessUrlAction(&self, #[in] pwszUrl: LPCWSTR, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[out] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] #[opt] pContext: *mut BYTE, #[in] cbContext: DWORD, #[in] dwFlags: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
             fn QueryCustomPolicy(&self, #[in] pwszUrl: LPCWSTR, #[in] guidKey: &GUID, #[incomplete] #[out] ppPolicy: *mut *mut BYTE, #[out] pcbPolicy: *mut DWORD, #[in] pContext: *mut BYTE, #[in] cbContext: DWORD, #[in] dwReserved: DWORD) -> HRESULT;
             fn SetZoneMapping(&self, #[in] dwZone: DWORD, #[in] lpszPattern: LPCWSTR, #[in] dwFlags: DWORD) -> HRESULT;
@@ -724,11 +724,11 @@ mod Windows {
         #[guid(0x79eac9ef_baf9_11ce_8c82_00aa004ba90b)]
         interface IInternetZoneManager: IUnknown {
             fn GetZoneAttributes(&self, #[in] dwZone: DWORD, #[in] #[out] pZoneAttributes: *mut ZONEATTRIBUTES) -> HRESULT;
-            fn SetZoneAttributes(&self, #[in] dwZone: DWORD, #[in] pZoneAttributes: *mut ZONEATTRIBUTES) -> HRESULT;
+            fn SetZoneAttributes(&self, #[in] dwZone: DWORD, #[in] #[read_only] pZoneAttributes: *mut ZONEATTRIBUTES) -> HRESULT;
             fn GetZoneCustomPolicy(&self, #[in] dwZone: DWORD, #[in] guidKey: &GUID, #[incomplete] #[out] ppPolicy: *mut *mut BYTE, #[out] pcbPolicy: *mut DWORD, #[in] urlZoneReg: URLZONEREG) -> HRESULT;
-            fn SetZoneCustomPolicy(&self, #[in] dwZone: DWORD, #[in] guidKey: &GUID, #[buffer(cbPolicy)] #[in] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG) -> HRESULT;
+            fn SetZoneCustomPolicy(&self, #[in] dwZone: DWORD, #[in] guidKey: &GUID, #[buffer(cbPolicy)] #[in] #[read_only] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG) -> HRESULT;
             fn GetZoneActionPolicy(&self, #[in] dwZone: DWORD, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[out] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG) -> HRESULT;
-            fn SetZoneActionPolicy(&self, #[in] dwZone: DWORD, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[in] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG) -> HRESULT;
+            fn SetZoneActionPolicy(&self, #[in] dwZone: DWORD, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[in] #[read_only] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG) -> HRESULT;
             fn PromptAction(&self, #[in] dwAction: DWORD, #[in] hwndParent: HWND, #[in] pwszUrl: LPCWSTR, #[in] pwszText: LPCWSTR, #[in] dwPromptFlags: DWORD) -> HRESULT;
             fn LogAction(&self, #[in] dwAction: DWORD, #[in] pwszUrl: LPCWSTR, #[in] pwszText: LPCWSTR, #[in] dwLogFlags: DWORD) -> HRESULT;
             fn CreateZoneEnumerator(&self, #[out] pdwEnum: *mut DWORD, #[out] pdwCount: *mut DWORD, #[in] dwFlags: DWORD) -> HRESULT;
@@ -739,7 +739,7 @@ mod Windows {
         #[guid(0xa4c23339_8e06_431e_9bf4_7e711c085648)]
         interface IInternetZoneManagerEx: IInternetZoneManager {
             fn GetZoneActionPolicyEx(&self, #[in] dwZone: DWORD, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[out] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG, #[in] dwFlags: DWORD) -> HRESULT;
-            fn SetZoneActionPolicyEx(&self, #[in] dwZone: DWORD, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[in] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG, #[in] dwFlags: DWORD) -> HRESULT;
+            fn SetZoneActionPolicyEx(&self, #[in] dwZone: DWORD, #[in] dwAction: DWORD, #[buffer(cbPolicy)] #[in] #[read_only] pPolicy: *mut BYTE, #[in] cbPolicy: DWORD, #[in] urlZoneReg: URLZONEREG, #[in] dwFlags: DWORD) -> HRESULT;
         }
         #[guid(0xedc17559_dd5d_4846_8eef_8becba5a4abf)]
         interface IInternetZoneManagerEx2: IInternetZoneManagerEx {
@@ -894,14 +894,14 @@ mod Windows {
             fn GetQuery(&self, #[out] pcchQuery: *mut DWORD, #[out] ppwzQuery: *mut LPCWSTR) -> HRESULT;
             fn GetSchemeName(&self, #[out] pcchSchemeName: *mut DWORD, #[out] ppwzSchemeName: *mut LPCWSTR) -> HRESULT;
             fn GetUserName(&self, #[out] pcchUserName: *mut DWORD, #[out] ppwzUserName: *mut LPCWSTR) -> HRESULT;
-            fn SetFragment(&self, #[in] #[opt] pwzNewValue: LPCWSTR) -> HRESULT;
-            fn SetHost(&self, #[in] pwzNewValue: LPCWSTR) -> HRESULT;
-            fn SetPassword(&self, #[in] #[opt] pwzNewValue: LPCWSTR) -> HRESULT;
-            fn SetPath(&self, #[in] #[opt] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetFragment(&self, #[in] #[opt] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetHost(&self, #[in] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetPassword(&self, #[in] #[opt] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetPath(&self, #[in] #[opt] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
             fn SetPort(&self, #[in] fHasPort: BOOL, #[in] dwNewValue: DWORD) -> HRESULT;
-            fn SetQuery(&self, #[in] #[opt] pwzNewValue: LPCWSTR) -> HRESULT;
-            fn SetSchemeName(&self, #[in] pwzNewValue: LPCWSTR) -> HRESULT;
-            fn SetUserName(&self, #[in] #[opt] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetQuery(&self, #[in] #[opt] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetSchemeName(&self, #[in] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
+            fn SetUserName(&self, #[in] #[opt] #[read_only] pwzNewValue: LPCWSTR) -> HRESULT;
             fn RemoveProperties(&self, #[in] dwPropertyMask: DWORD) -> HRESULT;
             fn HasBeenModified(&self, #[out] pfModified: *mut BOOL) -> HRESULT;
         }
@@ -965,11 +965,11 @@ mod Windows {
         #[library("urlmon.dll")]
         extern fn IsAsyncMoniker(#[in] pmk: IMoniker) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn IsLoggingEnabledA(#[in] pszUrl: LPCSTR) -> BOOL;
+        extern fn IsLoggingEnabledA(#[in] #[read_only] pszUrl: LPCSTR) -> BOOL;
         #[library("urlmon.dll")]
-        extern fn IsLoggingEnabledW(#[in] pwszUrl: LPCWSTR) -> BOOL;
+        extern fn IsLoggingEnabledW(#[in] #[read_only] pwszUrl: LPCWSTR) -> BOOL;
         #[library("urlmon.dll")]
-        extern fn IsValidURL(#[in] #[opt] pBC: LPBC, #[in] szURL: LPCWSTR, dwReserved: DWORD) -> HRESULT;
+        extern fn IsValidURL(#[in] #[opt] pBC: LPBC, #[in] #[read_only] szURL: LPCWSTR, dwReserved: DWORD) -> HRESULT;
         type LPAUTHENTICATION = IAuthenticate;
         type LPAUTHENTICATIONEX = IAuthenticateEx;
         type LPBINDCALLBACKREDIRECT = IBindCallbackRedirect;
@@ -1039,7 +1039,7 @@ mod Windows {
         const MUTZ_REQUIRESAVEDFILECHECK: i32 = 1024;
         const MUTZ_RESERVED: i32 = 512;
         #[library("urlmon.dll")]
-        extern fn MkParseDisplayNameEx(#[in] pbc: IBindCtx, #[in] szDisplayName: LPCWSTR, #[incomplete] #[out] pchEaten: *mut ULONG, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
+        extern fn MkParseDisplayNameEx(#[in] pbc: IBindCtx, #[in] #[read_only] szDisplayName: LPCWSTR, #[incomplete] #[out] pchEaten: *mut ULONG, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
         #[repr(i32)]
         enum OIBDG_FLAGS {
             OIBDG_APARTMENTTHREADED = 256,
@@ -1050,7 +1050,7 @@ mod Windows {
         #[library("urlmon.dll", import = "CoInternetCombineUrl")]
         extern fn OInetCombineUrl(pwzBaseUrl: LPCWSTR, pwzRelativeUrl: LPCWSTR, dwCombineFlags: DWORD, #[buffer(cchResult)] #[out] pszResult: LPWSTR, cchResult: DWORD, #[opt] #[out] pcchResult: *mut DWORD, #[reserved] dwReserved: DWORD) -> HRESULT;
         #[library("urlmon.dll", import = "CoInternetCombineUrlEx")]
-        extern fn OInetCombineUrlEx(#[in] #[opt] pBaseUri: IUri, #[in] #[opt] pwzRelativeUrl: LPCWSTR, dwCombineFlags: DWORD, #[out] ppCombinedUri: *mut IUri, #[in] #[opt] dwReserved: DWORD_PTR) -> HRESULT;
+        extern fn OInetCombineUrlEx(#[in] #[opt] pBaseUri: IUri, #[in] #[opt] #[read_only] pwzRelativeUrl: LPCWSTR, dwCombineFlags: DWORD, #[out] ppCombinedUri: *mut IUri, #[in] #[opt] dwReserved: DWORD_PTR) -> HRESULT;
         #[library("urlmon.dll", import = "CoInternetCompareUrl")]
         extern fn OInetCompareUrl(pwzUrl1: LPCWSTR, pwzUrl2: LPCWSTR, dwFlags: DWORD) -> HRESULT;
         #[library("urlmon.dll", import = "CoInternetGetSession")]
@@ -1190,9 +1190,9 @@ mod Windows {
         #[library("urlmon.dll")]
         extern fn RegisterFormatEnumerator(#[in] pBC: LPBC, #[in] pEFetc: IEnumFORMATETC, reserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn RegisterMediaTypeClass(#[in] pBC: LPBC, #[in] ctypes: UINT, #[buffer(ctypes)] #[in] rgszTypes: *const LPCSTR, #[buffer(ctypes)] #[in] rgclsID: *mut CLSID, reserved: DWORD) -> HRESULT;
+        extern fn RegisterMediaTypeClass(#[in] pBC: LPBC, #[in] ctypes: UINT, #[buffer(ctypes)] #[in] #[read_only] rgszTypes: *const LPCSTR, #[buffer(ctypes)] #[in] #[read_only] rgclsID: *mut CLSID, reserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn RegisterMediaTypes(#[in] ctypes: UINT, #[buffer(ctypes)] #[in] rgszTypes: *const LPCSTR, #[buffer(ctypes)] #[out] rgcfTypes: *mut CLIPFORMAT) -> HRESULT;
+        extern fn RegisterMediaTypes(#[in] ctypes: UINT, #[buffer(ctypes)] #[in] #[read_only] rgszTypes: *const LPCSTR, #[buffer(ctypes)] #[out] rgcfTypes: *mut CLIPFORMAT) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn ReleaseBindInfo(#[in] #[out] pbindinfo: *mut BINDINFO);
         #[packed(8)]
@@ -1268,7 +1268,7 @@ mod Windows {
         const SZ_URLCONTEXT: String = "URL Context";
         const S_ASYNCHRONOUS: HRESULT = 262632;
         #[library("urlmon.dll")]
-        extern fn SetAccessForIEAppContainer(#[in] hObject: HANDLE, #[in] ieObjectType: IEObjectType, #[in] dwAccessMask: DWORD) -> HRESULT;
+        extern fn SetAccessForIEAppContainer(#[in] #[read_only] hObject: HANDLE, #[in] ieObjectType: IEObjectType, #[in] dwAccessMask: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
         extern fn SetSoftwareUpdateAdvertisementState(szDistUnit: LPCWSTR, dwAdState: DWORD, dwAdvertisedVersionMS: DWORD, dwAdvertisedVersionLS: DWORD) -> HRESULT;
         #[packed(8)]
@@ -1421,13 +1421,13 @@ mod Windows {
         const URLACTION_WINFX_SETUP: i32 = 9728;
         const URLACTION_XPS_DOCUMENTS: i32 = 9217;
         #[library("urlmon.dll")]
-        extern fn URLDownloadToCacheFileA(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCSTR, #[buffer(cchFileName)] #[out] param2: LPSTR, cchFileName: DWORD, param4: DWORD, #[in] #[opt] param5: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLDownloadToCacheFileA(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCSTR, #[buffer(cchFileName)] #[out] param2: LPSTR, cchFileName: DWORD, param4: DWORD, #[in] #[opt] param5: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLDownloadToCacheFileW(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCWSTR, #[buffer(cchFileName)] #[out] param2: LPWSTR, cchFileName: DWORD, param4: DWORD, #[in] #[opt] param5: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLDownloadToCacheFileW(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCWSTR, #[buffer(cchFileName)] #[out] param2: LPWSTR, cchFileName: DWORD, param4: DWORD, #[in] #[opt] param5: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLDownloadToFileA(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCSTR, #[in] #[opt] param2: LPCSTR, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLDownloadToFileA(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCSTR, #[in] #[opt] #[read_only] param2: LPCSTR, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLDownloadToFileW(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCWSTR, #[in] #[opt] param2: LPCWSTR, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLDownloadToFileW(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCWSTR, #[in] #[opt] #[read_only] param2: LPCWSTR, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
         const URLMON_OPTION_URL_ENCODING: i32 = 268435460;
         const URLMON_OPTION_USERAGENT: i32 = 268435457;
         const URLMON_OPTION_USERAGENT_REFRESH: i32 = 268435458;
@@ -1437,17 +1437,17 @@ mod Windows {
         const URLOSTRM_USECACHEDCOPY: i32 = 2;
         const URLOSTRM_USECACHEDCOPY_ONLY: i32 = 1;
         #[library("urlmon.dll")]
-        extern fn URLOpenBlockingStreamA(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCSTR, #[out] param2: *mut LPSTREAM, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLOpenBlockingStreamA(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCSTR, #[out] param2: *mut LPSTREAM, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLOpenBlockingStreamW(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCWSTR, #[out] param2: *mut LPSTREAM, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLOpenBlockingStreamW(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCWSTR, #[out] param2: *mut LPSTREAM, param3: DWORD, #[in] #[opt] param4: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLOpenPullStreamA(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLOpenPullStreamA(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLOpenPullStreamW(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCWSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLOpenPullStreamW(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCWSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLOpenStreamA(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLOpenStreamA(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn URLOpenStreamW(#[in] #[opt] param0: LPUNKNOWN, #[in] param1: LPCWSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
+        extern fn URLOpenStreamW(#[in] #[opt] param0: LPUNKNOWN, #[in] #[read_only] param1: LPCWSTR, param2: DWORD, #[in] #[opt] param3: LPBINDSTATUSCALLBACK) -> HRESULT;
         const URLPOLICY_ACTIVEX_CHECK_LIST: i32 = 65536;
         const URLPOLICY_ALLOW: i32 = 0;
         const URLPOLICY_AUTHENTICATE_CHALLENGE_RESPONSE: i32 = 65536;
@@ -1601,10 +1601,10 @@ mod Windows {
         #[library("urlmon.dll")]
         extern fn UrlMkGetSessionOption(dwOption: DWORD, #[buffer(bytes(dwBufferLength))] #[opt] #[out] pBuffer: LPVOID, dwBufferLength: DWORD, #[out] pdwBufferLengthOut: *mut DWORD, #[reserved] dwReserved: DWORD) -> HRESULT;
         #[library("urlmon.dll")]
-        extern fn UrlMkSetSessionOption(dwOption: DWORD, #[buffer(bytes(dwBufferLength))] #[in] #[opt] pBuffer: LPVOID, dwBufferLength: DWORD, #[reserved] dwReserved: DWORD) -> HRESULT;
+        extern fn UrlMkSetSessionOption(dwOption: DWORD, #[buffer(bytes(dwBufferLength))] #[in] #[opt] #[read_only] pBuffer: LPVOID, dwBufferLength: DWORD, #[reserved] dwReserved: DWORD) -> HRESULT;
         const WININETINFO_OPTION_LOCK_HANDLE: i32 = 65534;
         #[library("urlmon.dll")]
-        extern fn WriteHitLogging(#[in] lpLogginginfo: LPHIT_LOGGING_INFO) -> BOOL;
+        extern fn WriteHitLogging(#[in] #[read_only] lpLogginginfo: LPHIT_LOGGING_INFO) -> BOOL;
         #[repr(i32)]
         enum ZAFLAGS {
             ZAFLAGS_CUSTOM_EDIT = 1,

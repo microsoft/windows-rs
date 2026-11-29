@@ -149,7 +149,7 @@ mod Windows {
         }
         #[guid(0x00bb2762_6a77_11d0_a535_00c04fd7d062)]
         interface IAutoComplete: IUnknown {
-            fn Init(&self, #[in] hwndEdit: HWND, #[in] punkACL: IUnknown, #[in] #[opt] pwszRegKeyPath: LPCWSTR, #[in] #[opt] pwszQuickComplete: LPCWSTR) -> HRESULT;
+            fn Init(&self, #[in] #[read_only] hwndEdit: HWND, #[in] punkACL: IUnknown, #[in] #[opt] #[read_only] pwszRegKeyPath: LPCWSTR, #[in] #[opt] #[read_only] pwszQuickComplete: LPCWSTR) -> HRESULT;
             fn Enable(&self, #[in] fEnable: BOOL) -> HRESULT;
         }
         #[guid(0xeac04bc0_3791_11d2_bb95_0060977b464c)]

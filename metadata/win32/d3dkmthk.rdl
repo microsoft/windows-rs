@@ -38,19 +38,19 @@ mod Windows {
         extern fn D3DKMTAcquireKeyedMutex2(#[in] #[out] param0: *mut D3DKMT_ACQUIREKEYEDMUTEX2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTAdjustFullscreenGamma(#[in] param0: *mut D3DKMT_ADJUSTFULLSCREENGAMMA) -> NTSTATUS;
+        extern fn D3DKMTAdjustFullscreenGamma(#[in] #[read_only] param0: *mut D3DKMT_ADJUSTFULLSCREENGAMMA) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCancelPresents(#[in] param0: *mut D3DKMT_CANCEL_PRESENTS) -> NTSTATUS;
+        extern fn D3DKMTCancelPresents(#[in] #[read_only] param0: *mut D3DKMT_CANCEL_PRESENTS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTChangeVideoMemoryReservation(#[in] param0: *const D3DKMT_CHANGEVIDEOMEMORYRESERVATION) -> NTSTATUS;
+        extern fn D3DKMTChangeVideoMemoryReservation(#[in] #[read_only] param0: *const D3DKMT_CHANGEVIDEOMEMORYRESERVATION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTCheckExclusiveOwnership() -> BOOLEAN;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCheckMonitorPowerState(#[in] param0: *const D3DKMT_CHECKMONITORPOWERSTATE) -> NTSTATUS;
+        extern fn D3DKMTCheckMonitorPowerState(#[in] #[read_only] param0: *const D3DKMT_CHECKMONITORPOWERSTATE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTCheckMultiPlaneOverlaySupport(#[in] #[out] param0: *mut D3DKMT_CHECKMULTIPLANEOVERLAYSUPPORT) -> NTSTATUS;
@@ -62,22 +62,22 @@ mod Windows {
         extern fn D3DKMTCheckMultiPlaneOverlaySupport3(#[in] #[out] param0: *mut D3DKMT_CHECKMULTIPLANEOVERLAYSUPPORT3) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCheckOcclusion(#[in] param0: *const D3DKMT_CHECKOCCLUSION) -> NTSTATUS;
+        extern fn D3DKMTCheckOcclusion(#[in] #[read_only] param0: *const D3DKMT_CHECKOCCLUSION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCheckSharedResourceAccess(#[in] param0: *const D3DKMT_CHECKSHAREDRESOURCEACCESS) -> NTSTATUS;
+        extern fn D3DKMTCheckSharedResourceAccess(#[in] #[read_only] param0: *const D3DKMT_CHECKSHAREDRESOURCEACCESS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCheckVidPnExclusiveOwnership(#[in] param0: *const D3DKMT_CHECKVIDPNEXCLUSIVEOWNERSHIP) -> NTSTATUS;
+        extern fn D3DKMTCheckVidPnExclusiveOwnership(#[in] #[read_only] param0: *const D3DKMT_CHECKVIDPNEXCLUSIVEOWNERSHIP) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCloseAdapter(#[in] param0: *const D3DKMT_CLOSEADAPTER) -> NTSTATUS;
+        extern fn D3DKMTCloseAdapter(#[in] #[read_only] param0: *const D3DKMT_CLOSEADAPTER) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTConfigureSharedResource(#[in] param0: *const D3DKMT_CONFIGURESHAREDRESOURCE) -> NTSTATUS;
+        extern fn D3DKMTConfigureSharedResource(#[in] #[read_only] param0: *const D3DKMT_CONFIGURESHAREDRESOURCE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTConnectDoorbell(#[in] param0: *mut D3DKMT_CONNECT_DOORBELL) -> NTSTATUS;
+        extern fn D3DKMTConnectDoorbell(#[in] #[read_only] param0: *mut D3DKMT_CONNECT_DOORBELL) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTCreateAllocation(#[in] #[out] param0: *mut D3DKMT_CREATEALLOCATION) -> NTSTATUS;
@@ -89,7 +89,7 @@ mod Windows {
         extern fn D3DKMTCreateContext(#[in] #[out] param0: *mut D3DKMT_CREATECONTEXT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCreateContextVirtual(#[in] param0: *mut D3DKMT_CREATECONTEXTVIRTUAL) -> NTSTATUS;
+        extern fn D3DKMTCreateContextVirtual(#[in] #[read_only] param0: *mut D3DKMT_CREATECONTEXTVIRTUAL) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTCreateDCFromMemory(#[in] #[out] param0: *mut D3DKMT_CREATEDCFROMMEMORY) -> NTSTATUS;
@@ -98,7 +98,7 @@ mod Windows {
         extern fn D3DKMTCreateDevice(#[in] #[out] param0: *mut D3DKMT_CREATEDEVICE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCreateDoorbell(#[in] param0: *mut D3DKMT_CREATE_DOORBELL) -> NTSTATUS;
+        extern fn D3DKMTCreateDoorbell(#[in] #[read_only] param0: *mut D3DKMT_CREATE_DOORBELL) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTCreateHwContext(#[in] #[out] param0: *mut D3DKMT_CREATEHWCONTEXT) -> NTSTATUS;
@@ -119,7 +119,7 @@ mod Windows {
         extern fn D3DKMTCreateNativeFence(#[in] #[out] param0: *mut D3DKMT_CREATENATIVEFENCE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTCreateOutputDupl(#[in] param0: *const D3DKMT_CREATE_OUTPUTDUPL) -> NTSTATUS;
+        extern fn D3DKMTCreateOutputDupl(#[in] #[read_only] param0: *const D3DKMT_CREATE_OUTPUTDUPL) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTCreateOverlay(#[in] #[out] param0: *mut D3DKMT_CREATEOVERLAY) -> NTSTATUS;
@@ -137,37 +137,37 @@ mod Windows {
         extern fn D3DKMTCreateSynchronizationObject2(#[in] #[out] param0: *mut D3DKMT_CREATESYNCHRONIZATIONOBJECT2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyAllocation(#[in] param0: *const D3DKMT_DESTROYALLOCATION) -> NTSTATUS;
+        extern fn D3DKMTDestroyAllocation(#[in] #[read_only] param0: *const D3DKMT_DESTROYALLOCATION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyAllocation2(#[in] param0: *const D3DKMT_DESTROYALLOCATION2) -> NTSTATUS;
+        extern fn D3DKMTDestroyAllocation2(#[in] #[read_only] param0: *const D3DKMT_DESTROYALLOCATION2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyContext(#[in] param0: *const D3DKMT_DESTROYCONTEXT) -> NTSTATUS;
+        extern fn D3DKMTDestroyContext(#[in] #[read_only] param0: *const D3DKMT_DESTROYCONTEXT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyDCFromMemory(#[in] param0: *const D3DKMT_DESTROYDCFROMMEMORY) -> NTSTATUS;
+        extern fn D3DKMTDestroyDCFromMemory(#[in] #[read_only] param0: *const D3DKMT_DESTROYDCFROMMEMORY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyDevice(#[in] param0: *const D3DKMT_DESTROYDEVICE) -> NTSTATUS;
+        extern fn D3DKMTDestroyDevice(#[in] #[read_only] param0: *const D3DKMT_DESTROYDEVICE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyDoorbell(#[in] param0: *mut D3DKMT_DESTROY_DOORBELL) -> NTSTATUS;
+        extern fn D3DKMTDestroyDoorbell(#[in] #[read_only] param0: *mut D3DKMT_DESTROY_DOORBELL) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyHwContext(#[in] param0: *const D3DKMT_DESTROYHWCONTEXT) -> NTSTATUS;
+        extern fn D3DKMTDestroyHwContext(#[in] #[read_only] param0: *const D3DKMT_DESTROYHWCONTEXT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyHwQueue(#[in] param0: *const D3DKMT_DESTROYHWQUEUE) -> NTSTATUS;
+        extern fn D3DKMTDestroyHwQueue(#[in] #[read_only] param0: *const D3DKMT_DESTROYHWQUEUE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyKeyedMutex(#[in] param0: *const D3DKMT_DESTROYKEYEDMUTEX) -> NTSTATUS;
+        extern fn D3DKMTDestroyKeyedMutex(#[in] #[read_only] param0: *const D3DKMT_DESTROYKEYEDMUTEX) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyOutputDupl(#[in] param0: *const D3DKMT_DESTROY_OUTPUTDUPL) -> NTSTATUS;
+        extern fn D3DKMTDestroyOutputDupl(#[in] #[read_only] param0: *const D3DKMT_DESTROY_OUTPUTDUPL) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroyOverlay(#[in] param0: *const D3DKMT_DESTROYOVERLAY) -> NTSTATUS;
+        extern fn D3DKMTDestroyOverlay(#[in] #[read_only] param0: *const D3DKMT_DESTROYOVERLAY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTDestroyPagingQueue(#[in] #[out] param0: *mut D3DDDI_DESTROYPAGINGQUEUE) -> NTSTATUS;
@@ -176,7 +176,7 @@ mod Windows {
         extern fn D3DKMTDestroyProtectedSession(#[in] #[out] param0: *mut D3DKMT_DESTROYPROTECTEDSESSION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTDestroySynchronizationObject(#[in] param0: *const D3DKMT_DESTROYSYNCHRONIZATIONOBJECT) -> NTSTATUS;
+        extern fn D3DKMTDestroySynchronizationObject(#[in] #[read_only] param0: *const D3DKMT_DESTROYSYNCHRONIZATIONOBJECT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTEnumAdapters(#[in] #[out] param0: *const D3DKMT_ENUMADAPTERS) -> NTSTATUS;
@@ -188,22 +188,22 @@ mod Windows {
         extern fn D3DKMTEnumAdapters3(#[in] #[out] param0: *mut D3DKMT_ENUMADAPTERS3) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTEscape(#[in] param0: *const D3DKMT_ESCAPE) -> NTSTATUS;
+        extern fn D3DKMTEscape(#[in] #[read_only] param0: *const D3DKMT_ESCAPE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTEvict(#[in] #[out] param0: *mut D3DKMT_EVICT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTFlipOverlay(#[in] param0: *const D3DKMT_FLIPOVERLAY) -> NTSTATUS;
+        extern fn D3DKMTFlipOverlay(#[in] #[read_only] param0: *const D3DKMT_FLIPOVERLAY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTFlushHeapTransitions(#[in] param0: *mut D3DKMT_FLUSHHEAPTRANSITIONS) -> NTSTATUS;
+        extern fn D3DKMTFlushHeapTransitions(#[in] #[read_only] param0: *mut D3DKMT_FLUSHHEAPTRANSITIONS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTFreeGpuVirtualAddress(#[in] param0: *const D3DKMT_FREEGPUVIRTUALADDRESS) -> NTSTATUS;
+        extern fn D3DKMTFreeGpuVirtualAddress(#[in] #[read_only] param0: *const D3DKMT_FREEGPUVIRTUALADDRESS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTGetAllocationPriority(#[in] param0: *const D3DKMT_GETALLOCATIONPRIORITY) -> NTSTATUS;
+        extern fn D3DKMTGetAllocationPriority(#[in] #[read_only] param0: *const D3DKMT_GETALLOCATIONPRIORITY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTGetContextInProcessSchedulingPriority(#[in] #[out] param0: *mut D3DKMT_GETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
@@ -212,7 +212,7 @@ mod Windows {
         extern fn D3DKMTGetContextSchedulingPriority(#[in] #[out] param0: *mut D3DKMT_GETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTGetDWMVerticalBlankEvent(#[in] param0: *const D3DKMT_GETVERTICALBLANKEVENT) -> NTSTATUS;
+        extern fn D3DKMTGetDWMVerticalBlankEvent(#[in] #[read_only] param0: *const D3DKMT_GETVERTICALBLANKEVENT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTGetDeviceState(#[in] #[out] param0: *mut D3DKMT_GETDEVICESTATE) -> NTSTATUS;
@@ -245,7 +245,7 @@ mod Windows {
         extern fn D3DKMTGetProcessDeviceRemovalSupport(#[in] #[out] param0: *mut D3DKMT_GETPROCESSDEVICEREMOVALSUPPORT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTGetProcessSchedulingPriorityClass(#[in] param0: HANDLE, #[out] param1: *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
+        extern fn D3DKMTGetProcessSchedulingPriorityClass(#[in] #[read_only] param0: HANDLE, #[out] param1: *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTGetResourcePresentPrivateDriverData(#[in] #[out] param0: *mut D3DDDI_GETRESOURCEPRESENTPRIVATEDRIVERDATA) -> NTSTATUS;
@@ -263,10 +263,10 @@ mod Windows {
         extern fn D3DKMTGetSharedResourceAdapterLuid(#[in] #[out] param0: *mut D3DKMT_GETSHAREDRESOURCEADAPTERLUID) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTInvalidateActiveVidPn(#[in] param0: *const D3DKMT_INVALIDATEACTIVEVIDPN) -> NTSTATUS;
+        extern fn D3DKMTInvalidateActiveVidPn(#[in] #[read_only] param0: *const D3DKMT_INVALIDATEACTIVEVIDPN) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTInvalidateCache(#[in] param0: *const D3DKMT_INVALIDATECACHE) -> NTSTATUS;
+        extern fn D3DKMTInvalidateCache(#[in] #[read_only] param0: *const D3DKMT_INVALIDATECACHE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTIsFeatureEnabled(#[in] #[out] param0: *mut D3DKMT_ISFEATUREENABLED) -> NTSTATUS;
@@ -284,13 +284,13 @@ mod Windows {
         extern fn D3DKMTMapGpuVirtualAddress(#[in] #[out] param0: *mut D3DDDI_MAPGPUVIRTUALADDRESS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTMarkDeviceAsError(#[in] param0: *mut D3DKMT_MARKDEVICEASERROR) -> NTSTATUS;
+        extern fn D3DKMTMarkDeviceAsError(#[in] #[read_only] param0: *mut D3DKMT_MARKDEVICEASERROR) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTNotifyWorkSubmission(#[in] param0: *mut D3DKMT_NOTIFY_WORK_SUBMISSION) -> NTSTATUS;
+        extern fn D3DKMTNotifyWorkSubmission(#[in] #[read_only] param0: *mut D3DKMT_NOTIFY_WORK_SUBMISSION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTOfferAllocations(#[in] param0: *const D3DKMT_OFFERALLOCATIONS) -> NTSTATUS;
+        extern fn D3DKMTOfferAllocations(#[in] #[read_only] param0: *const D3DKMT_OFFERALLOCATIONS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTOpenAdapterFromDeviceName(#[in] #[out] param0: *mut D3DKMT_OPENADAPTERFROMDEVICENAME) -> NTSTATUS;
@@ -353,37 +353,37 @@ mod Windows {
         extern fn D3DKMTOutputDuplGetPointerShapeData(#[in] #[out] param0: *mut D3DKMT_OUTPUTDUPL_GET_POINTER_SHAPE_DATA) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTOutputDuplPresent(#[in] param0: *const D3DKMT_OUTPUTDUPLPRESENT) -> NTSTATUS;
+        extern fn D3DKMTOutputDuplPresent(#[in] #[read_only] param0: *const D3DKMT_OUTPUTDUPLPRESENT) -> NTSTATUS;
         #[library("api-ms-win-dx-d3dkmt-l1-1-4.dll")]
         #[must_use]
-        extern fn D3DKMTOutputDuplPresentToHwQueue(#[in] param0: *const D3DKMT_OUTPUTDUPLPRESENTTOHWQUEUE) -> NTSTATUS;
+        extern fn D3DKMTOutputDuplPresentToHwQueue(#[in] #[read_only] param0: *const D3DKMT_OUTPUTDUPLPRESENTTOHWQUEUE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTOutputDuplReleaseFrame(#[in] #[out] param0: *mut D3DKMT_OUTPUTDUPL_RELEASE_FRAME) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTPollDisplayChildren(#[in] param0: *const D3DKMT_POLLDISPLAYCHILDREN) -> NTSTATUS;
+        extern fn D3DKMTPollDisplayChildren(#[in] #[read_only] param0: *const D3DKMT_POLLDISPLAYCHILDREN) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTPresent(#[in] #[out] param0: *mut D3DKMT_PRESENT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTPresentMultiPlaneOverlay(#[in] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY) -> NTSTATUS;
+        extern fn D3DKMTPresentMultiPlaneOverlay(#[in] #[read_only] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTPresentMultiPlaneOverlay2(#[in] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY2) -> NTSTATUS;
+        extern fn D3DKMTPresentMultiPlaneOverlay2(#[in] #[read_only] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTPresentMultiPlaneOverlay3(#[in] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY3) -> NTSTATUS;
+        extern fn D3DKMTPresentMultiPlaneOverlay3(#[in] #[read_only] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY3) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTPresentRedirected(#[in] param0: *mut D3DKMT_PRESENT_REDIRECTED) -> NTSTATUS;
+        extern fn D3DKMTPresentRedirected(#[in] #[read_only] param0: *mut D3DKMT_PRESENT_REDIRECTED) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTQueryAdapterInfo(#[in] #[out] param0: *const D3DKMT_QUERYADAPTERINFO) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTQueryAllocationResidency(#[in] param0: *const D3DKMT_QUERYALLOCATIONRESIDENCY) -> NTSTATUS;
+        extern fn D3DKMTQueryAllocationResidency(#[in] #[read_only] param0: *const D3DKMT_QUERYALLOCATIONRESIDENCY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTQueryClockCalibration(#[in] #[out] param0: *mut D3DKMT_QUERYCLOCKCALIBRATION) -> NTSTATUS;
@@ -413,7 +413,7 @@ mod Windows {
         extern fn D3DKMTQueryResourceInfoFromNtHandle(#[in] #[out] param0: *mut D3DKMT_QUERYRESOURCEINFOFROMNTHANDLE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTQueryStatistics(#[in] param0: *const D3DKMT_QUERYSTATISTICS) -> NTSTATUS;
+        extern fn D3DKMTQueryStatistics(#[in] #[read_only] param0: *const D3DKMT_QUERYSTATISTICS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTQueryVidPnExclusiveOwnership(#[in] #[out] param0: *mut D3DKMT_QUERYVIDPNEXCLUSIVEOWNERSHIP) -> NTSTATUS;
@@ -431,7 +431,7 @@ mod Windows {
         extern fn D3DKMTRegisterTrimNotification(#[in] #[out] param0: *mut D3DKMT_REGISTERTRIMNOTIFICATION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTRegisterVailProcess(#[in] param0: *mut GUID) -> NTSTATUS;
+        extern fn D3DKMTRegisterVailProcess(#[in] #[read_only] param0: *mut GUID) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTReleaseKeyedMutex(#[in] #[out] param0: *mut D3DKMT_RELEASEKEYEDMUTEX) -> NTSTATUS;
@@ -440,7 +440,7 @@ mod Windows {
         extern fn D3DKMTReleaseKeyedMutex2(#[in] #[out] param0: *mut D3DKMT_RELEASEKEYEDMUTEX2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTReleaseProcessVidPnSourceOwners(#[in] param0: HANDLE) -> NTSTATUS;
+        extern fn D3DKMTReleaseProcessVidPnSourceOwners(#[in] #[read_only] param0: HANDLE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTRender(#[in] #[out] param0: *mut D3DKMT_RENDER) -> NTSTATUS;
@@ -452,106 +452,106 @@ mod Windows {
         extern fn D3DKMTResizeRingBuffer(#[in] #[out] param0: *mut D3DKMT_RESIZERINGBUFFER) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetAllocationPriority(#[in] param0: *const D3DKMT_SETALLOCATIONPRIORITY) -> NTSTATUS;
+        extern fn D3DKMTSetAllocationPriority(#[in] #[read_only] param0: *const D3DKMT_SETALLOCATIONPRIORITY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetContextInProcessSchedulingPriority(#[in] param0: *const D3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
+        extern fn D3DKMTSetContextInProcessSchedulingPriority(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetContextSchedulingPriority(#[in] param0: *const D3DKMT_SETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
+        extern fn D3DKMTSetContextSchedulingPriority(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTSetDisplayMode(#[in] #[out] param0: *const D3DKMT_SETDISPLAYMODE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetDisplayPrivateDriverFormat(#[in] param0: *const D3DKMT_SETDISPLAYPRIVATEDRIVERFORMAT) -> NTSTATUS;
+        extern fn D3DKMTSetDisplayPrivateDriverFormat(#[in] #[read_only] param0: *const D3DKMT_SETDISPLAYPRIVATEDRIVERFORMAT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetFSEBlock(#[in] param0: *const D3DKMT_SETFSEBLOCK) -> NTSTATUS;
+        extern fn D3DKMTSetFSEBlock(#[in] #[read_only] param0: *const D3DKMT_SETFSEBLOCK) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetGammaRamp(#[in] param0: *const D3DKMT_SETGAMMARAMP) -> NTSTATUS;
+        extern fn D3DKMTSetGammaRamp(#[in] #[read_only] param0: *const D3DKMT_SETGAMMARAMP) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetHwProtectionTeardownRecovery(#[in] param0: *mut D3DKMT_SETHWPROTECTIONTEARDOWNRECOVERY) -> NTSTATUS;
+        extern fn D3DKMTSetHwProtectionTeardownRecovery(#[in] #[read_only] param0: *mut D3DKMT_SETHWPROTECTIONTEARDOWNRECOVERY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetMonitorColorSpaceTransform(#[in] param0: *mut D3DKMT_SET_COLORSPACE_TRANSFORM) -> NTSTATUS;
+        extern fn D3DKMTSetMonitorColorSpaceTransform(#[in] #[read_only] param0: *mut D3DKMT_SET_COLORSPACE_TRANSFORM) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetProcessSchedulingPriorityClass(#[in] param0: HANDLE, #[in] param1: D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
+        extern fn D3DKMTSetProcessSchedulingPriorityClass(#[in] #[read_only] param0: HANDLE, #[in] param1: D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetQueuedLimit(#[in] param0: *const D3DKMT_SETQUEUEDLIMIT) -> NTSTATUS;
+        extern fn D3DKMTSetQueuedLimit(#[in] #[read_only] param0: *const D3DKMT_SETQUEUEDLIMIT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetStablePowerState(#[in] param0: *const D3DKMT_SETSTABLEPOWERSTATE) -> NTSTATUS;
+        extern fn D3DKMTSetStablePowerState(#[in] #[read_only] param0: *const D3DKMT_SETSTABLEPOWERSTATE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetSyncRefreshCountWaitTarget(#[in] param0: *const D3DKMT_SETSYNCREFRESHCOUNTWAITTARGET) -> NTSTATUS;
+        extern fn D3DKMTSetSyncRefreshCountWaitTarget(#[in] #[read_only] param0: *const D3DKMT_SETSYNCREFRESHCOUNTWAITTARGET) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetVidPnSourceHwProtection(#[in] param0: *mut D3DKMT_SETVIDPNSOURCEHWPROTECTION) -> NTSTATUS;
+        extern fn D3DKMTSetVidPnSourceHwProtection(#[in] #[read_only] param0: *mut D3DKMT_SETVIDPNSOURCEHWPROTECTION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetVidPnSourceOwner(#[in] param0: *const D3DKMT_SETVIDPNSOURCEOWNER) -> NTSTATUS;
+        extern fn D3DKMTSetVidPnSourceOwner(#[in] #[read_only] param0: *const D3DKMT_SETVIDPNSOURCEOWNER) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetVidPnSourceOwner1(#[in] param0: *const D3DKMT_SETVIDPNSOURCEOWNER1) -> NTSTATUS;
+        extern fn D3DKMTSetVidPnSourceOwner1(#[in] #[read_only] param0: *const D3DKMT_SETVIDPNSOURCEOWNER1) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSetVidPnSourceOwner2(#[in] param0: *const D3DKMT_SETVIDPNSOURCEOWNER2) -> NTSTATUS;
+        extern fn D3DKMTSetVidPnSourceOwner2(#[in] #[read_only] param0: *const D3DKMT_SETVIDPNSOURCEOWNER2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTShareObjects(cObjects: UINT, #[buffer(cObjects)] #[in] hObjects: *const D3DKMT_HANDLE, #[in] pObjectAttributes: POBJECT_ATTRIBUTES, #[in] dwDesiredAccess: DWORD, #[out] phSharedNtHandle: *mut HANDLE) -> NTSTATUS;
+        extern fn D3DKMTShareObjects(cObjects: UINT, #[buffer(cObjects)] #[in] #[read_only] hObjects: *const D3DKMT_HANDLE, #[in] #[read_only] pObjectAttributes: POBJECT_ATTRIBUTES, #[in] dwDesiredAccess: DWORD, #[out] phSharedNtHandle: *mut HANDLE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSharedPrimaryLockNotification(#[in] param0: *const D3DKMT_SHAREDPRIMARYLOCKNOTIFICATION) -> NTSTATUS;
+        extern fn D3DKMTSharedPrimaryLockNotification(#[in] #[read_only] param0: *const D3DKMT_SHAREDPRIMARYLOCKNOTIFICATION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSharedPrimaryUnLockNotification(#[in] param0: *const D3DKMT_SHAREDPRIMARYUNLOCKNOTIFICATION) -> NTSTATUS;
+        extern fn D3DKMTSharedPrimaryUnLockNotification(#[in] #[read_only] param0: *const D3DKMT_SHAREDPRIMARYUNLOCKNOTIFICATION) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSignalSynchronizationObject(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT) -> NTSTATUS;
+        extern fn D3DKMTSignalSynchronizationObject(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSignalSynchronizationObject2(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
+        extern fn D3DKMTSignalSynchronizationObject2(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSignalSynchronizationObjectFromCpu(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
+        extern fn D3DKMTSignalSynchronizationObjectFromCpu(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSignalSynchronizationObjectFromGpu(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
+        extern fn D3DKMTSignalSynchronizationObjectFromGpu(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSignalSynchronizationObjectFromGpu2(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2) -> NTSTATUS;
+        extern fn D3DKMTSignalSynchronizationObjectFromGpu2(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSubmitCommand(#[in] param0: *const D3DKMT_SUBMITCOMMAND) -> NTSTATUS;
+        extern fn D3DKMTSubmitCommand(#[in] #[read_only] param0: *const D3DKMT_SUBMITCOMMAND) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSubmitCommandToHwQueue(#[in] param0: *const D3DKMT_SUBMITCOMMANDTOHWQUEUE) -> NTSTATUS;
+        extern fn D3DKMTSubmitCommandToHwQueue(#[in] #[read_only] param0: *const D3DKMT_SUBMITCOMMANDTOHWQUEUE) -> NTSTATUS;
         #[library("api-ms-win-dx-d3dkmt-l1-1-4.dll")]
         #[must_use]
-        extern fn D3DKMTSubmitPresentBltToHwQueue(#[in] param0: *const D3DKMT_SUBMITPRESENTBLTTOHWQUEUE) -> NTSTATUS;
+        extern fn D3DKMTSubmitPresentBltToHwQueue(#[in] #[read_only] param0: *const D3DKMT_SUBMITPRESENTBLTTOHWQUEUE) -> NTSTATUS;
         #[library("api-ms-win-dx-d3dkmt-l1-1-4.dll")]
         #[must_use]
         extern fn D3DKMTSubmitPresentToHwQueue(#[in] #[out] param0: *mut D3DKMT_SUBMITPRESENTTOHWQUEUE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSubmitSignalSyncObjectsToHwQueue(#[in] param0: *const D3DKMT_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
+        extern fn D3DKMTSubmitSignalSyncObjectsToHwQueue(#[in] #[read_only] param0: *const D3DKMT_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTSubmitWaitForSyncObjectsToHwQueue(#[in] param0: *const D3DKMT_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
+        extern fn D3DKMTSubmitWaitForSyncObjectsToHwQueue(#[in] #[read_only] param0: *const D3DKMT_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTTrimProcessCommitment(#[in] #[out] param0: *mut D3DKMT_TRIMPROCESSCOMMITMENT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTUnlock(#[in] param0: *const D3DKMT_UNLOCK) -> NTSTATUS;
+        extern fn D3DKMTUnlock(#[in] #[read_only] param0: *const D3DKMT_UNLOCK) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTUnlock2(#[in] param0: *const D3DKMT_UNLOCK2) -> NTSTATUS;
+        extern fn D3DKMTUnlock2(#[in] #[read_only] param0: *const D3DKMT_UNLOCK2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
         extern fn D3DKMTUnregisterTrimNotification(#[in] #[out] param0: *mut D3DKMT_UNREGISTERTRIMNOTIFICATION) -> NTSTATUS;
@@ -560,31 +560,31 @@ mod Windows {
         extern fn D3DKMTUpdateAllocationProperty(#[in] #[out] param0: *mut D3DDDI_UPDATEALLOCPROPERTY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTUpdateGpuVirtualAddress(#[in] param0: *const D3DKMT_UPDATEGPUVIRTUALADDRESS) -> NTSTATUS;
+        extern fn D3DKMTUpdateGpuVirtualAddress(#[in] #[read_only] param0: *const D3DKMT_UPDATEGPUVIRTUALADDRESS) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTUpdateOverlay(#[in] param0: *const D3DKMT_UPDATEOVERLAY) -> NTSTATUS;
+        extern fn D3DKMTUpdateOverlay(#[in] #[read_only] param0: *const D3DKMT_UPDATEOVERLAY) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForIdle(param0: *const D3DKMT_WAITFORIDLE) -> NTSTATUS;
+        extern fn D3DKMTWaitForIdle(#[in] param0: *const D3DKMT_WAITFORIDLE) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForSynchronizationObject(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT) -> NTSTATUS;
+        extern fn D3DKMTWaitForSynchronizationObject(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForSynchronizationObject2(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
+        extern fn D3DKMTWaitForSynchronizationObject2(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForSynchronizationObjectFromCpu(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
+        extern fn D3DKMTWaitForSynchronizationObjectFromCpu(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForSynchronizationObjectFromGpu(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
+        extern fn D3DKMTWaitForSynchronizationObjectFromGpu(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForVerticalBlankEvent(#[in] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT) -> NTSTATUS;
+        extern fn D3DKMTWaitForVerticalBlankEvent(#[in] #[read_only] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT) -> NTSTATUS;
         #[library("GDI32.dll")]
         #[must_use]
-        extern fn D3DKMTWaitForVerticalBlankEvent2(#[in] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT2) -> NTSTATUS;
+        extern fn D3DKMTWaitForVerticalBlankEvent2(#[in] #[read_only] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT2) -> NTSTATUS;
         struct D3DKMT_ACQUIREEXCLUSIVEENGINEACCESS {
             hAdapter: D3DKMT_HANDLE,
             EngineType: DXGK_ENGINE_TYPE,
@@ -4607,20 +4607,20 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_ACQUIREKEYEDMUTEX2(#[in] #[out] param0: *mut D3DKMT_ACQUIREKEYEDMUTEX2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_ADJUSTFULLSCREENGAMMA(#[in] param0: *mut D3DKMT_ADJUSTFULLSCREENGAMMA) -> NTSTATUS;
-        extern fn PFND3DKMT_BUDGETCHANGENOTIFICATIONCALLBACK(#[in] param0: *mut D3DKMT_BUDGETCHANGENOTIFICATION);
+        extern fn PFND3DKMT_ADJUSTFULLSCREENGAMMA(#[in] #[read_only] param0: *mut D3DKMT_ADJUSTFULLSCREENGAMMA) -> NTSTATUS;
+        extern fn PFND3DKMT_BUDGETCHANGENOTIFICATIONCALLBACK(#[in] #[read_only] param0: *mut D3DKMT_BUDGETCHANGENOTIFICATION);
         #[must_use]
-        extern fn PFND3DKMT_CANCELPRESENTS(#[in] param0: *mut D3DKMT_CANCEL_PRESENTS) -> NTSTATUS;
+        extern fn PFND3DKMT_CANCELPRESENTS(#[in] #[read_only] param0: *mut D3DKMT_CANCEL_PRESENTS) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CHANGESURFACEPOINTER(#[in] param0: *const D3DKMT_CHANGESURFACEPOINTER) -> NTSTATUS;
+        extern fn PFND3DKMT_CHANGESURFACEPOINTER(#[in] #[read_only] param0: *const D3DKMT_CHANGESURFACEPOINTER) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CHANGEVIDEOMEMORYRESERVATION(#[in] param0: *const D3DKMT_CHANGEVIDEOMEMORYRESERVATION) -> NTSTATUS;
+        extern fn PFND3DKMT_CHANGEVIDEOMEMORYRESERVATION(#[in] #[read_only] param0: *const D3DKMT_CHANGEVIDEOMEMORYRESERVATION) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_CHECKENGINEACCESS(#[in] #[out] param0: *mut D3DKMT_CHECKENGINEACCESS) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_CHECKEXCLUSIVEOWNERSHIP() -> BOOLEAN;
         #[must_use]
-        extern fn PFND3DKMT_CHECKMONITORPOWERSTATE(#[in] param0: *const D3DKMT_CHECKMONITORPOWERSTATE) -> NTSTATUS;
+        extern fn PFND3DKMT_CHECKMONITORPOWERSTATE(#[in] #[read_only] param0: *const D3DKMT_CHECKMONITORPOWERSTATE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_CHECKMULTIPLANEOVERLAYSUPPORT(#[in] #[out] param0: *mut D3DKMT_CHECKMULTIPLANEOVERLAYSUPPORT) -> NTSTATUS;
         #[must_use]
@@ -4628,17 +4628,17 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_CHECKMULTIPLANEOVERLAYSUPPORT3(#[in] #[out] param0: *mut D3DKMT_CHECKMULTIPLANEOVERLAYSUPPORT3) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CHECKOCCLUSION(#[in] param0: *const D3DKMT_CHECKOCCLUSION) -> NTSTATUS;
+        extern fn PFND3DKMT_CHECKOCCLUSION(#[in] #[read_only] param0: *const D3DKMT_CHECKOCCLUSION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CHECKSHAREDRESOURCEACCESS(#[in] param0: *const D3DKMT_CHECKSHAREDRESOURCEACCESS) -> NTSTATUS;
+        extern fn PFND3DKMT_CHECKSHAREDRESOURCEACCESS(#[in] #[read_only] param0: *const D3DKMT_CHECKSHAREDRESOURCEACCESS) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CHECKVIDPNEXCLUSIVEOWNERSHIP(#[in] param0: *const D3DKMT_CHECKVIDPNEXCLUSIVEOWNERSHIP) -> NTSTATUS;
+        extern fn PFND3DKMT_CHECKVIDPNEXCLUSIVEOWNERSHIP(#[in] #[read_only] param0: *const D3DKMT_CHECKVIDPNEXCLUSIVEOWNERSHIP) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CLOSEADAPTER(#[in] param0: *const D3DKMT_CLOSEADAPTER) -> NTSTATUS;
+        extern fn PFND3DKMT_CLOSEADAPTER(#[in] #[read_only] param0: *const D3DKMT_CLOSEADAPTER) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CONFIGURESHAREDRESOURCE(#[in] param0: *const D3DKMT_CONFIGURESHAREDRESOURCE) -> NTSTATUS;
+        extern fn PFND3DKMT_CONFIGURESHAREDRESOURCE(#[in] #[read_only] param0: *const D3DKMT_CONFIGURESHAREDRESOURCE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CONNECTDOORBELL(#[in] param0: *mut D3DKMT_CONNECT_DOORBELL) -> NTSTATUS;
+        extern fn PFND3DKMT_CONNECTDOORBELL(#[in] #[read_only] param0: *mut D3DKMT_CONNECT_DOORBELL) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_CREATEALLOCATION(#[in] #[out] param0: *mut D3DKMT_CREATEALLOCATION) -> NTSTATUS;
         #[must_use]
@@ -4652,7 +4652,7 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_CREATEDEVICE(#[in] #[out] param0: *mut D3DKMT_CREATEDEVICE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CREATEDOORBELL(#[in] param0: *mut D3DKMT_CREATE_DOORBELL) -> NTSTATUS;
+        extern fn PFND3DKMT_CREATEDOORBELL(#[in] #[read_only] param0: *mut D3DKMT_CREATE_DOORBELL) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_CREATEHWQUEUE(#[in] #[out] param0: *mut D3DKMT_CREATEHWQUEUE) -> NTSTATUS;
         #[must_use]
@@ -4664,7 +4664,7 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_CREATENATIVEFENCE(#[in] #[out] param0: *mut D3DKMT_CREATENATIVEFENCE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_CREATEOUTPUTDUPL(#[in] param0: *const D3DKMT_CREATE_OUTPUTDUPL) -> NTSTATUS;
+        extern fn PFND3DKMT_CREATEOUTPUTDUPL(#[in] #[read_only] param0: *const D3DKMT_CREATE_OUTPUTDUPL) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_CREATEOVERLAY(#[in] #[out] param0: *mut D3DKMT_CREATEOVERLAY) -> NTSTATUS;
         #[must_use]
@@ -4676,31 +4676,31 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_CREATESYNCHRONIZATIONOBJECT2(#[in] #[out] param0: *mut D3DKMT_CREATESYNCHRONIZATIONOBJECT2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYALLOCATION(#[in] param0: *const D3DKMT_DESTROYALLOCATION) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYALLOCATION(#[in] #[read_only] param0: *const D3DKMT_DESTROYALLOCATION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYALLOCATION2(#[in] param0: *const D3DKMT_DESTROYALLOCATION2) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYALLOCATION2(#[in] #[read_only] param0: *const D3DKMT_DESTROYALLOCATION2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYCONTEXT(#[in] param0: *const D3DKMT_DESTROYCONTEXT) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYCONTEXT(#[in] #[read_only] param0: *const D3DKMT_DESTROYCONTEXT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYDCFROMMEMORY(#[in] param0: *const D3DKMT_DESTROYDCFROMMEMORY) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYDCFROMMEMORY(#[in] #[read_only] param0: *const D3DKMT_DESTROYDCFROMMEMORY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYDEVICE(#[in] param0: *const D3DKMT_DESTROYDEVICE) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYDEVICE(#[in] #[read_only] param0: *const D3DKMT_DESTROYDEVICE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYDOORBELL(#[in] param0: *mut D3DKMT_DESTROY_DOORBELL) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYDOORBELL(#[in] #[read_only] param0: *mut D3DKMT_DESTROY_DOORBELL) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYHWQUEUE(#[in] param0: *const D3DKMT_DESTROYHWQUEUE) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYHWQUEUE(#[in] #[read_only] param0: *const D3DKMT_DESTROYHWQUEUE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYKEYEDMUTEX(#[in] param0: *const D3DKMT_DESTROYKEYEDMUTEX) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYKEYEDMUTEX(#[in] #[read_only] param0: *const D3DKMT_DESTROYKEYEDMUTEX) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYOUTPUTDUPL(#[in] param0: *const D3DKMT_DESTROY_OUTPUTDUPL) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYOUTPUTDUPL(#[in] #[read_only] param0: *const D3DKMT_DESTROY_OUTPUTDUPL) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYOVERLAY(#[in] param0: *const D3DKMT_DESTROYOVERLAY) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYOVERLAY(#[in] #[read_only] param0: *const D3DKMT_DESTROYOVERLAY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_DESTROYPAGINGQUEUE(#[in] #[out] param0: *mut D3DDDI_DESTROYPAGINGQUEUE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_DESTROYPROTECTEDSESSION(#[in] #[out] param0: *mut D3DKMT_DESTROYPROTECTEDSESSION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_DESTROYSYNCHRONIZATIONOBJECT(#[in] param0: *const D3DKMT_DESTROYSYNCHRONIZATIONOBJECT) -> NTSTATUS;
+        extern fn PFND3DKMT_DESTROYSYNCHRONIZATIONOBJECT(#[in] #[read_only] param0: *const D3DKMT_DESTROYSYNCHRONIZATIONOBJECT) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_DISABLEPROCESSDEBUGBLOBCOLLECTION() -> NTSTATUS;
         #[must_use]
@@ -4712,17 +4712,17 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_ENUMADAPTERS3(#[in] #[out] param0: *mut D3DKMT_ENUMADAPTERS3) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_ESCAPE(#[in] param0: *const D3DKMT_ESCAPE) -> NTSTATUS;
+        extern fn PFND3DKMT_ESCAPE(#[in] #[read_only] param0: *const D3DKMT_ESCAPE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_EVICT(#[in] #[out] param0: *mut D3DKMT_EVICT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_FLIPOVERLAY(#[in] param0: *const D3DKMT_FLIPOVERLAY) -> NTSTATUS;
+        extern fn PFND3DKMT_FLIPOVERLAY(#[in] #[read_only] param0: *const D3DKMT_FLIPOVERLAY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_FLUSHHEAPTRANSITIONS(#[in] param0: *mut D3DKMT_FLUSHHEAPTRANSITIONS) -> NTSTATUS;
+        extern fn PFND3DKMT_FLUSHHEAPTRANSITIONS(#[in] #[read_only] param0: *mut D3DKMT_FLUSHHEAPTRANSITIONS) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_FREEGPUVIRTUALADDRESS(#[in] param0: *const D3DKMT_FREEGPUVIRTUALADDRESS) -> NTSTATUS;
+        extern fn PFND3DKMT_FREEGPUVIRTUALADDRESS(#[in] #[read_only] param0: *const D3DKMT_FREEGPUVIRTUALADDRESS) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_GETALLOCATIONPRIORITY(#[in] param0: *const D3DKMT_GETALLOCATIONPRIORITY) -> NTSTATUS;
+        extern fn PFND3DKMT_GETALLOCATIONPRIORITY(#[in] #[read_only] param0: *const D3DKMT_GETALLOCATIONPRIORITY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_GETCONTEXTINPROCESSSCHEDULINGPRIORITY(#[in] #[out] param0: *mut D3DKMT_GETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
         #[must_use]
@@ -4732,7 +4732,7 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_GETDISPLAYMODELIST(#[in] #[out] param0: *mut D3DKMT_GETDISPLAYMODELIST) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_GETDWMVERTICALBLANKEVENT(#[in] param0: *const D3DKMT_GETVERTICALBLANKEVENT) -> NTSTATUS;
+        extern fn PFND3DKMT_GETDWMVERTICALBLANKEVENT(#[in] #[read_only] param0: *const D3DKMT_GETVERTICALBLANKEVENT) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_GETMULTIPLANEOVERLAYCAPS(#[in] #[out] param0: *mut D3DKMT_GET_MULTIPLANE_OVERLAY_CAPS) -> NTSTATUS;
         #[must_use]
@@ -4748,7 +4748,7 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_GETPROCESSDEVICEREMOVALSUPPORT(#[in] #[out] param0: *mut D3DKMT_GETPROCESSDEVICEREMOVALSUPPORT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_GETPROCESSSCHEDULINGPRIORITYCLASS(#[in] param0: HANDLE, #[out] param1: *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
+        extern fn PFND3DKMT_GETPROCESSSCHEDULINGPRIORITYCLASS(#[in] #[read_only] param0: HANDLE, #[out] param1: *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_GETRESOURCEPRESENTPRIVATEDRIVERDATA(#[in] #[out] param0: *mut D3DDDI_GETRESOURCEPRESENTPRIVATEDRIVERDATA) -> NTSTATUS;
         #[must_use]
@@ -4760,9 +4760,9 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_GETSHAREDRESOURCEADAPTERLUID(#[in] #[out] param0: *mut D3DKMT_GETSHAREDRESOURCEADAPTERLUID) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_INVALIDATEACTIVEVIDPN(#[in] param0: *const D3DKMT_INVALIDATEACTIVEVIDPN) -> NTSTATUS;
+        extern fn PFND3DKMT_INVALIDATEACTIVEVIDPN(#[in] #[read_only] param0: *const D3DKMT_INVALIDATEACTIVEVIDPN) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_INVALIDATECACHE(#[in] param0: *const D3DKMT_INVALIDATECACHE) -> NTSTATUS;
+        extern fn PFND3DKMT_INVALIDATECACHE(#[in] #[read_only] param0: *const D3DKMT_INVALIDATECACHE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_ISFEATUREENABLED(#[in] #[out] param0: *mut D3DKMT_ISFEATUREENABLED) -> NTSTATUS;
         #[must_use]
@@ -4776,11 +4776,11 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_MAPPROCESSDEBUGBLOB(#[in] #[out] param0: *mut D3DKMT_MAPPROCESSDEBUGBLOB) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_MARKDEVICEASERROR(#[in] param0: *mut D3DKMT_MARKDEVICEASERROR) -> NTSTATUS;
+        extern fn PFND3DKMT_MARKDEVICEASERROR(#[in] #[read_only] param0: *mut D3DKMT_MARKDEVICEASERROR) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_NOTIFYWORKSUBMISSION(#[in] param0: *mut D3DKMT_NOTIFY_WORK_SUBMISSION) -> NTSTATUS;
+        extern fn PFND3DKMT_NOTIFYWORKSUBMISSION(#[in] #[read_only] param0: *mut D3DKMT_NOTIFY_WORK_SUBMISSION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_OFFERALLOCATIONS(#[in] param0: *const D3DKMT_OFFERALLOCATIONS) -> NTSTATUS;
+        extern fn PFND3DKMT_OFFERALLOCATIONS(#[in] #[read_only] param0: *const D3DKMT_OFFERALLOCATIONS) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_OPENADAPTERFROMDEVICENAME(#[in] #[out] param0: *mut D3DKMT_OPENADAPTERFROMDEVICENAME) -> NTSTATUS;
         #[must_use]
@@ -4822,27 +4822,27 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_OUTPUTDUPLGETPOINTERSHAPEDATA(#[in] #[out] param0: *mut D3DKMT_OUTPUTDUPL_GET_POINTER_SHAPE_DATA) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_OUTPUTDUPLPRESENT(#[in] param0: *const D3DKMT_OUTPUTDUPLPRESENT) -> NTSTATUS;
+        extern fn PFND3DKMT_OUTPUTDUPLPRESENT(#[in] #[read_only] param0: *const D3DKMT_OUTPUTDUPLPRESENT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_OUTPUTDUPLPRESENTTOHWQUEUE(#[in] param0: *const D3DKMT_OUTPUTDUPLPRESENTTOHWQUEUE) -> NTSTATUS;
+        extern fn PFND3DKMT_OUTPUTDUPLPRESENTTOHWQUEUE(#[in] #[read_only] param0: *const D3DKMT_OUTPUTDUPLPRESENTTOHWQUEUE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_OUTPUTDUPLRELEASEFRAME(#[in] param0: *mut D3DKMT_OUTPUTDUPL_RELEASE_FRAME) -> NTSTATUS;
+        extern fn PFND3DKMT_OUTPUTDUPLRELEASEFRAME(#[in] #[read_only] param0: *mut D3DKMT_OUTPUTDUPL_RELEASE_FRAME) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_PINDIRECTFLIPRESOURCES(#[in] param0: *const D3DKMT_PINDIRECTFLIPRESOURCES) -> NTSTATUS;
+        extern fn PFND3DKMT_PINDIRECTFLIPRESOURCES(#[in] #[read_only] param0: *const D3DKMT_PINDIRECTFLIPRESOURCES) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_POLLDISPLAYCHILDREN(#[in] param0: *const D3DKMT_POLLDISPLAYCHILDREN) -> NTSTATUS;
+        extern fn PFND3DKMT_POLLDISPLAYCHILDREN(#[in] #[read_only] param0: *const D3DKMT_POLLDISPLAYCHILDREN) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_PRESENT(#[in] #[out] param0: *mut D3DKMT_PRESENT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_PRESENTMULTIPLANEOVERLAY(#[in] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY) -> NTSTATUS;
+        extern fn PFND3DKMT_PRESENTMULTIPLANEOVERLAY(#[in] #[read_only] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_PRESENTMULTIPLANEOVERLAY2(#[in] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY2) -> NTSTATUS;
+        extern fn PFND3DKMT_PRESENTMULTIPLANEOVERLAY2(#[in] #[read_only] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_PRESENTMULTIPLANEOVERLAY3(#[in] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY3) -> NTSTATUS;
+        extern fn PFND3DKMT_PRESENTMULTIPLANEOVERLAY3(#[in] #[read_only] param0: *const D3DKMT_PRESENT_MULTIPLANE_OVERLAY3) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_QUERYADAPTERINFO(#[in] #[out] param0: *const D3DKMT_QUERYADAPTERINFO) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_QUERYALLOCATIONRESIDENCY(#[in] param0: *const D3DKMT_QUERYALLOCATIONRESIDENCY) -> NTSTATUS;
+        extern fn PFND3DKMT_QUERYALLOCATIONRESIDENCY(#[in] #[read_only] param0: *const D3DKMT_QUERYALLOCATIONRESIDENCY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_QUERYCLOCKCALIBRATION(#[in] #[out] param0: *mut D3DKMT_QUERYCLOCKCALIBRATION) -> NTSTATUS;
         #[must_use]
@@ -4864,7 +4864,7 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_QUERYRESOURCEINFOFROMNTHANDLE(#[in] #[out] param0: *mut D3DKMT_QUERYRESOURCEINFOFROMNTHANDLE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_QUERYSTATISTICS(#[in] param0: *const D3DKMT_QUERYSTATISTICS) -> NTSTATUS;
+        extern fn PFND3DKMT_QUERYSTATISTICS(#[in] #[read_only] param0: *const D3DKMT_QUERYSTATISTICS) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_QUERYVIDEOMEMORYINFO(#[in] #[out] param0: *mut D3DKMT_QUERYVIDEOMEMORYINFO) -> NTSTATUS;
         #[must_use]
@@ -4882,7 +4882,7 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_RELEASEKEYEDMUTEX2(#[in] #[out] param0: *mut D3DKMT_RELEASEKEYEDMUTEX2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_RELEASEPROCESSVIDPNSOURCEOWNERS(#[in] param0: HANDLE) -> NTSTATUS;
+        extern fn PFND3DKMT_RELEASEPROCESSVIDPNSOURCEOWNERS(#[in] #[read_only] param0: HANDLE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_RENDER(#[in] #[out] param0: *mut D3DKMT_RENDER) -> NTSTATUS;
         #[must_use]
@@ -4890,80 +4890,80 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_RESIZERINGBUFFER(#[in] #[out] param0: *mut D3DKMT_RESIZERINGBUFFER) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETALLOCATIONPRIORITY(#[in] param0: *const D3DKMT_SETALLOCATIONPRIORITY) -> NTSTATUS;
+        extern fn PFND3DKMT_SETALLOCATIONPRIORITY(#[in] #[read_only] param0: *const D3DKMT_SETALLOCATIONPRIORITY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY(#[in] param0: *const D3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
+        extern fn PFND3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETCONTEXTSCHEDULINGPRIORITY(#[in] param0: *const D3DKMT_SETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
+        extern fn PFND3DKMT_SETCONTEXTSCHEDULINGPRIORITY(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_SETDISPLAYMODE(#[in] #[out] param0: *const D3DKMT_SETDISPLAYMODE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETDISPLAYPRIVATEDRIVERFORMAT(#[in] param0: *const D3DKMT_SETDISPLAYPRIVATEDRIVERFORMAT) -> NTSTATUS;
+        extern fn PFND3DKMT_SETDISPLAYPRIVATEDRIVERFORMAT(#[in] #[read_only] param0: *const D3DKMT_SETDISPLAYPRIVATEDRIVERFORMAT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETFSEBLOCK(#[in] param0: *const D3DKMT_SETFSEBLOCK) -> NTSTATUS;
+        extern fn PFND3DKMT_SETFSEBLOCK(#[in] #[read_only] param0: *const D3DKMT_SETFSEBLOCK) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETGAMMARAMP(#[in] param0: *const D3DKMT_SETGAMMARAMP) -> NTSTATUS;
+        extern fn PFND3DKMT_SETGAMMARAMP(#[in] #[read_only] param0: *const D3DKMT_SETGAMMARAMP) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETHWPROTECTIONTEARDOWNRECOVERY(#[in] param0: *mut D3DKMT_SETHWPROTECTIONTEARDOWNRECOVERY) -> NTSTATUS;
+        extern fn PFND3DKMT_SETHWPROTECTIONTEARDOWNRECOVERY(#[in] #[read_only] param0: *mut D3DKMT_SETHWPROTECTIONTEARDOWNRECOVERY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_SETHYBRIDLISTVVALUE(#[in] #[out] param0: *mut D3DKMT_HYBRID_LIST) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETPROCESSSCHEDULINGPRIORITYCLASS(#[in] param0: HANDLE, #[in] param1: D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
+        extern fn PFND3DKMT_SETPROCESSSCHEDULINGPRIORITYCLASS(#[in] #[read_only] param0: HANDLE, #[in] param1: D3DKMT_SCHEDULINGPRIORITYCLASS) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETQUEUEDLIMIT(#[in] param0: *const D3DKMT_SETQUEUEDLIMIT) -> NTSTATUS;
+        extern fn PFND3DKMT_SETQUEUEDLIMIT(#[in] #[read_only] param0: *const D3DKMT_SETQUEUEDLIMIT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETSTABLEPOWERSTATE(#[in] param0: *const D3DKMT_SETSTABLEPOWERSTATE) -> NTSTATUS;
+        extern fn PFND3DKMT_SETSTABLEPOWERSTATE(#[in] #[read_only] param0: *const D3DKMT_SETSTABLEPOWERSTATE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_SETSTEREOENABLED(#[in] param0: BOOL) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETSYNCREFRESHCOUNTWAITTARGET(#[in] param0: *const D3DKMT_SETSYNCREFRESHCOUNTWAITTARGET) -> NTSTATUS;
+        extern fn PFND3DKMT_SETSYNCREFRESHCOUNTWAITTARGET(#[in] #[read_only] param0: *const D3DKMT_SETSYNCREFRESHCOUNTWAITTARGET) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETVIDPNSOURCEHWPROTECTION(#[in] param0: *mut D3DKMT_SETVIDPNSOURCEHWPROTECTION) -> NTSTATUS;
+        extern fn PFND3DKMT_SETVIDPNSOURCEHWPROTECTION(#[in] #[read_only] param0: *mut D3DKMT_SETVIDPNSOURCEHWPROTECTION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETVIDPNSOURCEOWNER(#[in] param0: *const D3DKMT_SETVIDPNSOURCEOWNER) -> NTSTATUS;
+        extern fn PFND3DKMT_SETVIDPNSOURCEOWNER(#[in] #[read_only] param0: *const D3DKMT_SETVIDPNSOURCEOWNER) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETVIDPNSOURCEOWNER1(#[in] param0: *const D3DKMT_SETVIDPNSOURCEOWNER1) -> NTSTATUS;
+        extern fn PFND3DKMT_SETVIDPNSOURCEOWNER1(#[in] #[read_only] param0: *const D3DKMT_SETVIDPNSOURCEOWNER1) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SETVIDPNSOURCEOWNER2(#[in] param0: *const D3DKMT_SETVIDPNSOURCEOWNER2) -> NTSTATUS;
+        extern fn PFND3DKMT_SETVIDPNSOURCEOWNER2(#[in] #[read_only] param0: *const D3DKMT_SETVIDPNSOURCEOWNER2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SHAREDPRIMARYLOCKNOTIFICATION(#[in] param0: *const D3DKMT_SHAREDPRIMARYLOCKNOTIFICATION) -> NTSTATUS;
+        extern fn PFND3DKMT_SHAREDPRIMARYLOCKNOTIFICATION(#[in] #[read_only] param0: *const D3DKMT_SHAREDPRIMARYLOCKNOTIFICATION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SHAREDPRIMARYUNLOCKNOTIFICATION(#[in] param0: *const D3DKMT_SHAREDPRIMARYUNLOCKNOTIFICATION) -> NTSTATUS;
+        extern fn PFND3DKMT_SHAREDPRIMARYUNLOCKNOTIFICATION(#[in] #[read_only] param0: *const D3DKMT_SHAREDPRIMARYUNLOCKNOTIFICATION) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SHAREOBJECTS(cObjects: UINT, #[buffer(cObjects)] #[in] hObjects: *const D3DKMT_HANDLE, #[in] pObjectAttributes: POBJECT_ATTRIBUTES, #[in] dwDesiredAccess: DWORD, #[out] phSharedNtHandle: *mut HANDLE) -> NTSTATUS;
+        extern fn PFND3DKMT_SHAREOBJECTS(cObjects: UINT, #[buffer(cObjects)] #[in] #[read_only] hObjects: *const D3DKMT_HANDLE, #[in] #[read_only] pObjectAttributes: POBJECT_ATTRIBUTES, #[in] dwDesiredAccess: DWORD, #[out] phSharedNtHandle: *mut HANDLE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECT(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT) -> NTSTATUS;
+        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECT(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECT2(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
+        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECT2(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
+        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
+        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2(#[in] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2) -> NTSTATUS;
+        extern fn PFND3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2(#[in] #[read_only] param0: *const D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SUBMITCOMMAND(#[in] param0: *const D3DKMT_SUBMITCOMMAND) -> NTSTATUS;
+        extern fn PFND3DKMT_SUBMITCOMMAND(#[in] #[read_only] param0: *const D3DKMT_SUBMITCOMMAND) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SUBMITCOMMANDTOHWQUEUE(#[in] param0: *const D3DKMT_SUBMITCOMMANDTOHWQUEUE) -> NTSTATUS;
+        extern fn PFND3DKMT_SUBMITCOMMANDTOHWQUEUE(#[in] #[read_only] param0: *const D3DKMT_SUBMITCOMMANDTOHWQUEUE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SUBMITPRESENTBLTTOHWQUEUE(#[in] param0: *const D3DKMT_SUBMITPRESENTBLTTOHWQUEUE) -> NTSTATUS;
+        extern fn PFND3DKMT_SUBMITPRESENTBLTTOHWQUEUE(#[in] #[read_only] param0: *const D3DKMT_SUBMITPRESENTBLTTOHWQUEUE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_SUBMITPRESENTTOHWQUEUE(#[in] #[out] param0: *mut D3DKMT_SUBMITPRESENTTOHWQUEUE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE(#[in] param0: *const D3DKMT_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
+        extern fn PFND3DKMT_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE(#[in] #[read_only] param0: *const D3DKMT_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE(#[in] param0: *const D3DKMT_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
+        extern fn PFND3DKMT_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE(#[in] #[read_only] param0: *const D3DKMT_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE) -> NTSTATUS;
         extern fn PFND3DKMT_TRIMNOTIFICATIONCALLBACK(#[in] #[out] param0: *mut D3DKMT_TRIMNOTIFICATION);
         #[must_use]
         extern fn PFND3DKMT_TRIMPROCESSCOMMITMENT(#[in] #[out] param0: *mut D3DKMT_TRIMPROCESSCOMMITMENT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_UNLOCK(#[in] param0: *const D3DKMT_UNLOCK) -> NTSTATUS;
+        extern fn PFND3DKMT_UNLOCK(#[in] #[read_only] param0: *const D3DKMT_UNLOCK) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_UNLOCK2(#[in] param0: *const D3DKMT_UNLOCK2) -> NTSTATUS;
+        extern fn PFND3DKMT_UNLOCK2(#[in] #[read_only] param0: *const D3DKMT_UNLOCK2) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_UNMAPPROCESSDEBUGBLOB(#[in] #[out] param0: *mut D3DKMT_UNMAPPROCESSDEBUGBLOB) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_UNPINDIRECTFLIPRESOURCES(#[in] param0: *const D3DKMT_UNPINDIRECTFLIPRESOURCES) -> NTSTATUS;
+        extern fn PFND3DKMT_UNPINDIRECTFLIPRESOURCES(#[in] #[read_only] param0: *const D3DKMT_UNPINDIRECTFLIPRESOURCES) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_UNREGISTERBUDGETCHANGENOTIFICATION(#[in] #[out] param0: *mut D3DKMT_UNREGISTERBUDGETCHANGENOTIFICATION) -> NTSTATUS;
         #[must_use]
@@ -4971,23 +4971,23 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_UPDATEALLOCATIONPROPERTY(#[in] #[out] param0: *mut D3DDDI_UPDATEALLOCPROPERTY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_UPDATEGPUVIRTUALADDRESS(#[in] param0: *const D3DKMT_UPDATEGPUVIRTUALADDRESS) -> NTSTATUS;
+        extern fn PFND3DKMT_UPDATEGPUVIRTUALADDRESS(#[in] #[read_only] param0: *const D3DKMT_UPDATEGPUVIRTUALADDRESS) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_UPDATEOVERLAY(#[in] param0: *const D3DKMT_UPDATEOVERLAY) -> NTSTATUS;
+        extern fn PFND3DKMT_UPDATEOVERLAY(#[in] #[read_only] param0: *const D3DKMT_UPDATEOVERLAY) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORIDLE(#[in] param0: *const D3DKMT_WAITFORIDLE) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORIDLE(#[in] #[read_only] param0: *const D3DKMT_WAITFORIDLE) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECT(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECT(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECT2(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECT2(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECT2) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU(#[in] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU(#[in] #[read_only] param0: *const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMGPU) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORVERTICALBLANKEVENT(#[in] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORVERTICALBLANKEVENT(#[in] #[read_only] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT) -> NTSTATUS;
         #[must_use]
-        extern fn PFND3DKMT_WAITFORVERTICALBLANKEVENT2(#[in] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT2) -> NTSTATUS;
+        extern fn PFND3DKMT_WAITFORVERTICALBLANKEVENT2(#[in] #[read_only] param0: *const D3DKMT_WAITFORVERTICALBLANKEVENT2) -> NTSTATUS;
         const SHARED_ALLOCATION_ALL_ACCESS: i32 = 983041;
         const SHARED_ALLOCATION_WRITE: i32 = 1;
     }

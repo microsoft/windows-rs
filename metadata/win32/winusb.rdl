@@ -15,72 +15,72 @@ mod Windows {
             Length: USHORT,
         }
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_AbortPipe(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR) -> BOOL;
+        extern fn WinUsb_AbortPipe(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ControlTransfer(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] SetupPacket: WINUSB_SETUP_PACKET, #[buffer(bytes(BufferLength))] #[opt] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[opt] #[out] LengthTransferred: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_ControlTransfer(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] SetupPacket: WINUSB_SETUP_PACKET, #[buffer(bytes(BufferLength))] #[opt] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[opt] #[out] LengthTransferred: PULONG, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_FlushPipe(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR) -> BOOL;
+        extern fn WinUsb_FlushPipe(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_Free(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE) -> BOOL;
+        extern fn WinUsb_Free(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE) -> BOOL;
         #[library("WINUSB.DLL")]
         extern fn WinUsb_GetAdjustedFrameNumber(#[in] #[out] CurrentFrameNumber: PULONG, #[in] TimeStamp: LARGE_INTEGER) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetAssociatedInterface(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AssociatedInterfaceIndex: UCHAR, #[out] AssociatedInterfaceHandle: PWINUSB_INTERFACE_HANDLE) -> BOOL;
+        extern fn WinUsb_GetAssociatedInterface(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AssociatedInterfaceIndex: UCHAR, #[out] AssociatedInterfaceHandle: PWINUSB_INTERFACE_HANDLE) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetCurrentAlternateSetting(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[out] SettingNumber: PUCHAR) -> BOOL;
+        extern fn WinUsb_GetCurrentAlternateSetting(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[out] SettingNumber: PUCHAR) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetCurrentFrameNumber(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[out] CurrentFrameNumber: PULONG, #[out] TimeStamp: *mut LARGE_INTEGER) -> BOOL;
+        extern fn WinUsb_GetCurrentFrameNumber(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[out] CurrentFrameNumber: PULONG, #[out] TimeStamp: *mut LARGE_INTEGER) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetCurrentFrameNumberAndQpc(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] FrameQpcInfo: PUSB_FRAME_NUMBER_AND_QPC_FOR_TIME_SYNC_INFORMATION) -> BOOL;
+        extern fn WinUsb_GetCurrentFrameNumberAndQpc(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] #[read_only] FrameQpcInfo: PUSB_FRAME_NUMBER_AND_QPC_FOR_TIME_SYNC_INFORMATION) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetDescriptor(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] DescriptorType: UCHAR, #[in] Index: UCHAR, #[in] LanguageID: USHORT, #[buffer(bytes(BufferLength))] #[opt] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[out] LengthTransferred: PULONG) -> BOOL;
+        extern fn WinUsb_GetDescriptor(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] DescriptorType: UCHAR, #[in] Index: UCHAR, #[in] LanguageID: USHORT, #[buffer(bytes(BufferLength))] #[opt] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[out] LengthTransferred: PULONG) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetOverlappedResult(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] bWait: BOOL) -> BOOL;
+        extern fn WinUsb_GetOverlappedResult(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] #[read_only] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] bWait: BOOL) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetPipePolicy(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[in] PolicyType: ULONG, #[in] #[out] ValueLength: PULONG, #[buffer(bytes(*ValueLength))] #[out] Value: PVOID) -> BOOL;
+        extern fn WinUsb_GetPipePolicy(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[in] PolicyType: ULONG, #[in] #[out] ValueLength: PULONG, #[buffer(bytes(*ValueLength))] #[out] Value: PVOID) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_GetPowerPolicy(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PolicyType: ULONG, #[in] #[out] ValueLength: PULONG, #[buffer(bytes(*ValueLength))] #[out] Value: PVOID) -> BOOL;
+        extern fn WinUsb_GetPowerPolicy(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PolicyType: ULONG, #[in] #[out] ValueLength: PULONG, #[buffer(bytes(*ValueLength))] #[out] Value: PVOID) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_Initialize(#[in] DeviceHandle: HANDLE, #[out] InterfaceHandle: PWINUSB_INTERFACE_HANDLE) -> BOOL;
+        extern fn WinUsb_Initialize(#[in] #[read_only] DeviceHandle: HANDLE, #[out] InterfaceHandle: PWINUSB_INTERFACE_HANDLE) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ParseConfigurationDescriptor(#[in] ConfigurationDescriptor: PUSB_CONFIGURATION_DESCRIPTOR, #[in] StartPosition: PVOID, #[in] InterfaceNumber: LONG, #[in] AlternateSetting: LONG, #[in] InterfaceClass: LONG, #[in] InterfaceSubClass: LONG, #[in] InterfaceProtocol: LONG) -> PUSB_INTERFACE_DESCRIPTOR;
+        extern fn WinUsb_ParseConfigurationDescriptor(#[in] #[read_only] ConfigurationDescriptor: PUSB_CONFIGURATION_DESCRIPTOR, #[in] #[read_only] StartPosition: PVOID, #[in] InterfaceNumber: LONG, #[in] AlternateSetting: LONG, #[in] InterfaceClass: LONG, #[in] InterfaceSubClass: LONG, #[in] InterfaceProtocol: LONG) -> PUSB_INTERFACE_DESCRIPTOR;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ParseDescriptors(#[buffer(bytes(TotalLength))] #[in] DescriptorBuffer: PVOID, #[in] TotalLength: ULONG, #[in] StartPosition: PVOID, #[in] DescriptorType: LONG) -> PUSB_COMMON_DESCRIPTOR;
+        extern fn WinUsb_ParseDescriptors(#[buffer(bytes(TotalLength))] #[in] #[read_only] DescriptorBuffer: PVOID, #[in] TotalLength: ULONG, #[in] #[read_only] StartPosition: PVOID, #[in] DescriptorType: LONG) -> PUSB_COMMON_DESCRIPTOR;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_QueryDeviceInformation(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] InformationType: ULONG, #[in] #[out] BufferLength: PULONG, #[buffer(bytes(*BufferLength))] #[out] Buffer: PVOID) -> BOOL;
+        extern fn WinUsb_QueryDeviceInformation(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] InformationType: ULONG, #[in] #[out] BufferLength: PULONG, #[buffer(bytes(*BufferLength))] #[out] Buffer: PVOID) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_QueryInterfaceSettings(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AlternateInterfaceNumber: UCHAR, #[out] UsbAltInterfaceDescriptor: PUSB_INTERFACE_DESCRIPTOR) -> BOOL;
+        extern fn WinUsb_QueryInterfaceSettings(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AlternateInterfaceNumber: UCHAR, #[out] UsbAltInterfaceDescriptor: PUSB_INTERFACE_DESCRIPTOR) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_QueryPipe(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AlternateInterfaceNumber: UCHAR, #[in] PipeIndex: UCHAR, #[out] PipeInformation: PWINUSB_PIPE_INFORMATION) -> BOOL;
+        extern fn WinUsb_QueryPipe(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AlternateInterfaceNumber: UCHAR, #[in] PipeIndex: UCHAR, #[out] PipeInformation: PWINUSB_PIPE_INFORMATION) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_QueryPipeEx(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AlternateSettingNumber: UCHAR, #[in] PipeIndex: UCHAR, #[out] PipeInformationEx: PWINUSB_PIPE_INFORMATION_EX) -> BOOL;
+        extern fn WinUsb_QueryPipeEx(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] AlternateSettingNumber: UCHAR, #[in] PipeIndex: UCHAR, #[out] PipeInformationEx: PWINUSB_PIPE_INFORMATION_EX) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ReadIsochPipe(#[in] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] #[out] FrameNumber: PULONG, #[in] NumberOfPackets: ULONG, #[buffer(NumberOfPackets)] #[out] IsoPacketDescriptors: PUSBD_ISO_PACKET_DESCRIPTOR, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_ReadIsochPipe(#[in] #[read_only] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] #[out] FrameNumber: PULONG, #[in] NumberOfPackets: ULONG, #[buffer(NumberOfPackets)] #[out] IsoPacketDescriptors: PUSBD_ISO_PACKET_DESCRIPTOR, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ReadIsochPipeAsap(#[in] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] ContinueStream: BOOL, #[in] NumberOfPackets: ULONG, #[buffer(NumberOfPackets)] #[out] IsoPacketDescriptors: PUSBD_ISO_PACKET_DESCRIPTOR, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_ReadIsochPipeAsap(#[in] #[read_only] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] ContinueStream: BOOL, #[in] NumberOfPackets: ULONG, #[buffer(NumberOfPackets)] #[out] IsoPacketDescriptors: PUSBD_ISO_PACKET_DESCRIPTOR, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ReadPipe(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[buffer(bytes(BufferLength))] #[opt] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[opt] #[out] LengthTransferred: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_ReadPipe(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[buffer(bytes(BufferLength))] #[opt] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[opt] #[out] LengthTransferred: PULONG, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_RegisterIsochBuffer(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[buffer(bytes(BufferLength))] #[in] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[out] IsochBufferHandle: PWINUSB_ISOCH_BUFFER_HANDLE) -> BOOL;
+        extern fn WinUsb_RegisterIsochBuffer(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[buffer(bytes(BufferLength))] #[in] #[out] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[out] IsochBufferHandle: PWINUSB_ISOCH_BUFFER_HANDLE) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_ResetPipe(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR) -> BOOL;
+        extern fn WinUsb_ResetPipe(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_SetCurrentAlternateSetting(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] SettingNumber: UCHAR) -> BOOL;
+        extern fn WinUsb_SetCurrentAlternateSetting(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] SettingNumber: UCHAR) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_SetPipePolicy(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[in] PolicyType: ULONG, #[in] ValueLength: ULONG, #[buffer(bytes(ValueLength))] #[in] Value: PVOID) -> BOOL;
+        extern fn WinUsb_SetPipePolicy(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[in] PolicyType: ULONG, #[in] ValueLength: ULONG, #[buffer(bytes(ValueLength))] #[in] #[read_only] Value: PVOID) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_SetPowerPolicy(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PolicyType: ULONG, #[in] ValueLength: ULONG, #[buffer(bytes(ValueLength))] #[in] Value: PVOID) -> BOOL;
+        extern fn WinUsb_SetPowerPolicy(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PolicyType: ULONG, #[in] ValueLength: ULONG, #[buffer(bytes(ValueLength))] #[in] #[read_only] Value: PVOID) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_StartTrackingForTimeSync(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] StartTrackingInfo: PUSB_START_TRACKING_FOR_TIME_SYNC_INFORMATION) -> BOOL;
+        extern fn WinUsb_StartTrackingForTimeSync(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] #[read_only] StartTrackingInfo: PUSB_START_TRACKING_FOR_TIME_SYNC_INFORMATION) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_StopTrackingForTimeSync(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] StopTrackingInfo: PUSB_STOP_TRACKING_FOR_TIME_SYNC_INFORMATION) -> BOOL;
+        extern fn WinUsb_StopTrackingForTimeSync(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] #[read_only] StopTrackingInfo: PUSB_STOP_TRACKING_FOR_TIME_SYNC_INFORMATION) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_UnregisterIsochBuffer(#[in] IsochBufferHandle: WINUSB_ISOCH_BUFFER_HANDLE) -> BOOL;
+        extern fn WinUsb_UnregisterIsochBuffer(#[in] #[read_only] IsochBufferHandle: WINUSB_ISOCH_BUFFER_HANDLE) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_WriteIsochPipe(#[in] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] #[out] FrameNumber: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_WriteIsochPipe(#[in] #[read_only] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] #[out] FrameNumber: PULONG, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_WriteIsochPipeAsap(#[in] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] ContinueStream: BOOL, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_WriteIsochPipeAsap(#[in] #[read_only] BufferHandle: WINUSB_ISOCH_BUFFER_HANDLE, #[in] Offset: ULONG, #[in] Length: ULONG, #[in] ContinueStream: BOOL, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("WINUSB.DLL")]
-        extern fn WinUsb_WritePipe(#[in] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[buffer(bytes(BufferLength))] #[in] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[opt] #[out] LengthTransferred: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WinUsb_WritePipe(#[in] #[read_only] InterfaceHandle: WINUSB_INTERFACE_HANDLE, #[in] PipeID: UCHAR, #[buffer(bytes(BufferLength))] #[in] #[read_only] Buffer: PUCHAR, #[in] BufferLength: ULONG, #[opt] #[out] LengthTransferred: PULONG, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
     }
 }

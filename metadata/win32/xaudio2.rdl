@@ -14,14 +14,14 @@ mod Windows {
             fn Release(&self) -> ULONG;
             fn RegisterForCallbacks(&self, #[in] pCallback: IXAudio2EngineCallback) -> HRESULT;
             fn UnregisterForCallbacks(&self, #[in] pCallback: IXAudio2EngineCallback);
-            fn CreateSourceVoice(&self, #[out] ppSourceVoice: *mut IXAudio2SourceVoice, #[in] pSourceFormat: *const WAVEFORMATEX, Flags: UINT32, MaxFrequencyRatio: f32, #[in] #[opt] pCallback: IXAudio2VoiceCallback, #[in] #[opt] pSendList: *const XAUDIO2_VOICE_SENDS, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
-            fn CreateSubmixVoice(&self, #[out] ppSubmixVoice: *mut IXAudio2SubmixVoice, InputChannels: UINT32, InputSampleRate: UINT32, Flags: UINT32, ProcessingStage: UINT32, #[in] #[opt] pSendList: *const XAUDIO2_VOICE_SENDS, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
-            fn CreateMasteringVoice(&self, #[out] ppMasteringVoice: *mut IXAudio2MasteringVoice, InputChannels: UINT32, InputSampleRate: UINT32, Flags: UINT32, #[in] #[null_terminated] #[opt] szDeviceId: LPCWSTR, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN, #[in] StreamCategory: AUDIO_STREAM_CATEGORY) -> HRESULT;
+            fn CreateSourceVoice(&self, #[out] ppSourceVoice: *mut IXAudio2SourceVoice, #[in] #[read_only] pSourceFormat: *const WAVEFORMATEX, Flags: UINT32, MaxFrequencyRatio: f32, #[in] #[opt] pCallback: IXAudio2VoiceCallback, #[in] #[opt] #[read_only] pSendList: *const XAUDIO2_VOICE_SENDS, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
+            fn CreateSubmixVoice(&self, #[out] ppSubmixVoice: *mut IXAudio2SubmixVoice, InputChannels: UINT32, InputSampleRate: UINT32, Flags: UINT32, ProcessingStage: UINT32, #[in] #[opt] #[read_only] pSendList: *const XAUDIO2_VOICE_SENDS, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
+            fn CreateMasteringVoice(&self, #[out] ppMasteringVoice: *mut IXAudio2MasteringVoice, InputChannels: UINT32, InputSampleRate: UINT32, Flags: UINT32, #[in] #[null_terminated] #[opt] #[read_only] szDeviceId: LPCWSTR, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN, #[in] StreamCategory: AUDIO_STREAM_CATEGORY) -> HRESULT;
             fn StartEngine(&self) -> HRESULT;
             fn StopEngine(&self);
             fn CommitChanges(&self, OperationSet: UINT32) -> HRESULT;
             fn GetPerformanceData(&self, #[out] pPerfData: *mut XAUDIO2_PERFORMANCE_DATA);
-            fn SetDebugConfiguration(&self, #[in] #[opt] pDebugConfiguration: *const XAUDIO2_DEBUG_CONFIGURATION, #[reserved] pReserved: *mut void);
+            fn SetDebugConfiguration(&self, #[in] #[opt] #[read_only] pDebugConfiguration: *const XAUDIO2_DEBUG_CONFIGURATION, #[reserved] pReserved: *mut void);
         }
         interface IXAudio2EngineCallback {
             fn OnProcessingPassStart(&self);
@@ -43,9 +43,9 @@ mod Windows {
             #[override_slot(0)]
             fn GetVoiceDetails(&self, #[out] pVoiceDetails: *mut XAUDIO2_VOICE_DETAILS);
             #[override_slot(1)]
-            fn SetOutputVoices(&self, #[in] #[opt] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
+            fn SetOutputVoices(&self, #[in] #[opt] #[read_only] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
             #[override_slot(2)]
-            fn SetEffectChain(&self, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
+            fn SetEffectChain(&self, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
             #[override_slot(3)]
             fn EnableEffect(&self, EffectIndex: UINT32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(4)]
@@ -53,15 +53,15 @@ mod Windows {
             #[override_slot(5)]
             fn GetEffectState(&self, EffectIndex: UINT32, #[out] pEnabled: *mut BOOL);
             #[override_slot(6)]
-            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
+            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] #[read_only] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(7)]
             fn GetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[out] pParameters: *mut void, ParametersByteSize: UINT32) -> HRESULT;
             #[override_slot(8)]
-            fn SetFilterParameters(&self, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetFilterParameters(&self, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             #[override_slot(9)]
             fn GetFilterParameters(&self, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             #[override_slot(10)]
-            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             #[override_slot(11)]
             fn GetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             #[override_slot(12)]
@@ -69,11 +69,11 @@ mod Windows {
             #[override_slot(13)]
             fn GetVolume(&self, #[out] pVolume: *mut f32);
             #[override_slot(14)]
-            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] #[read_only] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(15)]
             fn GetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[out] pVolumes: *mut f32);
             #[override_slot(16)]
-            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] #[read_only] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(17)]
             fn GetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[incomplete] #[out] pLevelMatrix: *mut f32);
             #[override_slot(18)]
@@ -84,9 +84,9 @@ mod Windows {
             #[override_slot(0)]
             fn GetVoiceDetails(&self, #[out] pVoiceDetails: *mut XAUDIO2_VOICE_DETAILS);
             #[override_slot(1)]
-            fn SetOutputVoices(&self, #[in] #[opt] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
+            fn SetOutputVoices(&self, #[in] #[opt] #[read_only] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
             #[override_slot(2)]
-            fn SetEffectChain(&self, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
+            fn SetEffectChain(&self, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
             #[override_slot(3)]
             fn EnableEffect(&self, EffectIndex: UINT32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(4)]
@@ -94,15 +94,15 @@ mod Windows {
             #[override_slot(5)]
             fn GetEffectState(&self, EffectIndex: UINT32, #[out] pEnabled: *mut BOOL);
             #[override_slot(6)]
-            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
+            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] #[read_only] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(7)]
             fn GetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[out] pParameters: *mut void, ParametersByteSize: UINT32) -> HRESULT;
             #[override_slot(8)]
-            fn SetFilterParameters(&self, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetFilterParameters(&self, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             #[override_slot(9)]
             fn GetFilterParameters(&self, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             #[override_slot(10)]
-            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             #[override_slot(11)]
             fn GetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             #[override_slot(12)]
@@ -110,18 +110,18 @@ mod Windows {
             #[override_slot(13)]
             fn GetVolume(&self, #[out] pVolume: *mut f32);
             #[override_slot(14)]
-            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] #[read_only] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(15)]
             fn GetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[out] pVolumes: *mut f32);
             #[override_slot(16)]
-            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] #[read_only] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(17)]
             fn GetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[incomplete] #[out] pLevelMatrix: *mut f32);
             #[override_slot(18)]
             fn DestroyVoice(&self);
             fn Start(&self, Flags: UINT32, OperationSet: UINT32) -> HRESULT;
             fn Stop(&self, Flags: UINT32, OperationSet: UINT32) -> HRESULT;
-            fn SubmitSourceBuffer(&self, #[in] pBuffer: *const XAUDIO2_BUFFER, #[in] #[opt] pBufferWMA: *const XAUDIO2_BUFFER_WMA) -> HRESULT;
+            fn SubmitSourceBuffer(&self, #[in] #[read_only] pBuffer: *const XAUDIO2_BUFFER, #[in] #[opt] #[read_only] pBufferWMA: *const XAUDIO2_BUFFER_WMA) -> HRESULT;
             fn FlushSourceBuffers(&self) -> HRESULT;
             fn Discontinuity(&self) -> HRESULT;
             fn ExitLoop(&self, OperationSet: UINT32) -> HRESULT;
@@ -134,9 +134,9 @@ mod Windows {
             #[override_slot(0)]
             fn GetVoiceDetails(&self, #[out] pVoiceDetails: *mut XAUDIO2_VOICE_DETAILS);
             #[override_slot(1)]
-            fn SetOutputVoices(&self, #[in] #[opt] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
+            fn SetOutputVoices(&self, #[in] #[opt] #[read_only] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
             #[override_slot(2)]
-            fn SetEffectChain(&self, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
+            fn SetEffectChain(&self, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
             #[override_slot(3)]
             fn EnableEffect(&self, EffectIndex: UINT32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(4)]
@@ -144,15 +144,15 @@ mod Windows {
             #[override_slot(5)]
             fn GetEffectState(&self, EffectIndex: UINT32, #[out] pEnabled: *mut BOOL);
             #[override_slot(6)]
-            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
+            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] #[read_only] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(7)]
             fn GetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[out] pParameters: *mut void, ParametersByteSize: UINT32) -> HRESULT;
             #[override_slot(8)]
-            fn SetFilterParameters(&self, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetFilterParameters(&self, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             #[override_slot(9)]
             fn GetFilterParameters(&self, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             #[override_slot(10)]
-            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             #[override_slot(11)]
             fn GetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             #[override_slot(12)]
@@ -160,11 +160,11 @@ mod Windows {
             #[override_slot(13)]
             fn GetVolume(&self, #[out] pVolume: *mut f32);
             #[override_slot(14)]
-            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] #[read_only] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(15)]
             fn GetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[out] pVolumes: *mut f32);
             #[override_slot(16)]
-            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] #[read_only] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
             #[override_slot(17)]
             fn GetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[incomplete] #[out] pLevelMatrix: *mut f32);
             #[override_slot(18)]
@@ -172,22 +172,22 @@ mod Windows {
         }
         interface IXAudio2Voice {
             fn GetVoiceDetails(&self, #[out] pVoiceDetails: *mut XAUDIO2_VOICE_DETAILS);
-            fn SetOutputVoices(&self, #[in] #[opt] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
-            fn SetEffectChain(&self, #[in] #[opt] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
+            fn SetOutputVoices(&self, #[in] #[opt] #[read_only] pSendList: *const XAUDIO2_VOICE_SENDS) -> HRESULT;
+            fn SetEffectChain(&self, #[in] #[opt] #[read_only] pEffectChain: *const XAUDIO2_EFFECT_CHAIN) -> HRESULT;
             fn EnableEffect(&self, EffectIndex: UINT32, OperationSet: UINT32) -> HRESULT;
             fn DisableEffect(&self, EffectIndex: UINT32, OperationSet: UINT32) -> HRESULT;
             fn GetEffectState(&self, EffectIndex: UINT32, #[out] pEnabled: *mut BOOL);
-            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
+            fn SetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[in] #[read_only] pParameters: *const void, ParametersByteSize: UINT32, OperationSet: UINT32) -> HRESULT;
             fn GetEffectParameters(&self, EffectIndex: UINT32, #[buffer(bytes(ParametersByteSize))] #[out] pParameters: *mut void, ParametersByteSize: UINT32) -> HRESULT;
-            fn SetFilterParameters(&self, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetFilterParameters(&self, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             fn GetFilterParameters(&self, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
-            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[in] #[read_only] pParameters: *const XAUDIO2_FILTER_PARAMETERS, OperationSet: UINT32) -> HRESULT;
             fn GetOutputFilterParameters(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, #[out] pParameters: *mut XAUDIO2_FILTER_PARAMETERS);
             fn SetVolume(&self, Volume: f32, OperationSet: UINT32) -> HRESULT;
             fn GetVolume(&self, #[out] pVolume: *mut f32);
-            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[in] #[read_only] pVolumes: *const f32, OperationSet: UINT32) -> HRESULT;
             fn GetChannelVolumes(&self, Channels: UINT32, #[buffer(Channels)] #[out] pVolumes: *mut f32);
-            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
+            fn SetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[in] #[incomplete] #[read_only] pLevelMatrix: *const f32, OperationSet: UINT32) -> HRESULT;
             fn GetOutputMatrix(&self, #[in] #[opt] pDestinationVoice: IXAudio2Voice, SourceChannels: UINT32, DestinationChannels: UINT32, #[incomplete] #[out] pLevelMatrix: *mut f32);
             fn DestroyVoice(&self);
         }

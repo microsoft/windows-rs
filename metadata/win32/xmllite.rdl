@@ -4,15 +4,15 @@ mod Windows {
         #[library("XmlLite.dll")]
         extern fn CreateXmlReader(#[in] riid: &IID, #[out] ppvObject: *mut *mut void, #[in] #[opt] pMalloc: IMalloc) -> HRESULT;
         #[library("XmlLite.dll")]
-        extern fn CreateXmlReaderInputWithEncodingCodePage(#[in] pInputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] nEncodingCodePage: UINT, #[in] fEncodingHint: BOOL, #[in] #[opt] pwszBaseUri: LPCWSTR, #[out] ppInput: *mut IUnknown) -> HRESULT;
+        extern fn CreateXmlReaderInputWithEncodingCodePage(#[in] pInputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] nEncodingCodePage: UINT, #[in] fEncodingHint: BOOL, #[in] #[opt] #[read_only] pwszBaseUri: LPCWSTR, #[out] ppInput: *mut IUnknown) -> HRESULT;
         #[library("XmlLite.dll")]
-        extern fn CreateXmlReaderInputWithEncodingName(#[in] pInputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] pwszEncodingName: LPCWSTR, #[in] fEncodingHint: BOOL, #[in] #[opt] pwszBaseUri: LPCWSTR, #[out] ppInput: *mut IUnknown) -> HRESULT;
+        extern fn CreateXmlReaderInputWithEncodingName(#[in] pInputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] #[read_only] pwszEncodingName: LPCWSTR, #[in] fEncodingHint: BOOL, #[in] #[opt] #[read_only] pwszBaseUri: LPCWSTR, #[out] ppInput: *mut IUnknown) -> HRESULT;
         #[library("XmlLite.dll")]
         extern fn CreateXmlWriter(#[in] riid: &IID, #[out] ppvObject: *mut *mut void, #[in] #[opt] pMalloc: IMalloc) -> HRESULT;
         #[library("XmlLite.dll")]
         extern fn CreateXmlWriterOutputWithEncodingCodePage(#[in] pOutputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] nEncodingCodePage: UINT, #[out] ppOutput: *mut IUnknown) -> HRESULT;
         #[library("XmlLite.dll")]
-        extern fn CreateXmlWriterOutputWithEncodingName(#[in] pOutputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] pwszEncodingName: LPCWSTR, #[out] ppOutput: *mut IUnknown) -> HRESULT;
+        extern fn CreateXmlWriterOutputWithEncodingName(#[in] pOutputStream: IUnknown, #[in] #[opt] pMalloc: IMalloc, #[in] #[read_only] pwszEncodingName: LPCWSTR, #[out] ppOutput: *mut IUnknown) -> HRESULT;
         #[repr(i32)]
         enum DtdProcessing {
             DtdProcessing_Prohibit = 0,
@@ -28,7 +28,7 @@ mod Windows {
             fn GetNodeType(&self, #[out] pNodeType: *mut XmlNodeType) -> HRESULT;
             fn MoveToFirstAttribute(&self) -> HRESULT;
             fn MoveToNextAttribute(&self) -> HRESULT;
-            fn MoveToAttributeByName(&self, #[in] pwszLocalName: LPCWSTR, #[in] #[opt] pwszNamespaceUri: LPCWSTR) -> HRESULT;
+            fn MoveToAttributeByName(&self, #[in] #[read_only] pwszLocalName: LPCWSTR, #[in] #[opt] #[read_only] pwszNamespaceUri: LPCWSTR) -> HRESULT;
             fn MoveToElement(&self) -> HRESULT;
             fn GetQualifiedName(&self, #[incomplete] #[out] ppwszQualifiedName: *mut LPCWSTR, #[opt] #[out] pcwchQualifiedName: *mut UINT) -> HRESULT;
             fn GetNamespaceUri(&self, #[incomplete] #[out] ppwszNamespaceUri: *mut LPCWSTR, #[opt] #[out] pcwchNamespaceUri: *mut UINT) -> HRESULT;
@@ -48,7 +48,7 @@ mod Windows {
         type IXmlReaderInput = IUnknown;
         #[guid(0x7279fc82_709d_4095_b63d_69fe4b0d9030)]
         interface IXmlResolver: IUnknown {
-            fn ResolveUri(&self, #[in] #[opt] pwszBaseUri: LPCWSTR, #[in] #[opt] pwszPublicIdentifier: LPCWSTR, #[in] #[opt] pwszSystemIdentifier: LPCWSTR, #[out] ppResolvedInput: *mut IUnknown) -> HRESULT;
+            fn ResolveUri(&self, #[in] #[opt] #[read_only] pwszBaseUri: LPCWSTR, #[in] #[opt] #[read_only] pwszPublicIdentifier: LPCWSTR, #[in] #[opt] #[read_only] pwszSystemIdentifier: LPCWSTR, #[out] ppResolvedInput: *mut IUnknown) -> HRESULT;
         }
         #[guid(0x7279fc88_709d_4095_b63d_69fe4b0d9030)]
         interface IXmlWriter: IUnknown {
@@ -56,30 +56,30 @@ mod Windows {
             fn GetProperty(&self, #[in] nProperty: UINT, #[out] ppValue: *mut LONG_PTR) -> HRESULT;
             fn SetProperty(&self, #[in] nProperty: UINT, #[in] #[opt] pValue: LONG_PTR) -> HRESULT;
             fn WriteAttributes(&self, #[in] pReader: IXmlReader, #[in] fWriteDefaultAttributes: BOOL) -> HRESULT;
-            fn WriteAttributeString(&self, #[in] #[opt] pwszPrefix: LPCWSTR, #[in] #[opt] pwszLocalName: LPCWSTR, #[in] #[opt] pwszNamespaceUri: LPCWSTR, #[in] #[opt] pwszValue: LPCWSTR) -> HRESULT;
-            fn WriteCData(&self, #[in] #[opt] pwszText: LPCWSTR) -> HRESULT;
+            fn WriteAttributeString(&self, #[in] #[opt] #[read_only] pwszPrefix: LPCWSTR, #[in] #[opt] #[read_only] pwszLocalName: LPCWSTR, #[in] #[opt] #[read_only] pwszNamespaceUri: LPCWSTR, #[in] #[opt] #[read_only] pwszValue: LPCWSTR) -> HRESULT;
+            fn WriteCData(&self, #[in] #[opt] #[read_only] pwszText: LPCWSTR) -> HRESULT;
             fn WriteCharEntity(&self, #[in] wch: WCHAR) -> HRESULT;
-            fn WriteChars(&self, #[buffer(cwch)] #[in] #[opt] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
-            fn WriteComment(&self, #[in] #[opt] pwszComment: LPCWSTR) -> HRESULT;
-            fn WriteDocType(&self, #[in] #[opt] pwszName: LPCWSTR, #[in] #[opt] pwszPublicId: LPCWSTR, #[in] #[opt] pwszSystemId: LPCWSTR, #[in] #[opt] pwszSubset: LPCWSTR) -> HRESULT;
-            fn WriteElementString(&self, #[in] #[opt] pwszPrefix: LPCWSTR, #[in] pwszLocalName: LPCWSTR, #[in] #[opt] pwszNamespaceUri: LPCWSTR, #[in] #[opt] pwszValue: LPCWSTR) -> HRESULT;
+            fn WriteChars(&self, #[buffer(cwch)] #[in] #[opt] #[read_only] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
+            fn WriteComment(&self, #[in] #[opt] #[read_only] pwszComment: LPCWSTR) -> HRESULT;
+            fn WriteDocType(&self, #[in] #[opt] #[read_only] pwszName: LPCWSTR, #[in] #[opt] #[read_only] pwszPublicId: LPCWSTR, #[in] #[opt] #[read_only] pwszSystemId: LPCWSTR, #[in] #[opt] #[read_only] pwszSubset: LPCWSTR) -> HRESULT;
+            fn WriteElementString(&self, #[in] #[opt] #[read_only] pwszPrefix: LPCWSTR, #[in] #[read_only] pwszLocalName: LPCWSTR, #[in] #[opt] #[read_only] pwszNamespaceUri: LPCWSTR, #[in] #[opt] #[read_only] pwszValue: LPCWSTR) -> HRESULT;
             fn WriteEndDocument(&self) -> HRESULT;
             fn WriteEndElement(&self) -> HRESULT;
-            fn WriteEntityRef(&self, #[in] pwszName: LPCWSTR) -> HRESULT;
+            fn WriteEntityRef(&self, #[in] #[read_only] pwszName: LPCWSTR) -> HRESULT;
             fn WriteFullEndElement(&self) -> HRESULT;
-            fn WriteName(&self, #[in] pwszName: LPCWSTR) -> HRESULT;
-            fn WriteNmToken(&self, #[in] pwszNmToken: LPCWSTR) -> HRESULT;
+            fn WriteName(&self, #[in] #[read_only] pwszName: LPCWSTR) -> HRESULT;
+            fn WriteNmToken(&self, #[in] #[read_only] pwszNmToken: LPCWSTR) -> HRESULT;
             fn WriteNode(&self, #[in] pReader: IXmlReader, #[in] fWriteDefaultAttributes: BOOL) -> HRESULT;
             fn WriteNodeShallow(&self, #[in] pReader: IXmlReader, #[in] fWriteDefaultAttributes: BOOL) -> HRESULT;
-            fn WriteProcessingInstruction(&self, #[in] pwszName: LPCWSTR, #[in] #[opt] pwszText: LPCWSTR) -> HRESULT;
-            fn WriteQualifiedName(&self, #[in] pwszLocalName: LPCWSTR, #[in] #[opt] pwszNamespaceUri: LPCWSTR) -> HRESULT;
-            fn WriteRaw(&self, #[in] #[opt] pwszData: LPCWSTR) -> HRESULT;
-            fn WriteRawChars(&self, #[buffer(cwch)] #[in] #[opt] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
+            fn WriteProcessingInstruction(&self, #[in] #[read_only] pwszName: LPCWSTR, #[in] #[opt] #[read_only] pwszText: LPCWSTR) -> HRESULT;
+            fn WriteQualifiedName(&self, #[in] #[read_only] pwszLocalName: LPCWSTR, #[in] #[opt] #[read_only] pwszNamespaceUri: LPCWSTR) -> HRESULT;
+            fn WriteRaw(&self, #[in] #[opt] #[read_only] pwszData: LPCWSTR) -> HRESULT;
+            fn WriteRawChars(&self, #[buffer(cwch)] #[in] #[opt] #[read_only] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
             fn WriteStartDocument(&self, #[in] standalone: XmlStandalone) -> HRESULT;
-            fn WriteStartElement(&self, #[in] #[opt] pwszPrefix: LPCWSTR, #[in] pwszLocalName: LPCWSTR, #[in] #[opt] pwszNamespaceUri: LPCWSTR) -> HRESULT;
-            fn WriteString(&self, #[in] #[opt] pwszText: LPCWSTR) -> HRESULT;
+            fn WriteStartElement(&self, #[in] #[opt] #[read_only] pwszPrefix: LPCWSTR, #[in] #[read_only] pwszLocalName: LPCWSTR, #[in] #[opt] #[read_only] pwszNamespaceUri: LPCWSTR) -> HRESULT;
+            fn WriteString(&self, #[in] #[opt] #[read_only] pwszText: LPCWSTR) -> HRESULT;
             fn WriteSurrogateCharEntity(&self, #[in] wchLow: WCHAR, #[in] wchHigh: WCHAR) -> HRESULT;
-            fn WriteWhitespace(&self, #[in] #[opt] pwszWhitespace: LPCWSTR) -> HRESULT;
+            fn WriteWhitespace(&self, #[in] #[opt] #[read_only] pwszWhitespace: LPCWSTR) -> HRESULT;
             fn Flush(&self) -> HRESULT;
         }
         #[guid(0x862494c6_1310_4aad_b3cd_2dbeebf670d3)]
@@ -88,29 +88,29 @@ mod Windows {
             fn GetProperty(&self, #[in] nProperty: UINT, #[out] ppValue: *mut LONG_PTR) -> HRESULT;
             fn SetProperty(&self, #[in] nProperty: UINT, #[in] #[opt] pValue: LONG_PTR) -> HRESULT;
             fn WriteAttributes(&self, #[in] pReader: IXmlReader, #[in] fWriteDefaultAttributes: BOOL) -> HRESULT;
-            fn WriteAttributeString(&self, #[buffer(cwszQName)] #[in] pwszQName: *const WCHAR, #[in] cwszQName: UINT, #[buffer(cwszValue)] #[in] #[opt] pwszValue: *const WCHAR, #[in] cwszValue: UINT) -> HRESULT;
-            fn WriteCData(&self, #[in] #[opt] pwszText: LPCWSTR) -> HRESULT;
+            fn WriteAttributeString(&self, #[buffer(cwszQName)] #[in] #[read_only] pwszQName: *const WCHAR, #[in] cwszQName: UINT, #[buffer(cwszValue)] #[in] #[opt] #[read_only] pwszValue: *const WCHAR, #[in] cwszValue: UINT) -> HRESULT;
+            fn WriteCData(&self, #[in] #[opt] #[read_only] pwszText: LPCWSTR) -> HRESULT;
             fn WriteCharEntity(&self, #[in] wch: WCHAR) -> HRESULT;
-            fn WriteChars(&self, #[buffer(cwch)] #[in] #[opt] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
-            fn WriteComment(&self, #[in] #[opt] pwszComment: LPCWSTR) -> HRESULT;
-            fn WriteDocType(&self, #[in] #[opt] pwszName: LPCWSTR, #[in] #[opt] pwszPublicId: LPCWSTR, #[in] #[opt] pwszSystemId: LPCWSTR, #[in] #[opt] pwszSubset: LPCWSTR) -> HRESULT;
-            fn WriteElementString(&self, #[buffer(cwszQName)] #[in] pwszQName: *const WCHAR, #[in] cwszQName: UINT, #[in] #[opt] pwszValue: LPCWSTR) -> HRESULT;
+            fn WriteChars(&self, #[buffer(cwch)] #[in] #[opt] #[read_only] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
+            fn WriteComment(&self, #[in] #[opt] #[read_only] pwszComment: LPCWSTR) -> HRESULT;
+            fn WriteDocType(&self, #[in] #[opt] #[read_only] pwszName: LPCWSTR, #[in] #[opt] #[read_only] pwszPublicId: LPCWSTR, #[in] #[opt] #[read_only] pwszSystemId: LPCWSTR, #[in] #[opt] #[read_only] pwszSubset: LPCWSTR) -> HRESULT;
+            fn WriteElementString(&self, #[buffer(cwszQName)] #[in] #[read_only] pwszQName: *const WCHAR, #[in] cwszQName: UINT, #[in] #[opt] #[read_only] pwszValue: LPCWSTR) -> HRESULT;
             fn WriteEndDocument(&self) -> HRESULT;
-            fn WriteEndElement(&self, #[buffer(cwszQName)] #[in] pwszQName: *const WCHAR, #[in] cwszQName: UINT) -> HRESULT;
-            fn WriteEntityRef(&self, #[in] pwszName: LPCWSTR) -> HRESULT;
-            fn WriteFullEndElement(&self, #[buffer(cwszQName)] #[in] pwszQName: *const WCHAR, #[in] cwszQName: UINT) -> HRESULT;
-            fn WriteName(&self, #[in] pwszName: LPCWSTR) -> HRESULT;
-            fn WriteNmToken(&self, #[in] pwszNmToken: LPCWSTR) -> HRESULT;
+            fn WriteEndElement(&self, #[buffer(cwszQName)] #[in] #[read_only] pwszQName: *const WCHAR, #[in] cwszQName: UINT) -> HRESULT;
+            fn WriteEntityRef(&self, #[in] #[read_only] pwszName: LPCWSTR) -> HRESULT;
+            fn WriteFullEndElement(&self, #[buffer(cwszQName)] #[in] #[read_only] pwszQName: *const WCHAR, #[in] cwszQName: UINT) -> HRESULT;
+            fn WriteName(&self, #[in] #[read_only] pwszName: LPCWSTR) -> HRESULT;
+            fn WriteNmToken(&self, #[in] #[read_only] pwszNmToken: LPCWSTR) -> HRESULT;
             fn WriteNode(&self, #[in] pReader: IXmlReader, #[in] fWriteDefaultAttributes: BOOL) -> HRESULT;
             fn WriteNodeShallow(&self, #[in] pReader: IXmlReader, #[in] fWriteDefaultAttributes: BOOL) -> HRESULT;
-            fn WriteProcessingInstruction(&self, #[in] pwszName: LPCWSTR, #[in] #[opt] pwszText: LPCWSTR) -> HRESULT;
-            fn WriteRaw(&self, #[in] #[opt] pwszData: LPCWSTR) -> HRESULT;
-            fn WriteRawChars(&self, #[buffer(cwch)] #[in] #[opt] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
+            fn WriteProcessingInstruction(&self, #[in] #[read_only] pwszName: LPCWSTR, #[in] #[opt] #[read_only] pwszText: LPCWSTR) -> HRESULT;
+            fn WriteRaw(&self, #[in] #[opt] #[read_only] pwszData: LPCWSTR) -> HRESULT;
+            fn WriteRawChars(&self, #[buffer(cwch)] #[in] #[opt] #[read_only] pwch: *const WCHAR, #[in] cwch: UINT) -> HRESULT;
             fn WriteStartDocument(&self, #[in] standalone: XmlStandalone) -> HRESULT;
-            fn WriteStartElement(&self, #[buffer(cwszQName)] #[in] pwszQName: *const WCHAR, #[in] cwszQName: UINT) -> HRESULT;
-            fn WriteString(&self, #[in] #[opt] pwszText: LPCWSTR) -> HRESULT;
+            fn WriteStartElement(&self, #[buffer(cwszQName)] #[in] #[read_only] pwszQName: *const WCHAR, #[in] cwszQName: UINT) -> HRESULT;
+            fn WriteString(&self, #[in] #[opt] #[read_only] pwszText: LPCWSTR) -> HRESULT;
             fn WriteSurrogateCharEntity(&self, #[in] wchLow: WCHAR, #[in] wchHigh: WCHAR) -> HRESULT;
-            fn WriteWhitespace(&self, #[in] #[opt] pwszWhitespace: LPCWSTR) -> HRESULT;
+            fn WriteWhitespace(&self, #[in] #[opt] #[read_only] pwszWhitespace: LPCWSTR) -> HRESULT;
             fn Flush(&self) -> HRESULT;
         }
         type IXmlWriterOutput = IUnknown;

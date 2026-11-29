@@ -178,7 +178,7 @@ mod Windows {
         }
         #[guid(0x64c1024e_c3cf_4462_8078_88c2b11c46d9)]
         interface IWICBitmapCodecProgressNotification: IUnknown {
-            fn RegisterProgressNotification(&self, #[in] #[opt] pfnProgressNotification: PFNProgressNotification, #[in] #[opt] pvData: LPVOID, #[in] dwProgressFlags: DWORD) -> HRESULT;
+            fn RegisterProgressNotification(&self, #[in] #[opt] pfnProgressNotification: PFNProgressNotification, #[in] #[opt] #[read_only] pvData: LPVOID, #[in] dwProgressFlags: DWORD) -> HRESULT;
         }
         #[guid(0x9edde9e7_8dee_47ea_99df_e6faf2ed44bf)]
         interface IWICBitmapDecoder: IUnknown {
@@ -313,7 +313,7 @@ mod Windows {
         #[guid(0xcaf65cc4_8ebe_4718_a21f_8dbf40bb7e25)]
         interface IWICD3DTextureSource: IUnknown {
             fn GetTexture(&self, #[in] pD3DDevice: IUnknown, #[in] #[opt] pID3DTextureOptions: IPropertyBag2, riid: &IID, #[out] ppTexture: *mut *mut void) -> HRESULT;
-            fn GetTransformedTexture(&self, #[in] #[opt] prc: *const WICRect, uiWidth: UINT, uiHeight: UINT, #[in] #[opt] pguidDstFormat: *const WICPixelFormatGUID, dstTransform: WICBitmapTransformOptions, #[in] pD3DDevice: IUnknown, #[in] #[opt] pID3DTextureOptions: IPropertyBag2, riid: &IID, #[out] ppTexture: *mut *mut void) -> HRESULT;
+            fn GetTransformedTexture(&self, #[in] #[opt] #[read_only] prc: *const WICRect, uiWidth: UINT, uiHeight: UINT, #[in] #[opt] #[read_only] pguidDstFormat: *const WICPixelFormatGUID, dstTransform: WICBitmapTransformOptions, #[in] pD3DDevice: IUnknown, #[in] #[opt] pID3DTextureOptions: IPropertyBag2, riid: &IID, #[out] ppTexture: *mut *mut void) -> HRESULT;
             fn DoesSupportD3DDeviceType(&self, riid: &IID, #[out] pfIsSupported: *mut BOOL) -> HRESULT;
             fn GetD3DTextureOptions(&self, #[out] #[retval] ppID3DTextureOptions: *mut IPropertyBag2) -> HRESULT;
         }
@@ -361,7 +361,7 @@ mod Windows {
             fn SetNoiseReduction(&self, #[in] NoiseReduction: f64) -> HRESULT;
             fn GetNoiseReduction(&self, #[out] pNoiseReduction: *mut f64) -> HRESULT;
             fn SetDestinationColorContext(&self, #[in] #[opt] pColorContext: IWICColorContext) -> HRESULT;
-            fn SetToneCurve(&self, #[in] cbToneCurveSize: UINT, #[buffer(bytes(cbToneCurveSize))] #[in] pToneCurve: *const WICRawToneCurve) -> HRESULT;
+            fn SetToneCurve(&self, #[in] cbToneCurveSize: UINT, #[buffer(bytes(cbToneCurveSize))] #[in] #[read_only] pToneCurve: *const WICRawToneCurve) -> HRESULT;
             fn GetToneCurve(&self, #[in] cbToneCurveBufferSize: UINT, #[buffer(bytes(cbToneCurveBufferSize))] #[opt] #[out] pToneCurve: *mut WICRawToneCurve, #[in] #[opt] #[out] pcbActualToneCurveBufferSize: *mut UINT) -> HRESULT;
             fn SetRotation(&self, #[in] Rotation: f64) -> HRESULT;
             fn GetRotation(&self, #[out] pRotation: *mut f64) -> HRESULT;
@@ -727,9 +727,9 @@ mod Windows {
         #[library("WindowsCodecs.dll")]
         extern fn WICConvertBitmapSource(#[in] dstFormat: &GUID, #[in] pISrc: IWICBitmapSource, #[out] #[retval] ppIDst: *mut IWICBitmapSource) -> HRESULT;
         #[library("WindowsCodecs.dll")]
-        extern fn WICCreateBitmapFromSection(#[in] width: UINT, #[in] height: UINT, #[in] pixelFormat: &GUID, #[in] hSection: HANDLE, #[in] stride: UINT, #[in] offset: UINT, #[out] #[retval] ppIBitmap: *mut IWICBitmap) -> HRESULT;
+        extern fn WICCreateBitmapFromSection(#[in] width: UINT, #[in] height: UINT, #[in] pixelFormat: &GUID, #[in] #[read_only] hSection: HANDLE, #[in] stride: UINT, #[in] offset: UINT, #[out] #[retval] ppIBitmap: *mut IWICBitmap) -> HRESULT;
         #[library("WindowsCodecs.dll")]
-        extern fn WICCreateBitmapFromSectionEx(#[in] width: UINT, #[in] height: UINT, #[in] pixelFormat: &GUID, #[in] hSection: HANDLE, #[in] stride: UINT, #[in] offset: UINT, #[in] desiredAccessLevel: WICSectionAccessLevel, #[out] #[retval] ppIBitmap: *mut IWICBitmap) -> HRESULT;
+        extern fn WICCreateBitmapFromSectionEx(#[in] width: UINT, #[in] height: UINT, #[in] pixelFormat: &GUID, #[in] #[read_only] hSection: HANDLE, #[in] stride: UINT, #[in] offset: UINT, #[in] desiredAccessLevel: WICSectionAccessLevel, #[out] #[retval] ppIBitmap: *mut IWICBitmap) -> HRESULT;
         #[repr(i32)]
         enum WICDdsAlphaMode {
             WICDdsAlphaModeUnknown = 0,
@@ -935,9 +935,9 @@ mod Windows {
         #[library("WindowsCodecs.dll")]
         extern fn WICMapGuidToShortName(#[in] guid: &GUID, #[in] cchName: UINT, #[buffer(cchName)] #[in] #[opt] #[out] wzName: *mut WCHAR, #[out] pcchActual: *mut UINT) -> HRESULT;
         #[library("WindowsCodecs.dll")]
-        extern fn WICMapSchemaToName(#[in] guidMetadataFormat: &GUID, #[in] pwzSchema: LPWSTR, #[in] cchName: UINT, #[buffer(cchName)] #[in] #[opt] #[out] wzName: *mut WCHAR, #[out] pcchActual: *mut UINT) -> HRESULT;
+        extern fn WICMapSchemaToName(#[in] guidMetadataFormat: &GUID, #[in] #[read_only] pwzSchema: LPWSTR, #[in] cchName: UINT, #[buffer(cchName)] #[in] #[opt] #[out] wzName: *mut WCHAR, #[out] pcchActual: *mut UINT) -> HRESULT;
         #[library("WindowsCodecs.dll")]
-        extern fn WICMapShortNameToGuid(#[in] wzName: PCWSTR, #[out] pguid: *mut GUID) -> HRESULT;
+        extern fn WICMapShortNameToGuid(#[in] #[read_only] wzName: PCWSTR, #[out] pguid: *mut GUID) -> HRESULT;
         #[repr(i32)]
         enum WICNamedWhitePoint {
             WICWhitePointDefault = 1,

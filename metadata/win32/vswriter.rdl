@@ -11,49 +11,49 @@ mod Windows {
         const IID_IVssExpressWriter: GUID = 0xe33affdc_59c7_47b1_97d5_4266598f6235;
         #[guid(0xd2c72c96_c121_4518_b627_e5a93d010ead)]
         interface IVssComponent: IUnknown {
-            fn GetLogicalPath(&self, pbstrPath: *mut BSTR) -> HRESULT;
+            fn GetLogicalPath(&self, #[out] pbstrPath: *mut BSTR) -> HRESULT;
             fn GetComponentType(&self, pct: *mut VSS_COMPONENT_TYPE) -> HRESULT;
-            fn GetComponentName(&self, pbstrName: *mut BSTR) -> HRESULT;
-            fn GetBackupSucceeded(&self, pbSucceeded: *mut bool) -> HRESULT;
-            fn GetAlternateLocationMappingCount(&self, pcMappings: *mut UINT) -> HRESULT;
-            fn GetAlternateLocationMapping(&self, iMapping: UINT, ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
-            fn SetBackupMetadata(&self, wszData: LPCWSTR) -> HRESULT;
-            fn GetBackupMetadata(&self, pbstrData: *mut BSTR) -> HRESULT;
-            fn AddPartialFile(&self, wszPath: LPCWSTR, wszFilename: LPCWSTR, wszRanges: LPCWSTR, wszMetadata: LPCWSTR) -> HRESULT;
-            fn GetPartialFileCount(&self, pcPartialFiles: *mut UINT) -> HRESULT;
-            fn GetPartialFile(&self, iPartialFile: UINT, pbstrPath: *mut BSTR, pbstrFilename: *mut BSTR, pbstrRange: *mut BSTR, pbstrMetadata: *mut BSTR) -> HRESULT;
-            fn IsSelectedForRestore(&self, pbSelectedForRestore: *mut bool) -> HRESULT;
-            fn GetAdditionalRestores(&self, pbAdditionalRestores: *mut bool) -> HRESULT;
-            fn GetNewTargetCount(&self, pcNewTarget: *mut UINT) -> HRESULT;
-            fn GetNewTarget(&self, iNewTarget: UINT, ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
-            fn AddDirectedTarget(&self, wszSourcePath: LPCWSTR, wszSourceFilename: LPCWSTR, wszSourceRangeList: LPCWSTR, wszDestinationPath: LPCWSTR, wszDestinationFilename: LPCWSTR, wszDestinationRangeList: LPCWSTR) -> HRESULT;
-            fn GetDirectedTargetCount(&self, pcDirectedTarget: *mut UINT) -> HRESULT;
-            fn GetDirectedTarget(&self, iDirectedTarget: UINT, pbstrSourcePath: *mut BSTR, pbstrSourceFileName: *mut BSTR, pbstrSourceRangeList: *mut BSTR, pbstrDestinationPath: *mut BSTR, pbstrDestinationFilename: *mut BSTR, pbstrDestinationRangeList: *mut BSTR) -> HRESULT;
-            fn SetRestoreMetadata(&self, wszRestoreMetadata: LPCWSTR) -> HRESULT;
-            fn GetRestoreMetadata(&self, pbstrRestoreMetadata: *mut BSTR) -> HRESULT;
-            fn SetRestoreTarget(&self, target: VSS_RESTORE_TARGET) -> HRESULT;
-            fn GetRestoreTarget(&self, pTarget: *mut VSS_RESTORE_TARGET) -> HRESULT;
-            fn SetPreRestoreFailureMsg(&self, wszPreRestoreFailureMsg: LPCWSTR) -> HRESULT;
-            fn GetPreRestoreFailureMsg(&self, pbstrPreRestoreFailureMsg: *mut BSTR) -> HRESULT;
-            fn SetPostRestoreFailureMsg(&self, wszPostRestoreFailureMsg: LPCWSTR) -> HRESULT;
-            fn GetPostRestoreFailureMsg(&self, pbstrPostRestoreFailureMsg: *mut BSTR) -> HRESULT;
-            fn SetBackupStamp(&self, wszBackupStamp: LPCWSTR) -> HRESULT;
-            fn GetBackupStamp(&self, pbstrBackupStamp: *mut BSTR) -> HRESULT;
-            fn GetPreviousBackupStamp(&self, pbstrBackupStamp: *mut BSTR) -> HRESULT;
-            fn GetBackupOptions(&self, pbstrBackupOptions: *mut BSTR) -> HRESULT;
-            fn GetRestoreOptions(&self, pbstrRestoreOptions: *mut BSTR) -> HRESULT;
-            fn GetRestoreSubcomponentCount(&self, pcRestoreSubcomponent: *mut UINT) -> HRESULT;
-            fn GetRestoreSubcomponent(&self, iComponent: UINT, pbstrLogicalPath: *mut BSTR, pbstrComponentName: *mut BSTR, pbRepair: *mut bool) -> HRESULT;
-            fn GetFileRestoreStatus(&self, pStatus: *mut VSS_FILE_RESTORE_STATUS) -> HRESULT;
-            fn AddDifferencedFilesByLastModifyTime(&self, wszPath: LPCWSTR, wszFilespec: LPCWSTR, bRecursive: BOOL, ftLastModifyTime: FILETIME) -> HRESULT;
-            fn AddDifferencedFilesByLastModifyLSN(&self, wszPath: LPCWSTR, wszFilespec: LPCWSTR, bRecursive: BOOL, bstrLsnString: BSTR) -> HRESULT;
-            fn GetDifferencedFilesCount(&self, pcDifferencedFiles: *mut UINT) -> HRESULT;
-            fn GetDifferencedFile(&self, iDifferencedFile: UINT, pbstrPath: *mut BSTR, pbstrFilespec: *mut BSTR, pbRecursive: *mut BOOL, pbstrLsnString: *mut BSTR, pftLastModifyTime: *mut FILETIME) -> HRESULT;
+            fn GetComponentName(&self, #[out] pbstrName: *mut BSTR) -> HRESULT;
+            fn GetBackupSucceeded(&self, #[out] pbSucceeded: *mut bool) -> HRESULT;
+            fn GetAlternateLocationMappingCount(&self, #[out] pcMappings: *mut UINT) -> HRESULT;
+            fn GetAlternateLocationMapping(&self, #[in] iMapping: UINT, #[out] ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
+            fn SetBackupMetadata(&self, #[in] wszData: LPCWSTR) -> HRESULT;
+            fn GetBackupMetadata(&self, #[out] pbstrData: *mut BSTR) -> HRESULT;
+            fn AddPartialFile(&self, #[in] wszPath: LPCWSTR, #[in] wszFilename: LPCWSTR, #[in] wszRanges: LPCWSTR, #[in] wszMetadata: LPCWSTR) -> HRESULT;
+            fn GetPartialFileCount(&self, #[out] pcPartialFiles: *mut UINT) -> HRESULT;
+            fn GetPartialFile(&self, #[in] iPartialFile: UINT, #[out] pbstrPath: *mut BSTR, #[out] pbstrFilename: *mut BSTR, #[out] pbstrRange: *mut BSTR, #[out] pbstrMetadata: *mut BSTR) -> HRESULT;
+            fn IsSelectedForRestore(&self, #[out] pbSelectedForRestore: *mut bool) -> HRESULT;
+            fn GetAdditionalRestores(&self, #[out] pbAdditionalRestores: *mut bool) -> HRESULT;
+            fn GetNewTargetCount(&self, #[out] pcNewTarget: *mut UINT) -> HRESULT;
+            fn GetNewTarget(&self, #[in] iNewTarget: UINT, #[out] ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
+            fn AddDirectedTarget(&self, #[in] wszSourcePath: LPCWSTR, #[in] wszSourceFilename: LPCWSTR, #[in] wszSourceRangeList: LPCWSTR, #[in] wszDestinationPath: LPCWSTR, #[in] wszDestinationFilename: LPCWSTR, #[in] wszDestinationRangeList: LPCWSTR) -> HRESULT;
+            fn GetDirectedTargetCount(&self, #[out] pcDirectedTarget: *mut UINT) -> HRESULT;
+            fn GetDirectedTarget(&self, #[in] iDirectedTarget: UINT, #[out] pbstrSourcePath: *mut BSTR, #[out] pbstrSourceFileName: *mut BSTR, #[out] pbstrSourceRangeList: *mut BSTR, #[out] pbstrDestinationPath: *mut BSTR, #[out] pbstrDestinationFilename: *mut BSTR, #[out] pbstrDestinationRangeList: *mut BSTR) -> HRESULT;
+            fn SetRestoreMetadata(&self, #[in] wszRestoreMetadata: LPCWSTR) -> HRESULT;
+            fn GetRestoreMetadata(&self, #[out] pbstrRestoreMetadata: *mut BSTR) -> HRESULT;
+            fn SetRestoreTarget(&self, #[in] target: VSS_RESTORE_TARGET) -> HRESULT;
+            fn GetRestoreTarget(&self, #[out] pTarget: *mut VSS_RESTORE_TARGET) -> HRESULT;
+            fn SetPreRestoreFailureMsg(&self, #[in] wszPreRestoreFailureMsg: LPCWSTR) -> HRESULT;
+            fn GetPreRestoreFailureMsg(&self, #[out] pbstrPreRestoreFailureMsg: *mut BSTR) -> HRESULT;
+            fn SetPostRestoreFailureMsg(&self, #[in] wszPostRestoreFailureMsg: LPCWSTR) -> HRESULT;
+            fn GetPostRestoreFailureMsg(&self, #[out] pbstrPostRestoreFailureMsg: *mut BSTR) -> HRESULT;
+            fn SetBackupStamp(&self, #[in] wszBackupStamp: LPCWSTR) -> HRESULT;
+            fn GetBackupStamp(&self, #[out] pbstrBackupStamp: *mut BSTR) -> HRESULT;
+            fn GetPreviousBackupStamp(&self, #[out] pbstrBackupStamp: *mut BSTR) -> HRESULT;
+            fn GetBackupOptions(&self, #[out] pbstrBackupOptions: *mut BSTR) -> HRESULT;
+            fn GetRestoreOptions(&self, #[out] pbstrRestoreOptions: *mut BSTR) -> HRESULT;
+            fn GetRestoreSubcomponentCount(&self, #[out] pcRestoreSubcomponent: *mut UINT) -> HRESULT;
+            fn GetRestoreSubcomponent(&self, iComponent: UINT, #[out] pbstrLogicalPath: *mut BSTR, #[out] pbstrComponentName: *mut BSTR, #[out] pbRepair: *mut bool) -> HRESULT;
+            fn GetFileRestoreStatus(&self, #[out] pStatus: *mut VSS_FILE_RESTORE_STATUS) -> HRESULT;
+            fn AddDifferencedFilesByLastModifyTime(&self, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: BOOL, #[in] ftLastModifyTime: FILETIME) -> HRESULT;
+            fn AddDifferencedFilesByLastModifyLSN(&self, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: BOOL, #[in] bstrLsnString: BSTR) -> HRESULT;
+            fn GetDifferencedFilesCount(&self, #[out] pcDifferencedFiles: *mut UINT) -> HRESULT;
+            fn GetDifferencedFile(&self, #[in] iDifferencedFile: UINT, #[out] pbstrPath: *mut BSTR, #[out] pbstrFilespec: *mut BSTR, #[out] pbRecursive: *mut BOOL, #[out] pbstrLsnString: *mut BSTR, #[out] pftLastModifyTime: *mut FILETIME) -> HRESULT;
         }
         #[guid(0x156c8b5e_f131_4bd7_9c97_d1923be7e1fa)]
         interface IVssComponentEx: IVssComponent {
-            fn SetPrepareForBackupFailureMsg(&self, #[in] wszFailureMsg: LPCWSTR) -> HRESULT;
-            fn SetPostSnapshotFailureMsg(&self, #[in] wszFailureMsg: LPCWSTR) -> HRESULT;
+            fn SetPrepareForBackupFailureMsg(&self, #[in] #[read_only] wszFailureMsg: LPCWSTR) -> HRESULT;
+            fn SetPostSnapshotFailureMsg(&self, #[in] #[read_only] wszFailureMsg: LPCWSTR) -> HRESULT;
             fn GetPrepareForBackupFailureMsg(&self, #[out] pbstrFailureMsg: *mut BSTR) -> HRESULT;
             fn GetPostSnapshotFailureMsg(&self, #[out] pbstrFailureMsg: *mut BSTR) -> HRESULT;
             fn GetAuthoritativeRestore(&self, #[out] pbAuth: *mut bool) -> HRESULT;
@@ -62,44 +62,44 @@ mod Windows {
         }
         #[guid(0x3b5be0f2_07a9_4e4b_bdd3_cfdc8e2c0d2d)]
         interface IVssComponentEx2: IVssComponentEx {
-            fn SetFailure(&self, #[in] hr: HRESULT, #[in] hrApplication: HRESULT, #[in] #[opt] wszApplicationMessage: LPCWSTR, #[in] dwReserved: DWORD) -> HRESULT;
+            fn SetFailure(&self, #[in] hr: HRESULT, #[in] hrApplication: HRESULT, #[in] #[opt] #[read_only] wszApplicationMessage: LPCWSTR, #[in] dwReserved: DWORD) -> HRESULT;
             fn GetFailure(&self, #[out] phr: *mut HRESULT, #[out] phrApplication: *mut HRESULT, #[out] pbstrApplicationMessage: *mut BSTR, #[out] pdwReserved: *mut DWORD) -> HRESULT;
         }
         #[guid(0x9c772e77_b26e_427f_92dd_c996f41ea5e3)]
         interface IVssCreateExpressWriterMetadata: IUnknown {
-            fn AddExcludeFiles(&self, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: bool) -> HRESULT;
-            fn AddComponent(&self, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszCaption: LPCWSTR, #[in] pbIcon: *const BYTE, #[in] cbIcon: UINT, #[in] bRestoreMetadata: bool, #[in] bNotifyOnBackupComplete: bool, #[in] bSelectable: bool, #[in] bSelectableForRestore: bool, #[in] dwComponentFlags: DWORD) -> HRESULT;
-            fn AddFilesToFileGroup(&self, #[in] wszLogicalPath: LPCWSTR, #[in] wszGroupName: LPCWSTR, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] wszAlternateLocation: LPCWSTR, #[in] dwBackupTypeMask: DWORD) -> HRESULT;
-            fn SetRestoreMethod(&self, #[in] method: VSS_RESTOREMETHOD_ENUM, #[in] wszService: LPCWSTR, #[in] wszUserProcedure: LPCWSTR, #[in] writerRestore: VSS_WRITERRESTORE_ENUM, #[in] bRebootRequired: bool) -> HRESULT;
-            fn AddComponentDependency(&self, #[in] wszForLogicalPath: LPCWSTR, #[in] wszForComponentName: LPCWSTR, #[in] onWriterId: VSS_ID, #[in] wszOnLogicalPath: LPCWSTR, #[in] wszOnComponentName: LPCWSTR) -> HRESULT;
+            fn AddExcludeFiles(&self, #[in] #[read_only] wszPath: LPCWSTR, #[in] #[read_only] wszFilespec: LPCWSTR, #[in] bRecursive: bool) -> HRESULT;
+            fn AddComponent(&self, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszCaption: LPCWSTR, #[in] #[read_only] pbIcon: *const BYTE, #[in] cbIcon: UINT, #[in] bRestoreMetadata: bool, #[in] bNotifyOnBackupComplete: bool, #[in] bSelectable: bool, #[in] bSelectableForRestore: bool, #[in] dwComponentFlags: DWORD) -> HRESULT;
+            fn AddFilesToFileGroup(&self, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszGroupName: LPCWSTR, #[in] #[read_only] wszPath: LPCWSTR, #[in] #[read_only] wszFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] #[read_only] wszAlternateLocation: LPCWSTR, #[in] dwBackupTypeMask: DWORD) -> HRESULT;
+            fn SetRestoreMethod(&self, #[in] method: VSS_RESTOREMETHOD_ENUM, #[in] #[read_only] wszService: LPCWSTR, #[in] #[read_only] wszUserProcedure: LPCWSTR, #[in] writerRestore: VSS_WRITERRESTORE_ENUM, #[in] bRebootRequired: bool) -> HRESULT;
+            fn AddComponentDependency(&self, #[in] #[read_only] wszForLogicalPath: LPCWSTR, #[in] #[read_only] wszForComponentName: LPCWSTR, #[in] onWriterId: VSS_ID, #[in] #[read_only] wszOnLogicalPath: LPCWSTR, #[in] #[read_only] wszOnComponentName: LPCWSTR) -> HRESULT;
             fn SetBackupSchema(&self, #[in] dwSchemaMask: DWORD) -> HRESULT;
             fn SaveAsXML(&self, #[out] pbstrXML: *mut BSTR) -> HRESULT;
         }
         interface IVssCreateWriterMetadata {
-            fn AddIncludeFiles(&self, wszPath: LPCWSTR, wszFilespec: LPCWSTR, bRecursive: bool, wszAlternateLocation: LPCWSTR) -> HRESULT;
-            fn AddExcludeFiles(&self, wszPath: LPCWSTR, wszFilespec: LPCWSTR, bRecursive: bool) -> HRESULT;
-            fn AddComponent(&self, ct: VSS_COMPONENT_TYPE, wszLogicalPath: LPCWSTR, wszComponentName: LPCWSTR, wszCaption: LPCWSTR, pbIcon: *const BYTE, cbIcon: UINT, bRestoreMetadata: bool, bNotifyOnBackupComplete: bool, bSelectable: bool, bSelectableForRestore: bool, dwComponentFlags: DWORD) -> HRESULT;
-            fn AddDatabaseFiles(&self, wszLogicalPath: LPCWSTR, wszDatabaseName: LPCWSTR, wszPath: LPCWSTR, wszFilespec: LPCWSTR, dwBackupTypeMask: DWORD) -> HRESULT;
-            fn AddDatabaseLogFiles(&self, wszLogicalPath: LPCWSTR, wszDatabaseName: LPCWSTR, wszPath: LPCWSTR, wszFilespec: LPCWSTR, dwBackupTypeMask: DWORD) -> HRESULT;
-            fn AddFilesToFileGroup(&self, wszLogicalPath: LPCWSTR, wszGroupName: LPCWSTR, wszPath: LPCWSTR, wszFilespec: LPCWSTR, bRecursive: bool, wszAlternateLocation: LPCWSTR, dwBackupTypeMask: DWORD) -> HRESULT;
-            fn SetRestoreMethod(&self, method: VSS_RESTOREMETHOD_ENUM, wszService: LPCWSTR, wszUserProcedure: LPCWSTR, writerRestore: VSS_WRITERRESTORE_ENUM, bRebootRequired: bool) -> HRESULT;
-            fn AddAlternateLocationMapping(&self, wszSourcePath: LPCWSTR, wszSourceFilespec: LPCWSTR, bRecursive: bool, wszDestination: LPCWSTR) -> HRESULT;
-            fn AddComponentDependency(&self, wszForLogicalPath: LPCWSTR, wszForComponentName: LPCWSTR, onWriterId: VSS_ID, wszOnLogicalPath: LPCWSTR, wszOnComponentName: LPCWSTR) -> HRESULT;
-            fn SetBackupSchema(&self, dwSchemaMask: DWORD) -> HRESULT;
+            fn AddIncludeFiles(&self, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] wszAlternateLocation: LPCWSTR) -> HRESULT;
+            fn AddExcludeFiles(&self, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: bool) -> HRESULT;
+            fn AddComponent(&self, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszCaption: LPCWSTR, #[in] pbIcon: *const BYTE, #[in] cbIcon: UINT, #[in] bRestoreMetadata: bool, #[in] bNotifyOnBackupComplete: bool, #[in] bSelectable: bool, #[in] bSelectableForRestore: bool, #[in] dwComponentFlags: DWORD) -> HRESULT;
+            fn AddDatabaseFiles(&self, #[in] wszLogicalPath: LPCWSTR, #[in] wszDatabaseName: LPCWSTR, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] dwBackupTypeMask: DWORD) -> HRESULT;
+            fn AddDatabaseLogFiles(&self, #[in] wszLogicalPath: LPCWSTR, #[in] wszDatabaseName: LPCWSTR, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] dwBackupTypeMask: DWORD) -> HRESULT;
+            fn AddFilesToFileGroup(&self, #[in] wszLogicalPath: LPCWSTR, #[in] wszGroupName: LPCWSTR, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] wszAlternateLocation: LPCWSTR, #[in] dwBackupTypeMask: DWORD) -> HRESULT;
+            fn SetRestoreMethod(&self, #[in] method: VSS_RESTOREMETHOD_ENUM, #[in] wszService: LPCWSTR, #[in] wszUserProcedure: LPCWSTR, #[in] writerRestore: VSS_WRITERRESTORE_ENUM, #[in] bRebootRequired: bool) -> HRESULT;
+            fn AddAlternateLocationMapping(&self, #[in] wszSourcePath: LPCWSTR, #[in] wszSourceFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] wszDestination: LPCWSTR) -> HRESULT;
+            fn AddComponentDependency(&self, #[in] wszForLogicalPath: LPCWSTR, #[in] wszForComponentName: LPCWSTR, #[in] onWriterId: VSS_ID, #[in] wszOnLogicalPath: LPCWSTR, #[in] wszOnComponentName: LPCWSTR) -> HRESULT;
+            fn SetBackupSchema(&self, #[in] dwSchemaMask: DWORD) -> HRESULT;
             fn GetDocument(&self, pDoc: *mut IXMLDOMDocument) -> HRESULT;
             fn SaveAsXML(&self, pbstrXML: *mut BSTR) -> HRESULT;
         }
         #[guid(0xe33affdc_59c7_47b1_97d5_4266598f6235)]
         interface IVssExpressWriter: IUnknown {
-            fn CreateMetadata(&self, #[in] writerId: VSS_ID, #[in] writerName: LPCWSTR, #[in] usageType: VSS_USAGE_TYPE, #[in] versionMajor: DWORD, #[in] versionMinor: DWORD, #[in] reserved: DWORD, #[out] ppMetadata: *mut IVssCreateExpressWriterMetadata) -> HRESULT;
-            fn LoadMetadata(&self, #[in] metadata: LPCWSTR, #[in] reserved: DWORD) -> HRESULT;
+            fn CreateMetadata(&self, #[in] writerId: VSS_ID, #[in] #[read_only] writerName: LPCWSTR, #[in] usageType: VSS_USAGE_TYPE, #[in] versionMajor: DWORD, #[in] versionMinor: DWORD, #[in] reserved: DWORD, #[out] ppMetadata: *mut IVssCreateExpressWriterMetadata) -> HRESULT;
+            fn LoadMetadata(&self, #[in] #[read_only] metadata: LPCWSTR, #[in] reserved: DWORD) -> HRESULT;
             fn Register(&self) -> HRESULT;
             fn Unregister(&self, #[in] writerId: VSS_ID) -> HRESULT;
         }
         interface IVssWMDependency: IUnknown {
-            fn GetWriterId(&self, pWriterId: *mut VSS_ID) -> HRESULT;
-            fn GetLogicalPath(&self, pbstrLogicalPath: *mut BSTR) -> HRESULT;
-            fn GetComponentName(&self, pbstrComponentName: *mut BSTR) -> HRESULT;
+            fn GetWriterId(&self, #[out] pWriterId: *mut VSS_ID) -> HRESULT;
+            fn GetLogicalPath(&self, #[out] pbstrLogicalPath: *mut BSTR) -> HRESULT;
+            fn GetComponentName(&self, #[out] pbstrComponentName: *mut BSTR) -> HRESULT;
         }
         interface IVssWMFiledesc: IUnknown {
             fn GetPath(&self, #[out] pbstrPath: *mut BSTR) -> HRESULT;
@@ -109,9 +109,9 @@ mod Windows {
             fn GetBackupTypeMask(&self, #[out] pdwTypeMask: *mut DWORD) -> HRESULT;
         }
         interface IVssWriterComponents {
-            fn GetComponentCount(&self, pcComponents: *mut UINT) -> HRESULT;
-            fn GetWriterInfo(&self, pidInstance: *mut VSS_ID, pidWriter: *mut VSS_ID) -> HRESULT;
-            fn GetComponent(&self, iComponent: UINT, ppComponent: *mut IVssComponent) -> HRESULT;
+            fn GetComponentCount(&self, #[out] pcComponents: *mut UINT) -> HRESULT;
+            fn GetWriterInfo(&self, #[out] pidInstance: *mut VSS_ID, #[out] pidWriter: *mut VSS_ID) -> HRESULT;
+            fn GetComponent(&self, #[in] iComponent: UINT, #[out] ppComponent: *mut IVssComponent) -> HRESULT;
         }
         #[repr(i32)]
         enum VSS_ALTERNATE_WRITER_STATE {

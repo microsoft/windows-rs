@@ -2,9 +2,9 @@
 mod Windows {
     mod Win32 {
         #[library("WINMM.dll")]
-        extern fn PlaySoundA(#[in] #[opt] pszSound: LPCSTR, #[in] #[opt] hmod: HMODULE, #[in] fdwSound: DWORD) -> BOOL;
+        extern fn PlaySoundA(#[in] #[opt] #[read_only] pszSound: LPCSTR, #[in] #[opt] #[read_only] hmod: HMODULE, #[in] fdwSound: DWORD) -> BOOL;
         #[library("WINMM.dll")]
-        extern fn PlaySoundW(#[in] #[opt] pszSound: LPCWSTR, #[in] #[opt] hmod: HMODULE, #[in] fdwSound: DWORD) -> BOOL;
+        extern fn PlaySoundW(#[in] #[opt] #[read_only] pszSound: LPCWSTR, #[in] #[opt] #[read_only] hmod: HMODULE, #[in] fdwSound: DWORD) -> BOOL;
         const SND_ALIAS: i32 = 65536;
         const SND_ALIAS_ID: i32 = 1114112;
         const SND_ALIAS_START: i32 = 0;
@@ -31,8 +31,8 @@ mod Windows {
         const SND_SYNC: i32 = 0;
         const SND_SYSTEM: i32 = 2097152;
         #[library("WINMM.dll")]
-        extern fn sndPlaySoundA(#[in] #[opt] pszSound: LPCSTR, #[in] fuSound: UINT) -> BOOL;
+        extern fn sndPlaySoundA(#[in] #[opt] #[read_only] pszSound: LPCSTR, #[in] fuSound: UINT) -> BOOL;
         #[library("WINMM.dll")]
-        extern fn sndPlaySoundW(#[in] #[opt] pszSound: LPCWSTR, #[in] fuSound: UINT) -> BOOL;
+        extern fn sndPlaySoundW(#[in] #[opt] #[read_only] pszSound: LPCWSTR, #[in] fuSound: UINT) -> BOOL;
     }
 }

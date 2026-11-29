@@ -14,6 +14,6 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn InterlockedPushListSListEx(#[in] #[out] ListHead: PSLIST_HEADER, #[in] #[out] List: PSLIST_ENTRY, #[in] #[out] ListEnd: PSLIST_ENTRY, #[in] Count: ULONG) -> PSLIST_ENTRY;
         #[library("KERNEL32.dll")]
-        extern fn QueryDepthSList(#[in] ListHead: PSLIST_HEADER) -> USHORT;
+        extern fn QueryDepthSList(#[in] #[read_only] ListHead: PSLIST_HEADER) -> USHORT;
     }
 }

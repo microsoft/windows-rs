@@ -95,65 +95,65 @@ mod Windows {
         const DNS_REGISTER: i32 = 1;
         const DNS_UNREGISTER: i32 = 2;
         #[library("USER32.dll")]
-        extern fn DdeAbandonTransaction(#[in] idInst: DWORD, #[in] hConv: HCONV, #[in] idTransaction: DWORD) -> BOOL;
+        extern fn DdeAbandonTransaction(#[in] idInst: DWORD, #[in] #[read_only] hConv: HCONV, #[in] idTransaction: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeAccessData(#[in] hData: HDDEDATA, #[opt] #[out] pcbDataSize: LPDWORD) -> LPBYTE;
+        extern fn DdeAccessData(#[in] #[read_only] hData: HDDEDATA, #[opt] #[out] pcbDataSize: LPDWORD) -> LPBYTE;
         #[library("USER32.dll")]
-        extern fn DdeAddData(#[in] hData: HDDEDATA, #[buffer(bytes(cb))] #[in] pSrc: LPBYTE, #[in] cb: DWORD, #[in] cbOff: DWORD) -> HDDEDATA;
+        extern fn DdeAddData(#[in] #[read_only] hData: HDDEDATA, #[buffer(bytes(cb))] #[in] #[read_only] pSrc: LPBYTE, #[in] cb: DWORD, #[in] cbOff: DWORD) -> HDDEDATA;
         #[library("USER32.dll")]
-        extern fn DdeClientTransaction(#[in] #[opt] pData: LPBYTE, #[in] cbData: DWORD, #[in] hConv: HCONV, #[in] #[opt] hszItem: HSZ, #[in] wFmt: UINT, #[in] wType: UINT, #[in] dwTimeout: DWORD, #[opt] #[out] pdwResult: LPDWORD) -> HDDEDATA;
+        extern fn DdeClientTransaction(#[in] #[opt] #[read_only] pData: LPBYTE, #[in] cbData: DWORD, #[in] #[read_only] hConv: HCONV, #[in] #[opt] #[read_only] hszItem: HSZ, #[in] wFmt: UINT, #[in] wType: UINT, #[in] dwTimeout: DWORD, #[opt] #[out] pdwResult: LPDWORD) -> HDDEDATA;
         #[library("USER32.dll")]
-        extern fn DdeCmpStringHandles(#[in] hsz1: HSZ, #[in] hsz2: HSZ) -> i32;
+        extern fn DdeCmpStringHandles(#[in] #[read_only] hsz1: HSZ, #[in] #[read_only] hsz2: HSZ) -> i32;
         #[library("USER32.dll")]
-        extern fn DdeConnect(#[in] idInst: DWORD, #[in] hszService: HSZ, #[in] hszTopic: HSZ, #[in] #[opt] pCC: PCONVCONTEXT) -> HCONV;
+        extern fn DdeConnect(#[in] idInst: DWORD, #[in] #[read_only] hszService: HSZ, #[in] #[read_only] hszTopic: HSZ, #[in] #[opt] #[read_only] pCC: PCONVCONTEXT) -> HCONV;
         #[library("USER32.dll")]
-        extern fn DdeConnectList(#[in] idInst: DWORD, #[in] hszService: HSZ, #[in] hszTopic: HSZ, #[in] hConvList: HCONVLIST, #[in] #[opt] pCC: PCONVCONTEXT) -> HCONVLIST;
+        extern fn DdeConnectList(#[in] idInst: DWORD, #[in] #[read_only] hszService: HSZ, #[in] #[read_only] hszTopic: HSZ, #[in] #[read_only] hConvList: HCONVLIST, #[in] #[opt] #[read_only] pCC: PCONVCONTEXT) -> HCONVLIST;
         #[library("USER32.dll")]
-        extern fn DdeCreateDataHandle(#[in] idInst: DWORD, #[buffer(bytes(cb))] #[in] #[opt] pSrc: LPBYTE, #[in] cb: DWORD, #[in] cbOff: DWORD, #[in] #[opt] hszItem: HSZ, #[in] wFmt: UINT, #[in] afCmd: UINT) -> HDDEDATA;
+        extern fn DdeCreateDataHandle(#[in] idInst: DWORD, #[buffer(bytes(cb))] #[in] #[opt] #[read_only] pSrc: LPBYTE, #[in] cb: DWORD, #[in] cbOff: DWORD, #[in] #[opt] #[read_only] hszItem: HSZ, #[in] wFmt: UINT, #[in] afCmd: UINT) -> HDDEDATA;
         #[library("USER32.dll")]
-        extern fn DdeCreateStringHandleA(#[in] idInst: DWORD, #[in] psz: LPCSTR, #[in] iCodePage: i32) -> HSZ;
+        extern fn DdeCreateStringHandleA(#[in] idInst: DWORD, #[in] #[read_only] psz: LPCSTR, #[in] iCodePage: i32) -> HSZ;
         #[library("USER32.dll")]
-        extern fn DdeCreateStringHandleW(#[in] idInst: DWORD, #[in] psz: LPCWSTR, #[in] iCodePage: i32) -> HSZ;
+        extern fn DdeCreateStringHandleW(#[in] idInst: DWORD, #[in] #[read_only] psz: LPCWSTR, #[in] iCodePage: i32) -> HSZ;
         #[library("USER32.dll")]
-        extern fn DdeDisconnect(#[in] hConv: HCONV) -> BOOL;
+        extern fn DdeDisconnect(#[in] #[read_only] hConv: HCONV) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeDisconnectList(#[in] hConvList: HCONVLIST) -> BOOL;
+        extern fn DdeDisconnectList(#[in] #[read_only] hConvList: HCONVLIST) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeEnableCallback(#[in] idInst: DWORD, #[in] hConv: HCONV, #[in] wCmd: UINT) -> BOOL;
+        extern fn DdeEnableCallback(#[in] idInst: DWORD, #[in] #[read_only] hConv: HCONV, #[in] wCmd: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeFreeDataHandle(#[in] hData: HDDEDATA) -> BOOL;
+        extern fn DdeFreeDataHandle(#[in] #[read_only] hData: HDDEDATA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeFreeStringHandle(#[in] idInst: DWORD, #[in] hsz: HSZ) -> BOOL;
+        extern fn DdeFreeStringHandle(#[in] idInst: DWORD, #[in] #[read_only] hsz: HSZ) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeGetData(#[in] hData: HDDEDATA, #[buffer(bytes(cbMax))] #[opt] #[out] pDst: LPBYTE, #[in] cbMax: DWORD, #[in] cbOff: DWORD) -> DWORD;
+        extern fn DdeGetData(#[in] #[read_only] hData: HDDEDATA, #[buffer(bytes(cbMax))] #[opt] #[out] pDst: LPBYTE, #[in] cbMax: DWORD, #[in] cbOff: DWORD) -> DWORD;
         #[library("USER32.dll")]
         extern fn DdeGetLastError(#[in] idInst: DWORD) -> UINT;
         #[library("USER32.dll")]
-        extern fn DdeImpersonateClient(#[in] hConv: HCONV) -> BOOL;
+        extern fn DdeImpersonateClient(#[in] #[read_only] hConv: HCONV) -> BOOL;
         #[library("USER32.dll")]
         extern fn DdeInitializeA(#[in] #[out] pidInst: LPDWORD, #[in] pfnCallback: PFNCALLBACK, #[in] afCmd: DWORD, #[reserved] ulRes: DWORD) -> UINT;
         #[library("USER32.dll")]
         extern fn DdeInitializeW(#[in] #[out] pidInst: LPDWORD, #[in] pfnCallback: PFNCALLBACK, #[in] afCmd: DWORD, #[reserved] ulRes: DWORD) -> UINT;
         #[library("USER32.dll")]
-        extern fn DdeKeepStringHandle(#[in] idInst: DWORD, #[in] hsz: HSZ) -> BOOL;
+        extern fn DdeKeepStringHandle(#[in] idInst: DWORD, #[in] #[read_only] hsz: HSZ) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeNameService(#[in] idInst: DWORD, #[in] #[opt] hsz1: HSZ, #[in] #[opt] hsz2: HSZ, #[in] afCmd: UINT) -> HDDEDATA;
+        extern fn DdeNameService(#[in] idInst: DWORD, #[in] #[opt] #[read_only] hsz1: HSZ, #[in] #[opt] #[read_only] hsz2: HSZ, #[in] afCmd: UINT) -> HDDEDATA;
         #[library("USER32.dll")]
-        extern fn DdePostAdvise(#[in] idInst: DWORD, #[in] hszTopic: HSZ, #[in] hszItem: HSZ) -> BOOL;
+        extern fn DdePostAdvise(#[in] idInst: DWORD, #[in] #[read_only] hszTopic: HSZ, #[in] #[read_only] hszItem: HSZ) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeQueryConvInfo(#[in] hConv: HCONV, #[in] idTransaction: DWORD, #[in] #[out] pConvInfo: PCONVINFO) -> UINT;
+        extern fn DdeQueryConvInfo(#[in] #[read_only] hConv: HCONV, #[in] idTransaction: DWORD, #[in] #[out] pConvInfo: PCONVINFO) -> UINT;
         #[library("USER32.dll")]
-        extern fn DdeQueryNextServer(#[in] hConvList: HCONVLIST, #[in] hConvPrev: HCONV) -> HCONV;
+        extern fn DdeQueryNextServer(#[in] #[read_only] hConvList: HCONVLIST, #[in] #[read_only] hConvPrev: HCONV) -> HCONV;
         #[library("USER32.dll")]
-        extern fn DdeQueryStringA(#[in] idInst: DWORD, #[in] hsz: HSZ, #[buffer(cchMax)] #[opt] #[out] psz: LPSTR, #[in] cchMax: DWORD, #[in] iCodePage: i32) -> DWORD;
+        extern fn DdeQueryStringA(#[in] idInst: DWORD, #[in] #[read_only] hsz: HSZ, #[buffer(cchMax)] #[opt] #[out] psz: LPSTR, #[in] cchMax: DWORD, #[in] iCodePage: i32) -> DWORD;
         #[library("USER32.dll")]
-        extern fn DdeQueryStringW(#[in] idInst: DWORD, #[in] hsz: HSZ, #[buffer(cchMax)] #[opt] #[out] psz: LPWSTR, #[in] cchMax: DWORD, #[in] iCodePage: i32) -> DWORD;
+        extern fn DdeQueryStringW(#[in] idInst: DWORD, #[in] #[read_only] hsz: HSZ, #[buffer(cchMax)] #[opt] #[out] psz: LPWSTR, #[in] cchMax: DWORD, #[in] iCodePage: i32) -> DWORD;
         #[library("USER32.dll")]
-        extern fn DdeReconnect(#[in] hConv: HCONV) -> HCONV;
+        extern fn DdeReconnect(#[in] #[read_only] hConv: HCONV) -> HCONV;
         #[library("USER32.dll")]
-        extern fn DdeSetUserHandle(#[in] hConv: HCONV, #[in] id: DWORD, #[in] hUser: DWORD_PTR) -> BOOL;
+        extern fn DdeSetUserHandle(#[in] #[read_only] hConv: HCONV, #[in] id: DWORD, #[in] hUser: DWORD_PTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DdeUnaccessData(#[in] hData: HDDEDATA) -> BOOL;
+        extern fn DdeUnaccessData(#[in] #[read_only] hData: HDDEDATA) -> BOOL;
         #[library("USER32.dll")]
         extern fn DdeUninitialize(#[in] idInst: DWORD) -> BOOL;
         const EC_DISABLE: i32 = 8;

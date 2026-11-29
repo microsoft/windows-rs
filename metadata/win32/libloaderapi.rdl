@@ -2,72 +2,72 @@
 mod Windows {
     mod Win32 {
         #[library("KERNEL32.dll")]
-        extern fn AddDllDirectory(#[in] NewDirectory: PCWSTR) -> DLL_DIRECTORY_COOKIE;
+        extern fn AddDllDirectory(#[in] #[read_only] NewDirectory: PCWSTR) -> DLL_DIRECTORY_COOKIE;
         const CURRENT_IMPORT_REDIRECTION_VERSION: i32 = 1;
         type DLL_DIRECTORY_COOKIE = *mut void;
         const DONT_RESOLVE_DLL_REFERENCES: i32 = 1;
         #[library("KERNEL32.dll")]
-        extern fn DisableThreadLibraryCalls(#[in] hLibModule: HMODULE) -> BOOL;
-        extern fn ENUMRESLANGPROCA(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCSTR, #[in] lpName: LPCSTR, #[in] wLanguage: WORD, #[in] lParam: LONG_PTR) -> BOOL;
-        extern fn ENUMRESLANGPROCW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCWSTR, #[in] lpName: LPCWSTR, #[in] wLanguage: WORD, #[in] lParam: LONG_PTR) -> BOOL;
-        extern fn ENUMRESNAMEPROCA(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCSTR, #[in] lpName: LPSTR, #[in] lParam: LONG_PTR) -> BOOL;
-        extern fn ENUMRESNAMEPROCW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCWSTR, #[in] lpName: LPWSTR, #[in] lParam: LONG_PTR) -> BOOL;
-        extern fn ENUMRESTYPEPROCA(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPSTR, #[in] lParam: LONG_PTR) -> BOOL;
-        extern fn ENUMRESTYPEPROCW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPWSTR, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn DisableThreadLibraryCalls(#[in] #[read_only] hLibModule: HMODULE) -> BOOL;
+        extern fn ENUMRESLANGPROCA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCSTR, #[in] #[read_only] lpName: LPCSTR, #[in] wLanguage: WORD, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn ENUMRESLANGPROCW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCWSTR, #[in] #[read_only] lpName: LPCWSTR, #[in] wLanguage: WORD, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn ENUMRESNAMEPROCA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCSTR, #[in] #[read_only] lpName: LPSTR, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn ENUMRESNAMEPROCW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCWSTR, #[in] #[read_only] lpName: LPWSTR, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn ENUMRESTYPEPROCA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPSTR, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn ENUMRESTYPEPROCW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPWSTR, #[in] lParam: LONG_PTR) -> BOOL;
         struct ENUMUILANG {
             NumOfEnumUILang: ULONG,
             SizeOfEnumUIBuffer: ULONG,
             pEnumUIBuffer: *mut LANGID,
         }
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceLanguagesExA(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCSTR, #[in] lpName: LPCSTR, #[in] lpEnumFunc: ENUMRESLANGPROCA, #[in] #[opt] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
+        extern fn EnumResourceLanguagesExA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCSTR, #[in] #[read_only] lpName: LPCSTR, #[in] lpEnumFunc: ENUMRESLANGPROCA, #[in] #[opt] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceLanguagesExW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCWSTR, #[in] lpName: LPCWSTR, #[in] lpEnumFunc: ENUMRESLANGPROCW, #[in] #[opt] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
+        extern fn EnumResourceLanguagesExW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCWSTR, #[in] #[read_only] lpName: LPCWSTR, #[in] lpEnumFunc: ENUMRESLANGPROCW, #[in] #[opt] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceNamesA(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCA, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn EnumResourceNamesA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCA, #[in] lParam: LONG_PTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceNamesExA(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCA, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
+        extern fn EnumResourceNamesExA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCA, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceNamesExW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCWSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCW, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
+        extern fn EnumResourceNamesExW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCWSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCW, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceNamesW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCWSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCW, #[in] lParam: LONG_PTR) -> BOOL;
+        extern fn EnumResourceNamesW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCWSTR, #[in] lpEnumFunc: ENUMRESNAMEPROCW, #[in] lParam: LONG_PTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceTypesExA(#[in] #[opt] hModule: HMODULE, #[in] lpEnumFunc: ENUMRESTYPEPROCA, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
+        extern fn EnumResourceTypesExA(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] lpEnumFunc: ENUMRESTYPEPROCA, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumResourceTypesExW(#[in] #[opt] hModule: HMODULE, #[in] lpEnumFunc: ENUMRESTYPEPROCW, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
+        extern fn EnumResourceTypesExW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] lpEnumFunc: ENUMRESTYPEPROCW, #[in] lParam: LONG_PTR, dwFlags: DWORD, LangId: LANGID) -> BOOL;
         const FIND_RESOURCE_DIRECTORY_LANGUAGES: i32 = 1024;
         const FIND_RESOURCE_DIRECTORY_NAMES: i32 = 512;
         const FIND_RESOURCE_DIRECTORY_TYPES: i32 = 256;
         #[library("KERNEL32.dll")]
-        extern fn FindResourceExW(#[in] #[opt] hModule: HMODULE, #[in] lpType: LPCWSTR, #[in] lpName: LPCWSTR, #[in] wLanguage: WORD) -> HRSRC;
+        extern fn FindResourceExW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpType: LPCWSTR, #[in] #[read_only] lpName: LPCWSTR, #[in] wLanguage: WORD) -> HRSRC;
         #[library("KERNEL32.dll")]
-        extern fn FindResourceW(#[in] #[opt] hModule: HMODULE, #[in] lpName: LPCWSTR, #[in] lpType: LPCWSTR) -> HRSRC;
+        extern fn FindResourceW(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] lpName: LPCWSTR, #[in] #[read_only] lpType: LPCWSTR) -> HRSRC;
         #[library("KERNEL32.dll")]
-        extern fn FindStringOrdinal(#[in] dwFindStringOrdinalFlags: DWORD, #[buffer(cchSource)] #[in] lpStringSource: LPCWSTR, #[in] cchSource: i32, #[buffer(cchValue)] #[in] lpStringValue: LPCWSTR, #[in] cchValue: i32, #[in] bIgnoreCase: BOOL) -> i32;
+        extern fn FindStringOrdinal(#[in] dwFindStringOrdinalFlags: DWORD, #[buffer(cchSource)] #[in] #[read_only] lpStringSource: LPCWSTR, #[in] cchSource: i32, #[buffer(cchValue)] #[in] #[read_only] lpStringValue: LPCWSTR, #[in] cchValue: i32, #[in] bIgnoreCase: BOOL) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn FreeLibrary(#[in] hLibModule: HMODULE) -> BOOL;
+        extern fn FreeLibrary(#[in] #[read_only] hLibModule: HMODULE) -> BOOL;
         #[library("KERNEL32.dll")]
         #[noreturn]
-        extern fn FreeLibraryAndExitThread(#[in] hLibModule: HMODULE, #[in] dwExitCode: DWORD);
+        extern fn FreeLibraryAndExitThread(#[in] #[read_only] hLibModule: HMODULE, #[in] dwExitCode: DWORD);
         #[library("KERNEL32.dll")]
-        extern fn FreeResource(#[in] hResData: HGLOBAL) -> BOOL;
+        extern fn FreeResource(#[in] #[read_only] hResData: HGLOBAL) -> BOOL;
         const GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS: i32 = 4;
         const GET_MODULE_HANDLE_EX_FLAG_PIN: i32 = 1;
         const GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT: i32 = 2;
         #[library("KERNEL32.dll")]
-        extern fn GetModuleFileNameA(#[in] #[opt] hModule: HMODULE, #[buffer(nSize)] #[incomplete] #[out] lpFilename: LPSTR, #[in] nSize: DWORD) -> DWORD;
+        extern fn GetModuleFileNameA(#[in] #[opt] #[read_only] hModule: HMODULE, #[buffer(nSize)] #[incomplete] #[out] lpFilename: LPSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetModuleFileNameW(#[in] #[opt] hModule: HMODULE, #[buffer(nSize)] #[incomplete] #[out] lpFilename: LPWSTR, #[in] nSize: DWORD) -> DWORD;
+        extern fn GetModuleFileNameW(#[in] #[opt] #[read_only] hModule: HMODULE, #[buffer(nSize)] #[incomplete] #[out] lpFilename: LPWSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetModuleHandleA(#[in] #[opt] lpModuleName: LPCSTR) -> HMODULE;
+        extern fn GetModuleHandleA(#[in] #[opt] #[read_only] lpModuleName: LPCSTR) -> HMODULE;
         #[library("KERNEL32.dll")]
-        extern fn GetModuleHandleExA(#[in] dwFlags: DWORD, #[in] #[opt] lpModuleName: LPCSTR, #[out] phModule: *mut HMODULE) -> BOOL;
+        extern fn GetModuleHandleExA(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpModuleName: LPCSTR, #[out] phModule: *mut HMODULE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetModuleHandleExW(#[in] dwFlags: DWORD, #[in] #[opt] lpModuleName: LPCWSTR, #[out] phModule: *mut HMODULE) -> BOOL;
+        extern fn GetModuleHandleExW(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpModuleName: LPCWSTR, #[out] phModule: *mut HMODULE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetModuleHandleW(#[in] #[opt] lpModuleName: LPCWSTR) -> HMODULE;
+        extern fn GetModuleHandleW(#[in] #[opt] #[read_only] lpModuleName: LPCWSTR) -> HMODULE;
         #[library("KERNEL32.dll")]
-        extern fn GetProcAddress(#[in] hModule: HMODULE, #[in] lpProcName: LPCSTR) -> FARPROC;
+        extern fn GetProcAddress(#[in] #[read_only] hModule: HMODULE, #[in] #[read_only] lpProcName: LPCSTR) -> FARPROC;
         const LOAD_IGNORE_CODE_AUTHZ_LEVEL: i32 = 16;
         const LOAD_LIBRARY_AS_DATAFILE: i32 = 2;
         const LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE: i32 = 64;
@@ -83,27 +83,27 @@ mod Windows {
         const LOAD_LIBRARY_SEARCH_USER_DIRS: i32 = 1024;
         const LOAD_WITH_ALTERED_SEARCH_PATH: i32 = 8;
         #[library("KERNEL32.dll")]
-        extern fn LoadLibraryA(#[in] lpLibFileName: LPCSTR) -> HMODULE;
+        extern fn LoadLibraryA(#[in] #[read_only] lpLibFileName: LPCSTR) -> HMODULE;
         #[library("KERNEL32.dll")]
-        extern fn LoadLibraryExA(#[in] lpLibFileName: LPCSTR, #[reserved] hFile: HANDLE, #[in] dwFlags: DWORD) -> HMODULE;
+        extern fn LoadLibraryExA(#[in] #[read_only] lpLibFileName: LPCSTR, #[reserved] hFile: HANDLE, #[in] dwFlags: DWORD) -> HMODULE;
         #[library("KERNEL32.dll")]
-        extern fn LoadLibraryExW(#[in] lpLibFileName: LPCWSTR, #[reserved] hFile: HANDLE, #[in] dwFlags: DWORD) -> HMODULE;
+        extern fn LoadLibraryExW(#[in] #[read_only] lpLibFileName: LPCWSTR, #[reserved] hFile: HANDLE, #[in] dwFlags: DWORD) -> HMODULE;
         #[library("KERNEL32.dll")]
-        extern fn LoadLibraryW(#[in] lpLibFileName: LPCWSTR) -> HMODULE;
+        extern fn LoadLibraryW(#[in] #[read_only] lpLibFileName: LPCWSTR) -> HMODULE;
         #[library("KERNEL32.dll")]
-        extern fn LoadResource(#[in] #[opt] hModule: HMODULE, #[in] hResInfo: HRSRC) -> HGLOBAL;
+        extern fn LoadResource(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] hResInfo: HRSRC) -> HGLOBAL;
         #[library("USER32.dll")]
-        extern fn LoadStringA(#[in] #[opt] hInstance: HINSTANCE, #[in] uID: UINT, #[buffer(cchBufferMax)] #[incomplete] #[out] lpBuffer: LPSTR, #[in] cchBufferMax: i32) -> i32;
+        extern fn LoadStringA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] uID: UINT, #[buffer(cchBufferMax)] #[incomplete] #[out] lpBuffer: LPSTR, #[in] cchBufferMax: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn LoadStringW(#[in] #[opt] hInstance: HINSTANCE, #[in] uID: UINT, #[buffer(cchBufferMax)] #[incomplete] #[out] lpBuffer: LPWSTR, #[in] cchBufferMax: i32) -> i32;
+        extern fn LoadStringW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] uID: UINT, #[buffer(cchBufferMax)] #[incomplete] #[out] lpBuffer: LPWSTR, #[in] cchBufferMax: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn LockResource(#[in] hResData: HGLOBAL) -> LPVOID;
+        extern fn LockResource(#[in] #[read_only] hResData: HGLOBAL) -> LPVOID;
         type PCREDIRECTION_DESCRIPTOR = *const REDIRECTION_DESCRIPTOR;
         type PCREDIRECTION_FUNCTION_DESCRIPTOR = *const REDIRECTION_FUNCTION_DESCRIPTOR;
         type PDLL_DIRECTORY_COOKIE = *mut *mut void;
         type PENUMUILANG = *mut ENUMUILANG;
-        extern fn PGET_MODULE_HANDLE_EXA(#[in] dwFlags: DWORD, #[in] #[opt] lpModuleName: LPCSTR, #[out] phModule: *mut HMODULE) -> BOOL;
-        extern fn PGET_MODULE_HANDLE_EXW(#[in] dwFlags: DWORD, #[in] #[opt] lpModuleName: LPCWSTR, #[out] phModule: *mut HMODULE) -> BOOL;
+        extern fn PGET_MODULE_HANDLE_EXA(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpModuleName: LPCSTR, #[out] phModule: *mut HMODULE) -> BOOL;
+        extern fn PGET_MODULE_HANDLE_EXW(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpModuleName: LPCWSTR, #[out] phModule: *mut HMODULE) -> BOOL;
         type PREDIRECTION_DESCRIPTOR = *mut REDIRECTION_DESCRIPTOR;
         type PREDIRECTION_FUNCTION_DESCRIPTOR = *mut REDIRECTION_FUNCTION_DESCRIPTOR;
         struct REDIRECTION_DESCRIPTOR {
@@ -122,11 +122,11 @@ mod Windows {
         const RESOURCE_ENUM_MUI_SYSTEM: i32 = 4;
         const RESOURCE_ENUM_VALIDATE: i32 = 8;
         #[library("KERNEL32.dll")]
-        extern fn RemoveDllDirectory(#[in] Cookie: DLL_DIRECTORY_COOKIE) -> BOOL;
+        extern fn RemoveDllDirectory(#[in] #[read_only] Cookie: DLL_DIRECTORY_COOKIE) -> BOOL;
         const SUPPORT_LANG_NUMBER: i32 = 32;
         #[library("KERNEL32.dll")]
         extern fn SetDefaultDllDirectories(#[in] DirectoryFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SizeofResource(#[in] #[opt] hModule: HMODULE, #[in] hResInfo: HRSRC) -> DWORD;
+        extern fn SizeofResource(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] #[read_only] hResInfo: HRSRC) -> DWORD;
     }
 }

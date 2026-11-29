@@ -36,89 +36,89 @@ mod Windows {
             ColorTable: [COLORREF; 16],
         }
         #[library("KERNEL32.dll")]
-        extern fn CreateConsoleScreenBuffer(#[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] lpSecurityAttributes: *const SECURITY_ATTRIBUTES, #[in] dwFlags: DWORD, #[reserved] lpScreenBufferData: LPVOID) -> HANDLE;
+        extern fn CreateConsoleScreenBuffer(#[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] #[read_only] lpSecurityAttributes: *const SECURITY_ATTRIBUTES, #[in] dwFlags: DWORD, #[reserved] lpScreenBufferData: LPVOID) -> HANDLE;
         const FOREGROUND_BLUE: i32 = 1;
         const FOREGROUND_GREEN: i32 = 2;
         const FOREGROUND_INTENSITY: i32 = 8;
         const FOREGROUND_RED: i32 = 4;
         #[library("KERNEL32.dll")]
-        extern fn FillConsoleOutputAttribute(#[in] hConsoleOutput: HANDLE, #[in] wAttribute: WORD, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfAttrsWritten: LPDWORD) -> BOOL;
+        extern fn FillConsoleOutputAttribute(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] wAttribute: WORD, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfAttrsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FillConsoleOutputCharacterA(#[in] hConsoleOutput: HANDLE, #[in] cCharacter: CHAR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
+        extern fn FillConsoleOutputCharacterA(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] cCharacter: CHAR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FillConsoleOutputCharacterW(#[in] hConsoleOutput: HANDLE, #[in] cCharacter: WCHAR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
+        extern fn FillConsoleOutputCharacterW(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] cCharacter: WCHAR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FlushConsoleInputBuffer(#[in] hConsoleInput: HANDLE) -> BOOL;
+        extern fn FlushConsoleInputBuffer(#[in] #[read_only] hConsoleInput: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GenerateConsoleCtrlEvent(#[in] dwCtrlEvent: DWORD, #[in] dwProcessGroupId: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleCursorInfo(#[in] hConsoleOutput: HANDLE, #[out] lpConsoleCursorInfo: PCONSOLE_CURSOR_INFO) -> BOOL;
+        extern fn GetConsoleCursorInfo(#[in] #[read_only] hConsoleOutput: HANDLE, #[out] lpConsoleCursorInfo: PCONSOLE_CURSOR_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleOriginalTitleA(#[buffer(nSize)] #[out] lpConsoleTitle: LPSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleOriginalTitleW(#[buffer(nSize)] #[out] lpConsoleTitle: LPWSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleScreenBufferInfo(#[in] hConsoleOutput: HANDLE, #[out] lpConsoleScreenBufferInfo: PCONSOLE_SCREEN_BUFFER_INFO) -> BOOL;
+        extern fn GetConsoleScreenBufferInfo(#[in] #[read_only] hConsoleOutput: HANDLE, #[out] lpConsoleScreenBufferInfo: PCONSOLE_SCREEN_BUFFER_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleScreenBufferInfoEx(#[in] hConsoleOutput: HANDLE, #[in] #[out] lpConsoleScreenBufferInfoEx: PCONSOLE_SCREEN_BUFFER_INFOEX) -> BOOL;
+        extern fn GetConsoleScreenBufferInfoEx(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[out] lpConsoleScreenBufferInfoEx: PCONSOLE_SCREEN_BUFFER_INFOEX) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleTitleA(#[buffer(nSize)] #[out] lpConsoleTitle: LPSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleTitleW(#[buffer(nSize)] #[out] lpConsoleTitle: LPWSTR, #[in] nSize: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetLargestConsoleWindowSize(#[in] hConsoleOutput: HANDLE) -> COORD;
+        extern fn GetLargestConsoleWindowSize(#[in] #[read_only] hConsoleOutput: HANDLE) -> COORD;
         type PCONSOLE_CURSOR_INFO = *mut CONSOLE_CURSOR_INFO;
         type PCONSOLE_SCREEN_BUFFER_INFO = *mut CONSOLE_SCREEN_BUFFER_INFO;
         type PCONSOLE_SCREEN_BUFFER_INFOEX = *mut CONSOLE_SCREEN_BUFFER_INFOEX;
         #[library("KERNEL32.dll")]
-        extern fn ReadConsoleOutputA(#[in] hConsoleOutput: HANDLE, #[incomplete] #[out] lpBuffer: PCHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpReadRegion: PSMALL_RECT) -> BOOL;
+        extern fn ReadConsoleOutputA(#[in] #[read_only] hConsoleOutput: HANDLE, #[incomplete] #[out] lpBuffer: PCHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpReadRegion: PSMALL_RECT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ReadConsoleOutputAttribute(#[in] hConsoleOutput: HANDLE, #[buffer(nLength)] #[out] lpAttribute: LPWORD, #[in] nLength: DWORD, #[in] dwReadCoord: COORD, #[out] lpNumberOfAttrsRead: LPDWORD) -> BOOL;
+        extern fn ReadConsoleOutputAttribute(#[in] #[read_only] hConsoleOutput: HANDLE, #[buffer(nLength)] #[out] lpAttribute: LPWORD, #[in] nLength: DWORD, #[in] dwReadCoord: COORD, #[out] lpNumberOfAttrsRead: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ReadConsoleOutputCharacterA(#[in] hConsoleOutput: HANDLE, #[buffer(nLength)] #[out] lpCharacter: LPSTR, #[in] nLength: DWORD, #[in] dwReadCoord: COORD, #[out] lpNumberOfCharsRead: LPDWORD) -> BOOL;
+        extern fn ReadConsoleOutputCharacterA(#[in] #[read_only] hConsoleOutput: HANDLE, #[buffer(nLength)] #[out] lpCharacter: LPSTR, #[in] nLength: DWORD, #[in] dwReadCoord: COORD, #[out] lpNumberOfCharsRead: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ReadConsoleOutputCharacterW(#[in] hConsoleOutput: HANDLE, #[buffer(nLength)] #[out] lpCharacter: LPWSTR, #[in] nLength: DWORD, #[in] dwReadCoord: COORD, #[out] lpNumberOfCharsRead: LPDWORD) -> BOOL;
+        extern fn ReadConsoleOutputCharacterW(#[in] #[read_only] hConsoleOutput: HANDLE, #[buffer(nLength)] #[out] lpCharacter: LPWSTR, #[in] nLength: DWORD, #[in] dwReadCoord: COORD, #[out] lpNumberOfCharsRead: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ReadConsoleOutputW(#[in] hConsoleOutput: HANDLE, #[incomplete] #[out] lpBuffer: PCHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpReadRegion: PSMALL_RECT) -> BOOL;
+        extern fn ReadConsoleOutputW(#[in] #[read_only] hConsoleOutput: HANDLE, #[incomplete] #[out] lpBuffer: PCHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpReadRegion: PSMALL_RECT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ScrollConsoleScreenBufferA(#[in] hConsoleOutput: HANDLE, #[in] lpScrollRectangle: *const SMALL_RECT, #[in] #[opt] lpClipRectangle: *const SMALL_RECT, #[in] dwDestinationOrigin: COORD, #[in] lpFill: *const CHAR_INFO) -> BOOL;
+        extern fn ScrollConsoleScreenBufferA(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[read_only] lpScrollRectangle: *const SMALL_RECT, #[in] #[opt] #[read_only] lpClipRectangle: *const SMALL_RECT, #[in] dwDestinationOrigin: COORD, #[in] #[read_only] lpFill: *const CHAR_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ScrollConsoleScreenBufferW(#[in] hConsoleOutput: HANDLE, #[in] lpScrollRectangle: *const SMALL_RECT, #[in] #[opt] lpClipRectangle: *const SMALL_RECT, #[in] dwDestinationOrigin: COORD, #[in] lpFill: *const CHAR_INFO) -> BOOL;
+        extern fn ScrollConsoleScreenBufferW(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[read_only] lpScrollRectangle: *const SMALL_RECT, #[in] #[opt] #[read_only] lpClipRectangle: *const SMALL_RECT, #[in] dwDestinationOrigin: COORD, #[in] #[read_only] lpFill: *const CHAR_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleActiveScreenBuffer(#[in] hConsoleOutput: HANDLE) -> BOOL;
+        extern fn SetConsoleActiveScreenBuffer(#[in] #[read_only] hConsoleOutput: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetConsoleCP(#[in] wCodePageID: UINT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleCursorInfo(#[in] hConsoleOutput: HANDLE, #[in] lpConsoleCursorInfo: *const CONSOLE_CURSOR_INFO) -> BOOL;
+        extern fn SetConsoleCursorInfo(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[read_only] lpConsoleCursorInfo: *const CONSOLE_CURSOR_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleCursorPosition(#[in] hConsoleOutput: HANDLE, #[in] dwCursorPosition: COORD) -> BOOL;
+        extern fn SetConsoleCursorPosition(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] dwCursorPosition: COORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetConsoleOutputCP(#[in] wCodePageID: UINT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleScreenBufferInfoEx(#[in] hConsoleOutput: HANDLE, #[in] lpConsoleScreenBufferInfoEx: PCONSOLE_SCREEN_BUFFER_INFOEX) -> BOOL;
+        extern fn SetConsoleScreenBufferInfoEx(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[read_only] lpConsoleScreenBufferInfoEx: PCONSOLE_SCREEN_BUFFER_INFOEX) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleScreenBufferSize(#[in] hConsoleOutput: HANDLE, #[in] dwSize: COORD) -> BOOL;
+        extern fn SetConsoleScreenBufferSize(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] dwSize: COORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleTextAttribute(#[in] hConsoleOutput: HANDLE, #[in] wAttributes: WORD) -> BOOL;
+        extern fn SetConsoleTextAttribute(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] wAttributes: WORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleTitleA(#[in] lpConsoleTitle: LPCSTR) -> BOOL;
+        extern fn SetConsoleTitleA(#[in] #[read_only] lpConsoleTitle: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleTitleW(#[in] lpConsoleTitle: LPCWSTR) -> BOOL;
+        extern fn SetConsoleTitleW(#[in] #[read_only] lpConsoleTitle: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleWindowInfo(#[in] hConsoleOutput: HANDLE, #[in] bAbsolute: BOOL, #[in] lpConsoleWindow: *const SMALL_RECT) -> BOOL;
+        extern fn SetConsoleWindowInfo(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] bAbsolute: BOOL, #[in] #[read_only] lpConsoleWindow: *const SMALL_RECT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleInputA(#[in] hConsoleInput: HANDLE, #[buffer(nLength)] #[in] lpBuffer: *const INPUT_RECORD, #[in] nLength: DWORD, #[out] lpNumberOfEventsWritten: LPDWORD) -> BOOL;
+        extern fn WriteConsoleInputA(#[in] #[read_only] hConsoleInput: HANDLE, #[buffer(nLength)] #[in] #[read_only] lpBuffer: *const INPUT_RECORD, #[in] nLength: DWORD, #[out] lpNumberOfEventsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleInputW(#[in] hConsoleInput: HANDLE, #[buffer(nLength)] #[in] lpBuffer: *const INPUT_RECORD, #[in] nLength: DWORD, #[out] lpNumberOfEventsWritten: LPDWORD) -> BOOL;
+        extern fn WriteConsoleInputW(#[in] #[read_only] hConsoleInput: HANDLE, #[buffer(nLength)] #[in] #[read_only] lpBuffer: *const INPUT_RECORD, #[in] nLength: DWORD, #[out] lpNumberOfEventsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleOutputA(#[in] hConsoleOutput: HANDLE, #[in] #[incomplete] lpBuffer: *const CHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpWriteRegion: PSMALL_RECT) -> BOOL;
+        extern fn WriteConsoleOutputA(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[incomplete] lpBuffer: *const CHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpWriteRegion: PSMALL_RECT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleOutputAttribute(#[in] hConsoleOutput: HANDLE, #[buffer(nLength)] #[in] lpAttribute: *const WORD, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfAttrsWritten: LPDWORD) -> BOOL;
+        extern fn WriteConsoleOutputAttribute(#[in] #[read_only] hConsoleOutput: HANDLE, #[buffer(nLength)] #[in] #[read_only] lpAttribute: *const WORD, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfAttrsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleOutputCharacterA(#[in] hConsoleOutput: HANDLE, #[buffer(nLength)] #[in] lpCharacter: LPCSTR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
+        extern fn WriteConsoleOutputCharacterA(#[in] #[read_only] hConsoleOutput: HANDLE, #[buffer(nLength)] #[in] #[read_only] lpCharacter: LPCSTR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleOutputCharacterW(#[in] hConsoleOutput: HANDLE, #[buffer(nLength)] #[in] lpCharacter: LPCWSTR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
+        extern fn WriteConsoleOutputCharacterW(#[in] #[read_only] hConsoleOutput: HANDLE, #[buffer(nLength)] #[in] #[read_only] lpCharacter: LPCWSTR, #[in] nLength: DWORD, #[in] dwWriteCoord: COORD, #[out] lpNumberOfCharsWritten: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteConsoleOutputW(#[in] hConsoleOutput: HANDLE, #[in] #[incomplete] lpBuffer: *const CHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpWriteRegion: PSMALL_RECT) -> BOOL;
+        extern fn WriteConsoleOutputW(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] #[incomplete] lpBuffer: *const CHAR_INFO, #[in] dwBufferSize: COORD, #[in] dwBufferCoord: COORD, #[in] #[out] lpWriteRegion: PSMALL_RECT) -> BOOL;
     }
 }

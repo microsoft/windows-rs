@@ -8,7 +8,7 @@ mod Windows {
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
         extern fn IsErrorPropagationEnabled() -> BOOL;
         const MAX_ERROR_MESSAGE_CHARS: i32 = 512;
-        extern fn PINSPECT_MEMORY_CALLBACK(#[in] #[opt] context: *mut void, readAddress: UINT_PTR, length: UINT32, #[buffer(length)] #[out] buffer: *mut BYTE) -> HRESULT;
+        extern fn PINSPECT_MEMORY_CALLBACK(#[in] #[opt] #[read_only] context: *mut void, readAddress: UINT_PTR, length: UINT32, #[buffer(length)] #[out] buffer: *mut BYTE) -> HRESULT;
         #[flags]
         #[repr(i32)]
         enum RO_ERROR_REPORTING_FLAGS {
@@ -29,25 +29,25 @@ mod Windows {
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
         extern fn RoGetMatchingRestrictedErrorInfo(#[in] hrIn: HRESULT, #[out] #[retval] ppRestrictedErrorInfo: *mut IRestrictedErrorInfo) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
-        extern fn RoInspectCapturedStackBackTrace(#[in] targetErrorInfoAddress: UINT_PTR, machine: USHORT, readMemoryCallback: PINSPECT_MEMORY_CALLBACK, #[in] #[opt] context: PVOID, #[out] frameCount: *mut UINT32, #[out] targetBackTraceAddress: *mut UINT_PTR) -> HRESULT;
+        extern fn RoInspectCapturedStackBackTrace(#[in] targetErrorInfoAddress: UINT_PTR, machine: USHORT, readMemoryCallback: PINSPECT_MEMORY_CALLBACK, #[in] #[opt] #[read_only] context: PVOID, #[out] frameCount: *mut UINT32, #[out] targetBackTraceAddress: *mut UINT_PTR) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
-        extern fn RoInspectThreadErrorInfo(#[in] targetTebAddress: UINT_PTR, machine: USHORT, readMemoryCallback: PINSPECT_MEMORY_CALLBACK, #[in] #[opt] context: PVOID, #[out] targetErrorInfoAddress: *mut UINT_PTR) -> HRESULT;
+        extern fn RoInspectThreadErrorInfo(#[in] targetTebAddress: UINT_PTR, machine: USHORT, readMemoryCallback: PINSPECT_MEMORY_CALLBACK, #[in] #[opt] #[read_only] context: PVOID, #[out] targetErrorInfoAddress: *mut UINT_PTR) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]
-        extern fn RoOriginateError(#[in] error: HRESULT, #[in] #[opt] message: HSTRING) -> BOOL;
+        extern fn RoOriginateError(#[in] error: HRESULT, #[in] #[opt] #[read_only] message: HSTRING) -> BOOL;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]
         extern fn RoOriginateErrorW(#[in] error: HRESULT, #[in] cchMax: UINT, #[incomplete] message: PCWSTR) -> BOOL;
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
-        extern fn RoOriginateLanguageException(#[in] error: HRESULT, #[in] #[opt] message: HSTRING, #[in] #[opt] languageException: IUnknown) -> BOOL;
+        extern fn RoOriginateLanguageException(#[in] error: HRESULT, #[in] #[opt] #[read_only] message: HSTRING, #[in] #[opt] languageException: IUnknown) -> BOOL;
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
         extern fn RoReportFailedDelegate(#[in] punkDelegate: IUnknown, #[in] pRestrictedErrorInfo: IRestrictedErrorInfo) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-1.dll")]
         extern fn RoReportUnhandledError(#[in] pRestrictedErrorInfo: IRestrictedErrorInfo) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]
-        extern fn RoResolveRestrictedErrorInfoReference(#[in] reference: PCWSTR, #[out] #[retval] ppRestrictedErrorInfo: *mut IRestrictedErrorInfo) -> HRESULT;
+        extern fn RoResolveRestrictedErrorInfoReference(#[in] #[read_only] reference: PCWSTR, #[out] #[retval] ppRestrictedErrorInfo: *mut IRestrictedErrorInfo) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]
         extern fn RoSetErrorReportingFlags(#[in] flags: UINT32) -> HRESULT;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]
-        extern fn RoTransformError(#[in] oldError: HRESULT, #[in] newError: HRESULT, #[in] #[opt] message: HSTRING) -> BOOL;
+        extern fn RoTransformError(#[in] oldError: HRESULT, #[in] newError: HRESULT, #[in] #[opt] #[read_only] message: HSTRING) -> BOOL;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]
         extern fn RoTransformErrorW(#[in] oldError: HRESULT, #[in] newError: HRESULT, #[in] cchMax: UINT, #[incomplete] message: PCWSTR) -> BOOL;
         #[library("api-ms-win-core-winrt-error-l1-1-0.dll")]

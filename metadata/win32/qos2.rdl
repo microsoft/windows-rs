@@ -13,27 +13,27 @@ mod Windows {
         type PQOS_TRAFFIC_TYPE = *mut QOS_TRAFFIC_TYPE;
         type PQOS_VERSION = *mut QOS_VERSION;
         #[library("qwave.dll")]
-        extern fn QOSAddSocketToFlow(#[in] QOSHandle: HANDLE, #[in] Socket: SOCKET, #[in] #[opt] DestAddr: PSOCKADDR, #[in] TrafficType: QOS_TRAFFIC_TYPE, #[in] #[opt] Flags: DWORD, #[in] #[out] FlowId: PQOS_FLOWID) -> BOOL;
+        extern fn QOSAddSocketToFlow(#[in] #[read_only] QOSHandle: HANDLE, #[in] Socket: SOCKET, #[in] #[opt] #[read_only] DestAddr: PSOCKADDR, #[in] TrafficType: QOS_TRAFFIC_TYPE, #[in] #[opt] Flags: DWORD, #[in] #[out] FlowId: PQOS_FLOWID) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSCancel(#[in] QOSHandle: HANDLE, #[in] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn QOSCancel(#[in] #[read_only] QOSHandle: HANDLE, #[in] #[read_only] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSCloseHandle(#[in] QOSHandle: HANDLE) -> BOOL;
+        extern fn QOSCloseHandle(#[in] #[read_only] QOSHandle: HANDLE) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSCreateHandle(#[in] Version: PQOS_VERSION, #[out] QOSHandle: PHANDLE) -> BOOL;
+        extern fn QOSCreateHandle(#[in] #[read_only] Version: PQOS_VERSION, #[out] QOSHandle: PHANDLE) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSEnumerateFlows(#[in] QOSHandle: HANDLE, #[in] #[out] Size: PULONG, #[buffer(bytes(*Size))] #[out] Buffer: PVOID) -> BOOL;
+        extern fn QOSEnumerateFlows(#[in] #[read_only] QOSHandle: HANDLE, #[in] #[out] Size: PULONG, #[buffer(bytes(*Size))] #[out] Buffer: PVOID) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSNotifyFlow(#[in] QOSHandle: HANDLE, #[in] FlowId: QOS_FLOWID, #[in] Operation: QOS_NOTIFY_FLOW, #[in] #[opt] #[out] Size: PULONG, #[in] #[incomplete] #[opt] #[out] Buffer: PVOID, #[reserved] Flags: DWORD, #[opt] #[out] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn QOSNotifyFlow(#[in] #[read_only] QOSHandle: HANDLE, #[in] FlowId: QOS_FLOWID, #[in] Operation: QOS_NOTIFY_FLOW, #[in] #[opt] #[out] Size: PULONG, #[in] #[incomplete] #[opt] #[out] Buffer: PVOID, #[reserved] Flags: DWORD, #[opt] #[out] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSQueryFlow(#[in] QOSHandle: HANDLE, #[in] FlowId: QOS_FLOWID, #[in] Operation: QOS_QUERY_FLOW, #[in] #[out] Size: PULONG, #[buffer(bytes(*Size))] #[out] Buffer: PVOID, #[in] #[opt] Flags: DWORD, #[opt] #[out] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn QOSQueryFlow(#[in] #[read_only] QOSHandle: HANDLE, #[in] FlowId: QOS_FLOWID, #[in] Operation: QOS_QUERY_FLOW, #[in] #[out] Size: PULONG, #[buffer(bytes(*Size))] #[out] Buffer: PVOID, #[in] #[opt] Flags: DWORD, #[opt] #[out] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSRemoveSocketFromFlow(#[in] QOSHandle: HANDLE, #[in] #[opt] Socket: SOCKET, #[in] FlowId: QOS_FLOWID, #[reserved] Flags: DWORD) -> BOOL;
+        extern fn QOSRemoveSocketFromFlow(#[in] #[read_only] QOSHandle: HANDLE, #[in] #[opt] Socket: SOCKET, #[in] FlowId: QOS_FLOWID, #[reserved] Flags: DWORD) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSSetFlow(#[in] QOSHandle: HANDLE, #[in] FlowId: QOS_FLOWID, #[in] Operation: QOS_SET_FLOW, #[in] Size: ULONG, #[buffer(bytes(Size))] #[in] Buffer: PVOID, #[reserved] Flags: DWORD, #[opt] #[out] Overlapped: LPOVERLAPPED) -> BOOL;
+        extern fn QOSSetFlow(#[in] #[read_only] QOSHandle: HANDLE, #[in] FlowId: QOS_FLOWID, #[in] Operation: QOS_SET_FLOW, #[in] Size: ULONG, #[buffer(bytes(Size))] #[in] #[read_only] Buffer: PVOID, #[reserved] Flags: DWORD, #[opt] #[out] Overlapped: LPOVERLAPPED) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSStartTrackingClient(#[in] QOSHandle: HANDLE, #[in] DestAddr: PSOCKADDR, #[reserved] Flags: DWORD) -> BOOL;
+        extern fn QOSStartTrackingClient(#[in] #[read_only] QOSHandle: HANDLE, #[in] #[read_only] DestAddr: PSOCKADDR, #[reserved] Flags: DWORD) -> BOOL;
         #[library("qwave.dll")]
-        extern fn QOSStopTrackingClient(#[in] QOSHandle: HANDLE, #[in] DestAddr: PSOCKADDR, #[reserved] Flags: DWORD) -> BOOL;
+        extern fn QOSStopTrackingClient(#[in] #[read_only] QOSHandle: HANDLE, #[in] #[read_only] DestAddr: PSOCKADDR, #[reserved] Flags: DWORD) -> BOOL;
         type QOS_FLOWID = u32;
         struct QOS_FLOWRATE_OUTGOING {
             Bandwidth: UINT64,

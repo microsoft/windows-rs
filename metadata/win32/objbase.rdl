@@ -21,38 +21,38 @@ mod Windows {
             SD_ACCESSRESTRICTIONS = 3,
         }
         #[library("ole32.dll")]
-        extern fn CoAllowSetForegroundWindow(#[in] pUnk: IUnknown, #[in] #[opt] lpvReserved: LPVOID) -> HRESULT;
+        extern fn CoAllowSetForegroundWindow(#[in] pUnk: IUnknown, #[in] #[opt] #[read_only] lpvReserved: LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         extern fn CoBuildVersion() -> DWORD;
         #[library("ole32.dll")]
         extern fn CoDosDateTimeToFileTime(#[in] nDosDate: WORD, #[in] nDosTime: WORD, #[out] lpFileTime: *mut FILETIME) -> BOOL;
         #[library("ole32.dll")]
-        extern fn CoFileTimeToDosDateTime(#[in] lpFileTime: *mut FILETIME, #[out] lpDosDate: LPWORD, #[out] lpDosTime: LPWORD) -> BOOL;
+        extern fn CoFileTimeToDosDateTime(#[in] #[read_only] lpFileTime: *mut FILETIME, #[out] lpDosDate: LPWORD, #[out] lpDosTime: LPWORD) -> BOOL;
         #[library("ole32.dll")]
         extern fn CoFreeAllLibraries();
         #[library("ole32.dll")]
-        extern fn CoFreeLibrary(#[in] hInst: HINSTANCE);
+        extern fn CoFreeLibrary(#[in] #[read_only] hInst: HINSTANCE);
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoGetInstanceFromFile(#[in] #[opt] pServerInfo: *mut COSERVERINFO, #[in] #[opt] pClsid: *mut CLSID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] grfMode: DWORD, #[in] #[incomplete] pwszName: *mut OLECHAR, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
+        extern fn CoGetInstanceFromFile(#[in] #[opt] #[read_only] pServerInfo: *mut COSERVERINFO, #[in] #[opt] #[read_only] pClsid: *mut CLSID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] grfMode: DWORD, #[in] #[incomplete] pwszName: *mut OLECHAR, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoGetInstanceFromIStorage(#[in] #[opt] pServerInfo: *mut COSERVERINFO, #[in] #[opt] pClsid: *mut CLSID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] pstg: IStorage, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
+        extern fn CoGetInstanceFromIStorage(#[in] #[opt] #[read_only] pServerInfo: *mut COSERVERINFO, #[in] #[opt] #[read_only] pClsid: *mut CLSID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] pstg: IStorage, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoGetObject(#[in] pszName: LPCWSTR, #[in] #[opt] pBindOptions: *mut BIND_OPTS, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn CoGetObject(#[in] #[read_only] pszName: LPCWSTR, #[in] #[opt] #[read_only] pBindOptions: *mut BIND_OPTS, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoGetSystemSecurityPermissions(comSDType: COMSD, ppSD: *mut PSECURITY_DESCRIPTOR) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoInitialize(#[in] #[opt] pvReserved: LPVOID) -> HRESULT;
+        extern fn CoInitialize(#[in] #[opt] #[read_only] pvReserved: LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn CoInstall(#[in] pbc: IBindCtx, #[in] dwFlags: DWORD, #[in] pClassSpec: *mut uCLSSPEC, #[in] pQuery: *mut QUERYCONTEXT, #[in] pszCodeBase: LPWSTR) -> HRESULT;
+        extern fn CoInstall(#[in] pbc: IBindCtx, #[in] dwFlags: DWORD, #[in] #[read_only] pClassSpec: *mut uCLSSPEC, #[in] #[read_only] pQuery: *mut QUERYCONTEXT, #[in] #[read_only] pszCodeBase: LPWSTR) -> HRESULT;
         #[library("ole32.dll")]
         extern fn CoIsOle1Class(#[in] rclsid: &IID) -> BOOL;
         #[library("ole32.dll")]
-        extern fn CoLoadLibrary(#[in] lpszLibName: LPOLESTR, #[in] bAutoFree: BOOL) -> HINSTANCE;
+        extern fn CoLoadLibrary(#[in] #[read_only] lpszLibName: LPOLESTR, #[in] bAutoFree: BOOL) -> HINSTANCE;
         #[library("ole32.dll")]
         extern fn CoRegisterChannelHook(#[in] ExtensionUuid: &GUID, #[in] pChannelHook: IChannelHook) -> HRESULT;
         #[library("ole32.dll")]
@@ -86,13 +86,13 @@ mod Windows {
         extern fn CreateDataCache(#[in] #[opt] pUnkOuter: LPUNKNOWN, #[in] rclsid: &IID, #[in] iid: &IID, #[out] ppv: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CreateFileMoniker(#[in] lpszPathName: LPCOLESTR, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
+        extern fn CreateFileMoniker(#[in] #[read_only] lpszPathName: LPCOLESTR, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CreateGenericComposite(#[in] #[opt] pmkFirst: LPMONIKER, #[in] #[opt] pmkRest: LPMONIKER, #[out] #[retval] ppmkComposite: *mut LPMONIKER) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CreateItemMoniker(#[in] lpszDelim: LPCOLESTR, #[in] lpszItem: LPCOLESTR, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
+        extern fn CreateItemMoniker(#[in] #[read_only] lpszDelim: LPCOLESTR, #[in] #[read_only] lpszItem: LPCOLESTR, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CreateObjrefMoniker(#[in] #[opt] punk: LPUNKNOWN, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
@@ -100,19 +100,19 @@ mod Windows {
         #[must_use]
         extern fn CreatePointerMoniker(#[in] #[opt] punk: LPUNKNOWN, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn CreateStdProgressIndicator(#[in] hwndParent: HWND, #[in] pszTitle: LPCOLESTR, #[in] pIbscCaller: IBindStatusCallback, #[out] #[retval] ppIbsc: *mut IBindStatusCallback) -> HRESULT;
+        extern fn CreateStdProgressIndicator(#[in] #[read_only] hwndParent: HWND, #[in] #[read_only] pszTitle: LPCOLESTR, #[in] pIbscCaller: IBindStatusCallback, #[out] #[retval] ppIbsc: *mut IBindStatusCallback) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn DcomChannelSetHResult(#[in] #[opt] pvReserved: LPVOID, #[in] #[opt] pulReserved: *mut ULONG, #[in] appsHR: HRESULT) -> HRESULT;
+        extern fn DcomChannelSetHResult(#[in] #[opt] #[read_only] pvReserved: LPVOID, #[in] #[opt] #[read_only] pulReserved: *mut ULONG, #[in] appsHR: HRESULT) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn GetClassFile(#[in] szFilename: LPCOLESTR, #[out] pclsid: *mut CLSID) -> HRESULT;
+        extern fn GetClassFile(#[in] #[read_only] szFilename: LPCOLESTR, #[out] pclsid: *mut CLSID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn GetRunningObjectTable(#[in] reserved: DWORD, #[out] #[retval] pprot: *mut LPRUNNINGOBJECTTABLE) -> HRESULT;
         const MARSHALINTERFACE_MIN: i32 = 500;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn MkParseDisplayName(#[in] pbc: LPBC, #[in] szUserName: LPCOLESTR, #[out] pchEaten: *mut ULONG, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
+        extern fn MkParseDisplayName(#[in] pbc: LPBC, #[in] #[read_only] szUserName: LPCOLESTR, #[out] pchEaten: *mut ULONG, #[out] #[retval] ppmk: *mut LPMONIKER) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn MonikerCommonPrefixWith(#[in] pmkThis: LPMONIKER, #[in] pmkOther: LPMONIKER, #[out] #[retval] ppmkCommon: *mut LPMONIKER) -> HRESULT;

@@ -4,7 +4,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn AreFileApisANSI() -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn AreShortNamesEnabled(#[in] Handle: HANDLE, #[out] Enabled: *mut BOOL) -> BOOL;
+        extern fn AreShortNamesEnabled(#[in] #[read_only] Handle: HANDLE, #[out] Enabled: *mut BOOL) -> BOOL;
         struct BY_HANDLE_FILE_INFORMATION {
             dwFileAttributes: DWORD,
             ftCreationTime: FILETIME,
@@ -36,23 +36,23 @@ mod Windows {
         const CREATE_ALWAYS: i32 = 2;
         const CREATE_NEW: i32 = 1;
         #[library("KERNEL32.dll")]
-        extern fn CompareFileTime(#[in] lpFileTime1: *const FILETIME, #[in] lpFileTime2: *const FILETIME) -> LONG;
+        extern fn CompareFileTime(#[in] #[read_only] lpFileTime1: *const FILETIME, #[in] #[read_only] lpFileTime2: *const FILETIME) -> LONG;
         #[library("KERNEL32.dll")]
-        extern fn CreateDirectory2A(#[in] #[null_terminated] lpPathName: LPCSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] DirectoryFlags: DIRECTORY_FLAGS, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> HANDLE;
+        extern fn CreateDirectory2A(#[in] #[null_terminated] #[read_only] lpPathName: LPCSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] DirectoryFlags: DIRECTORY_FLAGS, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateDirectory2W(#[in] #[null_terminated] lpPathName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] DirectoryFlags: DIRECTORY_FLAGS, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> HANDLE;
+        extern fn CreateDirectory2W(#[in] #[null_terminated] #[read_only] lpPathName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] DirectoryFlags: DIRECTORY_FLAGS, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateDirectoryA(#[in] lpPathName: LPCSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> BOOL;
+        extern fn CreateDirectoryA(#[in] #[read_only] lpPathName: LPCSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CreateDirectoryW(#[in] lpPathName: LPCWSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> BOOL;
+        extern fn CreateDirectoryW(#[in] #[read_only] lpPathName: LPCWSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CreateFile2(#[in] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationDisposition: DWORD, #[in] #[opt] pCreateExParams: LPCREATEFILE2_EXTENDED_PARAMETERS) -> HANDLE;
+        extern fn CreateFile2(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationDisposition: DWORD, #[in] #[opt] #[read_only] pCreateExParams: LPCREATEFILE2_EXTENDED_PARAMETERS) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateFile3(#[in] #[null_terminated] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationDisposition: DWORD, #[in] #[opt] pCreateExParams: LPCREATEFILE3_EXTENDED_PARAMETERS) -> HANDLE;
+        extern fn CreateFile3(#[in] #[null_terminated] #[read_only] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationDisposition: DWORD, #[in] #[opt] #[read_only] pCreateExParams: LPCREATEFILE3_EXTENDED_PARAMETERS) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateFileA(#[in] lpFileName: LPCSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] dwCreationDisposition: DWORD, #[in] dwFlagsAndAttributes: DWORD, #[in] #[opt] hTemplateFile: HANDLE) -> HANDLE;
+        extern fn CreateFileA(#[in] #[read_only] lpFileName: LPCSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] dwCreationDisposition: DWORD, #[in] dwFlagsAndAttributes: DWORD, #[in] #[opt] #[read_only] hTemplateFile: HANDLE) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateFileW(#[in] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] dwCreationDisposition: DWORD, #[in] dwFlagsAndAttributes: DWORD, #[in] #[opt] hTemplateFile: HANDLE) -> HANDLE;
+        extern fn CreateFileW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] dwCreationDisposition: DWORD, #[in] dwFlagsAndAttributes: DWORD, #[in] #[opt] #[read_only] hTemplateFile: HANDLE) -> HANDLE;
         #[flags]
         #[repr(i32)]
         enum DIRECTORY_FLAGS {
@@ -75,117 +75,117 @@ mod Windows {
             BytesPerSector: DWORD,
         }
         #[library("KERNEL32.dll")]
-        extern fn DefineDosDeviceW(#[in] dwFlags: DWORD, #[in] lpDeviceName: LPCWSTR, #[in] #[opt] lpTargetPath: LPCWSTR) -> BOOL;
+        extern fn DefineDosDeviceW(#[in] dwFlags: DWORD, #[in] #[read_only] lpDeviceName: LPCWSTR, #[in] #[opt] #[read_only] lpTargetPath: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn DeleteFile2A(#[in] #[null_terminated] lpFileName: LPCSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn DeleteFile2A(#[in] #[null_terminated] #[read_only] lpFileName: LPCSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn DeleteFile2W(#[in] #[null_terminated] lpFileName: LPCWSTR, #[in] Flags: DWORD) -> BOOL;
+        extern fn DeleteFile2W(#[in] #[null_terminated] #[read_only] lpFileName: LPCWSTR, #[in] Flags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn DeleteFileA(#[in] lpFileName: LPCSTR) -> BOOL;
+        extern fn DeleteFileA(#[in] #[read_only] lpFileName: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn DeleteFileW(#[in] lpFileName: LPCWSTR) -> BOOL;
+        extern fn DeleteFileW(#[in] #[read_only] lpFileName: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn DeleteVolumeMountPointW(#[in] lpszVolumeMountPoint: LPCWSTR) -> BOOL;
+        extern fn DeleteVolumeMountPointW(#[in] #[read_only] lpszVolumeMountPoint: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FileTimeToLocalFileTime(#[in] lpFileTime: *const FILETIME, #[out] lpLocalFileTime: LPFILETIME) -> BOOL;
+        extern fn FileTimeToLocalFileTime(#[in] #[read_only] lpFileTime: *const FILETIME, #[out] lpLocalFileTime: LPFILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn FindClose(#[in] #[out] hFindFile: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindCloseChangeNotification(#[in] hChangeHandle: HANDLE) -> BOOL;
+        extern fn FindCloseChangeNotification(#[in] #[read_only] hChangeHandle: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstChangeNotificationA(#[in] lpPathName: LPCSTR, #[in] bWatchSubtree: BOOL, #[in] dwNotifyFilter: DWORD) -> HANDLE;
+        extern fn FindFirstChangeNotificationA(#[in] #[read_only] lpPathName: LPCSTR, #[in] bWatchSubtree: BOOL, #[in] dwNotifyFilter: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstChangeNotificationW(#[in] lpPathName: LPCWSTR, #[in] bWatchSubtree: BOOL, #[in] dwNotifyFilter: DWORD) -> HANDLE;
+        extern fn FindFirstChangeNotificationW(#[in] #[read_only] lpPathName: LPCWSTR, #[in] bWatchSubtree: BOOL, #[in] dwNotifyFilter: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstFileA(#[in] lpFileName: LPCSTR, #[out] lpFindFileData: LPWIN32_FIND_DATAA) -> HANDLE;
+        extern fn FindFirstFileA(#[in] #[read_only] lpFileName: LPCSTR, #[out] lpFindFileData: LPWIN32_FIND_DATAA) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstFileExA(#[in] lpFileName: LPCSTR, #[in] fInfoLevelId: FINDEX_INFO_LEVELS, #[incomplete] #[out] lpFindFileData: LPVOID, #[in] fSearchOp: FINDEX_SEARCH_OPS, #[reserved] lpSearchFilter: LPVOID, #[in] dwAdditionalFlags: DWORD) -> HANDLE;
+        extern fn FindFirstFileExA(#[in] #[read_only] lpFileName: LPCSTR, #[in] fInfoLevelId: FINDEX_INFO_LEVELS, #[incomplete] #[out] lpFindFileData: LPVOID, #[in] fSearchOp: FINDEX_SEARCH_OPS, #[reserved] lpSearchFilter: LPVOID, #[in] dwAdditionalFlags: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstFileExW(#[in] lpFileName: LPCWSTR, #[in] fInfoLevelId: FINDEX_INFO_LEVELS, #[incomplete] #[out] lpFindFileData: LPVOID, #[in] fSearchOp: FINDEX_SEARCH_OPS, #[reserved] lpSearchFilter: LPVOID, #[in] dwAdditionalFlags: DWORD) -> HANDLE;
+        extern fn FindFirstFileExW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] fInfoLevelId: FINDEX_INFO_LEVELS, #[incomplete] #[out] lpFindFileData: LPVOID, #[in] fSearchOp: FINDEX_SEARCH_OPS, #[reserved] lpSearchFilter: LPVOID, #[in] dwAdditionalFlags: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstFileNameW(#[in] lpFileName: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[out] StringLength: LPDWORD, #[buffer(*StringLength)] #[out] LinkName: PWSTR) -> HANDLE;
+        extern fn FindFirstFileNameW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[out] StringLength: LPDWORD, #[buffer(*StringLength)] #[out] LinkName: PWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstFileW(#[in] lpFileName: LPCWSTR, #[out] lpFindFileData: LPWIN32_FIND_DATAW) -> HANDLE;
+        extern fn FindFirstFileW(#[in] #[read_only] lpFileName: LPCWSTR, #[out] lpFindFileData: LPWIN32_FIND_DATAW) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindFirstStreamW(#[in] lpFileName: LPCWSTR, #[in] InfoLevel: STREAM_INFO_LEVELS, #[incomplete] #[out] lpFindStreamData: LPVOID, #[reserved] dwFlags: DWORD) -> HANDLE;
+        extern fn FindFirstStreamW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] InfoLevel: STREAM_INFO_LEVELS, #[incomplete] #[out] lpFindStreamData: LPVOID, #[reserved] dwFlags: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
         extern fn FindFirstVolumeW(#[buffer(cchBufferLength)] #[out] lpszVolumeName: LPWSTR, #[in] cchBufferLength: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn FindNextChangeNotification(#[in] hChangeHandle: HANDLE) -> BOOL;
+        extern fn FindNextChangeNotification(#[in] #[read_only] hChangeHandle: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindNextFileA(#[in] hFindFile: HANDLE, #[out] lpFindFileData: LPWIN32_FIND_DATAA) -> BOOL;
+        extern fn FindNextFileA(#[in] #[read_only] hFindFile: HANDLE, #[out] lpFindFileData: LPWIN32_FIND_DATAA) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindNextFileNameW(#[in] hFindStream: HANDLE, #[in] #[out] StringLength: LPDWORD, #[buffer(*StringLength)] #[out] LinkName: PWSTR) -> BOOL;
+        extern fn FindNextFileNameW(#[in] #[read_only] hFindStream: HANDLE, #[in] #[out] StringLength: LPDWORD, #[buffer(*StringLength)] #[out] LinkName: PWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindNextFileW(#[in] hFindFile: HANDLE, #[out] lpFindFileData: LPWIN32_FIND_DATAW) -> BOOL;
+        extern fn FindNextFileW(#[in] #[read_only] hFindFile: HANDLE, #[out] lpFindFileData: LPWIN32_FIND_DATAW) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindNextStreamW(#[in] hFindStream: HANDLE, #[incomplete] #[out] lpFindStreamData: LPVOID) -> BOOL;
+        extern fn FindNextStreamW(#[in] #[read_only] hFindStream: HANDLE, #[incomplete] #[out] lpFindStreamData: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn FindNextVolumeW(#[in] #[out] hFindVolume: HANDLE, #[buffer(cchBufferLength)] #[out] lpszVolumeName: LPWSTR, #[in] cchBufferLength: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FindVolumeClose(#[in] hFindVolume: HANDLE) -> BOOL;
+        extern fn FindVolumeClose(#[in] #[read_only] hFindVolume: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn FlushFileBuffers(#[in] hFile: HANDLE) -> BOOL;
+        extern fn FlushFileBuffers(#[in] #[read_only] hFile: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetCompressedFileSizeA(#[in] lpFileName: LPCSTR, #[opt] #[out] lpFileSizeHigh: LPDWORD) -> DWORD;
+        extern fn GetCompressedFileSizeA(#[in] #[read_only] lpFileName: LPCSTR, #[opt] #[out] lpFileSizeHigh: LPDWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetCompressedFileSizeW(#[in] lpFileName: LPCWSTR, #[opt] #[out] lpFileSizeHigh: LPDWORD) -> DWORD;
+        extern fn GetCompressedFileSizeW(#[in] #[read_only] lpFileName: LPCWSTR, #[opt] #[out] lpFileSizeHigh: LPDWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetDiskFreeSpaceA(#[in] #[opt] lpRootPathName: LPCSTR, #[opt] #[out] lpSectorsPerCluster: LPDWORD, #[opt] #[out] lpBytesPerSector: LPDWORD, #[opt] #[out] lpNumberOfFreeClusters: LPDWORD, #[opt] #[out] lpTotalNumberOfClusters: LPDWORD) -> BOOL;
+        extern fn GetDiskFreeSpaceA(#[in] #[opt] #[read_only] lpRootPathName: LPCSTR, #[opt] #[out] lpSectorsPerCluster: LPDWORD, #[opt] #[out] lpBytesPerSector: LPDWORD, #[opt] #[out] lpNumberOfFreeClusters: LPDWORD, #[opt] #[out] lpTotalNumberOfClusters: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetDiskFreeSpaceExA(#[in] #[opt] lpDirectoryName: LPCSTR, #[opt] #[out] lpFreeBytesAvailableToCaller: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfBytes: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfFreeBytes: PULARGE_INTEGER) -> BOOL;
+        extern fn GetDiskFreeSpaceExA(#[in] #[opt] #[read_only] lpDirectoryName: LPCSTR, #[opt] #[out] lpFreeBytesAvailableToCaller: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfBytes: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfFreeBytes: PULARGE_INTEGER) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetDiskFreeSpaceExW(#[in] #[opt] lpDirectoryName: LPCWSTR, #[opt] #[out] lpFreeBytesAvailableToCaller: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfBytes: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfFreeBytes: PULARGE_INTEGER) -> BOOL;
+        extern fn GetDiskFreeSpaceExW(#[in] #[opt] #[read_only] lpDirectoryName: LPCWSTR, #[opt] #[out] lpFreeBytesAvailableToCaller: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfBytes: PULARGE_INTEGER, #[opt] #[out] lpTotalNumberOfFreeBytes: PULARGE_INTEGER) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetDiskFreeSpaceW(#[in] #[opt] lpRootPathName: LPCWSTR, #[opt] #[out] lpSectorsPerCluster: LPDWORD, #[opt] #[out] lpBytesPerSector: LPDWORD, #[opt] #[out] lpNumberOfFreeClusters: LPDWORD, #[opt] #[out] lpTotalNumberOfClusters: LPDWORD) -> BOOL;
+        extern fn GetDiskFreeSpaceW(#[in] #[opt] #[read_only] lpRootPathName: LPCWSTR, #[opt] #[out] lpSectorsPerCluster: LPDWORD, #[opt] #[out] lpBytesPerSector: LPDWORD, #[opt] #[out] lpNumberOfFreeClusters: LPDWORD, #[opt] #[out] lpTotalNumberOfClusters: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetDiskSpaceInformationA(#[in] #[opt] rootPath: LPCSTR, #[out] diskSpaceInfo: *mut DISK_SPACE_INFORMATION) -> HRESULT;
+        extern fn GetDiskSpaceInformationA(#[in] #[opt] #[read_only] rootPath: LPCSTR, #[out] diskSpaceInfo: *mut DISK_SPACE_INFORMATION) -> HRESULT;
         #[library("KERNEL32.dll")]
-        extern fn GetDiskSpaceInformationW(#[in] #[opt] rootPath: LPCWSTR, #[out] diskSpaceInfo: *mut DISK_SPACE_INFORMATION) -> HRESULT;
+        extern fn GetDiskSpaceInformationW(#[in] #[opt] #[read_only] rootPath: LPCWSTR, #[out] diskSpaceInfo: *mut DISK_SPACE_INFORMATION) -> HRESULT;
         #[library("KERNEL32.dll")]
-        extern fn GetDriveTypeA(#[in] #[opt] lpRootPathName: LPCSTR) -> UINT;
+        extern fn GetDriveTypeA(#[in] #[opt] #[read_only] lpRootPathName: LPCSTR) -> UINT;
         #[library("KERNEL32.dll")]
-        extern fn GetDriveTypeW(#[in] #[opt] lpRootPathName: LPCWSTR) -> UINT;
+        extern fn GetDriveTypeW(#[in] #[opt] #[read_only] lpRootPathName: LPCWSTR) -> UINT;
         #[library("KERNEL32.dll")]
-        extern fn GetFileAttributesA(#[in] lpFileName: LPCSTR) -> DWORD;
+        extern fn GetFileAttributesA(#[in] #[read_only] lpFileName: LPCSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFileAttributesExA(#[in] lpFileName: LPCSTR, #[in] fInfoLevelId: GET_FILEEX_INFO_LEVELS, #[incomplete] #[out] lpFileInformation: LPVOID) -> BOOL;
+        extern fn GetFileAttributesExA(#[in] #[read_only] lpFileName: LPCSTR, #[in] fInfoLevelId: GET_FILEEX_INFO_LEVELS, #[incomplete] #[out] lpFileInformation: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetFileAttributesExW(#[in] lpFileName: LPCWSTR, #[in] fInfoLevelId: GET_FILEEX_INFO_LEVELS, #[incomplete] #[out] lpFileInformation: LPVOID) -> BOOL;
+        extern fn GetFileAttributesExW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] fInfoLevelId: GET_FILEEX_INFO_LEVELS, #[incomplete] #[out] lpFileInformation: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetFileAttributesW(#[in] lpFileName: LPCWSTR) -> DWORD;
+        extern fn GetFileAttributesW(#[in] #[read_only] lpFileName: LPCWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFileInformationByHandle(#[in] hFile: HANDLE, #[out] lpFileInformation: LPBY_HANDLE_FILE_INFORMATION) -> BOOL;
+        extern fn GetFileInformationByHandle(#[in] #[read_only] hFile: HANDLE, #[out] lpFileInformation: LPBY_HANDLE_FILE_INFORMATION) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetFileSize(#[in] hFile: HANDLE, #[opt] #[out] lpFileSizeHigh: LPDWORD) -> DWORD;
+        extern fn GetFileSize(#[in] #[read_only] hFile: HANDLE, #[opt] #[out] lpFileSizeHigh: LPDWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFileSizeEx(#[in] hFile: HANDLE, #[out] lpFileSize: PLARGE_INTEGER) -> BOOL;
+        extern fn GetFileSizeEx(#[in] #[read_only] hFile: HANDLE, #[out] lpFileSize: PLARGE_INTEGER) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetFileTime(#[in] hFile: HANDLE, #[opt] #[out] lpCreationTime: LPFILETIME, #[opt] #[out] lpLastAccessTime: LPFILETIME, #[opt] #[out] lpLastWriteTime: LPFILETIME) -> BOOL;
+        extern fn GetFileTime(#[in] #[read_only] hFile: HANDLE, #[opt] #[out] lpCreationTime: LPFILETIME, #[opt] #[out] lpLastAccessTime: LPFILETIME, #[opt] #[out] lpLastWriteTime: LPFILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetFileType(#[in] hFile: HANDLE) -> DWORD;
+        extern fn GetFileType(#[in] #[read_only] hFile: HANDLE) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFinalPathNameByHandleA(#[in] hFile: HANDLE, #[buffer(cchFilePath)] #[out] lpszFilePath: LPSTR, #[in] cchFilePath: DWORD, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn GetFinalPathNameByHandleA(#[in] #[read_only] hFile: HANDLE, #[buffer(cchFilePath)] #[out] lpszFilePath: LPSTR, #[in] cchFilePath: DWORD, #[in] dwFlags: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFinalPathNameByHandleW(#[in] hFile: HANDLE, #[buffer(cchFilePath)] #[out] lpszFilePath: LPWSTR, #[in] cchFilePath: DWORD, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn GetFinalPathNameByHandleW(#[in] #[read_only] hFile: HANDLE, #[buffer(cchFilePath)] #[out] lpszFilePath: LPWSTR, #[in] cchFilePath: DWORD, #[in] dwFlags: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFullPathNameA(#[in] lpFileName: LPCSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[opt] #[out] lpFilePart: *mut LPSTR) -> DWORD;
+        extern fn GetFullPathNameA(#[in] #[read_only] lpFileName: LPCSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[opt] #[out] lpFilePart: *mut LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetFullPathNameW(#[in] lpFileName: LPCWSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR, #[opt] #[out] lpFilePart: *mut LPWSTR) -> DWORD;
+        extern fn GetFullPathNameW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR, #[opt] #[out] lpFilePart: *mut LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetLogicalDriveStringsW(#[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetLogicalDrives() -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetLongPathNameA(#[in] lpszShortPath: LPCSTR, #[buffer(cchBuffer)] #[incomplete] #[opt] #[out] lpszLongPath: LPSTR, #[in] cchBuffer: DWORD) -> DWORD;
+        extern fn GetLongPathNameA(#[in] #[read_only] lpszShortPath: LPCSTR, #[buffer(cchBuffer)] #[incomplete] #[opt] #[out] lpszLongPath: LPSTR, #[in] cchBuffer: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetLongPathNameW(#[in] lpszShortPath: LPCWSTR, #[buffer(cchBuffer)] #[incomplete] #[opt] #[out] lpszLongPath: LPWSTR, #[in] cchBuffer: DWORD) -> DWORD;
+        extern fn GetLongPathNameW(#[in] #[read_only] lpszShortPath: LPCWSTR, #[buffer(cchBuffer)] #[incomplete] #[opt] #[out] lpszLongPath: LPWSTR, #[in] cchBuffer: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetShortPathNameW(#[in] lpszLongPath: LPCWSTR, #[buffer(cchBuffer)] #[incomplete] #[opt] #[out] lpszShortPath: LPWSTR, #[in] cchBuffer: DWORD) -> DWORD;
+        extern fn GetShortPathNameW(#[in] #[read_only] lpszLongPath: LPCWSTR, #[buffer(cchBuffer)] #[incomplete] #[opt] #[out] lpszShortPath: LPWSTR, #[in] cchBuffer: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetTempFileNameA(#[in] lpPathName: LPCSTR, #[in] lpPrefixString: LPCSTR, #[in] uUnique: UINT, #[buffer(260)] #[out] lpTempFileName: LPSTR) -> UINT;
+        extern fn GetTempFileNameA(#[in] #[read_only] lpPathName: LPCSTR, #[in] #[read_only] lpPrefixString: LPCSTR, #[in] uUnique: UINT, #[buffer(260)] #[out] lpTempFileName: LPSTR) -> UINT;
         #[library("KERNEL32.dll")]
-        extern fn GetTempFileNameW(#[in] lpPathName: LPCWSTR, #[in] lpPrefixString: LPCWSTR, #[in] uUnique: UINT, #[buffer(260)] #[out] lpTempFileName: LPWSTR) -> UINT;
+        extern fn GetTempFileNameW(#[in] #[read_only] lpPathName: LPCWSTR, #[in] #[read_only] lpPrefixString: LPCWSTR, #[in] uUnique: UINT, #[buffer(260)] #[out] lpTempFileName: LPWSTR) -> UINT;
         #[library("KERNEL32.dll")]
         extern fn GetTempPath2A(#[in] BufferLength: DWORD, #[buffer(BufferLength)] #[incomplete] #[opt] #[out] Buffer: LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
@@ -195,17 +195,17 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetTempPathW(#[in] nBufferLength: DWORD, #[buffer(nBufferLength)] #[incomplete] #[opt] #[out] lpBuffer: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetVolumeInformationA(#[in] #[opt] lpRootPathName: LPCSTR, #[buffer(nVolumeNameSize)] #[opt] #[out] lpVolumeNameBuffer: LPSTR, #[in] nVolumeNameSize: DWORD, #[opt] #[out] lpVolumeSerialNumber: LPDWORD, #[opt] #[out] lpMaximumComponentLength: LPDWORD, #[opt] #[out] lpFileSystemFlags: LPDWORD, #[buffer(nFileSystemNameSize)] #[opt] #[out] lpFileSystemNameBuffer: LPSTR, #[in] nFileSystemNameSize: DWORD) -> BOOL;
+        extern fn GetVolumeInformationA(#[in] #[opt] #[read_only] lpRootPathName: LPCSTR, #[buffer(nVolumeNameSize)] #[opt] #[out] lpVolumeNameBuffer: LPSTR, #[in] nVolumeNameSize: DWORD, #[opt] #[out] lpVolumeSerialNumber: LPDWORD, #[opt] #[out] lpMaximumComponentLength: LPDWORD, #[opt] #[out] lpFileSystemFlags: LPDWORD, #[buffer(nFileSystemNameSize)] #[opt] #[out] lpFileSystemNameBuffer: LPSTR, #[in] nFileSystemNameSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetVolumeInformationByHandleW(#[in] hFile: HANDLE, #[buffer(nVolumeNameSize)] #[opt] #[out] lpVolumeNameBuffer: LPWSTR, #[in] nVolumeNameSize: DWORD, #[opt] #[out] lpVolumeSerialNumber: LPDWORD, #[opt] #[out] lpMaximumComponentLength: LPDWORD, #[opt] #[out] lpFileSystemFlags: LPDWORD, #[buffer(nFileSystemNameSize)] #[opt] #[out] lpFileSystemNameBuffer: LPWSTR, #[in] nFileSystemNameSize: DWORD) -> BOOL;
+        extern fn GetVolumeInformationByHandleW(#[in] #[read_only] hFile: HANDLE, #[buffer(nVolumeNameSize)] #[opt] #[out] lpVolumeNameBuffer: LPWSTR, #[in] nVolumeNameSize: DWORD, #[opt] #[out] lpVolumeSerialNumber: LPDWORD, #[opt] #[out] lpMaximumComponentLength: LPDWORD, #[opt] #[out] lpFileSystemFlags: LPDWORD, #[buffer(nFileSystemNameSize)] #[opt] #[out] lpFileSystemNameBuffer: LPWSTR, #[in] nFileSystemNameSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetVolumeInformationW(#[in] #[opt] lpRootPathName: LPCWSTR, #[buffer(nVolumeNameSize)] #[opt] #[out] lpVolumeNameBuffer: LPWSTR, #[in] nVolumeNameSize: DWORD, #[opt] #[out] lpVolumeSerialNumber: LPDWORD, #[opt] #[out] lpMaximumComponentLength: LPDWORD, #[opt] #[out] lpFileSystemFlags: LPDWORD, #[buffer(nFileSystemNameSize)] #[opt] #[out] lpFileSystemNameBuffer: LPWSTR, #[in] nFileSystemNameSize: DWORD) -> BOOL;
+        extern fn GetVolumeInformationW(#[in] #[opt] #[read_only] lpRootPathName: LPCWSTR, #[buffer(nVolumeNameSize)] #[opt] #[out] lpVolumeNameBuffer: LPWSTR, #[in] nVolumeNameSize: DWORD, #[opt] #[out] lpVolumeSerialNumber: LPDWORD, #[opt] #[out] lpMaximumComponentLength: LPDWORD, #[opt] #[out] lpFileSystemFlags: LPDWORD, #[buffer(nFileSystemNameSize)] #[opt] #[out] lpFileSystemNameBuffer: LPWSTR, #[in] nFileSystemNameSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetVolumeNameForVolumeMountPointW(#[in] lpszVolumeMountPoint: LPCWSTR, #[buffer(cchBufferLength)] #[out] lpszVolumeName: LPWSTR, #[in] cchBufferLength: DWORD) -> BOOL;
+        extern fn GetVolumeNameForVolumeMountPointW(#[in] #[read_only] lpszVolumeMountPoint: LPCWSTR, #[buffer(cchBufferLength)] #[out] lpszVolumeName: LPWSTR, #[in] cchBufferLength: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetVolumePathNameW(#[in] lpszFileName: LPCWSTR, #[buffer(cchBufferLength)] #[out] lpszVolumePathName: LPWSTR, #[in] cchBufferLength: DWORD) -> BOOL;
+        extern fn GetVolumePathNameW(#[in] #[read_only] lpszFileName: LPCWSTR, #[buffer(cchBufferLength)] #[out] lpszVolumePathName: LPWSTR, #[in] cchBufferLength: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetVolumePathNamesForVolumeNameW(#[in] lpszVolumeName: LPCWSTR, #[buffer(cchBufferLength)] #[null_null_terminated] #[opt] #[out] lpszVolumePathNames: LPWCH, #[in] cchBufferLength: DWORD, #[out] lpcchReturnLength: PDWORD) -> BOOL;
+        extern fn GetVolumePathNamesForVolumeNameW(#[in] #[read_only] lpszVolumeName: LPCWSTR, #[buffer(cchBufferLength)] #[null_null_terminated] #[opt] #[out] lpszVolumePathNames: LPWCH, #[in] cchBufferLength: DWORD, #[out] lpcchReturnLength: PDWORD) -> BOOL;
         const INVALID_FILE_ATTRIBUTES: DWORD = 4294967295;
         const INVALID_FILE_SIZE: DWORD = 4294967295;
         const INVALID_SET_FILE_POINTER: DWORD = 4294967295;
@@ -214,11 +214,11 @@ mod Windows {
         type LPCREATEFILE3_EXTENDED_PARAMETERS = *mut CREATEFILE3_EXTENDED_PARAMETERS;
         type LPWIN32_FILE_ATTRIBUTE_DATA = *mut WIN32_FILE_ATTRIBUTE_DATA;
         #[library("KERNEL32.dll")]
-        extern fn LocalFileTimeToFileTime(#[in] lpLocalFileTime: *const FILETIME, #[out] lpFileTime: LPFILETIME) -> BOOL;
+        extern fn LocalFileTimeToFileTime(#[in] #[read_only] lpLocalFileTime: *const FILETIME, #[out] lpFileTime: LPFILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn LockFile(#[in] hFile: HANDLE, #[in] dwFileOffsetLow: DWORD, #[in] dwFileOffsetHigh: DWORD, #[in] nNumberOfBytesToLockLow: DWORD, #[in] nNumberOfBytesToLockHigh: DWORD) -> BOOL;
+        extern fn LockFile(#[in] #[read_only] hFile: HANDLE, #[in] dwFileOffsetLow: DWORD, #[in] dwFileOffsetHigh: DWORD, #[in] nNumberOfBytesToLockLow: DWORD, #[in] nNumberOfBytesToLockHigh: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn LockFileEx(#[in] hFile: HANDLE, #[in] dwFlags: DWORD, #[reserved] dwReserved: DWORD, #[in] nNumberOfBytesToLockLow: DWORD, #[in] nNumberOfBytesToLockHigh: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn LockFileEx(#[in] #[read_only] hFile: HANDLE, #[in] dwFlags: DWORD, #[reserved] dwReserved: DWORD, #[in] nNumberOfBytesToLockLow: DWORD, #[in] nNumberOfBytesToLockHigh: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
         const OPEN_ALWAYS: i32 = 4;
         const OPEN_EXISTING: i32 = 3;
         type PBY_HANDLE_FILE_INFORMATION = *mut BY_HANDLE_FILE_INFORMATION;
@@ -226,56 +226,56 @@ mod Windows {
         type PCREATEFILE3_EXTENDED_PARAMETERS = *mut CREATEFILE3_EXTENDED_PARAMETERS;
         type PWIN32_FIND_STREAM_DATA = *mut WIN32_FIND_STREAM_DATA;
         #[library("KERNEL32.dll")]
-        extern fn QueryDosDeviceW(#[in] #[opt] lpDeviceName: LPCWSTR, #[buffer(ucchMax)] #[incomplete] #[opt] #[out] lpTargetPath: LPWSTR, #[in] ucchMax: DWORD) -> DWORD;
+        extern fn QueryDosDeviceW(#[in] #[opt] #[read_only] lpDeviceName: LPCWSTR, #[buffer(ucchMax)] #[incomplete] #[opt] #[out] lpTargetPath: LPWSTR, #[in] ucchMax: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn ReadFile(#[in] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToRead))] #[opt] #[out] lpBuffer: LPVOID, #[in] nNumberOfBytesToRead: DWORD, #[opt] #[out] lpNumberOfBytesRead: LPDWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn ReadFile(#[in] #[read_only] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToRead))] #[opt] #[out] lpBuffer: LPVOID, #[in] nNumberOfBytesToRead: DWORD, #[opt] #[out] lpNumberOfBytesRead: LPDWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn ReadFileEx(#[in] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToRead))] #[opt] #[out] lpBuffer: LPVOID, #[in] nNumberOfBytesToRead: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED, #[in] lpCompletionRoutine: LPOVERLAPPED_COMPLETION_ROUTINE) -> BOOL;
+        extern fn ReadFileEx(#[in] #[read_only] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToRead))] #[opt] #[out] lpBuffer: LPVOID, #[in] nNumberOfBytesToRead: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED, #[in] lpCompletionRoutine: LPOVERLAPPED_COMPLETION_ROUTINE) -> BOOL;
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn ReadFileScatter(#[in] hFile: HANDLE, #[in] aSegmentArray: *mut FILE_SEGMENT_ELEMENT, #[in] nNumberOfBytesToRead: DWORD, #[reserved] lpReserved: LPDWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn ReadFileScatter(#[in] #[read_only] hFile: HANDLE, #[in] #[read_only] aSegmentArray: *mut FILE_SEGMENT_ELEMENT, #[in] nNumberOfBytesToRead: DWORD, #[reserved] lpReserved: LPDWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn RemoveDirectory2A(#[in] #[null_terminated] lpPathName: LPCSTR, #[in] DirectoryFlags: DIRECTORY_FLAGS) -> BOOL;
+        extern fn RemoveDirectory2A(#[in] #[null_terminated] #[read_only] lpPathName: LPCSTR, #[in] DirectoryFlags: DIRECTORY_FLAGS) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn RemoveDirectory2W(#[in] #[null_terminated] lpPathName: LPCWSTR, #[in] DirectoryFlags: DIRECTORY_FLAGS) -> BOOL;
+        extern fn RemoveDirectory2W(#[in] #[null_terminated] #[read_only] lpPathName: LPCWSTR, #[in] DirectoryFlags: DIRECTORY_FLAGS) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn RemoveDirectoryA(#[in] lpPathName: LPCSTR) -> BOOL;
+        extern fn RemoveDirectoryA(#[in] #[read_only] lpPathName: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn RemoveDirectoryW(#[in] lpPathName: LPCWSTR) -> BOOL;
+        extern fn RemoveDirectoryW(#[in] #[read_only] lpPathName: LPCWSTR) -> BOOL;
         #[repr(i32)]
         enum STREAM_INFO_LEVELS {
             FindStreamInfoStandard = 0,
             FindStreamInfoMaxInfoLevel = 1,
         }
         #[library("KERNEL32.dll")]
-        extern fn SetEndOfFile(#[in] hFile: HANDLE) -> BOOL;
+        extern fn SetEndOfFile(#[in] #[read_only] hFile: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetFileApisToANSI();
         #[library("KERNEL32.dll")]
         extern fn SetFileApisToOEM();
         #[library("KERNEL32.dll")]
-        extern fn SetFileAttributesA(#[in] lpFileName: LPCSTR, #[in] dwFileAttributes: DWORD) -> BOOL;
+        extern fn SetFileAttributesA(#[in] #[read_only] lpFileName: LPCSTR, #[in] dwFileAttributes: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetFileAttributesW(#[in] lpFileName: LPCWSTR, #[in] dwFileAttributes: DWORD) -> BOOL;
+        extern fn SetFileAttributesW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwFileAttributes: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetFileInformationByHandle(#[in] hFile: HANDLE, #[in] FileInformationClass: FILE_INFO_BY_HANDLE_CLASS, #[buffer(bytes(dwBufferSize))] #[in] lpFileInformation: LPVOID, #[in] dwBufferSize: DWORD) -> BOOL;
+        extern fn SetFileInformationByHandle(#[in] #[read_only] hFile: HANDLE, #[in] FileInformationClass: FILE_INFO_BY_HANDLE_CLASS, #[buffer(bytes(dwBufferSize))] #[in] #[read_only] lpFileInformation: LPVOID, #[in] dwBufferSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetFileIoOverlappedRange(#[in] FileHandle: HANDLE, #[in] OverlappedRangeStart: PUCHAR, #[in] Length: ULONG) -> BOOL;
+        extern fn SetFileIoOverlappedRange(#[in] #[read_only] FileHandle: HANDLE, #[in] #[read_only] OverlappedRangeStart: PUCHAR, #[in] Length: ULONG) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetFilePointer(#[in] hFile: HANDLE, #[in] lDistanceToMove: LONG, #[in] #[opt] #[out] lpDistanceToMoveHigh: PLONG, #[in] dwMoveMethod: DWORD) -> DWORD;
+        extern fn SetFilePointer(#[in] #[read_only] hFile: HANDLE, #[in] lDistanceToMove: LONG, #[in] #[opt] #[out] lpDistanceToMoveHigh: PLONG, #[in] dwMoveMethod: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn SetFilePointerEx(#[in] hFile: HANDLE, #[in] liDistanceToMove: LARGE_INTEGER, #[opt] #[out] lpNewFilePointer: PLARGE_INTEGER, #[in] dwMoveMethod: DWORD) -> BOOL;
+        extern fn SetFilePointerEx(#[in] #[read_only] hFile: HANDLE, #[in] liDistanceToMove: LARGE_INTEGER, #[opt] #[out] lpNewFilePointer: PLARGE_INTEGER, #[in] dwMoveMethod: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetFileTime(#[in] hFile: HANDLE, #[in] #[opt] lpCreationTime: *const FILETIME, #[in] #[opt] lpLastAccessTime: *const FILETIME, #[in] #[opt] lpLastWriteTime: *const FILETIME) -> BOOL;
+        extern fn SetFileTime(#[in] #[read_only] hFile: HANDLE, #[in] #[opt] #[read_only] lpCreationTime: *const FILETIME, #[in] #[opt] #[read_only] lpLastAccessTime: *const FILETIME, #[in] #[opt] #[read_only] lpLastWriteTime: *const FILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetFileValidData(#[in] hFile: HANDLE, #[in] ValidDataLength: LONGLONG) -> BOOL;
+        extern fn SetFileValidData(#[in] #[read_only] hFile: HANDLE, #[in] ValidDataLength: LONGLONG) -> BOOL;
         const TRUNCATE_EXISTING: i32 = 5;
         #[library("KERNEL32.dll")]
-        extern fn UnlockFile(#[in] hFile: HANDLE, #[in] dwFileOffsetLow: DWORD, #[in] dwFileOffsetHigh: DWORD, #[in] nNumberOfBytesToUnlockLow: DWORD, #[in] nNumberOfBytesToUnlockHigh: DWORD) -> BOOL;
+        extern fn UnlockFile(#[in] #[read_only] hFile: HANDLE, #[in] dwFileOffsetLow: DWORD, #[in] dwFileOffsetHigh: DWORD, #[in] nNumberOfBytesToUnlockLow: DWORD, #[in] nNumberOfBytesToUnlockHigh: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn UnlockFileEx(#[in] hFile: HANDLE, #[reserved] dwReserved: DWORD, #[in] nNumberOfBytesToUnlockLow: DWORD, #[in] nNumberOfBytesToUnlockHigh: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn UnlockFileEx(#[in] #[read_only] hFile: HANDLE, #[reserved] dwReserved: DWORD, #[in] nNumberOfBytesToUnlockLow: DWORD, #[in] nNumberOfBytesToUnlockHigh: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
         struct WIN32_FILE_ATTRIBUTE_DATA {
             dwFileAttributes: DWORD,
             ftCreationTime: FILETIME,
@@ -289,10 +289,10 @@ mod Windows {
             cStreamName: [WCHAR; 296],
         }
         #[library("KERNEL32.dll")]
-        extern fn WriteFile(#[in] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToWrite))] #[in] #[opt] lpBuffer: LPCVOID, #[in] nNumberOfBytesToWrite: DWORD, #[opt] #[out] lpNumberOfBytesWritten: LPDWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WriteFile(#[in] #[read_only] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToWrite))] #[in] #[opt] #[read_only] lpBuffer: LPCVOID, #[in] nNumberOfBytesToWrite: DWORD, #[opt] #[out] lpNumberOfBytesWritten: LPDWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteFileEx(#[in] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToWrite))] #[in] #[opt] lpBuffer: LPCVOID, #[in] nNumberOfBytesToWrite: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED, #[in] lpCompletionRoutine: LPOVERLAPPED_COMPLETION_ROUTINE) -> BOOL;
+        extern fn WriteFileEx(#[in] #[read_only] hFile: HANDLE, #[buffer(bytes(nNumberOfBytesToWrite))] #[in] #[opt] #[read_only] lpBuffer: LPCVOID, #[in] nNumberOfBytesToWrite: DWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED, #[in] lpCompletionRoutine: LPOVERLAPPED_COMPLETION_ROUTINE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WriteFileGather(#[in] hFile: HANDLE, #[in] aSegmentArray: *mut FILE_SEGMENT_ELEMENT, #[in] nNumberOfBytesToWrite: DWORD, #[reserved] lpReserved: LPDWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn WriteFileGather(#[in] #[read_only] hFile: HANDLE, #[in] #[read_only] aSegmentArray: *mut FILE_SEGMENT_ELEMENT, #[in] nNumberOfBytesToWrite: DWORD, #[reserved] lpReserved: LPDWORD, #[in] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
     }
 }

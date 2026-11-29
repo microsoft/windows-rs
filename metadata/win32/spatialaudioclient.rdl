@@ -37,15 +37,15 @@ mod Windows {
             fn GetNativeStaticObjectTypeMask(&self, #[out] mask: *mut AudioObjectType) -> HRESULT;
             fn GetMaxDynamicObjectCount(&self, #[out] value: *mut UINT32) -> HRESULT;
             fn GetSupportedAudioObjectFormatEnumerator(&self, #[out] #[retval] enumerator: *mut IAudioFormatEnumerator) -> HRESULT;
-            fn GetMaxFrameCount(&self, #[in] objectFormat: *const WAVEFORMATEX, #[out] frameCountPerBuffer: *mut UINT32) -> HRESULT;
-            fn IsAudioObjectFormatSupported(&self, #[in] objectFormat: *const WAVEFORMATEX) -> HRESULT;
-            fn IsSpatialAudioStreamAvailable(&self, #[in] streamUuid: &IID, #[in] #[opt] auxiliaryInfo: *const PROPVARIANT) -> HRESULT;
-            fn ActivateSpatialAudioStream(&self, #[in] activationParams: *const PROPVARIANT, #[in] riid: &IID, #[iid_is] #[out] stream: *mut *mut void) -> HRESULT;
+            fn GetMaxFrameCount(&self, #[in] #[read_only] objectFormat: *const WAVEFORMATEX, #[out] frameCountPerBuffer: *mut UINT32) -> HRESULT;
+            fn IsAudioObjectFormatSupported(&self, #[in] #[read_only] objectFormat: *const WAVEFORMATEX) -> HRESULT;
+            fn IsSpatialAudioStreamAvailable(&self, #[in] streamUuid: &IID, #[in] #[opt] #[read_only] auxiliaryInfo: *const PROPVARIANT) -> HRESULT;
+            fn ActivateSpatialAudioStream(&self, #[in] #[read_only] activationParams: *const PROPVARIANT, #[in] riid: &IID, #[iid_is] #[out] stream: *mut *mut void) -> HRESULT;
         }
         #[guid(0xcaabe452_a66a_4bee_a93e_e320463f6a53)]
         interface ISpatialAudioClient2: ISpatialAudioClient {
             fn IsOffloadCapable(&self, #[in] category: AUDIO_STREAM_CATEGORY, #[out] isOffloadCapable: *mut BOOL) -> HRESULT;
-            fn GetMaxFrameCountForCategory(&self, #[in] category: AUDIO_STREAM_CATEGORY, #[in] offloadEnabled: BOOL, #[in] objectFormat: *const WAVEFORMATEX, #[out] frameCountPerBuffer: *mut UINT32) -> HRESULT;
+            fn GetMaxFrameCountForCategory(&self, #[in] category: AUDIO_STREAM_CATEGORY, #[in] offloadEnabled: BOOL, #[in] #[read_only] objectFormat: *const WAVEFORMATEX, #[out] frameCountPerBuffer: *mut UINT32) -> HRESULT;
         }
         #[guid(0xdde28967_521b_46e5_8f00_bd6f2bc8ab1d)]
         interface ISpatialAudioObject: ISpatialAudioObjectBase {

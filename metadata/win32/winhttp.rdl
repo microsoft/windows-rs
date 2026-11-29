@@ -954,7 +954,7 @@ mod Windows {
             WINHTTP_PROTOCOL_SEND_OPERATION = 0,
             WINHTTP_PROTOCOL_RECEIVE_OPERATION = 1,
         }
-        extern fn WINHTTP_PROXY_CHANGE_CALLBACK(#[in] ullFlags: ULONGLONG, #[in] pvContext: PVOID);
+        extern fn WINHTTP_PROXY_CHANGE_CALLBACK(#[in] ullFlags: ULONGLONG, #[in] #[read_only] pvContext: PVOID);
         type WINHTTP_PROXY_CHANGE_REGISTRATION_HANDLE = *mut void;
         const WINHTTP_PROXY_DISABLE_AUTH_LOCAL_SERVICE: i32 = 256;
         const WINHTTP_PROXY_DISABLE_SCHEME_BASIC: i32 = 1;
@@ -1421,33 +1421,33 @@ mod Windows {
             eBufferType: WINHTTP_WEB_SOCKET_BUFFER_TYPE,
         }
         #[library("WINHTTP.dll")]
-        extern fn WinHttpAddRequestHeaders(hRequest: HINTERNET, #[incomplete] lpszHeaders: LPCWSTR, dwHeadersLength: DWORD, dwModifiers: DWORD) -> BOOL;
+        extern fn WinHttpAddRequestHeaders(#[in] hRequest: HINTERNET, #[incomplete] lpszHeaders: LPCWSTR, #[in] dwHeadersLength: DWORD, #[in] dwModifiers: DWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpAddRequestHeadersEx(hRequest: HINTERNET, dwModifiers: DWORD, ullFlags: ULONGLONG, ullExtra: ULONGLONG, cHeaders: DWORD, #[buffer(cHeaders)] #[in] pHeaders: *mut WINHTTP_EXTENDED_HEADER) -> DWORD;
+        extern fn WinHttpAddRequestHeadersEx(#[in] hRequest: HINTERNET, #[in] dwModifiers: DWORD, #[in] ullFlags: ULONGLONG, #[in] ullExtra: ULONGLONG, #[in] cHeaders: DWORD, #[buffer(cHeaders)] #[in] #[read_only] pHeaders: *mut WINHTTP_EXTENDED_HEADER) -> DWORD;
         #[library("WINHTTP.dll")]
         extern fn WinHttpCheckPlatform() -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpCloseHandle(hInternet: HINTERNET) -> BOOL;
+        extern fn WinHttpCloseHandle(#[in] hInternet: HINTERNET) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnect(hSession: HINTERNET, pswzServerName: LPCWSTR, nServerPort: INTERNET_PORT, dwReserved: DWORD) -> HINTERNET;
+        extern fn WinHttpConnect(#[in] hSession: HINTERNET, #[in] pswzServerName: LPCWSTR, #[in] nServerPort: INTERNET_PORT, #[in] dwReserved: DWORD) -> HINTERNET;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnectionDeletePolicyEntries(#[in] hSession: HINTERNET, #[in] PolicyEntryTag: WINHTTP_CONNECTION_POLICY_TAG) -> DWORD;
+        extern fn WinHttpConnectionDeletePolicyEntries(#[in] #[read_only] hSession: HINTERNET, #[in] PolicyEntryTag: WINHTTP_CONNECTION_POLICY_TAG) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnectionDeletePolicyEntriesByAppSid(#[in] hSession: HINTERNET, #[in] cbAppSid: DWORD, #[buffer(bytes(cbAppSid))] #[in] pbAppSid: PBYTE) -> DWORD;
+        extern fn WinHttpConnectionDeletePolicyEntriesByAppSid(#[in] #[read_only] hSession: HINTERNET, #[in] cbAppSid: DWORD, #[buffer(bytes(cbAppSid))] #[in] #[read_only] pbAppSid: PBYTE) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnectionDeleteProxyInfo(#[in] #[null_terminated] pwszConnectionName: PCWSTR, #[in] Type: WINHTTP_CONNECTION_PROXY_TYPE) -> DWORD;
+        extern fn WinHttpConnectionDeleteProxyInfo(#[in] #[null_terminated] #[read_only] pwszConnectionName: PCWSTR, #[in] Type: WINHTTP_CONNECTION_PROXY_TYPE) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnectionSetPolicyEntries(#[in] hSession: HINTERNET, #[in] PolicyEntryTag: WINHTTP_CONNECTION_POLICY_TAG, #[in] pPolicyEntryList: *mut WINHTTP_CONNECTION_POLICY_ENTRY_LIST) -> DWORD;
+        extern fn WinHttpConnectionSetPolicyEntries(#[in] #[read_only] hSession: HINTERNET, #[in] PolicyEntryTag: WINHTTP_CONNECTION_POLICY_TAG, #[in] #[read_only] pPolicyEntryList: *mut WINHTTP_CONNECTION_POLICY_ENTRY_LIST) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnectionSetProxyInfo(#[in] #[null_terminated] pwszConnectionName: PCWSTR, #[in] Type: WINHTTP_CONNECTION_PROXY_TYPE, #[in] pProxyInfo: *const WINHTTP_CONNECTION_PROXY_INFO) -> DWORD;
+        extern fn WinHttpConnectionSetProxyInfo(#[in] #[null_terminated] #[read_only] pwszConnectionName: PCWSTR, #[in] Type: WINHTTP_CONNECTION_PROXY_TYPE, #[in] #[read_only] pProxyInfo: *const WINHTTP_CONNECTION_PROXY_INFO) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpConnectionUpdateIfIndexTable(#[in] hSession: HINTERNET, #[in] pConnectionIfIndexEntries: *mut WINHTTP_CONNECTION_IFINDEX_LIST) -> DWORD;
+        extern fn WinHttpConnectionUpdateIfIndexTable(#[in] #[read_only] hSession: HINTERNET, #[in] #[read_only] pConnectionIfIndexEntries: *mut WINHTTP_CONNECTION_IFINDEX_LIST) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpCrackUrl(#[buffer(dwUrlLength)] #[in] pwszUrl: LPCWSTR, #[in] dwUrlLength: DWORD, #[in] dwFlags: DWORD, #[in] #[out] lpUrlComponents: LPURL_COMPONENTS) -> BOOL;
+        extern fn WinHttpCrackUrl(#[buffer(dwUrlLength)] #[in] #[read_only] pwszUrl: LPCWSTR, #[in] dwUrlLength: DWORD, #[in] dwFlags: DWORD, #[in] #[out] lpUrlComponents: LPURL_COMPONENTS) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpCreateProxyResolver(#[in] hSession: HINTERNET, #[out] phResolver: *mut HINTERNET) -> DWORD;
+        extern fn WinHttpCreateProxyResolver(#[in] #[read_only] hSession: HINTERNET, #[out] phResolver: *mut HINTERNET) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpCreateUrl(#[in] lpUrlComponents: LPURL_COMPONENTS, #[in] dwFlags: DWORD, #[buffer(*pdwUrlLength)] #[opt] #[out] pwszUrl: LPWSTR, #[in] #[out] pdwUrlLength: LPDWORD) -> BOOL;
+        extern fn WinHttpCreateUrl(#[in] #[read_only] lpUrlComponents: LPURL_COMPONENTS, #[in] dwFlags: DWORD, #[buffer(*pdwUrlLength)] #[opt] #[out] pwszUrl: LPWSTR, #[in] #[out] pdwUrlLength: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
         extern fn WinHttpDetectAutoProxyConfigUrl(dwAutoDetectFlags: DWORD, #[out] ppwstrAutoConfigUrl: *mut LPWSTR) -> BOOL;
         #[library("WINHTTP.dll")]
@@ -1455,100 +1455,100 @@ mod Windows {
         #[library("WINHTTP.dll")]
         extern fn WinHttpFreeProxyResultEx(#[in] #[out] pProxyResultEx: *mut WINHTTP_PROXY_RESULT_EX);
         #[library("WINHTTP.dll")]
-        extern fn WinHttpFreeProxySettings(#[in] pWinHttpProxySettings: *mut WINHTTP_PROXY_SETTINGS);
+        extern fn WinHttpFreeProxySettings(#[in] #[read_only] pWinHttpProxySettings: *mut WINHTTP_PROXY_SETTINGS);
         #[library("WINHTTP.dll")]
-        extern fn WinHttpFreeProxySettingsEx(#[in] ProxySettingsType: WINHTTP_PROXY_SETTINGS_TYPE, #[in] pProxySettingsEx: PVOID) -> DWORD;
+        extern fn WinHttpFreeProxySettingsEx(#[in] ProxySettingsType: WINHTTP_PROXY_SETTINGS_TYPE, #[in] #[read_only] pProxySettingsEx: PVOID) -> DWORD;
         #[library("WINHTTP.dll")]
         extern fn WinHttpFreeQueryConnectionGroupResult(#[in] #[out] pResult: *mut WINHTTP_QUERY_CONNECTION_GROUP_RESULT);
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetDefaultProxyConfiguration(pProxyInfo: *mut WINHTTP_PROXY_INFO) -> BOOL;
+        extern fn WinHttpGetDefaultProxyConfiguration(#[in] #[out] pProxyInfo: *mut WINHTTP_PROXY_INFO) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetIEProxyConfigForCurrentUser(pProxyConfig: *mut WINHTTP_CURRENT_USER_IE_PROXY_CONFIG) -> BOOL;
+        extern fn WinHttpGetIEProxyConfigForCurrentUser(#[in] #[out] pProxyConfig: *mut WINHTTP_CURRENT_USER_IE_PROXY_CONFIG) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxyForUrl(hSession: HINTERNET, lpcwszUrl: LPCWSTR, pAutoProxyOptions: *mut WINHTTP_AUTOPROXY_OPTIONS, pProxyInfo: *mut WINHTTP_PROXY_INFO) -> BOOL;
+        extern fn WinHttpGetProxyForUrl(#[in] hSession: HINTERNET, #[in] lpcwszUrl: LPCWSTR, #[in] pAutoProxyOptions: *mut WINHTTP_AUTOPROXY_OPTIONS, #[out] pProxyInfo: *mut WINHTTP_PROXY_INFO) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxyForUrlEx(#[in] hResolver: HINTERNET, #[in] pcwszUrl: PCWSTR, #[in] pAutoProxyOptions: *mut WINHTTP_AUTOPROXY_OPTIONS, #[in] #[opt] pContext: DWORD_PTR) -> DWORD;
+        extern fn WinHttpGetProxyForUrlEx(#[in] #[read_only] hResolver: HINTERNET, #[in] #[read_only] pcwszUrl: PCWSTR, #[in] #[read_only] pAutoProxyOptions: *mut WINHTTP_AUTOPROXY_OPTIONS, #[in] #[opt] pContext: DWORD_PTR) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxyForUrlEx2(#[in] hResolver: HINTERNET, #[in] pcwszUrl: PCWSTR, #[in] pAutoProxyOptions: *mut WINHTTP_AUTOPROXY_OPTIONS, #[in] cbInterfaceSelectionContext: DWORD, #[buffer(bytes(cbInterfaceSelectionContext))] #[in] #[opt] pInterfaceSelectionContext: *mut BYTE, #[in] #[opt] pContext: DWORD_PTR) -> DWORD;
+        extern fn WinHttpGetProxyForUrlEx2(#[in] #[read_only] hResolver: HINTERNET, #[in] #[read_only] pcwszUrl: PCWSTR, #[in] #[read_only] pAutoProxyOptions: *mut WINHTTP_AUTOPROXY_OPTIONS, #[in] cbInterfaceSelectionContext: DWORD, #[buffer(bytes(cbInterfaceSelectionContext))] #[in] #[opt] #[read_only] pInterfaceSelectionContext: *mut BYTE, #[in] #[opt] pContext: DWORD_PTR) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxyResult(#[in] hResolver: HINTERNET, #[out] pProxyResult: *mut WINHTTP_PROXY_RESULT) -> DWORD;
+        extern fn WinHttpGetProxyResult(#[in] #[read_only] hResolver: HINTERNET, #[out] pProxyResult: *mut WINHTTP_PROXY_RESULT) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxyResultEx(#[in] hResolver: HINTERNET, #[out] pProxyResultEx: *mut WINHTTP_PROXY_RESULT_EX) -> DWORD;
+        extern fn WinHttpGetProxyResultEx(#[in] #[read_only] hResolver: HINTERNET, #[out] pProxyResultEx: *mut WINHTTP_PROXY_RESULT_EX) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxySettingsEx(#[in] hResolver: HINTERNET, #[in] ProxySettingsType: WINHTTP_PROXY_SETTINGS_TYPE, #[in] #[opt] pProxySettingsParam: PWINHTTP_PROXY_SETTINGS_PARAM, #[in] #[opt] pContext: DWORD_PTR) -> DWORD;
+        extern fn WinHttpGetProxySettingsEx(#[in] #[read_only] hResolver: HINTERNET, #[in] ProxySettingsType: WINHTTP_PROXY_SETTINGS_TYPE, #[in] #[opt] #[read_only] pProxySettingsParam: PWINHTTP_PROXY_SETTINGS_PARAM, #[in] #[opt] pContext: DWORD_PTR) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxySettingsResultEx(#[in] hResolver: HINTERNET, #[out] pProxySettingsEx: PVOID) -> DWORD;
+        extern fn WinHttpGetProxySettingsResultEx(#[in] #[read_only] hResolver: HINTERNET, #[out] pProxySettingsEx: PVOID) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpGetProxySettingsVersion(#[in] hSession: HINTERNET, #[out] pdwProxySettingsVersion: *mut DWORD) -> DWORD;
+        extern fn WinHttpGetProxySettingsVersion(#[in] #[read_only] hSession: HINTERNET, #[out] pdwProxySettingsVersion: *mut DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpOpen(#[in] #[null_terminated] #[opt] pszAgentW: LPCWSTR, #[in] dwAccessType: DWORD, #[in] #[null_terminated] #[opt] pszProxyW: LPCWSTR, #[in] #[null_terminated] #[opt] pszProxyBypassW: LPCWSTR, #[in] dwFlags: DWORD) -> HINTERNET;
+        extern fn WinHttpOpen(#[in] #[null_terminated] #[opt] #[read_only] pszAgentW: LPCWSTR, #[in] dwAccessType: DWORD, #[in] #[null_terminated] #[opt] #[read_only] pszProxyW: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] pszProxyBypassW: LPCWSTR, #[in] dwFlags: DWORD) -> HINTERNET;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpOpenRequest(hConnect: HINTERNET, pwszVerb: LPCWSTR, pwszObjectName: LPCWSTR, pwszVersion: LPCWSTR, pwszReferrer: LPCWSTR, ppwszAcceptTypes: *mut LPCWSTR, dwFlags: DWORD) -> HINTERNET;
+        extern fn WinHttpOpenRequest(#[in] hConnect: HINTERNET, #[in] pwszVerb: LPCWSTR, #[in] pwszObjectName: LPCWSTR, #[in] pwszVersion: LPCWSTR, #[in] #[opt] pwszReferrer: LPCWSTR, #[in] #[opt] ppwszAcceptTypes: *mut LPCWSTR, #[in] dwFlags: DWORD) -> HINTERNET;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpProtocolCompleteUpgrade(#[in] hRequest: HINTERNET, #[in] #[opt] dwContext: DWORD_PTR) -> HINTERNET;
+        extern fn WinHttpProtocolCompleteUpgrade(#[in] #[read_only] hRequest: HINTERNET, #[in] #[opt] dwContext: DWORD_PTR) -> HINTERNET;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpProtocolReceive(#[in] ProtocolHandle: HINTERNET, #[in] Flags: ULONGLONG, #[buffer(bytes(dwBufferLength))] #[out] pvBuffer: PVOID, #[in] dwBufferLength: DWORD, #[incomplete] pdwBytesRead: *mut DWORD) -> DWORD;
+        extern fn WinHttpProtocolReceive(#[in] #[read_only] ProtocolHandle: HINTERNET, #[in] Flags: ULONGLONG, #[buffer(bytes(dwBufferLength))] #[out] pvBuffer: PVOID, #[in] dwBufferLength: DWORD, #[incomplete] pdwBytesRead: *mut DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpProtocolSend(#[in] ProtocolHandle: HINTERNET, #[in] Flags: ULONGLONG, #[buffer(dwBufferLength)] #[in] #[opt] pvBuffer: PVOID, #[in] dwBufferLength: DWORD) -> DWORD;
+        extern fn WinHttpProtocolSend(#[in] #[read_only] ProtocolHandle: HINTERNET, #[in] Flags: ULONGLONG, #[buffer(dwBufferLength)] #[in] #[opt] #[read_only] pvBuffer: PVOID, #[in] dwBufferLength: DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpQueryAuthSchemes(hRequest: HINTERNET, lpdwSupportedSchemes: LPDWORD, lpdwFirstScheme: LPDWORD, pdwAuthTarget: LPDWORD) -> BOOL;
+        extern fn WinHttpQueryAuthSchemes(#[in] hRequest: HINTERNET, #[out] lpdwSupportedSchemes: LPDWORD, #[out] lpdwFirstScheme: LPDWORD, #[out] pdwAuthTarget: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpQueryConnectionGroup(#[in] hInternet: HINTERNET, #[in] #[opt] pGuidConnection: *const GUID, #[in] ullFlags: ULONGLONG, #[in] #[out] ppResult: *mut PWINHTTP_QUERY_CONNECTION_GROUP_RESULT) -> DWORD;
+        extern fn WinHttpQueryConnectionGroup(#[in] #[read_only] hInternet: HINTERNET, #[in] #[opt] #[read_only] pGuidConnection: *const GUID, #[in] ullFlags: ULONGLONG, #[in] #[out] ppResult: *mut PWINHTTP_QUERY_CONNECTION_GROUP_RESULT) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpQueryDataAvailable(hRequest: HINTERNET, lpdwNumberOfBytesAvailable: LPDWORD) -> BOOL;
+        extern fn WinHttpQueryDataAvailable(#[in] hRequest: HINTERNET, lpdwNumberOfBytesAvailable: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpQueryHeaders(hRequest: HINTERNET, dwInfoLevel: DWORD, pwszName: LPCWSTR, #[buffer(bytes(*lpdwBufferLength))] #[opt] #[out] lpBuffer: LPVOID, lpdwBufferLength: LPDWORD, lpdwIndex: LPDWORD) -> BOOL;
+        extern fn WinHttpQueryHeaders(#[in] hRequest: HINTERNET, #[in] dwInfoLevel: DWORD, #[in] #[opt] pwszName: LPCWSTR, #[buffer(bytes(*lpdwBufferLength))] #[opt] #[out] lpBuffer: LPVOID, #[in] #[out] lpdwBufferLength: LPDWORD, #[in] #[opt] #[out] lpdwIndex: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpQueryHeadersEx(#[in] hRequest: HINTERNET, #[in] dwInfoLevel: DWORD, #[in] ullFlags: ULONGLONG, #[in] uiCodePage: UINT, #[in] #[opt] #[out] pdwIndex: PDWORD, #[in] #[opt] pHeaderName: PWINHTTP_HEADER_NAME, #[buffer(bytes(*pdwBufferLength))] #[opt] #[out] pBuffer: PVOID, #[in] #[out] pdwBufferLength: PDWORD, #[buffer(*pdwHeadersCount)] #[opt] #[out] ppHeaders: *mut PWINHTTP_EXTENDED_HEADER, #[out] pdwHeadersCount: PDWORD) -> DWORD;
+        extern fn WinHttpQueryHeadersEx(#[in] #[read_only] hRequest: HINTERNET, #[in] dwInfoLevel: DWORD, #[in] ullFlags: ULONGLONG, #[in] uiCodePage: UINT, #[in] #[opt] #[out] pdwIndex: PDWORD, #[in] #[opt] #[read_only] pHeaderName: PWINHTTP_HEADER_NAME, #[buffer(bytes(*pdwBufferLength))] #[opt] #[out] pBuffer: PVOID, #[in] #[out] pdwBufferLength: PDWORD, #[buffer(*pdwHeadersCount)] #[opt] #[out] ppHeaders: *mut PWINHTTP_EXTENDED_HEADER, #[out] pdwHeadersCount: PDWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpQueryOption(hInternet: HINTERNET, dwOption: DWORD, #[buffer(bytes(*lpdwBufferLength))] #[opt] #[out] lpBuffer: LPVOID, lpdwBufferLength: LPDWORD) -> BOOL;
+        extern fn WinHttpQueryOption(#[in] hInternet: HINTERNET, #[in] dwOption: DWORD, #[buffer(bytes(*lpdwBufferLength))] #[opt] #[out] lpBuffer: LPVOID, #[in] #[out] lpdwBufferLength: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpReadData(hRequest: HINTERNET, #[buffer(bytes(dwNumberOfBytesToRead))] #[out] lpBuffer: LPVOID, dwNumberOfBytesToRead: DWORD, lpdwNumberOfBytesRead: LPDWORD) -> BOOL;
+        extern fn WinHttpReadData(#[in] hRequest: HINTERNET, #[buffer(bytes(dwNumberOfBytesToRead))] #[out] lpBuffer: LPVOID, #[in] dwNumberOfBytesToRead: DWORD, #[out] lpdwNumberOfBytesRead: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpReadDataEx(hRequest: HINTERNET, #[buffer(bytes(dwNumberOfBytesToRead))] #[out] lpBuffer: LPVOID, dwNumberOfBytesToRead: DWORD, lpdwNumberOfBytesRead: LPDWORD, ullFlags: ULONGLONG, cbProperty: DWORD, #[buffer(bytes(cbProperty))] #[in] #[opt] pvProperty: PVOID) -> DWORD;
+        extern fn WinHttpReadDataEx(#[in] hRequest: HINTERNET, #[buffer(bytes(dwNumberOfBytesToRead))] #[out] lpBuffer: LPVOID, #[in] dwNumberOfBytesToRead: DWORD, #[out] lpdwNumberOfBytesRead: LPDWORD, #[in] ullFlags: ULONGLONG, #[in] cbProperty: DWORD, #[buffer(bytes(cbProperty))] #[in] #[opt] #[read_only] pvProperty: PVOID) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpReadProxySettings(#[in] hSession: HINTERNET, #[in] #[opt] pcwszConnectionName: PCWSTR, #[in] fFallBackToDefaultSettings: BOOL, #[in] fSetAutoDiscoverForDefaultSettings: BOOL, #[out] pdwSettingsVersion: *mut DWORD, #[out] pfDefaultSettingsAreReturned: *mut BOOL, #[out] pWinHttpProxySettings: *mut WINHTTP_PROXY_SETTINGS) -> DWORD;
+        extern fn WinHttpReadProxySettings(#[in] #[read_only] hSession: HINTERNET, #[in] #[opt] #[read_only] pcwszConnectionName: PCWSTR, #[in] fFallBackToDefaultSettings: BOOL, #[in] fSetAutoDiscoverForDefaultSettings: BOOL, #[out] pdwSettingsVersion: *mut DWORD, #[out] pfDefaultSettingsAreReturned: *mut BOOL, #[out] pWinHttpProxySettings: *mut WINHTTP_PROXY_SETTINGS) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpReceiveResponse(hRequest: HINTERNET, lpReserved: LPVOID) -> BOOL;
+        extern fn WinHttpReceiveResponse(#[in] hRequest: HINTERNET, #[in] lpReserved: LPVOID) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpRegisterProxyChangeNotification(#[in] ullFlags: ULONGLONG, #[in] pfnCallback: WINHTTP_PROXY_CHANGE_CALLBACK, #[in] pvContext: PVOID, #[out] hRegistration: *mut WINHTTP_PROXY_CHANGE_REGISTRATION_HANDLE) -> DWORD;
+        extern fn WinHttpRegisterProxyChangeNotification(#[in] ullFlags: ULONGLONG, #[in] pfnCallback: WINHTTP_PROXY_CHANGE_CALLBACK, #[in] #[read_only] pvContext: PVOID, #[out] hRegistration: *mut WINHTTP_PROXY_CHANGE_REGISTRATION_HANDLE) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpResetAutoProxy(#[in] hSession: HINTERNET, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn WinHttpResetAutoProxy(#[in] #[read_only] hSession: HINTERNET, #[in] dwFlags: DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpSendRequest(hRequest: HINTERNET, #[buffer(dwHeadersLength)] #[in] #[opt] lpszHeaders: LPCWSTR, dwHeadersLength: DWORD, #[buffer(bytes(dwOptionalLength))] #[in] #[opt] lpOptional: LPVOID, dwOptionalLength: DWORD, dwTotalLength: DWORD, dwContext: DWORD_PTR) -> BOOL;
+        extern fn WinHttpSendRequest(#[in] hRequest: HINTERNET, #[buffer(dwHeadersLength)] #[in] #[opt] #[read_only] lpszHeaders: LPCWSTR, #[in] dwHeadersLength: DWORD, #[buffer(bytes(dwOptionalLength))] #[in] #[opt] #[read_only] lpOptional: LPVOID, #[in] dwOptionalLength: DWORD, #[in] dwTotalLength: DWORD, #[in] dwContext: DWORD_PTR) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpSetCredentials(hRequest: HINTERNET, AuthTargets: DWORD, AuthScheme: DWORD, pwszUserName: LPCWSTR, pwszPassword: LPCWSTR, pAuthParams: LPVOID) -> BOOL;
+        extern fn WinHttpSetCredentials(#[in] hRequest: HINTERNET, #[in] AuthTargets: DWORD, #[in] AuthScheme: DWORD, #[in] pwszUserName: LPCWSTR, #[in] pwszPassword: LPCWSTR, #[in] pAuthParams: LPVOID) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpSetDefaultProxyConfiguration(pProxyInfo: *mut WINHTTP_PROXY_INFO) -> BOOL;
+        extern fn WinHttpSetDefaultProxyConfiguration(#[in] pProxyInfo: *mut WINHTTP_PROXY_INFO) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpSetOption(#[in] #[opt] hInternet: HINTERNET, #[in] dwOption: DWORD, #[incomplete] lpBuffer: LPVOID, #[in] dwBufferLength: DWORD) -> BOOL;
+        extern fn WinHttpSetOption(#[in] #[opt] #[read_only] hInternet: HINTERNET, #[in] dwOption: DWORD, #[incomplete] lpBuffer: LPVOID, #[in] dwBufferLength: DWORD) -> BOOL;
         #[library("WINHTTP.dll")]
         extern fn WinHttpSetProxySettingsPerUser(#[in] fProxySettingsPerUser: BOOL) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpSetStatusCallback(hInternet: HINTERNET, lpfnInternetCallback: WINHTTP_STATUS_CALLBACK, dwNotificationFlags: DWORD, dwReserved: DWORD_PTR) -> WINHTTP_STATUS_CALLBACK;
+        extern fn WinHttpSetStatusCallback(#[in] hInternet: HINTERNET, #[in] lpfnInternetCallback: WINHTTP_STATUS_CALLBACK, #[in] dwNotificationFlags: DWORD, #[in] dwReserved: DWORD_PTR) -> WINHTTP_STATUS_CALLBACK;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpSetTimeouts(hInternet: HINTERNET, nResolveTimeout: i32, nConnectTimeout: i32, nSendTimeout: i32, nReceiveTimeout: i32) -> BOOL;
+        extern fn WinHttpSetTimeouts(#[in] hInternet: HINTERNET, #[in] nResolveTimeout: i32, #[in] nConnectTimeout: i32, #[in] nSendTimeout: i32, #[in] nReceiveTimeout: i32) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpTimeFromSystemTime(#[in] pst: *const SYSTEMTIME, #[buffer(bytes(62))] #[out] pwszTime: LPWSTR) -> BOOL;
+        extern fn WinHttpTimeFromSystemTime(#[in] #[read_only] pst: *const SYSTEMTIME, #[buffer(bytes(62))] #[out] pwszTime: LPWSTR) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpTimeToSystemTime(#[in] #[null_terminated] pwszTime: LPCWSTR, #[out] pst: *mut SYSTEMTIME) -> BOOL;
+        extern fn WinHttpTimeToSystemTime(#[in] #[null_terminated] #[read_only] pwszTime: LPCWSTR, #[out] pst: *mut SYSTEMTIME) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpUnregisterProxyChangeNotification(#[in] hRegistration: WINHTTP_PROXY_CHANGE_REGISTRATION_HANDLE) -> DWORD;
+        extern fn WinHttpUnregisterProxyChangeNotification(#[in] #[read_only] hRegistration: WINHTTP_PROXY_CHANGE_REGISTRATION_HANDLE) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWebSocketClose(#[in] hWebSocket: HINTERNET, #[in] usStatus: USHORT, #[buffer(bytes(dwReasonLength))] #[in] #[opt] pvReason: PVOID, dwReasonLength: DWORD) -> DWORD;
+        extern fn WinHttpWebSocketClose(#[in] #[read_only] hWebSocket: HINTERNET, #[in] usStatus: USHORT, #[buffer(bytes(dwReasonLength))] #[in] #[opt] #[read_only] pvReason: PVOID, dwReasonLength: DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWebSocketCompleteUpgrade(#[in] hRequest: HINTERNET, #[in] #[opt] pContext: DWORD_PTR) -> HINTERNET;
+        extern fn WinHttpWebSocketCompleteUpgrade(#[in] #[read_only] hRequest: HINTERNET, #[in] #[opt] pContext: DWORD_PTR) -> HINTERNET;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWebSocketQueryCloseStatus(#[in] hWebSocket: HINTERNET, #[out] pusStatus: *mut USHORT, #[buffer(bytes(dwReasonLength))] #[opt] #[out] pvReason: PVOID, dwReasonLength: DWORD, #[incomplete] pdwReasonLengthConsumed: *mut DWORD) -> DWORD;
+        extern fn WinHttpWebSocketQueryCloseStatus(#[in] #[read_only] hWebSocket: HINTERNET, #[out] pusStatus: *mut USHORT, #[buffer(bytes(dwReasonLength))] #[opt] #[out] pvReason: PVOID, dwReasonLength: DWORD, #[incomplete] pdwReasonLengthConsumed: *mut DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWebSocketReceive(#[in] hWebSocket: HINTERNET, #[buffer(bytes(dwBufferLength))] #[out] pvBuffer: PVOID, #[in] dwBufferLength: DWORD, #[incomplete] pdwBytesRead: *mut DWORD, #[out] peBufferType: *mut WINHTTP_WEB_SOCKET_BUFFER_TYPE) -> DWORD;
+        extern fn WinHttpWebSocketReceive(#[in] #[read_only] hWebSocket: HINTERNET, #[buffer(bytes(dwBufferLength))] #[out] pvBuffer: PVOID, #[in] dwBufferLength: DWORD, #[incomplete] pdwBytesRead: *mut DWORD, #[out] peBufferType: *mut WINHTTP_WEB_SOCKET_BUFFER_TYPE) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWebSocketSend(#[in] hWebSocket: HINTERNET, #[in] eBufferType: WINHTTP_WEB_SOCKET_BUFFER_TYPE, #[buffer(dwBufferLength)] #[in] #[opt] pvBuffer: PVOID, #[in] dwBufferLength: DWORD) -> DWORD;
+        extern fn WinHttpWebSocketSend(#[in] #[read_only] hWebSocket: HINTERNET, #[in] eBufferType: WINHTTP_WEB_SOCKET_BUFFER_TYPE, #[buffer(dwBufferLength)] #[in] #[opt] #[read_only] pvBuffer: PVOID, #[in] dwBufferLength: DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWebSocketShutdown(#[in] hWebSocket: HINTERNET, #[in] usStatus: USHORT, #[buffer(bytes(dwReasonLength))] #[in] #[opt] pvReason: PVOID, dwReasonLength: DWORD) -> DWORD;
+        extern fn WinHttpWebSocketShutdown(#[in] #[read_only] hWebSocket: HINTERNET, #[in] usStatus: USHORT, #[buffer(bytes(dwReasonLength))] #[in] #[opt] #[read_only] pvReason: PVOID, dwReasonLength: DWORD) -> DWORD;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWriteData(hRequest: HINTERNET, #[buffer(bytes(dwNumberOfBytesToWrite))] #[in] #[opt] lpBuffer: LPCVOID, dwNumberOfBytesToWrite: DWORD, lpdwNumberOfBytesWritten: LPDWORD) -> BOOL;
+        extern fn WinHttpWriteData(#[in] hRequest: HINTERNET, #[buffer(bytes(dwNumberOfBytesToWrite))] #[in] #[opt] #[read_only] lpBuffer: LPCVOID, #[in] dwNumberOfBytesToWrite: DWORD, #[out] lpdwNumberOfBytesWritten: LPDWORD) -> BOOL;
         #[library("WINHTTP.dll")]
-        extern fn WinHttpWriteProxySettings(#[in] hSession: HINTERNET, #[in] fForceUpdate: BOOL, #[in] pWinHttpProxySettings: *mut WINHTTP_PROXY_SETTINGS) -> DWORD;
+        extern fn WinHttpWriteProxySettings(#[in] #[read_only] hSession: HINTERNET, #[in] fForceUpdate: BOOL, #[in] #[read_only] pWinHttpProxySettings: *mut WINHTTP_PROXY_SETTINGS) -> DWORD;
     }
 }

@@ -85,6 +85,12 @@ mod Windows {
             attribute ReservedAttribute {
                 fn();
             }
+            // The callee only reads storage reached through the parameter's outer data pointer.
+            // Does not qualify the native type, nested pointees, or access through other aliases.
+            // Direction, extent, nullability and lifetime remain separate. RDL: `#[read_only]`.
+            attribute ReadOnlyAttribute {
+                fn();
+            }
             // Marks a COM out-pointer parameter (SAL `_COM_Outptr_` and variants).
             // RDL: `#[iid_is]`.
             attribute ComOutPtrAttribute {

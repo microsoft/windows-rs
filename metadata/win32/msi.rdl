@@ -285,337 +285,337 @@ mod Windows {
         }
         const MSI_INVALID_HASH_IS_FATAL: i32 = 1;
         #[library("msi.dll")]
-        extern fn MsiAdvertiseProductA(#[in] szPackagePath: LPCSTR, #[in] #[opt] szScriptfilePath: LPCSTR, #[in] #[opt] szTransforms: LPCSTR, #[in] lgidLanguage: LANGID) -> UINT;
+        extern fn MsiAdvertiseProductA(#[in] #[read_only] szPackagePath: LPCSTR, #[in] #[opt] #[read_only] szScriptfilePath: LPCSTR, #[in] #[opt] #[read_only] szTransforms: LPCSTR, #[in] lgidLanguage: LANGID) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiAdvertiseProductExA(#[in] szPackagePath: LPCSTR, #[in] #[opt] szScriptfilePath: LPCSTR, #[in] #[opt] szTransforms: LPCSTR, #[in] lgidLanguage: LANGID, #[in] dwPlatform: DWORD, #[in] dwOptions: DWORD) -> UINT;
+        extern fn MsiAdvertiseProductExA(#[in] #[read_only] szPackagePath: LPCSTR, #[in] #[opt] #[read_only] szScriptfilePath: LPCSTR, #[in] #[opt] #[read_only] szTransforms: LPCSTR, #[in] lgidLanguage: LANGID, #[in] dwPlatform: DWORD, #[in] dwOptions: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiAdvertiseProductExW(#[in] szPackagePath: LPCWSTR, #[in] #[opt] szScriptfilePath: LPCWSTR, #[in] #[opt] szTransforms: LPCWSTR, #[in] lgidLanguage: LANGID, #[in] dwPlatform: DWORD, #[in] dwOptions: DWORD) -> UINT;
+        extern fn MsiAdvertiseProductExW(#[in] #[read_only] szPackagePath: LPCWSTR, #[in] #[opt] #[read_only] szScriptfilePath: LPCWSTR, #[in] #[opt] #[read_only] szTransforms: LPCWSTR, #[in] lgidLanguage: LANGID, #[in] dwPlatform: DWORD, #[in] dwOptions: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiAdvertiseProductW(#[in] szPackagePath: LPCWSTR, #[in] #[opt] szScriptfilePath: LPCWSTR, #[in] #[opt] szTransforms: LPCWSTR, #[in] lgidLanguage: LANGID) -> UINT;
+        extern fn MsiAdvertiseProductW(#[in] #[read_only] szPackagePath: LPCWSTR, #[in] #[opt] #[read_only] szScriptfilePath: LPCWSTR, #[in] #[opt] #[read_only] szTransforms: LPCWSTR, #[in] lgidLanguage: LANGID) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiAdvertiseScriptA(#[in] szScriptFile: LPCSTR, #[in] dwFlags: DWORD, #[in] #[opt] phRegData: PHKEY, #[in] fRemoveItems: BOOL) -> UINT;
+        extern fn MsiAdvertiseScriptA(#[in] #[read_only] szScriptFile: LPCSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] phRegData: PHKEY, #[in] fRemoveItems: BOOL) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiAdvertiseScriptW(#[in] szScriptFile: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[opt] phRegData: PHKEY, #[in] fRemoveItems: BOOL) -> UINT;
+        extern fn MsiAdvertiseScriptW(#[in] #[read_only] szScriptFile: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] phRegData: PHKEY, #[in] fRemoveItems: BOOL) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiApplyMultiplePatchesA(#[in] szPatchPackages: LPCSTR, #[in] #[opt] szProductCode: LPCSTR, #[in] #[opt] szPropertiesList: LPCSTR) -> UINT;
+        extern fn MsiApplyMultiplePatchesA(#[in] #[read_only] szPatchPackages: LPCSTR, #[in] #[opt] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szPropertiesList: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiApplyMultiplePatchesW(#[in] szPatchPackages: LPCWSTR, #[in] #[opt] szProductCode: LPCWSTR, #[in] #[opt] szPropertiesList: LPCWSTR) -> UINT;
+        extern fn MsiApplyMultiplePatchesW(#[in] #[read_only] szPatchPackages: LPCWSTR, #[in] #[opt] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szPropertiesList: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiApplyPatchA(#[in] szPatchPackage: LPCSTR, #[in] #[opt] szInstallPackage: LPCSTR, #[in] eInstallType: INSTALLTYPE, #[in] #[opt] szCommandLine: LPCSTR) -> UINT;
+        extern fn MsiApplyPatchA(#[in] #[read_only] szPatchPackage: LPCSTR, #[in] #[opt] #[read_only] szInstallPackage: LPCSTR, #[in] eInstallType: INSTALLTYPE, #[in] #[opt] #[read_only] szCommandLine: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiApplyPatchW(#[in] szPatchPackage: LPCWSTR, #[in] #[opt] szInstallPackage: LPCWSTR, #[in] eInstallType: INSTALLTYPE, #[in] #[opt] szCommandLine: LPCWSTR) -> UINT;
+        extern fn MsiApplyPatchW(#[in] #[read_only] szPatchPackage: LPCWSTR, #[in] #[opt] #[read_only] szInstallPackage: LPCWSTR, #[in] eInstallType: INSTALLTYPE, #[in] #[opt] #[read_only] szCommandLine: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiBeginTransactionA(#[in] szName: LPCSTR, #[in] dwTransactionAttributes: DWORD, #[out] phTransactionHandle: *mut MSIHANDLE, #[out] phChangeOfOwnerEvent: *mut HANDLE) -> UINT;
+        extern fn MsiBeginTransactionA(#[in] #[read_only] szName: LPCSTR, #[in] dwTransactionAttributes: DWORD, #[out] phTransactionHandle: *mut MSIHANDLE, #[out] phChangeOfOwnerEvent: *mut HANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiBeginTransactionW(#[in] szName: LPCWSTR, #[in] dwTransactionAttributes: DWORD, #[out] phTransactionHandle: *mut MSIHANDLE, #[out] phChangeOfOwnerEvent: *mut HANDLE) -> UINT;
+        extern fn MsiBeginTransactionW(#[in] #[read_only] szName: LPCWSTR, #[in] dwTransactionAttributes: DWORD, #[out] phTransactionHandle: *mut MSIHANDLE, #[out] phChangeOfOwnerEvent: *mut HANDLE) -> UINT;
         #[library("msi.dll")]
         extern fn MsiCloseAllHandles() -> UINT;
         #[library("msi.dll")]
         extern fn MsiCloseHandle(hAny: MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiCollectUserInfoA(#[in] szProduct: LPCSTR) -> UINT;
+        extern fn MsiCollectUserInfoA(#[in] #[read_only] szProduct: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiCollectUserInfoW(#[in] szProduct: LPCWSTR) -> UINT;
+        extern fn MsiCollectUserInfoW(#[in] #[read_only] szProduct: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiConfigureFeatureA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
+        extern fn MsiConfigureFeatureA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiConfigureFeatureW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
+        extern fn MsiConfigureFeatureW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiConfigureProductA(#[in] szProduct: LPCSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE) -> UINT;
+        extern fn MsiConfigureProductA(#[in] #[read_only] szProduct: LPCSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiConfigureProductExA(#[in] szProduct: LPCSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE, #[in] #[opt] szCommandLine: LPCSTR) -> UINT;
+        extern fn MsiConfigureProductExA(#[in] #[read_only] szProduct: LPCSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE, #[in] #[opt] #[read_only] szCommandLine: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiConfigureProductExW(#[in] szProduct: LPCWSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE, #[in] #[opt] szCommandLine: LPCWSTR) -> UINT;
+        extern fn MsiConfigureProductExW(#[in] #[read_only] szProduct: LPCWSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE, #[in] #[opt] #[read_only] szCommandLine: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiConfigureProductW(#[in] szProduct: LPCWSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE) -> UINT;
+        extern fn MsiConfigureProductW(#[in] #[read_only] szProduct: LPCWSTR, #[in] iInstallLevel: i32, #[in] eInstallState: INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiDetermineApplicablePatchesA(#[in] szProductPackagePath: LPCSTR, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOA) -> UINT;
+        extern fn MsiDetermineApplicablePatchesA(#[in] #[read_only] szProductPackagePath: LPCSTR, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOA) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiDetermineApplicablePatchesW(#[in] szProductPackagePath: LPCWSTR, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOW) -> UINT;
+        extern fn MsiDetermineApplicablePatchesW(#[in] #[read_only] szProductPackagePath: LPCWSTR, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOW) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiDeterminePatchSequenceA(#[in] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOA) -> UINT;
+        extern fn MsiDeterminePatchSequenceA(#[in] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOA) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiDeterminePatchSequenceW(#[in] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOW) -> UINT;
+        extern fn MsiDeterminePatchSequenceW(#[in] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] cPatchInfo: DWORD, #[buffer(cPatchInfo)] #[in] #[out] pPatchInfo: PMSIPATCHSEQUENCEINFOW) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnableLogA(#[in] dwLogMode: DWORD, #[in] #[opt] szLogFile: LPCSTR, #[in] dwLogAttributes: DWORD) -> UINT;
+        extern fn MsiEnableLogA(#[in] dwLogMode: DWORD, #[in] #[opt] #[read_only] szLogFile: LPCSTR, #[in] dwLogAttributes: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnableLogW(#[in] dwLogMode: DWORD, #[in] #[opt] szLogFile: LPCWSTR, #[in] dwLogAttributes: DWORD) -> UINT;
+        extern fn MsiEnableLogW(#[in] dwLogMode: DWORD, #[in] #[opt] #[read_only] szLogFile: LPCWSTR, #[in] dwLogAttributes: DWORD) -> UINT;
         #[library("msi.dll")]
         extern fn MsiEndTransaction(#[in] dwTransactionState: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumClientsA(#[in] szComponent: LPCSTR, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPSTR) -> UINT;
+        extern fn MsiEnumClientsA(#[in] #[read_only] szComponent: LPCSTR, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumClientsExA(#[in] szComponent: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwProductIndex: DWORD, #[buffer(39)] #[opt] #[out] szProductBuf: *mut CHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
+        extern fn MsiEnumClientsExA(#[in] #[read_only] szComponent: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwProductIndex: DWORD, #[buffer(39)] #[opt] #[out] szProductBuf: *mut CHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumClientsExW(#[in] szComponent: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwProductIndex: DWORD, #[buffer(39)] #[opt] #[out] szProductBuf: *mut WCHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPWSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
+        extern fn MsiEnumClientsExW(#[in] #[read_only] szComponent: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwProductIndex: DWORD, #[buffer(39)] #[opt] #[out] szProductBuf: *mut WCHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPWSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumClientsW(#[in] szComponent: LPCWSTR, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPWSTR) -> UINT;
+        extern fn MsiEnumClientsW(#[in] #[read_only] szComponent: LPCWSTR, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumComponentQualifiersA(#[in] szComponent: LPCSTR, #[in] iIndex: DWORD, #[buffer(*pcchQualifierBuf)] #[out] lpQualifierBuf: LPSTR, #[in] #[out] pcchQualifierBuf: LPDWORD, #[incomplete] #[opt] #[out] lpApplicationDataBuf: LPSTR, #[in] #[opt] #[out] pcchApplicationDataBuf: LPDWORD) -> UINT;
+        extern fn MsiEnumComponentQualifiersA(#[in] #[read_only] szComponent: LPCSTR, #[in] iIndex: DWORD, #[buffer(*pcchQualifierBuf)] #[out] lpQualifierBuf: LPSTR, #[in] #[out] pcchQualifierBuf: LPDWORD, #[incomplete] #[opt] #[out] lpApplicationDataBuf: LPSTR, #[in] #[opt] #[out] pcchApplicationDataBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumComponentQualifiersW(#[in] szComponent: LPCWSTR, #[in] iIndex: DWORD, #[buffer(*pcchQualifierBuf)] #[out] lpQualifierBuf: LPWSTR, #[in] #[out] pcchQualifierBuf: LPDWORD, #[incomplete] #[opt] #[out] lpApplicationDataBuf: LPWSTR, #[in] #[opt] #[out] pcchApplicationDataBuf: LPDWORD) -> UINT;
+        extern fn MsiEnumComponentQualifiersW(#[in] #[read_only] szComponent: LPCWSTR, #[in] iIndex: DWORD, #[buffer(*pcchQualifierBuf)] #[out] lpQualifierBuf: LPWSTR, #[in] #[out] pcchQualifierBuf: LPDWORD, #[incomplete] #[opt] #[out] lpApplicationDataBuf: LPWSTR, #[in] #[opt] #[out] pcchApplicationDataBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
         extern fn MsiEnumComponentsA(#[in] iComponentIndex: DWORD, #[buffer(39)] #[out] lpComponentBuf: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumComponentsExA(#[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledComponentCode: *mut CHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
+        extern fn MsiEnumComponentsExA(#[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledComponentCode: *mut CHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumComponentsExW(#[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledComponentCode: *mut WCHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPWSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
+        extern fn MsiEnumComponentsExW(#[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledComponentCode: *mut WCHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPWSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
         extern fn MsiEnumComponentsW(#[in] iComponentIndex: DWORD, #[buffer(39)] #[out] lpComponentBuf: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumFeaturesA(#[in] szProduct: LPCSTR, #[in] iFeatureIndex: DWORD, #[buffer(39)] #[out] lpFeatureBuf: LPSTR, #[buffer(39)] #[opt] #[out] lpParentBuf: LPSTR) -> UINT;
+        extern fn MsiEnumFeaturesA(#[in] #[read_only] szProduct: LPCSTR, #[in] iFeatureIndex: DWORD, #[buffer(39)] #[out] lpFeatureBuf: LPSTR, #[buffer(39)] #[opt] #[out] lpParentBuf: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumFeaturesW(#[in] szProduct: LPCWSTR, #[in] iFeatureIndex: DWORD, #[buffer(39)] #[out] lpFeatureBuf: LPWSTR, #[buffer(39)] #[opt] #[out] lpParentBuf: LPWSTR) -> UINT;
+        extern fn MsiEnumFeaturesW(#[in] #[read_only] szProduct: LPCWSTR, #[in] iFeatureIndex: DWORD, #[buffer(39)] #[out] lpFeatureBuf: LPWSTR, #[buffer(39)] #[opt] #[out] lpParentBuf: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumPatchesA(#[in] szProduct: LPCSTR, #[in] iPatchIndex: DWORD, #[buffer(39)] #[out] lpPatchBuf: LPSTR, #[buffer(*pcchTransformsBuf)] #[out] lpTransformsBuf: LPSTR, #[in] #[out] pcchTransformsBuf: LPDWORD) -> UINT;
+        extern fn MsiEnumPatchesA(#[in] #[read_only] szProduct: LPCSTR, #[in] iPatchIndex: DWORD, #[buffer(39)] #[out] lpPatchBuf: LPSTR, #[buffer(*pcchTransformsBuf)] #[out] lpTransformsBuf: LPSTR, #[in] #[out] pcchTransformsBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumPatchesExA(#[in] #[opt] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwFilter: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szPatchCode: *mut CHAR, #[buffer(39)] #[opt] #[out] szTargetProductCode: *mut CHAR, #[opt] #[out] pdwTargetProductContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szTargetUserSid: LPSTR, #[in] #[opt] #[out] pcchTargetUserSid: LPDWORD) -> UINT;
+        extern fn MsiEnumPatchesExA(#[in] #[opt] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwFilter: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szPatchCode: *mut CHAR, #[buffer(39)] #[opt] #[out] szTargetProductCode: *mut CHAR, #[opt] #[out] pdwTargetProductContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szTargetUserSid: LPSTR, #[in] #[opt] #[out] pcchTargetUserSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumPatchesExW(#[in] #[opt] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwFilter: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szPatchCode: *mut WCHAR, #[buffer(39)] #[opt] #[out] szTargetProductCode: *mut WCHAR, #[opt] #[out] pdwTargetProductContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szTargetUserSid: LPWSTR, #[in] #[opt] #[out] pcchTargetUserSid: LPDWORD) -> UINT;
+        extern fn MsiEnumPatchesExW(#[in] #[opt] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwFilter: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szPatchCode: *mut WCHAR, #[buffer(39)] #[opt] #[out] szTargetProductCode: *mut WCHAR, #[opt] #[out] pdwTargetProductContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szTargetUserSid: LPWSTR, #[in] #[opt] #[out] pcchTargetUserSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumPatchesW(#[in] szProduct: LPCWSTR, #[in] iPatchIndex: DWORD, #[buffer(39)] #[out] lpPatchBuf: LPWSTR, #[buffer(*pcchTransformsBuf)] #[out] lpTransformsBuf: LPWSTR, #[in] #[out] pcchTransformsBuf: LPDWORD) -> UINT;
+        extern fn MsiEnumPatchesW(#[in] #[read_only] szProduct: LPCWSTR, #[in] iPatchIndex: DWORD, #[buffer(39)] #[out] lpPatchBuf: LPWSTR, #[buffer(*pcchTransformsBuf)] #[out] lpTransformsBuf: LPWSTR, #[in] #[out] pcchTransformsBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
         extern fn MsiEnumProductsA(#[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumProductsExA(#[in] #[opt] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledProductCode: *mut CHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
+        extern fn MsiEnumProductsExA(#[in] #[opt] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledProductCode: *mut CHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumProductsExW(#[in] #[opt] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledProductCode: *mut WCHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPWSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
+        extern fn MsiEnumProductsExW(#[in] #[opt] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: DWORD, #[in] dwIndex: DWORD, #[buffer(39)] #[opt] #[out] szInstalledProductCode: *mut WCHAR, #[opt] #[out] pdwInstalledContext: *mut MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] szSid: LPWSTR, #[in] #[opt] #[out] pcchSid: LPDWORD) -> UINT;
         #[library("msi.dll")]
         extern fn MsiEnumProductsW(#[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumRelatedProductsA(#[in] lpUpgradeCode: LPCSTR, #[reserved] dwReserved: DWORD, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPSTR) -> UINT;
+        extern fn MsiEnumRelatedProductsA(#[in] #[read_only] lpUpgradeCode: LPCSTR, #[reserved] dwReserved: DWORD, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiEnumRelatedProductsW(#[in] lpUpgradeCode: LPCWSTR, #[reserved] dwReserved: DWORD, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPWSTR) -> UINT;
+        extern fn MsiEnumRelatedProductsW(#[in] #[read_only] lpUpgradeCode: LPCWSTR, #[reserved] dwReserved: DWORD, #[in] iProductIndex: DWORD, #[buffer(39)] #[out] lpProductBuf: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiExtractPatchXMLDataA(#[in] szPatchPath: LPCSTR, #[reserved] dwReserved: DWORD, #[incomplete] #[opt] #[out] szXMLData: LPSTR, #[in] #[opt] #[out] pcchXMLData: LPDWORD) -> UINT;
+        extern fn MsiExtractPatchXMLDataA(#[in] #[read_only] szPatchPath: LPCSTR, #[reserved] dwReserved: DWORD, #[incomplete] #[opt] #[out] szXMLData: LPSTR, #[in] #[opt] #[out] pcchXMLData: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiExtractPatchXMLDataW(#[in] szPatchPath: LPCWSTR, #[reserved] dwReserved: DWORD, #[incomplete] #[opt] #[out] szXMLData: LPWSTR, #[in] #[opt] #[out] pcchXMLData: LPDWORD) -> UINT;
+        extern fn MsiExtractPatchXMLDataW(#[in] #[read_only] szPatchPath: LPCWSTR, #[reserved] dwReserved: DWORD, #[incomplete] #[opt] #[out] szXMLData: LPWSTR, #[in] #[opt] #[out] pcchXMLData: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetComponentPathA(#[in] szProduct: LPCSTR, #[in] szComponent: LPCSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
+        extern fn MsiGetComponentPathA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szComponent: LPCSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiGetComponentPathExA(#[in] szProductCode: LPCSTR, #[in] szComponentCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] #[opt] dwContext: MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] lpOutPathBuffer: LPSTR, #[in] #[opt] #[out] pcchOutPathBuffer: LPDWORD) -> INSTALLSTATE;
+        extern fn MsiGetComponentPathExA(#[in] #[read_only] szProductCode: LPCSTR, #[in] #[read_only] szComponentCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] #[opt] dwContext: MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] lpOutPathBuffer: LPSTR, #[in] #[opt] #[out] pcchOutPathBuffer: LPDWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiGetComponentPathExW(#[in] szProductCode: LPCWSTR, #[in] szComponentCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] #[opt] dwContext: MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] lpOutPathBuffer: LPWSTR, #[in] #[opt] #[out] pcchOutPathBuffer: LPDWORD) -> INSTALLSTATE;
+        extern fn MsiGetComponentPathExW(#[in] #[read_only] szProductCode: LPCWSTR, #[in] #[read_only] szComponentCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] #[opt] dwContext: MSIINSTALLCONTEXT, #[incomplete] #[opt] #[out] lpOutPathBuffer: LPWSTR, #[in] #[opt] #[out] pcchOutPathBuffer: LPDWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiGetComponentPathW(#[in] szProduct: LPCWSTR, #[in] szComponent: LPCWSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
+        extern fn MsiGetComponentPathW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szComponent: LPCWSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiGetFeatureInfoA(#[in] hProduct: MSIHANDLE, #[in] szFeature: LPCSTR, #[opt] #[out] lpAttributes: LPDWORD, #[incomplete] #[opt] #[out] lpTitleBuf: LPSTR, #[in] #[opt] #[out] pcchTitleBuf: LPDWORD, #[incomplete] #[opt] #[out] lpHelpBuf: LPSTR, #[in] #[opt] #[out] pcchHelpBuf: LPDWORD) -> UINT;
+        extern fn MsiGetFeatureInfoA(#[in] hProduct: MSIHANDLE, #[in] #[read_only] szFeature: LPCSTR, #[opt] #[out] lpAttributes: LPDWORD, #[incomplete] #[opt] #[out] lpTitleBuf: LPSTR, #[in] #[opt] #[out] pcchTitleBuf: LPDWORD, #[incomplete] #[opt] #[out] lpHelpBuf: LPSTR, #[in] #[opt] #[out] pcchHelpBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFeatureInfoW(#[in] hProduct: MSIHANDLE, #[in] szFeature: LPCWSTR, #[opt] #[out] lpAttributes: LPDWORD, #[incomplete] #[opt] #[out] lpTitleBuf: LPWSTR, #[in] #[opt] #[out] pcchTitleBuf: LPDWORD, #[incomplete] #[opt] #[out] lpHelpBuf: LPWSTR, #[in] #[opt] #[out] pcchHelpBuf: LPDWORD) -> UINT;
+        extern fn MsiGetFeatureInfoW(#[in] hProduct: MSIHANDLE, #[in] #[read_only] szFeature: LPCWSTR, #[opt] #[out] lpAttributes: LPDWORD, #[incomplete] #[opt] #[out] lpTitleBuf: LPWSTR, #[in] #[opt] #[out] pcchTitleBuf: LPDWORD, #[incomplete] #[opt] #[out] lpHelpBuf: LPWSTR, #[in] #[opt] #[out] pcchHelpBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFeatureUsageA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR, #[opt] #[out] pdwUseCount: LPDWORD, #[opt] #[out] pwDateUsed: LPWORD) -> UINT;
+        extern fn MsiGetFeatureUsageA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR, #[opt] #[out] pdwUseCount: LPDWORD, #[opt] #[out] pwDateUsed: LPWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFeatureUsageW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR, #[opt] #[out] pdwUseCount: LPDWORD, #[opt] #[out] pwDateUsed: LPWORD) -> UINT;
+        extern fn MsiGetFeatureUsageW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR, #[opt] #[out] pdwUseCount: LPDWORD, #[opt] #[out] pwDateUsed: LPWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFileHashA(#[in] szFilePath: LPCSTR, #[in] dwOptions: DWORD, #[in] #[out] pHash: PMSIFILEHASHINFO) -> UINT;
+        extern fn MsiGetFileHashA(#[in] #[read_only] szFilePath: LPCSTR, #[in] dwOptions: DWORD, #[in] #[out] pHash: PMSIFILEHASHINFO) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFileHashW(#[in] szFilePath: LPCWSTR, #[in] dwOptions: DWORD, #[in] #[out] pHash: PMSIFILEHASHINFO) -> UINT;
+        extern fn MsiGetFileHashW(#[in] #[read_only] szFilePath: LPCWSTR, #[in] dwOptions: DWORD, #[in] #[out] pHash: PMSIFILEHASHINFO) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFileSignatureInformationA(#[in] szSignedObjectPath: LPCSTR, #[in] dwFlags: DWORD, #[out] ppcCertContext: *mut PCCERT_CONTEXT, #[incomplete] #[opt] #[out] pbHashData: LPBYTE, #[in] #[opt] #[out] pcbHashData: LPDWORD) -> HRESULT;
+        extern fn MsiGetFileSignatureInformationA(#[in] #[read_only] szSignedObjectPath: LPCSTR, #[in] dwFlags: DWORD, #[out] ppcCertContext: *mut PCCERT_CONTEXT, #[incomplete] #[opt] #[out] pbHashData: LPBYTE, #[in] #[opt] #[out] pcbHashData: LPDWORD) -> HRESULT;
         #[library("msi.dll")]
-        extern fn MsiGetFileSignatureInformationW(#[in] szSignedObjectPath: LPCWSTR, #[in] dwFlags: DWORD, #[out] ppcCertContext: *mut PCCERT_CONTEXT, #[incomplete] #[opt] #[out] pbHashData: LPBYTE, #[in] #[opt] #[out] pcbHashData: LPDWORD) -> HRESULT;
+        extern fn MsiGetFileSignatureInformationW(#[in] #[read_only] szSignedObjectPath: LPCWSTR, #[in] dwFlags: DWORD, #[out] ppcCertContext: *mut PCCERT_CONTEXT, #[incomplete] #[opt] #[out] pbHashData: LPBYTE, #[in] #[opt] #[out] pcbHashData: LPDWORD) -> HRESULT;
         #[library("msi.dll")]
-        extern fn MsiGetFileVersionA(#[in] szFilePath: LPCSTR, #[incomplete] #[opt] #[out] lpVersionBuf: LPSTR, #[in] #[opt] #[out] pcchVersionBuf: LPDWORD, #[incomplete] #[opt] #[out] lpLangBuf: LPSTR, #[in] #[opt] #[out] pcchLangBuf: LPDWORD) -> UINT;
+        extern fn MsiGetFileVersionA(#[in] #[read_only] szFilePath: LPCSTR, #[incomplete] #[opt] #[out] lpVersionBuf: LPSTR, #[in] #[opt] #[out] pcchVersionBuf: LPDWORD, #[incomplete] #[opt] #[out] lpLangBuf: LPSTR, #[in] #[opt] #[out] pcchLangBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetFileVersionW(#[in] szFilePath: LPCWSTR, #[incomplete] #[opt] #[out] lpVersionBuf: LPWSTR, #[in] #[opt] #[out] pcchVersionBuf: LPDWORD, #[incomplete] #[opt] #[out] lpLangBuf: LPWSTR, #[in] #[opt] #[out] pcchLangBuf: LPDWORD) -> UINT;
+        extern fn MsiGetFileVersionW(#[in] #[read_only] szFilePath: LPCWSTR, #[incomplete] #[opt] #[out] lpVersionBuf: LPWSTR, #[in] #[opt] #[out] pcchVersionBuf: LPDWORD, #[incomplete] #[opt] #[out] lpLangBuf: LPWSTR, #[in] #[opt] #[out] pcchLangBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetPatchFileListA(#[in] szProductCode: LPCSTR, #[in] szPatchPackages: LPCSTR, #[out] pcFiles: LPDWORD, #[incomplete] #[out] pphFileRecords: *mut *mut MSIHANDLE) -> UINT;
+        extern fn MsiGetPatchFileListA(#[in] #[read_only] szProductCode: LPCSTR, #[in] #[read_only] szPatchPackages: LPCSTR, #[out] pcFiles: LPDWORD, #[incomplete] #[out] pphFileRecords: *mut *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetPatchFileListW(#[in] szProductCode: LPCWSTR, #[in] szPatchPackages: LPCWSTR, #[out] pcFiles: LPDWORD, #[incomplete] #[out] pphFileRecords: *mut *mut MSIHANDLE) -> UINT;
+        extern fn MsiGetPatchFileListW(#[in] #[read_only] szProductCode: LPCWSTR, #[in] #[read_only] szPatchPackages: LPCWSTR, #[out] pcFiles: LPDWORD, #[incomplete] #[out] pphFileRecords: *mut *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetPatchInfoA(#[in] szPatch: LPCSTR, #[in] szAttribute: LPCSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
+        extern fn MsiGetPatchInfoA(#[in] #[read_only] szPatch: LPCSTR, #[in] #[read_only] szAttribute: LPCSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetPatchInfoExA(#[in] szPatchCode: LPCSTR, #[in] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szProperty: LPCSTR, #[incomplete] #[opt] #[out] lpValue: LPSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
+        extern fn MsiGetPatchInfoExA(#[in] #[read_only] szPatchCode: LPCSTR, #[in] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szProperty: LPCSTR, #[incomplete] #[opt] #[out] lpValue: LPSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetPatchInfoExW(#[in] szPatchCode: LPCWSTR, #[in] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] lpValue: LPWSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
+        extern fn MsiGetPatchInfoExW(#[in] #[read_only] szPatchCode: LPCWSTR, #[in] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] lpValue: LPWSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetPatchInfoW(#[in] szPatch: LPCWSTR, #[in] szAttribute: LPCWSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
+        extern fn MsiGetPatchInfoW(#[in] #[read_only] szPatch: LPCWSTR, #[in] #[read_only] szAttribute: LPCWSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductCodeA(#[in] szComponent: LPCSTR, #[buffer(39)] #[out] lpBuf39: LPSTR) -> UINT;
+        extern fn MsiGetProductCodeA(#[in] #[read_only] szComponent: LPCSTR, #[buffer(39)] #[out] lpBuf39: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductCodeW(#[in] szComponent: LPCWSTR, #[buffer(39)] #[out] lpBuf39: LPWSTR) -> UINT;
+        extern fn MsiGetProductCodeW(#[in] #[read_only] szComponent: LPCWSTR, #[buffer(39)] #[out] lpBuf39: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductInfoA(#[in] szProduct: LPCSTR, #[in] szAttribute: LPCSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
+        extern fn MsiGetProductInfoA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szAttribute: LPCSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductInfoExA(#[in] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szProperty: LPCSTR, #[incomplete] #[opt] #[out] szValue: LPSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
+        extern fn MsiGetProductInfoExA(#[in] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szProperty: LPCSTR, #[incomplete] #[opt] #[out] szValue: LPSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductInfoExW(#[in] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] szValue: LPWSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
+        extern fn MsiGetProductInfoExW(#[in] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] szValue: LPWSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductInfoFromScriptA(#[in] szScriptFile: LPCSTR, #[buffer(39)] #[opt] #[out] lpProductBuf39: LPSTR, #[opt] #[out] plgidLanguage: *mut LANGID, #[opt] #[out] pdwVersion: LPDWORD, #[incomplete] #[opt] #[out] lpNameBuf: LPSTR, #[in] #[opt] #[out] pcchNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpPackageBuf: LPSTR, #[in] #[opt] #[out] pcchPackageBuf: LPDWORD) -> UINT;
+        extern fn MsiGetProductInfoFromScriptA(#[in] #[read_only] szScriptFile: LPCSTR, #[buffer(39)] #[opt] #[out] lpProductBuf39: LPSTR, #[opt] #[out] plgidLanguage: *mut LANGID, #[opt] #[out] pdwVersion: LPDWORD, #[incomplete] #[opt] #[out] lpNameBuf: LPSTR, #[in] #[opt] #[out] pcchNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpPackageBuf: LPSTR, #[in] #[opt] #[out] pcchPackageBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductInfoFromScriptW(#[in] szScriptFile: LPCWSTR, #[buffer(39)] #[opt] #[out] lpProductBuf39: LPWSTR, #[opt] #[out] plgidLanguage: *mut LANGID, #[opt] #[out] pdwVersion: LPDWORD, #[incomplete] #[opt] #[out] lpNameBuf: LPWSTR, #[in] #[opt] #[out] pcchNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpPackageBuf: LPWSTR, #[in] #[opt] #[out] pcchPackageBuf: LPDWORD) -> UINT;
+        extern fn MsiGetProductInfoFromScriptW(#[in] #[read_only] szScriptFile: LPCWSTR, #[buffer(39)] #[opt] #[out] lpProductBuf39: LPWSTR, #[opt] #[out] plgidLanguage: *mut LANGID, #[opt] #[out] pdwVersion: LPDWORD, #[incomplete] #[opt] #[out] lpNameBuf: LPWSTR, #[in] #[opt] #[out] pcchNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpPackageBuf: LPWSTR, #[in] #[opt] #[out] pcchPackageBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductInfoW(#[in] szProduct: LPCWSTR, #[in] szAttribute: LPCWSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
+        extern fn MsiGetProductInfoW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szAttribute: LPCWSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductPropertyA(#[in] hProduct: MSIHANDLE, #[in] szProperty: LPCSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
+        extern fn MsiGetProductPropertyA(#[in] hProduct: MSIHANDLE, #[in] #[read_only] szProperty: LPCSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetProductPropertyW(#[in] hProduct: MSIHANDLE, #[in] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
+        extern fn MsiGetProductPropertyW(#[in] hProduct: MSIHANDLE, #[in] #[read_only] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] lpValueBuf: LPWSTR, #[in] #[opt] #[out] pcchValueBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetShortcutTargetA(#[in] szShortcutPath: LPCSTR, #[buffer(39)] #[opt] #[out] szProductCode: LPSTR, #[buffer(39)] #[opt] #[out] szFeatureId: LPSTR, #[buffer(39)] #[opt] #[out] szComponentCode: LPSTR) -> UINT;
+        extern fn MsiGetShortcutTargetA(#[in] #[read_only] szShortcutPath: LPCSTR, #[buffer(39)] #[opt] #[out] szProductCode: LPSTR, #[buffer(39)] #[opt] #[out] szFeatureId: LPSTR, #[buffer(39)] #[opt] #[out] szComponentCode: LPSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetShortcutTargetW(#[in] szShortcutPath: LPCWSTR, #[buffer(39)] #[opt] #[out] szProductCode: LPWSTR, #[buffer(39)] #[opt] #[out] szFeatureId: LPWSTR, #[buffer(39)] #[opt] #[out] szComponentCode: LPWSTR) -> UINT;
+        extern fn MsiGetShortcutTargetW(#[in] #[read_only] szShortcutPath: LPCWSTR, #[buffer(39)] #[opt] #[out] szProductCode: LPWSTR, #[buffer(39)] #[opt] #[out] szFeatureId: LPWSTR, #[buffer(39)] #[opt] #[out] szComponentCode: LPWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiGetUserInfoA(#[in] szProduct: LPCSTR, #[incomplete] #[opt] #[out] lpUserNameBuf: LPSTR, #[in] #[opt] #[out] pcchUserNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpOrgNameBuf: LPSTR, #[in] #[opt] #[out] pcchOrgNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpSerialBuf: LPSTR, #[in] #[opt] #[out] pcchSerialBuf: LPDWORD) -> USERINFOSTATE;
+        extern fn MsiGetUserInfoA(#[in] #[read_only] szProduct: LPCSTR, #[incomplete] #[opt] #[out] lpUserNameBuf: LPSTR, #[in] #[opt] #[out] pcchUserNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpOrgNameBuf: LPSTR, #[in] #[opt] #[out] pcchOrgNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpSerialBuf: LPSTR, #[in] #[opt] #[out] pcchSerialBuf: LPDWORD) -> USERINFOSTATE;
         #[library("msi.dll")]
-        extern fn MsiGetUserInfoW(#[in] szProduct: LPCWSTR, #[incomplete] #[opt] #[out] lpUserNameBuf: LPWSTR, #[in] #[opt] #[out] pcchUserNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpOrgNameBuf: LPWSTR, #[in] #[opt] #[out] pcchOrgNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpSerialBuf: LPWSTR, #[in] #[opt] #[out] pcchSerialBuf: LPDWORD) -> USERINFOSTATE;
+        extern fn MsiGetUserInfoW(#[in] #[read_only] szProduct: LPCWSTR, #[incomplete] #[opt] #[out] lpUserNameBuf: LPWSTR, #[in] #[opt] #[out] pcchUserNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpOrgNameBuf: LPWSTR, #[in] #[opt] #[out] pcchOrgNameBuf: LPDWORD, #[incomplete] #[opt] #[out] lpSerialBuf: LPWSTR, #[in] #[opt] #[out] pcchSerialBuf: LPDWORD) -> USERINFOSTATE;
         #[library("msi.dll")]
-        extern fn MsiInstallMissingComponentA(#[in] szProduct: LPCSTR, #[in] szComponent: LPCSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
+        extern fn MsiInstallMissingComponentA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szComponent: LPCSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiInstallMissingComponentW(#[in] szProduct: LPCWSTR, #[in] szComponent: LPCWSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
+        extern fn MsiInstallMissingComponentW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szComponent: LPCWSTR, #[in] eInstallState: INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiInstallMissingFileA(#[in] szProduct: LPCSTR, #[in] szFile: LPCSTR) -> UINT;
+        extern fn MsiInstallMissingFileA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFile: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiInstallMissingFileW(#[in] szProduct: LPCWSTR, #[in] szFile: LPCWSTR) -> UINT;
+        extern fn MsiInstallMissingFileW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFile: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiInstallProductA(#[in] szPackagePath: LPCSTR, #[in] #[opt] szCommandLine: LPCSTR) -> UINT;
+        extern fn MsiInstallProductA(#[in] #[read_only] szPackagePath: LPCSTR, #[in] #[opt] #[read_only] szCommandLine: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiInstallProductW(#[in] szPackagePath: LPCWSTR, #[in] #[opt] szCommandLine: LPCWSTR) -> UINT;
+        extern fn MsiInstallProductW(#[in] #[read_only] szPackagePath: LPCWSTR, #[in] #[opt] #[read_only] szCommandLine: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiIsProductElevatedA(#[in] szProduct: LPCSTR, #[out] pfElevated: *mut BOOL) -> UINT;
+        extern fn MsiIsProductElevatedA(#[in] #[read_only] szProduct: LPCSTR, #[out] pfElevated: *mut BOOL) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiIsProductElevatedW(#[in] szProduct: LPCWSTR, #[out] pfElevated: *mut BOOL) -> UINT;
+        extern fn MsiIsProductElevatedW(#[in] #[read_only] szProduct: LPCWSTR, #[out] pfElevated: *mut BOOL) -> UINT;
         #[library("msi.dll")]
         extern fn MsiJoinTransaction(#[in] hTransactionHandle: MSIHANDLE, #[in] dwTransactionAttributes: DWORD, #[out] phChangeOfOwnerEvent: *mut HANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiLocateComponentA(#[in] szComponent: LPCSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
+        extern fn MsiLocateComponentA(#[in] #[read_only] szComponent: LPCSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiLocateComponentW(#[in] szComponent: LPCWSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
+        extern fn MsiLocateComponentW(#[in] #[read_only] szComponent: LPCWSTR, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchBuf: LPDWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiNotifySidChangeA(#[in] pOldSid: LPCSTR, #[in] pNewSid: LPCSTR) -> UINT;
+        extern fn MsiNotifySidChangeA(#[in] #[read_only] pOldSid: LPCSTR, #[in] #[read_only] pNewSid: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiNotifySidChangeW(#[in] pOldSid: LPCWSTR, #[in] pNewSid: LPCWSTR) -> UINT;
+        extern fn MsiNotifySidChangeW(#[in] #[read_only] pOldSid: LPCWSTR, #[in] #[read_only] pNewSid: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiOpenPackageA(#[in] szPackagePath: LPCSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
+        extern fn MsiOpenPackageA(#[in] #[read_only] szPackagePath: LPCSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiOpenPackageExA(#[in] szPackagePath: LPCSTR, #[in] dwOptions: DWORD, #[out] hProduct: *mut MSIHANDLE) -> UINT;
+        extern fn MsiOpenPackageExA(#[in] #[read_only] szPackagePath: LPCSTR, #[in] dwOptions: DWORD, #[out] hProduct: *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiOpenPackageExW(#[in] szPackagePath: LPCWSTR, #[in] dwOptions: DWORD, #[out] hProduct: *mut MSIHANDLE) -> UINT;
+        extern fn MsiOpenPackageExW(#[in] #[read_only] szPackagePath: LPCWSTR, #[in] dwOptions: DWORD, #[out] hProduct: *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiOpenPackageW(#[in] szPackagePath: LPCWSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
+        extern fn MsiOpenPackageW(#[in] #[read_only] szPackagePath: LPCWSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiOpenProductA(#[in] szProduct: LPCSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
+        extern fn MsiOpenProductA(#[in] #[read_only] szProduct: LPCSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiOpenProductW(#[in] szProduct: LPCWSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
+        extern fn MsiOpenProductW(#[in] #[read_only] szProduct: LPCWSTR, #[out] hProduct: *mut MSIHANDLE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProcessAdvertiseScriptA(#[in] szScriptFile: LPCSTR, #[in] #[opt] szIconFolder: LPCSTR, #[in] #[opt] hRegData: HKEY, #[in] fShortcuts: BOOL, #[in] fRemoveItems: BOOL) -> UINT;
+        extern fn MsiProcessAdvertiseScriptA(#[in] #[read_only] szScriptFile: LPCSTR, #[in] #[opt] #[read_only] szIconFolder: LPCSTR, #[in] #[opt] #[read_only] hRegData: HKEY, #[in] fShortcuts: BOOL, #[in] fRemoveItems: BOOL) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProcessAdvertiseScriptW(#[in] szScriptFile: LPCWSTR, #[in] #[opt] szIconFolder: LPCWSTR, #[in] #[opt] hRegData: HKEY, #[in] fShortcuts: BOOL, #[in] fRemoveItems: BOOL) -> UINT;
+        extern fn MsiProcessAdvertiseScriptW(#[in] #[read_only] szScriptFile: LPCWSTR, #[in] #[opt] #[read_only] szIconFolder: LPCWSTR, #[in] #[opt] #[read_only] hRegData: HKEY, #[in] fShortcuts: BOOL, #[in] fRemoveItems: BOOL) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideAssemblyA(#[in] szAssemblyName: LPCSTR, #[in] #[opt] szAppContext: LPCSTR, #[in] dwInstallMode: DWORD, #[in] dwAssemblyInfo: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideAssemblyA(#[in] #[read_only] szAssemblyName: LPCSTR, #[in] #[opt] #[read_only] szAppContext: LPCSTR, #[in] dwInstallMode: DWORD, #[in] dwAssemblyInfo: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideAssemblyW(#[in] szAssemblyName: LPCWSTR, #[in] #[opt] szAppContext: LPCWSTR, #[in] dwInstallMode: DWORD, #[in] dwAssemblyInfo: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideAssemblyW(#[in] #[read_only] szAssemblyName: LPCWSTR, #[in] #[opt] #[read_only] szAppContext: LPCWSTR, #[in] dwInstallMode: DWORD, #[in] dwAssemblyInfo: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideComponentA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR, #[in] szComponent: LPCSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideComponentA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR, #[in] #[read_only] szComponent: LPCSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideComponentW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR, #[in] szComponent: LPCWSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideComponentW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR, #[in] #[read_only] szComponent: LPCWSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideQualifiedComponentA(#[in] szCategory: LPCSTR, #[in] szQualifier: LPCSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideQualifiedComponentA(#[in] #[read_only] szCategory: LPCSTR, #[in] #[read_only] szQualifier: LPCSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideQualifiedComponentExA(#[in] szCategory: LPCSTR, #[in] szQualifier: LPCSTR, #[in] dwInstallMode: DWORD, #[in] #[opt] szProduct: LPCSTR, #[reserved] dwUnused1: DWORD, #[reserved] dwUnused2: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideQualifiedComponentExA(#[in] #[read_only] szCategory: LPCSTR, #[in] #[read_only] szQualifier: LPCSTR, #[in] dwInstallMode: DWORD, #[in] #[opt] #[read_only] szProduct: LPCSTR, #[reserved] dwUnused1: DWORD, #[reserved] dwUnused2: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideQualifiedComponentExW(#[in] szCategory: LPCWSTR, #[in] szQualifier: LPCWSTR, #[in] dwInstallMode: DWORD, #[in] #[opt] szProduct: LPCWSTR, #[reserved] dwUnused1: DWORD, #[reserved] dwUnused2: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideQualifiedComponentExW(#[in] #[read_only] szCategory: LPCWSTR, #[in] #[read_only] szQualifier: LPCWSTR, #[in] dwInstallMode: DWORD, #[in] #[opt] #[read_only] szProduct: LPCWSTR, #[reserved] dwUnused1: DWORD, #[reserved] dwUnused2: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiProvideQualifiedComponentW(#[in] szCategory: LPCWSTR, #[in] szQualifier: LPCWSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
+        extern fn MsiProvideQualifiedComponentW(#[in] #[read_only] szCategory: LPCWSTR, #[in] #[read_only] szQualifier: LPCWSTR, #[in] dwInstallMode: DWORD, #[incomplete] #[opt] #[out] lpPathBuf: LPWSTR, #[in] #[opt] #[out] pcchPathBuf: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiQueryComponentStateA(#[in] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szComponentCode: LPCSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
+        extern fn MsiQueryComponentStateA(#[in] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szComponentCode: LPCSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiQueryComponentStateW(#[in] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szComponentCode: LPCWSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
+        extern fn MsiQueryComponentStateW(#[in] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szComponentCode: LPCWSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiQueryFeatureStateA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR) -> INSTALLSTATE;
+        extern fn MsiQueryFeatureStateA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiQueryFeatureStateExA(#[in] szProductCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szFeature: LPCSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
+        extern fn MsiQueryFeatureStateExA(#[in] #[read_only] szProductCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szFeature: LPCSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiQueryFeatureStateExW(#[in] szProductCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] szFeature: LPCWSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
+        extern fn MsiQueryFeatureStateExW(#[in] #[read_only] szProductCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] #[read_only] szFeature: LPCWSTR, #[opt] #[out] pdwState: *mut INSTALLSTATE) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiQueryFeatureStateW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR) -> INSTALLSTATE;
+        extern fn MsiQueryFeatureStateW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiQueryProductStateA(#[in] szProduct: LPCSTR) -> INSTALLSTATE;
+        extern fn MsiQueryProductStateA(#[in] #[read_only] szProduct: LPCSTR) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiQueryProductStateW(#[in] szProduct: LPCWSTR) -> INSTALLSTATE;
+        extern fn MsiQueryProductStateW(#[in] #[read_only] szProduct: LPCWSTR) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiReinstallFeatureA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR, #[in] dwReinstallMode: DWORD) -> UINT;
+        extern fn MsiReinstallFeatureA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR, #[in] dwReinstallMode: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiReinstallFeatureW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR, #[in] dwReinstallMode: DWORD) -> UINT;
+        extern fn MsiReinstallFeatureW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR, #[in] dwReinstallMode: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiReinstallProductA(#[in] szProduct: LPCSTR, #[in] szReinstallMode: DWORD) -> UINT;
+        extern fn MsiReinstallProductA(#[in] #[read_only] szProduct: LPCSTR, #[in] szReinstallMode: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiReinstallProductW(#[in] szProduct: LPCWSTR, #[in] szReinstallMode: DWORD) -> UINT;
+        extern fn MsiReinstallProductW(#[in] #[read_only] szProduct: LPCWSTR, #[in] szReinstallMode: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiRemovePatchesA(#[in] szPatchList: LPCSTR, #[in] szProductCode: LPCSTR, #[in] eUninstallType: INSTALLTYPE, #[in] #[opt] szPropertyList: LPCSTR) -> UINT;
+        extern fn MsiRemovePatchesA(#[in] #[read_only] szPatchList: LPCSTR, #[in] #[read_only] szProductCode: LPCSTR, #[in] eUninstallType: INSTALLTYPE, #[in] #[opt] #[read_only] szPropertyList: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiRemovePatchesW(#[in] szPatchList: LPCWSTR, #[in] szProductCode: LPCWSTR, #[in] eUninstallType: INSTALLTYPE, #[in] #[opt] szPropertyList: LPCWSTR) -> UINT;
+        extern fn MsiRemovePatchesW(#[in] #[read_only] szPatchList: LPCWSTR, #[in] #[read_only] szProductCode: LPCWSTR, #[in] eUninstallType: INSTALLTYPE, #[in] #[opt] #[read_only] szPropertyList: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSetExternalUIA(#[in] #[opt] puiHandler: INSTALLUI_HANDLERA, #[in] dwMessageFilter: DWORD, #[in] #[opt] pvContext: LPVOID) -> INSTALLUI_HANDLERA;
+        extern fn MsiSetExternalUIA(#[in] #[opt] puiHandler: INSTALLUI_HANDLERA, #[in] dwMessageFilter: DWORD, #[in] #[opt] #[read_only] pvContext: LPVOID) -> INSTALLUI_HANDLERA;
         #[library("msi.dll")]
-        extern fn MsiSetExternalUIRecord(#[in] #[opt] puiHandler: INSTALLUI_HANDLER_RECORD, #[in] dwMessageFilter: DWORD, #[in] #[opt] pvContext: LPVOID, #[opt] #[out] ppuiPrevHandler: PINSTALLUI_HANDLER_RECORD) -> UINT;
+        extern fn MsiSetExternalUIRecord(#[in] #[opt] puiHandler: INSTALLUI_HANDLER_RECORD, #[in] dwMessageFilter: DWORD, #[in] #[opt] #[read_only] pvContext: LPVOID, #[opt] #[out] ppuiPrevHandler: PINSTALLUI_HANDLER_RECORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSetExternalUIW(#[in] #[opt] puiHandler: INSTALLUI_HANDLERW, #[in] dwMessageFilter: DWORD, #[in] #[opt] pvContext: LPVOID) -> INSTALLUI_HANDLERW;
+        extern fn MsiSetExternalUIW(#[in] #[opt] puiHandler: INSTALLUI_HANDLERW, #[in] dwMessageFilter: DWORD, #[in] #[opt] #[read_only] pvContext: LPVOID) -> INSTALLUI_HANDLERW;
         #[library("msi.dll")]
         extern fn MsiSetInternalUI(#[in] dwUILevel: INSTALLUILEVEL, #[in] #[opt] #[out] phWnd: *mut HWND) -> INSTALLUILEVEL;
         #[library("msi.dll")]
-        extern fn MsiSourceListAddMediaDiskA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD, #[in] #[opt] szVolumeLabel: LPCSTR, #[in] #[opt] szDiskPrompt: LPCSTR) -> UINT;
+        extern fn MsiSourceListAddMediaDiskA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD, #[in] #[opt] #[read_only] szVolumeLabel: LPCSTR, #[in] #[opt] #[read_only] szDiskPrompt: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListAddMediaDiskW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD, #[in] #[opt] szVolumeLabel: LPCWSTR, #[in] #[opt] szDiskPrompt: LPCWSTR) -> UINT;
+        extern fn MsiSourceListAddMediaDiskW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD, #[in] #[opt] #[read_only] szVolumeLabel: LPCWSTR, #[in] #[opt] #[read_only] szDiskPrompt: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListAddSourceA(#[in] szProduct: LPCSTR, #[in] #[opt] szUserName: LPCSTR, #[reserved] dwReserved: DWORD, #[in] szSource: LPCSTR) -> UINT;
+        extern fn MsiSourceListAddSourceA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[opt] #[read_only] szUserName: LPCSTR, #[reserved] dwReserved: DWORD, #[in] #[read_only] szSource: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListAddSourceExA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szSource: LPCSTR, #[in] dwIndex: DWORD) -> UINT;
+        extern fn MsiSourceListAddSourceExA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szSource: LPCSTR, #[in] dwIndex: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListAddSourceExW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szSource: LPCWSTR, #[in] dwIndex: DWORD) -> UINT;
+        extern fn MsiSourceListAddSourceExW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szSource: LPCWSTR, #[in] dwIndex: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListAddSourceW(#[in] szProduct: LPCWSTR, #[in] #[opt] szUserName: LPCWSTR, #[reserved] dwReserved: DWORD, #[in] szSource: LPCWSTR) -> UINT;
+        extern fn MsiSourceListAddSourceW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[opt] #[read_only] szUserName: LPCWSTR, #[reserved] dwReserved: DWORD, #[in] #[read_only] szSource: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearAllA(#[in] szProduct: LPCSTR, #[in] #[opt] szUserName: LPCSTR, #[reserved] dwReserved: DWORD) -> UINT;
+        extern fn MsiSourceListClearAllA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[opt] #[read_only] szUserName: LPCSTR, #[reserved] dwReserved: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearAllExA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
+        extern fn MsiSourceListClearAllExA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearAllExW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
+        extern fn MsiSourceListClearAllExW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearAllW(#[in] szProduct: LPCWSTR, #[in] #[opt] szUserName: LPCWSTR, #[reserved] dwReserved: DWORD) -> UINT;
+        extern fn MsiSourceListClearAllW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[opt] #[read_only] szUserName: LPCWSTR, #[reserved] dwReserved: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearMediaDiskA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD) -> UINT;
+        extern fn MsiSourceListClearMediaDiskA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearMediaDiskW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD) -> UINT;
+        extern fn MsiSourceListClearMediaDiskW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwDiskId: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearSourceA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szSource: LPCSTR) -> UINT;
+        extern fn MsiSourceListClearSourceA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szSource: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListClearSourceW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szSource: LPCWSTR) -> UINT;
+        extern fn MsiSourceListClearSourceW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szSource: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListEnumMediaDisksA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[opt] #[out] pdwDiskId: LPDWORD, #[incomplete] #[opt] #[out] szVolumeLabel: LPSTR, #[in] #[opt] #[out] pcchVolumeLabel: LPDWORD, #[incomplete] #[opt] #[out] szDiskPrompt: LPSTR, #[in] #[opt] #[out] pcchDiskPrompt: LPDWORD) -> UINT;
+        extern fn MsiSourceListEnumMediaDisksA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[opt] #[out] pdwDiskId: LPDWORD, #[incomplete] #[opt] #[out] szVolumeLabel: LPSTR, #[in] #[opt] #[out] pcchVolumeLabel: LPDWORD, #[incomplete] #[opt] #[out] szDiskPrompt: LPSTR, #[in] #[opt] #[out] pcchDiskPrompt: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListEnumMediaDisksW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[opt] #[out] pdwDiskId: LPDWORD, #[incomplete] #[opt] #[out] szVolumeLabel: LPWSTR, #[in] #[opt] #[out] pcchVolumeLabel: LPDWORD, #[incomplete] #[opt] #[out] szDiskPrompt: LPWSTR, #[in] #[opt] #[out] pcchDiskPrompt: LPDWORD) -> UINT;
+        extern fn MsiSourceListEnumMediaDisksW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[opt] #[out] pdwDiskId: LPDWORD, #[incomplete] #[opt] #[out] szVolumeLabel: LPWSTR, #[in] #[opt] #[out] pcchVolumeLabel: LPDWORD, #[incomplete] #[opt] #[out] szDiskPrompt: LPWSTR, #[in] #[opt] #[out] pcchDiskPrompt: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListEnumSourcesA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[incomplete] #[opt] #[out] szSource: LPSTR, #[in] #[opt] #[out] pcchSource: LPDWORD) -> UINT;
+        extern fn MsiSourceListEnumSourcesA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[incomplete] #[opt] #[out] szSource: LPSTR, #[in] #[opt] #[out] pcchSource: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListEnumSourcesW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[incomplete] #[opt] #[out] szSource: LPWSTR, #[in] #[opt] #[out] pcchSource: LPDWORD) -> UINT;
+        extern fn MsiSourceListEnumSourcesW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] dwIndex: DWORD, #[incomplete] #[opt] #[out] szSource: LPWSTR, #[in] #[opt] #[out] pcchSource: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListForceResolutionA(#[in] szProduct: LPCSTR, #[in] #[opt] szUserName: LPCSTR, #[reserved] dwReserved: DWORD) -> UINT;
+        extern fn MsiSourceListForceResolutionA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[opt] #[read_only] szUserName: LPCSTR, #[reserved] dwReserved: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListForceResolutionExA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
+        extern fn MsiSourceListForceResolutionExA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListForceResolutionExW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
+        extern fn MsiSourceListForceResolutionExW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListForceResolutionW(#[in] szProduct: LPCWSTR, #[in] #[opt] szUserName: LPCWSTR, #[reserved] dwReserved: DWORD) -> UINT;
+        extern fn MsiSourceListForceResolutionW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[opt] #[read_only] szUserName: LPCWSTR, #[reserved] dwReserved: DWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListGetInfoA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szProperty: LPCSTR, #[incomplete] #[opt] #[out] szValue: LPSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
+        extern fn MsiSourceListGetInfoA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szProperty: LPCSTR, #[incomplete] #[opt] #[out] szValue: LPSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListGetInfoW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] szValue: LPWSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
+        extern fn MsiSourceListGetInfoW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szProperty: LPCWSTR, #[incomplete] #[opt] #[out] szValue: LPWSTR, #[in] #[opt] #[out] pcchValue: LPDWORD) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListSetInfoA(#[in] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szProperty: LPCSTR, #[in] szValue: LPCSTR) -> UINT;
+        extern fn MsiSourceListSetInfoA(#[in] #[read_only] szProductCodeOrPatchCode: LPCSTR, #[in] #[opt] #[read_only] szUserSid: LPCSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szProperty: LPCSTR, #[in] #[read_only] szValue: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiSourceListSetInfoW(#[in] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] szProperty: LPCWSTR, #[in] szValue: LPCWSTR) -> UINT;
+        extern fn MsiSourceListSetInfoW(#[in] #[read_only] szProductCodeOrPatchCode: LPCWSTR, #[in] #[opt] #[read_only] szUserSid: LPCWSTR, #[in] dwContext: MSIINSTALLCONTEXT, #[in] dwOptions: DWORD, #[in] #[read_only] szProperty: LPCWSTR, #[in] #[read_only] szValue: LPCWSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiUseFeatureA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR) -> INSTALLSTATE;
+        extern fn MsiUseFeatureA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiUseFeatureExA(#[in] szProduct: LPCSTR, #[in] szFeature: LPCSTR, #[in] dwInstallMode: DWORD, #[reserved] dwReserved: DWORD) -> INSTALLSTATE;
+        extern fn MsiUseFeatureExA(#[in] #[read_only] szProduct: LPCSTR, #[in] #[read_only] szFeature: LPCSTR, #[in] dwInstallMode: DWORD, #[reserved] dwReserved: DWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiUseFeatureExW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR, #[in] dwInstallMode: DWORD, #[reserved] dwReserved: DWORD) -> INSTALLSTATE;
+        extern fn MsiUseFeatureExW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR, #[in] dwInstallMode: DWORD, #[reserved] dwReserved: DWORD) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiUseFeatureW(#[in] szProduct: LPCWSTR, #[in] szFeature: LPCWSTR) -> INSTALLSTATE;
+        extern fn MsiUseFeatureW(#[in] #[read_only] szProduct: LPCWSTR, #[in] #[read_only] szFeature: LPCWSTR) -> INSTALLSTATE;
         #[library("msi.dll")]
-        extern fn MsiVerifyPackageA(#[in] szPackagePath: LPCSTR) -> UINT;
+        extern fn MsiVerifyPackageA(#[in] #[read_only] szPackagePath: LPCSTR) -> UINT;
         #[library("msi.dll")]
-        extern fn MsiVerifyPackageW(#[in] szPackagePath: LPCWSTR) -> UINT;
+        extern fn MsiVerifyPackageW(#[in] #[read_only] szPackagePath: LPCWSTR) -> UINT;
         type PINSTALLUI_HANDLER_RECORD = *mut INSTALLUI_HANDLER_RECORD;
         type PMSIFILEHASHINFO = *mut MSIFILEHASHINFO;
         struct PMSIHANDLE {}

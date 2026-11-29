@@ -10,11 +10,11 @@ mod Windows {
         #[library("d3d12.dll")]
         extern fn D3D12CreateDevice(#[in] #[opt] pAdapter: IUnknown, MinimumFeatureLevel: D3D_FEATURE_LEVEL, #[in] riid: &IID, #[iid_is] #[opt] #[out] ppDevice: *mut *mut void) -> HRESULT;
         #[library("d3d12.dll")]
-        extern fn D3D12CreateRootSignatureDeserializer(#[buffer(bytes(SrcDataSizeInBytes))] #[in] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
+        extern fn D3D12CreateRootSignatureDeserializer(#[buffer(bytes(SrcDataSizeInBytes))] #[in] #[read_only] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
         #[library("d3d12.dll")]
-        extern fn D3D12CreateVersionedRootSignatureDeserializer(#[buffer(bytes(SrcDataSizeInBytes))] #[in] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
+        extern fn D3D12CreateVersionedRootSignatureDeserializer(#[buffer(bytes(SrcDataSizeInBytes))] #[in] #[read_only] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
         #[library("d3d12.dll")]
-        extern fn D3D12EnableExperimentalFeatures(NumFeatures: UINT, #[buffer(NumFeatures)] #[in] pIIDs: *const IID, #[buffer(NumFeatures)] #[in] #[opt] pConfigurationStructs: *mut void, #[buffer(NumFeatures)] #[in] #[opt] pConfigurationStructSizes: *mut UINT) -> HRESULT;
+        extern fn D3D12EnableExperimentalFeatures(NumFeatures: UINT, #[buffer(NumFeatures)] #[in] #[read_only] pIIDs: *const IID, #[buffer(NumFeatures)] #[in] #[opt] #[read_only] pConfigurationStructs: *mut void, #[buffer(NumFeatures)] #[in] #[opt] #[read_only] pConfigurationStructSizes: *mut UINT) -> HRESULT;
         const D3D12ExperimentalShaderModels: GUID = 0x76f5573e_f13a_40f5_b297_81ce9e18933f;
         const D3D12GPUUploadHeapsOnUnsupportedOS: GUID = 0x45dc51f3_767f_4588_b206_0baa2b16fbae;
         #[library("d3d12.dll")]
@@ -22,9 +22,9 @@ mod Windows {
         #[library("d3d12.dll")]
         extern fn D3D12GetInterface(#[in] rclsid: &IID, #[in] riid: &IID, #[iid_is] #[opt] #[out] ppvDebug: *mut *mut void) -> HRESULT;
         #[library("d3d12.dll")]
-        extern fn D3D12SerializeRootSignature(#[in] pRootSignature: *const D3D12_ROOT_SIGNATURE_DESC, #[in] Version: D3D_ROOT_SIGNATURE_VERSION, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
+        extern fn D3D12SerializeRootSignature(#[in] #[read_only] pRootSignature: *const D3D12_ROOT_SIGNATURE_DESC, #[in] Version: D3D_ROOT_SIGNATURE_VERSION, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
         #[library("d3d12.dll")]
-        extern fn D3D12SerializeVersionedRootSignature(#[in] pRootSignature: *const D3D12_VERSIONED_ROOT_SIGNATURE_DESC, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
+        extern fn D3D12SerializeVersionedRootSignature(#[in] #[read_only] pRootSignature: *const D3D12_VERSIONED_ROOT_SIGNATURE_DESC, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
         const D3D12TiledResourceTier4: GUID = 0xc9c4725f_a81a_4f56_8c5b_c51039d694fb;
         const D3D12_16BIT_INDEX_STRIP_CUT_VALUE: i32 = 65535;
         const D3D12_32BIT_INDEX_STRIP_CUT_VALUE: u32 = 4294967295;
@@ -3901,11 +3901,11 @@ mod Windows {
         }
         #[guid(0x0ec870a6_5d7e_4c22_8cfc_5baae07616ed)]
         interface ID3D12CommandQueue: ID3D12Pageable {
-            fn UpdateTileMappings(&self, #[in] pResource: ID3D12Resource, NumResourceRegions: UINT, #[buffer(NumResourceRegions)] #[in] #[opt] pResourceRegionStartCoordinates: *const D3D12_TILED_RESOURCE_COORDINATE, #[buffer(NumResourceRegions)] #[in] #[opt] pResourceRegionSizes: *const D3D12_TILE_REGION_SIZE, #[in] #[opt] pHeap: ID3D12Heap, NumRanges: UINT, #[buffer(NumRanges)] #[in] #[opt] pRangeFlags: *const D3D12_TILE_RANGE_FLAGS, #[buffer(NumRanges)] #[in] #[opt] pHeapRangeStartOffsets: *const UINT, #[buffer(NumRanges)] #[in] #[opt] pRangeTileCounts: *const UINT, Flags: D3D12_TILE_MAPPING_FLAGS);
-            fn CopyTileMappings(&self, #[in] pDstResource: ID3D12Resource, #[in] pDstRegionStartCoordinate: *const D3D12_TILED_RESOURCE_COORDINATE, #[in] pSrcResource: ID3D12Resource, #[in] pSrcRegionStartCoordinate: *const D3D12_TILED_RESOURCE_COORDINATE, #[in] pRegionSize: *const D3D12_TILE_REGION_SIZE, Flags: D3D12_TILE_MAPPING_FLAGS);
-            fn ExecuteCommandLists(&self, #[in] NumCommandLists: UINT, #[buffer(NumCommandLists)] #[in] ppCommandLists: *const ID3D12CommandList);
-            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
-            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
+            fn UpdateTileMappings(&self, #[in] pResource: ID3D12Resource, NumResourceRegions: UINT, #[buffer(NumResourceRegions)] #[in] #[opt] #[read_only] pResourceRegionStartCoordinates: *const D3D12_TILED_RESOURCE_COORDINATE, #[buffer(NumResourceRegions)] #[in] #[opt] #[read_only] pResourceRegionSizes: *const D3D12_TILE_REGION_SIZE, #[in] #[opt] pHeap: ID3D12Heap, NumRanges: UINT, #[buffer(NumRanges)] #[in] #[opt] #[read_only] pRangeFlags: *const D3D12_TILE_RANGE_FLAGS, #[buffer(NumRanges)] #[in] #[opt] #[read_only] pHeapRangeStartOffsets: *const UINT, #[buffer(NumRanges)] #[in] #[opt] #[read_only] pRangeTileCounts: *const UINT, Flags: D3D12_TILE_MAPPING_FLAGS);
+            fn CopyTileMappings(&self, #[in] pDstResource: ID3D12Resource, #[in] #[read_only] pDstRegionStartCoordinate: *const D3D12_TILED_RESOURCE_COORDINATE, #[in] pSrcResource: ID3D12Resource, #[in] #[read_only] pSrcRegionStartCoordinate: *const D3D12_TILED_RESOURCE_COORDINATE, #[in] #[read_only] pRegionSize: *const D3D12_TILE_REGION_SIZE, Flags: D3D12_TILE_MAPPING_FLAGS);
+            fn ExecuteCommandLists(&self, #[in] NumCommandLists: UINT, #[buffer(NumCommandLists)] #[in] #[read_only] ppCommandLists: *const ID3D12CommandList);
+            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
+            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
             fn EndEvent(&self);
             fn Signal(&self, pFence: ID3D12Fence, Value: UINT64) -> HRESULT;
             fn Wait(&self, pFence: ID3D12Fence, Value: UINT64) -> HRESULT;
@@ -3928,70 +3928,70 @@ mod Windows {
         #[guid(0x189819f1_1db6_4b57_be54_1821339b85f7)]
         interface ID3D12Device: ID3D12Object {
             fn GetNodeCount(&self) -> UINT;
-            fn CreateCommandQueue(&self, #[in] pDesc: *const D3D12_COMMAND_QUEUE_DESC, riid: &IID, #[iid_is] #[out] ppCommandQueue: *mut *mut void) -> HRESULT;
+            fn CreateCommandQueue(&self, #[in] #[read_only] pDesc: *const D3D12_COMMAND_QUEUE_DESC, riid: &IID, #[iid_is] #[out] ppCommandQueue: *mut *mut void) -> HRESULT;
             fn CreateCommandAllocator(&self, #[in] r#type: D3D12_COMMAND_LIST_TYPE, riid: &IID, #[iid_is] #[out] ppCommandAllocator: *mut *mut void) -> HRESULT;
-            fn CreateGraphicsPipelineState(&self, #[in] pDesc: *const D3D12_GRAPHICS_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
-            fn CreateComputePipelineState(&self, #[in] pDesc: *const D3D12_COMPUTE_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
+            fn CreateGraphicsPipelineState(&self, #[in] #[read_only] pDesc: *const D3D12_GRAPHICS_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
+            fn CreateComputePipelineState(&self, #[in] #[read_only] pDesc: *const D3D12_COMPUTE_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
             fn CreateCommandList(&self, #[in] nodeMask: UINT, #[in] r#type: D3D12_COMMAND_LIST_TYPE, #[in] pCommandAllocator: ID3D12CommandAllocator, #[in] #[opt] pInitialState: ID3D12PipelineState, riid: &IID, #[iid_is] #[out] ppCommandList: *mut *mut void) -> HRESULT;
             fn CheckFeatureSupport(&self, Feature: D3D12_FEATURE, #[buffer(bytes(FeatureSupportDataSize))] #[in] #[out] pFeatureSupportData: *mut void, FeatureSupportDataSize: UINT) -> HRESULT;
-            fn CreateDescriptorHeap(&self, #[in] pDescriptorHeapDesc: *const D3D12_DESCRIPTOR_HEAP_DESC, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn CreateDescriptorHeap(&self, #[in] #[read_only] pDescriptorHeapDesc: *const D3D12_DESCRIPTOR_HEAP_DESC, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
             fn GetDescriptorHandleIncrementSize(&self, #[in] DescriptorHeapType: D3D12_DESCRIPTOR_HEAP_TYPE) -> UINT;
-            fn CreateRootSignature(&self, #[in] nodeMask: UINT, #[buffer(blobLengthInBytes)] #[in] pBlobWithRootSignature: *const void, #[in] blobLengthInBytes: SIZE_T, riid: &IID, #[iid_is] #[out] ppvRootSignature: *mut *mut void) -> HRESULT;
-            fn CreateConstantBufferView(&self, #[in] #[opt] pDesc: *const D3D12_CONSTANT_BUFFER_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn CreateShaderResourceView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] pDesc: *const D3D12_SHADER_RESOURCE_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn CreateUnorderedAccessView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] pCounterResource: ID3D12Resource, #[in] #[opt] pDesc: *const D3D12_UNORDERED_ACCESS_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn CreateRenderTargetView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] pDesc: *const D3D12_RENDER_TARGET_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn CreateDepthStencilView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] pDesc: *const D3D12_DEPTH_STENCIL_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn CreateSampler(&self, #[in] pDesc: *const D3D12_SAMPLER_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn CopyDescriptors(&self, #[in] NumDestDescriptorRanges: UINT, #[buffer(NumDestDescriptorRanges)] #[in] pDestDescriptorRangeStarts: *const D3D12_CPU_DESCRIPTOR_HANDLE, #[buffer(NumDestDescriptorRanges)] #[in] #[opt] pDestDescriptorRangeSizes: *const UINT, #[in] NumSrcDescriptorRanges: UINT, #[buffer(NumSrcDescriptorRanges)] #[in] pSrcDescriptorRangeStarts: *const D3D12_CPU_DESCRIPTOR_HANDLE, #[buffer(NumSrcDescriptorRanges)] #[in] #[opt] pSrcDescriptorRangeSizes: *const UINT, #[in] DescriptorHeapsType: D3D12_DESCRIPTOR_HEAP_TYPE);
+            fn CreateRootSignature(&self, #[in] nodeMask: UINT, #[buffer(blobLengthInBytes)] #[in] #[read_only] pBlobWithRootSignature: *const void, #[in] blobLengthInBytes: SIZE_T, riid: &IID, #[iid_is] #[out] ppvRootSignature: *mut *mut void) -> HRESULT;
+            fn CreateConstantBufferView(&self, #[in] #[opt] #[read_only] pDesc: *const D3D12_CONSTANT_BUFFER_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CreateShaderResourceView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pDesc: *const D3D12_SHADER_RESOURCE_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CreateUnorderedAccessView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] pCounterResource: ID3D12Resource, #[in] #[opt] #[read_only] pDesc: *const D3D12_UNORDERED_ACCESS_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CreateRenderTargetView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pDesc: *const D3D12_RENDER_TARGET_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CreateDepthStencilView(&self, #[in] #[opt] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pDesc: *const D3D12_DEPTH_STENCIL_VIEW_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CreateSampler(&self, #[in] #[read_only] pDesc: *const D3D12_SAMPLER_DESC, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CopyDescriptors(&self, #[in] NumDestDescriptorRanges: UINT, #[buffer(NumDestDescriptorRanges)] #[in] #[read_only] pDestDescriptorRangeStarts: *const D3D12_CPU_DESCRIPTOR_HANDLE, #[buffer(NumDestDescriptorRanges)] #[in] #[opt] #[read_only] pDestDescriptorRangeSizes: *const UINT, #[in] NumSrcDescriptorRanges: UINT, #[buffer(NumSrcDescriptorRanges)] #[in] #[read_only] pSrcDescriptorRangeStarts: *const D3D12_CPU_DESCRIPTOR_HANDLE, #[buffer(NumSrcDescriptorRanges)] #[in] #[opt] #[read_only] pSrcDescriptorRangeSizes: *const UINT, #[in] DescriptorHeapsType: D3D12_DESCRIPTOR_HEAP_TYPE);
             fn CopyDescriptorsSimple(&self, #[in] NumDescriptors: UINT, #[in] DestDescriptorRangeStart: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] SrcDescriptorRangeStart: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] DescriptorHeapsType: D3D12_DESCRIPTOR_HEAP_TYPE);
-            fn GetResourceAllocationInfo(&self, #[in] visibleMask: UINT, #[in] numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] pResourceDescs: *const D3D12_RESOURCE_DESC) -> D3D12_RESOURCE_ALLOCATION_INFO;
+            fn GetResourceAllocationInfo(&self, #[in] visibleMask: UINT, #[in] numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] #[read_only] pResourceDescs: *const D3D12_RESOURCE_DESC) -> D3D12_RESOURCE_ALLOCATION_INFO;
             fn GetCustomHeapProperties(&self, #[in] nodeMask: UINT, heapType: D3D12_HEAP_TYPE) -> D3D12_HEAP_PROPERTIES;
-            fn CreateCommittedResource(&self, #[in] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] pDesc: *const D3D12_RESOURCE_DESC, InitialResourceState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreateHeap(&self, #[in] pDesc: *const D3D12_HEAP_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppvHeap: *mut *mut void) -> HRESULT;
-            fn CreatePlacedResource(&self, #[in] pHeap: ID3D12Heap, HeapOffset: UINT64, #[in] pDesc: *const D3D12_RESOURCE_DESC, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreateReservedResource(&self, #[in] pDesc: *const D3D12_RESOURCE_DESC, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreateSharedHandle(&self, #[in] pObject: ID3D12DeviceChild, #[in] #[opt] pAttributes: *const SECURITY_ATTRIBUTES, Access: DWORD, #[in] #[opt] Name: LPCWSTR, #[out] pHandle: *mut HANDLE) -> HRESULT;
-            fn OpenSharedHandle(&self, #[in] NTHandle: HANDLE, riid: &IID, #[iid_is] #[opt] #[out] ppvObj: *mut *mut void) -> HRESULT;
-            fn OpenSharedHandleByName(&self, #[in] Name: LPCWSTR, Access: DWORD, #[out] pNTHandle: *mut HANDLE) -> HRESULT;
-            fn MakeResident(&self, NumObjects: UINT, #[buffer(NumObjects)] #[in] ppObjects: *const ID3D12Pageable) -> HRESULT;
-            fn Evict(&self, NumObjects: UINT, #[buffer(NumObjects)] #[in] ppObjects: *const ID3D12Pageable) -> HRESULT;
+            fn CreateCommittedResource(&self, #[in] #[read_only] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC, InitialResourceState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreateHeap(&self, #[in] #[read_only] pDesc: *const D3D12_HEAP_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn CreatePlacedResource(&self, #[in] pHeap: ID3D12Heap, HeapOffset: UINT64, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreateReservedResource(&self, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreateSharedHandle(&self, #[in] pObject: ID3D12DeviceChild, #[in] #[opt] #[read_only] pAttributes: *const SECURITY_ATTRIBUTES, Access: DWORD, #[in] #[opt] #[read_only] Name: LPCWSTR, #[out] pHandle: *mut HANDLE) -> HRESULT;
+            fn OpenSharedHandle(&self, #[in] #[read_only] NTHandle: HANDLE, riid: &IID, #[iid_is] #[opt] #[out] ppvObj: *mut *mut void) -> HRESULT;
+            fn OpenSharedHandleByName(&self, #[in] #[read_only] Name: LPCWSTR, Access: DWORD, #[out] pNTHandle: *mut HANDLE) -> HRESULT;
+            fn MakeResident(&self, NumObjects: UINT, #[buffer(NumObjects)] #[in] #[read_only] ppObjects: *const ID3D12Pageable) -> HRESULT;
+            fn Evict(&self, NumObjects: UINT, #[buffer(NumObjects)] #[in] #[read_only] ppObjects: *const ID3D12Pageable) -> HRESULT;
             fn CreateFence(&self, InitialValue: UINT64, Flags: D3D12_FENCE_FLAGS, riid: &IID, #[iid_is] #[out] ppFence: *mut *mut void) -> HRESULT;
             fn GetDeviceRemovedReason(&self) -> HRESULT;
-            fn GetCopyableFootprints(&self, #[in] pResourceDesc: *const D3D12_RESOURCE_DESC, FirstSubresource: UINT, NumSubresources: UINT, BaseOffset: UINT64, #[buffer(NumSubresources)] #[opt] #[out] pLayouts: *mut D3D12_PLACED_SUBRESOURCE_FOOTPRINT, #[buffer(NumSubresources)] #[opt] #[out] pNumRows: *mut UINT, #[buffer(NumSubresources)] #[opt] #[out] pRowSizeInBytes: *mut UINT64, #[opt] #[out] pTotalBytes: *mut UINT64);
-            fn CreateQueryHeap(&self, #[in] pDesc: *const D3D12_QUERY_HEAP_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn GetCopyableFootprints(&self, #[in] #[read_only] pResourceDesc: *const D3D12_RESOURCE_DESC, FirstSubresource: UINT, NumSubresources: UINT, BaseOffset: UINT64, #[buffer(NumSubresources)] #[opt] #[out] pLayouts: *mut D3D12_PLACED_SUBRESOURCE_FOOTPRINT, #[buffer(NumSubresources)] #[opt] #[out] pNumRows: *mut UINT, #[buffer(NumSubresources)] #[opt] #[out] pRowSizeInBytes: *mut UINT64, #[opt] #[out] pTotalBytes: *mut UINT64);
+            fn CreateQueryHeap(&self, #[in] #[read_only] pDesc: *const D3D12_QUERY_HEAP_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppvHeap: *mut *mut void) -> HRESULT;
             fn SetStablePowerState(&self, Enable: BOOL) -> HRESULT;
-            fn CreateCommandSignature(&self, #[in] pDesc: *const D3D12_COMMAND_SIGNATURE_DESC, #[in] #[opt] pRootSignature: ID3D12RootSignature, riid: &IID, #[iid_is] #[opt] #[out] ppvCommandSignature: *mut *mut void) -> HRESULT;
+            fn CreateCommandSignature(&self, #[in] #[read_only] pDesc: *const D3D12_COMMAND_SIGNATURE_DESC, #[in] #[opt] pRootSignature: ID3D12RootSignature, riid: &IID, #[iid_is] #[opt] #[out] ppvCommandSignature: *mut *mut void) -> HRESULT;
             fn GetResourceTiling(&self, #[in] pTiledResource: ID3D12Resource, #[opt] #[out] pNumTilesForEntireResource: *mut UINT, #[opt] #[out] pPackedMipDesc: *mut D3D12_PACKED_MIP_INFO, #[opt] #[out] pStandardTileShapeForNonPackedMips: *mut D3D12_TILE_SHAPE, #[in] #[opt] #[out] pNumSubresourceTilings: *mut UINT, #[in] FirstSubresourceTilingToGet: UINT, #[incomplete] #[out] pSubresourceTilingsForNonPackedMips: *mut D3D12_SUBRESOURCE_TILING);
             fn GetAdapterLuid(&self) -> LUID;
         }
         #[guid(0x77acce80_638e_4e65_8895_c1f23386863e)]
         interface ID3D12Device1: ID3D12Device {
-            fn CreatePipelineLibrary(&self, #[buffer(BlobLength)] #[in] pLibraryBlob: *const void, BlobLength: SIZE_T, riid: &IID, #[iid_is] #[out] ppPipelineLibrary: *mut *mut void) -> HRESULT;
-            fn SetEventOnMultipleFenceCompletion(&self, #[buffer(NumFences)] #[in] ppFences: *const ID3D12Fence, #[buffer(NumFences)] #[in] pFenceValues: *const UINT64, NumFences: UINT, Flags: D3D12_MULTIPLE_FENCE_WAIT_FLAGS, hEvent: HANDLE) -> HRESULT;
-            fn SetResidencyPriority(&self, NumObjects: UINT, #[buffer(NumObjects)] #[in] ppObjects: *const ID3D12Pageable, #[buffer(NumObjects)] #[in] pPriorities: *const D3D12_RESIDENCY_PRIORITY) -> HRESULT;
+            fn CreatePipelineLibrary(&self, #[buffer(BlobLength)] #[in] #[read_only] pLibraryBlob: *const void, BlobLength: SIZE_T, riid: &IID, #[iid_is] #[out] ppPipelineLibrary: *mut *mut void) -> HRESULT;
+            fn SetEventOnMultipleFenceCompletion(&self, #[buffer(NumFences)] #[in] #[read_only] ppFences: *const ID3D12Fence, #[buffer(NumFences)] #[in] #[read_only] pFenceValues: *const UINT64, NumFences: UINT, Flags: D3D12_MULTIPLE_FENCE_WAIT_FLAGS, hEvent: HANDLE) -> HRESULT;
+            fn SetResidencyPriority(&self, NumObjects: UINT, #[buffer(NumObjects)] #[in] #[read_only] ppObjects: *const ID3D12Pageable, #[buffer(NumObjects)] #[in] #[read_only] pPriorities: *const D3D12_RESIDENCY_PRIORITY) -> HRESULT;
         }
         #[guid(0x517f8718_aa66_49f9_b02b_a7ab89c06031)]
         interface ID3D12Device10: ID3D12Device9 {
-            fn CreateCommittedResource3(&self, #[in] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] pDesc: *const D3D12_RESOURCE_DESC1, InitialLayout: D3D12_BARRIER_LAYOUT, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, NumCastableFormats: UINT32, #[buffer(NumCastableFormats)] #[in] #[opt] pCastableFormats: *const DXGI_FORMAT, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreatePlacedResource2(&self, #[in] pHeap: ID3D12Heap, HeapOffset: UINT64, #[in] pDesc: *const D3D12_RESOURCE_DESC1, InitialLayout: D3D12_BARRIER_LAYOUT, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, NumCastableFormats: UINT32, #[buffer(NumCastableFormats)] #[in] #[opt] pCastableFormats: *const DXGI_FORMAT, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreateReservedResource2(&self, #[in] pDesc: *const D3D12_RESOURCE_DESC, InitialLayout: D3D12_BARRIER_LAYOUT, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, NumCastableFormats: UINT32, #[buffer(NumCastableFormats)] #[in] #[opt] pCastableFormats: *const DXGI_FORMAT, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreateCommittedResource3(&self, #[in] #[read_only] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC1, InitialLayout: D3D12_BARRIER_LAYOUT, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, NumCastableFormats: UINT32, #[buffer(NumCastableFormats)] #[in] #[opt] #[read_only] pCastableFormats: *const DXGI_FORMAT, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreatePlacedResource2(&self, #[in] pHeap: ID3D12Heap, HeapOffset: UINT64, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC1, InitialLayout: D3D12_BARRIER_LAYOUT, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, NumCastableFormats: UINT32, #[buffer(NumCastableFormats)] #[in] #[opt] #[read_only] pCastableFormats: *const DXGI_FORMAT, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreateReservedResource2(&self, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC, InitialLayout: D3D12_BARRIER_LAYOUT, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, NumCastableFormats: UINT32, #[buffer(NumCastableFormats)] #[in] #[opt] #[read_only] pCastableFormats: *const DXGI_FORMAT, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
         }
         #[guid(0x5405c344_d457_444e_b4dd_2366e45aee39)]
         interface ID3D12Device11: ID3D12Device10 {
-            fn CreateSampler2(&self, #[in] pDesc: *const D3D12_SAMPLER_DESC2, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn CreateSampler2(&self, #[in] #[read_only] pDesc: *const D3D12_SAMPLER_DESC2, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
         }
         #[guid(0x5af5c532_4c91_4cd0_b541_15a405395fc5)]
         interface ID3D12Device12: ID3D12Device11 {
-            fn GetResourceAllocationInfo3(&self, visibleMask: UINT, numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] pResourceDescs: *const D3D12_RESOURCE_DESC1, #[buffer(numResourceDescs)] #[in] #[opt] pNumCastableFormats: *const UINT32, #[buffer(numResourceDescs)] #[in] #[opt] ppCastableFormats: *const *const DXGI_FORMAT, #[buffer(numResourceDescs)] #[opt] #[out] pResourceAllocationInfo1: *mut D3D12_RESOURCE_ALLOCATION_INFO1) -> D3D12_RESOURCE_ALLOCATION_INFO;
+            fn GetResourceAllocationInfo3(&self, visibleMask: UINT, numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] #[read_only] pResourceDescs: *const D3D12_RESOURCE_DESC1, #[buffer(numResourceDescs)] #[in] #[opt] #[read_only] pNumCastableFormats: *const UINT32, #[buffer(numResourceDescs)] #[in] #[opt] #[read_only] ppCastableFormats: *const *const DXGI_FORMAT, #[buffer(numResourceDescs)] #[opt] #[out] pResourceAllocationInfo1: *mut D3D12_RESOURCE_ALLOCATION_INFO1) -> D3D12_RESOURCE_ALLOCATION_INFO;
         }
         #[guid(0x14eecffc_4df8_40f7_a118_5c816f45695e)]
         interface ID3D12Device13: ID3D12Device12 {
-            fn OpenExistingHeapFromAddress1(&self, #[in] pAddress: *const void, size: SIZE_T, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn OpenExistingHeapFromAddress1(&self, #[in] #[read_only] pAddress: *const void, size: SIZE_T, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
         }
         #[guid(0x5f6e592d_d895_44c2_8e4a_88ad4926d323)]
         interface ID3D12Device14: ID3D12Device13 {
-            fn CreateRootSignatureFromSubobjectInLibrary(&self, #[in] nodeMask: UINT, #[buffer(blobLengthInBytes)] #[in] pLibraryBlob: *const void, #[in] blobLengthInBytes: SIZE_T, #[in] #[opt] subobjectName: LPCWSTR, riid: &IID, #[iid_is] #[out] ppvRootSignature: *mut *mut void) -> HRESULT;
+            fn CreateRootSignatureFromSubobjectInLibrary(&self, #[in] nodeMask: UINT, #[buffer(blobLengthInBytes)] #[in] #[read_only] pLibraryBlob: *const void, #[in] blobLengthInBytes: SIZE_T, #[in] #[opt] #[read_only] subobjectName: LPCWSTR, riid: &IID, #[iid_is] #[out] ppvRootSignature: *mut *mut void) -> HRESULT;
         }
         #[guid(0x30baa41e_b15b_475c_a0bb_1af5c5b64328)]
         interface ID3D12Device2: ID3D12Device1 {
@@ -3999,18 +3999,18 @@ mod Windows {
         }
         #[guid(0x81dadc15_2bad_4392_93c5_101345c4aa98)]
         interface ID3D12Device3: ID3D12Device2 {
-            fn OpenExistingHeapFromAddress(&self, #[in] pAddress: *const void, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
-            fn OpenExistingHeapFromFileMapping(&self, #[in] hFileMapping: HANDLE, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
-            fn EnqueueMakeResident(&self, Flags: D3D12_RESIDENCY_FLAGS, NumObjects: UINT, #[buffer(NumObjects)] #[in] ppObjects: *const ID3D12Pageable, #[in] pFenceToSignal: ID3D12Fence, FenceValueToSignal: UINT64) -> HRESULT;
+            fn OpenExistingHeapFromAddress(&self, #[in] #[read_only] pAddress: *const void, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn OpenExistingHeapFromFileMapping(&self, #[in] #[read_only] hFileMapping: HANDLE, riid: &IID, #[iid_is] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn EnqueueMakeResident(&self, Flags: D3D12_RESIDENCY_FLAGS, NumObjects: UINT, #[buffer(NumObjects)] #[in] #[read_only] ppObjects: *const ID3D12Pageable, #[in] pFenceToSignal: ID3D12Fence, FenceValueToSignal: UINT64) -> HRESULT;
         }
         #[guid(0xe865df17_a9ee_46f9_a463_3098315aa2e5)]
         interface ID3D12Device4: ID3D12Device3 {
             fn CreateCommandList1(&self, #[in] nodeMask: UINT, #[in] r#type: D3D12_COMMAND_LIST_TYPE, #[in] flags: D3D12_COMMAND_LIST_FLAGS, riid: &IID, #[iid_is] #[out] ppCommandList: *mut *mut void) -> HRESULT;
-            fn CreateProtectedResourceSession(&self, #[in] pDesc: *const D3D12_PROTECTED_RESOURCE_SESSION_DESC, #[in] riid: &IID, #[iid_is] #[out] ppSession: *mut *mut void) -> HRESULT;
-            fn CreateCommittedResource1(&self, #[in] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] pDesc: *const D3D12_RESOURCE_DESC, InitialResourceState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreateHeap1(&self, #[in] pDesc: *const D3D12_HEAP_DESC, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riid: &IID, #[iid_is] #[opt] #[out] ppvHeap: *mut *mut void) -> HRESULT;
-            fn CreateReservedResource1(&self, #[in] pDesc: *const D3D12_RESOURCE_DESC, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn GetResourceAllocationInfo1(&self, visibleMask: UINT, numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] pResourceDescs: *const D3D12_RESOURCE_DESC, #[buffer(numResourceDescs)] #[opt] #[out] pResourceAllocationInfo1: *mut D3D12_RESOURCE_ALLOCATION_INFO1) -> D3D12_RESOURCE_ALLOCATION_INFO;
+            fn CreateProtectedResourceSession(&self, #[in] #[read_only] pDesc: *const D3D12_PROTECTED_RESOURCE_SESSION_DESC, #[in] riid: &IID, #[iid_is] #[out] ppSession: *mut *mut void) -> HRESULT;
+            fn CreateCommittedResource1(&self, #[in] #[read_only] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC, InitialResourceState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreateHeap1(&self, #[in] #[read_only] pDesc: *const D3D12_HEAP_DESC, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riid: &IID, #[iid_is] #[opt] #[out] ppvHeap: *mut *mut void) -> HRESULT;
+            fn CreateReservedResource1(&self, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn GetResourceAllocationInfo1(&self, visibleMask: UINT, numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] #[read_only] pResourceDescs: *const D3D12_RESOURCE_DESC, #[buffer(numResourceDescs)] #[opt] #[out] pResourceAllocationInfo1: *mut D3D12_RESOURCE_ALLOCATION_INFO1) -> D3D12_RESOURCE_ALLOCATION_INFO;
         }
         #[guid(0x8b4f173b_2fea_4b80_8f58_4307191ab95d)]
         interface ID3D12Device5: ID3D12Device4 {
@@ -4018,33 +4018,33 @@ mod Windows {
             fn RemoveDevice(&self);
             fn EnumerateMetaCommands(&self, #[in] #[out] pNumMetaCommands: *mut UINT, #[buffer(*pNumMetaCommands)] #[opt] #[out] pDescs: *mut D3D12_META_COMMAND_DESC) -> HRESULT;
             fn EnumerateMetaCommandParameters(&self, #[in] CommandId: &GUID, #[in] Stage: D3D12_META_COMMAND_PARAMETER_STAGE, #[opt] #[out] pTotalStructureSizeInBytes: *mut UINT, #[in] #[out] pParameterCount: *mut UINT, #[buffer(*pParameterCount)] #[opt] #[out] pParameterDescs: *mut D3D12_META_COMMAND_PARAMETER_DESC) -> HRESULT;
-            fn CreateMetaCommand(&self, #[in] CommandId: &GUID, #[in] NodeMask: UINT, #[buffer(bytes(CreationParametersDataSizeInBytes))] #[in] #[opt] pCreationParametersData: *const void, #[in] CreationParametersDataSizeInBytes: SIZE_T, riid: &IID, #[iid_is] #[out] ppMetaCommand: *mut *mut void) -> HRESULT;
+            fn CreateMetaCommand(&self, #[in] CommandId: &GUID, #[in] NodeMask: UINT, #[buffer(bytes(CreationParametersDataSizeInBytes))] #[in] #[opt] #[read_only] pCreationParametersData: *const void, #[in] CreationParametersDataSizeInBytes: SIZE_T, riid: &IID, #[iid_is] #[out] ppMetaCommand: *mut *mut void) -> HRESULT;
             fn CreateStateObject(&self, pDesc: *const D3D12_STATE_OBJECT_DESC, riid: &IID, #[iid_is] #[out] ppStateObject: *mut *mut void) -> HRESULT;
-            fn GetRaytracingAccelerationStructurePrebuildInfo(&self, #[in] pDesc: *const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS, #[out] pInfo: *mut D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO);
-            fn CheckDriverMatchingIdentifier(&self, #[in] SerializedDataType: D3D12_SERIALIZED_DATA_TYPE, #[in] pIdentifierToCheck: *const D3D12_SERIALIZED_DATA_DRIVER_MATCHING_IDENTIFIER) -> D3D12_DRIVER_MATCHING_IDENTIFIER_STATUS;
+            fn GetRaytracingAccelerationStructurePrebuildInfo(&self, #[in] #[read_only] pDesc: *const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS, #[out] pInfo: *mut D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO);
+            fn CheckDriverMatchingIdentifier(&self, #[in] SerializedDataType: D3D12_SERIALIZED_DATA_TYPE, #[in] #[read_only] pIdentifierToCheck: *const D3D12_SERIALIZED_DATA_DRIVER_MATCHING_IDENTIFIER) -> D3D12_DRIVER_MATCHING_IDENTIFIER_STATUS;
         }
         #[guid(0xc70b221b_40e4_4a17_89af_025a0727a6dc)]
         interface ID3D12Device6: ID3D12Device5 {
-            fn SetBackgroundProcessingMode(&self, Mode: D3D12_BACKGROUND_PROCESSING_MODE, MeasurementsAction: D3D12_MEASUREMENTS_ACTION, #[in] #[opt] hEventToSignalUponCompletion: HANDLE, #[opt] #[out] pbFurtherMeasurementsDesired: *mut BOOL) -> HRESULT;
+            fn SetBackgroundProcessingMode(&self, Mode: D3D12_BACKGROUND_PROCESSING_MODE, MeasurementsAction: D3D12_MEASUREMENTS_ACTION, #[in] #[opt] #[read_only] hEventToSignalUponCompletion: HANDLE, #[opt] #[out] pbFurtherMeasurementsDesired: *mut BOOL) -> HRESULT;
         }
         #[guid(0x5c014b53_68a1_4b9b_8bd1_dd6046b9358b)]
         interface ID3D12Device7: ID3D12Device6 {
             fn AddToStateObject(&self, pAddition: *const D3D12_STATE_OBJECT_DESC, pStateObjectToGrowFrom: ID3D12StateObject, riid: &IID, #[iid_is] #[out] ppNewStateObject: *mut *mut void) -> HRESULT;
-            fn CreateProtectedResourceSession1(&self, #[in] pDesc: *const D3D12_PROTECTED_RESOURCE_SESSION_DESC1, #[in] riid: &IID, #[iid_is] #[out] ppSession: *mut *mut void) -> HRESULT;
+            fn CreateProtectedResourceSession1(&self, #[in] #[read_only] pDesc: *const D3D12_PROTECTED_RESOURCE_SESSION_DESC1, #[in] riid: &IID, #[iid_is] #[out] ppSession: *mut *mut void) -> HRESULT;
         }
         #[guid(0x9218e6bb_f944_4f7e_a75c_b1b2c7b701f3)]
         interface ID3D12Device8: ID3D12Device7 {
-            fn GetResourceAllocationInfo2(&self, visibleMask: UINT, numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] pResourceDescs: *const D3D12_RESOURCE_DESC1, #[buffer(numResourceDescs)] #[opt] #[out] pResourceAllocationInfo1: *mut D3D12_RESOURCE_ALLOCATION_INFO1) -> D3D12_RESOURCE_ALLOCATION_INFO;
-            fn CreateCommittedResource2(&self, #[in] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] pDesc: *const D3D12_RESOURCE_DESC1, InitialResourceState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
-            fn CreatePlacedResource1(&self, #[in] pHeap: ID3D12Heap, HeapOffset: UINT64, #[in] pDesc: *const D3D12_RESOURCE_DESC1, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn GetResourceAllocationInfo2(&self, visibleMask: UINT, numResourceDescs: UINT, #[buffer(numResourceDescs)] #[in] #[read_only] pResourceDescs: *const D3D12_RESOURCE_DESC1, #[buffer(numResourceDescs)] #[opt] #[out] pResourceAllocationInfo1: *mut D3D12_RESOURCE_ALLOCATION_INFO1) -> D3D12_RESOURCE_ALLOCATION_INFO;
+            fn CreateCommittedResource2(&self, #[in] #[read_only] pHeapProperties: *const D3D12_HEAP_PROPERTIES, HeapFlags: D3D12_HEAP_FLAGS, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC1, InitialResourceState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, #[in] #[opt] pProtectedSession: ID3D12ProtectedResourceSession, riidResource: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
+            fn CreatePlacedResource1(&self, #[in] pHeap: ID3D12Heap, HeapOffset: UINT64, #[in] #[read_only] pDesc: *const D3D12_RESOURCE_DESC1, InitialState: D3D12_RESOURCE_STATES, #[in] #[opt] #[read_only] pOptimizedClearValue: *const D3D12_CLEAR_VALUE, riid: &IID, #[iid_is] #[opt] #[out] ppvResource: *mut *mut void) -> HRESULT;
             fn CreateSamplerFeedbackUnorderedAccessView(&self, #[in] #[opt] pTargetedResource: ID3D12Resource, #[in] #[opt] pFeedbackResource: ID3D12Resource, #[in] DestDescriptor: D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn GetCopyableFootprints1(&self, #[in] pResourceDesc: *const D3D12_RESOURCE_DESC1, FirstSubresource: UINT, NumSubresources: UINT, BaseOffset: UINT64, #[buffer(NumSubresources)] #[opt] #[out] pLayouts: *mut D3D12_PLACED_SUBRESOURCE_FOOTPRINT, #[buffer(NumSubresources)] #[opt] #[out] pNumRows: *mut UINT, #[buffer(NumSubresources)] #[opt] #[out] pRowSizeInBytes: *mut UINT64, #[opt] #[out] pTotalBytes: *mut UINT64);
+            fn GetCopyableFootprints1(&self, #[in] #[read_only] pResourceDesc: *const D3D12_RESOURCE_DESC1, FirstSubresource: UINT, NumSubresources: UINT, BaseOffset: UINT64, #[buffer(NumSubresources)] #[opt] #[out] pLayouts: *mut D3D12_PLACED_SUBRESOURCE_FOOTPRINT, #[buffer(NumSubresources)] #[opt] #[out] pNumRows: *mut UINT, #[buffer(NumSubresources)] #[opt] #[out] pRowSizeInBytes: *mut UINT64, #[opt] #[out] pTotalBytes: *mut UINT64);
         }
         #[guid(0x4c80e962_f032_4f60_bc9e_ebc2cfa1d83c)]
         interface ID3D12Device9: ID3D12Device8 {
-            fn CreateShaderCacheSession(&self, #[in] pDesc: *const D3D12_SHADER_CACHE_SESSION_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppvSession: *mut *mut void) -> HRESULT;
+            fn CreateShaderCacheSession(&self, #[in] #[read_only] pDesc: *const D3D12_SHADER_CACHE_SESSION_DESC, riid: &IID, #[iid_is] #[opt] #[out] ppvSession: *mut *mut void) -> HRESULT;
             fn ShaderCacheControl(&self, Kinds: D3D12_SHADER_CACHE_KIND_FLAGS, Control: D3D12_SHADER_CACHE_CONTROL_FLAGS) -> HRESULT;
-            fn CreateCommandQueue1(&self, #[in] pDesc: *const D3D12_COMMAND_QUEUE_DESC, CreatorID: &IID, riid: &IID, #[iid_is] #[out] ppCommandQueue: *mut *mut void) -> HRESULT;
+            fn CreateCommandQueue1(&self, #[in] #[read_only] pDesc: *const D3D12_COMMAND_QUEUE_DESC, CreatorID: &IID, riid: &IID, #[iid_is] #[out] ppCommandQueue: *mut *mut void) -> HRESULT;
         }
         #[guid(0x905db94b_a00c_4140_9df5_2b64ca9ea357)]
         interface ID3D12DeviceChild: ID3D12Object {
@@ -4054,12 +4054,12 @@ mod Windows {
         interface ID3D12DeviceConfiguration: IUnknown {
             fn GetDesc(&self) -> D3D12_DEVICE_CONFIGURATION_DESC;
             fn GetEnabledExperimentalFeatures(&self, #[buffer(NumGuids)] #[out] pGuids: *mut GUID, NumGuids: UINT) -> HRESULT;
-            fn SerializeVersionedRootSignature(&self, #[in] pDesc: *const D3D12_VERSIONED_ROOT_SIGNATURE_DESC, #[out] ppResult: *mut ID3D10Blob, #[incomplete] ppError: *mut ID3D10Blob) -> HRESULT;
-            fn CreateVersionedRootSignatureDeserializer(&self, #[buffer(bytes(Size))] #[in] pBlob: *const void, Size: SIZE_T, riid: &IID, #[iid_is] #[out] ppvDeserializer: *mut *mut void) -> HRESULT;
+            fn SerializeVersionedRootSignature(&self, #[in] #[read_only] pDesc: *const D3D12_VERSIONED_ROOT_SIGNATURE_DESC, #[out] ppResult: *mut ID3D10Blob, #[incomplete] ppError: *mut ID3D10Blob) -> HRESULT;
+            fn CreateVersionedRootSignatureDeserializer(&self, #[buffer(bytes(Size))] #[in] #[read_only] pBlob: *const void, Size: SIZE_T, riid: &IID, #[iid_is] #[out] ppvDeserializer: *mut *mut void) -> HRESULT;
         }
         #[guid(0xed342442_6343_4e16_bb82_a3a577874e56)]
         interface ID3D12DeviceConfiguration1: ID3D12DeviceConfiguration {
-            fn CreateVersionedRootSignatureDeserializerFromSubobjectInLibrary(&self, #[buffer(bytes(Size))] #[in] pLibraryBlob: *const void, Size: SIZE_T, RootSignatureSubobjectName: LPCWSTR, riid: &IID, #[iid_is] #[out] ppvDeserializer: *mut *mut void) -> HRESULT;
+            fn CreateVersionedRootSignatureDeserializerFromSubobjectInLibrary(&self, #[buffer(bytes(Size))] #[in] #[read_only] pLibraryBlob: *const void, Size: SIZE_T, RootSignatureSubobjectName: LPCWSTR, riid: &IID, #[iid_is] #[out] ppvDeserializer: *mut *mut void) -> HRESULT;
         }
         #[guid(0x61f307d3_d34e_4e7c_8374_3ba4de23cccb)]
         interface ID3D12DeviceFactory: IUnknown {
@@ -4068,7 +4068,7 @@ mod Windows {
             fn SetFlags(&self, flags: D3D12_DEVICE_FACTORY_FLAGS) -> HRESULT;
             fn GetFlags(&self) -> D3D12_DEVICE_FACTORY_FLAGS;
             fn GetConfigurationInterface(&self, clsid: &IID, iid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn EnableExperimentalFeatures(&self, NumFeatures: UINT, #[buffer(NumFeatures)] #[in] pIIDs: *const IID, #[buffer(NumFeatures)] #[in] #[opt] pConfigurationStructs: *mut void, #[buffer(NumFeatures)] #[in] #[opt] pConfigurationStructSizes: *mut UINT) -> HRESULT;
+            fn EnableExperimentalFeatures(&self, NumFeatures: UINT, #[buffer(NumFeatures)] #[in] #[read_only] pIIDs: *const IID, #[buffer(NumFeatures)] #[in] #[opt] #[read_only] pConfigurationStructs: *mut void, #[buffer(NumFeatures)] #[in] #[opt] #[read_only] pConfigurationStructSizes: *mut UINT) -> HRESULT;
             fn CreateDevice(&self, #[in] #[opt] adapter: IUnknown, FeatureLevel: D3D_FEATURE_LEVEL, riid: &IID, #[iid_is] #[opt] #[out] ppvDevice: *mut *mut void) -> HRESULT;
         }
         #[guid(0x98931d33_5ae8_4791_aa3c_1a73a2934e71)]
@@ -4128,7 +4128,7 @@ mod Windows {
             fn GetGBVEntireSubresourceStatesData(&self, #[in] pResource: ID3D12Resource, #[buffer(bytes(DataSize))] #[out] pData: *mut i32, DataSize: UINT) -> HRESULT;
             fn GetGBVSubresourceState(&self, #[in] pResource: ID3D12Resource, Subresource: UINT, #[out] pData: *mut i32) -> HRESULT;
             fn GetGBVResourceUniformState(&self, #[in] pResource: ID3D12Resource, #[out] pData: *mut i32) -> HRESULT;
-            fn GetGBVResourceInfo(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] pResourceDesc: *mut D3D12_RESOURCE_DESC, #[in] #[opt] pResourceHash: *mut UINT32, #[in] #[opt] pSubresourceStatesByteOffset: *mut UINT32) -> HRESULT;
+            fn GetGBVResourceInfo(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pResourceDesc: *mut D3D12_RESOURCE_DESC, #[in] #[opt] #[read_only] pResourceHash: *mut UINT32, #[in] #[opt] #[read_only] pSubresourceStatesByteOffset: *mut UINT32) -> HRESULT;
             fn GBVReserved0(&self);
             fn GBVReserved1(&self);
         }
@@ -4141,19 +4141,19 @@ mod Windows {
             fn DrawIndexedInstanced(&self, #[in] IndexCountPerInstance: UINT, #[in] InstanceCount: UINT, #[in] StartIndexLocation: UINT, #[in] BaseVertexLocation: INT, #[in] StartInstanceLocation: UINT);
             fn Dispatch(&self, #[in] ThreadGroupCountX: UINT, #[in] ThreadGroupCountY: UINT, #[in] ThreadGroupCountZ: UINT);
             fn CopyBufferRegion(&self, #[in] pDstBuffer: ID3D12Resource, DstOffset: UINT64, #[in] pSrcBuffer: ID3D12Resource, SrcOffset: UINT64, NumBytes: UINT64);
-            fn CopyTextureRegion(&self, #[in] pDst: *const D3D12_TEXTURE_COPY_LOCATION, DstX: UINT, DstY: UINT, DstZ: UINT, #[in] pSrc: *const D3D12_TEXTURE_COPY_LOCATION, #[in] #[opt] pSrcBox: *const D3D12_BOX);
+            fn CopyTextureRegion(&self, #[in] #[read_only] pDst: *const D3D12_TEXTURE_COPY_LOCATION, DstX: UINT, DstY: UINT, DstZ: UINT, #[in] #[read_only] pSrc: *const D3D12_TEXTURE_COPY_LOCATION, #[in] #[opt] #[read_only] pSrcBox: *const D3D12_BOX);
             fn CopyResource(&self, #[in] pDstResource: ID3D12Resource, #[in] pSrcResource: ID3D12Resource);
-            fn CopyTiles(&self, #[in] pTiledResource: ID3D12Resource, #[in] pTileRegionStartCoordinate: *const D3D12_TILED_RESOURCE_COORDINATE, #[in] pTileRegionSize: *const D3D12_TILE_REGION_SIZE, #[in] pBuffer: ID3D12Resource, BufferStartOffsetInBytes: UINT64, Flags: D3D12_TILE_COPY_FLAGS);
+            fn CopyTiles(&self, #[in] pTiledResource: ID3D12Resource, #[in] #[read_only] pTileRegionStartCoordinate: *const D3D12_TILED_RESOURCE_COORDINATE, #[in] #[read_only] pTileRegionSize: *const D3D12_TILE_REGION_SIZE, #[in] pBuffer: ID3D12Resource, BufferStartOffsetInBytes: UINT64, Flags: D3D12_TILE_COPY_FLAGS);
             fn ResolveSubresource(&self, #[in] pDstResource: ID3D12Resource, #[in] DstSubresource: UINT, #[in] pSrcResource: ID3D12Resource, #[in] SrcSubresource: UINT, #[in] Format: DXGI_FORMAT);
             fn IASetPrimitiveTopology(&self, #[in] PrimitiveTopology: D3D12_PRIMITIVE_TOPOLOGY);
-            fn RSSetViewports(&self, NumViewports: UINT, #[buffer(NumViewports)] #[in] pViewports: *const D3D12_VIEWPORT);
-            fn RSSetScissorRects(&self, NumRects: UINT, #[buffer(NumRects)] #[in] pRects: *const D3D12_RECT);
-            fn OMSetBlendFactor(&self, #[buffer(4)] #[in] #[opt] BlendFactor: *const FLOAT);
+            fn RSSetViewports(&self, NumViewports: UINT, #[buffer(NumViewports)] #[in] #[read_only] pViewports: *const D3D12_VIEWPORT);
+            fn RSSetScissorRects(&self, NumRects: UINT, #[buffer(NumRects)] #[in] #[read_only] pRects: *const D3D12_RECT);
+            fn OMSetBlendFactor(&self, #[buffer(4)] #[in] #[opt] #[read_only] BlendFactor: *const FLOAT);
             fn OMSetStencilRef(&self, #[in] StencilRef: UINT);
             fn SetPipelineState(&self, #[in] pPipelineState: ID3D12PipelineState);
-            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] pBarriers: *const D3D12_RESOURCE_BARRIER);
+            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] #[read_only] pBarriers: *const D3D12_RESOURCE_BARRIER);
             fn ExecuteBundle(&self, #[in] pCommandList: ID3D12GraphicsCommandList);
-            fn SetDescriptorHeaps(&self, #[in] NumDescriptorHeaps: UINT, #[buffer(NumDescriptorHeaps)] #[in] ppDescriptorHeaps: *const ID3D12DescriptorHeap);
+            fn SetDescriptorHeaps(&self, #[in] NumDescriptorHeaps: UINT, #[buffer(NumDescriptorHeaps)] #[in] #[read_only] ppDescriptorHeaps: *const ID3D12DescriptorHeap);
             fn SetComputeRootSignature(&self, #[in] #[opt] pRootSignature: ID3D12RootSignature);
             fn SetGraphicsRootSignature(&self, #[in] #[opt] pRootSignature: ID3D12RootSignature);
             fn SetComputeRootDescriptorTable(&self, #[in] RootParameterIndex: UINT, #[in] BaseDescriptor: D3D12_GPU_DESCRIPTOR_HANDLE);
@@ -4168,41 +4168,41 @@ mod Windows {
             fn SetGraphicsRootShaderResourceView(&self, #[in] RootParameterIndex: UINT, #[in] BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS);
             fn SetComputeRootUnorderedAccessView(&self, #[in] RootParameterIndex: UINT, #[in] BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS);
             fn SetGraphicsRootUnorderedAccessView(&self, #[in] RootParameterIndex: UINT, #[in] BufferLocation: D3D12_GPU_VIRTUAL_ADDRESS);
-            fn IASetIndexBuffer(&self, #[in] #[opt] pView: *const D3D12_INDEX_BUFFER_VIEW);
-            fn IASetVertexBuffers(&self, #[in] StartSlot: UINT, #[in] NumViews: UINT, #[buffer(NumViews)] #[in] #[opt] pViews: *const D3D12_VERTEX_BUFFER_VIEW);
-            fn SOSetTargets(&self, #[in] StartSlot: UINT, #[in] NumViews: UINT, #[buffer(NumViews)] #[in] #[opt] pViews: *const D3D12_STREAM_OUTPUT_BUFFER_VIEW);
-            fn OMSetRenderTargets(&self, #[in] NumRenderTargetDescriptors: UINT, #[in] #[opt] pRenderTargetDescriptors: *const D3D12_CPU_DESCRIPTOR_HANDLE, #[in] RTsSingleHandleToDescriptorRange: BOOL, #[in] #[opt] pDepthStencilDescriptor: *const D3D12_CPU_DESCRIPTOR_HANDLE);
-            fn ClearDepthStencilView(&self, #[in] DepthStencilView: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] ClearFlags: D3D12_CLEAR_FLAGS, #[in] Depth: FLOAT, #[in] Stencil: UINT8, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] pRects: *const D3D12_RECT);
-            fn ClearRenderTargetView(&self, #[in] RenderTargetView: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] ColorRGBA: *const FLOAT, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] pRects: *const D3D12_RECT);
-            fn ClearUnorderedAccessViewUint(&self, #[in] ViewGPUHandleInCurrentHeap: D3D12_GPU_DESCRIPTOR_HANDLE, #[in] ViewCPUHandle: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] pResource: ID3D12Resource, #[in] Values: *const UINT, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] pRects: *const D3D12_RECT);
-            fn ClearUnorderedAccessViewFloat(&self, #[in] ViewGPUHandleInCurrentHeap: D3D12_GPU_DESCRIPTOR_HANDLE, #[in] ViewCPUHandle: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] pResource: ID3D12Resource, #[in] Values: *const FLOAT, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] pRects: *const D3D12_RECT);
-            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] pRegion: *const D3D12_DISCARD_REGION);
+            fn IASetIndexBuffer(&self, #[in] #[opt] #[read_only] pView: *const D3D12_INDEX_BUFFER_VIEW);
+            fn IASetVertexBuffers(&self, #[in] StartSlot: UINT, #[in] NumViews: UINT, #[buffer(NumViews)] #[in] #[opt] #[read_only] pViews: *const D3D12_VERTEX_BUFFER_VIEW);
+            fn SOSetTargets(&self, #[in] StartSlot: UINT, #[in] NumViews: UINT, #[buffer(NumViews)] #[in] #[opt] #[read_only] pViews: *const D3D12_STREAM_OUTPUT_BUFFER_VIEW);
+            fn OMSetRenderTargets(&self, #[in] NumRenderTargetDescriptors: UINT, #[in] #[opt] #[read_only] pRenderTargetDescriptors: *const D3D12_CPU_DESCRIPTOR_HANDLE, #[in] RTsSingleHandleToDescriptorRange: BOOL, #[in] #[opt] #[read_only] pDepthStencilDescriptor: *const D3D12_CPU_DESCRIPTOR_HANDLE);
+            fn ClearDepthStencilView(&self, #[in] DepthStencilView: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] ClearFlags: D3D12_CLEAR_FLAGS, #[in] Depth: FLOAT, #[in] Stencil: UINT8, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] #[read_only] pRects: *const D3D12_RECT);
+            fn ClearRenderTargetView(&self, #[in] RenderTargetView: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] #[read_only] ColorRGBA: *const FLOAT, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] #[read_only] pRects: *const D3D12_RECT);
+            fn ClearUnorderedAccessViewUint(&self, #[in] ViewGPUHandleInCurrentHeap: D3D12_GPU_DESCRIPTOR_HANDLE, #[in] ViewCPUHandle: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] pResource: ID3D12Resource, #[in] #[read_only] Values: *const UINT, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] #[read_only] pRects: *const D3D12_RECT);
+            fn ClearUnorderedAccessViewFloat(&self, #[in] ViewGPUHandleInCurrentHeap: D3D12_GPU_DESCRIPTOR_HANDLE, #[in] ViewCPUHandle: D3D12_CPU_DESCRIPTOR_HANDLE, #[in] pResource: ID3D12Resource, #[in] #[read_only] Values: *const FLOAT, #[in] NumRects: UINT, #[buffer(NumRects)] #[in] #[read_only] pRects: *const D3D12_RECT);
+            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pRegion: *const D3D12_DISCARD_REGION);
             fn BeginQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn EndQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn ResolveQueryData(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] StartIndex: UINT, #[in] NumQueries: UINT, #[in] pDestinationBuffer: ID3D12Resource, #[in] AlignedDestinationBufferOffset: UINT64);
             fn SetPredication(&self, #[in] #[opt] pBuffer: ID3D12Resource, #[in] AlignedBufferOffset: UINT64, #[in] Operation: D3D12_PREDICATION_OP);
-            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
-            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
+            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
+            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
             fn EndEvent(&self);
             fn ExecuteIndirect(&self, #[in] pCommandSignature: ID3D12CommandSignature, #[in] MaxCommandCount: UINT, #[in] pArgumentBuffer: ID3D12Resource, #[in] ArgumentBufferOffset: UINT64, #[in] #[opt] pCountBuffer: ID3D12Resource, #[in] CountBufferOffset: UINT64);
         }
         #[guid(0x553103fb_1fe7_4557_bb38_946d7d0e7ca7)]
         interface ID3D12GraphicsCommandList1: ID3D12GraphicsCommandList {
-            fn AtomicCopyBufferUINT(&self, #[in] pDstBuffer: ID3D12Resource, DstOffset: UINT64, #[in] pSrcBuffer: ID3D12Resource, SrcOffset: UINT64, Dependencies: UINT, #[buffer(Dependencies)] #[in] ppDependentResources: *const ID3D12Resource, #[buffer(Dependencies)] #[in] pDependentSubresourceRanges: *const D3D12_SUBRESOURCE_RANGE_UINT64);
-            fn AtomicCopyBufferUINT64(&self, #[in] pDstBuffer: ID3D12Resource, DstOffset: UINT64, #[in] pSrcBuffer: ID3D12Resource, SrcOffset: UINT64, Dependencies: UINT, #[buffer(Dependencies)] #[in] ppDependentResources: *const ID3D12Resource, #[buffer(Dependencies)] #[in] pDependentSubresourceRanges: *const D3D12_SUBRESOURCE_RANGE_UINT64);
+            fn AtomicCopyBufferUINT(&self, #[in] pDstBuffer: ID3D12Resource, DstOffset: UINT64, #[in] pSrcBuffer: ID3D12Resource, SrcOffset: UINT64, Dependencies: UINT, #[buffer(Dependencies)] #[in] #[read_only] ppDependentResources: *const ID3D12Resource, #[buffer(Dependencies)] #[in] #[read_only] pDependentSubresourceRanges: *const D3D12_SUBRESOURCE_RANGE_UINT64);
+            fn AtomicCopyBufferUINT64(&self, #[in] pDstBuffer: ID3D12Resource, DstOffset: UINT64, #[in] pSrcBuffer: ID3D12Resource, SrcOffset: UINT64, Dependencies: UINT, #[buffer(Dependencies)] #[in] #[read_only] ppDependentResources: *const ID3D12Resource, #[buffer(Dependencies)] #[in] #[read_only] pDependentSubresourceRanges: *const D3D12_SUBRESOURCE_RANGE_UINT64);
             fn OMSetDepthBounds(&self, #[in] Min: FLOAT, #[in] Max: FLOAT);
-            fn SetSamplePositions(&self, #[in] NumSamplesPerPixel: UINT, #[in] NumPixels: UINT, #[in] #[incomplete] pSamplePositions: *mut D3D12_SAMPLE_POSITION);
-            fn ResolveSubresourceRegion(&self, #[in] pDstResource: ID3D12Resource, #[in] DstSubresource: UINT, #[in] DstX: UINT, #[in] DstY: UINT, #[in] pSrcResource: ID3D12Resource, #[in] SrcSubresource: UINT, #[in] #[opt] pSrcRect: *mut D3D12_RECT, #[in] Format: DXGI_FORMAT, #[in] ResolveMode: D3D12_RESOLVE_MODE);
+            fn SetSamplePositions(&self, #[in] NumSamplesPerPixel: UINT, #[in] NumPixels: UINT, #[in] #[incomplete] #[read_only] pSamplePositions: *mut D3D12_SAMPLE_POSITION);
+            fn ResolveSubresourceRegion(&self, #[in] pDstResource: ID3D12Resource, #[in] DstSubresource: UINT, #[in] DstX: UINT, #[in] DstY: UINT, #[in] pSrcResource: ID3D12Resource, #[in] SrcSubresource: UINT, #[in] #[opt] #[read_only] pSrcRect: *mut D3D12_RECT, #[in] Format: DXGI_FORMAT, #[in] ResolveMode: D3D12_RESOLVE_MODE);
             fn SetViewInstanceMask(&self, #[in] Mask: UINT);
         }
         #[guid(0x7013c015_d161_4b63_a08c_238552dd8acc)]
         interface ID3D12GraphicsCommandList10: ID3D12GraphicsCommandList9 {
-            fn SetProgram(&self, #[in] pDesc: *const D3D12_SET_PROGRAM_DESC);
-            fn DispatchGraph(&self, #[in] pDesc: *const D3D12_DISPATCH_GRAPH_DESC);
+            fn SetProgram(&self, #[in] #[read_only] pDesc: *const D3D12_SET_PROGRAM_DESC);
+            fn DispatchGraph(&self, #[in] #[read_only] pDesc: *const D3D12_DISPATCH_GRAPH_DESC);
         }
         #[guid(0x38c3e585_ff17_412c_9150_4fc6f9d72a28)]
         interface ID3D12GraphicsCommandList2: ID3D12GraphicsCommandList1 {
-            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
+            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] #[read_only] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] #[read_only] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
         }
         #[guid(0x6fda83a7_b84c_4e38_9ac8_c7bd22016b3d)]
         interface ID3D12GraphicsCommandList3: ID3D12GraphicsCommandList2 {
@@ -4210,19 +4210,19 @@ mod Windows {
         }
         #[guid(0x8754318e_d3a9_4541_98cf_645b50dc4874)]
         interface ID3D12GraphicsCommandList4: ID3D12GraphicsCommandList3 {
-            fn BeginRenderPass(&self, #[in] NumRenderTargets: UINT, #[buffer(NumRenderTargets)] #[in] #[opt] pRenderTargets: *const D3D12_RENDER_PASS_RENDER_TARGET_DESC, #[in] #[opt] pDepthStencil: *const D3D12_RENDER_PASS_DEPTH_STENCIL_DESC, Flags: D3D12_RENDER_PASS_FLAGS);
+            fn BeginRenderPass(&self, #[in] NumRenderTargets: UINT, #[buffer(NumRenderTargets)] #[in] #[opt] #[read_only] pRenderTargets: *const D3D12_RENDER_PASS_RENDER_TARGET_DESC, #[in] #[opt] #[read_only] pDepthStencil: *const D3D12_RENDER_PASS_DEPTH_STENCIL_DESC, Flags: D3D12_RENDER_PASS_FLAGS);
             fn EndRenderPass(&self);
-            fn InitializeMetaCommand(&self, #[in] pMetaCommand: ID3D12MetaCommand, #[buffer(bytes(InitializationParametersDataSizeInBytes))] #[in] #[opt] pInitializationParametersData: *const void, #[in] InitializationParametersDataSizeInBytes: SIZE_T);
-            fn ExecuteMetaCommand(&self, #[in] pMetaCommand: ID3D12MetaCommand, #[buffer(bytes(ExecutionParametersDataSizeInBytes))] #[in] #[opt] pExecutionParametersData: *const void, #[in] ExecutionParametersDataSizeInBytes: SIZE_T);
-            fn BuildRaytracingAccelerationStructure(&self, #[in] pDesc: *const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC, #[in] NumPostbuildInfoDescs: UINT, #[buffer(NumPostbuildInfoDescs)] #[in] #[opt] pPostbuildInfoDescs: *const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC);
-            fn EmitRaytracingAccelerationStructurePostbuildInfo(&self, #[in] pDesc: *const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC, #[in] NumSourceAccelerationStructures: UINT, #[buffer(NumSourceAccelerationStructures)] #[in] pSourceAccelerationStructureData: *const D3D12_GPU_VIRTUAL_ADDRESS);
+            fn InitializeMetaCommand(&self, #[in] pMetaCommand: ID3D12MetaCommand, #[buffer(bytes(InitializationParametersDataSizeInBytes))] #[in] #[opt] #[read_only] pInitializationParametersData: *const void, #[in] InitializationParametersDataSizeInBytes: SIZE_T);
+            fn ExecuteMetaCommand(&self, #[in] pMetaCommand: ID3D12MetaCommand, #[buffer(bytes(ExecutionParametersDataSizeInBytes))] #[in] #[opt] #[read_only] pExecutionParametersData: *const void, #[in] ExecutionParametersDataSizeInBytes: SIZE_T);
+            fn BuildRaytracingAccelerationStructure(&self, #[in] #[read_only] pDesc: *const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC, #[in] NumPostbuildInfoDescs: UINT, #[buffer(NumPostbuildInfoDescs)] #[in] #[opt] #[read_only] pPostbuildInfoDescs: *const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC);
+            fn EmitRaytracingAccelerationStructurePostbuildInfo(&self, #[in] #[read_only] pDesc: *const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC, #[in] NumSourceAccelerationStructures: UINT, #[buffer(NumSourceAccelerationStructures)] #[in] #[read_only] pSourceAccelerationStructureData: *const D3D12_GPU_VIRTUAL_ADDRESS);
             fn CopyRaytracingAccelerationStructure(&self, #[in] DestAccelerationStructureData: D3D12_GPU_VIRTUAL_ADDRESS, #[in] SourceAccelerationStructureData: D3D12_GPU_VIRTUAL_ADDRESS, #[in] Mode: D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE);
             fn SetPipelineState1(&self, #[in] pStateObject: ID3D12StateObject);
-            fn DispatchRays(&self, #[in] pDesc: *const D3D12_DISPATCH_RAYS_DESC);
+            fn DispatchRays(&self, #[in] #[read_only] pDesc: *const D3D12_DISPATCH_RAYS_DESC);
         }
         #[guid(0x55050859_4024_474c_87f5_6472eaee44ea)]
         interface ID3D12GraphicsCommandList5: ID3D12GraphicsCommandList4 {
-            fn RSSetShadingRate(&self, #[in] baseShadingRate: D3D12_SHADING_RATE, #[buffer(2)] #[in] #[opt] combiners: *const D3D12_SHADING_RATE_COMBINER);
+            fn RSSetShadingRate(&self, #[in] baseShadingRate: D3D12_SHADING_RATE, #[buffer(2)] #[in] #[opt] #[read_only] combiners: *const D3D12_SHADING_RATE_COMBINER);
             fn RSSetShadingRateImage(&self, #[in] #[opt] shadingRateImage: ID3D12Resource);
         }
         #[guid(0xc3827890_e548_4cfa_96cf_5689a9370f80)]
@@ -4231,7 +4231,7 @@ mod Windows {
         }
         #[guid(0xdd171223_8b61_4769_90e3_160ccde4e2c1)]
         interface ID3D12GraphicsCommandList7: ID3D12GraphicsCommandList6 {
-            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] pBarrierGroups: *const D3D12_BARRIER_GROUP);
+            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] #[read_only] pBarrierGroups: *const D3D12_BARRIER_GROUP);
         }
         #[guid(0xee936ef9_599d_4d28_938e_23c4ad05ce51)]
         interface ID3D12GraphicsCommandList8: ID3D12GraphicsCommandList7 {
@@ -4265,9 +4265,9 @@ mod Windows {
         #[guid(0xc4fec28f_7966_4e95_9f94_f431cb56c3b8)]
         interface ID3D12Object: IUnknown {
             fn GetPrivateData(&self, #[in] guid: &GUID, #[in] #[out] pDataSize: *mut UINT, #[buffer(bytes(*pDataSize))] #[opt] #[out] pData: *mut void) -> HRESULT;
-            fn SetPrivateData(&self, #[in] guid: &GUID, #[in] DataSize: UINT, #[buffer(bytes(DataSize))] #[in] #[opt] pData: *const void) -> HRESULT;
+            fn SetPrivateData(&self, #[in] guid: &GUID, #[in] DataSize: UINT, #[buffer(bytes(DataSize))] #[in] #[opt] #[read_only] pData: *const void) -> HRESULT;
             fn SetPrivateDataInterface(&self, #[in] guid: &GUID, #[in] #[opt] pData: IUnknown) -> HRESULT;
-            fn SetName(&self, #[in] #[null_terminated] Name: LPCWSTR) -> HRESULT;
+            fn SetName(&self, #[in] #[null_terminated] #[read_only] Name: LPCWSTR) -> HRESULT;
         }
         #[guid(0x63ee58fb_1268_4835_86da_f008ce62f0d6)]
         interface ID3D12Pageable: ID3D12DeviceChild {}
@@ -4277,15 +4277,15 @@ mod Windows {
         }
         #[guid(0xc64226a8_9201_46af_b4cc_53fb9ff7414f)]
         interface ID3D12PipelineLibrary: ID3D12DeviceChild {
-            fn StorePipeline(&self, #[in] #[opt] pName: LPCWSTR, #[in] pPipeline: ID3D12PipelineState) -> HRESULT;
-            fn LoadGraphicsPipeline(&self, #[in] pName: LPCWSTR, #[in] pDesc: *const D3D12_GRAPHICS_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
-            fn LoadComputePipeline(&self, #[in] pName: LPCWSTR, #[in] pDesc: *const D3D12_COMPUTE_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
+            fn StorePipeline(&self, #[in] #[opt] #[read_only] pName: LPCWSTR, #[in] pPipeline: ID3D12PipelineState) -> HRESULT;
+            fn LoadGraphicsPipeline(&self, #[in] #[read_only] pName: LPCWSTR, #[in] #[read_only] pDesc: *const D3D12_GRAPHICS_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
+            fn LoadComputePipeline(&self, #[in] #[read_only] pName: LPCWSTR, #[in] #[read_only] pDesc: *const D3D12_COMPUTE_PIPELINE_STATE_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
             fn GetSerializedSize(&self) -> SIZE_T;
             fn Serialize(&self, #[buffer(DataSizeInBytes)] #[out] pData: *mut void, DataSizeInBytes: SIZE_T) -> HRESULT;
         }
         #[guid(0x80eabf42_2568_4e5e_bd82_c37f86961dc3)]
         interface ID3D12PipelineLibrary1: ID3D12PipelineLibrary {
-            fn LoadPipeline(&self, #[in] pName: LPCWSTR, #[in] pDesc: *const D3D12_PIPELINE_STATE_STREAM_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
+            fn LoadPipeline(&self, #[in] #[read_only] pName: LPCWSTR, #[in] #[read_only] pDesc: *const D3D12_PIPELINE_STATE_STREAM_DESC, riid: &IID, #[iid_is] #[out] ppPipelineState: *mut *mut void) -> HRESULT;
         }
         #[guid(0x765a30f3_f624_4c6f_a828_ace948622445)]
         interface ID3D12PipelineState: ID3D12Pageable {
@@ -4312,12 +4312,12 @@ mod Windows {
         interface ID3D12QueryHeap: ID3D12Pageable {}
         #[guid(0x696442be_a72e_4059_bc79_5b5c98040fad)]
         interface ID3D12Resource: ID3D12Pageable {
-            fn Map(&self, Subresource: UINT, #[in] #[opt] pReadRange: *const D3D12_RANGE, #[incomplete] #[opt] #[out] ppData: *mut *mut void) -> HRESULT;
-            fn Unmap(&self, Subresource: UINT, #[in] #[opt] pWrittenRange: *const D3D12_RANGE);
+            fn Map(&self, Subresource: UINT, #[in] #[opt] #[read_only] pReadRange: *const D3D12_RANGE, #[incomplete] #[opt] #[out] ppData: *mut *mut void) -> HRESULT;
+            fn Unmap(&self, Subresource: UINT, #[in] #[opt] #[read_only] pWrittenRange: *const D3D12_RANGE);
             fn GetDesc(&self) -> D3D12_RESOURCE_DESC;
             fn GetGPUVirtualAddress(&self) -> D3D12_GPU_VIRTUAL_ADDRESS;
-            fn WriteToSubresource(&self, DstSubresource: UINT, #[in] #[opt] pDstBox: *const D3D12_BOX, #[in] pSrcData: *const void, SrcRowPitch: UINT, SrcDepthPitch: UINT) -> HRESULT;
-            fn ReadFromSubresource(&self, #[out] pDstData: *mut void, DstRowPitch: UINT, DstDepthPitch: UINT, SrcSubresource: UINT, #[in] #[opt] pSrcBox: *const D3D12_BOX) -> HRESULT;
+            fn WriteToSubresource(&self, DstSubresource: UINT, #[in] #[opt] #[read_only] pDstBox: *const D3D12_BOX, #[in] #[read_only] pSrcData: *const void, SrcRowPitch: UINT, SrcDepthPitch: UINT) -> HRESULT;
+            fn ReadFromSubresource(&self, #[out] pDstData: *mut void, DstRowPitch: UINT, DstDepthPitch: UINT, SrcSubresource: UINT, #[in] #[opt] #[read_only] pSrcBox: *const D3D12_BOX) -> HRESULT;
             fn GetHeapProperties(&self, #[opt] #[out] pHeapProperties: *mut D3D12_HEAP_PROPERTIES, #[opt] #[out] pHeapFlags: *mut D3D12_HEAP_FLAGS) -> HRESULT;
         }
         #[guid(0x9d5e227a_4430_4161_88b3_3eca6bb16e19)]
@@ -4336,17 +4336,17 @@ mod Windows {
         }
         #[guid(0xe9eb5314_33aa_42b2_a718_d77f58b1f1c7)]
         interface ID3D12SDKConfiguration: IUnknown {
-            fn SetSDKVersion(&self, SDKVersion: UINT, #[in] #[null_terminated] SDKPath: LPCSTR) -> HRESULT;
+            fn SetSDKVersion(&self, SDKVersion: UINT, #[in] #[null_terminated] #[read_only] SDKPath: LPCSTR) -> HRESULT;
         }
         #[guid(0x8aaf9303_ad25_48b9_9a57_d9c37e009d9f)]
         interface ID3D12SDKConfiguration1: ID3D12SDKConfiguration {
-            fn CreateDeviceFactory(&self, SDKVersion: UINT, #[in] SDKPath: LPCSTR, riid: &IID, #[iid_is] #[out] ppvFactory: *mut *mut void) -> HRESULT;
+            fn CreateDeviceFactory(&self, SDKVersion: UINT, #[in] #[read_only] SDKPath: LPCSTR, riid: &IID, #[iid_is] #[out] ppvFactory: *mut *mut void) -> HRESULT;
             fn FreeUnusedSDKs(&self);
         }
         #[guid(0x28e2495d_0f64_4ae4_a6ec_129255dc49a8)]
         interface ID3D12ShaderCacheSession: ID3D12DeviceChild {
-            fn FindValue(&self, #[buffer(bytes(KeySize))] #[in] pKey: *const void, KeySize: UINT, #[buffer(bytes(*pValueSize))] #[out] pValue: *mut void, #[in] #[out] pValueSize: *mut UINT) -> HRESULT;
-            fn StoreValue(&self, #[buffer(bytes(KeySize))] #[in] pKey: *const void, KeySize: UINT, #[buffer(bytes(ValueSize))] #[in] pValue: *const void, ValueSize: UINT) -> HRESULT;
+            fn FindValue(&self, #[buffer(bytes(KeySize))] #[in] #[read_only] pKey: *const void, KeySize: UINT, #[buffer(bytes(*pValueSize))] #[out] pValue: *mut void, #[in] #[out] pValueSize: *mut UINT) -> HRESULT;
+            fn StoreValue(&self, #[buffer(bytes(KeySize))] #[in] #[read_only] pKey: *const void, KeySize: UINT, #[buffer(bytes(ValueSize))] #[in] #[read_only] pValue: *const void, ValueSize: UINT) -> HRESULT;
             fn SetDeleteOnDestroy(&self);
             fn GetDesc(&self) -> D3D12_SHADER_CACHE_SESSION_DESC;
         }
@@ -4354,8 +4354,8 @@ mod Windows {
         interface ID3D12StateObject: ID3D12Pageable {}
         #[guid(0xde5fa827_9bf9_4f26_89ff_d7f56fde3860)]
         interface ID3D12StateObjectProperties: IUnknown {
-            fn GetShaderIdentifier(&self, #[in] pExportName: LPCWSTR) -> *mut void;
-            fn GetShaderStackSize(&self, #[in] pExportName: LPCWSTR) -> UINT64;
+            fn GetShaderIdentifier(&self, #[in] #[read_only] pExportName: LPCWSTR) -> *mut void;
+            fn GetShaderStackSize(&self, #[in] #[read_only] pExportName: LPCWSTR) -> UINT64;
             fn GetPipelineStackSize(&self) -> UINT64;
             fn SetPipelineStackSize(&self, PipelineStackSizeInBytes: UINT64);
         }
@@ -4382,7 +4382,7 @@ mod Windows {
         }
         #[guid(0xe4fbc019_dd3c_43e1_8f32_7f649575f0a0)]
         interface ID3D12Tools1: ID3D12Tools {
-            fn ReserveGPUVARangesAtCreate(&self, #[buffer(uiNumRanges)] #[in] pRanges: *mut D3D12_GPU_VIRTUAL_ADDRESS_RANGE, #[in] uiNumRanges: UINT) -> HRESULT;
+            fn ReserveGPUVARangesAtCreate(&self, #[buffer(uiNumRanges)] #[in] #[read_only] pRanges: *mut D3D12_GPU_VIRTUAL_ADDRESS_RANGE, #[in] uiNumRanges: UINT) -> HRESULT;
             fn ClearReservedGPUVARangesList(&self);
         }
         #[guid(0x01d393c5_c9b0_42a1_958c_c26b02d4d097)]
@@ -4499,12 +4499,12 @@ mod Windows {
         const IID_ID3D12VirtualizationGuestDevice: GUID = 0xbc66d368_7373_4943_8757_fc87dc79e476;
         const IID_ID3D12WorkGraphProperties: GUID = 0x065acf71_f863_4b89_82f4_02e4d5886757;
         extern fn PFN_D3D12_CREATE_DEVICE(#[in] #[opt] param0: IUnknown, param1: D3D_FEATURE_LEVEL, #[in] param2: &IID, #[iid_is] #[opt] #[out] param3: *mut *mut void) -> HRESULT;
-        extern fn PFN_D3D12_CREATE_ROOT_SIGNATURE_DESERIALIZER(#[buffer(bytes(SrcDataSizeInBytes))] #[in] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
-        extern fn PFN_D3D12_CREATE_VERSIONED_ROOT_SIGNATURE_DESERIALIZER(#[buffer(bytes(SrcDataSizeInBytes))] #[in] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
-        extern fn PFN_D3D12_CREATE_VERSIONED_ROOT_SIGNATURE_DESERIALIZER_FROM_SUBOBJECT_IN_LIBRARY(#[buffer(bytes(SrcDataSizeInBytes))] #[in] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] RootSignatureSubobjectName: LPCWSTR, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
+        extern fn PFN_D3D12_CREATE_ROOT_SIGNATURE_DESERIALIZER(#[buffer(bytes(SrcDataSizeInBytes))] #[in] #[read_only] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
+        extern fn PFN_D3D12_CREATE_VERSIONED_ROOT_SIGNATURE_DESERIALIZER(#[buffer(bytes(SrcDataSizeInBytes))] #[in] #[read_only] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
+        extern fn PFN_D3D12_CREATE_VERSIONED_ROOT_SIGNATURE_DESERIALIZER_FROM_SUBOBJECT_IN_LIBRARY(#[buffer(bytes(SrcDataSizeInBytes))] #[in] #[read_only] pSrcData: LPCVOID, #[in] SrcDataSizeInBytes: SIZE_T, #[in] #[read_only] RootSignatureSubobjectName: LPCWSTR, #[in] pRootSignatureDeserializerInterface: &IID, #[out] ppRootSignatureDeserializer: *mut *mut void) -> HRESULT;
         extern fn PFN_D3D12_GET_DEBUG_INTERFACE(#[in] param0: &IID, #[iid_is] #[opt] #[out] param1: *mut *mut void) -> HRESULT;
         extern fn PFN_D3D12_GET_INTERFACE(#[in] param0: &IID, #[in] param1: &IID, #[iid_is] #[opt] #[out] param2: *mut *mut void) -> HRESULT;
-        extern fn PFN_D3D12_SERIALIZE_ROOT_SIGNATURE(#[in] pRootSignature: *const D3D12_ROOT_SIGNATURE_DESC, #[in] Version: D3D_ROOT_SIGNATURE_VERSION, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
-        extern fn PFN_D3D12_SERIALIZE_VERSIONED_ROOT_SIGNATURE(#[in] pRootSignature: *const D3D12_VERSIONED_ROOT_SIGNATURE_DESC, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
+        extern fn PFN_D3D12_SERIALIZE_ROOT_SIGNATURE(#[in] #[read_only] pRootSignature: *const D3D12_ROOT_SIGNATURE_DESC, #[in] Version: D3D_ROOT_SIGNATURE_VERSION, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
+        extern fn PFN_D3D12_SERIALIZE_VERSIONED_ROOT_SIGNATURE(#[in] #[read_only] pRootSignature: *const D3D12_VERSIONED_ROOT_SIGNATURE_DESC, #[out] ppBlob: *mut ID3D10Blob, #[incomplete] ppErrorBlob: *mut ID3D10Blob) -> HRESULT;
     }
 }

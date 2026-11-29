@@ -3,20 +3,20 @@ mod Windows {
     mod Win32 {
         #[guid(0x2c9db356_e70d_4642_8298_bc4aa5b4865c)]
         interface ICompositionCapabilitiesInteropFactory: IInspectable {
-            fn GetForWindow(&self, #[in] hwnd: HWND, #[out] #[retval] result: *mut super::UI::Composition::ICompositionCapabilities) -> HRESULT;
+            fn GetForWindow(&self, #[in] #[read_only] hwnd: HWND, #[out] #[retval] result: *mut super::UI::Composition::ICompositionCapabilities) -> HRESULT;
         }
         #[guid(0xfd04e6e3_fe0c_4c3c_ab19_a07601a576ee)]
         interface ICompositionDrawingSurfaceInterop: IUnknown {
-            fn BeginDraw(&self, #[in] #[opt] updateRect: *const RECT, #[in] iid: &IID, #[iid_is] #[out] updateObject: *mut *mut void, #[out] updateOffset: *mut POINT) -> HRESULT;
+            fn BeginDraw(&self, #[in] #[opt] #[read_only] updateRect: *const RECT, #[in] iid: &IID, #[iid_is] #[out] updateObject: *mut *mut void, #[out] updateOffset: *mut POINT) -> HRESULT;
             fn EndDraw(&self) -> HRESULT;
             fn Resize(&self, #[in] sizePixels: SIZE) -> HRESULT;
-            fn Scroll(&self, #[in] #[opt] scrollRect: *const RECT, #[in] #[opt] clipRect: *const RECT, #[in] offsetX: i32, #[in] offsetY: i32) -> HRESULT;
+            fn Scroll(&self, #[in] #[opt] #[read_only] scrollRect: *const RECT, #[in] #[opt] #[read_only] clipRect: *const RECT, #[in] offsetX: i32, #[in] offsetY: i32) -> HRESULT;
             fn ResumeDraw(&self) -> HRESULT;
             fn SuspendDraw(&self) -> HRESULT;
         }
         #[guid(0x41e64aae_98c0_4239_8e95_a330dd6aa18b)]
         interface ICompositionDrawingSurfaceInterop2: ICompositionDrawingSurfaceInterop {
-            fn CopySurface(&self, #[in] destinationResource: IUnknown, #[in] destinationOffsetX: i32, #[in] destinationOffsetY: i32, #[in] #[opt] sourceRectangle: *const RECT) -> HRESULT;
+            fn CopySurface(&self, #[in] destinationResource: IUnknown, #[in] destinationOffsetX: i32, #[in] destinationOffsetY: i32, #[in] #[opt] #[read_only] sourceRectangle: *const RECT) -> HRESULT;
         }
         #[guid(0xa116ff71_f8bf_4c8a_9c98_70779a32a9c8)]
         interface ICompositionGraphicsDeviceInterop: IUnknown {
@@ -29,12 +29,12 @@ mod Windows {
         }
         #[guid(0x29e691fa_4567_4dca_b319_d0f207eb6807)]
         interface ICompositorDesktopInterop: IUnknown {
-            fn CreateDesktopWindowTarget(&self, #[in] hwndTarget: HWND, #[in] isTopmost: BOOL, #[out] #[retval] result: *mut super::UI::Composition::Desktop::IDesktopWindowTarget) -> HRESULT;
+            fn CreateDesktopWindowTarget(&self, #[in] #[read_only] hwndTarget: HWND, #[in] isTopmost: BOOL, #[out] #[retval] result: *mut super::UI::Composition::Desktop::IDesktopWindowTarget) -> HRESULT;
             fn EnsureOnThread(&self, #[in] threadId: DWORD) -> HRESULT;
         }
         #[guid(0x25297d5c_3ad4_4c9c_b5cf_e36a38512330)]
         interface ICompositorInterop: IUnknown {
-            fn CreateCompositionSurfaceForHandle(&self, #[in] swapChain: HANDLE, #[out] #[retval] result: *mut super::UI::Composition::ICompositionSurface) -> HRESULT;
+            fn CreateCompositionSurfaceForHandle(&self, #[in] #[read_only] swapChain: HANDLE, #[out] #[retval] result: *mut super::UI::Composition::ICompositionSurface) -> HRESULT;
             fn CreateCompositionSurfaceForSwapChain(&self, #[in] swapChain: IUnknown, #[out] #[retval] result: *mut super::UI::Composition::ICompositionSurface) -> HRESULT;
             fn CreateGraphicsDevice(&self, #[in] renderingDevice: IUnknown, #[out] #[retval] result: *mut super::UI::Composition::ICompositionGraphicsDevice) -> HRESULT;
         }

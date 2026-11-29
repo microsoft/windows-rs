@@ -24,9 +24,9 @@ mod Windows {
         }
         #[guid(0x025d1823_6c7d_447b_bbdb_a3cbc3dfa2fc)]
         interface IImageBytes: IUnknown {
-            fn CountBytes(&self, pcb: *mut UINT) -> HRESULT;
-            fn LockBytes(&self, cb: UINT, ulOffset: ULONG, ppvBytes: *mut *const void) -> HRESULT;
-            fn UnlockBytes(&self, pvBytes: *const void, cb: UINT, ulOffset: ULONG) -> HRESULT;
+            fn CountBytes(&self, #[out] pcb: *mut UINT) -> HRESULT;
+            fn LockBytes(&self, #[in] cb: UINT, #[in] ulOffset: ULONG, #[out] ppvBytes: *mut *const void) -> HRESULT;
+            fn UnlockBytes(&self, #[in] pvBytes: *const void, #[in] cb: UINT, #[in] ulOffset: ULONG) -> HRESULT;
         }
         #[packed(8)]
         struct ImageCodecInfo {

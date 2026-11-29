@@ -662,238 +662,238 @@ mod Windows {
         const DS_SYNCED_EVENT_NAME_W: String = "NTDSInitialSyncsCompleted";
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsAddSidHistoryA(#[in] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] SrcDomain: LPCSTR, #[in] SrcPrincipal: LPCSTR, #[in] #[opt] SrcDomainController: LPCSTR, #[in] #[opt] SrcDomainCreds: RPC_AUTH_IDENTITY_HANDLE, #[in] DstDomain: LPCSTR, #[in] DstPrincipal: LPCSTR) -> DWORD;
+        extern fn DsAddSidHistoryA(#[in] #[read_only] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] #[read_only] SrcDomain: LPCSTR, #[in] #[read_only] SrcPrincipal: LPCSTR, #[in] #[opt] #[read_only] SrcDomainController: LPCSTR, #[in] #[opt] #[read_only] SrcDomainCreds: RPC_AUTH_IDENTITY_HANDLE, #[in] #[read_only] DstDomain: LPCSTR, #[in] #[read_only] DstPrincipal: LPCSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsAddSidHistoryW(#[in] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] SrcDomain: LPCWSTR, #[in] SrcPrincipal: LPCWSTR, #[in] #[opt] SrcDomainController: LPCWSTR, #[in] #[opt] SrcDomainCreds: RPC_AUTH_IDENTITY_HANDLE, #[in] DstDomain: LPCWSTR, #[in] DstPrincipal: LPCWSTR) -> DWORD;
+        extern fn DsAddSidHistoryW(#[in] #[read_only] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] #[read_only] SrcDomain: LPCWSTR, #[in] #[read_only] SrcPrincipal: LPCWSTR, #[in] #[opt] #[read_only] SrcDomainController: LPCWSTR, #[in] #[opt] #[read_only] SrcDomainCreds: RPC_AUTH_IDENTITY_HANDLE, #[in] #[read_only] DstDomain: LPCWSTR, #[in] #[read_only] DstPrincipal: LPCWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindA(#[in] #[opt] DomainControllerName: LPCSTR, #[in] #[opt] DnsDomainName: LPCSTR, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindA(#[in] #[opt] #[read_only] DomainControllerName: LPCSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCSTR, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindByInstanceA(#[in] #[opt] ServerName: LPCSTR, #[in] #[opt] Annotation: LPCSTR, #[in] #[opt] InstanceGuid: *mut GUID, #[in] #[opt] DnsDomainName: LPCSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] ServicePrincipalName: LPCSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindByInstanceA(#[in] #[opt] #[read_only] ServerName: LPCSTR, #[in] #[opt] #[read_only] Annotation: LPCSTR, #[in] #[opt] #[read_only] InstanceGuid: *mut GUID, #[in] #[opt] #[read_only] DnsDomainName: LPCSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] #[read_only] ServicePrincipalName: LPCSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindByInstanceW(#[in] #[opt] ServerName: LPCWSTR, #[in] #[opt] Annotation: LPCWSTR, #[in] #[opt] InstanceGuid: *mut GUID, #[in] #[opt] DnsDomainName: LPCWSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] ServicePrincipalName: LPCWSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindByInstanceW(#[in] #[opt] #[read_only] ServerName: LPCWSTR, #[in] #[opt] #[read_only] Annotation: LPCWSTR, #[in] #[opt] #[read_only] InstanceGuid: *mut GUID, #[in] #[opt] #[read_only] DnsDomainName: LPCWSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] #[read_only] ServicePrincipalName: LPCWSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindToISTGA(#[in] #[opt] SiteName: LPCSTR, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindToISTGA(#[in] #[opt] #[read_only] SiteName: LPCSTR, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindToISTGW(#[in] #[opt] SiteName: LPCWSTR, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindToISTGW(#[in] #[opt] #[read_only] SiteName: LPCWSTR, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindW(#[in] #[opt] DomainControllerName: LPCWSTR, #[in] #[opt] DnsDomainName: LPCWSTR, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindW(#[in] #[opt] #[read_only] DomainControllerName: LPCWSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCWSTR, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindWithCredA(#[in] #[opt] DomainControllerName: LPCSTR, #[in] #[opt] DnsDomainName: LPCSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindWithCredA(#[in] #[opt] #[read_only] DomainControllerName: LPCSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindWithCredW(#[in] #[opt] DomainControllerName: LPCWSTR, #[in] #[opt] DnsDomainName: LPCWSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindWithCredW(#[in] #[opt] #[read_only] DomainControllerName: LPCWSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCWSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindWithSpnA(#[in] #[opt] DomainControllerName: LPCSTR, #[in] #[opt] DnsDomainName: LPCSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] ServicePrincipalName: LPCSTR, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindWithSpnA(#[in] #[opt] #[read_only] DomainControllerName: LPCSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] #[read_only] ServicePrincipalName: LPCSTR, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindWithSpnExA(#[in] #[opt] DomainControllerName: LPCSTR, #[in] #[opt] DnsDomainName: LPCSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] ServicePrincipalName: LPCSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindWithSpnExA(#[in] #[opt] #[read_only] DomainControllerName: LPCSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] #[read_only] ServicePrincipalName: LPCSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindWithSpnExW(#[in] #[opt] DomainControllerName: LPCWSTR, #[in] #[opt] DnsDomainName: LPCWSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] ServicePrincipalName: LPCWSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindWithSpnExW(#[in] #[opt] #[read_only] DomainControllerName: LPCWSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCWSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] #[read_only] ServicePrincipalName: LPCWSTR, #[in] #[opt] BindFlags: DWORD, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindWithSpnW(#[in] #[opt] DomainControllerName: LPCWSTR, #[in] #[opt] DnsDomainName: LPCWSTR, #[in] #[opt] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] ServicePrincipalName: LPCWSTR, #[out] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsBindWithSpnW(#[in] #[opt] #[read_only] DomainControllerName: LPCWSTR, #[in] #[opt] #[read_only] DnsDomainName: LPCWSTR, #[in] #[opt] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE, #[in] #[opt] #[read_only] ServicePrincipalName: LPCWSTR, #[out] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsBindingSetTimeout(#[in] hDS: HANDLE, #[in] cTimeoutSecs: ULONG) -> DWORD;
+        extern fn DsBindingSetTimeout(#[in] #[read_only] hDS: HANDLE, #[in] cTimeoutSecs: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsClientMakeSpnForTargetServerA(#[in] ServiceClass: LPCSTR, #[in] ServiceName: LPCSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[out] pszSpn: LPSTR) -> DWORD;
+        extern fn DsClientMakeSpnForTargetServerA(#[in] #[read_only] ServiceClass: LPCSTR, #[in] #[read_only] ServiceName: LPCSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[out] pszSpn: LPSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsClientMakeSpnForTargetServerW(#[in] ServiceClass: LPCWSTR, #[in] ServiceName: LPCWSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[out] pszSpn: LPWSTR) -> DWORD;
+        extern fn DsClientMakeSpnForTargetServerW(#[in] #[read_only] ServiceClass: LPCWSTR, #[in] #[read_only] ServiceName: LPCWSTR, #[in] #[out] pcSpnLength: *mut DWORD, #[buffer(*pcSpnLength)] #[out] pszSpn: LPWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsCrackNamesA(#[in] #[opt] hDS: HANDLE, #[in] flags: DS_NAME_FLAGS, #[in] formatOffered: DS_NAME_FORMAT, #[in] formatDesired: DS_NAME_FORMAT, #[in] cNames: DWORD, #[buffer(cNames)] #[in] rpNames: *const LPCSTR, #[out] ppResult: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsCrackNamesA(#[in] #[opt] #[read_only] hDS: HANDLE, #[in] flags: DS_NAME_FLAGS, #[in] formatOffered: DS_NAME_FORMAT, #[in] formatDesired: DS_NAME_FORMAT, #[in] cNames: DWORD, #[buffer(cNames)] #[in] #[read_only] rpNames: *const LPCSTR, #[out] ppResult: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsCrackNamesW(#[in] #[opt] hDS: HANDLE, #[in] flags: DS_NAME_FLAGS, #[in] formatOffered: DS_NAME_FORMAT, #[in] formatDesired: DS_NAME_FORMAT, #[in] cNames: DWORD, #[buffer(cNames)] #[in] rpNames: *const LPCWSTR, #[out] ppResult: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsCrackNamesW(#[in] #[opt] #[read_only] hDS: HANDLE, #[in] flags: DS_NAME_FLAGS, #[in] formatOffered: DS_NAME_FORMAT, #[in] formatDesired: DS_NAME_FORMAT, #[in] cNames: DWORD, #[buffer(cNames)] #[in] #[read_only] rpNames: *const LPCWSTR, #[out] ppResult: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsFreeDomainControllerInfoA(InfoLevel: DWORD, cInfo: DWORD, #[buffer(cInfo)] #[in] pInfo: *mut void);
+        extern fn DsFreeDomainControllerInfoA(InfoLevel: DWORD, cInfo: DWORD, #[buffer(cInfo)] #[in] #[read_only] pInfo: *mut void);
         #[library("NTDSAPI.dll")]
-        extern fn DsFreeDomainControllerInfoW(InfoLevel: DWORD, cInfo: DWORD, #[buffer(cInfo)] #[in] pInfo: *mut void);
+        extern fn DsFreeDomainControllerInfoW(InfoLevel: DWORD, cInfo: DWORD, #[buffer(cInfo)] #[in] #[read_only] pInfo: *mut void);
         #[library("NTDSAPI.dll")]
-        extern fn DsFreeNameResultA(#[in] pResult: *mut DS_NAME_RESULTA);
+        extern fn DsFreeNameResultA(#[in] #[read_only] pResult: *mut DS_NAME_RESULTA);
         #[library("NTDSAPI.dll")]
-        extern fn DsFreeNameResultW(#[in] pResult: *mut DS_NAME_RESULTW);
+        extern fn DsFreeNameResultW(#[in] #[read_only] pResult: *mut DS_NAME_RESULTW);
         #[library("NTDSAPI.dll")]
-        extern fn DsFreePasswordCredentials(#[in] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE);
+        extern fn DsFreePasswordCredentials(#[in] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE);
         #[library("NTDSAPI.dll", import = "DsFreePasswordCredentials")]
-        extern fn DsFreePasswordCredentialsA(#[in] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE);
+        extern fn DsFreePasswordCredentialsA(#[in] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE);
         #[library("NTDSAPI.dll", import = "DsFreePasswordCredentials")]
-        extern fn DsFreePasswordCredentialsW(#[in] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE);
+        extern fn DsFreePasswordCredentialsW(#[in] #[read_only] AuthIdentity: RPC_AUTH_IDENTITY_HANDLE);
         #[library("NTDSAPI.dll")]
-        extern fn DsFreeSchemaGuidMapA(#[in] pGuidMap: PDS_SCHEMA_GUID_MAPA);
+        extern fn DsFreeSchemaGuidMapA(#[in] #[read_only] pGuidMap: PDS_SCHEMA_GUID_MAPA);
         #[library("NTDSAPI.dll")]
-        extern fn DsFreeSchemaGuidMapW(#[in] pGuidMap: PDS_SCHEMA_GUID_MAPW);
+        extern fn DsFreeSchemaGuidMapW(#[in] #[read_only] pGuidMap: PDS_SCHEMA_GUID_MAPW);
         #[library("NTDSAPI.dll")]
         extern fn DsFreeSpnArrayA(#[in] cSpn: DWORD, #[buffer(cSpn)] #[in] #[out] rpszSpn: *mut LPSTR);
         #[library("NTDSAPI.dll")]
         extern fn DsFreeSpnArrayW(#[in] cSpn: DWORD, #[buffer(cSpn)] #[in] #[out] rpszSpn: *mut LPWSTR);
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsGetDomainControllerInfoA(#[in] hDs: HANDLE, #[in] DomainName: LPCSTR, #[in] InfoLevel: DWORD, #[out] pcOut: *mut DWORD, #[out] ppInfo: *mut *mut void) -> DWORD;
+        extern fn DsGetDomainControllerInfoA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] DomainName: LPCSTR, #[in] InfoLevel: DWORD, #[out] pcOut: *mut DWORD, #[out] ppInfo: *mut *mut void) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsGetDomainControllerInfoW(#[in] hDs: HANDLE, #[in] DomainName: LPCWSTR, #[in] InfoLevel: DWORD, #[out] pcOut: *mut DWORD, #[out] ppInfo: *mut *mut void) -> DWORD;
+        extern fn DsGetDomainControllerInfoW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] DomainName: LPCWSTR, #[in] InfoLevel: DWORD, #[out] pcOut: *mut DWORD, #[out] ppInfo: *mut *mut void) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsGetSpnA(#[in] ServiceType: DS_SPN_NAME_TYPE, #[in] ServiceClass: LPCSTR, #[in] #[opt] ServiceName: LPCSTR, #[in] InstancePort: USHORT, #[in] cInstanceNames: USHORT, #[buffer(cInstanceNames)] #[in] #[opt] pInstanceNames: *mut LPCSTR, #[buffer(cInstanceNames)] #[in] #[opt] pInstancePorts: *const USHORT, #[out] pcSpn: *mut DWORD, #[incomplete] #[out] prpszSpn: *mut *mut LPSTR) -> DWORD;
+        extern fn DsGetSpnA(#[in] ServiceType: DS_SPN_NAME_TYPE, #[in] #[read_only] ServiceClass: LPCSTR, #[in] #[opt] #[read_only] ServiceName: LPCSTR, #[in] InstancePort: USHORT, #[in] cInstanceNames: USHORT, #[buffer(cInstanceNames)] #[in] #[opt] #[read_only] pInstanceNames: *mut LPCSTR, #[buffer(cInstanceNames)] #[in] #[opt] #[read_only] pInstancePorts: *const USHORT, #[out] pcSpn: *mut DWORD, #[incomplete] #[out] prpszSpn: *mut *mut LPSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsGetSpnW(#[in] ServiceType: DS_SPN_NAME_TYPE, #[in] ServiceClass: LPCWSTR, #[in] #[opt] ServiceName: LPCWSTR, #[in] InstancePort: USHORT, #[in] cInstanceNames: USHORT, #[buffer(cInstanceNames)] #[in] #[opt] pInstanceNames: *mut LPCWSTR, #[buffer(cInstanceNames)] #[in] #[opt] pInstancePorts: *const USHORT, #[out] pcSpn: *mut DWORD, #[incomplete] #[out] prpszSpn: *mut *mut LPWSTR) -> DWORD;
+        extern fn DsGetSpnW(#[in] ServiceType: DS_SPN_NAME_TYPE, #[in] #[read_only] ServiceClass: LPCWSTR, #[in] #[opt] #[read_only] ServiceName: LPCWSTR, #[in] InstancePort: USHORT, #[in] cInstanceNames: USHORT, #[buffer(cInstanceNames)] #[in] #[opt] #[read_only] pInstanceNames: *mut LPCWSTR, #[buffer(cInstanceNames)] #[in] #[opt] #[read_only] pInstancePorts: *const USHORT, #[out] pcSpn: *mut DWORD, #[incomplete] #[out] prpszSpn: *mut *mut LPWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsInheritSecurityIdentityA(#[in] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] SrcPrincipal: LPCSTR, #[in] DstPrincipal: LPCSTR) -> DWORD;
+        extern fn DsInheritSecurityIdentityA(#[in] #[read_only] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] #[read_only] SrcPrincipal: LPCSTR, #[in] #[read_only] DstPrincipal: LPCSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsInheritSecurityIdentityW(#[in] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] SrcPrincipal: LPCWSTR, #[in] DstPrincipal: LPCWSTR) -> DWORD;
+        extern fn DsInheritSecurityIdentityW(#[in] #[read_only] hDS: HANDLE, #[reserved] Flags: DWORD, #[in] #[read_only] SrcPrincipal: LPCWSTR, #[in] #[read_only] DstPrincipal: LPCWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListDomainsInSiteA(#[in] hDs: HANDLE, #[in] site: LPCSTR, #[out] ppDomains: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsListDomainsInSiteA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] site: LPCSTR, #[out] ppDomains: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListDomainsInSiteW(#[in] hDs: HANDLE, #[in] site: LPCWSTR, #[out] ppDomains: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsListDomainsInSiteW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] site: LPCWSTR, #[out] ppDomains: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListInfoForServerA(#[in] hDs: HANDLE, #[in] server: LPCSTR, #[out] ppInfo: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsListInfoForServerA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] server: LPCSTR, #[out] ppInfo: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListInfoForServerW(#[in] hDs: HANDLE, #[in] server: LPCWSTR, #[out] ppInfo: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsListInfoForServerW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] server: LPCWSTR, #[out] ppInfo: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListRolesA(#[in] hDs: HANDLE, #[out] ppRoles: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsListRolesA(#[in] #[read_only] hDs: HANDLE, #[out] ppRoles: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListRolesW(#[in] hDs: HANDLE, #[out] ppRoles: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsListRolesW(#[in] #[read_only] hDs: HANDLE, #[out] ppRoles: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListServersForDomainInSiteA(#[in] hDs: HANDLE, #[in] domain: LPCSTR, #[in] site: LPCSTR, #[out] ppServers: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsListServersForDomainInSiteA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] domain: LPCSTR, #[in] #[read_only] site: LPCSTR, #[out] ppServers: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListServersForDomainInSiteW(#[in] hDs: HANDLE, #[in] domain: LPCWSTR, #[in] site: LPCWSTR, #[out] ppServers: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsListServersForDomainInSiteW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] domain: LPCWSTR, #[in] #[read_only] site: LPCWSTR, #[out] ppServers: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListServersInSiteA(#[in] hDs: HANDLE, #[in] site: LPCSTR, #[out] ppServers: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsListServersInSiteA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] site: LPCSTR, #[out] ppServers: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListServersInSiteW(#[in] hDs: HANDLE, #[in] site: LPCWSTR, #[out] ppServers: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsListServersInSiteW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] site: LPCWSTR, #[out] ppServers: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListSitesA(#[in] hDs: HANDLE, #[out] ppSites: *mut PDS_NAME_RESULTA) -> DWORD;
+        extern fn DsListSitesA(#[in] #[read_only] hDs: HANDLE, #[out] ppSites: *mut PDS_NAME_RESULTA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsListSitesW(#[in] hDs: HANDLE, #[out] ppSites: *mut PDS_NAME_RESULTW) -> DWORD;
+        extern fn DsListSitesW(#[in] #[read_only] hDs: HANDLE, #[out] ppSites: *mut PDS_NAME_RESULTW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsMakePasswordCredentialsA(#[in] #[opt] User: LPCSTR, #[in] #[opt] Domain: LPCSTR, #[in] #[opt] Password: LPCSTR, #[out] pAuthIdentity: *mut RPC_AUTH_IDENTITY_HANDLE) -> DWORD;
+        extern fn DsMakePasswordCredentialsA(#[in] #[opt] #[read_only] User: LPCSTR, #[in] #[opt] #[read_only] Domain: LPCSTR, #[in] #[opt] #[read_only] Password: LPCSTR, #[out] pAuthIdentity: *mut RPC_AUTH_IDENTITY_HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsMakePasswordCredentialsW(#[in] #[opt] User: LPCWSTR, #[in] #[opt] Domain: LPCWSTR, #[in] #[opt] Password: LPCWSTR, #[out] pAuthIdentity: *mut RPC_AUTH_IDENTITY_HANDLE) -> DWORD;
+        extern fn DsMakePasswordCredentialsW(#[in] #[opt] #[read_only] User: LPCWSTR, #[in] #[opt] #[read_only] Domain: LPCWSTR, #[in] #[opt] #[read_only] Password: LPCWSTR, #[out] pAuthIdentity: *mut RPC_AUTH_IDENTITY_HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsMapSchemaGuidsA(#[in] hDs: HANDLE, cGuids: DWORD, #[buffer(cGuids)] #[in] rGuids: *mut GUID, #[out] ppGuidMap: *mut *mut DS_SCHEMA_GUID_MAPA) -> DWORD;
+        extern fn DsMapSchemaGuidsA(#[in] #[read_only] hDs: HANDLE, cGuids: DWORD, #[buffer(cGuids)] #[in] #[read_only] rGuids: *mut GUID, #[out] ppGuidMap: *mut *mut DS_SCHEMA_GUID_MAPA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsMapSchemaGuidsW(#[in] hDs: HANDLE, cGuids: DWORD, #[buffer(cGuids)] #[in] rGuids: *mut GUID, #[out] ppGuidMap: *mut *mut DS_SCHEMA_GUID_MAPW) -> DWORD;
+        extern fn DsMapSchemaGuidsW(#[in] #[read_only] hDs: HANDLE, cGuids: DWORD, #[buffer(cGuids)] #[in] #[read_only] rGuids: *mut GUID, #[out] ppGuidMap: *mut *mut DS_SCHEMA_GUID_MAPW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsQuerySitesByCostA(#[in] hDS: HANDLE, #[in] pszFromSite: LPSTR, #[buffer(cToSites)] #[in] rgszToSites: *mut LPSTR, cToSites: DWORD, #[reserved] dwFlags: DWORD, #[out] prgSiteInfo: *mut PDS_SITE_COST_INFO) -> DWORD;
+        extern fn DsQuerySitesByCostA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] pszFromSite: LPSTR, #[buffer(cToSites)] #[in] #[read_only] rgszToSites: *mut LPSTR, cToSites: DWORD, #[reserved] dwFlags: DWORD, #[out] prgSiteInfo: *mut PDS_SITE_COST_INFO) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsQuerySitesByCostW(#[in] hDS: HANDLE, #[in] pwszFromSite: LPWSTR, #[buffer(cToSites)] #[in] rgwszToSites: *mut LPWSTR, #[in] cToSites: DWORD, #[reserved] dwFlags: DWORD, #[out] prgSiteInfo: *mut PDS_SITE_COST_INFO) -> DWORD;
+        extern fn DsQuerySitesByCostW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] pwszFromSite: LPWSTR, #[buffer(cToSites)] #[in] #[read_only] rgwszToSites: *mut LPWSTR, #[in] cToSites: DWORD, #[reserved] dwFlags: DWORD, #[out] prgSiteInfo: *mut PDS_SITE_COST_INFO) -> DWORD;
         #[library("NTDSAPI.dll")]
-        extern fn DsQuerySitesFree(#[in] rgSiteInfo: PDS_SITE_COST_INFO);
-        #[library("NTDSAPI.dll")]
-        #[must_use]
-        extern fn DsRemoveDsDomainA(#[in] hDs: HANDLE, #[in] DomainDN: LPSTR) -> DWORD;
+        extern fn DsQuerySitesFree(#[in] #[read_only] rgSiteInfo: PDS_SITE_COST_INFO);
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsRemoveDsDomainW(#[in] hDs: HANDLE, #[in] DomainDN: LPWSTR) -> DWORD;
+        extern fn DsRemoveDsDomainA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] DomainDN: LPSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsRemoveDsServerA(#[in] hDs: HANDLE, #[in] ServerDN: LPSTR, #[in] #[opt] DomainDN: LPSTR, #[opt] #[out] fLastDcInDomain: *mut BOOL, fCommit: BOOL) -> DWORD;
+        extern fn DsRemoveDsDomainW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] DomainDN: LPWSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsRemoveDsServerW(#[in] hDs: HANDLE, #[in] ServerDN: LPWSTR, #[in] #[opt] DomainDN: LPWSTR, #[opt] #[out] fLastDcInDomain: *mut BOOL, fCommit: BOOL) -> DWORD;
+        extern fn DsRemoveDsServerA(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] ServerDN: LPSTR, #[in] #[opt] #[read_only] DomainDN: LPSTR, #[opt] #[out] fLastDcInDomain: *mut BOOL, fCommit: BOOL) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaAddA(#[in] hDS: HANDLE, #[in] NameContext: LPCSTR, #[in] SourceDsaDn: LPCSTR, #[in] TransportDn: LPCSTR, #[in] SourceDsaAddress: LPCSTR, #[in] #[opt] pSchedule: PSCHEDULE, Options: DWORD) -> DWORD;
+        extern fn DsRemoveDsServerW(#[in] #[read_only] hDs: HANDLE, #[in] #[read_only] ServerDN: LPWSTR, #[in] #[opt] #[read_only] DomainDN: LPWSTR, #[opt] #[out] fLastDcInDomain: *mut BOOL, fCommit: BOOL) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaAddW(#[in] hDS: HANDLE, #[in] NameContext: LPCWSTR, #[in] SourceDsaDn: LPCWSTR, #[in] TransportDn: LPCWSTR, #[in] SourceDsaAddress: LPCWSTR, #[in] #[opt] pSchedule: PSCHEDULE, Options: DWORD) -> DWORD;
+        extern fn DsReplicaAddA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCSTR, #[in] #[read_only] SourceDsaDn: LPCSTR, #[in] #[read_only] TransportDn: LPCSTR, #[in] #[read_only] SourceDsaAddress: LPCSTR, #[in] #[opt] #[read_only] pSchedule: PSCHEDULE, Options: DWORD) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaConsistencyCheck(#[in] hDS: HANDLE, TaskID: DS_KCC_TASKID, dwFlags: DWORD) -> DWORD;
+        extern fn DsReplicaAddW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCWSTR, #[in] #[read_only] SourceDsaDn: LPCWSTR, #[in] #[read_only] TransportDn: LPCWSTR, #[in] #[read_only] SourceDsaAddress: LPCWSTR, #[in] #[opt] #[read_only] pSchedule: PSCHEDULE, Options: DWORD) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaDelA(#[in] hDS: HANDLE, #[in] NameContext: LPCSTR, #[in] DsaSrc: LPCSTR, Options: ULONG) -> DWORD;
+        extern fn DsReplicaConsistencyCheck(#[in] #[read_only] hDS: HANDLE, TaskID: DS_KCC_TASKID, dwFlags: DWORD) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaDelW(#[in] hDS: HANDLE, #[in] NameContext: LPCWSTR, #[in] DsaSrc: LPCWSTR, Options: ULONG) -> DWORD;
-        #[library("NTDSAPI.dll")]
-        extern fn DsReplicaFreeInfo(InfoType: DS_REPL_INFO_TYPE, #[in] pInfo: *mut void);
+        extern fn DsReplicaDelA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCSTR, #[in] #[read_only] DsaSrc: LPCSTR, Options: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaGetInfo2W(#[in] hDS: HANDLE, InfoType: DS_REPL_INFO_TYPE, #[in] #[opt] pszObject: LPCWSTR, #[in] #[opt] puuidForSourceDsaObjGuid: *mut UUID, #[in] #[opt] pszAttributeName: LPCWSTR, #[in] #[opt] pszValue: LPCWSTR, dwFlags: DWORD, dwEnumerationContext: DWORD, #[out] ppInfo: *mut *mut void) -> DWORD;
+        extern fn DsReplicaDelW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCWSTR, #[in] #[read_only] DsaSrc: LPCWSTR, Options: ULONG) -> DWORD;
+        #[library("NTDSAPI.dll")]
+        extern fn DsReplicaFreeInfo(InfoType: DS_REPL_INFO_TYPE, #[in] #[read_only] pInfo: *mut void);
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaGetInfoW(#[in] hDS: HANDLE, InfoType: DS_REPL_INFO_TYPE, #[in] #[opt] pszObject: LPCWSTR, #[in] #[opt] puuidForSourceDsaObjGuid: *mut UUID, #[out] ppInfo: *mut *mut void) -> DWORD;
+        extern fn DsReplicaGetInfo2W(#[in] #[read_only] hDS: HANDLE, InfoType: DS_REPL_INFO_TYPE, #[in] #[opt] #[read_only] pszObject: LPCWSTR, #[in] #[opt] #[read_only] puuidForSourceDsaObjGuid: *mut UUID, #[in] #[opt] #[read_only] pszAttributeName: LPCWSTR, #[in] #[opt] #[read_only] pszValue: LPCWSTR, dwFlags: DWORD, dwEnumerationContext: DWORD, #[out] ppInfo: *mut *mut void) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaModifyA(#[in] hDS: HANDLE, #[in] NameContext: LPCSTR, #[in] #[opt] pUuidSourceDsa: *const UUID, #[reserved] TransportDn: LPCSTR, #[in] SourceDsaAddress: LPCSTR, #[in] #[opt] pSchedule: PSCHEDULE, #[reserved] ReplicaFlags: DWORD, ModifyFields: DWORD, Options: DWORD) -> DWORD;
+        extern fn DsReplicaGetInfoW(#[in] #[read_only] hDS: HANDLE, InfoType: DS_REPL_INFO_TYPE, #[in] #[opt] #[read_only] pszObject: LPCWSTR, #[in] #[opt] #[read_only] puuidForSourceDsaObjGuid: *mut UUID, #[out] ppInfo: *mut *mut void) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaModifyW(#[in] hDS: HANDLE, #[in] NameContext: LPCWSTR, #[in] #[opt] pUuidSourceDsa: *const UUID, #[reserved] TransportDn: LPCWSTR, #[in] SourceDsaAddress: LPCWSTR, #[in] #[opt] pSchedule: PSCHEDULE, ReplicaFlags: DWORD, ModifyFields: DWORD, Options: DWORD) -> DWORD;
+        extern fn DsReplicaModifyA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCSTR, #[in] #[opt] #[read_only] pUuidSourceDsa: *const UUID, #[reserved] TransportDn: LPCSTR, #[in] #[read_only] SourceDsaAddress: LPCSTR, #[in] #[opt] #[read_only] pSchedule: PSCHEDULE, #[reserved] ReplicaFlags: DWORD, ModifyFields: DWORD, Options: DWORD) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaSyncA(#[in] hDS: HANDLE, #[in] NameContext: LPCSTR, #[in] pUuidDsaSrc: *const UUID, Options: ULONG) -> DWORD;
+        extern fn DsReplicaModifyW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCWSTR, #[in] #[opt] #[read_only] pUuidSourceDsa: *const UUID, #[reserved] TransportDn: LPCWSTR, #[in] #[read_only] SourceDsaAddress: LPCWSTR, #[in] #[opt] #[read_only] pSchedule: PSCHEDULE, ReplicaFlags: DWORD, ModifyFields: DWORD, Options: DWORD) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaSyncAllA(#[in] hDS: HANDLE, #[in] pszNameContext: LPCSTR, ulFlags: ULONG, pFnCallBack: extern fn(LPVOID, PDS_REPSYNCALL_UPDATEA) -> BOOL, #[in] #[opt] pCallbackData: LPVOID, #[incomplete] #[out] pErrors: *mut *mut PDS_REPSYNCALL_ERRINFOA) -> DWORD;
+        extern fn DsReplicaSyncA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCSTR, #[in] #[read_only] pUuidDsaSrc: *const UUID, Options: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaSyncAllW(#[in] hDS: HANDLE, #[in] pszNameContext: LPCWSTR, ulFlags: ULONG, pFnCallBack: extern fn(LPVOID, PDS_REPSYNCALL_UPDATEW) -> BOOL, #[in] #[opt] pCallbackData: LPVOID, #[incomplete] #[out] pErrors: *mut *mut PDS_REPSYNCALL_ERRINFOW) -> DWORD;
+        extern fn DsReplicaSyncAllA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] pszNameContext: LPCSTR, ulFlags: ULONG, pFnCallBack: extern fn(LPVOID, PDS_REPSYNCALL_UPDATEA) -> BOOL, #[in] #[opt] #[read_only] pCallbackData: LPVOID, #[incomplete] #[out] pErrors: *mut *mut PDS_REPSYNCALL_ERRINFOA) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaSyncW(#[in] hDS: HANDLE, #[in] NameContext: LPCWSTR, #[in] pUuidDsaSrc: *const UUID, Options: ULONG) -> DWORD;
+        extern fn DsReplicaSyncAllW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] pszNameContext: LPCWSTR, ulFlags: ULONG, pFnCallBack: extern fn(LPVOID, PDS_REPSYNCALL_UPDATEW) -> BOOL, #[in] #[opt] #[read_only] pCallbackData: LPVOID, #[incomplete] #[out] pErrors: *mut *mut PDS_REPSYNCALL_ERRINFOW) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaUpdateRefsA(#[in] hDS: HANDLE, #[in] NameContext: LPCSTR, #[in] DsaDest: LPCSTR, #[in] pUuidDsaDest: *const UUID, Options: ULONG) -> DWORD;
+        extern fn DsReplicaSyncW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCWSTR, #[in] #[read_only] pUuidDsaSrc: *const UUID, Options: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaUpdateRefsW(#[in] hDS: HANDLE, #[in] NameContext: LPCWSTR, #[in] DsaDest: LPCWSTR, #[in] pUuidDsaDest: *const UUID, Options: ULONG) -> DWORD;
+        extern fn DsReplicaUpdateRefsA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCSTR, #[in] #[read_only] DsaDest: LPCSTR, #[in] #[read_only] pUuidDsaDest: *const UUID, Options: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaVerifyObjectsA(#[in] hDS: HANDLE, #[in] NameContext: LPCSTR, #[in] pUuidDsaSrc: *const UUID, ulOptions: ULONG) -> DWORD;
+        extern fn DsReplicaUpdateRefsW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCWSTR, #[in] #[read_only] DsaDest: LPCWSTR, #[in] #[read_only] pUuidDsaDest: *const UUID, Options: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsReplicaVerifyObjectsW(#[in] hDS: HANDLE, #[in] NameContext: LPCWSTR, #[in] pUuidDsaSrc: *const UUID, ulOptions: ULONG) -> DWORD;
+        extern fn DsReplicaVerifyObjectsA(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCSTR, #[in] #[read_only] pUuidDsaSrc: *const UUID, ulOptions: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsServerRegisterSpnA(Operation: DS_SPN_WRITE_OP, #[in] ServiceClass: LPCSTR, #[in] #[opt] UserObjectDN: LPCSTR) -> DWORD;
+        extern fn DsReplicaVerifyObjectsW(#[in] #[read_only] hDS: HANDLE, #[in] #[read_only] NameContext: LPCWSTR, #[in] #[read_only] pUuidDsaSrc: *const UUID, ulOptions: ULONG) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsServerRegisterSpnW(Operation: DS_SPN_WRITE_OP, #[in] ServiceClass: LPCWSTR, #[in] #[opt] UserObjectDN: LPCWSTR) -> DWORD;
-        #[library("NTDSAPI.dll")]
-        extern fn DsUnBindA(#[in] phDS: *mut HANDLE) -> DWORD;
-        #[library("NTDSAPI.dll")]
-        extern fn DsUnBindW(#[in] phDS: *mut HANDLE) -> DWORD;
+        extern fn DsServerRegisterSpnA(Operation: DS_SPN_WRITE_OP, #[in] #[read_only] ServiceClass: LPCSTR, #[in] #[opt] #[read_only] UserObjectDN: LPCSTR) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsWriteAccountSpnA(#[in] hDS: HANDLE, #[in] Operation: DS_SPN_WRITE_OP, #[in] pszAccount: LPCSTR, #[in] cSpn: DWORD, #[buffer(cSpn)] #[in] rpszSpn: *mut LPCSTR) -> DWORD;
+        extern fn DsServerRegisterSpnW(Operation: DS_SPN_WRITE_OP, #[in] #[read_only] ServiceClass: LPCWSTR, #[in] #[opt] #[read_only] UserObjectDN: LPCWSTR) -> DWORD;
+        #[library("NTDSAPI.dll")]
+        extern fn DsUnBindA(#[in] #[read_only] phDS: *mut HANDLE) -> DWORD;
+        #[library("NTDSAPI.dll")]
+        extern fn DsUnBindW(#[in] #[read_only] phDS: *mut HANDLE) -> DWORD;
         #[library("NTDSAPI.dll")]
         #[must_use]
-        extern fn DsWriteAccountSpnW(#[in] hDS: HANDLE, #[in] Operation: DS_SPN_WRITE_OP, #[in] pszAccount: LPCWSTR, #[in] cSpn: DWORD, #[buffer(cSpn)] #[in] rpszSpn: *mut LPCWSTR) -> DWORD;
+        extern fn DsWriteAccountSpnA(#[in] #[read_only] hDS: HANDLE, #[in] Operation: DS_SPN_WRITE_OP, #[in] #[read_only] pszAccount: LPCSTR, #[in] cSpn: DWORD, #[buffer(cSpn)] #[in] #[read_only] rpszSpn: *mut LPCSTR) -> DWORD;
+        #[library("NTDSAPI.dll")]
+        #[must_use]
+        extern fn DsWriteAccountSpnW(#[in] #[read_only] hDS: HANDLE, #[in] Operation: DS_SPN_WRITE_OP, #[in] #[read_only] pszAccount: LPCWSTR, #[in] cSpn: DWORD, #[buffer(cSpn)] #[in] #[read_only] rpszSpn: *mut LPCWSTR) -> DWORD;
         const FLAG_DISABLABLE_OPTIONAL_FEATURE: i32 = 4;
         const FLAG_DOMAIN_OPTIONAL_FEATURE: i32 = 2;
         const FLAG_FOREST_OPTIONAL_FEATURE: i32 = 1;

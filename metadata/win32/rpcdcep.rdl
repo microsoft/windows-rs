@@ -4,67 +4,67 @@ mod Windows {
         type I_RPC_MUTEX = *mut void;
         const I_RRPCUNINITIALIZENDROLE_EXPORT_NAME: LPCSTR = 1000;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcAllocate(Size: u32) -> *mut void;
+        extern fn I_RpcAllocate(#[in] Size: u32) -> *mut void;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcBindingCopy(SourceBinding: RPC_BINDING_HANDLE, DestinationBinding: *mut RPC_BINDING_HANDLE) -> RPC_STATUS;
+        extern fn I_RpcBindingCopy(#[in] SourceBinding: RPC_BINDING_HANDLE, #[out] DestinationBinding: *mut RPC_BINDING_HANDLE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingCreateNP(#[in] ServerName: RPC_WSTR, #[in] ServiceName: RPC_WSTR, #[in] NetworkOptions: RPC_WSTR, #[out] Binding: *mut RPC_BINDING_HANDLE) -> RPC_STATUS;
+        extern fn I_RpcBindingCreateNP(#[in] #[read_only] ServerName: RPC_WSTR, #[in] #[read_only] ServiceName: RPC_WSTR, #[in] #[read_only] NetworkOptions: RPC_WSTR, #[out] Binding: *mut RPC_BINDING_HANDLE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingHandleToAsyncHandle(Binding: RPC_BINDING_HANDLE, AsyncHandle: *mut *mut void) -> RPC_STATUS;
-        #[library("RPCRT4.dll")]
-        #[must_use]
-        extern fn I_RpcBindingInqDynamicEndpointA(#[in] Binding: RPC_BINDING_HANDLE, #[out] DynamicEndpoint: *mut RPC_CSTR) -> RPC_STATUS;
+        extern fn I_RpcBindingHandleToAsyncHandle(#[in] Binding: RPC_BINDING_HANDLE, #[out] AsyncHandle: *mut *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcBindingInqDynamicEndpointW(#[in] Binding: RPC_BINDING_HANDLE, #[out] DynamicEndpoint: *mut RPC_WSTR) -> RPC_STATUS;
-        #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingInqLocalClientPID(Binding: RPC_BINDING_HANDLE, Pid: *mut u32) -> RPC_STATUS;
-        #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingInqMarshalledTargetInfo(#[in] Binding: RPC_BINDING_HANDLE, #[out] MarshalledTargetInfoSize: *mut u32, #[incomplete] #[out] MarshalledTargetInfo: *mut RPC_CSTR) -> RPC_STATUS;
-        #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingInqSecurityContext(Binding: RPC_BINDING_HANDLE, SecurityContextHandle: *mut *mut void) -> RPC_STATUS;
-        #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingInqSecurityContextKeyInfo(#[in] #[opt] Binding: RPC_BINDING_HANDLE, #[in] #[out] KeyInfo: *mut void) -> RPC_STATUS;
+        extern fn I_RpcBindingInqDynamicEndpointA(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[out] DynamicEndpoint: *mut RPC_CSTR) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcBindingInqTransportType(Binding: RPC_BINDING_HANDLE, Type: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcBindingInqDynamicEndpointW(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[out] DynamicEndpoint: *mut RPC_WSTR) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingInqWireIdForSnego(#[in] Binding: RPC_BINDING_HANDLE, #[out] WireId: *mut u8) -> RPC_STATUS;
+        extern fn I_RpcBindingInqLocalClientPID(#[in] Binding: RPC_BINDING_HANDLE, #[out] Pid: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingIsClientLocal(BindingHandle: RPC_BINDING_HANDLE, ClientLocalFlag: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcBindingInqMarshalledTargetInfo(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[out] MarshalledTargetInfoSize: *mut u32, #[incomplete] #[out] MarshalledTargetInfo: *mut RPC_CSTR) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingIsServerLocal(#[in] Binding: RPC_BINDING_HANDLE, #[out] ServerLocalFlag: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcBindingInqSecurityContext(#[in] Binding: RPC_BINDING_HANDLE, #[out] SecurityContextHandle: *mut *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingSetPrivateOption(#[in] hBinding: RPC_BINDING_HANDLE, #[in] option: u32, #[in] optionValue: ULONG_PTR) -> RPC_STATUS;
+        extern fn I_RpcBindingInqSecurityContextKeyInfo(#[in] #[opt] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] #[out] KeyInfo: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcBindingToStaticStringBindingW(Binding: RPC_BINDING_HANDLE, StringBinding: *mut *mut u16) -> RPC_STATUS;
+        #[must_use]
+        extern fn I_RpcBindingInqTransportType(#[in] Binding: RPC_BINDING_HANDLE, #[out] Type: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcClearMutex(Mutex: I_RPC_MUTEX);
+        extern fn I_RpcBindingInqWireIdForSnego(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[out] WireId: *mut u8) -> RPC_STATUS;
+        #[library("RPCRT4.dll")]
+        extern fn I_RpcBindingIsClientLocal(#[in] #[opt] BindingHandle: RPC_BINDING_HANDLE, #[out] ClientLocalFlag: *mut u32) -> RPC_STATUS;
+        #[library("RPCRT4.dll")]
+        extern fn I_RpcBindingIsServerLocal(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[out] ServerLocalFlag: *mut u32) -> RPC_STATUS;
+        #[library("RPCRT4.dll")]
+        extern fn I_RpcBindingSetPrivateOption(#[in] #[read_only] hBinding: RPC_BINDING_HANDLE, #[in] option: u32, #[in] optionValue: ULONG_PTR) -> RPC_STATUS;
+        #[library("RPCRT4.dll")]
+        extern fn I_RpcBindingToStaticStringBindingW(#[in] Binding: RPC_BINDING_HANDLE, #[out] StringBinding: *mut *mut u16) -> RPC_STATUS;
+        #[library("RPCRT4.dll")]
+        extern fn I_RpcClearMutex(#[in] Mutex: I_RPC_MUTEX);
         #[arch(X86)]
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcConnectionInqSockBuffSize(RecvBuffSize: *mut u32, SendBuffSize: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcConnectionInqSockBuffSize(#[out] RecvBuffSize: *mut u32, #[out] SendBuffSize: *mut u32) -> RPC_STATUS;
         #[arch(X86)]
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcConnectionSetSockBuffSize(RecvBuffSize: u32, SendBuffSize: u32) -> RPC_STATUS;
+        extern fn I_RpcConnectionSetSockBuffSize(#[in] RecvBuffSize: u32, #[in] SendBuffSize: u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcDeleteMutex(Mutex: I_RPC_MUTEX);
+        extern fn I_RpcDeleteMutex(#[in] Mutex: I_RPC_MUTEX);
         #[library("RPCRT4.dll")]
-        extern fn I_RpcFree(Object: *mut void);
+        extern fn I_RpcFree(#[in] Object: *mut void);
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcFreeBuffer(Message: *mut RPC_MESSAGE) -> RPC_STATUS;
+        extern fn I_RpcFreeBuffer(#[in] #[out] Message: *mut RPC_MESSAGE) -> RPC_STATUS;
         extern fn I_RpcFreeCalloutStateFn(CallOutState: *mut RDR_CALLOUT_STATE);
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcFreePipeBuffer(Message: *mut RPC_MESSAGE) -> RPC_STATUS;
+        extern fn I_RpcFreePipeBuffer(#[in] #[out] Message: *mut RPC_MESSAGE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcGetBuffer(Message: *mut RPC_MESSAGE) -> RPC_STATUS;
+        extern fn I_RpcGetBuffer(#[in] #[out] Message: *mut RPC_MESSAGE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcGetBufferWithObject(Message: *mut RPC_MESSAGE, ObjectUuid: *mut UUID) -> RPC_STATUS;
+        extern fn I_RpcGetBufferWithObject(#[in] #[out] Message: *mut RPC_MESSAGE, #[in] ObjectUuid: *mut UUID) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn I_RpcGetCurrentCallHandle() -> RPC_BINDING_HANDLE;
         #[library("RPCRT4.dll")]
@@ -73,27 +73,27 @@ mod Windows {
         extern fn I_RpcGetExtendedError() -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcIfInqTransferSyntaxes(RpcIfHandle: RPC_IF_HANDLE, TransferSyntaxes: *mut RPC_TRANSFER_SYNTAX, TransferSyntaxSize: u32, TransferSyntaxCount: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcIfInqTransferSyntaxes(#[in] RpcIfHandle: RPC_IF_HANDLE, #[out] TransferSyntaxes: *mut RPC_TRANSFER_SYNTAX, #[in] TransferSyntaxSize: u32, #[out] TransferSyntaxCount: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcMapWin32Status(Status: RPC_STATUS) -> i32;
+        extern fn I_RpcMapWin32Status(#[in] Status: RPC_STATUS) -> i32;
         #[library("RPCRT4.dll")]
         extern fn I_RpcMgmtEnableDedicatedThreadPool() -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcNegotiateTransferSyntax(Message: *mut RPC_MESSAGE) -> RPC_STATUS;
+        extern fn I_RpcNegotiateTransferSyntax(#[in] #[out] Message: *mut RPC_MESSAGE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcNsBindingSetEntryNameA(#[in] Binding: RPC_BINDING_HANDLE, #[in] EntryNameSyntax: u32, #[in] EntryName: RPC_CSTR) -> RPC_STATUS;
+        extern fn I_RpcNsBindingSetEntryNameA(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] EntryNameSyntax: u32, #[in] #[read_only] EntryName: RPC_CSTR) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcNsBindingSetEntryNameW(#[in] Binding: RPC_BINDING_HANDLE, #[in] EntryNameSyntax: u32, #[in] EntryName: RPC_WSTR) -> RPC_STATUS;
+        extern fn I_RpcNsBindingSetEntryNameW(#[in] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] EntryNameSyntax: u32, #[in] #[read_only] EntryName: RPC_WSTR) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcNsInterfaceExported(EntryNameSyntax: u32, EntryName: *mut u16, RpcInterfaceInformation: *mut RPC_SERVER_INTERFACE) -> RPC_STATUS;
+        extern fn I_RpcNsInterfaceExported(#[in] EntryNameSyntax: u32, #[in] EntryName: *mut u16, #[in] RpcInterfaceInformation: *mut RPC_SERVER_INTERFACE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcNsInterfaceUnexported(EntryNameSyntax: u32, EntryName: *mut u16, RpcInterfaceInformation: *mut RPC_SERVER_INTERFACE) -> RPC_STATUS;
+        extern fn I_RpcNsInterfaceUnexported(#[in] EntryNameSyntax: u32, #[in] EntryName: *mut u16, #[in] RpcInterfaceInformation: *mut RPC_SERVER_INTERFACE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcOpenClientProcess(#[in] #[opt] Binding: RPC_BINDING_HANDLE, #[in] DesiredAccess: u32, #[out] ClientProcess: *mut *mut void) -> RPC_STATUS;
+        extern fn I_RpcOpenClientProcess(#[in] #[opt] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] DesiredAccess: u32, #[out] ClientProcess: *mut *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcPauseExecution(Milliseconds: u32);
+        extern fn I_RpcPauseExecution(#[in] Milliseconds: u32);
         extern fn I_RpcPerformCalloutFn(Context: *mut void, CallOutState: *mut RDR_CALLOUT_STATE, Stage: RPC_HTTP_REDIRECTOR_STAGE) -> RPC_STATUS;
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -120,64 +120,64 @@ mod Windows {
             RpcProxyUpdatePerfCounterFn: I_RpcProxyUpdatePerfCounterFn,
             RpcProxyUpdatePerfCounterBackendServerFn: I_RpcProxyUpdatePerfCounterBackendServerFn,
         }
-        extern fn I_RpcProxyFilterIfFn(#[in] Context: *mut void, #[in] IfUuid: *mut UUID, #[in] IfMajorVersion: u16, #[out] fAllow: *mut i32) -> RPC_STATUS;
+        extern fn I_RpcProxyFilterIfFn(#[in] #[read_only] Context: *mut void, #[in] #[read_only] IfUuid: *mut UUID, #[in] IfMajorVersion: u16, #[out] fAllow: *mut i32) -> RPC_STATUS;
         extern fn I_RpcProxyGetClientAddressFn(Context: *mut void, Buffer: *mut i8, BufferLength: *mut u32) -> RPC_STATUS;
-        extern fn I_RpcProxyGetClientSessionAndResourceUUID(#[in] Context: *mut void, #[opt] #[out] SessionIdPresent: *mut i32, #[opt] #[out] SessionId: *mut UUID, #[out] ResourceIdPresent: *mut i32, #[out] ResourceId: *mut UUID) -> RPC_STATUS;
+        extern fn I_RpcProxyGetClientSessionAndResourceUUID(#[in] #[read_only] Context: *mut void, #[opt] #[out] SessionIdPresent: *mut i32, #[opt] #[out] SessionId: *mut UUID, #[out] ResourceIdPresent: *mut i32, #[out] ResourceId: *mut UUID) -> RPC_STATUS;
         extern fn I_RpcProxyGetConnectionTimeoutFn(ConnectionTimeout: *mut u32) -> RPC_STATUS;
-        extern fn I_RpcProxyIsValidMachineFn(#[in] Machine: RPC_WSTR, #[in] DotMachine: RPC_WSTR, #[in] PortNumber: u32) -> RPC_STATUS;
-        extern fn I_RpcProxyUpdatePerfCounterBackendServerFn(#[in] MachineName: *mut u16, #[in] IsConnectEvent: i32);
+        extern fn I_RpcProxyIsValidMachineFn(#[in] #[read_only] Machine: RPC_WSTR, #[in] #[read_only] DotMachine: RPC_WSTR, #[in] PortNumber: u32) -> RPC_STATUS;
+        extern fn I_RpcProxyUpdatePerfCounterBackendServerFn(#[in] #[read_only] MachineName: *mut u16, #[in] IsConnectEvent: i32);
         extern fn I_RpcProxyUpdatePerfCounterFn(#[in] Counter: RpcPerfCounters, #[in] ModifyTrend: i32, #[in] Size: u32);
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcReallocPipeBuffer(#[in] Message: PRPC_MESSAGE, NewSize: u32) -> RPC_STATUS;
+        extern fn I_RpcReallocPipeBuffer(#[in] #[read_only] Message: PRPC_MESSAGE, NewSize: u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcReceive(Message: PRPC_MESSAGE, Size: u32) -> RPC_STATUS;
+        extern fn I_RpcReceive(#[in] #[out] Message: PRPC_MESSAGE, #[in] Size: u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcRecordCalloutFailure(RpcStatus: RPC_STATUS, CallOutState: *mut RDR_CALLOUT_STATE, DllName: *mut u16);
+        extern fn I_RpcRecordCalloutFailure(#[in] RpcStatus: RPC_STATUS, #[in] CallOutState: *mut RDR_CALLOUT_STATE, #[in] DllName: *mut u16);
         #[library("RPCRT4.dll")]
-        extern fn I_RpcRequestMutex(Mutex: *mut I_RPC_MUTEX);
-        #[library("RPCRT4.dll")]
-        #[must_use]
-        extern fn I_RpcSend(Message: PRPC_MESSAGE) -> RPC_STATUS;
+        extern fn I_RpcRequestMutex(#[in] #[out] Mutex: *mut I_RPC_MUTEX);
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcSendReceive(Message: *mut RPC_MESSAGE) -> RPC_STATUS;
+        extern fn I_RpcSend(#[in] #[out] Message: PRPC_MESSAGE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerCheckClientRestriction(Context: RPC_BINDING_HANDLE) -> RPC_STATUS;
+        #[must_use]
+        extern fn I_RpcSendReceive(#[in] #[out] Message: *mut RPC_MESSAGE) -> RPC_STATUS;
+        #[library("RPCRT4.dll")]
+        extern fn I_RpcServerCheckClientRestriction(#[in] Context: RPC_BINDING_HANDLE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn I_RpcServerDisableExceptionFilter() -> i32;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerGetAssociationID(#[in] #[opt] Binding: RPC_BINDING_HANDLE, #[out] AssociationID: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcServerGetAssociationID(#[in] #[opt] #[read_only] Binding: RPC_BINDING_HANDLE, #[out] AssociationID: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn I_RpcServerInqAddressChangeFn() -> RPC_ADDRESS_CHANGE_FN;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerInqLocalConnAddress(Binding: RPC_BINDING_HANDLE, Buffer: *mut void, BufferSize: *mut u32, AddressFormat: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcServerInqLocalConnAddress(#[in] Binding: RPC_BINDING_HANDLE, #[in] #[out] Buffer: *mut void, #[in] #[out] BufferSize: *mut u32, #[out] AddressFormat: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerInqRemoteConnAddress(Binding: RPC_BINDING_HANDLE, Buffer: *mut void, BufferSize: *mut u32, AddressFormat: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcServerInqRemoteConnAddress(#[in] Binding: RPC_BINDING_HANDLE, #[in] #[out] Buffer: *mut void, #[in] #[out] BufferSize: *mut u32, #[out] AddressFormat: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerInqTransportType(Type: *mut u32) -> RPC_STATUS;
+        extern fn I_RpcServerInqTransportType(#[out] Type: *mut u32) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_RpcServerRegisterForwardFunction(pForwardFunction: RPC_FORWARD_FUNCTION) -> RPC_STATUS;
+        extern fn I_RpcServerRegisterForwardFunction(#[in] pForwardFunction: RPC_FORWARD_FUNCTION) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerSetAddressChangeFn(pAddressChangeFn: RPC_ADDRESS_CHANGE_FN) -> RPC_STATUS;
+        extern fn I_RpcServerSetAddressChangeFn(#[in] pAddressChangeFn: RPC_ADDRESS_CHANGE_FN) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerStartService(#[in] Protseq: RPC_WSTR, #[in] Endpoint: RPC_WSTR, #[in] IfSpec: RPC_IF_HANDLE) -> RPC_STATUS;
+        extern fn I_RpcServerStartService(#[in] #[read_only] Protseq: RPC_WSTR, #[in] #[read_only] Endpoint: RPC_WSTR, #[in] #[read_only] IfSpec: RPC_IF_HANDLE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerSubscribeForDisconnectNotification(#[in] #[opt] Binding: RPC_BINDING_HANDLE, #[in] #[opt] hEvent: *mut void) -> RPC_STATUS;
+        extern fn I_RpcServerSubscribeForDisconnectNotification(#[in] #[opt] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] #[opt] #[read_only] hEvent: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerSubscribeForDisconnectNotification2(#[in] #[opt] Binding: RPC_BINDING_HANDLE, #[in] hEvent: *mut void, #[out] SubscriptionId: *mut UUID) -> RPC_STATUS;
+        extern fn I_RpcServerSubscribeForDisconnectNotification2(#[in] #[opt] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] #[read_only] hEvent: *mut void, #[out] SubscriptionId: *mut UUID) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerUnsubscribeForDisconnectNotification(#[in] #[opt] Binding: RPC_BINDING_HANDLE, #[in] SubscriptionId: UUID) -> RPC_STATUS;
+        extern fn I_RpcServerUnsubscribeForDisconnectNotification(#[in] #[opt] #[read_only] Binding: RPC_BINDING_HANDLE, #[in] SubscriptionId: UUID) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerUseProtseq2A(#[in] #[opt] NetworkAddress: RPC_CSTR, #[in] Protseq: RPC_CSTR, #[in] MaxCalls: u32, #[in] #[opt] SecurityDescriptor: *mut void, #[in] Policy: *mut void) -> RPC_STATUS;
+        extern fn I_RpcServerUseProtseq2A(#[in] #[opt] #[read_only] NetworkAddress: RPC_CSTR, #[in] #[read_only] Protseq: RPC_CSTR, #[in] MaxCalls: u32, #[in] #[opt] #[read_only] SecurityDescriptor: *mut void, #[in] #[read_only] Policy: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerUseProtseq2W(#[in] #[opt] NetworkAddress: RPC_WSTR, #[in] Protseq: RPC_WSTR, #[in] MaxCalls: u32, #[in] #[opt] SecurityDescriptor: *mut void, #[in] Policy: *mut void) -> RPC_STATUS;
+        extern fn I_RpcServerUseProtseq2W(#[in] #[opt] #[read_only] NetworkAddress: RPC_WSTR, #[in] #[read_only] Protseq: RPC_WSTR, #[in] MaxCalls: u32, #[in] #[opt] #[read_only] SecurityDescriptor: *mut void, #[in] #[read_only] Policy: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerUseProtseqEp2A(#[in] #[opt] NetworkAddress: RPC_CSTR, #[in] Protseq: RPC_CSTR, #[in] MaxCalls: u32, #[in] Endpoint: RPC_CSTR, #[in] #[opt] SecurityDescriptor: *mut void, #[in] Policy: *mut void) -> RPC_STATUS;
+        extern fn I_RpcServerUseProtseqEp2A(#[in] #[opt] #[read_only] NetworkAddress: RPC_CSTR, #[in] #[read_only] Protseq: RPC_CSTR, #[in] MaxCalls: u32, #[in] #[read_only] Endpoint: RPC_CSTR, #[in] #[opt] #[read_only] SecurityDescriptor: *mut void, #[in] #[read_only] Policy: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn I_RpcServerUseProtseqEp2W(#[in] #[opt] NetworkAddress: RPC_WSTR, #[in] Protseq: RPC_WSTR, #[in] MaxCalls: u32, #[in] Endpoint: RPC_WSTR, #[in] #[opt] SecurityDescriptor: *mut void, #[in] Policy: *mut void) -> RPC_STATUS;
+        extern fn I_RpcServerUseProtseqEp2W(#[in] #[opt] #[read_only] NetworkAddress: RPC_WSTR, #[in] #[read_only] Protseq: RPC_WSTR, #[in] MaxCalls: u32, #[in] #[read_only] Endpoint: RPC_WSTR, #[in] #[opt] #[read_only] SecurityDescriptor: *mut void, #[in] #[read_only] Policy: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn I_RpcSessionStrictContextHandle();
         #[library("RPCRT4.dll")]
@@ -188,7 +188,7 @@ mod Windows {
         extern fn I_RpcTurnOnEEInfoPropagation() -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         #[must_use]
-        extern fn I_UuidCreate(Uuid: *mut UUID) -> RPC_STATUS;
+        extern fn I_UuidCreate(#[out] Uuid: *mut UUID) -> RPC_STATUS;
         #[repr(i32)]
         enum LRPC_SYSTEM_HANDLE_MARSHAL_DIRECTION {
             MarshalDirectionMarshal = 0,
@@ -255,7 +255,7 @@ mod Windows {
         const RPCFLG_NON_NDR: u32 = 2147483648;
         const RPCFLG_SENDER_WAITING_FOR_REPLY: u32 = 8388608;
         const RPCFLG_WINRT_REMOTE_ASYNC: u32 = 32;
-        extern "C" fn RPCLT_PDU_FILTER_FUNC(Buffer: *mut void, BufferLength: u32, fDatagram: i32);
+        extern "C" fn RPCLT_PDU_FILTER_FUNC(#[in] Buffer: *mut void, #[in] BufferLength: u32, #[in] fDatagram: i32);
         extern fn RPC_ADDRESS_CHANGE_FN(arg: *mut void);
         #[repr(i32)]
         enum RPC_ADDRESS_CHANGE_TYPE {
@@ -263,7 +263,7 @@ mod Windows {
             PROTOCOL_LOADED = 2,
             PROTOCOL_ADDRESS_CHANGE = 3,
         }
-        extern "C" fn RPC_BLOCKING_FN(hWnd: *mut void, Context: *mut void, hSyncEvent: *mut void) -> RPC_STATUS;
+        extern "C" fn RPC_BLOCKING_FN(#[in] hWnd: *mut void, #[in] Context: *mut void, #[in] #[opt] hSyncEvent: *mut void) -> RPC_STATUS;
         const RPC_BUFFER_ASYNC: i32 = 32768;
         const RPC_BUFFER_COMPLETE: i32 = 4096;
         const RPC_BUFFER_EXTRA: i32 = 16384;

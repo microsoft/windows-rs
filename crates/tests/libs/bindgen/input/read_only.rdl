@@ -1,0 +1,74 @@
+//! --filter Test --sys
+#[win32]
+mod Test {
+    type Pointer = *mut i32;
+    type Alias = Pointer;
+    type Pointers = *mut Pointer;
+    type Text = *mut u16;
+    type ConstPointer = *const i32;
+    struct Opaque {
+        unused: i32,
+    }
+    type Handle = *mut Opaque;
+
+    #[library("fixture.dll")]
+    extern fn Direct(#[in] #[read_only] value: *mut i32);
+    #[library("fixture.dll")]
+    extern fn Indirect(#[in] #[read_only] value: Alias);
+    #[library("fixture.dll")]
+    extern fn Nested(#[in] #[read_only] value: *mut *mut i32);
+    #[library("fixture.dll")]
+    extern fn NestedAlias(#[in] #[read_only] value: Pointers);
+    #[library("fixture.dll")]
+    extern fn PointerToAlias(#[in] #[read_only] value: *mut Pointer);
+    #[library("fixture.dll")]
+    extern fn PointerToHandle(#[in] #[read_only] value: *mut Handle);
+    #[library("fixture.dll")]
+    extern fn String(#[in] #[read_only] value: Text);
+    #[library("fixture.dll")]
+    extern fn Direction(#[in] value: *mut i32);
+    #[library("fixture.dll")]
+    extern fn DirectionAlias(#[in] value: Alias);
+    #[library("fixture.dll")]
+    extern fn AlreadyConst(#[in] #[read_only] value: ConstPointer);
+    #[library("fixture.dll")]
+    extern fn Nominal(#[in] #[read_only] value: Handle);
+    #[library("fixture.dll")]
+    extern fn ReadHString(#[in] #[read_only] value: Windows::Win32::HSTRING);
+    #[library("fixture.dll")]
+    extern fn ReadBString(#[in] #[read_only] value: Windows::Win32::BSTR);
+    #[library("fixture.dll")]
+    extern fn ReadNarrow(#[in] #[read_only] value: Windows::Win32::PSTR);
+    #[library("fixture.dll")]
+    extern fn ReadWide(#[in] #[read_only] value: Windows::Win32::LPWSTR);
+    #[library("fixture.dll")]
+    extern fn DirectionNarrow(#[in] value: Windows::Win32::PSTR);
+    #[library("fixture.dll")]
+    extern fn DirectionWide(#[in] value: Windows::Win32::PWSTR);
+    #[library("fixture.dll")]
+    extern fn OutputWide(#[out] value: Windows::Win32::PWSTR);
+    #[library("fixture.dll")]
+    extern fn PointerToWide(#[in] #[read_only] value: *mut Windows::Win32::PWSTR);
+    extern "system" fn StringCallback(#[in] #[read_only] value: Windows::Win32::PWSTR);
+    extern "system" fn Callback(#[in] #[read_only] value: Pointer);
+    extern "system" fn DirectionCallback(#[in] value: Pointer);
+}
+
+#[win32]
+mod Windows {
+    mod Win32 {
+        struct HSTRING__ {
+            unused: i32,
+        }
+        type HSTRING = *mut HSTRING__;
+        type BSTR = *mut u16;
+        type PSTR = *mut u8;
+        type PWSTR = *mut u16;
+        type LPWSTR = PWSTR;
+        mod Metadata {
+            attribute ReadOnlyAttribute {
+                fn();
+            }
+        }
+    }
+}

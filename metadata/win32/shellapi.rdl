@@ -73,9 +73,9 @@ mod Windows {
             pszClass: PCWSTR,
         }
         #[library("SHELL32.dll")]
-        extern fn AssocCreateForClasses(#[buffer(cClasses)] #[in] rgClasses: *const ASSOCIATIONELEMENT, cClasses: ULONG, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn AssocCreateForClasses(#[buffer(cClasses)] #[in] #[read_only] rgClasses: *const ASSOCIATIONELEMENT, cClasses: ULONG, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn CommandLineToArgvW(#[in] lpCmdLine: LPCWSTR, #[out] pNumArgs: *mut i32) -> *mut LPWSTR;
+        extern fn CommandLineToArgvW(#[in] #[read_only] lpCmdLine: LPCWSTR, #[out] pNumArgs: *mut i32) -> *mut LPWSTR;
         type DRAGINFO = DRAGINFOA;
         #[arch(X64 | Arm64)]
         struct DRAGINFOA {
@@ -116,17 +116,17 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn DoEnvironmentSubstW(#[buffer(cchSrc)] #[in] #[out] pszSrc: LPWSTR, cchSrc: UINT) -> DWORD;
         #[library("SHELL32.dll")]
-        extern fn DragAcceptFiles(#[in] hWnd: HWND, #[in] fAccept: BOOL);
+        extern fn DragAcceptFiles(#[in] #[read_only] hWnd: HWND, #[in] fAccept: BOOL);
         #[library("SHELL32.dll")]
-        extern fn DragFinish(#[in] hDrop: HDROP);
+        extern fn DragFinish(#[in] #[read_only] hDrop: HDROP);
         #[library("SHELL32.dll")]
-        extern fn DragQueryFileA(#[in] hDrop: HDROP, #[in] iFile: UINT, #[buffer(cch)] #[opt] #[out] lpszFile: LPSTR, #[in] cch: UINT) -> UINT;
+        extern fn DragQueryFileA(#[in] #[read_only] hDrop: HDROP, #[in] iFile: UINT, #[buffer(cch)] #[opt] #[out] lpszFile: LPSTR, #[in] cch: UINT) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn DragQueryFileW(#[in] hDrop: HDROP, #[in] iFile: UINT, #[buffer(cch)] #[opt] #[out] lpszFile: LPWSTR, #[in] cch: UINT) -> UINT;
+        extern fn DragQueryFileW(#[in] #[read_only] hDrop: HDROP, #[in] iFile: UINT, #[buffer(cch)] #[opt] #[out] lpszFile: LPWSTR, #[in] cch: UINT) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn DragQueryPoint(#[in] hDrop: HDROP, #[out] ppt: *mut POINT) -> BOOL;
+        extern fn DragQueryPoint(#[in] #[read_only] hDrop: HDROP, #[out] ppt: *mut POINT) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn DuplicateIcon(#[reserved] hInst: HINSTANCE, #[in] hIcon: HICON) -> HICON;
+        extern fn DuplicateIcon(#[reserved] hInst: HINSTANCE, #[in] #[read_only] hIcon: HICON) -> HICON;
         #[library("SHELL32.dll")]
         extern fn ExtractAssociatedIconA(#[reserved] hInst: HINSTANCE, #[buffer(128)] #[in] #[out] pszIconPath: LPSTR, #[in] #[out] piIcon: *mut WORD) -> HICON;
         #[library("SHELL32.dll")]
@@ -136,13 +136,13 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn ExtractAssociatedIconW(#[reserved] hInst: HINSTANCE, #[buffer(128)] #[in] #[out] pszIconPath: LPWSTR, #[in] #[out] piIcon: *mut WORD) -> HICON;
         #[library("SHELL32.dll")]
-        extern fn ExtractIconA(#[reserved] hInst: HINSTANCE, #[in] pszExeFileName: LPCSTR, nIconIndex: UINT) -> HICON;
+        extern fn ExtractIconA(#[reserved] hInst: HINSTANCE, #[in] #[read_only] pszExeFileName: LPCSTR, nIconIndex: UINT) -> HICON;
         #[library("SHELL32.dll")]
-        extern fn ExtractIconExA(#[in] lpszFile: LPCSTR, nIconIndex: i32, #[buffer(nIcons)] #[opt] #[out] phiconLarge: *mut HICON, #[buffer(nIcons)] #[opt] #[out] phiconSmall: *mut HICON, nIcons: UINT) -> UINT;
+        extern fn ExtractIconExA(#[in] #[read_only] lpszFile: LPCSTR, nIconIndex: i32, #[buffer(nIcons)] #[opt] #[out] phiconLarge: *mut HICON, #[buffer(nIcons)] #[opt] #[out] phiconSmall: *mut HICON, nIcons: UINT) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn ExtractIconExW(#[in] lpszFile: LPCWSTR, nIconIndex: i32, #[buffer(nIcons)] #[opt] #[out] phiconLarge: *mut HICON, #[buffer(nIcons)] #[opt] #[out] phiconSmall: *mut HICON, nIcons: UINT) -> UINT;
+        extern fn ExtractIconExW(#[in] #[read_only] lpszFile: LPCWSTR, nIconIndex: i32, #[buffer(nIcons)] #[opt] #[out] phiconLarge: *mut HICON, #[buffer(nIcons)] #[opt] #[out] phiconSmall: *mut HICON, nIcons: UINT) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn ExtractIconW(#[reserved] hInst: HINSTANCE, #[in] pszExeFileName: LPCWSTR, nIconIndex: UINT) -> HICON;
+        extern fn ExtractIconW(#[reserved] hInst: HINSTANCE, #[in] #[read_only] pszExeFileName: LPCWSTR, nIconIndex: UINT) -> HICON;
         type FILEOP_FLAGS = u16;
         const FOF_ALLOWUNDO: i32 = 64;
         const FOF_CONFIRMMOUSE: i32 = 2;
@@ -166,9 +166,9 @@ mod Windows {
         const FO_MOVE: i32 = 1;
         const FO_RENAME: i32 = 4;
         #[library("SHELL32.dll")]
-        extern fn FindExecutableA(#[in] lpFile: LPCSTR, #[in] #[opt] lpDirectory: LPCSTR, #[buffer(260)] #[out] lpResult: LPSTR) -> HINSTANCE;
+        extern fn FindExecutableA(#[in] #[read_only] lpFile: LPCSTR, #[in] #[opt] #[read_only] lpDirectory: LPCSTR, #[buffer(260)] #[out] lpResult: LPSTR) -> HINSTANCE;
         #[library("SHELL32.dll")]
-        extern fn FindExecutableW(#[in] lpFile: LPCWSTR, #[in] #[opt] lpDirectory: LPCWSTR, #[buffer(260)] #[out] lpResult: LPWSTR) -> HINSTANCE;
+        extern fn FindExecutableW(#[in] #[read_only] lpFile: LPCWSTR, #[in] #[opt] #[read_only] lpDirectory: LPCWSTR, #[buffer(260)] #[out] lpResult: LPWSTR) -> HINSTANCE;
         type HDROP = *mut HDROP__;
         #[arch(X64 | Arm64)]
         struct HDROP__ {
@@ -182,9 +182,9 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn InitNetworkAddressControl() -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn IsLFNDriveA(#[in] #[opt] pszPath: LPCSTR) -> BOOL;
+        extern fn IsLFNDriveA(#[in] #[opt] #[read_only] pszPath: LPCSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn IsLFNDriveW(#[in] #[opt] pszPath: LPCWSTR) -> BOOL;
+        extern fn IsLFNDriveW(#[in] #[opt] #[read_only] pszPath: LPCWSTR) -> BOOL;
         type LPDRAGINFO = *mut DRAGINFOA;
         type LPDRAGINFOA = *mut DRAGINFOA;
         type LPDRAGINFOW = *mut DRAGINFOW;
@@ -420,8 +420,8 @@ mod Windows {
             bModal: BOOL,
         }
         type PAPPBARDATA = *mut APPBARDATA;
-        extern fn PFNCANSHAREFOLDERW(#[in] pszPath: PCWSTR) -> HRESULT;
-        extern fn PFNSHOWSHAREFOLDERUIW(#[in] #[opt] hwndParent: HWND, #[in] pszPath: PCWSTR) -> HRESULT;
+        extern fn PFNCANSHAREFOLDERW(#[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
+        extern fn PFNSHOWSHAREFOLDERUIW(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         type PNC_ADDRESS = *mut NC_ADDRESS;
         type PNOTIFYICONDATA = *mut NOTIFYICONDATAA;
         type PNOTIFYICONDATAA = *mut NOTIFYICONDATAA;
@@ -615,13 +615,13 @@ mod Windows {
         const SHERB_NOPROGRESSUI: i32 = 2;
         const SHERB_NOSOUND: i32 = 4;
         #[library("SHELL32.dll")]
-        extern fn SHEmptyRecycleBinA(#[in] #[opt] hwnd: HWND, #[in] #[opt] pszRootPath: LPCSTR, dwFlags: DWORD) -> HRESULT;
+        extern fn SHEmptyRecycleBinA(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pszRootPath: LPCSTR, dwFlags: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHEmptyRecycleBinW(#[in] #[opt] hwnd: HWND, #[in] #[opt] pszRootPath: LPCWSTR, dwFlags: DWORD) -> HRESULT;
+        extern fn SHEmptyRecycleBinW(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pszRootPath: LPCWSTR, dwFlags: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHEnumerateUnreadMailAccountsW(#[in] #[opt] hKeyUser: HKEY, dwIndex: DWORD, #[buffer(cchMailAddress)] #[out] pszMailAddress: LPWSTR, cchMailAddress: i32) -> HRESULT;
+        extern fn SHEnumerateUnreadMailAccountsW(#[in] #[opt] #[read_only] hKeyUser: HKEY, dwIndex: DWORD, #[buffer(cchMailAddress)] #[out] pszMailAddress: LPWSTR, cchMailAddress: i32) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHEvaluateSystemCommandTemplate(#[in] pszCmdTemplate: PCWSTR, #[out] ppszApplication: *mut PWSTR, #[opt] #[out] ppszCommandLine: *mut PWSTR, #[opt] #[out] ppszParameters: *mut PWSTR) -> HRESULT;
+        extern fn SHEvaluateSystemCommandTemplate(#[in] #[read_only] pszCmdTemplate: PCWSTR, #[out] ppszApplication: *mut PWSTR, #[opt] #[out] ppszCommandLine: *mut PWSTR, #[opt] #[out] ppszParameters: *mut PWSTR) -> HRESULT;
         type SHFILEINFO = SHFILEINFOA;
         #[arch(X64 | Arm64)]
         struct SHFILEINFOA {
@@ -709,7 +709,7 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHFileOperationW(#[in] #[out] lpFileOp: LPSHFILEOPSTRUCTW) -> i32;
         #[library("SHELL32.dll")]
-        extern fn SHFreeNameMappings(#[in] #[opt] hNameMappings: HANDLE);
+        extern fn SHFreeNameMappings(#[in] #[opt] #[read_only] hNameMappings: HANDLE);
         const SHGFI_ADDOVERLAYS: i32 = 32;
         const SHGFI_ATTRIBUTES: i32 = 2048;
         const SHGFI_ATTR_SPECIFIED: i32 = 131072;
@@ -743,29 +743,29 @@ mod Windows {
         const SHGSI_SMALLICON: i32 = 1;
         const SHGSI_SYSICONINDEX: i32 = 16384;
         #[library("SHELL32.dll")]
-        extern fn SHGetDiskFreeSpaceExA(#[in] pszDirectoryName: LPCSTR, #[opt] #[out] pulFreeBytesAvailableToCaller: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfBytes: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfFreeBytes: *mut ULARGE_INTEGER) -> BOOL;
+        extern fn SHGetDiskFreeSpaceExA(#[in] #[read_only] pszDirectoryName: LPCSTR, #[opt] #[out] pulFreeBytesAvailableToCaller: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfBytes: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfFreeBytes: *mut ULARGE_INTEGER) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetDiskFreeSpaceExW(#[in] pszDirectoryName: LPCWSTR, #[opt] #[out] pulFreeBytesAvailableToCaller: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfBytes: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfFreeBytes: *mut ULARGE_INTEGER) -> BOOL;
+        extern fn SHGetDiskFreeSpaceExW(#[in] #[read_only] pszDirectoryName: LPCWSTR, #[opt] #[out] pulFreeBytesAvailableToCaller: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfBytes: *mut ULARGE_INTEGER, #[opt] #[out] pulTotalNumberOfFreeBytes: *mut ULARGE_INTEGER) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetDriveMedia(#[in] pszDrive: PCWSTR, #[out] pdwMediaContent: *mut DWORD) -> HRESULT;
+        extern fn SHGetDriveMedia(#[in] #[read_only] pszDrive: PCWSTR, #[out] pdwMediaContent: *mut DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetFileInfoA(#[in] pszPath: LPCSTR, dwFileAttributes: DWORD, #[buffer(bytes(cbFileInfo))] #[in] #[opt] #[out] psfi: *mut SHFILEINFOA, cbFileInfo: UINT, uFlags: UINT) -> DWORD_PTR;
+        extern fn SHGetFileInfoA(#[in] #[read_only] pszPath: LPCSTR, dwFileAttributes: DWORD, #[buffer(bytes(cbFileInfo))] #[in] #[opt] #[out] psfi: *mut SHFILEINFOA, cbFileInfo: UINT, uFlags: UINT) -> DWORD_PTR;
         #[library("SHELL32.dll")]
-        extern fn SHGetFileInfoW(#[in] pszPath: LPCWSTR, dwFileAttributes: DWORD, #[buffer(bytes(cbFileInfo))] #[in] #[opt] #[out] psfi: *mut SHFILEINFOW, cbFileInfo: UINT, uFlags: UINT) -> DWORD_PTR;
+        extern fn SHGetFileInfoW(#[in] #[read_only] pszPath: LPCWSTR, dwFileAttributes: DWORD, #[buffer(bytes(cbFileInfo))] #[in] #[opt] #[out] psfi: *mut SHFILEINFOW, cbFileInfo: UINT, uFlags: UINT) -> DWORD_PTR;
         #[library("SHELL32.dll")]
         extern fn SHGetImageList(#[in] iImageList: i32, #[in] riid: &IID, #[out] ppvObj: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetLocalizedName(#[in] pszPath: PCWSTR, #[buffer(cch)] #[out] pszResModule: PWSTR, cch: UINT, #[out] pidsRes: *mut i32) -> HRESULT;
+        extern fn SHGetLocalizedName(#[in] #[read_only] pszPath: PCWSTR, #[buffer(cch)] #[out] pszResModule: PWSTR, cch: UINT, #[out] pidsRes: *mut i32) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetNewLinkInfoA(#[in] pszLinkTo: LPCSTR, #[in] pszDir: LPCSTR, #[buffer(260)] #[out] pszName: LPSTR, #[out] pfMustCopy: *mut BOOL, #[in] uFlags: UINT) -> BOOL;
+        extern fn SHGetNewLinkInfoA(#[in] #[read_only] pszLinkTo: LPCSTR, #[in] #[read_only] pszDir: LPCSTR, #[buffer(260)] #[out] pszName: LPSTR, #[out] pfMustCopy: *mut BOOL, #[in] uFlags: UINT) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetNewLinkInfoW(#[in] pszLinkTo: LPCWSTR, #[in] pszDir: LPCWSTR, #[buffer(260)] #[out] pszName: LPWSTR, #[out] pfMustCopy: *mut BOOL, #[in] uFlags: UINT) -> BOOL;
+        extern fn SHGetNewLinkInfoW(#[in] #[read_only] pszLinkTo: LPCWSTR, #[in] #[read_only] pszDir: LPCWSTR, #[buffer(260)] #[out] pszName: LPWSTR, #[out] pfMustCopy: *mut BOOL, #[in] uFlags: UINT) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetPropertyStoreForWindow(#[in] hwnd: HWND, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHGetPropertyStoreForWindow(#[in] #[read_only] hwnd: HWND, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHGetStockIconInfo(siid: SHSTOCKICONID, uFlags: UINT, #[in] #[out] psii: *mut SHSTOCKICONINFO) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetUnreadMailCountW(#[in] #[opt] hKeyUser: HKEY, #[in] #[opt] pszMailAddress: LPCWSTR, #[opt] #[out] pdwCount: *mut DWORD, #[opt] #[out] pFileTime: *mut FILETIME, #[buffer(cchShellExecuteCommand)] #[opt] #[out] pszShellExecuteCommand: LPWSTR, cchShellExecuteCommand: i32) -> HRESULT;
+        extern fn SHGetUnreadMailCountW(#[in] #[opt] #[read_only] hKeyUser: HKEY, #[in] #[opt] #[read_only] pszMailAddress: LPCWSTR, #[opt] #[out] pdwCount: *mut DWORD, #[opt] #[out] pFileTime: *mut FILETIME, #[buffer(cchShellExecuteCommand)] #[opt] #[out] pszShellExecuteCommand: LPWSTR, cchShellExecuteCommand: i32) -> HRESULT;
         const SHIL_EXTRALARGE: i32 = 2;
         const SHIL_JUMBO: i32 = 4;
         const SHIL_LARGE: i32 = 0;
@@ -773,11 +773,11 @@ mod Windows {
         const SHIL_SMALL: i32 = 1;
         const SHIL_SYSSMALL: i32 = 3;
         #[library("SHELL32.dll")]
-        extern fn SHInvokePrinterCommandA(#[in] #[opt] hwnd: HWND, uAction: UINT, #[in] lpBuf1: LPCSTR, #[in] #[opt] lpBuf2: LPCSTR, fModal: BOOL) -> BOOL;
+        extern fn SHInvokePrinterCommandA(#[in] #[opt] #[read_only] hwnd: HWND, uAction: UINT, #[in] #[read_only] lpBuf1: LPCSTR, #[in] #[opt] #[read_only] lpBuf2: LPCSTR, fModal: BOOL) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHInvokePrinterCommandW(#[in] #[opt] hwnd: HWND, uAction: UINT, #[in] lpBuf1: LPCWSTR, #[in] #[opt] lpBuf2: LPCWSTR, fModal: BOOL) -> BOOL;
+        extern fn SHInvokePrinterCommandW(#[in] #[opt] #[read_only] hwnd: HWND, uAction: UINT, #[in] #[read_only] lpBuf1: LPCWSTR, #[in] #[opt] #[read_only] lpBuf2: LPCWSTR, fModal: BOOL) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHIsFileAvailableOffline(#[in] pwszPath: PCWSTR, #[opt] #[out] pdwStatus: *mut DWORD) -> HRESULT;
+        extern fn SHIsFileAvailableOffline(#[in] #[read_only] pwszPath: PCWSTR, #[opt] #[out] pdwStatus: *mut DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHLoadNonloadedIconOverlayIdentifiers() -> HRESULT;
         type SHNAMEMAPPING = SHNAMEMAPPINGA;
@@ -825,13 +825,13 @@ mod Windows {
             i64NumItems: i64,
         }
         #[library("SHELL32.dll")]
-        extern fn SHQueryRecycleBinA(#[in] #[opt] pszRootPath: LPCSTR, #[in] #[out] pSHQueryRBInfo: LPSHQUERYRBINFO) -> HRESULT;
+        extern fn SHQueryRecycleBinA(#[in] #[opt] #[read_only] pszRootPath: LPCSTR, #[in] #[out] pSHQueryRBInfo: LPSHQUERYRBINFO) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHQueryRecycleBinW(#[in] #[opt] pszRootPath: LPCWSTR, #[in] #[out] pSHQueryRBInfo: LPSHQUERYRBINFO) -> HRESULT;
+        extern fn SHQueryRecycleBinW(#[in] #[opt] #[read_only] pszRootPath: LPCWSTR, #[in] #[out] pSHQueryRBInfo: LPSHQUERYRBINFO) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHQueryUserNotificationState(#[out] pquns: *mut QUERY_USER_NOTIFICATION_STATE) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHRemoveLocalizedName(#[in] pszPath: PCWSTR) -> HRESULT;
+        extern fn SHRemoveLocalizedName(#[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         #[repr(i32)]
         enum SHSTOCKICONID {
             SIID_DOCNOASSOC = 0,
@@ -947,34 +947,34 @@ mod Windows {
             szPath: [WCHAR; 260],
         }
         #[library("SHELL32.dll")]
-        extern fn SHSetLocalizedName(#[in] pszPath: PCWSTR, #[in] pszResModule: PCWSTR, idsRes: i32) -> HRESULT;
+        extern fn SHSetLocalizedName(#[in] #[read_only] pszPath: PCWSTR, #[in] #[read_only] pszResModule: PCWSTR, idsRes: i32) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHSetUnreadMailCountW(#[in] pszMailAddress: LPCWSTR, dwCount: DWORD, #[in] pszShellExecuteCommand: LPCWSTR) -> HRESULT;
+        extern fn SHSetUnreadMailCountW(#[in] #[read_only] pszMailAddress: LPCWSTR, dwCount: DWORD, #[in] #[read_only] pszShellExecuteCommand: LPCWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHTestTokenMembership(#[in] #[opt] hToken: HANDLE, ulRID: ULONG) -> BOOL;
+        extern fn SHTestTokenMembership(#[in] #[opt] #[read_only] hToken: HANDLE, ulRID: ULONG) -> BOOL;
         const SIID_INVALID: SHSTOCKICONID = -1;
         #[library("SHELL32.dll")]
-        extern fn ShellAboutA(#[in] #[opt] hWnd: HWND, #[in] szApp: LPCSTR, #[in] #[opt] szOtherStuff: LPCSTR, #[in] #[opt] hIcon: HICON) -> INT;
+        extern fn ShellAboutA(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] szApp: LPCSTR, #[in] #[opt] #[read_only] szOtherStuff: LPCSTR, #[in] #[opt] #[read_only] hIcon: HICON) -> INT;
         #[library("SHELL32.dll")]
-        extern fn ShellAboutW(#[in] #[opt] hWnd: HWND, #[in] szApp: LPCWSTR, #[in] #[opt] szOtherStuff: LPCWSTR, #[in] #[opt] hIcon: HICON) -> INT;
+        extern fn ShellAboutW(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] szApp: LPCWSTR, #[in] #[opt] #[read_only] szOtherStuff: LPCWSTR, #[in] #[opt] #[read_only] hIcon: HICON) -> INT;
         #[library("SHELL32.dll")]
-        extern fn ShellExecuteA(#[in] #[opt] hwnd: HWND, #[in] #[opt] lpOperation: LPCSTR, #[in] lpFile: LPCSTR, #[in] #[opt] lpParameters: LPCSTR, #[in] #[opt] lpDirectory: LPCSTR, #[in] nShowCmd: INT) -> HINSTANCE;
+        extern fn ShellExecuteA(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] lpOperation: LPCSTR, #[in] #[read_only] lpFile: LPCSTR, #[in] #[opt] #[read_only] lpParameters: LPCSTR, #[in] #[opt] #[read_only] lpDirectory: LPCSTR, #[in] nShowCmd: INT) -> HINSTANCE;
         #[library("SHELL32.dll")]
         extern fn ShellExecuteExA(#[in] #[out] pExecInfo: *mut SHELLEXECUTEINFOA) -> BOOL;
         #[library("SHELL32.dll")]
         extern fn ShellExecuteExW(#[in] #[out] pExecInfo: *mut SHELLEXECUTEINFOW) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn ShellExecuteW(#[in] #[opt] hwnd: HWND, #[in] #[opt] lpOperation: LPCWSTR, #[in] lpFile: LPCWSTR, #[in] #[opt] lpParameters: LPCWSTR, #[in] #[opt] lpDirectory: LPCWSTR, #[in] nShowCmd: INT) -> HINSTANCE;
+        extern fn ShellExecuteW(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] lpOperation: LPCWSTR, #[in] #[read_only] lpFile: LPCWSTR, #[in] #[opt] #[read_only] lpParameters: LPCWSTR, #[in] #[opt] #[read_only] lpDirectory: LPCWSTR, #[in] nShowCmd: INT) -> HINSTANCE;
         #[library("SHLWAPI.dll")]
-        extern "C" fn ShellMessageBoxA(#[in] #[opt] hAppInst: HINSTANCE, #[in] #[opt] hWnd: HWND, #[in] lpcText: LPCSTR, #[in] #[opt] lpcTitle: LPCSTR, #[in] fuStyle: UINT, ...) -> i32;
+        extern "C" fn ShellMessageBoxA(#[in] #[opt] #[read_only] hAppInst: HINSTANCE, #[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] lpcText: LPCSTR, #[in] #[opt] #[read_only] lpcTitle: LPCSTR, #[in] fuStyle: UINT, ...) -> i32;
         #[library("SHLWAPI.dll")]
-        extern "C" fn ShellMessageBoxW(#[in] #[opt] hAppInst: HINSTANCE, #[in] #[opt] hWnd: HWND, #[in] lpcText: LPCWSTR, #[in] #[opt] lpcTitle: LPCWSTR, #[in] fuStyle: UINT, ...) -> i32;
+        extern "C" fn ShellMessageBoxW(#[in] #[opt] #[read_only] hAppInst: HINSTANCE, #[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] lpcText: LPCWSTR, #[in] #[opt] #[read_only] lpcTitle: LPCWSTR, #[in] fuStyle: UINT, ...) -> i32;
         #[library("SHELL32.dll")]
-        extern fn Shell_NotifyIconA(dwMessage: DWORD, #[in] lpData: PNOTIFYICONDATAA) -> BOOL;
+        extern fn Shell_NotifyIconA(dwMessage: DWORD, #[in] #[read_only] lpData: PNOTIFYICONDATAA) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn Shell_NotifyIconGetRect(#[in] identifier: *const NOTIFYICONIDENTIFIER, #[out] iconLocation: *mut RECT) -> HRESULT;
+        extern fn Shell_NotifyIconGetRect(#[in] #[read_only] identifier: *const NOTIFYICONIDENTIFIER, #[out] iconLocation: *mut RECT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn Shell_NotifyIconW(dwMessage: DWORD, #[in] lpData: PNOTIFYICONDATAW) -> BOOL;
+        extern fn Shell_NotifyIconW(dwMessage: DWORD, #[in] #[read_only] lpData: PNOTIFYICONDATAW) -> BOOL;
         #[encoding("utf-16")]
         const WC_NETADDRESS: String = "msctls_netaddress";
     }

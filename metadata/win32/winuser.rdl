@@ -128,9 +128,9 @@ mod Windows {
         const AW_VER_NEGATIVE: i32 = 8;
         const AW_VER_POSITIVE: i32 = 4;
         #[library("USER32.dll")]
-        extern fn ActivateKeyboardLayout(#[in] hkl: HKL, #[in] Flags: UINT) -> HKL;
+        extern fn ActivateKeyboardLayout(#[in] #[read_only] hkl: HKL, #[in] Flags: UINT) -> HKL;
         #[library("USER32.dll")]
-        extern fn AddClipboardFormatListener(#[in] hwnd: HWND) -> BOOL;
+        extern fn AddClipboardFormatListener(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn AdjustWindowRect(#[in] #[out] lpRect: LPRECT, #[in] dwStyle: DWORD, #[in] bMenu: BOOL) -> BOOL;
         #[library("USER32.dll")]
@@ -140,19 +140,19 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn AllowSetForegroundWindow(#[in] dwProcessId: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn AnimateWindow(#[in] hWnd: HWND, #[in] dwTime: DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn AnimateWindow(#[in] #[read_only] hWnd: HWND, #[in] dwTime: DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll", import = "CharLowerA")]
         extern fn AnsiLower(#[in] #[out] lpsz: LPSTR) -> LPSTR;
         #[library("USER32.dll", import = "CharLowerBuffA")]
         extern fn AnsiLowerBuff(#[buffer(cchLength)] #[in] #[out] lpsz: LPSTR, #[in] cchLength: DWORD) -> DWORD;
         #[library("USER32.dll", import = "CharNextA")]
-        extern fn AnsiNext(#[in] lpsz: LPCSTR) -> LPSTR;
+        extern fn AnsiNext(#[in] #[read_only] lpsz: LPCSTR) -> LPSTR;
         #[library("USER32.dll", import = "CharPrevA")]
-        extern fn AnsiPrev(#[in] lpszStart: LPCSTR, #[in] lpszCurrent: LPCSTR) -> LPSTR;
+        extern fn AnsiPrev(#[in] #[read_only] lpszStart: LPCSTR, #[in] #[read_only] lpszCurrent: LPCSTR) -> LPSTR;
         #[library("USER32.dll", import = "CharToOemA")]
-        extern fn AnsiToOem(#[in] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
+        extern fn AnsiToOem(#[in] #[read_only] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
         #[library("USER32.dll", import = "CharToOemBuffA")]
-        extern fn AnsiToOemBuff(#[in] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
+        extern fn AnsiToOemBuff(#[in] #[read_only] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
         #[library("USER32.dll", import = "CharUpperA")]
         extern fn AnsiUpper(#[in] #[out] lpsz: LPSTR) -> LPSTR;
         #[library("USER32.dll", import = "CharUpperBuffA")]
@@ -160,15 +160,15 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn AnyPopup() -> BOOL;
         #[library("USER32.dll")]
-        extern fn AppendMenuA(#[in] hMenu: HMENU, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] lpNewItem: LPCSTR) -> BOOL;
+        extern fn AppendMenuA(#[in] #[read_only] hMenu: HMENU, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] #[read_only] lpNewItem: LPCSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn AppendMenuW(#[in] hMenu: HMENU, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] lpNewItem: LPCWSTR) -> BOOL;
+        extern fn AppendMenuW(#[in] #[read_only] hMenu: HMENU, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] #[read_only] lpNewItem: LPCWSTR) -> BOOL;
         #[library("USER32.dll")]
         extern fn ApplyWindowAction(hwnd: HWND, pAction: *mut WINDOW_ACTION) -> BOOL;
         #[library("USER32.dll")]
-        extern fn AreDpiAwarenessContextsEqual(#[in] dpiContextA: DPI_AWARENESS_CONTEXT, #[in] dpiContextB: DPI_AWARENESS_CONTEXT) -> BOOL;
+        extern fn AreDpiAwarenessContextsEqual(#[in] #[read_only] dpiContextA: DPI_AWARENESS_CONTEXT, #[in] #[read_only] dpiContextB: DPI_AWARENESS_CONTEXT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ArrangeIconicWindows(#[in] hWnd: HWND) -> UINT;
+        extern fn ArrangeIconicWindows(#[in] #[read_only] hWnd: HWND) -> UINT;
         #[library("USER32.dll")]
         extern fn AttachThreadInput(#[in] idAttach: DWORD, #[in] idAttachTo: DWORD, #[in] fAttach: BOOL) -> BOOL;
         const BDR_INNER: i32 = 12;
@@ -278,11 +278,11 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn BeginDeferWindowPos(#[in] nNumWindows: i32) -> HDWP;
         #[library("USER32.dll")]
-        extern fn BeginPaint(#[in] hWnd: HWND, #[out] lpPaint: LPPAINTSTRUCT) -> HDC;
+        extern fn BeginPaint(#[in] #[read_only] hWnd: HWND, #[out] lpPaint: LPPAINTSTRUCT) -> HDC;
         #[library("USER32.dll")]
         extern fn BlockInput(fBlockIt: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn BringWindowToTop(#[in] hWnd: HWND) -> BOOL;
+        extern fn BringWindowToTop(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn BroadcastSystemMessageA(#[in] flags: DWORD, #[in] #[opt] #[out] lpInfo: LPDWORD, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> i32;
         #[library("USER32.dll")]
@@ -578,39 +578,39 @@ mod Windows {
         const CWP_SKIPTRANSPARENT: i32 = 4;
         const CW_USEDEFAULT: i32 = -2147483648;
         #[library("USER32.dll")]
-        extern fn CalculatePopupWindowPosition(#[in] anchorPoint: *const POINT, #[in] windowSize: *const SIZE, #[in] flags: UINT, #[in] #[opt] excludeRect: *mut RECT, #[out] popupWindowPosition: *mut RECT) -> BOOL;
+        extern fn CalculatePopupWindowPosition(#[in] #[read_only] anchorPoint: *const POINT, #[in] #[read_only] windowSize: *const SIZE, #[in] flags: UINT, #[in] #[opt] #[read_only] excludeRect: *mut RECT, #[out] popupWindowPosition: *mut RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CallMsgFilterA(#[in] lpMsg: LPMSG, #[in] nCode: i32) -> BOOL;
+        extern fn CallMsgFilterA(#[in] #[read_only] lpMsg: LPMSG, #[in] nCode: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CallMsgFilterW(#[in] lpMsg: LPMSG, #[in] nCode: i32) -> BOOL;
+        extern fn CallMsgFilterW(#[in] #[read_only] lpMsg: LPMSG, #[in] nCode: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CallNextHookEx(#[in] #[opt] hhk: HHOOK, #[in] nCode: i32, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn CallNextHookEx(#[in] #[opt] #[read_only] hhk: HHOOK, #[in] nCode: i32, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn CallWindowProcA(#[in] lpPrevWndFunc: WNDPROC, #[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn CallWindowProcA(#[in] lpPrevWndFunc: WNDPROC, #[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn CallWindowProcW(#[in] lpPrevWndFunc: WNDPROC, #[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn CallWindowProcW(#[in] lpPrevWndFunc: WNDPROC, #[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
         extern fn CancelShutdown() -> BOOL;
         #[library("USER32.dll")]
-        extern fn CascadeWindows(#[in] #[opt] hwndParent: HWND, #[in] wHow: UINT, #[in] #[opt] lpRect: *const RECT, #[in] cKids: UINT, #[buffer(cKids)] #[in] #[opt] lpKids: *const HWND) -> WORD;
+        extern fn CascadeWindows(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] wHow: UINT, #[in] #[opt] #[read_only] lpRect: *const RECT, #[in] cKids: UINT, #[buffer(cKids)] #[in] #[opt] #[read_only] lpKids: *const HWND) -> WORD;
         #[library("USER32.dll")]
-        extern fn ChangeClipboardChain(#[in] hWndRemove: HWND, #[in] hWndNewNext: HWND) -> BOOL;
+        extern fn ChangeClipboardChain(#[in] #[read_only] hWndRemove: HWND, #[in] #[read_only] hWndNewNext: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ChangeDisplaySettingsA(#[in] #[opt] lpDevMode: *mut DEVMODEA, #[in] dwFlags: DWORD) -> LONG;
+        extern fn ChangeDisplaySettingsA(#[in] #[opt] #[read_only] lpDevMode: *mut DEVMODEA, #[in] dwFlags: DWORD) -> LONG;
         #[library("USER32.dll")]
-        extern fn ChangeDisplaySettingsExA(#[in] #[opt] lpszDeviceName: LPCSTR, #[in] #[opt] lpDevMode: *mut DEVMODEA, #[reserved] hwnd: HWND, #[in] dwflags: DWORD, #[in] #[opt] lParam: LPVOID) -> LONG;
+        extern fn ChangeDisplaySettingsExA(#[in] #[opt] #[read_only] lpszDeviceName: LPCSTR, #[in] #[opt] #[read_only] lpDevMode: *mut DEVMODEA, #[reserved] hwnd: HWND, #[in] dwflags: DWORD, #[in] #[opt] #[read_only] lParam: LPVOID) -> LONG;
         #[library("USER32.dll")]
-        extern fn ChangeDisplaySettingsExW(#[in] #[opt] lpszDeviceName: LPCWSTR, #[in] #[opt] lpDevMode: *mut DEVMODEW, #[reserved] hwnd: HWND, #[in] dwflags: DWORD, #[in] #[opt] lParam: LPVOID) -> LONG;
+        extern fn ChangeDisplaySettingsExW(#[in] #[opt] #[read_only] lpszDeviceName: LPCWSTR, #[in] #[opt] #[read_only] lpDevMode: *mut DEVMODEW, #[reserved] hwnd: HWND, #[in] dwflags: DWORD, #[in] #[opt] #[read_only] lParam: LPVOID) -> LONG;
         #[library("USER32.dll")]
-        extern fn ChangeDisplaySettingsW(#[in] #[opt] lpDevMode: *mut DEVMODEW, #[in] dwFlags: DWORD) -> LONG;
+        extern fn ChangeDisplaySettingsW(#[in] #[opt] #[read_only] lpDevMode: *mut DEVMODEW, #[in] dwFlags: DWORD) -> LONG;
         #[library("USER32.dll")]
-        extern fn ChangeMenuA(#[in] hMenu: HMENU, #[in] cmd: UINT, #[in] #[opt] lpszNewItem: LPCSTR, #[in] cmdInsert: UINT, #[in] flags: UINT) -> BOOL;
+        extern fn ChangeMenuA(#[in] #[read_only] hMenu: HMENU, #[in] cmd: UINT, #[in] #[opt] #[read_only] lpszNewItem: LPCSTR, #[in] cmdInsert: UINT, #[in] flags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ChangeMenuW(#[in] hMenu: HMENU, #[in] cmd: UINT, #[in] #[opt] lpszNewItem: LPCWSTR, #[in] cmdInsert: UINT, #[in] flags: UINT) -> BOOL;
+        extern fn ChangeMenuW(#[in] #[read_only] hMenu: HMENU, #[in] cmd: UINT, #[in] #[opt] #[read_only] lpszNewItem: LPCWSTR, #[in] cmdInsert: UINT, #[in] flags: UINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn ChangeWindowMessageFilter(#[in] message: UINT, #[in] dwFlag: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ChangeWindowMessageFilterEx(#[in] hwnd: HWND, #[in] message: UINT, #[in] action: DWORD, #[in] #[opt] #[out] pChangeFilterStruct: PCHANGEFILTERSTRUCT) -> BOOL;
+        extern fn ChangeWindowMessageFilterEx(#[in] #[read_only] hwnd: HWND, #[in] message: UINT, #[in] action: DWORD, #[in] #[opt] #[out] pChangeFilterStruct: PCHANGEFILTERSTRUCT) -> BOOL;
         #[library("USER32.dll")]
         extern fn CharLowerA(#[in] #[out] lpsz: LPSTR) -> LPSTR;
         #[library("USER32.dll")]
@@ -620,25 +620,25 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn CharLowerW(#[in] #[out] lpsz: LPWSTR) -> LPWSTR;
         #[library("USER32.dll")]
-        extern fn CharNextA(#[in] lpsz: LPCSTR) -> LPSTR;
+        extern fn CharNextA(#[in] #[read_only] lpsz: LPCSTR) -> LPSTR;
         #[library("USER32.dll")]
-        extern fn CharNextExA(#[in] CodePage: WORD, #[in] lpCurrentChar: LPCSTR, #[in] dwFlags: DWORD) -> LPSTR;
+        extern fn CharNextExA(#[in] CodePage: WORD, #[in] #[read_only] lpCurrentChar: LPCSTR, #[in] dwFlags: DWORD) -> LPSTR;
         #[library("USER32.dll")]
-        extern fn CharNextW(#[in] lpsz: LPCWSTR) -> LPWSTR;
+        extern fn CharNextW(#[in] #[read_only] lpsz: LPCWSTR) -> LPWSTR;
         #[library("USER32.dll")]
-        extern fn CharPrevA(#[in] lpszStart: LPCSTR, #[in] lpszCurrent: LPCSTR) -> LPSTR;
+        extern fn CharPrevA(#[in] #[read_only] lpszStart: LPCSTR, #[in] #[read_only] lpszCurrent: LPCSTR) -> LPSTR;
         #[library("USER32.dll")]
-        extern fn CharPrevExA(#[in] CodePage: WORD, #[in] lpStart: LPCSTR, #[in] lpCurrentChar: LPCSTR, #[in] dwFlags: DWORD) -> LPSTR;
+        extern fn CharPrevExA(#[in] CodePage: WORD, #[in] #[read_only] lpStart: LPCSTR, #[in] #[read_only] lpCurrentChar: LPCSTR, #[in] dwFlags: DWORD) -> LPSTR;
         #[library("USER32.dll")]
-        extern fn CharPrevW(#[in] lpszStart: LPCWSTR, #[in] lpszCurrent: LPCWSTR) -> LPWSTR;
+        extern fn CharPrevW(#[in] #[read_only] lpszStart: LPCWSTR, #[in] #[read_only] lpszCurrent: LPCWSTR) -> LPWSTR;
         #[library("USER32.dll")]
-        extern fn CharToOemA(#[in] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
+        extern fn CharToOemA(#[in] #[read_only] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CharToOemBuffA(#[in] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
+        extern fn CharToOemBuffA(#[in] #[read_only] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CharToOemBuffW(#[in] lpszSrc: LPCWSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
+        extern fn CharToOemBuffW(#[in] #[read_only] lpszSrc: LPCWSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CharToOemW(#[in] pSrc: LPCWSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
+        extern fn CharToOemW(#[in] #[read_only] pSrc: LPCWSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
         #[library("USER32.dll")]
         extern fn CharUpperA(#[in] #[out] lpsz: LPSTR) -> LPSTR;
         #[library("USER32.dll")]
@@ -648,85 +648,85 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn CharUpperW(#[in] #[out] lpsz: LPWSTR) -> LPWSTR;
         #[library("USER32.dll")]
-        extern fn CheckDlgButton(#[in] hDlg: HWND, #[in] nIDButton: i32, #[in] uCheck: UINT) -> BOOL;
+        extern fn CheckDlgButton(#[in] #[read_only] hDlg: HWND, #[in] nIDButton: i32, #[in] uCheck: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CheckMenuItem(#[in] hMenu: HMENU, #[in] uIDCheckItem: UINT, #[in] uCheck: UINT) -> DWORD;
+        extern fn CheckMenuItem(#[in] #[read_only] hMenu: HMENU, #[in] uIDCheckItem: UINT, #[in] uCheck: UINT) -> DWORD;
         #[library("USER32.dll")]
-        extern fn CheckMenuRadioItem(#[in] hmenu: HMENU, #[in] first: UINT, #[in] last: UINT, #[in] check: UINT, #[in] flags: UINT) -> BOOL;
+        extern fn CheckMenuRadioItem(#[in] #[read_only] hmenu: HMENU, #[in] first: UINT, #[in] last: UINT, #[in] check: UINT, #[in] flags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CheckRadioButton(#[in] hDlg: HWND, #[in] nIDFirstButton: i32, #[in] nIDLastButton: i32, #[in] nIDCheckButton: i32) -> BOOL;
+        extern fn CheckRadioButton(#[in] #[read_only] hDlg: HWND, #[in] nIDFirstButton: i32, #[in] nIDLastButton: i32, #[in] nIDCheckButton: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ChildWindowFromPoint(#[in] hWndParent: HWND, #[in] Point: POINT) -> HWND;
+        extern fn ChildWindowFromPoint(#[in] #[read_only] hWndParent: HWND, #[in] Point: POINT) -> HWND;
         #[library("USER32.dll")]
-        extern fn ChildWindowFromPointEx(#[in] hwnd: HWND, #[in] pt: POINT, #[in] flags: UINT) -> HWND;
+        extern fn ChildWindowFromPointEx(#[in] #[read_only] hwnd: HWND, #[in] pt: POINT, #[in] flags: UINT) -> HWND;
         #[library("USER32.dll")]
-        extern fn ClientToScreen(#[in] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
+        extern fn ClientToScreen(#[in] #[read_only] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ClipCursor(#[in] #[opt] lpRect: *const RECT) -> BOOL;
+        extern fn ClipCursor(#[in] #[opt] #[read_only] lpRect: *const RECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn CloseClipboard() -> BOOL;
         #[library("USER32.dll")]
-        extern fn CloseDesktop(#[in] hDesktop: HDESK) -> BOOL;
+        extern fn CloseDesktop(#[in] #[read_only] hDesktop: HDESK) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CloseGestureInfoHandle(#[in] hGestureInfo: HGESTUREINFO) -> BOOL;
+        extern fn CloseGestureInfoHandle(#[in] #[read_only] hGestureInfo: HGESTUREINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CloseTouchInputHandle(#[in] hTouchInput: HTOUCHINPUT) -> BOOL;
+        extern fn CloseTouchInputHandle(#[in] #[read_only] hTouchInput: HTOUCHINPUT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CloseWindow(#[in] hWnd: HWND) -> BOOL;
+        extern fn CloseWindow(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CloseWindowStation(#[in] hWinSta: HWINSTA) -> BOOL;
+        extern fn CloseWindowStation(#[in] #[read_only] hWinSta: HWINSTA) -> BOOL;
         #[library("USER32.dll")]
         extern fn ConvertPrimaryPointerToMouseDrag() -> BOOL;
         #[library("USER32.dll")]
         extern fn ConvertToInterceptWindow(topLevelWindow: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CopyAcceleratorTableA(#[in] hAccelSrc: HACCEL, #[buffer(cAccelEntries)] #[incomplete] #[opt] #[out] lpAccelDst: LPACCEL, #[in] cAccelEntries: i32) -> i32;
+        extern fn CopyAcceleratorTableA(#[in] #[read_only] hAccelSrc: HACCEL, #[buffer(cAccelEntries)] #[incomplete] #[opt] #[out] lpAccelDst: LPACCEL, #[in] cAccelEntries: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn CopyAcceleratorTableW(#[in] hAccelSrc: HACCEL, #[buffer(cAccelEntries)] #[incomplete] #[opt] #[out] lpAccelDst: LPACCEL, #[in] cAccelEntries: i32) -> i32;
+        extern fn CopyAcceleratorTableW(#[in] #[read_only] hAccelSrc: HACCEL, #[buffer(cAccelEntries)] #[incomplete] #[opt] #[out] lpAccelDst: LPACCEL, #[in] cAccelEntries: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn CopyIcon(#[in] hIcon: HICON) -> HICON;
+        extern fn CopyIcon(#[in] #[read_only] hIcon: HICON) -> HICON;
         #[library("USER32.dll")]
-        extern fn CopyImage(#[in] h: HANDLE, #[in] r#type: UINT, #[in] cx: i32, #[in] cy: i32, #[in] flags: UINT) -> HANDLE;
+        extern fn CopyImage(#[in] #[read_only] h: HANDLE, #[in] r#type: UINT, #[in] cx: i32, #[in] cy: i32, #[in] flags: UINT) -> HANDLE;
         #[library("USER32.dll")]
-        extern fn CopyRect(#[out] lprcDst: LPRECT, #[in] lprcSrc: *const RECT) -> BOOL;
+        extern fn CopyRect(#[out] lprcDst: LPRECT, #[in] #[read_only] lprcSrc: *const RECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn CountClipboardFormats() -> i32;
         #[library("USER32.dll")]
-        extern fn CreateAcceleratorTableA(#[buffer(cAccel)] #[in] paccel: LPACCEL, #[in] cAccel: i32) -> HACCEL;
+        extern fn CreateAcceleratorTableA(#[buffer(cAccel)] #[in] #[read_only] paccel: LPACCEL, #[in] cAccel: i32) -> HACCEL;
         #[library("USER32.dll")]
-        extern fn CreateAcceleratorTableW(#[buffer(cAccel)] #[in] paccel: LPACCEL, #[in] cAccel: i32) -> HACCEL;
+        extern fn CreateAcceleratorTableW(#[buffer(cAccel)] #[in] #[read_only] paccel: LPACCEL, #[in] cAccel: i32) -> HACCEL;
         #[library("USER32.dll")]
-        extern fn CreateCaret(#[in] hWnd: HWND, #[in] #[opt] hBitmap: HBITMAP, #[in] nWidth: i32, #[in] nHeight: i32) -> BOOL;
+        extern fn CreateCaret(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hBitmap: HBITMAP, #[in] nWidth: i32, #[in] nHeight: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn CreateCursor(#[in] #[opt] hInst: HINSTANCE, #[in] xHotSpot: i32, #[in] yHotSpot: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] pvANDPlane: *const void, #[in] pvXORPlane: *const void) -> HCURSOR;
+        extern fn CreateCursor(#[in] #[opt] #[read_only] hInst: HINSTANCE, #[in] xHotSpot: i32, #[in] yHotSpot: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[read_only] pvANDPlane: *const void, #[in] #[read_only] pvXORPlane: *const void) -> HCURSOR;
         #[library("USER32.dll")]
-        extern fn CreateDesktopA(#[in] lpszDesktop: LPCSTR, #[reserved] lpszDevice: LPCSTR, #[reserved] pDevmode: *mut DEVMODEA, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] lpsa: LPSECURITY_ATTRIBUTES) -> HDESK;
+        extern fn CreateDesktopA(#[in] #[read_only] lpszDesktop: LPCSTR, #[reserved] lpszDevice: LPCSTR, #[reserved] pDevmode: *mut DEVMODEA, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] lpsa: LPSECURITY_ATTRIBUTES) -> HDESK;
         #[library("USER32.dll")]
-        extern fn CreateDesktopExA(#[in] lpszDesktop: LPCSTR, #[reserved] lpszDevice: LPCSTR, #[reserved] pDevmode: *mut DEVMODEA, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] lpsa: LPSECURITY_ATTRIBUTES, #[in] ulHeapSize: ULONG, #[reserved] pvoid: PVOID) -> HDESK;
+        extern fn CreateDesktopExA(#[in] #[read_only] lpszDesktop: LPCSTR, #[reserved] lpszDevice: LPCSTR, #[reserved] pDevmode: *mut DEVMODEA, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] lpsa: LPSECURITY_ATTRIBUTES, #[in] ulHeapSize: ULONG, #[reserved] pvoid: PVOID) -> HDESK;
         #[library("USER32.dll")]
-        extern fn CreateDesktopExW(#[in] lpszDesktop: LPCWSTR, #[reserved] lpszDevice: LPCWSTR, #[reserved] pDevmode: *mut DEVMODEW, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] lpsa: LPSECURITY_ATTRIBUTES, #[in] ulHeapSize: ULONG, #[reserved] pvoid: PVOID) -> HDESK;
+        extern fn CreateDesktopExW(#[in] #[read_only] lpszDesktop: LPCWSTR, #[reserved] lpszDevice: LPCWSTR, #[reserved] pDevmode: *mut DEVMODEW, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] lpsa: LPSECURITY_ATTRIBUTES, #[in] ulHeapSize: ULONG, #[reserved] pvoid: PVOID) -> HDESK;
         #[library("USER32.dll")]
-        extern fn CreateDesktopW(#[in] lpszDesktop: LPCWSTR, #[reserved] lpszDevice: LPCWSTR, #[reserved] pDevmode: *mut DEVMODEW, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] lpsa: LPSECURITY_ATTRIBUTES) -> HDESK;
+        extern fn CreateDesktopW(#[in] #[read_only] lpszDesktop: LPCWSTR, #[reserved] lpszDevice: LPCWSTR, #[reserved] pDevmode: *mut DEVMODEW, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] lpsa: LPSECURITY_ATTRIBUTES) -> HDESK;
         #[library("USER32.dll")]
-        extern fn CreateDialogIndirectParamA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTemplate: LPCDLGTEMPLATEA, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
+        extern fn CreateDialogIndirectParamA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTemplate: LPCDLGTEMPLATEA, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateDialogIndirectParamW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTemplate: LPCDLGTEMPLATEW, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
+        extern fn CreateDialogIndirectParamW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTemplate: LPCDLGTEMPLATEW, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateDialogParamA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTemplateName: LPCSTR, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
+        extern fn CreateDialogParamA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTemplateName: LPCSTR, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateDialogParamW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTemplateName: LPCWSTR, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
+        extern fn CreateDialogParamW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTemplateName: LPCWSTR, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateIcon(#[in] #[opt] hInstance: HINSTANCE, #[in] nWidth: i32, #[in] nHeight: i32, #[in] cPlanes: BYTE, #[in] cBitsPixel: BYTE, #[in] lpbANDbits: *const BYTE, #[in] lpbXORbits: *const BYTE) -> HICON;
+        extern fn CreateIcon(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] nWidth: i32, #[in] nHeight: i32, #[in] cPlanes: BYTE, #[in] cBitsPixel: BYTE, #[in] #[read_only] lpbANDbits: *const BYTE, #[in] #[read_only] lpbXORbits: *const BYTE) -> HICON;
         #[library("USER32.dll")]
-        extern fn CreateIconFromResource(#[buffer(bytes(dwResSize))] #[in] presbits: PBYTE, #[in] dwResSize: DWORD, #[in] fIcon: BOOL, #[in] dwVer: DWORD) -> HICON;
+        extern fn CreateIconFromResource(#[buffer(bytes(dwResSize))] #[in] #[read_only] presbits: PBYTE, #[in] dwResSize: DWORD, #[in] fIcon: BOOL, #[in] dwVer: DWORD) -> HICON;
         #[library("USER32.dll")]
-        extern fn CreateIconFromResourceEx(#[buffer(bytes(dwResSize))] #[in] presbits: PBYTE, #[in] dwResSize: DWORD, #[in] fIcon: BOOL, #[in] dwVer: DWORD, #[in] cxDesired: i32, #[in] cyDesired: i32, #[in] Flags: UINT) -> HICON;
+        extern fn CreateIconFromResourceEx(#[buffer(bytes(dwResSize))] #[in] #[read_only] presbits: PBYTE, #[in] dwResSize: DWORD, #[in] fIcon: BOOL, #[in] dwVer: DWORD, #[in] cxDesired: i32, #[in] cyDesired: i32, #[in] Flags: UINT) -> HICON;
         #[library("USER32.dll")]
-        extern fn CreateIconIndirect(#[in] piconinfo: PICONINFO) -> HICON;
+        extern fn CreateIconIndirect(#[in] #[read_only] piconinfo: PICONINFO) -> HICON;
         #[library("USER32.dll")]
-        extern fn CreateMDIWindowA(#[in] lpClassName: LPCSTR, #[in] lpWindowName: LPCSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] hWndParent: HWND, #[in] #[opt] hInstance: HINSTANCE, #[in] lParam: LPARAM) -> HWND;
+        extern fn CreateMDIWindowA(#[in] #[read_only] lpClassName: LPCSTR, #[in] #[read_only] lpWindowName: LPCSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] lParam: LPARAM) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateMDIWindowW(#[in] lpClassName: LPCWSTR, #[in] lpWindowName: LPCWSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] hWndParent: HWND, #[in] #[opt] hInstance: HINSTANCE, #[in] lParam: LPARAM) -> HWND;
+        extern fn CreateMDIWindowW(#[in] #[read_only] lpClassName: LPCWSTR, #[in] #[read_only] lpWindowName: LPCWSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] lParam: LPARAM) -> HWND;
         #[library("USER32.dll")]
         extern fn CreateMenu() -> HMENU;
         #[library("USER32.dll")]
@@ -734,15 +734,15 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn CreateSyntheticPointerDevice(#[in] pointerType: POINTER_INPUT_TYPE, #[in] maxCount: ULONG, #[in] mode: POINTER_FEEDBACK_MODE) -> HSYNTHETICPOINTERDEVICE;
         #[library("USER32.dll")]
-        extern fn CreateSyntheticPointerDevice2(#[in] pParams: *mut SYNTHETIC_DEVICE_CREATION_PARAMS) -> HSYNTHETICPOINTERDEVICE;
+        extern fn CreateSyntheticPointerDevice2(#[in] #[read_only] pParams: *mut SYNTHETIC_DEVICE_CREATION_PARAMS) -> HSYNTHETICPOINTERDEVICE;
         #[library("USER32.dll")]
-        extern fn CreateWindowExA(#[in] dwExStyle: DWORD, #[in] #[opt] lpClassName: LPCSTR, #[in] #[opt] lpWindowName: LPCSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] hWndParent: HWND, #[in] #[opt] hMenu: HMENU, #[in] #[opt] hInstance: HINSTANCE, #[in] #[opt] lpParam: LPVOID) -> HWND;
+        extern fn CreateWindowExA(#[in] dwExStyle: DWORD, #[in] #[opt] #[read_only] lpClassName: LPCSTR, #[in] #[opt] #[read_only] lpWindowName: LPCSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] #[read_only] hMenu: HMENU, #[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[opt] #[read_only] lpParam: LPVOID) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateWindowExW(#[in] dwExStyle: DWORD, #[in] #[opt] lpClassName: LPCWSTR, #[in] #[opt] lpWindowName: LPCWSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] hWndParent: HWND, #[in] #[opt] hMenu: HMENU, #[in] #[opt] hInstance: HINSTANCE, #[in] #[opt] lpParam: LPVOID) -> HWND;
+        extern fn CreateWindowExW(#[in] dwExStyle: DWORD, #[in] #[opt] #[read_only] lpClassName: LPCWSTR, #[in] #[opt] #[read_only] lpWindowName: LPCWSTR, #[in] dwStyle: DWORD, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] #[read_only] hMenu: HMENU, #[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[opt] #[read_only] lpParam: LPVOID) -> HWND;
         #[library("USER32.dll")]
-        extern fn CreateWindowStationA(#[in] #[opt] lpwinsta: LPCSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] lpsa: LPSECURITY_ATTRIBUTES) -> HWINSTA;
+        extern fn CreateWindowStationA(#[in] #[opt] #[read_only] lpwinsta: LPCSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] lpsa: LPSECURITY_ATTRIBUTES) -> HWINSTA;
         #[library("USER32.dll")]
-        extern fn CreateWindowStationW(#[in] #[opt] lpwinsta: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] lpsa: LPSECURITY_ATTRIBUTES) -> HWINSTA;
+        extern fn CreateWindowStationW(#[in] #[opt] #[read_only] lpwinsta: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: ACCESS_MASK, #[in] #[opt] #[read_only] lpsa: LPSECURITY_ATTRIBUTES) -> HWINSTA;
         const DCX_CACHE: i32 = 2;
         const DCX_CLIPCHILDREN: i32 = 8;
         const DCX_CLIPSIBLINGS: i32 = 16;
@@ -1006,109 +1006,109 @@ mod Windows {
         #[arch(X86)]
         const DWL_USER: i32 = 8;
         #[library("USER32.dll")]
-        extern fn DefDlgProcA(#[in] hDlg: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefDlgProcA(#[in] #[read_only] hDlg: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefDlgProcW(#[in] hDlg: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefDlgProcW(#[in] #[read_only] hDlg: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefFrameProcA(#[in] hWnd: HWND, #[in] #[opt] hWndMDIClient: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefFrameProcA(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hWndMDIClient: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefFrameProcW(#[in] hWnd: HWND, #[in] #[opt] hWndMDIClient: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefFrameProcW(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hWndMDIClient: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefMDIChildProcA(#[in] hWnd: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefMDIChildProcA(#[in] #[read_only] hWnd: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefMDIChildProcW(#[in] hWnd: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefMDIChildProcW(#[in] #[read_only] hWnd: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefRawInputProc(#[buffer(nInput)] #[in] paRawInput: *mut PRAWINPUT, #[in] nInput: INT, #[in] cbSizeHeader: UINT) -> LRESULT;
+        extern fn DefRawInputProc(#[buffer(nInput)] #[in] #[read_only] paRawInput: *mut PRAWINPUT, #[in] nInput: INT, #[in] cbSizeHeader: UINT) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefWindowProcA(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefWindowProcA(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DefWindowProcW(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn DefWindowProcW(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DeferWindowPos(#[in] hWinPosInfo: HDWP, #[in] hWnd: HWND, #[in] #[opt] hWndInsertAfter: HWND, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> HDWP;
+        extern fn DeferWindowPos(#[in] #[read_only] hWinPosInfo: HDWP, #[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hWndInsertAfter: HWND, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> HDWP;
         #[library("USER32.dll")]
-        extern fn DeleteMenu(#[in] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT) -> BOOL;
+        extern fn DeleteMenu(#[in] #[read_only] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DeregisterShellHookWindow(#[in] hwnd: HWND) -> BOOL;
+        extern fn DeregisterShellHookWindow(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DestroyAcceleratorTable(#[in] hAccel: HACCEL) -> BOOL;
+        extern fn DestroyAcceleratorTable(#[in] #[read_only] hAccel: HACCEL) -> BOOL;
         #[library("USER32.dll")]
         extern fn DestroyCaret() -> BOOL;
         #[library("USER32.dll")]
-        extern fn DestroyCursor(#[in] hCursor: HCURSOR) -> BOOL;
+        extern fn DestroyCursor(#[in] #[read_only] hCursor: HCURSOR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DestroyIcon(#[in] hIcon: HICON) -> BOOL;
+        extern fn DestroyIcon(#[in] #[read_only] hIcon: HICON) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DestroyMenu(#[in] hMenu: HMENU) -> BOOL;
+        extern fn DestroyMenu(#[in] #[read_only] hMenu: HMENU) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DestroySyntheticPointerDevice(#[in] device: HSYNTHETICPOINTERDEVICE);
+        extern fn DestroySyntheticPointerDevice(#[in] #[read_only] device: HSYNTHETICPOINTERDEVICE);
         #[library("USER32.dll")]
-        extern fn DestroyWindow(#[in] hWnd: HWND) -> BOOL;
+        extern fn DestroyWindow(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DialogBoxIndirectParamA(#[in] #[opt] hInstance: HINSTANCE, #[in] hDialogTemplate: LPCDLGTEMPLATEA, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
+        extern fn DialogBoxIndirectParamA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] hDialogTemplate: LPCDLGTEMPLATEA, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
         #[library("USER32.dll")]
-        extern fn DialogBoxIndirectParamW(#[in] #[opt] hInstance: HINSTANCE, #[in] hDialogTemplate: LPCDLGTEMPLATEW, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
+        extern fn DialogBoxIndirectParamW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] hDialogTemplate: LPCDLGTEMPLATEW, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
         #[library("USER32.dll")]
-        extern fn DialogBoxParamA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTemplateName: LPCSTR, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
+        extern fn DialogBoxParamA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTemplateName: LPCSTR, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
         #[library("USER32.dll")]
-        extern fn DialogBoxParamW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTemplateName: LPCWSTR, #[in] #[opt] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
+        extern fn DialogBoxParamW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTemplateName: LPCWSTR, #[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] lpDialogFunc: DLGPROC, #[in] dwInitParam: LPARAM) -> INT_PTR;
         #[library("USER32.dll")]
         extern fn DisableProcessWindowsGhosting();
         #[library("USER32.dll")]
-        extern fn DispatchMessageA(#[in] lpMsg: *const MSG) -> LRESULT;
+        extern fn DispatchMessageA(#[in] #[read_only] lpMsg: *const MSG) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn DispatchMessageW(#[in] lpMsg: *const MSG) -> LRESULT;
+        extern fn DispatchMessageW(#[in] #[read_only] lpMsg: *const MSG) -> LRESULT;
         #[library("USER32.dll")]
         extern fn DisplayConfigGetDeviceInfo(#[in] #[out] requestPacket: *mut DISPLAYCONFIG_DEVICE_INFO_HEADER) -> LONG;
         #[library("USER32.dll")]
-        extern fn DisplayConfigSetDeviceInfo(#[in] setPacket: *mut DISPLAYCONFIG_DEVICE_INFO_HEADER) -> LONG;
+        extern fn DisplayConfigSetDeviceInfo(#[in] #[read_only] setPacket: *mut DISPLAYCONFIG_DEVICE_INFO_HEADER) -> LONG;
         #[library("USER32.dll")]
-        extern fn DlgDirListA(#[in] hDlg: HWND, #[in] #[out] lpPathSpec: LPSTR, #[in] nIDListBox: i32, #[in] nIDStaticPath: i32, #[in] uFileType: UINT) -> i32;
+        extern fn DlgDirListA(#[in] #[read_only] hDlg: HWND, #[in] #[out] lpPathSpec: LPSTR, #[in] nIDListBox: i32, #[in] nIDStaticPath: i32, #[in] uFileType: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn DlgDirListComboBoxA(#[in] hDlg: HWND, #[in] #[out] lpPathSpec: LPSTR, #[in] nIDComboBox: i32, #[in] nIDStaticPath: i32, #[in] uFiletype: UINT) -> i32;
+        extern fn DlgDirListComboBoxA(#[in] #[read_only] hDlg: HWND, #[in] #[out] lpPathSpec: LPSTR, #[in] nIDComboBox: i32, #[in] nIDStaticPath: i32, #[in] uFiletype: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn DlgDirListComboBoxW(#[in] hDlg: HWND, #[in] #[out] lpPathSpec: LPWSTR, #[in] nIDComboBox: i32, #[in] nIDStaticPath: i32, #[in] uFiletype: UINT) -> i32;
+        extern fn DlgDirListComboBoxW(#[in] #[read_only] hDlg: HWND, #[in] #[out] lpPathSpec: LPWSTR, #[in] nIDComboBox: i32, #[in] nIDStaticPath: i32, #[in] uFiletype: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn DlgDirListW(#[in] hDlg: HWND, #[in] #[out] lpPathSpec: LPWSTR, #[in] nIDListBox: i32, #[in] nIDStaticPath: i32, #[in] uFileType: UINT) -> i32;
+        extern fn DlgDirListW(#[in] #[read_only] hDlg: HWND, #[in] #[out] lpPathSpec: LPWSTR, #[in] nIDListBox: i32, #[in] nIDStaticPath: i32, #[in] uFileType: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn DlgDirSelectComboBoxExA(#[in] hwndDlg: HWND, #[buffer(cchOut)] #[out] lpString: LPSTR, #[in] cchOut: i32, #[in] idComboBox: i32) -> BOOL;
+        extern fn DlgDirSelectComboBoxExA(#[in] #[read_only] hwndDlg: HWND, #[buffer(cchOut)] #[out] lpString: LPSTR, #[in] cchOut: i32, #[in] idComboBox: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DlgDirSelectComboBoxExW(#[in] hwndDlg: HWND, #[buffer(cchOut)] #[out] lpString: LPWSTR, #[in] cchOut: i32, #[in] idComboBox: i32) -> BOOL;
+        extern fn DlgDirSelectComboBoxExW(#[in] #[read_only] hwndDlg: HWND, #[buffer(cchOut)] #[out] lpString: LPWSTR, #[in] cchOut: i32, #[in] idComboBox: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DlgDirSelectExA(#[in] hwndDlg: HWND, #[buffer(chCount)] #[out] lpString: LPSTR, #[in] chCount: i32, #[in] idListBox: i32) -> BOOL;
+        extern fn DlgDirSelectExA(#[in] #[read_only] hwndDlg: HWND, #[buffer(chCount)] #[out] lpString: LPSTR, #[in] chCount: i32, #[in] idListBox: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DlgDirSelectExW(#[in] hwndDlg: HWND, #[buffer(chCount)] #[out] lpString: LPWSTR, #[in] chCount: i32, #[in] idListBox: i32) -> BOOL;
+        extern fn DlgDirSelectExW(#[in] #[read_only] hwndDlg: HWND, #[buffer(chCount)] #[out] lpString: LPWSTR, #[in] chCount: i32, #[in] idListBox: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DragDetect(#[in] hwnd: HWND, #[in] pt: POINT) -> BOOL;
+        extern fn DragDetect(#[in] #[read_only] hwnd: HWND, #[in] pt: POINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DragObject(#[in] hwndParent: HWND, #[in] hwndFrom: HWND, #[in] fmt: UINT, #[in] data: ULONG_PTR, #[in] #[opt] hcur: HCURSOR) -> DWORD;
+        extern fn DragObject(#[in] #[read_only] hwndParent: HWND, #[in] #[read_only] hwndFrom: HWND, #[in] fmt: UINT, #[in] data: ULONG_PTR, #[in] #[opt] #[read_only] hcur: HCURSOR) -> DWORD;
         #[library("USER32.dll")]
-        extern fn DrawAnimatedRects(#[in] #[opt] hwnd: HWND, #[in] idAni: i32, #[in] lprcFrom: *const RECT, #[in] lprcTo: *const RECT) -> BOOL;
+        extern fn DrawAnimatedRects(#[in] #[opt] #[read_only] hwnd: HWND, #[in] idAni: i32, #[in] #[read_only] lprcFrom: *const RECT, #[in] #[read_only] lprcTo: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawCaption(#[in] hwnd: HWND, #[in] hdc: HDC, #[in] lprect: *const RECT, #[in] flags: UINT) -> BOOL;
+        extern fn DrawCaption(#[in] #[read_only] hwnd: HWND, #[in] #[read_only] hdc: HDC, #[in] #[read_only] lprect: *const RECT, #[in] flags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawEdge(#[in] hdc: HDC, #[in] #[out] qrc: LPRECT, #[in] edge: UINT, #[in] grfFlags: UINT) -> BOOL;
+        extern fn DrawEdge(#[in] #[read_only] hdc: HDC, #[in] #[out] qrc: LPRECT, #[in] edge: UINT, #[in] grfFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawFocusRect(#[in] hDC: HDC, #[in] lprc: *const RECT) -> BOOL;
+        extern fn DrawFocusRect(#[in] #[read_only] hDC: HDC, #[in] #[read_only] lprc: *const RECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn DrawFrameControl(hdc: HDC, #[in] #[out] lprc: LPRECT, uType: UINT, uState: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawIcon(#[in] hDC: HDC, #[in] X: i32, #[in] Y: i32, #[in] hIcon: HICON) -> BOOL;
+        extern fn DrawIcon(#[in] #[read_only] hDC: HDC, #[in] X: i32, #[in] Y: i32, #[in] #[read_only] hIcon: HICON) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawIconEx(#[in] hdc: HDC, #[in] xLeft: i32, #[in] yTop: i32, #[in] hIcon: HICON, #[in] cxWidth: i32, #[in] cyWidth: i32, #[in] istepIfAniCur: UINT, #[in] #[opt] hbrFlickerFreeDraw: HBRUSH, #[in] diFlags: UINT) -> BOOL;
+        extern fn DrawIconEx(#[in] #[read_only] hdc: HDC, #[in] xLeft: i32, #[in] yTop: i32, #[in] #[read_only] hIcon: HICON, #[in] cxWidth: i32, #[in] cyWidth: i32, #[in] istepIfAniCur: UINT, #[in] #[opt] #[read_only] hbrFlickerFreeDraw: HBRUSH, #[in] diFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawMenuBar(#[in] hWnd: HWND) -> BOOL;
+        extern fn DrawMenuBar(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawStateA(#[in] hdc: HDC, #[in] #[opt] hbrFore: HBRUSH, #[in] #[opt] qfnCallBack: DRAWSTATEPROC, #[in] lData: LPARAM, #[in] wData: WPARAM, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> BOOL;
+        extern fn DrawStateA(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] hbrFore: HBRUSH, #[in] #[opt] qfnCallBack: DRAWSTATEPROC, #[in] lData: LPARAM, #[in] wData: WPARAM, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawStateW(#[in] hdc: HDC, #[in] #[opt] hbrFore: HBRUSH, #[in] #[opt] qfnCallBack: DRAWSTATEPROC, #[in] lData: LPARAM, #[in] wData: WPARAM, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> BOOL;
+        extern fn DrawStateW(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] hbrFore: HBRUSH, #[in] #[opt] qfnCallBack: DRAWSTATEPROC, #[in] lData: LPARAM, #[in] wData: WPARAM, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn DrawTextA(#[in] hdc: HDC, #[incomplete] lpchText: LPCSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT) -> i32;
+        extern fn DrawTextA(#[in] #[read_only] hdc: HDC, #[incomplete] lpchText: LPCSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn DrawTextExA(#[in] hdc: HDC, #[incomplete] lpchText: LPSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT, #[in] #[opt] lpdtp: LPDRAWTEXTPARAMS) -> i32;
+        extern fn DrawTextExA(#[in] #[read_only] hdc: HDC, #[incomplete] lpchText: LPSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT, #[in] #[opt] #[read_only] lpdtp: LPDRAWTEXTPARAMS) -> i32;
         #[library("USER32.dll")]
-        extern fn DrawTextExW(#[in] hdc: HDC, #[incomplete] lpchText: LPWSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT, #[in] #[opt] lpdtp: LPDRAWTEXTPARAMS) -> i32;
+        extern fn DrawTextExW(#[in] #[read_only] hdc: HDC, #[incomplete] lpchText: LPWSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT, #[in] #[opt] #[read_only] lpdtp: LPDRAWTEXTPARAMS) -> i32;
         #[library("USER32.dll")]
-        extern fn DrawTextW(#[in] hdc: HDC, #[incomplete] lpchText: LPCWSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT) -> i32;
+        extern fn DrawTextW(#[in] #[read_only] hdc: HDC, #[incomplete] lpchText: LPCWSTR, #[in] cchText: i32, #[in] #[out] lprc: LPRECT, #[in] format: UINT) -> i32;
         const EC_LEFTMARGIN: i32 = 1;
         const EC_RIGHTMARGIN: i32 = 2;
         const EC_USEFONTINFO: i32 = 65535;
@@ -1319,57 +1319,57 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn EmptyClipboard() -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnableMenuItem(#[in] hMenu: HMENU, #[in] uIDEnableItem: UINT, #[in] uEnable: UINT) -> BOOL;
+        extern fn EnableMenuItem(#[in] #[read_only] hMenu: HMENU, #[in] uIDEnableItem: UINT, #[in] uEnable: UINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn EnableMouseInPointer(#[in] fEnable: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnableNonClientDpiScaling(#[in] hwnd: HWND) -> BOOL;
+        extern fn EnableNonClientDpiScaling(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnableScrollBar(#[in] hWnd: HWND, #[in] wSBflags: UINT, #[in] wArrows: UINT) -> BOOL;
+        extern fn EnableScrollBar(#[in] #[read_only] hWnd: HWND, #[in] wSBflags: UINT, #[in] wArrows: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnableWindow(#[in] hWnd: HWND, #[in] bEnable: BOOL) -> BOOL;
+        extern fn EnableWindow(#[in] #[read_only] hWnd: HWND, #[in] bEnable: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EndDeferWindowPos(#[in] hWinPosInfo: HDWP) -> BOOL;
+        extern fn EndDeferWindowPos(#[in] #[read_only] hWinPosInfo: HDWP) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EndDialog(#[in] hDlg: HWND, #[in] nResult: INT_PTR) -> BOOL;
+        extern fn EndDialog(#[in] #[read_only] hDlg: HWND, #[in] nResult: INT_PTR) -> BOOL;
         #[library("USER32.dll")]
         extern fn EndMenu() -> BOOL;
         #[library("USER32.dll")]
-        extern fn EndPaint(#[in] hWnd: HWND, #[in] lpPaint: *const PAINTSTRUCT) -> BOOL;
+        extern fn EndPaint(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpPaint: *const PAINTSTRUCT) -> BOOL;
         #[library("USER32.dll")]
         extern fn EnterMoveSizeLoop(hwnd: HWND, ptCursor: POINT, moveSizeCode: MOVESIZE_OPERATION) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumChildWindows(#[in] #[opt] hWndParent: HWND, #[in] lpEnumFunc: WNDENUMPROC, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumChildWindows(#[in] #[opt] #[read_only] hWndParent: HWND, #[in] lpEnumFunc: WNDENUMPROC, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
         extern fn EnumClipboardFormats(#[in] format: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn EnumDesktopWindows(#[in] #[opt] hDesktop: HDESK, #[in] lpfn: WNDENUMPROC, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumDesktopWindows(#[in] #[opt] #[read_only] hDesktop: HDESK, #[in] lpfn: WNDENUMPROC, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDesktopsA(#[in] #[opt] hwinsta: HWINSTA, #[in] lpEnumFunc: DESKTOPENUMPROCA, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumDesktopsA(#[in] #[opt] #[read_only] hwinsta: HWINSTA, #[in] lpEnumFunc: DESKTOPENUMPROCA, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDesktopsW(#[in] #[opt] hwinsta: HWINSTA, #[in] lpEnumFunc: DESKTOPENUMPROCW, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumDesktopsW(#[in] #[opt] #[read_only] hwinsta: HWINSTA, #[in] lpEnumFunc: DESKTOPENUMPROCW, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplayDevicesA(#[in] #[opt] lpDevice: LPCSTR, #[in] iDevNum: DWORD, #[in] #[out] lpDisplayDevice: PDISPLAY_DEVICEA, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn EnumDisplayDevicesA(#[in] #[opt] #[read_only] lpDevice: LPCSTR, #[in] iDevNum: DWORD, #[in] #[out] lpDisplayDevice: PDISPLAY_DEVICEA, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplayDevicesW(#[in] #[opt] lpDevice: LPCWSTR, #[in] iDevNum: DWORD, #[in] #[out] lpDisplayDevice: PDISPLAY_DEVICEW, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn EnumDisplayDevicesW(#[in] #[opt] #[read_only] lpDevice: LPCWSTR, #[in] iDevNum: DWORD, #[in] #[out] lpDisplayDevice: PDISPLAY_DEVICEW, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplayMonitors(#[in] #[opt] hdc: HDC, #[in] #[opt] lprcClip: LPCRECT, #[in] lpfnEnum: MONITORENUMPROC, #[in] dwData: LPARAM) -> BOOL;
+        extern fn EnumDisplayMonitors(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lprcClip: LPCRECT, #[in] lpfnEnum: MONITORENUMPROC, #[in] dwData: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplaySettingsA(#[in] #[opt] lpszDeviceName: LPCSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEA) -> BOOL;
+        extern fn EnumDisplaySettingsA(#[in] #[opt] #[read_only] lpszDeviceName: LPCSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplaySettingsExA(#[in] #[opt] lpszDeviceName: LPCSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEA, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn EnumDisplaySettingsExA(#[in] #[opt] #[read_only] lpszDeviceName: LPCSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEA, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplaySettingsExW(#[in] #[opt] lpszDeviceName: LPCWSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEW, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn EnumDisplaySettingsExW(#[in] #[opt] #[read_only] lpszDeviceName: LPCWSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEW, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumDisplaySettingsW(#[in] #[opt] lpszDeviceName: LPCWSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEW) -> BOOL;
+        extern fn EnumDisplaySettingsW(#[in] #[opt] #[read_only] lpszDeviceName: LPCWSTR, #[in] iModeNum: DWORD, #[in] #[out] lpDevMode: *mut DEVMODEW) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EnumPropsA(#[in] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCA) -> i32;
+        extern fn EnumPropsA(#[in] #[read_only] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCA) -> i32;
         #[library("USER32.dll")]
-        extern fn EnumPropsExA(#[in] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCEXA, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumPropsExA(#[in] #[read_only] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCEXA, #[in] lParam: LPARAM) -> i32;
         #[library("USER32.dll")]
-        extern fn EnumPropsExW(#[in] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCEXW, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumPropsExW(#[in] #[read_only] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCEXW, #[in] lParam: LPARAM) -> i32;
         #[library("USER32.dll")]
-        extern fn EnumPropsW(#[in] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCW) -> i32;
+        extern fn EnumPropsW(#[in] #[read_only] hWnd: HWND, #[in] lpEnumFunc: PROPENUMPROCW) -> i32;
         #[library("USER32.dll")]
         extern fn EnumThreadWindows(#[in] dwThreadId: DWORD, #[in] lpfn: WNDENUMPROC, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
@@ -1379,13 +1379,13 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn EnumWindows(#[in] lpEnumFunc: WNDENUMPROC, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EqualRect(#[in] lprc1: *const RECT, #[in] lprc2: *const RECT) -> BOOL;
+        extern fn EqualRect(#[in] #[read_only] lprc1: *const RECT, #[in] #[read_only] lprc2: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EvaluateProximityToPolygon(numVertices: UINT32, #[buffer(numVertices)] #[in] controlPolygon: *const POINT, #[in] pHitTestingInput: *const TOUCH_HIT_TESTING_INPUT, #[out] pProximityEval: *mut TOUCH_HIT_TESTING_PROXIMITY_EVALUATION) -> BOOL;
+        extern fn EvaluateProximityToPolygon(numVertices: UINT32, #[buffer(numVertices)] #[in] #[read_only] controlPolygon: *const POINT, #[in] #[read_only] pHitTestingInput: *const TOUCH_HIT_TESTING_INPUT, #[out] pProximityEval: *mut TOUCH_HIT_TESTING_PROXIMITY_EVALUATION) -> BOOL;
         #[library("USER32.dll")]
-        extern fn EvaluateProximityToRect(#[in] controlBoundingBox: *const RECT, #[in] pHitTestingInput: *const TOUCH_HIT_TESTING_INPUT, #[out] pProximityEval: *mut TOUCH_HIT_TESTING_PROXIMITY_EVALUATION) -> BOOL;
+        extern fn EvaluateProximityToRect(#[in] #[read_only] controlBoundingBox: *const RECT, #[in] #[read_only] pHitTestingInput: *const TOUCH_HIT_TESTING_INPUT, #[out] pProximityEval: *mut TOUCH_HIT_TESTING_PROXIMITY_EVALUATION) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ExcludeUpdateRgn(#[in] hDC: HDC, #[in] hWnd: HWND) -> i32;
+        extern fn ExcludeUpdateRgn(#[in] #[read_only] hDC: HDC, #[in] #[read_only] hWnd: HWND) -> i32;
         #[library("USER32.dll")]
         extern fn ExitWindowsEx(#[in] uFlags: UINT, #[in] dwReason: DWORD) -> BOOL;
         const FALT: i32 = 16;
@@ -1451,21 +1451,21 @@ mod Windows {
         const FSHIFT: i32 = 4;
         const FVIRTKEY: i32 = 1;
         #[library("USER32.dll")]
-        extern fn FillRect(#[in] hDC: HDC, #[in] lprc: *const RECT, #[in] hbr: HBRUSH) -> i32;
+        extern fn FillRect(#[in] #[read_only] hDC: HDC, #[in] #[read_only] lprc: *const RECT, #[in] #[read_only] hbr: HBRUSH) -> i32;
         #[library("USER32.dll")]
-        extern fn FindWindowA(#[in] #[opt] lpClassName: LPCSTR, #[in] #[opt] lpWindowName: LPCSTR) -> HWND;
+        extern fn FindWindowA(#[in] #[opt] #[read_only] lpClassName: LPCSTR, #[in] #[opt] #[read_only] lpWindowName: LPCSTR) -> HWND;
         #[library("USER32.dll")]
-        extern fn FindWindowExA(#[in] #[opt] hWndParent: HWND, #[in] #[opt] hWndChildAfter: HWND, #[in] #[opt] lpszClass: LPCSTR, #[in] #[opt] lpszWindow: LPCSTR) -> HWND;
+        extern fn FindWindowExA(#[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] #[read_only] hWndChildAfter: HWND, #[in] #[opt] #[read_only] lpszClass: LPCSTR, #[in] #[opt] #[read_only] lpszWindow: LPCSTR) -> HWND;
         #[library("USER32.dll")]
-        extern fn FindWindowExW(#[in] #[opt] hWndParent: HWND, #[in] #[opt] hWndChildAfter: HWND, #[in] #[opt] lpszClass: LPCWSTR, #[in] #[opt] lpszWindow: LPCWSTR) -> HWND;
+        extern fn FindWindowExW(#[in] #[opt] #[read_only] hWndParent: HWND, #[in] #[opt] #[read_only] hWndChildAfter: HWND, #[in] #[opt] #[read_only] lpszClass: LPCWSTR, #[in] #[opt] #[read_only] lpszWindow: LPCWSTR) -> HWND;
         #[library("USER32.dll")]
-        extern fn FindWindowW(#[in] #[opt] lpClassName: LPCWSTR, #[in] #[opt] lpWindowName: LPCWSTR) -> HWND;
+        extern fn FindWindowW(#[in] #[opt] #[read_only] lpClassName: LPCWSTR, #[in] #[opt] #[read_only] lpWindowName: LPCWSTR) -> HWND;
         #[library("USER32.dll")]
-        extern fn FlashWindow(#[in] hWnd: HWND, #[in] bInvert: BOOL) -> BOOL;
+        extern fn FlashWindow(#[in] #[read_only] hWnd: HWND, #[in] bInvert: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn FlashWindowEx(#[in] pfwi: PFLASHWINFO) -> BOOL;
+        extern fn FlashWindowEx(#[in] #[read_only] pfwi: PFLASHWINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn FrameRect(#[in] hDC: HDC, #[in] lprc: *const RECT, #[in] hbr: HBRUSH) -> i32;
+        extern fn FrameRect(#[in] #[read_only] hDC: HDC, #[in] #[read_only] lprc: *const RECT, #[in] #[read_only] hbr: HBRUSH) -> i32;
         const GA_PARENT: i32 = 1;
         const GA_ROOT: i32 = 2;
         const GA_ROOTOWNER: i32 = 3;
@@ -1613,17 +1613,17 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetActiveWindow() -> HWND;
         #[library("USER32.dll")]
-        extern fn GetAltTabInfoA(#[in] #[opt] hwnd: HWND, #[in] iItem: i32, #[in] #[out] pati: PALTTABINFO, #[buffer(cchItemText)] #[opt] #[out] pszItemText: LPSTR, #[in] cchItemText: UINT) -> BOOL;
+        extern fn GetAltTabInfoA(#[in] #[opt] #[read_only] hwnd: HWND, #[in] iItem: i32, #[in] #[out] pati: PALTTABINFO, #[buffer(cchItemText)] #[opt] #[out] pszItemText: LPSTR, #[in] cchItemText: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetAltTabInfoW(#[in] #[opt] hwnd: HWND, #[in] iItem: i32, #[in] #[out] pati: PALTTABINFO, #[buffer(cchItemText)] #[opt] #[out] pszItemText: LPWSTR, #[in] cchItemText: UINT) -> BOOL;
+        extern fn GetAltTabInfoW(#[in] #[opt] #[read_only] hwnd: HWND, #[in] iItem: i32, #[in] #[out] pati: PALTTABINFO, #[buffer(cchItemText)] #[opt] #[out] pszItemText: LPWSTR, #[in] cchItemText: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetAncestor(#[in] hwnd: HWND, #[in] gaFlags: UINT) -> HWND;
+        extern fn GetAncestor(#[in] #[read_only] hwnd: HWND, #[in] gaFlags: UINT) -> HWND;
         #[library("USER32.dll")]
         extern fn GetAsyncKeyState(#[in] vKey: i32) -> SHORT;
         #[library("USER32.dll")]
         extern fn GetAutoRotationState(#[out] pState: PAR_STATE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetAwarenessFromDpiAwarenessContext(#[in] value: DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS;
+        extern fn GetAwarenessFromDpiAwarenessContext(#[in] #[read_only] value: DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS;
         #[library("USER32.dll")]
         extern fn GetCIMSSM(#[out] inputMessageSource: *mut INPUT_MESSAGE_SOURCE) -> BOOL;
         #[library("USER32.dll")]
@@ -1633,37 +1633,37 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetCaretPos(#[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetClassInfoA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpClassName: LPCSTR, #[out] lpWndClass: LPWNDCLASSA) -> BOOL;
+        extern fn GetClassInfoA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpClassName: LPCSTR, #[out] lpWndClass: LPWNDCLASSA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetClassInfoExA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpszClass: LPCSTR, #[out] lpwcx: LPWNDCLASSEXA) -> BOOL;
+        extern fn GetClassInfoExA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpszClass: LPCSTR, #[out] lpwcx: LPWNDCLASSEXA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetClassInfoExW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpszClass: LPCWSTR, #[out] lpwcx: LPWNDCLASSEXW) -> BOOL;
+        extern fn GetClassInfoExW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpszClass: LPCWSTR, #[out] lpwcx: LPWNDCLASSEXW) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetClassInfoW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpClassName: LPCWSTR, #[out] lpWndClass: LPWNDCLASSW) -> BOOL;
+        extern fn GetClassInfoW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpClassName: LPCWSTR, #[out] lpWndClass: LPWNDCLASSW) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetClassLongA(#[in] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
+        extern fn GetClassLongA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn GetClassLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32) -> ULONG_PTR;
+        extern fn GetClassLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> ULONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "GetClassLongA")]
-        extern fn GetClassLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
+        extern fn GetClassLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn GetClassLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32) -> ULONG_PTR;
+        extern fn GetClassLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> ULONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "GetClassLongW")]
-        extern fn GetClassLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
+        extern fn GetClassLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetClassLongW(#[in] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
+        extern fn GetClassLongW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetClassNameA(#[in] hWnd: HWND, #[buffer(nMaxCount)] #[incomplete] #[out] lpClassName: LPSTR, #[in] nMaxCount: i32) -> i32;
+        extern fn GetClassNameA(#[in] #[read_only] hWnd: HWND, #[buffer(nMaxCount)] #[incomplete] #[out] lpClassName: LPSTR, #[in] nMaxCount: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn GetClassNameW(#[in] hWnd: HWND, #[buffer(nMaxCount)] #[incomplete] #[out] lpClassName: LPWSTR, #[in] nMaxCount: i32) -> i32;
+        extern fn GetClassNameW(#[in] #[read_only] hWnd: HWND, #[buffer(nMaxCount)] #[incomplete] #[out] lpClassName: LPWSTR, #[in] nMaxCount: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn GetClassWord(#[in] hWnd: HWND, #[in] nIndex: i32) -> WORD;
+        extern fn GetClassWord(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> WORD;
         #[library("USER32.dll")]
-        extern fn GetClientRect(#[in] hWnd: HWND, #[out] lpRect: LPRECT) -> BOOL;
+        extern fn GetClientRect(#[in] #[read_only] hWnd: HWND, #[out] lpRect: LPRECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetClipCursor(#[out] lpRect: LPRECT) -> BOOL;
         #[library("USER32.dll")]
@@ -1679,7 +1679,7 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetClipboardViewer() -> HWND;
         #[library("USER32.dll")]
-        extern fn GetComboBoxInfo(#[in] hwndCombo: HWND, #[in] #[out] pcbi: PCOMBOBOXINFO) -> BOOL;
+        extern fn GetComboBoxInfo(#[in] #[read_only] hwndCombo: HWND, #[in] #[out] pcbi: PCOMBOBOXINFO) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetCurrentInputMessageSource(#[out] inputMessageSource: *mut INPUT_MESSAGE_SOURCE) -> BOOL;
         #[library("USER32.dll")]
@@ -1691,41 +1691,41 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetCursorPos(#[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetDC(#[in] #[opt] hWnd: HWND) -> HDC;
+        extern fn GetDC(#[in] #[opt] #[read_only] hWnd: HWND) -> HDC;
         #[library("USER32.dll")]
-        extern fn GetDCEx(#[in] #[opt] hWnd: HWND, #[in] #[opt] hrgnClip: HRGN, #[in] flags: DWORD) -> HDC;
+        extern fn GetDCEx(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hrgnClip: HRGN, #[in] flags: DWORD) -> HDC;
         #[library("USER32.dll")]
         extern fn GetDesktopWindow() -> HWND;
         #[library("USER32.dll")]
         extern fn GetDialogBaseUnits() -> i32;
         #[library("USER32.dll")]
-        extern fn GetDialogControlDpiChangeBehavior(#[in] hWnd: HWND) -> DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS;
+        extern fn GetDialogControlDpiChangeBehavior(#[in] #[read_only] hWnd: HWND) -> DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS;
         #[library("USER32.dll")]
-        extern fn GetDialogDpiChangeBehavior(#[in] hDlg: HWND) -> DIALOG_DPI_CHANGE_BEHAVIORS;
+        extern fn GetDialogDpiChangeBehavior(#[in] #[read_only] hDlg: HWND) -> DIALOG_DPI_CHANGE_BEHAVIORS;
         #[library("USER32.dll")]
         extern fn GetDisplayAutoRotationPreferences(#[out] pOrientation: *mut ORIENTATION_PREFERENCE) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetDisplayConfigBufferSizes(#[in] flags: UINT32, #[out] numPathArrayElements: *mut UINT32, #[out] numModeInfoArrayElements: *mut UINT32) -> LONG;
         #[library("USER32.dll")]
-        extern fn GetDlgCtrlID(#[in] hWnd: HWND) -> i32;
+        extern fn GetDlgCtrlID(#[in] #[read_only] hWnd: HWND) -> i32;
         #[library("USER32.dll")]
-        extern fn GetDlgItem(#[in] #[opt] hDlg: HWND, #[in] nIDDlgItem: i32) -> HWND;
+        extern fn GetDlgItem(#[in] #[opt] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32) -> HWND;
         #[library("USER32.dll")]
-        extern fn GetDlgItemInt(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[opt] #[out] lpTranslated: *mut BOOL, #[in] bSigned: BOOL) -> UINT;
+        extern fn GetDlgItemInt(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[opt] #[out] lpTranslated: *mut BOOL, #[in] bSigned: BOOL) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetDlgItemTextA(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[buffer(cchMax)] #[out] lpString: LPSTR, #[in] cchMax: i32) -> UINT;
+        extern fn GetDlgItemTextA(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[buffer(cchMax)] #[out] lpString: LPSTR, #[in] cchMax: i32) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetDlgItemTextW(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[buffer(cchMax)] #[out] lpString: LPWSTR, #[in] cchMax: i32) -> UINT;
+        extern fn GetDlgItemTextW(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[buffer(cchMax)] #[out] lpString: LPWSTR, #[in] cchMax: i32) -> UINT;
         #[library("USER32.dll")]
         extern fn GetDoubleClickTime() -> UINT;
         #[library("USER32.dll")]
-        extern fn GetDpiAwarenessContextForProcess(#[in] hProcess: HANDLE) -> DPI_AWARENESS_CONTEXT;
+        extern fn GetDpiAwarenessContextForProcess(#[in] #[read_only] hProcess: HANDLE) -> DPI_AWARENESS_CONTEXT;
         #[library("USER32.dll")]
         extern fn GetDpiForSystem() -> UINT;
         #[library("USER32.dll")]
-        extern fn GetDpiForWindow(#[in] hwnd: HWND) -> UINT;
+        extern fn GetDpiForWindow(#[in] #[read_only] hwnd: HWND) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetDpiFromDpiAwarenessContext(#[in] value: DPI_AWARENESS_CONTEXT) -> UINT;
+        extern fn GetDpiFromDpiAwarenessContext(#[in] #[read_only] value: DPI_AWARENESS_CONTEXT) -> UINT;
         #[library("USER32.dll")]
         extern fn GetFocus() -> HWND;
         #[library("USER32.dll")]
@@ -1733,19 +1733,19 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetGUIThreadInfo(#[in] idThread: DWORD, #[in] #[out] pgui: PGUITHREADINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetGestureConfig(#[in] hwnd: HWND, #[in] dwReserved: DWORD, #[in] dwFlags: DWORD, #[in] pcIDs: PUINT, #[buffer(*pcIDs)] #[in] #[out] pGestureConfig: PGESTURECONFIG, #[in] cbSize: UINT) -> BOOL;
+        extern fn GetGestureConfig(#[in] #[read_only] hwnd: HWND, #[in] dwReserved: DWORD, #[in] dwFlags: DWORD, #[in] #[read_only] pcIDs: PUINT, #[buffer(*pcIDs)] #[in] #[out] pGestureConfig: PGESTURECONFIG, #[in] cbSize: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetGestureExtraArgs(#[in] hGestureInfo: HGESTUREINFO, #[in] cbExtraArgs: UINT, #[buffer(bytes(cbExtraArgs))] #[out] pExtraArgs: PBYTE) -> BOOL;
+        extern fn GetGestureExtraArgs(#[in] #[read_only] hGestureInfo: HGESTUREINFO, #[in] cbExtraArgs: UINT, #[buffer(bytes(cbExtraArgs))] #[out] pExtraArgs: PBYTE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetGestureInfo(#[in] hGestureInfo: HGESTUREINFO, #[out] pGestureInfo: PGESTUREINFO) -> BOOL;
+        extern fn GetGestureInfo(#[in] #[read_only] hGestureInfo: HGESTUREINFO, #[out] pGestureInfo: PGESTUREINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetGuiResources(#[in] hProcess: HANDLE, #[in] uiFlags: DWORD) -> DWORD;
+        extern fn GetGuiResources(#[in] #[read_only] hProcess: HANDLE, #[in] uiFlags: DWORD) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetIconInfo(#[in] hIcon: HICON, #[out] piconinfo: PICONINFO) -> BOOL;
+        extern fn GetIconInfo(#[in] #[read_only] hIcon: HICON, #[out] piconinfo: PICONINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetIconInfoExA(#[in] hicon: HICON, #[in] #[out] piconinfo: PICONINFOEXA) -> BOOL;
+        extern fn GetIconInfoExA(#[in] #[read_only] hicon: HICON, #[in] #[out] piconinfo: PICONINFOEXA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetIconInfoExW(#[in] hicon: HICON, #[in] #[out] piconinfo: PICONINFOEXW) -> BOOL;
+        extern fn GetIconInfoExW(#[in] #[read_only] hicon: HICON, #[in] #[out] piconinfo: PICONINFOEXW) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetInputState() -> BOOL;
         #[library("USER32.dll")]
@@ -1770,43 +1770,43 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetKeyboardType(#[in] nTypeFlag: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn GetLastActivePopup(#[in] hWnd: HWND) -> HWND;
+        extern fn GetLastActivePopup(#[in] #[read_only] hWnd: HWND) -> HWND;
         #[library("USER32.dll")]
         extern fn GetLastInputInfo(#[out] plii: PLASTINPUTINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetLayeredWindowAttributes(#[in] hwnd: HWND, #[opt] #[out] pcrKey: *mut COLORREF, #[opt] #[out] pbAlpha: *mut BYTE, #[opt] #[out] pdwFlags: *mut DWORD) -> BOOL;
+        extern fn GetLayeredWindowAttributes(#[in] #[read_only] hwnd: HWND, #[opt] #[out] pcrKey: *mut COLORREF, #[opt] #[out] pbAlpha: *mut BYTE, #[opt] #[out] pdwFlags: *mut DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetListBoxInfo(#[in] hwnd: HWND) -> DWORD;
+        extern fn GetListBoxInfo(#[in] #[read_only] hwnd: HWND) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetMenu(#[in] hWnd: HWND) -> HMENU;
+        extern fn GetMenu(#[in] #[read_only] hWnd: HWND) -> HMENU;
         #[library("USER32.dll")]
-        extern fn GetMenuBarInfo(#[in] hwnd: HWND, #[in] idObject: LONG, #[in] idItem: LONG, #[in] #[out] pmbi: PMENUBARINFO) -> BOOL;
+        extern fn GetMenuBarInfo(#[in] #[read_only] hwnd: HWND, #[in] idObject: LONG, #[in] idItem: LONG, #[in] #[out] pmbi: PMENUBARINFO) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetMenuCheckMarkDimensions() -> LONG;
         #[library("USER32.dll")]
-        extern fn GetMenuContextHelpId(#[in] param0: HMENU) -> DWORD;
+        extern fn GetMenuContextHelpId(#[in] #[read_only] param0: HMENU) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetMenuDefaultItem(#[in] hMenu: HMENU, #[in] fByPos: UINT, #[in] gmdiFlags: UINT) -> UINT;
+        extern fn GetMenuDefaultItem(#[in] #[read_only] hMenu: HMENU, #[in] fByPos: UINT, #[in] gmdiFlags: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetMenuInfo(#[in] param0: HMENU, #[in] #[out] param1: LPMENUINFO) -> BOOL;
+        extern fn GetMenuInfo(#[in] #[read_only] param0: HMENU, #[in] #[out] param1: LPMENUINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMenuItemCount(#[in] #[opt] hMenu: HMENU) -> i32;
+        extern fn GetMenuItemCount(#[in] #[opt] #[read_only] hMenu: HMENU) -> i32;
         #[library("USER32.dll")]
-        extern fn GetMenuItemID(#[in] hMenu: HMENU, #[in] nPos: i32) -> UINT;
+        extern fn GetMenuItemID(#[in] #[read_only] hMenu: HMENU, #[in] nPos: i32) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetMenuItemInfoA(#[in] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] #[out] lpmii: LPMENUITEMINFOA) -> BOOL;
+        extern fn GetMenuItemInfoA(#[in] #[read_only] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] #[out] lpmii: LPMENUITEMINFOA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMenuItemInfoW(#[in] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] #[out] lpmii: LPMENUITEMINFOW) -> BOOL;
+        extern fn GetMenuItemInfoW(#[in] #[read_only] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] #[out] lpmii: LPMENUITEMINFOW) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMenuItemRect(#[in] #[opt] hWnd: HWND, #[in] hMenu: HMENU, #[in] uItem: UINT, #[out] lprcItem: LPRECT) -> BOOL;
+        extern fn GetMenuItemRect(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hMenu: HMENU, #[in] uItem: UINT, #[out] lprcItem: LPRECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMenuState(#[in] hMenu: HMENU, #[in] uId: UINT, #[in] uFlags: UINT) -> UINT;
+        extern fn GetMenuState(#[in] #[read_only] hMenu: HMENU, #[in] uId: UINT, #[in] uFlags: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetMenuStringA(#[in] hMenu: HMENU, #[in] uIDItem: UINT, #[buffer(cchMax)] #[opt] #[out] lpString: LPSTR, #[in] cchMax: i32, #[in] flags: UINT) -> i32;
+        extern fn GetMenuStringA(#[in] #[read_only] hMenu: HMENU, #[in] uIDItem: UINT, #[buffer(cchMax)] #[opt] #[out] lpString: LPSTR, #[in] cchMax: i32, #[in] flags: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn GetMenuStringW(#[in] hMenu: HMENU, #[in] uIDItem: UINT, #[buffer(cchMax)] #[opt] #[out] lpString: LPWSTR, #[in] cchMax: i32, #[in] flags: UINT) -> i32;
+        extern fn GetMenuStringW(#[in] #[read_only] hMenu: HMENU, #[in] uIDItem: UINT, #[buffer(cchMax)] #[opt] #[out] lpString: LPWSTR, #[in] cchMax: i32, #[in] flags: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn GetMessageA(#[out] lpMsg: LPMSG, #[in] #[opt] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT) -> BOOL;
+        extern fn GetMessageA(#[out] lpMsg: LPMSG, #[in] #[opt] #[read_only] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetMessageExtraInfo() -> LPARAM;
         #[library("USER32.dll")]
@@ -1814,33 +1814,33 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetMessageTime() -> LONG;
         #[library("USER32.dll")]
-        extern fn GetMessageW(#[out] lpMsg: LPMSG, #[in] #[opt] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT) -> BOOL;
+        extern fn GetMessageW(#[out] lpMsg: LPMSG, #[in] #[opt] #[read_only] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMonitorInfoA(#[in] hMonitor: HMONITOR, #[in] #[out] lpmi: LPMONITORINFO) -> BOOL;
+        extern fn GetMonitorInfoA(#[in] #[read_only] hMonitor: HMONITOR, #[in] #[out] lpmi: LPMONITORINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMonitorInfoW(#[in] hMonitor: HMONITOR, #[in] #[out] lpmi: LPMONITORINFO) -> BOOL;
+        extern fn GetMonitorInfoW(#[in] #[read_only] hMonitor: HMONITOR, #[in] #[out] lpmi: LPMONITORINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetMouseMovePointsEx(#[in] cbSize: UINT, #[in] lppt: LPMOUSEMOVEPOINT, #[buffer(nBufPoints)] #[out] lpptBuf: LPMOUSEMOVEPOINT, #[in] nBufPoints: i32, #[in] resolution: DWORD) -> i32;
+        extern fn GetMouseMovePointsEx(#[in] cbSize: UINT, #[in] #[read_only] lppt: LPMOUSEMOVEPOINT, #[buffer(nBufPoints)] #[out] lpptBuf: LPMOUSEMOVEPOINT, #[in] nBufPoints: i32, #[in] resolution: DWORD) -> i32;
         #[library("USER32.dll")]
-        extern fn GetNextDlgGroupItem(#[in] hDlg: HWND, #[in] #[opt] hCtl: HWND, #[in] bPrevious: BOOL) -> HWND;
+        extern fn GetNextDlgGroupItem(#[in] #[read_only] hDlg: HWND, #[in] #[opt] #[read_only] hCtl: HWND, #[in] bPrevious: BOOL) -> HWND;
         #[library("USER32.dll")]
-        extern fn GetNextDlgTabItem(#[in] hDlg: HWND, #[in] #[opt] hCtl: HWND, #[in] bPrevious: BOOL) -> HWND;
+        extern fn GetNextDlgTabItem(#[in] #[read_only] hDlg: HWND, #[in] #[opt] #[read_only] hCtl: HWND, #[in] bPrevious: BOOL) -> HWND;
         #[library("USER32.dll")]
         extern fn GetOpenClipboardWindow() -> HWND;
         #[library("USER32.dll")]
-        extern fn GetParent(#[in] hWnd: HWND) -> HWND;
+        extern fn GetParent(#[in] #[read_only] hWnd: HWND) -> HWND;
         #[library("USER32.dll")]
         extern fn GetPhysicalCursorPos(#[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetPointerCursorId(#[in] pointerId: UINT32, #[out] cursorId: *mut UINT32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetPointerDevice(#[in] device: HANDLE, #[buffer(1)] #[out] pointerDevice: *mut POINTER_DEVICE_INFO) -> BOOL;
+        extern fn GetPointerDevice(#[in] #[read_only] device: HANDLE, #[buffer(1)] #[out] pointerDevice: *mut POINTER_DEVICE_INFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetPointerDeviceCursors(#[in] device: HANDLE, #[in] #[out] cursorCount: *mut UINT32, #[buffer(*cursorCount)] #[opt] #[out] deviceCursors: *mut POINTER_DEVICE_CURSOR_INFO) -> BOOL;
+        extern fn GetPointerDeviceCursors(#[in] #[read_only] device: HANDLE, #[in] #[out] cursorCount: *mut UINT32, #[buffer(*cursorCount)] #[opt] #[out] deviceCursors: *mut POINTER_DEVICE_CURSOR_INFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetPointerDeviceProperties(#[in] device: HANDLE, #[in] #[out] propertyCount: *mut UINT32, #[buffer(*propertyCount)] #[opt] #[out] pointerProperties: *mut POINTER_DEVICE_PROPERTY) -> BOOL;
+        extern fn GetPointerDeviceProperties(#[in] #[read_only] device: HANDLE, #[in] #[out] propertyCount: *mut UINT32, #[buffer(*propertyCount)] #[opt] #[out] pointerProperties: *mut POINTER_DEVICE_PROPERTY) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetPointerDeviceRects(#[in] device: HANDLE, #[buffer(1)] #[out] pointerDeviceRect: *mut RECT, #[buffer(1)] #[out] displayRect: *mut RECT) -> BOOL;
+        extern fn GetPointerDeviceRects(#[in] #[read_only] device: HANDLE, #[buffer(1)] #[out] pointerDeviceRect: *mut RECT, #[buffer(1)] #[out] displayRect: *mut RECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetPointerDevices(#[in] #[out] deviceCount: *mut UINT32, #[buffer(*deviceCount)] #[opt] #[out] pointerDevices: *mut POINTER_DEVICE_INFO) -> BOOL;
         #[library("USER32.dll")]
@@ -1880,59 +1880,59 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetPointerType(#[in] pointerId: UINT32, #[out] pointerType: *mut POINTER_INPUT_TYPE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetPriorityClipboardFormat(#[buffer(cFormats)] #[in] paFormatPriorityList: *mut UINT, #[in] cFormats: i32) -> i32;
+        extern fn GetPriorityClipboardFormat(#[buffer(cFormats)] #[in] #[read_only] paFormatPriorityList: *mut UINT, #[in] cFormats: i32) -> i32;
         #[library("USER32.dll")]
         extern fn GetProcessDefaultLayout(#[out] pdwDefaultLayout: *mut DWORD) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetProcessWindowStation() -> HWINSTA;
         #[library("USER32.dll")]
-        extern fn GetPropA(#[in] hWnd: HWND, #[in] lpString: LPCSTR) -> HANDLE;
+        extern fn GetPropA(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpString: LPCSTR) -> HANDLE;
         #[library("USER32.dll")]
-        extern fn GetPropW(#[in] hWnd: HWND, #[in] lpString: LPCWSTR) -> HANDLE;
+        extern fn GetPropW(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpString: LPCWSTR) -> HANDLE;
         #[library("USER32.dll")]
         extern fn GetQueueStatus(#[in] flags: UINT) -> DWORD;
         #[library("USER32.dll")]
         extern fn GetRawInputBuffer(#[buffer(bytes(*pcbSize))] #[opt] #[out] pData: PRAWINPUT, #[in] #[out] pcbSize: PUINT, #[in] cbSizeHeader: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetRawInputData(#[in] hRawInput: HRAWINPUT, #[in] uiCommand: UINT, #[buffer(bytes(*pcbSize))] #[incomplete] #[opt] #[out] pData: LPVOID, #[in] #[out] pcbSize: PUINT, #[in] cbSizeHeader: UINT) -> UINT;
+        extern fn GetRawInputData(#[in] #[read_only] hRawInput: HRAWINPUT, #[in] uiCommand: UINT, #[buffer(bytes(*pcbSize))] #[incomplete] #[opt] #[out] pData: LPVOID, #[in] #[out] pcbSize: PUINT, #[in] cbSizeHeader: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetRawInputDeviceInfoA(#[in] #[opt] hDevice: HANDLE, #[in] uiCommand: UINT, #[buffer(bytes(*pcbSize))] #[in] #[opt] #[out] pData: LPVOID, #[in] #[out] pcbSize: PUINT) -> UINT;
+        extern fn GetRawInputDeviceInfoA(#[in] #[opt] #[read_only] hDevice: HANDLE, #[in] uiCommand: UINT, #[buffer(bytes(*pcbSize))] #[in] #[opt] #[out] pData: LPVOID, #[in] #[out] pcbSize: PUINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetRawInputDeviceInfoW(#[in] #[opt] hDevice: HANDLE, #[in] uiCommand: UINT, #[buffer(bytes(*pcbSize))] #[in] #[opt] #[out] pData: LPVOID, #[in] #[out] pcbSize: PUINT) -> UINT;
+        extern fn GetRawInputDeviceInfoW(#[in] #[opt] #[read_only] hDevice: HANDLE, #[in] uiCommand: UINT, #[buffer(bytes(*pcbSize))] #[in] #[opt] #[out] pData: LPVOID, #[in] #[out] pcbSize: PUINT) -> UINT;
         #[library("USER32.dll")]
         extern fn GetRawInputDeviceList(#[buffer(*puiNumDevices)] #[opt] #[out] pRawInputDeviceList: PRAWINPUTDEVICELIST, #[in] #[out] puiNumDevices: PUINT, #[in] cbSize: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetRawPointerDeviceData(#[in] pointerId: UINT32, #[in] historyCount: UINT32, #[in] propertiesCount: UINT32, #[buffer(propertiesCount)] #[in] pProperties: *mut POINTER_DEVICE_PROPERTY, #[incomplete] #[out] pValues: *mut LONG) -> BOOL;
+        extern fn GetRawPointerDeviceData(#[in] pointerId: UINT32, #[in] historyCount: UINT32, #[in] propertiesCount: UINT32, #[buffer(propertiesCount)] #[in] #[read_only] pProperties: *mut POINTER_DEVICE_PROPERTY, #[incomplete] #[out] pValues: *mut LONG) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetRegisteredRawInputDevices(#[buffer(*puiNumDevices)] #[opt] #[out] pRawInputDevices: PRAWINPUTDEVICE, #[in] #[out] puiNumDevices: PUINT, #[in] cbSize: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetScrollBarInfo(#[in] hwnd: HWND, #[in] idObject: LONG, #[in] #[out] psbi: PSCROLLBARINFO) -> BOOL;
+        extern fn GetScrollBarInfo(#[in] #[read_only] hwnd: HWND, #[in] idObject: LONG, #[in] #[out] psbi: PSCROLLBARINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetScrollInfo(#[in] hwnd: HWND, #[in] nBar: i32, #[in] #[out] lpsi: LPSCROLLINFO) -> BOOL;
+        extern fn GetScrollInfo(#[in] #[read_only] hwnd: HWND, #[in] nBar: i32, #[in] #[out] lpsi: LPSCROLLINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetScrollPos(#[in] hWnd: HWND, #[in] nBar: i32) -> i32;
+        extern fn GetScrollPos(#[in] #[read_only] hWnd: HWND, #[in] nBar: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn GetScrollRange(#[in] hWnd: HWND, #[in] nBar: i32, #[out] lpMinPos: LPINT, #[out] lpMaxPos: LPINT) -> BOOL;
+        extern fn GetScrollRange(#[in] #[read_only] hWnd: HWND, #[in] nBar: i32, #[out] lpMinPos: LPINT, #[out] lpMaxPos: LPINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetShellWindow() -> HWND;
         #[library("USER32.dll")]
-        extern fn GetSubMenu(#[in] hMenu: HMENU, #[in] nPos: i32) -> HMENU;
+        extern fn GetSubMenu(#[in] #[read_only] hMenu: HMENU, #[in] nPos: i32) -> HMENU;
         #[library("USER32.dll")]
         extern fn GetSysColor(#[in] nIndex: i32) -> DWORD;
         #[library("USER32.dll")]
         extern fn GetSysColorBrush(#[in] nIndex: i32) -> HBRUSH;
         #[library("USER32.dll")]
-        extern fn GetSystemDpiForProcess(#[in] hProcess: HANDLE) -> UINT;
+        extern fn GetSystemDpiForProcess(#[in] #[read_only] hProcess: HANDLE) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetSystemMenu(#[in] hWnd: HWND, #[in] bRevert: BOOL) -> HMENU;
+        extern fn GetSystemMenu(#[in] #[read_only] hWnd: HWND, #[in] bRevert: BOOL) -> HMENU;
         #[library("USER32.dll")]
         extern fn GetSystemMetrics(#[in] nIndex: i32) -> i32;
         #[library("USER32.dll")]
         extern fn GetSystemMetricsForDpi(#[in] nIndex: i32, #[in] dpi: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn GetTabbedTextExtentA(#[in] hdc: HDC, #[buffer(chCount)] #[in] lpString: LPCSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] lpnTabStopPositions: *const INT) -> DWORD;
+        extern fn GetTabbedTextExtentA(#[in] #[read_only] hdc: HDC, #[buffer(chCount)] #[in] #[read_only] lpString: LPCSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] #[read_only] lpnTabStopPositions: *const INT) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetTabbedTextExtentW(#[in] hdc: HDC, #[buffer(chCount)] #[in] lpString: LPCWSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] lpnTabStopPositions: *const INT) -> DWORD;
+        extern fn GetTabbedTextExtentW(#[in] #[read_only] hdc: HDC, #[buffer(chCount)] #[in] #[read_only] lpString: LPCWSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] #[read_only] lpnTabStopPositions: *const INT) -> DWORD;
         #[library("USER32.dll")]
         extern fn GetThreadDesktop(#[in] dwThreadId: DWORD) -> HDESK;
         #[library("USER32.dll")]
@@ -1940,85 +1940,85 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn GetThreadDpiHostingBehavior() -> DPI_HOSTING_BEHAVIOR;
         #[library("USER32.dll")]
-        extern fn GetTitleBarInfo(#[in] hwnd: HWND, #[in] #[out] pti: PTITLEBARINFO) -> BOOL;
+        extern fn GetTitleBarInfo(#[in] #[read_only] hwnd: HWND, #[in] #[out] pti: PTITLEBARINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetTopWindow(#[in] #[opt] hWnd: HWND) -> HWND;
+        extern fn GetTopWindow(#[in] #[opt] #[read_only] hWnd: HWND) -> HWND;
         #[library("USER32.dll")]
-        extern fn GetTouchInputInfo(#[in] hTouchInput: HTOUCHINPUT, #[in] cInputs: UINT, #[buffer(cInputs)] #[out] pInputs: PTOUCHINPUT, #[in] cbSize: i32) -> BOOL;
+        extern fn GetTouchInputInfo(#[in] #[read_only] hTouchInput: HTOUCHINPUT, #[in] cInputs: UINT, #[buffer(cInputs)] #[out] pInputs: PTOUCHINPUT, #[in] cbSize: i32) -> BOOL;
         #[library("USER32.dll")]
         extern fn GetUnpredictedMessagePos() -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetUpdateRect(#[in] hWnd: HWND, #[opt] #[out] lpRect: LPRECT, #[in] bErase: BOOL) -> BOOL;
+        extern fn GetUpdateRect(#[in] #[read_only] hWnd: HWND, #[opt] #[out] lpRect: LPRECT, #[in] bErase: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetUpdateRgn(#[in] hWnd: HWND, #[in] hRgn: HRGN, #[in] bErase: BOOL) -> i32;
+        extern fn GetUpdateRgn(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hRgn: HRGN, #[in] bErase: BOOL) -> i32;
         #[library("USER32.dll")]
         extern fn GetUpdatedClipboardFormats(#[buffer(cFormats)] #[out] lpuiFormats: PUINT, #[in] cFormats: UINT, #[out] pcFormatsOut: PUINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetUserObjectInformationA(#[in] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[opt] #[out] pvInfo: PVOID, #[in] nLength: DWORD, #[opt] #[out] lpnLengthNeeded: LPDWORD) -> BOOL;
+        extern fn GetUserObjectInformationA(#[in] #[read_only] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[opt] #[out] pvInfo: PVOID, #[in] nLength: DWORD, #[opt] #[out] lpnLengthNeeded: LPDWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetUserObjectInformationW(#[in] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[opt] #[out] pvInfo: PVOID, #[in] nLength: DWORD, #[opt] #[out] lpnLengthNeeded: LPDWORD) -> BOOL;
+        extern fn GetUserObjectInformationW(#[in] #[read_only] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[opt] #[out] pvInfo: PVOID, #[in] nLength: DWORD, #[opt] #[out] lpnLengthNeeded: LPDWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetUserObjectSecurity(#[in] hObj: HANDLE, #[in] pSIRequested: PSECURITY_INFORMATION, #[buffer(bytes(nLength))] #[opt] #[out] pSID: PSECURITY_DESCRIPTOR, #[in] nLength: DWORD, #[out] lpnLengthNeeded: LPDWORD) -> BOOL;
+        extern fn GetUserObjectSecurity(#[in] #[read_only] hObj: HANDLE, #[in] #[read_only] pSIRequested: PSECURITY_INFORMATION, #[buffer(bytes(nLength))] #[opt] #[out] pSID: PSECURITY_DESCRIPTOR, #[in] nLength: DWORD, #[out] lpnLengthNeeded: LPDWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetWindow(#[in] hWnd: HWND, #[in] uCmd: UINT) -> HWND;
+        extern fn GetWindow(#[in] #[read_only] hWnd: HWND, #[in] uCmd: UINT) -> HWND;
         #[library("USER32.dll")]
-        extern fn GetWindowContextHelpId(#[in] param0: HWND) -> DWORD;
+        extern fn GetWindowContextHelpId(#[in] #[read_only] param0: HWND) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetWindowDC(#[in] #[opt] hWnd: HWND) -> HDC;
+        extern fn GetWindowDC(#[in] #[opt] #[read_only] hWnd: HWND) -> HDC;
         #[library("USER32.dll")]
-        extern fn GetWindowDisplayAffinity(#[in] hWnd: HWND, #[out] pdwAffinity: *mut DWORD) -> BOOL;
+        extern fn GetWindowDisplayAffinity(#[in] #[read_only] hWnd: HWND, #[out] pdwAffinity: *mut DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetWindowDpiAwarenessContext(#[in] hwnd: HWND) -> DPI_AWARENESS_CONTEXT;
+        extern fn GetWindowDpiAwarenessContext(#[in] #[read_only] hwnd: HWND) -> DPI_AWARENESS_CONTEXT;
         #[library("USER32.dll")]
-        extern fn GetWindowDpiHostingBehavior(#[in] hwnd: HWND) -> DPI_HOSTING_BEHAVIOR;
+        extern fn GetWindowDpiHostingBehavior(#[in] #[read_only] hwnd: HWND) -> DPI_HOSTING_BEHAVIOR;
         #[library("USER32.dll")]
-        extern fn GetWindowFeedbackSetting(#[in] hwnd: HWND, #[in] feedback: FEEDBACK_TYPE, #[in] dwFlags: DWORD, #[in] #[out] pSize: *mut UINT32, #[buffer(bytes(*pSize))] #[opt] #[out] config: *mut void) -> BOOL;
+        extern fn GetWindowFeedbackSetting(#[in] #[read_only] hwnd: HWND, #[in] feedback: FEEDBACK_TYPE, #[in] dwFlags: DWORD, #[in] #[out] pSize: *mut UINT32, #[buffer(bytes(*pSize))] #[opt] #[out] config: *mut void) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetWindowInfo(#[in] hwnd: HWND, #[in] #[out] pwi: PWINDOWINFO) -> BOOL;
+        extern fn GetWindowInfo(#[in] #[read_only] hwnd: HWND, #[in] #[out] pwi: PWINDOWINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetWindowLongA(#[in] hWnd: HWND, #[in] nIndex: i32) -> LONG;
+        extern fn GetWindowLongA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> LONG;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn GetWindowLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32) -> LONG_PTR;
+        extern fn GetWindowLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> LONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "GetWindowLongA")]
-        extern fn GetWindowLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32) -> LONG;
+        extern fn GetWindowLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> LONG;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn GetWindowLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32) -> LONG_PTR;
+        extern fn GetWindowLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> LONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "GetWindowLongW")]
-        extern fn GetWindowLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32) -> LONG;
+        extern fn GetWindowLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> LONG;
         #[library("USER32.dll")]
-        extern fn GetWindowLongW(#[in] hWnd: HWND, #[in] nIndex: i32) -> LONG;
+        extern fn GetWindowLongW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> LONG;
         #[library("USER32.dll")]
-        extern fn GetWindowModuleFileNameA(#[in] hwnd: HWND, #[buffer(cchFileNameMax)] #[incomplete] #[out] pszFileName: LPSTR, #[in] cchFileNameMax: UINT) -> UINT;
+        extern fn GetWindowModuleFileNameA(#[in] #[read_only] hwnd: HWND, #[buffer(cchFileNameMax)] #[incomplete] #[out] pszFileName: LPSTR, #[in] cchFileNameMax: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetWindowModuleFileNameW(#[in] hwnd: HWND, #[buffer(cchFileNameMax)] #[incomplete] #[out] pszFileName: LPWSTR, #[in] cchFileNameMax: UINT) -> UINT;
+        extern fn GetWindowModuleFileNameW(#[in] #[read_only] hwnd: HWND, #[buffer(cchFileNameMax)] #[incomplete] #[out] pszFileName: LPWSTR, #[in] cchFileNameMax: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn GetWindowPlacement(#[in] hWnd: HWND, #[in] #[out] lpwndpl: *mut WINDOWPLACEMENT) -> BOOL;
+        extern fn GetWindowPlacement(#[in] #[read_only] hWnd: HWND, #[in] #[out] lpwndpl: *mut WINDOWPLACEMENT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetWindowRect(#[in] hWnd: HWND, #[out] lpRect: LPRECT) -> BOOL;
+        extern fn GetWindowRect(#[in] #[read_only] hWnd: HWND, #[out] lpRect: LPRECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GetWindowRgn(#[in] hWnd: HWND, #[in] hRgn: HRGN) -> i32;
+        extern fn GetWindowRgn(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hRgn: HRGN) -> i32;
         #[library("USER32.dll")]
-        extern fn GetWindowRgnBox(#[in] hWnd: HWND, #[out] lprc: LPRECT) -> i32;
+        extern fn GetWindowRgnBox(#[in] #[read_only] hWnd: HWND, #[out] lprc: LPRECT) -> i32;
         #[library("USER32.dll")]
-        extern fn GetWindowTextA(#[in] hWnd: HWND, #[buffer(nMaxCount)] #[out] lpString: LPSTR, #[in] nMaxCount: i32) -> i32;
+        extern fn GetWindowTextA(#[in] #[read_only] hWnd: HWND, #[buffer(nMaxCount)] #[out] lpString: LPSTR, #[in] nMaxCount: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn GetWindowTextLengthA(#[in] hWnd: HWND) -> i32;
+        extern fn GetWindowTextLengthA(#[in] #[read_only] hWnd: HWND) -> i32;
         #[library("USER32.dll")]
-        extern fn GetWindowTextLengthW(#[in] hWnd: HWND) -> i32;
+        extern fn GetWindowTextLengthW(#[in] #[read_only] hWnd: HWND) -> i32;
         #[library("USER32.dll")]
-        extern fn GetWindowTextW(#[in] hWnd: HWND, #[buffer(nMaxCount)] #[out] lpString: LPWSTR, #[in] nMaxCount: i32) -> i32;
+        extern fn GetWindowTextW(#[in] #[read_only] hWnd: HWND, #[buffer(nMaxCount)] #[out] lpString: LPWSTR, #[in] nMaxCount: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn GetWindowThreadProcessId(#[in] hWnd: HWND, #[opt] #[out] lpdwProcessId: LPDWORD) -> DWORD;
+        extern fn GetWindowThreadProcessId(#[in] #[read_only] hWnd: HWND, #[opt] #[out] lpdwProcessId: LPDWORD) -> DWORD;
         #[library("USER32.dll")]
-        extern fn GetWindowWord(#[in] hWnd: HWND, #[in] nIndex: i32) -> WORD;
+        extern fn GetWindowWord(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32) -> WORD;
         #[library("USER32.dll")]
-        extern fn GrayStringA(#[in] hDC: HDC, #[in] #[opt] hBrush: HBRUSH, #[in] #[opt] lpOutputFunc: GRAYSTRINGPROC, #[in] lpData: LPARAM, #[in] nCount: i32, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32) -> BOOL;
+        extern fn GrayStringA(#[in] #[read_only] hDC: HDC, #[in] #[opt] #[read_only] hBrush: HBRUSH, #[in] #[opt] lpOutputFunc: GRAYSTRINGPROC, #[in] lpData: LPARAM, #[in] nCount: i32, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn GrayStringW(#[in] hDC: HDC, #[in] #[opt] hBrush: HBRUSH, #[in] #[opt] lpOutputFunc: GRAYSTRINGPROC, #[in] lpData: LPARAM, #[in] nCount: i32, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32) -> BOOL;
+        extern fn GrayStringW(#[in] #[read_only] hDC: HDC, #[in] #[opt] #[read_only] hBrush: HBRUSH, #[in] #[opt] lpOutputFunc: GRAYSTRINGPROC, #[in] lpData: LPARAM, #[in] nCount: i32, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32) -> BOOL;
         #[repr(i32)]
         enum HANDEDNESS {
             HANDEDNESS_LEFT = 0,
@@ -2214,9 +2214,9 @@ mod Windows {
         const HWND_TOP: HWND = 0;
         const HWND_TOPMOST: HWND = -1;
         #[library("USER32.dll")]
-        extern fn HideCaret(#[in] #[opt] hWnd: HWND) -> BOOL;
+        extern fn HideCaret(#[in] #[opt] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn HiliteMenuItem(#[in] hWnd: HWND, #[in] hMenu: HMENU, #[in] uIDHiliteItem: UINT, #[in] uHilite: UINT) -> BOOL;
+        extern fn HiliteMenuItem(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hMenu: HMENU, #[in] uIDHiliteItem: UINT, #[in] uHilite: UINT) -> BOOL;
         struct ICONINFO {
             fIcon: BOOL,
             xHotspot: DWORD,
@@ -2401,33 +2401,33 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn InflateRect(#[in] #[out] lprc: LPRECT, #[in] dx: i32, #[in] dy: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InheritWindowMonitor(#[in] hwnd: HWND, #[in] #[opt] hwndInherit: HWND) -> BOOL;
+        extern fn InheritWindowMonitor(#[in] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] hwndInherit: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn InitializeTouchInjection(#[in] maxCount: UINT32, #[in] dwMode: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InjectSyntheticPointerInput(#[in] device: HSYNTHETICPOINTERDEVICE, #[buffer(count)] #[in] pointerInfo: *const POINTER_TYPE_INFO, #[in] count: UINT32) -> BOOL;
+        extern fn InjectSyntheticPointerInput(#[in] #[read_only] device: HSYNTHETICPOINTERDEVICE, #[buffer(count)] #[in] #[read_only] pointerInfo: *const POINTER_TYPE_INFO, #[in] count: UINT32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InjectTouchInput(#[in] count: UINT32, #[buffer(count)] #[in] contacts: *const POINTER_TOUCH_INFO) -> BOOL;
+        extern fn InjectTouchInput(#[in] count: UINT32, #[buffer(count)] #[in] #[read_only] contacts: *const POINTER_TOUCH_INFO) -> BOOL;
         #[library("USER32.dll")]
         extern fn InjectTouchpadAction(hDevice: HSYNTHETICPOINTERDEVICE, action: TOUCHPAD_ACTION) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InsertMenuA(#[in] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] lpNewItem: LPCSTR) -> BOOL;
+        extern fn InsertMenuA(#[in] #[read_only] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] #[read_only] lpNewItem: LPCSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InsertMenuItemA(#[in] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] lpmi: LPCMENUITEMINFOA) -> BOOL;
+        extern fn InsertMenuItemA(#[in] #[read_only] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] #[read_only] lpmi: LPCMENUITEMINFOA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InsertMenuItemW(#[in] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] lpmi: LPCMENUITEMINFOW) -> BOOL;
+        extern fn InsertMenuItemW(#[in] #[read_only] hmenu: HMENU, #[in] item: UINT, #[in] fByPosition: BOOL, #[in] #[read_only] lpmi: LPCMENUITEMINFOW) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InsertMenuW(#[in] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] lpNewItem: LPCWSTR) -> BOOL;
+        extern fn InsertMenuW(#[in] #[read_only] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] #[read_only] lpNewItem: LPCWSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InternalGetWindowText(#[in] hWnd: HWND, #[buffer(cchMaxCount)] #[incomplete] #[out] pString: LPWSTR, #[in] cchMaxCount: i32) -> i32;
+        extern fn InternalGetWindowText(#[in] #[read_only] hWnd: HWND, #[buffer(cchMaxCount)] #[incomplete] #[out] pString: LPWSTR, #[in] cchMaxCount: i32) -> i32;
         #[library("USER32.dll")]
-        extern fn IntersectRect(#[out] lprcDst: LPRECT, #[in] lprcSrc1: *const RECT, #[in] lprcSrc2: *const RECT) -> BOOL;
+        extern fn IntersectRect(#[out] lprcDst: LPRECT, #[in] #[read_only] lprcSrc1: *const RECT, #[in] #[read_only] lprcSrc2: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InvalidateRect(#[in] #[opt] hWnd: HWND, #[in] #[opt] lpRect: *const RECT, #[in] bErase: BOOL) -> BOOL;
+        extern fn InvalidateRect(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpRect: *const RECT, #[in] bErase: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InvalidateRgn(#[in] hWnd: HWND, #[in] #[opt] hRgn: HRGN, #[in] bErase: BOOL) -> BOOL;
+        extern fn InvalidateRgn(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hRgn: HRGN, #[in] bErase: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn InvertRect(#[in] hDC: HDC, #[in] lprc: *const RECT) -> BOOL;
+        extern fn InvertRect(#[in] #[read_only] hDC: HDC, #[in] #[read_only] lprc: *const RECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn IsCharAlphaA(#[in] ch: CHAR) -> BOOL;
         #[library("USER32.dll")]
@@ -2445,53 +2445,53 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn IsCharUpperW(#[in] ch: WCHAR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsChild(#[in] hWndParent: HWND, #[in] hWnd: HWND) -> BOOL;
+        extern fn IsChild(#[in] #[read_only] hWndParent: HWND, #[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn IsClipboardFormatAvailable(#[in] format: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsDialogMessageA(#[in] hDlg: HWND, #[in] lpMsg: LPMSG) -> BOOL;
+        extern fn IsDialogMessageA(#[in] #[read_only] hDlg: HWND, #[in] #[read_only] lpMsg: LPMSG) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsDialogMessageW(#[in] hDlg: HWND, #[in] lpMsg: LPMSG) -> BOOL;
+        extern fn IsDialogMessageW(#[in] #[read_only] hDlg: HWND, #[in] #[read_only] lpMsg: LPMSG) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsDlgButtonChecked(#[in] hDlg: HWND, #[in] nIDButton: i32) -> UINT;
+        extern fn IsDlgButtonChecked(#[in] #[read_only] hDlg: HWND, #[in] nIDButton: i32) -> UINT;
         #[library("USER32.dll")]
         extern fn IsGUIThread(#[in] bConvert: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsHungAppWindow(#[in] hwnd: HWND) -> BOOL;
+        extern fn IsHungAppWindow(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsIconic(#[in] hWnd: HWND) -> BOOL;
+        extern fn IsIconic(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsImmersiveProcess(#[in] hProcess: HANDLE) -> BOOL;
+        extern fn IsImmersiveProcess(#[in] #[read_only] hProcess: HANDLE) -> BOOL;
         #[library("USER32.dll")]
         extern fn IsInterceptWindow(topLevelWindow: HWND, #[out] isIntercept: *mut BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsMenu(#[in] hMenu: HMENU) -> BOOL;
+        extern fn IsMenu(#[in] #[read_only] hMenu: HMENU) -> BOOL;
         #[library("USER32.dll")]
         extern fn IsMouseInPointerEnabled() -> BOOL;
         #[library("USER32.dll")]
         extern fn IsProcessDPIAware() -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsRectEmpty(#[in] lprc: *const RECT) -> BOOL;
+        extern fn IsRectEmpty(#[in] #[read_only] lprc: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsTouchWindow(#[in] hwnd: HWND, #[opt] #[out] pulFlags: PULONG) -> BOOL;
+        extern fn IsTouchWindow(#[in] #[read_only] hwnd: HWND, #[opt] #[out] pulFlags: PULONG) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsValidDpiAwarenessContext(#[in] value: DPI_AWARENESS_CONTEXT) -> BOOL;
+        extern fn IsValidDpiAwarenessContext(#[in] #[read_only] value: DPI_AWARENESS_CONTEXT) -> BOOL;
         #[library("USER32.dll")]
         extern fn IsWinEventHookInstalled(#[in] event: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsWindow(#[in] #[opt] hWnd: HWND) -> BOOL;
+        extern fn IsWindow(#[in] #[opt] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsWindowArranged(#[in] hwnd: HWND) -> BOOL;
+        extern fn IsWindowArranged(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsWindowEnabled(#[in] hWnd: HWND) -> BOOL;
+        extern fn IsWindowEnabled(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsWindowUnicode(#[in] hWnd: HWND) -> BOOL;
+        extern fn IsWindowUnicode(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsWindowVisible(#[in] hWnd: HWND) -> BOOL;
+        extern fn IsWindowVisible(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn IsWow64Message() -> BOOL;
         #[library("USER32.dll")]
-        extern fn IsZoomed(#[in] hWnd: HWND) -> BOOL;
+        extern fn IsZoomed(#[in] #[read_only] hWnd: HWND) -> BOOL;
         struct KBDLLHOOKSTRUCT {
             vkCode: DWORD,
             scanCode: DWORD,
@@ -2526,7 +2526,7 @@ mod Windows {
         const KLF_SUBSTITUTE_OK: i32 = 2;
         const KL_NAMELENGTH: i32 = 9;
         #[library("USER32.dll")]
-        extern fn KillTimer(#[in] #[opt] hWnd: HWND, #[in] uIDEvent: UINT_PTR) -> BOOL;
+        extern fn KillTimer(#[in] #[opt] #[read_only] hWnd: HWND, #[in] uIDEvent: UINT_PTR) -> BOOL;
         struct LASTINPUTINFO {
             cbSize: UINT,
             dwTime: DWORD,
@@ -2759,51 +2759,51 @@ mod Windows {
         const LWA_ALPHA: i32 = 2;
         const LWA_COLORKEY: i32 = 1;
         #[library("USER32.dll")]
-        extern fn LoadAcceleratorsA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTableName: LPCSTR) -> HACCEL;
+        extern fn LoadAcceleratorsA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTableName: LPCSTR) -> HACCEL;
         #[library("USER32.dll")]
-        extern fn LoadAcceleratorsW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpTableName: LPCWSTR) -> HACCEL;
+        extern fn LoadAcceleratorsW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpTableName: LPCWSTR) -> HACCEL;
         #[library("USER32.dll")]
-        extern fn LoadBitmapA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpBitmapName: LPCSTR) -> HBITMAP;
+        extern fn LoadBitmapA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpBitmapName: LPCSTR) -> HBITMAP;
         #[library("USER32.dll")]
-        extern fn LoadBitmapW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpBitmapName: LPCWSTR) -> HBITMAP;
+        extern fn LoadBitmapW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpBitmapName: LPCWSTR) -> HBITMAP;
         #[library("USER32.dll")]
-        extern fn LoadCursorA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpCursorName: LPCSTR) -> HCURSOR;
+        extern fn LoadCursorA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpCursorName: LPCSTR) -> HCURSOR;
         #[library("USER32.dll")]
-        extern fn LoadCursorFromFileA(#[in] lpFileName: LPCSTR) -> HCURSOR;
+        extern fn LoadCursorFromFileA(#[in] #[read_only] lpFileName: LPCSTR) -> HCURSOR;
         #[library("USER32.dll")]
-        extern fn LoadCursorFromFileW(#[in] lpFileName: LPCWSTR) -> HCURSOR;
+        extern fn LoadCursorFromFileW(#[in] #[read_only] lpFileName: LPCWSTR) -> HCURSOR;
         #[library("USER32.dll")]
-        extern fn LoadCursorW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpCursorName: LPCWSTR) -> HCURSOR;
+        extern fn LoadCursorW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpCursorName: LPCWSTR) -> HCURSOR;
         #[library("USER32.dll")]
-        extern fn LoadIconA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpIconName: LPCSTR) -> HICON;
+        extern fn LoadIconA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpIconName: LPCSTR) -> HICON;
         #[library("USER32.dll")]
-        extern fn LoadIconW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpIconName: LPCWSTR) -> HICON;
+        extern fn LoadIconW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpIconName: LPCWSTR) -> HICON;
         #[library("USER32.dll")]
-        extern fn LoadImageA(#[in] #[opt] hInst: HINSTANCE, #[in] name: LPCSTR, #[in] r#type: UINT, #[in] cx: i32, #[in] cy: i32, #[in] fuLoad: UINT) -> HANDLE;
+        extern fn LoadImageA(#[in] #[opt] #[read_only] hInst: HINSTANCE, #[in] #[read_only] name: LPCSTR, #[in] r#type: UINT, #[in] cx: i32, #[in] cy: i32, #[in] fuLoad: UINT) -> HANDLE;
         #[library("USER32.dll")]
-        extern fn LoadImageW(#[in] #[opt] hInst: HINSTANCE, #[in] name: LPCWSTR, #[in] r#type: UINT, #[in] cx: i32, #[in] cy: i32, #[in] fuLoad: UINT) -> HANDLE;
+        extern fn LoadImageW(#[in] #[opt] #[read_only] hInst: HINSTANCE, #[in] #[read_only] name: LPCWSTR, #[in] r#type: UINT, #[in] cx: i32, #[in] cy: i32, #[in] fuLoad: UINT) -> HANDLE;
         #[library("USER32.dll")]
-        extern fn LoadKeyboardLayoutA(#[in] pwszKLID: LPCSTR, #[in] Flags: UINT) -> HKL;
+        extern fn LoadKeyboardLayoutA(#[in] #[read_only] pwszKLID: LPCSTR, #[in] Flags: UINT) -> HKL;
         #[library("USER32.dll")]
-        extern fn LoadKeyboardLayoutW(#[in] pwszKLID: LPCWSTR, #[in] Flags: UINT) -> HKL;
+        extern fn LoadKeyboardLayoutW(#[in] #[read_only] pwszKLID: LPCWSTR, #[in] Flags: UINT) -> HKL;
         #[library("USER32.dll")]
-        extern fn LoadMenuA(#[in] #[opt] hInstance: HINSTANCE, #[in] lpMenuName: LPCSTR) -> HMENU;
+        extern fn LoadMenuA(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpMenuName: LPCSTR) -> HMENU;
         #[library("USER32.dll")]
-        extern fn LoadMenuIndirectA(#[in] lpMenuTemplate: *const MENUTEMPLATEA) -> HMENU;
+        extern fn LoadMenuIndirectA(#[in] #[read_only] lpMenuTemplate: *const MENUTEMPLATEA) -> HMENU;
         #[library("USER32.dll")]
-        extern fn LoadMenuIndirectW(#[in] lpMenuTemplate: *const MENUTEMPLATEW) -> HMENU;
+        extern fn LoadMenuIndirectW(#[in] #[read_only] lpMenuTemplate: *const MENUTEMPLATEW) -> HMENU;
         #[library("USER32.dll")]
-        extern fn LoadMenuW(#[in] #[opt] hInstance: HINSTANCE, #[in] lpMenuName: LPCWSTR) -> HMENU;
+        extern fn LoadMenuW(#[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] #[read_only] lpMenuName: LPCWSTR) -> HMENU;
         #[library("USER32.dll")]
         extern fn LockSetForegroundWindow(#[in] uLockCode: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn LockWindowUpdate(#[in] #[opt] hWndLock: HWND) -> BOOL;
+        extern fn LockWindowUpdate(#[in] #[opt] #[read_only] hWndLock: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn LockWorkStation() -> BOOL;
         #[library("USER32.dll")]
-        extern fn LogicalToPhysicalPoint(#[in] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
+        extern fn LogicalToPhysicalPoint(#[in] #[read_only] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn LogicalToPhysicalPointForPerMonitorDPI(#[in] #[opt] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
+        extern fn LogicalToPhysicalPointForPerMonitorDPI(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn LookupIconIdFromDirectory(#[in] #[incomplete] presbits: PBYTE, #[in] fIcon: BOOL) -> i32;
         #[library("USER32.dll")]
@@ -3257,49 +3257,49 @@ mod Windows {
         const MWMO_INPUTAVAILABLE: i32 = 4;
         const MWMO_WAITALL: i32 = 1;
         #[library("USER32.dll")]
-        extern fn MapDialogRect(#[in] hDlg: HWND, #[in] #[out] lpRect: LPRECT) -> BOOL;
+        extern fn MapDialogRect(#[in] #[read_only] hDlg: HWND, #[in] #[out] lpRect: LPRECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn MapVirtualKeyA(#[in] uCode: UINT, #[in] uMapType: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn MapVirtualKeyExA(#[in] uCode: UINT, #[in] uMapType: UINT, #[in] #[opt] dwhkl: HKL) -> UINT;
+        extern fn MapVirtualKeyExA(#[in] uCode: UINT, #[in] uMapType: UINT, #[in] #[opt] #[read_only] dwhkl: HKL) -> UINT;
         #[library("USER32.dll")]
-        extern fn MapVirtualKeyExW(#[in] uCode: UINT, #[in] uMapType: UINT, #[in] #[opt] dwhkl: HKL) -> UINT;
+        extern fn MapVirtualKeyExW(#[in] uCode: UINT, #[in] uMapType: UINT, #[in] #[opt] #[read_only] dwhkl: HKL) -> UINT;
         #[library("USER32.dll")]
         extern fn MapVirtualKeyW(#[in] uCode: UINT, #[in] uMapType: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn MapWindowPoints(#[in] #[opt] hWndFrom: HWND, #[in] #[opt] hWndTo: HWND, #[buffer(cPoints)] #[in] #[out] lpPoints: LPPOINT, #[in] cPoints: UINT) -> i32;
+        extern fn MapWindowPoints(#[in] #[opt] #[read_only] hWndFrom: HWND, #[in] #[opt] #[read_only] hWndTo: HWND, #[buffer(cPoints)] #[in] #[out] lpPoints: LPPOINT, #[in] cPoints: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn MenuItemFromPoint(#[in] #[opt] hWnd: HWND, #[in] hMenu: HMENU, #[in] ptScreen: POINT) -> i32;
+        extern fn MenuItemFromPoint(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hMenu: HMENU, #[in] ptScreen: POINT) -> i32;
         #[library("USER32.dll")]
         extern fn MessageBeep(#[in] uType: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn MessageBoxA(#[in] #[opt] hWnd: HWND, #[in] #[opt] lpText: LPCSTR, #[in] #[opt] lpCaption: LPCSTR, #[in] uType: UINT) -> i32;
+        extern fn MessageBoxA(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpText: LPCSTR, #[in] #[opt] #[read_only] lpCaption: LPCSTR, #[in] uType: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn MessageBoxExA(#[in] #[opt] hWnd: HWND, #[in] #[opt] lpText: LPCSTR, #[in] #[opt] lpCaption: LPCSTR, #[in] uType: UINT, #[in] wLanguageId: WORD) -> i32;
+        extern fn MessageBoxExA(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpText: LPCSTR, #[in] #[opt] #[read_only] lpCaption: LPCSTR, #[in] uType: UINT, #[in] wLanguageId: WORD) -> i32;
         #[library("USER32.dll")]
-        extern fn MessageBoxExW(#[in] #[opt] hWnd: HWND, #[in] #[opt] lpText: LPCWSTR, #[in] #[opt] lpCaption: LPCWSTR, #[in] uType: UINT, #[in] wLanguageId: WORD) -> i32;
+        extern fn MessageBoxExW(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpText: LPCWSTR, #[in] #[opt] #[read_only] lpCaption: LPCWSTR, #[in] uType: UINT, #[in] wLanguageId: WORD) -> i32;
         #[library("USER32.dll")]
-        extern fn MessageBoxIndirectA(#[in] lpmbp: *const MSGBOXPARAMSA) -> i32;
+        extern fn MessageBoxIndirectA(#[in] #[read_only] lpmbp: *const MSGBOXPARAMSA) -> i32;
         #[library("USER32.dll")]
-        extern fn MessageBoxIndirectW(#[in] lpmbp: *const MSGBOXPARAMSW) -> i32;
+        extern fn MessageBoxIndirectW(#[in] #[read_only] lpmbp: *const MSGBOXPARAMSW) -> i32;
         #[library("USER32.dll")]
-        extern fn MessageBoxW(#[in] #[opt] hWnd: HWND, #[in] #[opt] lpText: LPCWSTR, #[in] #[opt] lpCaption: LPCWSTR, #[in] uType: UINT) -> i32;
+        extern fn MessageBoxW(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpText: LPCWSTR, #[in] #[opt] #[read_only] lpCaption: LPCWSTR, #[in] uType: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn ModifyMenuA(#[in] hMnu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] lpNewItem: LPCSTR) -> BOOL;
+        extern fn ModifyMenuA(#[in] #[read_only] hMnu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] #[read_only] lpNewItem: LPCSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ModifyMenuW(#[in] hMnu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] lpNewItem: LPCWSTR) -> BOOL;
+        extern fn ModifyMenuW(#[in] #[read_only] hMnu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] uIDNewItem: UINT_PTR, #[in] #[opt] #[read_only] lpNewItem: LPCWSTR) -> BOOL;
         #[library("USER32.dll")]
         extern fn MonitorFromPoint(#[in] pt: POINT, #[in] dwFlags: DWORD) -> HMONITOR;
         #[library("USER32.dll")]
-        extern fn MonitorFromRect(#[in] lprc: LPCRECT, #[in] dwFlags: DWORD) -> HMONITOR;
+        extern fn MonitorFromRect(#[in] #[read_only] lprc: LPCRECT, #[in] dwFlags: DWORD) -> HMONITOR;
         #[library("USER32.dll")]
-        extern fn MonitorFromWindow(#[in] hwnd: HWND, #[in] dwFlags: DWORD) -> HMONITOR;
+        extern fn MonitorFromWindow(#[in] #[read_only] hwnd: HWND, #[in] dwFlags: DWORD) -> HMONITOR;
         #[library("USER32.dll")]
-        extern fn MoveWindow(#[in] hWnd: HWND, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] bRepaint: BOOL) -> BOOL;
+        extern fn MoveWindow(#[in] #[read_only] hWnd: HWND, #[in] X: i32, #[in] Y: i32, #[in] nWidth: i32, #[in] nHeight: i32, #[in] bRepaint: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn MsgWaitForMultipleObjects(#[in] nCount: DWORD, #[buffer(nCount)] #[in] #[opt] pHandles: *const HANDLE, #[in] fWaitAll: BOOL, #[in] dwMilliseconds: DWORD, #[in] dwWakeMask: DWORD) -> DWORD;
+        extern fn MsgWaitForMultipleObjects(#[in] nCount: DWORD, #[buffer(nCount)] #[in] #[opt] #[read_only] pHandles: *const HANDLE, #[in] fWaitAll: BOOL, #[in] dwMilliseconds: DWORD, #[in] dwWakeMask: DWORD) -> DWORD;
         #[library("USER32.dll")]
-        extern fn MsgWaitForMultipleObjectsEx(#[in] nCount: DWORD, #[buffer(nCount)] #[in] #[opt] pHandles: *const HANDLE, #[in] dwMilliseconds: DWORD, #[in] dwWakeMask: DWORD, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn MsgWaitForMultipleObjectsEx(#[in] nCount: DWORD, #[buffer(nCount)] #[in] #[opt] #[read_only] pHandles: *const HANDLE, #[in] dwMilliseconds: DWORD, #[in] dwWakeMask: DWORD, #[in] dwFlags: DWORD) -> DWORD;
         extern fn NAMEENUMPROCA(param0: LPSTR, param1: LPARAM) -> BOOL;
         extern fn NAMEENUMPROCW(param0: LPWSTR, param1: LPARAM) -> BOOL;
         struct NCCALCSIZE_PARAMS {
@@ -3372,7 +3372,7 @@ mod Windows {
         type NPWNDCLASSEXW = *mut WNDCLASSEXW;
         type NPWNDCLASSW = *mut WNDCLASSW;
         #[library("USER32.dll")]
-        extern fn NotifyWinEvent(#[in] event: DWORD, #[in] hwnd: HWND, #[in] idObject: LONG, #[in] idChild: LONG);
+        extern fn NotifyWinEvent(#[in] event: DWORD, #[in] #[read_only] hwnd: HWND, #[in] idObject: LONG, #[in] idChild: LONG);
         const OBJID_ALERT: LONG = -10;
         const OBJID_CARET: LONG = -8;
         const OBJID_CLIENT: LONG = -4;
@@ -3419,33 +3419,33 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn OemKeyScan(#[in] wOemChar: WORD) -> DWORD;
         #[library("USER32.dll", import = "OemToCharA")]
-        extern fn OemToAnsi(#[in] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
+        extern fn OemToAnsi(#[in] #[read_only] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
         #[library("USER32.dll", import = "OemToCharBuffA")]
-        extern fn OemToAnsiBuff(#[in] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
+        extern fn OemToAnsiBuff(#[in] #[read_only] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn OemToCharA(#[in] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
+        extern fn OemToCharA(#[in] #[read_only] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn OemToCharBuffA(#[in] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
+        extern fn OemToCharBuffA(#[in] #[read_only] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPSTR, #[in] cchDstLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn OemToCharBuffW(#[in] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPWSTR, #[in] cchDstLength: DWORD) -> BOOL;
+        extern fn OemToCharBuffW(#[in] #[read_only] lpszSrc: LPCSTR, #[buffer(cchDstLength)] #[out] lpszDst: LPWSTR, #[in] cchDstLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn OemToCharW(#[in] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPWSTR) -> BOOL;
+        extern fn OemToCharW(#[in] #[read_only] pSrc: LPCSTR, #[incomplete] #[out] pDst: LPWSTR) -> BOOL;
         #[library("USER32.dll")]
         extern fn OffsetRect(#[in] #[out] lprc: LPRECT, #[in] dx: i32, #[in] dy: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn OpenClipboard(#[in] #[opt] hWndNewOwner: HWND) -> BOOL;
+        extern fn OpenClipboard(#[in] #[opt] #[read_only] hWndNewOwner: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn OpenDesktopA(#[in] lpszDesktop: LPCSTR, #[in] dwFlags: DWORD, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HDESK;
+        extern fn OpenDesktopA(#[in] #[read_only] lpszDesktop: LPCSTR, #[in] dwFlags: DWORD, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HDESK;
         #[library("USER32.dll")]
-        extern fn OpenDesktopW(#[in] lpszDesktop: LPCWSTR, #[in] dwFlags: DWORD, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HDESK;
+        extern fn OpenDesktopW(#[in] #[read_only] lpszDesktop: LPCWSTR, #[in] dwFlags: DWORD, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HDESK;
         #[library("USER32.dll")]
-        extern fn OpenIcon(#[in] hWnd: HWND) -> BOOL;
+        extern fn OpenIcon(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn OpenInputDesktop(#[in] dwFlags: DWORD, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HDESK;
         #[library("USER32.dll")]
-        extern fn OpenWindowStationA(#[in] lpszWinSta: LPCSTR, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HWINSTA;
+        extern fn OpenWindowStationA(#[in] #[read_only] lpszWinSta: LPCSTR, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HWINSTA;
         #[library("USER32.dll")]
-        extern fn OpenWindowStationW(#[in] lpszWinSta: LPCWSTR, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HWINSTA;
+        extern fn OpenWindowStationW(#[in] #[read_only] lpszWinSta: LPCWSTR, #[in] fInherit: BOOL, #[in] dwDesiredAccess: ACCESS_MASK) -> HWINSTA;
         struct PAINTSTRUCT {
             hdc: HDC,
             fErase: BOOL,
@@ -3784,21 +3784,21 @@ mod Windows {
         const PW_CLIENTONLY: i32 = 1;
         const PW_RENDERFULLCONTENT: i32 = 2;
         #[library("USER32.dll")]
-        extern fn PackTouchHitTestingProximityEvaluation(#[in] pHitTestingInput: *const TOUCH_HIT_TESTING_INPUT, #[in] pProximityEval: *const TOUCH_HIT_TESTING_PROXIMITY_EVALUATION) -> LRESULT;
+        extern fn PackTouchHitTestingProximityEvaluation(#[in] #[read_only] pHitTestingInput: *const TOUCH_HIT_TESTING_INPUT, #[in] #[read_only] pProximityEval: *const TOUCH_HIT_TESTING_PROXIMITY_EVALUATION) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn PaintDesktop(#[in] hdc: HDC) -> BOOL;
+        extern fn PaintDesktop(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PeekMessageA(#[out] lpMsg: LPMSG, #[in] #[opt] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT, #[in] wRemoveMsg: UINT) -> BOOL;
+        extern fn PeekMessageA(#[out] lpMsg: LPMSG, #[in] #[opt] #[read_only] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT, #[in] wRemoveMsg: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PeekMessageW(#[out] lpMsg: LPMSG, #[in] #[opt] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT, #[in] wRemoveMsg: UINT) -> BOOL;
+        extern fn PeekMessageW(#[out] lpMsg: LPMSG, #[in] #[opt] #[read_only] hWnd: HWND, #[in] wMsgFilterMin: UINT, #[in] wMsgFilterMax: UINT, #[in] wRemoveMsg: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PhysicalToLogicalPoint(#[in] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
+        extern fn PhysicalToLogicalPoint(#[in] #[read_only] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PhysicalToLogicalPointForPerMonitorDPI(#[in] #[opt] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
+        extern fn PhysicalToLogicalPointForPerMonitorDPI(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PostMessageA(#[in] #[opt] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
+        extern fn PostMessageA(#[in] #[opt] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PostMessageW(#[in] #[opt] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
+        extern fn PostMessageW(#[in] #[opt] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
         extern fn PostQuitMessage(#[in] nExitCode: i32);
         #[library("USER32.dll")]
@@ -3806,13 +3806,13 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn PostThreadMessageW(#[in] idThread: DWORD, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PrintWindow(#[in] hwnd: HWND, #[in] hdcBlt: HDC, #[in] nFlags: UINT) -> BOOL;
+        extern fn PrintWindow(#[in] #[read_only] hwnd: HWND, #[in] #[read_only] hdcBlt: HDC, #[in] nFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn PrivateExtractIconsA(#[buffer(260)] #[in] szFileName: LPCSTR, #[in] nIconIndex: i32, #[in] cxIcon: i32, #[in] cyIcon: i32, #[buffer(nIcons)] #[opt] #[out] phicon: *mut HICON, #[buffer(nIcons)] #[opt] #[out] piconid: *mut UINT, #[in] nIcons: UINT, #[in] flags: UINT) -> UINT;
+        extern fn PrivateExtractIconsA(#[buffer(260)] #[in] #[read_only] szFileName: LPCSTR, #[in] nIconIndex: i32, #[in] cxIcon: i32, #[in] cyIcon: i32, #[buffer(nIcons)] #[opt] #[out] phicon: *mut HICON, #[buffer(nIcons)] #[opt] #[out] piconid: *mut UINT, #[in] nIcons: UINT, #[in] flags: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn PrivateExtractIconsW(#[buffer(260)] #[in] szFileName: LPCWSTR, #[in] nIconIndex: i32, #[in] cxIcon: i32, #[in] cyIcon: i32, #[buffer(nIcons)] #[opt] #[out] phicon: *mut HICON, #[buffer(nIcons)] #[opt] #[out] piconid: *mut UINT, #[in] nIcons: UINT, #[in] flags: UINT) -> UINT;
+        extern fn PrivateExtractIconsW(#[buffer(260)] #[in] #[read_only] szFileName: LPCWSTR, #[in] nIconIndex: i32, #[in] cxIcon: i32, #[in] cyIcon: i32, #[buffer(nIcons)] #[opt] #[out] phicon: *mut HICON, #[buffer(nIcons)] #[opt] #[out] piconid: *mut UINT, #[in] nIcons: UINT, #[in] flags: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn PtInRect(#[in] lprc: *const RECT, #[in] pt: POINT) -> BOOL;
+        extern fn PtInRect(#[in] #[read_only] lprc: *const RECT, #[in] pt: POINT) -> BOOL;
         const QS_ALLEVENTS: i32 = 7359;
         const QS_ALLINPUT: i32 = 7423;
         const QS_ALLPOSTMESSAGE: i32 = 256;
@@ -3994,73 +3994,73 @@ mod Windows {
         const RT_VERSION: LPSTR = 16;
         const RT_VXD: LPSTR = 20;
         #[library("USER32.dll")]
-        extern fn RealChildWindowFromPoint(#[in] hwndParent: HWND, #[in] ptParentClientCoords: POINT) -> HWND;
+        extern fn RealChildWindowFromPoint(#[in] #[read_only] hwndParent: HWND, #[in] ptParentClientCoords: POINT) -> HWND;
         #[library("USER32.dll")]
-        extern fn RealGetWindowClassA(#[in] hwnd: HWND, #[buffer(cchClassNameMax)] #[incomplete] #[out] ptszClassName: LPSTR, #[in] cchClassNameMax: UINT) -> UINT;
+        extern fn RealGetWindowClassA(#[in] #[read_only] hwnd: HWND, #[buffer(cchClassNameMax)] #[incomplete] #[out] ptszClassName: LPSTR, #[in] cchClassNameMax: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn RealGetWindowClassW(#[in] hwnd: HWND, #[buffer(cchClassNameMax)] #[incomplete] #[out] ptszClassName: LPWSTR, #[in] cchClassNameMax: UINT) -> UINT;
+        extern fn RealGetWindowClassW(#[in] #[read_only] hwnd: HWND, #[buffer(cchClassNameMax)] #[incomplete] #[out] ptszClassName: LPWSTR, #[in] cchClassNameMax: UINT) -> UINT;
         #[library("USER32.dll")]
-        extern fn RedrawWindow(#[in] #[opt] hWnd: HWND, #[in] #[opt] lprcUpdate: *const RECT, #[in] #[opt] hrgnUpdate: HRGN, #[in] flags: UINT) -> BOOL;
+        extern fn RedrawWindow(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lprcUpdate: *const RECT, #[in] #[opt] #[read_only] hrgnUpdate: HRGN, #[in] flags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterClassA(#[in] lpWndClass: *const WNDCLASSA) -> ATOM;
+        extern fn RegisterClassA(#[in] #[read_only] lpWndClass: *const WNDCLASSA) -> ATOM;
         #[library("USER32.dll")]
-        extern fn RegisterClassExA(#[in] param0: *const WNDCLASSEXA) -> ATOM;
+        extern fn RegisterClassExA(#[in] #[read_only] param0: *const WNDCLASSEXA) -> ATOM;
         #[library("USER32.dll")]
-        extern fn RegisterClassExW(#[in] param0: *const WNDCLASSEXW) -> ATOM;
+        extern fn RegisterClassExW(#[in] #[read_only] param0: *const WNDCLASSEXW) -> ATOM;
         #[library("USER32.dll")]
-        extern fn RegisterClassW(#[in] lpWndClass: *const WNDCLASSW) -> ATOM;
+        extern fn RegisterClassW(#[in] #[read_only] lpWndClass: *const WNDCLASSW) -> ATOM;
         #[library("USER32.dll")]
-        extern fn RegisterClipboardFormatA(#[in] lpszFormat: LPCSTR) -> UINT;
+        extern fn RegisterClipboardFormatA(#[in] #[read_only] lpszFormat: LPCSTR) -> UINT;
         #[library("USER32.dll")]
-        extern fn RegisterClipboardFormatW(#[in] lpszFormat: LPCWSTR) -> UINT;
+        extern fn RegisterClipboardFormatW(#[in] #[read_only] lpszFormat: LPCWSTR) -> UINT;
         #[library("USER32.dll")]
         extern fn RegisterCloakedNotification(hwnd: HWND, fRegister: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterDeviceNotificationA(#[in] hRecipient: HANDLE, #[in] NotificationFilter: LPVOID, #[in] Flags: DWORD) -> HDEVNOTIFY;
+        extern fn RegisterDeviceNotificationA(#[in] #[read_only] hRecipient: HANDLE, #[in] #[read_only] NotificationFilter: LPVOID, #[in] Flags: DWORD) -> HDEVNOTIFY;
         #[library("USER32.dll")]
-        extern fn RegisterDeviceNotificationW(#[in] hRecipient: HANDLE, #[in] NotificationFilter: LPVOID, #[in] Flags: DWORD) -> HDEVNOTIFY;
+        extern fn RegisterDeviceNotificationW(#[in] #[read_only] hRecipient: HANDLE, #[in] #[read_only] NotificationFilter: LPVOID, #[in] Flags: DWORD) -> HDEVNOTIFY;
         #[library("USER32.dll")]
         extern fn RegisterForTooltipDismissNotification(hWnd: HWND, tdFlags: TOOLTIP_DISMISS_FLAGS) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterHotKey(#[in] #[opt] hWnd: HWND, #[in] id: i32, #[in] fsModifiers: UINT, #[in] vk: UINT) -> BOOL;
+        extern fn RegisterHotKey(#[in] #[opt] #[read_only] hWnd: HWND, #[in] id: i32, #[in] fsModifiers: UINT, #[in] vk: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterPointerDeviceNotifications(#[in] window: HWND, #[in] notifyRange: BOOL) -> BOOL;
+        extern fn RegisterPointerDeviceNotifications(#[in] #[read_only] window: HWND, #[in] notifyRange: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterPointerInputTarget(#[in] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE) -> BOOL;
+        extern fn RegisterPointerInputTarget(#[in] #[read_only] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterPointerInputTargetEx(#[in] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE, #[in] fObserve: BOOL) -> BOOL;
+        extern fn RegisterPointerInputTargetEx(#[in] #[read_only] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE, #[in] fObserve: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterPowerSettingNotification(hRecipient: HANDLE, PowerSettingGuid: LPCGUID, Flags: DWORD) -> HPOWERNOTIFY;
+        extern fn RegisterPowerSettingNotification(#[in] hRecipient: HANDLE, #[in] PowerSettingGuid: LPCGUID, #[in] Flags: DWORD) -> HPOWERNOTIFY;
         #[library("USER32.dll")]
-        extern fn RegisterRawInputDevices(#[buffer(uiNumDevices)] #[in] pRawInputDevices: PCRAWINPUTDEVICE, #[in] uiNumDevices: UINT, #[in] cbSize: UINT) -> BOOL;
+        extern fn RegisterRawInputDevices(#[buffer(uiNumDevices)] #[in] #[read_only] pRawInputDevices: PCRAWINPUTDEVICE, #[in] uiNumDevices: UINT, #[in] cbSize: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterShellHookWindow(#[in] hwnd: HWND) -> BOOL;
+        extern fn RegisterShellHookWindow(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterSuspendResumeNotification(hRecipient: HANDLE, Flags: DWORD) -> HPOWERNOTIFY;
+        extern fn RegisterSuspendResumeNotification(#[in] hRecipient: HANDLE, #[in] Flags: DWORD) -> HPOWERNOTIFY;
         #[library("USER32.dll")]
-        extern fn RegisterTouchHitTestingWindow(#[in] hwnd: HWND, #[in] value: ULONG) -> BOOL;
+        extern fn RegisterTouchHitTestingWindow(#[in] #[read_only] hwnd: HWND, #[in] value: ULONG) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterTouchWindow(#[in] hwnd: HWND, #[in] ulFlags: ULONG) -> BOOL;
+        extern fn RegisterTouchWindow(#[in] #[read_only] hwnd: HWND, #[in] ulFlags: ULONG) -> BOOL;
         #[library("USER32.dll")]
         extern fn RegisterTouchpadCapableThread(#[in] fEnable: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterTouchpadCapableWindow(#[in] hWnd: HWND, #[in] fEnable: BOOL) -> BOOL;
+        extern fn RegisterTouchpadCapableWindow(#[in] #[read_only] hWnd: HWND, #[in] fEnable: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RegisterWindowMessageA(#[in] lpString: LPCSTR) -> UINT;
+        extern fn RegisterWindowMessageA(#[in] #[read_only] lpString: LPCSTR) -> UINT;
         #[library("USER32.dll")]
-        extern fn RegisterWindowMessageW(#[in] lpString: LPCWSTR) -> UINT;
+        extern fn RegisterWindowMessageW(#[in] #[read_only] lpString: LPCWSTR) -> UINT;
         #[library("USER32.dll")]
         extern fn ReleaseCapture() -> BOOL;
         #[library("USER32.dll")]
-        extern fn ReleaseDC(#[in] #[opt] hWnd: HWND, #[in] hDC: HDC) -> i32;
+        extern fn ReleaseDC(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hDC: HDC) -> i32;
         #[library("USER32.dll")]
-        extern fn RemoveClipboardFormatListener(#[in] hwnd: HWND) -> BOOL;
+        extern fn RemoveClipboardFormatListener(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RemoveMenu(#[in] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT) -> BOOL;
+        extern fn RemoveMenu(#[in] #[read_only] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn RemovePropA(#[in] hWnd: HWND, #[in] lpString: LPCSTR) -> HANDLE;
+        extern fn RemovePropA(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpString: LPCSTR) -> HANDLE;
         #[library("USER32.dll")]
-        extern fn RemovePropW(#[in] hWnd: HWND, #[in] lpString: LPCWSTR) -> HANDLE;
+        extern fn RemovePropW(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpString: LPCWSTR) -> HANDLE;
         #[library("USER32.dll")]
         extern fn ReplyMessage(#[in] lResult: LRESULT) -> BOOL;
         #[library("USER32.dll")]
@@ -4769,125 +4769,125 @@ mod Windows {
             options: SYNTHETIC_DEVICE_CREATION_OPTIONS,
         }
         #[library("USER32.dll")]
-        extern fn ScreenToClient(#[in] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
+        extern fn ScreenToClient(#[in] #[read_only] hWnd: HWND, #[in] #[out] lpPoint: LPPOINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ScrollDC(#[in] hDC: HDC, #[in] dx: i32, #[in] dy: i32, #[in] #[opt] lprcScroll: *const RECT, #[in] #[opt] lprcClip: *const RECT, #[in] #[opt] hrgnUpdate: HRGN, #[opt] #[out] lprcUpdate: LPRECT) -> BOOL;
+        extern fn ScrollDC(#[in] #[read_only] hDC: HDC, #[in] dx: i32, #[in] dy: i32, #[in] #[opt] #[read_only] lprcScroll: *const RECT, #[in] #[opt] #[read_only] lprcClip: *const RECT, #[in] #[opt] #[read_only] hrgnUpdate: HRGN, #[opt] #[out] lprcUpdate: LPRECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ScrollWindow(#[in] hWnd: HWND, #[in] XAmount: i32, #[in] YAmount: i32, #[in] #[opt] lpRect: *const RECT, #[in] #[opt] lpClipRect: *const RECT) -> BOOL;
+        extern fn ScrollWindow(#[in] #[read_only] hWnd: HWND, #[in] XAmount: i32, #[in] YAmount: i32, #[in] #[opt] #[read_only] lpRect: *const RECT, #[in] #[opt] #[read_only] lpClipRect: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ScrollWindowEx(#[in] hWnd: HWND, #[in] dx: i32, #[in] dy: i32, #[in] #[opt] prcScroll: *const RECT, #[in] #[opt] prcClip: *const RECT, #[in] #[opt] hrgnUpdate: HRGN, #[opt] #[out] prcUpdate: LPRECT, #[in] flags: UINT) -> i32;
+        extern fn ScrollWindowEx(#[in] #[read_only] hWnd: HWND, #[in] dx: i32, #[in] dy: i32, #[in] #[opt] #[read_only] prcScroll: *const RECT, #[in] #[opt] #[read_only] prcClip: *const RECT, #[in] #[opt] #[read_only] hrgnUpdate: HRGN, #[opt] #[out] prcUpdate: LPRECT, #[in] flags: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn SendDlgItemMessageA(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn SendDlgItemMessageA(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn SendDlgItemMessageW(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+        extern fn SendDlgItemMessageW(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn SendInput(#[in] cInputs: UINT, #[buffer(cInputs)] #[in] pInputs: LPINPUT, #[in] cbSize: i32) -> UINT;
+        extern fn SendInput(#[in] cInputs: UINT, #[buffer(cInputs)] #[in] #[read_only] pInputs: LPINPUT, #[in] cbSize: i32) -> UINT;
         #[library("USER32.dll")]
-        extern fn SendMessageA(#[in] hWnd: HWND, #[in] Msg: UINT, #[incomplete] wParam: WPARAM, #[incomplete] lParam: LPARAM) -> LRESULT;
+        extern fn SendMessageA(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[incomplete] wParam: WPARAM, #[incomplete] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn SendMessageCallbackA(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] lpResultCallBack: SENDASYNCPROC, #[in] dwData: ULONG_PTR) -> BOOL;
+        extern fn SendMessageCallbackA(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] lpResultCallBack: SENDASYNCPROC, #[in] dwData: ULONG_PTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SendMessageCallbackW(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] lpResultCallBack: SENDASYNCPROC, #[in] dwData: ULONG_PTR) -> BOOL;
+        extern fn SendMessageCallbackW(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] lpResultCallBack: SENDASYNCPROC, #[in] dwData: ULONG_PTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SendMessageTimeoutA(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] fuFlags: UINT, #[in] uTimeout: UINT, #[opt] #[out] lpdwResult: PDWORD_PTR) -> LRESULT;
+        extern fn SendMessageTimeoutA(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] fuFlags: UINT, #[in] uTimeout: UINT, #[opt] #[out] lpdwResult: PDWORD_PTR) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn SendMessageTimeoutW(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] fuFlags: UINT, #[in] uTimeout: UINT, #[opt] #[out] lpdwResult: PDWORD_PTR) -> LRESULT;
+        extern fn SendMessageTimeoutW(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[in] fuFlags: UINT, #[in] uTimeout: UINT, #[opt] #[out] lpdwResult: PDWORD_PTR) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn SendMessageW(#[in] hWnd: HWND, #[in] Msg: UINT, #[incomplete] wParam: WPARAM, #[incomplete] lParam: LPARAM) -> LRESULT;
+        extern fn SendMessageW(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[incomplete] wParam: WPARAM, #[incomplete] lParam: LPARAM) -> LRESULT;
         #[library("USER32.dll")]
-        extern fn SendNotifyMessageA(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
+        extern fn SendNotifyMessageA(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SendNotifyMessageW(#[in] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
+        extern fn SendNotifyMessageW(#[in] #[read_only] hWnd: HWND, #[in] Msg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetActiveWindow(#[in] hWnd: HWND) -> HWND;
+        extern fn SetActiveWindow(#[in] #[read_only] hWnd: HWND) -> HWND;
         #[library("USER32.dll")]
-        extern fn SetAdditionalForegroundBoostProcesses(topLevelWindow: HWND, processHandleCount: DWORD, #[buffer(processHandleCount)] #[in] processHandleArray: *mut HANDLE) -> BOOL;
+        extern fn SetAdditionalForegroundBoostProcesses(topLevelWindow: HWND, processHandleCount: DWORD, #[buffer(processHandleCount)] #[in] #[read_only] processHandleArray: *mut HANDLE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetCapture(#[in] hWnd: HWND) -> HWND;
+        extern fn SetCapture(#[in] #[read_only] hWnd: HWND) -> HWND;
         #[library("USER32.dll")]
         extern fn SetCaretBlinkTime(#[in] uMSeconds: UINT) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetCaretPos(#[in] X: i32, #[in] Y: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetClassLongA(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
+        extern fn SetClassLongA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn SetClassLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> ULONG_PTR;
+        extern fn SetClassLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> ULONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "SetClassLongA")]
-        extern fn SetClassLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
+        extern fn SetClassLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn SetClassLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> ULONG_PTR;
+        extern fn SetClassLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> ULONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "SetClassLongW")]
-        extern fn SetClassLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
+        extern fn SetClassLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
         #[library("USER32.dll")]
-        extern fn SetClassLongW(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
+        extern fn SetClassLongW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> DWORD;
         #[library("USER32.dll")]
-        extern fn SetClassWord(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] wNewWord: WORD) -> WORD;
+        extern fn SetClassWord(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] wNewWord: WORD) -> WORD;
         #[library("USER32.dll")]
-        extern fn SetClipboardData(#[in] uFormat: UINT, #[in] #[opt] hMem: HANDLE) -> HANDLE;
+        extern fn SetClipboardData(#[in] uFormat: UINT, #[in] #[opt] #[read_only] hMem: HANDLE) -> HANDLE;
         #[library("USER32.dll")]
-        extern fn SetClipboardViewer(#[in] hWndNewViewer: HWND) -> HWND;
+        extern fn SetClipboardViewer(#[in] #[read_only] hWndNewViewer: HWND) -> HWND;
         #[library("USER32.dll")]
-        extern fn SetCoalescableTimer(#[in] #[opt] hWnd: HWND, #[in] nIDEvent: UINT_PTR, #[in] uElapse: UINT, #[in] #[opt] lpTimerFunc: TIMERPROC, #[in] uToleranceDelay: ULONG) -> UINT_PTR;
+        extern fn SetCoalescableTimer(#[in] #[opt] #[read_only] hWnd: HWND, #[in] nIDEvent: UINT_PTR, #[in] uElapse: UINT, #[in] #[opt] lpTimerFunc: TIMERPROC, #[in] uToleranceDelay: ULONG) -> UINT_PTR;
         #[library("USER32.dll")]
-        extern fn SetCursor(#[in] #[opt] hCursor: HCURSOR) -> HCURSOR;
+        extern fn SetCursor(#[in] #[opt] #[read_only] hCursor: HCURSOR) -> HCURSOR;
         #[library("USER32.dll")]
         extern fn SetCursorPos(#[in] X: i32, #[in] Y: i32) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetDebugErrorLevel(#[in] dwLevel: DWORD);
         #[library("USER32.dll")]
-        extern fn SetDialogControlDpiChangeBehavior(#[in] hWnd: HWND, #[in] mask: DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS, #[in] values: DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS) -> BOOL;
+        extern fn SetDialogControlDpiChangeBehavior(#[in] #[read_only] hWnd: HWND, #[in] mask: DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS, #[in] values: DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetDialogDpiChangeBehavior(#[in] hDlg: HWND, #[in] mask: DIALOG_DPI_CHANGE_BEHAVIORS, #[in] values: DIALOG_DPI_CHANGE_BEHAVIORS) -> BOOL;
+        extern fn SetDialogDpiChangeBehavior(#[in] #[read_only] hDlg: HWND, #[in] mask: DIALOG_DPI_CHANGE_BEHAVIORS, #[in] values: DIALOG_DPI_CHANGE_BEHAVIORS) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetDisplayAutoRotationPreferences(#[in] orientation: ORIENTATION_PREFERENCE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetDisplayConfig(#[in] numPathArrayElements: UINT32, #[buffer(numPathArrayElements)] #[in] #[opt] pathArray: *mut DISPLAYCONFIG_PATH_INFO, #[in] numModeInfoArrayElements: UINT32, #[buffer(numModeInfoArrayElements)] #[in] #[opt] modeInfoArray: *mut DISPLAYCONFIG_MODE_INFO, #[in] flags: UINT32) -> LONG;
+        extern fn SetDisplayConfig(#[in] numPathArrayElements: UINT32, #[buffer(numPathArrayElements)] #[in] #[opt] #[read_only] pathArray: *mut DISPLAYCONFIG_PATH_INFO, #[in] numModeInfoArrayElements: UINT32, #[buffer(numModeInfoArrayElements)] #[in] #[opt] #[read_only] modeInfoArray: *mut DISPLAYCONFIG_MODE_INFO, #[in] flags: UINT32) -> LONG;
         #[library("USER32.dll")]
-        extern fn SetDlgItemInt(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] uValue: UINT, #[in] bSigned: BOOL) -> BOOL;
+        extern fn SetDlgItemInt(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] uValue: UINT, #[in] bSigned: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetDlgItemTextA(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] lpString: LPCSTR) -> BOOL;
+        extern fn SetDlgItemTextA(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] #[read_only] lpString: LPCSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetDlgItemTextW(#[in] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] lpString: LPCWSTR) -> BOOL;
+        extern fn SetDlgItemTextW(#[in] #[read_only] hDlg: HWND, #[in] nIDDlgItem: i32, #[in] #[read_only] lpString: LPCWSTR) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetDoubleClickTime(#[in] param0: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetFocus(#[in] #[opt] hWnd: HWND) -> HWND;
+        extern fn SetFocus(#[in] #[opt] #[read_only] hWnd: HWND) -> HWND;
         #[library("USER32.dll")]
-        extern fn SetForegroundWindow(#[in] hWnd: HWND) -> BOOL;
+        extern fn SetForegroundWindow(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetGestureConfig(#[in] hwnd: HWND, #[in] dwReserved: DWORD, #[in] cIDs: UINT, #[buffer(cIDs)] #[in] pGestureConfig: PGESTURECONFIG, #[in] cbSize: UINT) -> BOOL;
+        extern fn SetGestureConfig(#[in] #[read_only] hwnd: HWND, #[in] dwReserved: DWORD, #[in] cIDs: UINT, #[buffer(cIDs)] #[in] #[read_only] pGestureConfig: PGESTURECONFIG, #[in] cbSize: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetKeyboardState(#[buffer(256)] #[in] lpKeyState: LPBYTE) -> BOOL;
+        extern fn SetKeyboardState(#[buffer(256)] #[in] #[read_only] lpKeyState: LPBYTE) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetLastErrorEx(#[in] dwErrCode: DWORD, #[in] dwType: DWORD);
         #[library("USER32.dll")]
-        extern fn SetLayeredWindowAttributes(#[in] hwnd: HWND, #[in] crKey: COLORREF, #[in] bAlpha: BYTE, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn SetLayeredWindowAttributes(#[in] #[read_only] hwnd: HWND, #[in] crKey: COLORREF, #[in] bAlpha: BYTE, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetMaxTouchpadSensitivity(maxSensitivity: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenu(#[in] hWnd: HWND, #[in] #[opt] hMenu: HMENU) -> BOOL;
+        extern fn SetMenu(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hMenu: HMENU) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenuContextHelpId(#[in] param0: HMENU, #[in] param1: DWORD) -> BOOL;
+        extern fn SetMenuContextHelpId(#[in] #[read_only] param0: HMENU, #[in] param1: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenuDefaultItem(#[in] hMenu: HMENU, #[in] uItem: UINT, #[in] fByPos: UINT) -> BOOL;
+        extern fn SetMenuDefaultItem(#[in] #[read_only] hMenu: HMENU, #[in] uItem: UINT, #[in] fByPos: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenuInfo(#[in] param0: HMENU, #[in] param1: LPCMENUINFO) -> BOOL;
+        extern fn SetMenuInfo(#[in] #[read_only] param0: HMENU, #[in] #[read_only] param1: LPCMENUINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenuItemBitmaps(#[in] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] #[opt] hBitmapUnchecked: HBITMAP, #[in] #[opt] hBitmapChecked: HBITMAP) -> BOOL;
+        extern fn SetMenuItemBitmaps(#[in] #[read_only] hMenu: HMENU, #[in] uPosition: UINT, #[in] uFlags: UINT, #[in] #[opt] #[read_only] hBitmapUnchecked: HBITMAP, #[in] #[opt] #[read_only] hBitmapChecked: HBITMAP) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenuItemInfoA(#[in] hmenu: HMENU, #[in] item: UINT, #[in] fByPositon: BOOL, #[in] lpmii: LPCMENUITEMINFOA) -> BOOL;
+        extern fn SetMenuItemInfoA(#[in] #[read_only] hmenu: HMENU, #[in] item: UINT, #[in] fByPositon: BOOL, #[in] #[read_only] lpmii: LPCMENUITEMINFOA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetMenuItemInfoW(#[in] hmenu: HMENU, #[in] item: UINT, #[in] fByPositon: BOOL, #[in] lpmii: LPCMENUITEMINFOW) -> BOOL;
+        extern fn SetMenuItemInfoW(#[in] #[read_only] hmenu: HMENU, #[in] item: UINT, #[in] fByPositon: BOOL, #[in] #[read_only] lpmii: LPCMENUITEMINFOW) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetMessageExtraInfo(#[in] lParam: LPARAM) -> LPARAM;
         #[library("USER32.dll")]
         extern fn SetMessageQueue(#[in] cMessagesMax: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetParent(#[in] hWndChild: HWND, #[in] #[opt] hWndNewParent: HWND) -> HWND;
+        extern fn SetParent(#[in] #[read_only] hWndChild: HWND, #[in] #[opt] #[read_only] hWndNewParent: HWND) -> HWND;
         #[library("USER32.dll")]
         extern fn SetPhysicalCursorPos(#[in] X: i32, #[in] Y: i32) -> BOOL;
         #[library("USER32.dll")]
@@ -4895,117 +4895,117 @@ mod Windows {
         #[library("USER32.dll")]
         extern fn SetProcessDefaultLayout(#[in] dwDefaultLayout: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetProcessDpiAwarenessContext(#[in] value: DPI_AWARENESS_CONTEXT) -> BOOL;
+        extern fn SetProcessDpiAwarenessContext(#[in] #[read_only] value: DPI_AWARENESS_CONTEXT) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetProcessRestrictionExemption(#[in] fEnableExemption: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetProcessWindowStation(#[in] hWinSta: HWINSTA) -> BOOL;
+        extern fn SetProcessWindowStation(#[in] #[read_only] hWinSta: HWINSTA) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetPropA(#[in] hWnd: HWND, #[in] lpString: LPCSTR, #[in] #[opt] hData: HANDLE) -> BOOL;
+        extern fn SetPropA(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpString: LPCSTR, #[in] #[opt] #[read_only] hData: HANDLE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetPropW(#[in] hWnd: HWND, #[in] lpString: LPCWSTR, #[in] #[opt] hData: HANDLE) -> BOOL;
+        extern fn SetPropW(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpString: LPCWSTR, #[in] #[opt] #[read_only] hData: HANDLE) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetRect(#[out] lprc: LPRECT, #[in] xLeft: i32, #[in] yTop: i32, #[in] xRight: i32, #[in] yBottom: i32) -> BOOL;
         #[library("USER32.dll")]
         extern fn SetRectEmpty(#[out] lprc: LPRECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetScrollInfo(#[in] hwnd: HWND, #[in] nBar: i32, #[in] lpsi: LPCSCROLLINFO, #[in] redraw: BOOL) -> i32;
+        extern fn SetScrollInfo(#[in] #[read_only] hwnd: HWND, #[in] nBar: i32, #[in] #[read_only] lpsi: LPCSCROLLINFO, #[in] redraw: BOOL) -> i32;
         #[library("USER32.dll")]
-        extern fn SetScrollPos(#[in] hWnd: HWND, #[in] nBar: i32, #[in] nPos: i32, #[in] bRedraw: BOOL) -> i32;
+        extern fn SetScrollPos(#[in] #[read_only] hWnd: HWND, #[in] nBar: i32, #[in] nPos: i32, #[in] bRedraw: BOOL) -> i32;
         #[library("USER32.dll")]
-        extern fn SetScrollRange(#[in] hWnd: HWND, #[in] nBar: i32, #[in] nMinPos: i32, #[in] nMaxPos: i32, #[in] bRedraw: BOOL) -> BOOL;
+        extern fn SetScrollRange(#[in] #[read_only] hWnd: HWND, #[in] nBar: i32, #[in] nMinPos: i32, #[in] nMaxPos: i32, #[in] bRedraw: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetSysColors(#[in] cElements: i32, #[buffer(cElements)] #[in] lpaElements: *const INT, #[buffer(cElements)] #[in] lpaRgbValues: *const COLORREF) -> BOOL;
+        extern fn SetSysColors(#[in] cElements: i32, #[buffer(cElements)] #[in] #[read_only] lpaElements: *const INT, #[buffer(cElements)] #[in] #[read_only] lpaRgbValues: *const COLORREF) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetSystemCursor(#[in] hcur: HCURSOR, #[in] id: DWORD) -> BOOL;
+        extern fn SetSystemCursor(#[in] #[read_only] hcur: HCURSOR, #[in] id: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetThreadDesktop(#[in] hDesktop: HDESK) -> BOOL;
+        extern fn SetThreadDesktop(#[in] #[read_only] hDesktop: HDESK) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetThreadDpiAwarenessContext(#[in] dpiContext: DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS_CONTEXT;
+        extern fn SetThreadDpiAwarenessContext(#[in] #[read_only] dpiContext: DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS_CONTEXT;
         #[library("USER32.dll")]
         extern fn SetThreadDpiHostingBehavior(#[in] value: DPI_HOSTING_BEHAVIOR) -> DPI_HOSTING_BEHAVIOR;
         #[library("USER32.dll")]
-        extern fn SetTimer(#[in] #[opt] hWnd: HWND, #[in] nIDEvent: UINT_PTR, #[in] uElapse: UINT, #[in] #[opt] lpTimerFunc: TIMERPROC) -> UINT_PTR;
+        extern fn SetTimer(#[in] #[opt] #[read_only] hWnd: HWND, #[in] nIDEvent: UINT_PTR, #[in] uElapse: UINT, #[in] #[opt] lpTimerFunc: TIMERPROC) -> UINT_PTR;
         #[library("USER32.dll")]
-        extern fn SetUserObjectInformationA(#[in] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[in] pvInfo: PVOID, #[in] nLength: DWORD) -> BOOL;
+        extern fn SetUserObjectInformationA(#[in] #[read_only] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[in] #[read_only] pvInfo: PVOID, #[in] nLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetUserObjectInformationW(#[in] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[in] pvInfo: PVOID, #[in] nLength: DWORD) -> BOOL;
+        extern fn SetUserObjectInformationW(#[in] #[read_only] hObj: HANDLE, #[in] nIndex: i32, #[buffer(bytes(nLength))] #[in] #[read_only] pvInfo: PVOID, #[in] nLength: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetUserObjectSecurity(#[in] hObj: HANDLE, #[in] pSIRequested: PSECURITY_INFORMATION, #[in] pSID: PSECURITY_DESCRIPTOR) -> BOOL;
+        extern fn SetUserObjectSecurity(#[in] #[read_only] hObj: HANDLE, #[in] #[read_only] pSIRequested: PSECURITY_INFORMATION, #[in] #[read_only] pSID: PSECURITY_DESCRIPTOR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWinEventHook(#[in] eventMin: DWORD, #[in] eventMax: DWORD, #[in] #[opt] hmodWinEventProc: HMODULE, #[in] pfnWinEventProc: WINEVENTPROC, #[in] idProcess: DWORD, #[in] idThread: DWORD, #[in] dwFlags: DWORD) -> HWINEVENTHOOK;
+        extern fn SetWinEventHook(#[in] eventMin: DWORD, #[in] eventMax: DWORD, #[in] #[opt] #[read_only] hmodWinEventProc: HMODULE, #[in] pfnWinEventProc: WINEVENTPROC, #[in] idProcess: DWORD, #[in] idThread: DWORD, #[in] dwFlags: DWORD) -> HWINEVENTHOOK;
         #[library("USER32.dll")]
-        extern fn SetWindowContextHelpId(#[in] param0: HWND, #[in] param1: DWORD) -> BOOL;
+        extern fn SetWindowContextHelpId(#[in] #[read_only] param0: HWND, #[in] param1: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowDisplayAffinity(#[in] hWnd: HWND, #[in] dwAffinity: DWORD) -> BOOL;
+        extern fn SetWindowDisplayAffinity(#[in] #[read_only] hWnd: HWND, #[in] dwAffinity: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowFeedbackSetting(#[in] hwnd: HWND, #[in] feedback: FEEDBACK_TYPE, #[in] dwFlags: DWORD, #[in] size: UINT32, #[buffer(bytes(size))] #[in] #[opt] configuration: *const void) -> BOOL;
+        extern fn SetWindowFeedbackSetting(#[in] #[read_only] hwnd: HWND, #[in] feedback: FEEDBACK_TYPE, #[in] dwFlags: DWORD, #[in] size: UINT32, #[buffer(bytes(size))] #[in] #[opt] #[read_only] configuration: *const void) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowLongA(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
+        extern fn SetWindowLongA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn SetWindowLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> LONG_PTR;
+        extern fn SetWindowLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> LONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "SetWindowLongA")]
-        extern fn SetWindowLongPtrA(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
+        extern fn SetWindowLongPtrA(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
         #[arch(X64 | Arm64)]
         #[library("USER32.dll")]
-        extern fn SetWindowLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> LONG_PTR;
+        extern fn SetWindowLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG_PTR) -> LONG_PTR;
         #[arch(X86)]
         #[library("USER32.dll", import = "SetWindowLongW")]
-        extern fn SetWindowLongPtrW(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
+        extern fn SetWindowLongPtrW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
         #[library("USER32.dll")]
-        extern fn SetWindowLongW(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
+        extern fn SetWindowLongW(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] dwNewLong: LONG) -> LONG;
         #[library("USER32.dll")]
-        extern fn SetWindowPlacement(#[in] hWnd: HWND, #[in] lpwndpl: *const WINDOWPLACEMENT) -> BOOL;
+        extern fn SetWindowPlacement(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] lpwndpl: *const WINDOWPLACEMENT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowPos(#[in] hWnd: HWND, #[in] #[opt] hWndInsertAfter: HWND, #[in] X: i32, #[in] Y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> BOOL;
+        extern fn SetWindowPos(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hWndInsertAfter: HWND, #[in] X: i32, #[in] Y: i32, #[in] cx: i32, #[in] cy: i32, #[in] uFlags: UINT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowRgn(#[in] hWnd: HWND, #[in] #[opt] hRgn: HRGN, #[in] bRedraw: BOOL) -> i32;
+        extern fn SetWindowRgn(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hRgn: HRGN, #[in] bRedraw: BOOL) -> i32;
         #[library("USER32.dll")]
-        extern fn SetWindowTextA(#[in] hWnd: HWND, #[in] #[opt] lpString: LPCSTR) -> BOOL;
+        extern fn SetWindowTextA(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpString: LPCSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowTextW(#[in] hWnd: HWND, #[in] #[opt] lpString: LPCWSTR) -> BOOL;
+        extern fn SetWindowTextW(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpString: LPCWSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SetWindowWord(#[in] hWnd: HWND, #[in] nIndex: i32, #[in] wNewWord: WORD) -> WORD;
+        extern fn SetWindowWord(#[in] #[read_only] hWnd: HWND, #[in] nIndex: i32, #[in] wNewWord: WORD) -> WORD;
         #[library("USER32.dll")]
         extern fn SetWindowsHookA(#[in] nFilterType: i32, #[in] pfnFilterProc: HOOKPROC) -> HHOOK;
         #[library("USER32.dll")]
-        extern fn SetWindowsHookExA(#[in] idHook: i32, #[in] lpfn: HOOKPROC, #[in] #[opt] hmod: HINSTANCE, #[in] dwThreadId: DWORD) -> HHOOK;
+        extern fn SetWindowsHookExA(#[in] idHook: i32, #[in] lpfn: HOOKPROC, #[in] #[opt] #[read_only] hmod: HINSTANCE, #[in] dwThreadId: DWORD) -> HHOOK;
         #[library("USER32.dll")]
-        extern fn SetWindowsHookExW(#[in] idHook: i32, #[in] lpfn: HOOKPROC, #[in] #[opt] hmod: HINSTANCE, #[in] dwThreadId: DWORD) -> HHOOK;
+        extern fn SetWindowsHookExW(#[in] idHook: i32, #[in] lpfn: HOOKPROC, #[in] #[opt] #[read_only] hmod: HINSTANCE, #[in] dwThreadId: DWORD) -> HHOOK;
         #[library("USER32.dll")]
         extern fn SetWindowsHookW(#[in] nFilterType: i32, #[in] pfnFilterProc: HOOKPROC) -> HHOOK;
         #[library("USER32.dll")]
-        extern fn ShowCaret(#[in] #[opt] hWnd: HWND) -> BOOL;
+        extern fn ShowCaret(#[in] #[opt] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
         extern fn ShowCursor(#[in] bShow: BOOL) -> i32;
         #[library("USER32.dll")]
-        extern fn ShowOwnedPopups(#[in] hWnd: HWND, #[in] fShow: BOOL) -> BOOL;
+        extern fn ShowOwnedPopups(#[in] #[read_only] hWnd: HWND, #[in] fShow: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ShowScrollBar(#[in] hWnd: HWND, #[in] wBar: i32, #[in] bShow: BOOL) -> BOOL;
+        extern fn ShowScrollBar(#[in] #[read_only] hWnd: HWND, #[in] wBar: i32, #[in] bShow: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ShowWindow(#[in] hWnd: HWND, #[in] nCmdShow: i32) -> BOOL;
+        extern fn ShowWindow(#[in] #[read_only] hWnd: HWND, #[in] nCmdShow: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ShowWindowAsync(#[in] hWnd: HWND, #[in] nCmdShow: i32) -> BOOL;
+        extern fn ShowWindowAsync(#[in] #[read_only] hWnd: HWND, #[in] nCmdShow: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ShutdownBlockReasonCreate(#[in] hWnd: HWND, #[in] pwszReason: LPCWSTR) -> BOOL;
+        extern fn ShutdownBlockReasonCreate(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] pwszReason: LPCWSTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ShutdownBlockReasonDestroy(#[in] hWnd: HWND) -> BOOL;
+        extern fn ShutdownBlockReasonDestroy(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ShutdownBlockReasonQuery(#[in] hWnd: HWND, #[buffer(*pcchBuff)] #[opt] #[out] pwszBuff: LPWSTR, #[in] #[out] pcchBuff: *mut DWORD) -> BOOL;
+        extern fn ShutdownBlockReasonQuery(#[in] #[read_only] hWnd: HWND, #[buffer(*pcchBuff)] #[opt] #[out] pwszBuff: LPWSTR, #[in] #[out] pcchBuff: *mut DWORD) -> BOOL;
         #[library("USER32.dll")]
         extern fn SkipPointerFrameMessages(#[in] pointerId: UINT32) -> BOOL;
         #[library("USER32.dll")]
         extern fn SoundSentry() -> BOOL;
         #[library("USER32.dll")]
-        extern fn SubtractRect(#[out] lprcDst: LPRECT, #[in] lprcSrc1: *const RECT, #[in] lprcSrc2: *const RECT) -> BOOL;
+        extern fn SubtractRect(#[out] lprcDst: LPRECT, #[in] #[read_only] lprcSrc1: *const RECT, #[in] #[read_only] lprcSrc2: *const RECT) -> BOOL;
         #[library("USER32.dll")]
         extern fn SwapMouseButton(#[in] fSwap: BOOL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SwitchDesktop(#[in] hDesktop: HDESK) -> BOOL;
+        extern fn SwitchDesktop(#[in] #[read_only] hDesktop: HDESK) -> BOOL;
         #[library("USER32.dll")]
-        extern fn SwitchToThisWindow(#[in] hwnd: HWND, #[in] fUnknown: BOOL);
+        extern fn SwitchToThisWindow(#[in] #[read_only] hwnd: HWND, #[in] fUnknown: BOOL);
         #[library("USER32.dll")]
         extern fn SystemParametersInfoA(#[in] uiAction: UINT, #[in] uiParam: UINT, #[incomplete] pvParam: PVOID, #[in] fWinIni: UINT) -> BOOL;
         #[library("USER32.dll")]
@@ -5212,33 +5212,33 @@ mod Windows {
         const TWF_FINETOUCH: i32 = 1;
         const TWF_WANTPALM: i32 = 2;
         #[library("USER32.dll")]
-        extern fn TabbedTextOutA(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(chCount)] #[in] lpString: LPCSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] lpnTabStopPositions: *const INT, #[in] nTabOrigin: i32) -> LONG;
+        extern fn TabbedTextOutA(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(chCount)] #[in] #[read_only] lpString: LPCSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] #[read_only] lpnTabStopPositions: *const INT, #[in] nTabOrigin: i32) -> LONG;
         #[library("USER32.dll")]
-        extern fn TabbedTextOutW(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(chCount)] #[in] lpString: LPCWSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] lpnTabStopPositions: *const INT, #[in] nTabOrigin: i32) -> LONG;
+        extern fn TabbedTextOutW(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(chCount)] #[in] #[read_only] lpString: LPCWSTR, #[in] chCount: i32, #[in] nTabPositions: i32, #[buffer(nTabPositions)] #[in] #[opt] #[read_only] lpnTabStopPositions: *const INT, #[in] nTabOrigin: i32) -> LONG;
         #[library("USER32.dll")]
-        extern fn TileWindows(#[in] #[opt] hwndParent: HWND, #[in] wHow: UINT, #[in] #[opt] lpRect: *const RECT, #[in] cKids: UINT, #[buffer(cKids)] #[in] #[opt] lpKids: *const HWND) -> WORD;
+        extern fn TileWindows(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] wHow: UINT, #[in] #[opt] #[read_only] lpRect: *const RECT, #[in] cKids: UINT, #[buffer(cKids)] #[in] #[opt] #[read_only] lpKids: *const HWND) -> WORD;
         #[library("USER32.dll")]
-        extern fn ToAscii(#[in] uVirtKey: UINT, #[in] uScanCode: UINT, #[buffer(256)] #[in] #[opt] lpKeyState: *const BYTE, #[out] lpChar: LPWORD, #[in] uFlags: UINT) -> i32;
+        extern fn ToAscii(#[in] uVirtKey: UINT, #[in] uScanCode: UINT, #[buffer(256)] #[in] #[opt] #[read_only] lpKeyState: *const BYTE, #[out] lpChar: LPWORD, #[in] uFlags: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn ToAsciiEx(#[in] uVirtKey: UINT, #[in] uScanCode: UINT, #[buffer(256)] #[in] #[opt] lpKeyState: *const BYTE, #[out] lpChar: LPWORD, #[in] uFlags: UINT, #[in] #[opt] dwhkl: HKL) -> i32;
+        extern fn ToAsciiEx(#[in] uVirtKey: UINT, #[in] uScanCode: UINT, #[buffer(256)] #[in] #[opt] #[read_only] lpKeyState: *const BYTE, #[out] lpChar: LPWORD, #[in] uFlags: UINT, #[in] #[opt] #[read_only] dwhkl: HKL) -> i32;
         #[library("USER32.dll")]
-        extern fn ToUnicode(#[in] wVirtKey: UINT, #[in] wScanCode: UINT, #[buffer(bytes(256))] #[in] #[opt] lpKeyState: *const BYTE, #[buffer(cchBuff)] #[out] pwszBuff: LPWSTR, #[in] cchBuff: i32, #[in] wFlags: UINT) -> i32;
+        extern fn ToUnicode(#[in] wVirtKey: UINT, #[in] wScanCode: UINT, #[buffer(bytes(256))] #[in] #[opt] #[read_only] lpKeyState: *const BYTE, #[buffer(cchBuff)] #[out] pwszBuff: LPWSTR, #[in] cchBuff: i32, #[in] wFlags: UINT) -> i32;
         #[library("USER32.dll")]
-        extern fn ToUnicodeEx(#[in] wVirtKey: UINT, #[in] wScanCode: UINT, #[buffer(bytes(256))] #[in] lpKeyState: *const BYTE, #[buffer(cchBuff)] #[out] pwszBuff: LPWSTR, #[in] cchBuff: i32, #[in] wFlags: UINT, #[in] #[opt] dwhkl: HKL) -> i32;
+        extern fn ToUnicodeEx(#[in] wVirtKey: UINT, #[in] wScanCode: UINT, #[buffer(bytes(256))] #[in] #[read_only] lpKeyState: *const BYTE, #[buffer(cchBuff)] #[out] pwszBuff: LPWSTR, #[in] cchBuff: i32, #[in] wFlags: UINT, #[in] #[opt] #[read_only] dwhkl: HKL) -> i32;
         #[library("USER32.dll")]
         extern fn TrackMouseEvent(#[in] #[out] lpEventTrack: LPTRACKMOUSEEVENT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn TrackPopupMenu(#[in] hMenu: HMENU, #[in] uFlags: UINT, #[in] x: i32, #[in] y: i32, #[reserved] nReserved: i32, #[in] hWnd: HWND, #[reserved] prcRect: *const RECT) -> BOOL;
+        extern fn TrackPopupMenu(#[in] #[read_only] hMenu: HMENU, #[in] uFlags: UINT, #[in] x: i32, #[in] y: i32, #[reserved] nReserved: i32, #[in] #[read_only] hWnd: HWND, #[reserved] prcRect: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn TrackPopupMenuEx(#[in] hMenu: HMENU, #[in] uFlags: UINT, #[in] x: i32, #[in] y: i32, #[in] hwnd: HWND, #[in] #[opt] lptpm: LPTPMPARAMS) -> BOOL;
+        extern fn TrackPopupMenuEx(#[in] #[read_only] hMenu: HMENU, #[in] uFlags: UINT, #[in] x: i32, #[in] y: i32, #[in] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] lptpm: LPTPMPARAMS) -> BOOL;
         #[library("USER32.dll")]
-        extern fn TranslateAcceleratorA(#[in] hWnd: HWND, #[in] hAccTable: HACCEL, #[in] lpMsg: LPMSG) -> i32;
+        extern fn TranslateAcceleratorA(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hAccTable: HACCEL, #[in] #[read_only] lpMsg: LPMSG) -> i32;
         #[library("USER32.dll")]
-        extern fn TranslateAcceleratorW(#[in] hWnd: HWND, #[in] hAccTable: HACCEL, #[in] lpMsg: LPMSG) -> i32;
+        extern fn TranslateAcceleratorW(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hAccTable: HACCEL, #[in] #[read_only] lpMsg: LPMSG) -> i32;
         #[library("USER32.dll")]
-        extern fn TranslateMDISysAccel(#[in] hWndClient: HWND, #[in] lpMsg: LPMSG) -> BOOL;
+        extern fn TranslateMDISysAccel(#[in] #[read_only] hWndClient: HWND, #[in] #[read_only] lpMsg: LPMSG) -> BOOL;
         #[library("USER32.dll")]
-        extern fn TranslateMessage(#[in] lpMsg: *const MSG) -> BOOL;
+        extern fn TranslateMessage(#[in] #[read_only] lpMsg: *const MSG) -> BOOL;
         const UISF_ACTIVE: i32 = 4;
         const UISF_HIDEACCEL: i32 = 2;
         const UISF_HIDEFOCUS: i32 = 1;
@@ -5290,41 +5290,41 @@ mod Windows {
         const USER_TIMER_MAXIMUM: i32 = 2147483647;
         const USER_TIMER_MINIMUM: i32 = 10;
         #[library("USER32.dll")]
-        extern fn UnhookWinEvent(#[in] hWinEventHook: HWINEVENTHOOK) -> BOOL;
+        extern fn UnhookWinEvent(#[in] #[read_only] hWinEventHook: HWINEVENTHOOK) -> BOOL;
         #[library("USER32.dll")]
         extern fn UnhookWindowsHook(#[in] nCode: i32, #[in] pfnFilterProc: HOOKPROC) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnhookWindowsHookEx(#[in] hhk: HHOOK) -> BOOL;
+        extern fn UnhookWindowsHookEx(#[in] #[read_only] hhk: HHOOK) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnionRect(#[out] lprcDst: LPRECT, #[in] lprcSrc1: *const RECT, #[in] lprcSrc2: *const RECT) -> BOOL;
+        extern fn UnionRect(#[out] lprcDst: LPRECT, #[in] #[read_only] lprcSrc1: *const RECT, #[in] #[read_only] lprcSrc2: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnloadKeyboardLayout(#[in] hkl: HKL) -> BOOL;
+        extern fn UnloadKeyboardLayout(#[in] #[read_only] hkl: HKL) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterClassA(#[in] lpClassName: LPCSTR, #[in] #[opt] hInstance: HINSTANCE) -> BOOL;
+        extern fn UnregisterClassA(#[in] #[read_only] lpClassName: LPCSTR, #[in] #[opt] #[read_only] hInstance: HINSTANCE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterClassW(#[in] lpClassName: LPCWSTR, #[in] #[opt] hInstance: HINSTANCE) -> BOOL;
+        extern fn UnregisterClassW(#[in] #[read_only] lpClassName: LPCWSTR, #[in] #[opt] #[read_only] hInstance: HINSTANCE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterDeviceNotification(#[in] Handle: HDEVNOTIFY) -> BOOL;
+        extern fn UnregisterDeviceNotification(#[in] #[read_only] Handle: HDEVNOTIFY) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterHotKey(#[in] #[opt] hWnd: HWND, #[in] id: i32) -> BOOL;
+        extern fn UnregisterHotKey(#[in] #[opt] #[read_only] hWnd: HWND, #[in] id: i32) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterPointerInputTarget(#[in] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE) -> BOOL;
+        extern fn UnregisterPointerInputTarget(#[in] #[read_only] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterPointerInputTargetEx(#[in] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE) -> BOOL;
+        extern fn UnregisterPointerInputTargetEx(#[in] #[read_only] hwnd: HWND, #[in] pointerType: POINTER_INPUT_TYPE) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterPowerSettingNotification(Handle: HPOWERNOTIFY) -> BOOL;
+        extern fn UnregisterPowerSettingNotification(#[in] Handle: HPOWERNOTIFY) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterSuspendResumeNotification(Handle: HPOWERNOTIFY) -> BOOL;
+        extern fn UnregisterSuspendResumeNotification(#[in] Handle: HPOWERNOTIFY) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UnregisterTouchWindow(#[in] hwnd: HWND) -> BOOL;
+        extern fn UnregisterTouchWindow(#[in] #[read_only] hwnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UpdateLayeredWindow(#[in] hWnd: HWND, #[in] #[opt] hdcDst: HDC, #[in] #[opt] pptDst: *mut POINT, #[in] #[opt] psize: *mut SIZE, #[in] #[opt] hdcSrc: HDC, #[in] #[opt] pptSrc: *mut POINT, #[in] crKey: COLORREF, #[in] #[opt] pblend: *mut BLENDFUNCTION, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn UpdateLayeredWindow(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hdcDst: HDC, #[in] #[opt] #[read_only] pptDst: *mut POINT, #[in] #[opt] #[read_only] psize: *mut SIZE, #[in] #[opt] #[read_only] hdcSrc: HDC, #[in] #[opt] #[read_only] pptSrc: *mut POINT, #[in] crKey: COLORREF, #[in] #[opt] #[read_only] pblend: *mut BLENDFUNCTION, #[in] dwFlags: DWORD) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UpdateLayeredWindowIndirect(#[in] hWnd: HWND, #[in] pULWInfo: *const UPDATELAYEREDWINDOWINFO) -> BOOL;
+        extern fn UpdateLayeredWindowIndirect(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] pULWInfo: *const UPDATELAYEREDWINDOWINFO) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UpdateWindow(#[in] hWnd: HWND) -> BOOL;
+        extern fn UpdateWindow(#[in] #[read_only] hWnd: HWND) -> BOOL;
         #[library("USER32.dll")]
-        extern fn UserHandleGrantAccess(#[in] hUserHandle: HANDLE, #[in] hJob: HANDLE, #[in] bGrant: BOOL) -> BOOL;
+        extern fn UserHandleGrantAccess(#[in] #[read_only] hUserHandle: HANDLE, #[in] #[read_only] hJob: HANDLE, #[in] bGrant: BOOL) -> BOOL;
         const VK_ACCEPT: i32 = 30;
         const VK_ADD: i32 = 107;
         const VK_APPS: i32 = 93;
@@ -5520,15 +5520,15 @@ mod Windows {
         const VK_XBUTTON2: i32 = 6;
         const VK_ZOOM: i32 = 251;
         #[library("USER32.dll")]
-        extern fn ValidateRect(#[in] #[opt] hWnd: HWND, #[in] #[opt] lpRect: *const RECT) -> BOOL;
+        extern fn ValidateRect(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] lpRect: *const RECT) -> BOOL;
         #[library("USER32.dll")]
-        extern fn ValidateRgn(#[in] hWnd: HWND, #[in] #[opt] hRgn: HRGN) -> BOOL;
+        extern fn ValidateRgn(#[in] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hRgn: HRGN) -> BOOL;
         #[library("USER32.dll")]
         extern fn VkKeyScanA(#[in] ch: CHAR) -> SHORT;
         #[library("USER32.dll")]
-        extern fn VkKeyScanExA(#[in] ch: CHAR, #[in] dwhkl: HKL) -> SHORT;
+        extern fn VkKeyScanExA(#[in] ch: CHAR, #[in] #[read_only] dwhkl: HKL) -> SHORT;
         #[library("USER32.dll")]
-        extern fn VkKeyScanExW(#[in] ch: WCHAR, #[in] dwhkl: HKL) -> SHORT;
+        extern fn VkKeyScanExW(#[in] ch: WCHAR, #[in] #[read_only] dwhkl: HKL) -> SHORT;
         #[library("USER32.dll")]
         extern fn VkKeyScanW(#[in] ch: WCHAR) -> SHORT;
         const WA_ACTIVE: i32 = 1;
@@ -6072,15 +6072,15 @@ mod Windows {
         const WVR_VALIDRECTS: i32 = 1024;
         const WVR_VREDRAW: i32 = 512;
         #[library("USER32.dll")]
-        extern fn WaitForInputIdle(#[in] hProcess: HANDLE, #[in] dwMilliseconds: DWORD) -> DWORD;
+        extern fn WaitForInputIdle(#[in] #[read_only] hProcess: HANDLE, #[in] dwMilliseconds: DWORD) -> DWORD;
         #[library("USER32.dll")]
         extern fn WaitMessage() -> BOOL;
         #[library("USER32.dll")]
-        extern fn WinHelpA(#[in] #[opt] hWndMain: HWND, #[in] #[opt] lpszHelp: LPCSTR, #[in] uCommand: UINT, #[in] dwData: ULONG_PTR) -> BOOL;
+        extern fn WinHelpA(#[in] #[opt] #[read_only] hWndMain: HWND, #[in] #[opt] #[read_only] lpszHelp: LPCSTR, #[in] uCommand: UINT, #[in] dwData: ULONG_PTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn WinHelpW(#[in] #[opt] hWndMain: HWND, #[in] #[opt] lpszHelp: LPCWSTR, #[in] uCommand: UINT, #[in] dwData: ULONG_PTR) -> BOOL;
+        extern fn WinHelpW(#[in] #[opt] #[read_only] hWndMain: HWND, #[in] #[opt] #[read_only] lpszHelp: LPCWSTR, #[in] uCommand: UINT, #[in] dwData: ULONG_PTR) -> BOOL;
         #[library("USER32.dll")]
-        extern fn WindowFromDC(#[in] hDC: HDC) -> HWND;
+        extern fn WindowFromDC(#[in] #[read_only] hDC: HDC) -> HWND;
         #[library("USER32.dll")]
         extern fn WindowFromPhysicalPoint(#[in] Point: POINT) -> HWND;
         #[library("USER32.dll")]
@@ -6100,12 +6100,12 @@ mod Windows {
             PT_TOUCHPAD = 5,
         }
         #[library("USER32.dll")]
-        extern "C" fn wsprintfA(#[out] param0: LPSTR, #[in] param1: LPCSTR, ...) -> i32;
+        extern "C" fn wsprintfA(#[out] param0: LPSTR, #[in] #[read_only] param1: LPCSTR, ...) -> i32;
         #[library("USER32.dll")]
-        extern "C" fn wsprintfW(#[out] param0: LPWSTR, #[in] param1: LPCWSTR, ...) -> i32;
+        extern "C" fn wsprintfW(#[out] param0: LPWSTR, #[in] #[read_only] param1: LPCWSTR, ...) -> i32;
         #[library("USER32.dll")]
-        extern fn wvsprintfA(#[out] param0: LPSTR, #[in] param1: LPCSTR, #[in] arglist: va_list) -> i32;
+        extern fn wvsprintfA(#[out] param0: LPSTR, #[in] #[read_only] param1: LPCSTR, #[in] #[read_only] arglist: va_list) -> i32;
         #[library("USER32.dll")]
-        extern fn wvsprintfW(#[out] param0: LPWSTR, #[in] param1: LPCWSTR, #[in] arglist: va_list) -> i32;
+        extern fn wvsprintfW(#[out] param0: LPWSTR, #[in] #[read_only] param1: LPCWSTR, #[in] #[read_only] arglist: va_list) -> i32;
     }
 }

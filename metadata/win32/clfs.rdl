@@ -184,25 +184,25 @@ mod Windows {
         const ClfsContainerPendingArchiveAndDelete: CLFS_CONTAINER_STATE = 32;
         const ClfsDataRecord: UCHAR = 1;
         #[library("clfsw32.dll", import = "LsnBlockOffset")]
-        extern fn ClfsLsnBlockOffset(#[in] plsn: *const CLFS_LSN) -> ULONG;
+        extern fn ClfsLsnBlockOffset(#[in] #[read_only] plsn: *const CLFS_LSN) -> ULONG;
         #[library("clfsw32.dll", import = "LsnContainer")]
-        extern fn ClfsLsnContainer(#[in] plsn: *const CLFS_LSN) -> CLFS_CONTAINER_ID;
+        extern fn ClfsLsnContainer(#[in] #[read_only] plsn: *const CLFS_LSN) -> CLFS_CONTAINER_ID;
         #[library("clfsw32.dll", import = "LsnCreate")]
         extern fn ClfsLsnCreate(#[in] cidContainer: CLFS_CONTAINER_ID, #[in] offBlock: ULONG, #[in] cRecord: ULONG) -> CLFS_LSN;
         #[library("clfsw32.dll", import = "LsnEqual")]
-        extern fn ClfsLsnEqual(#[in] plsn1: *const CLFS_LSN, #[in] plsn2: *const CLFS_LSN) -> BOOLEAN;
+        extern fn ClfsLsnEqual(#[in] #[read_only] plsn1: *const CLFS_LSN, #[in] #[read_only] plsn2: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll", import = "LsnGreater")]
-        extern fn ClfsLsnGreater(#[in] plsn1: *const CLFS_LSN, #[in] plsn2: *const CLFS_LSN) -> BOOLEAN;
+        extern fn ClfsLsnGreater(#[in] #[read_only] plsn1: *const CLFS_LSN, #[in] #[read_only] plsn2: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll", import = "LsnIncrement")]
-        extern fn ClfsLsnIncrement(#[in] plsn: PCLFS_LSN) -> CLFS_LSN;
+        extern fn ClfsLsnIncrement(#[in] #[read_only] plsn: PCLFS_LSN) -> CLFS_LSN;
         #[library("clfsw32.dll", import = "LsnInvalid")]
-        extern fn ClfsLsnInvalid(#[in] plsn: *const CLFS_LSN) -> BOOLEAN;
+        extern fn ClfsLsnInvalid(#[in] #[read_only] plsn: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll", import = "LsnLess")]
-        extern fn ClfsLsnLess(#[in] plsn1: *const CLFS_LSN, #[in] plsn2: *const CLFS_LSN) -> BOOLEAN;
+        extern fn ClfsLsnLess(#[in] #[read_only] plsn1: *const CLFS_LSN, #[in] #[read_only] plsn2: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll", import = "LsnNull")]
-        extern fn ClfsLsnNull(#[in] plsn: *const CLFS_LSN) -> BOOLEAN;
+        extern fn ClfsLsnNull(#[in] #[read_only] plsn: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll", import = "LsnRecordSequence")]
-        extern fn ClfsLsnRecordSequence(#[in] plsn: *const CLFS_LSN) -> ULONG;
+        extern fn ClfsLsnRecordSequence(#[in] #[read_only] plsn: *const CLFS_LSN) -> ULONG;
         const ClfsNullRecord: UCHAR = 0;
         const ClfsRestartRecord: UCHAR = 2;
         const ClsContainerActive: CLFS_CONTAINER_STATE = 4;
@@ -217,17 +217,17 @@ mod Windows {
         const EA_CONTAINER_SIZE: String = "ContainerSize";
         const FILE_ATTRIBUTE_DEDICATED: i32 = 256;
         #[library("clfsw32.dll")]
-        extern fn LsnEqual(#[in] plsn1: *const CLFS_LSN, #[in] plsn2: *const CLFS_LSN) -> BOOLEAN;
+        extern fn LsnEqual(#[in] #[read_only] plsn1: *const CLFS_LSN, #[in] #[read_only] plsn2: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll")]
-        extern fn LsnGreater(#[in] plsn1: *const CLFS_LSN, #[in] plsn2: *const CLFS_LSN) -> BOOLEAN;
+        extern fn LsnGreater(#[in] #[read_only] plsn1: *const CLFS_LSN, #[in] #[read_only] plsn2: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll")]
-        extern fn LsnIncrement(#[in] plsn: PCLFS_LSN) -> CLFS_LSN;
+        extern fn LsnIncrement(#[in] #[read_only] plsn: PCLFS_LSN) -> CLFS_LSN;
         #[library("clfsw32.dll")]
-        extern fn LsnInvalid(#[in] plsn: *const CLFS_LSN) -> BOOLEAN;
+        extern fn LsnInvalid(#[in] #[read_only] plsn: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll")]
-        extern fn LsnLess(#[in] plsn1: *const CLFS_LSN, #[in] plsn2: *const CLFS_LSN) -> BOOLEAN;
+        extern fn LsnLess(#[in] #[read_only] plsn1: *const CLFS_LSN, #[in] #[read_only] plsn2: *const CLFS_LSN) -> BOOLEAN;
         #[library("clfsw32.dll")]
-        extern fn LsnNull(#[in] plsn: *const CLFS_LSN) -> BOOLEAN;
+        extern fn LsnNull(#[in] #[read_only] plsn: *const CLFS_LSN) -> BOOLEAN;
         type PCLFS_ARCHIVE_DESCRIPTOR = *mut CLS_ARCHIVE_DESCRIPTOR;
         type PCLFS_CONTAINER_ID = *mut u32;
         type PCLFS_CONTAINER_INFORMATION = *mut CLS_CONTAINER_INFORMATION;

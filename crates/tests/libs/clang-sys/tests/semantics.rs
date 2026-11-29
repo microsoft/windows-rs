@@ -20,6 +20,80 @@ fn native_semantics() {
                 .find(|cursor| text(unsafe { clang_getCursorSpelling(**cursor) }) == name)
                 .unwrap()
         };
+        for (name, expected) in [
+            ("NativeGroupedParameter", vec![0, 1]),
+            ("NativeUnnamedGroupedParameter", vec![0, 1]),
+            ("NativeNestedParameter", vec![0, 1, 0, 0]),
+            ("NativeParameterExpression", vec![0, 0]),
+            ("NativeParameterAttribute", vec![0, 0, 0, 0]),
+        ] {
+            let parameter = children(find(name))[0];
+            let mut tokens = std::ptr::null_mut();
+            let mut count = 0;
+            unsafe {
+                clang_tokenize(
+                    session.unit,
+                    clang_getCursorExtent(find(name)),
+                    &raw mut tokens,
+                    &raw mut count,
+                );
+            }
+            let mut actual = Vec::new();
+            for index in 0..count as usize {
+                let token = unsafe { *tokens.add(index) };
+                if text(unsafe { clang_getTokenSpelling(session.unit, token) }) != "(" {
+                    continue;
+                }
+                let mut result = 99;
+                assert_eq!(
+                    unsafe {
+                        windows_clang_isParameterDeclaratorParen(
+                            parameter,
+                            clang_getTokenLocation(session.unit, token),
+                            &raw mut result,
+                        )
+                    },
+                    WindowsClangSuccess,
+                    "{target}: {name}",
+                );
+                actual.push(result);
+            }
+            unsafe { clang_disposeTokens(session.unit, tokens, count) };
+            assert_eq!(actual, expected, "{target}: {name}");
+        }
+        let parameter = children(find("NativeGroupedParameter"))[0];
+        let mut result = 99;
+        assert_eq!(
+            unsafe {
+                windows_clang_isParameterDeclaratorParen(
+                    parameter,
+                    clang_getNullLocation(),
+                    &raw mut result,
+                )
+            },
+            WindowsClangInvalidArgument,
+        );
+        assert_eq!(result, 99);
+        assert_eq!(
+            unsafe {
+                windows_clang_isParameterDeclaratorParen(
+                    find("NativeGroupedParameter"),
+                    clang_getCursorLocation(parameter),
+                    &raw mut result,
+                )
+            },
+            WindowsClangWrongKind,
+        );
+        assert_eq!(
+            unsafe {
+                windows_clang_isParameterDeclaratorParen(
+                    parameter,
+                    clang_getCursorLocation(parameter),
+                    std::ptr::null_mut(),
+                )
+            },
+            WindowsClangInvalidArgument,
+        );
         let macro_definitions: Vec<_> = declarations
             .iter()
             .filter(|cursor| {
@@ -27,6 +101,52 @@ fn native_semantics() {
                     && text(unsafe { clang_getCursorSpelling(**cursor) }) == "HISTORY_MACRO"
             })
             .collect();
+        for (name, expected) in [
+            ("PARAM_MARKED", Some(1)),
+            ("PARAM_INDIRECT", Some(1)),
+            ("PARAM_PLAIN", Some(0)),
+            ("PARAM_STRING", Some(0)),
+            ("PARAM_PASTE", None),
+            ("PARAM_PASTED_OUT", None),
+            ("PARAM_INDIRECT_PASTE", None),
+            ("PARAM_CYCLE", Some(0)),
+            ("PARAM_AFTER", Some(0)),
+        ] {
+            let cursor = *declarations
+                .iter()
+                .find(|cursor| {
+                    cursor.kind == CXCursor_MacroExpansion
+                        && text(unsafe { clang_getCursorSpelling(**cursor) }) == name
+                })
+                .unwrap();
+            let mut markers = 99;
+            assert_eq!(
+                unsafe { windows_clang_macroHasParameterMarkers(cursor, &raw mut markers) },
+                if expected.is_some() {
+                    WindowsClangSuccess
+                } else {
+                    WindowsClangIndeterminate
+                },
+                "{target}: {name}",
+            );
+            if let Some(expected) = expected {
+                assert_eq!(markers, expected, "{target}: {name}");
+            }
+        }
+        let mut markers = 99;
+        assert_eq!(
+            unsafe {
+                windows_clang_macroHasParameterMarkers(find("RecordPlain"), &raw mut markers)
+            },
+            WindowsClangWrongKind,
+        );
+        assert_eq!(markers, 99);
+        assert_eq!(
+            unsafe {
+                windows_clang_macroHasParameterMarkers(find("RecordPlain"), std::ptr::null_mut())
+            },
+            WindowsClangInvalidArgument,
+        );
         assert_eq!(macro_definitions.len(), 4);
         for (name, expected) in [
             ("HistoryOriginal", Some(0)),
@@ -1180,7 +1300,7 @@ fn native_semantics() {
     std::thread::scope(|scope| {
         for _ in 0..3 {
             scope.spawn(|| {
-                assert_eq!(unsafe { windows_clang_getABIVersion() }, 24);
+                assert_eq!(unsafe { windows_clang_getABIVersion() }, 26);
                 assert_eq!(
                     native_name(unsafe { windows_clang_getLLVMVersion() }),
                     LIBCLANG_VERSION

@@ -258,7 +258,7 @@ mod Windows {
         #[library("WINMM.dll")]
         extern fn joyReleaseCapture(#[in] uJoyID: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn joySetCapture(#[in] hwnd: HWND, #[in] uJoyID: UINT, #[in] uPeriod: UINT, #[in] fChanged: BOOL) -> MMRESULT;
+        extern fn joySetCapture(#[in] #[read_only] hwnd: HWND, #[in] uJoyID: UINT, #[in] uPeriod: UINT, #[in] fChanged: BOOL) -> MMRESULT;
         #[library("WINMM.dll")]
         extern fn joySetThreshold(#[in] uJoyID: UINT, #[in] uThreshold: UINT) -> MMRESULT;
     }

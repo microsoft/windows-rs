@@ -32,17 +32,17 @@ mod Windows {
         extern fn RasCustomDialDlgFn(hInstDll: HINSTANCE, dwFlags: DWORD, lpszPhonebook: LPWSTR, lpszEntry: LPWSTR, lpszPhoneNumber: LPWSTR, lpInfo: *mut tagRASDIALDLG, pvInfo: PVOID) -> BOOL;
         extern fn RasCustomEntryDlgFn(hInstDll: HINSTANCE, lpszPhonebook: LPWSTR, lpszEntry: LPWSTR, lpInfo: *mut tagRASENTRYDLGA, dwFlags: DWORD) -> BOOL;
         #[library("RASDLG.dll")]
-        extern fn RasDialDlgA(#[in] #[opt] lpszPhonebook: LPSTR, #[in] #[opt] lpszEntry: LPSTR, #[in] #[opt] lpszPhoneNumber: LPSTR, #[in] #[out] lpInfo: *mut tagRASDIALDLG) -> BOOL;
+        extern fn RasDialDlgA(#[in] #[opt] #[read_only] lpszPhonebook: LPSTR, #[in] #[opt] #[read_only] lpszEntry: LPSTR, #[in] #[opt] #[read_only] lpszPhoneNumber: LPSTR, #[in] #[out] lpInfo: *mut tagRASDIALDLG) -> BOOL;
         #[library("RASDLG.dll")]
-        extern fn RasDialDlgW(#[in] #[opt] lpszPhonebook: LPWSTR, #[in] #[opt] lpszEntry: LPWSTR, #[in] #[opt] lpszPhoneNumber: LPWSTR, #[in] #[out] lpInfo: *mut tagRASDIALDLG) -> BOOL;
+        extern fn RasDialDlgW(#[in] #[opt] #[read_only] lpszPhonebook: LPWSTR, #[in] #[opt] #[read_only] lpszEntry: LPWSTR, #[in] #[opt] #[read_only] lpszPhoneNumber: LPWSTR, #[in] #[out] lpInfo: *mut tagRASDIALDLG) -> BOOL;
         #[library("RASDLG.dll")]
-        extern fn RasEntryDlgA(#[in] #[opt] lpszPhonebook: LPSTR, #[in] #[opt] lpszEntry: LPSTR, lpInfo: *mut tagRASENTRYDLGA) -> BOOL;
+        extern fn RasEntryDlgA(#[in] #[opt] #[read_only] lpszPhonebook: LPSTR, #[in] #[opt] #[read_only] lpszEntry: LPSTR, lpInfo: *mut tagRASENTRYDLGA) -> BOOL;
         #[library("RASDLG.dll")]
-        extern fn RasEntryDlgW(#[in] #[opt] lpszPhonebook: LPWSTR, #[in] #[opt] lpszEntry: LPWSTR, lpInfo: *mut tagRASENTRYDLGW) -> BOOL;
+        extern fn RasEntryDlgW(#[in] #[opt] #[read_only] lpszPhonebook: LPWSTR, #[in] #[opt] #[read_only] lpszEntry: LPWSTR, lpInfo: *mut tagRASENTRYDLGW) -> BOOL;
         #[library("RASDLG.dll")]
-        extern fn RasPhonebookDlgA(#[in] #[opt] lpszPhonebook: LPSTR, #[in] #[opt] lpszEntry: LPSTR, lpInfo: *mut tagRASPBDLGA) -> BOOL;
+        extern fn RasPhonebookDlgA(#[in] #[opt] #[read_only] lpszPhonebook: LPSTR, #[in] #[opt] #[read_only] lpszEntry: LPSTR, lpInfo: *mut tagRASPBDLGA) -> BOOL;
         #[library("RASDLG.dll")]
-        extern fn RasPhonebookDlgW(#[in] #[opt] lpszPhonebook: LPWSTR, #[in] #[opt] lpszEntry: LPWSTR, lpInfo: *mut tagRASPBDLGW) -> BOOL;
+        extern fn RasPhonebookDlgW(#[in] #[opt] #[read_only] lpszPhonebook: LPWSTR, #[in] #[opt] #[read_only] lpszEntry: LPWSTR, lpInfo: *mut tagRASPBDLGW) -> BOOL;
         #[packed(4)]
         struct tagRASDIALDLG {
             dwSize: DWORD,

@@ -427,14 +427,17 @@ pub(super) fn only_contracts(attributes: &[Attribute]) -> bool {
     attributes.iter().all(|attribute| {
         matches!(
             attribute.kind,
-            AttributeKind::Sal(_) | AttributeKind::Deprecated(_) | AttributeKind::AssociatedEnum(_)
+            AttributeKind::Sal(_)
+                | AttributeKind::ParameterMarker(_)
+                | AttributeKind::Deprecated(_)
+                | AttributeKind::AssociatedEnum(_)
         )
     })
 }
 
 pub(super) fn parameter_is_annotated(parameter: &Parameter) -> bool {
     !parameter.attributes.is_empty()
-        || resolve::midl_parameter(parameter) != resolve::MidlParameter::default()
+        || resolve::parameter_flags(parameter) != resolve::ParameterFlags::default()
 }
 
 fn parameter_direction(
@@ -466,12 +469,12 @@ fn parameter_direction(
             if contract.direction == sal::Direction::Output
                 && contract.returned_pointer.is_some_and(|pointer| pointer.com)
     );
-    let midl = resolve::midl_parameter(parameter);
+    let flags = resolve::parameter_flags(parameter);
     if !com_output {
-        input |= midl.input;
-        output |= midl.output;
+        input |= flags.input;
+        output |= flags.output;
     }
-    optional |= midl.optional;
+    optional |= flags.optional;
     Ok((input, output, optional))
 }
 
@@ -490,11 +493,24 @@ pub(super) fn parameter(
     }
     let (mut input, mut output, optional) =
         parameter_direction(snapshot, function, parameter, parameters)?;
-    let midl = resolve::midl_parameter(parameter);
-    if midl.retval && (!output || input || matches!(canonical, MetadataType::ClassName(_))) {
+    let flags = resolve::parameter_flags(parameter);
+    if flags.retval && (!output || input || matches!(canonical, MetadataType::ClassName(_))) {
         return Err(Error("MIDL result marker requires output storage".into()));
     }
     let normalized = sal::parameters(attributes, parameters);
+    let index = parameters
+        .iter()
+        .position(|value| std::ptr::eq(value, parameter))
+        .unwrap();
+    let ty = written_type(snapshot, function.parameters[index]);
+    let read_only = input
+        && !output
+        && !matches!(canonical, MetadataType::ClassName(_) | MetadataType::Object)
+        && matches!(snapshot.types[ty.0].kind, TypeKind::Pointer(inner)
+            if !matches!(snapshot.types[written_type(snapshot, inner).0].kind, TypeKind::Function(_)))
+        && matches!(normalized.as_slice(), [sal::ParameterAnnotation::Contract(contract)]
+            if contract.input_read_only == Some(true));
+    let read_only = read_only.then(|| quote! { #[read_only] });
     let interface_output = matches!(canonical, MetadataType::PtrMut(target, 1)
         if matches!(**target, MetadataType::ClassName(_) | MetadataType::Object));
     let com_result = nonnegative_success
@@ -504,7 +520,7 @@ pub(super) fn parameter(
         && output
         && !input
         && !optional
-        && !midl.iid_is
+        && !flags.iid_is
         && !matches!(canonical, MetadataType::ClassName(_))
         && typed_out_pointer(snapshot, function.parameters[parameters.len() - 1])
         && matches!(
@@ -543,8 +559,8 @@ pub(super) fn parameter(
     // A required non-null returned pointer (`_COM_Outptr_`, or `_Outptr_` to an interface) on the
     // trailing output of a `return >= 0` callable meets the MIDL `[retval]` contract: the callee
     // writes a non-null object on every success, and callers read it only on success.
-    let retval = (midl.retval || com_result).then(|| quote! { #[retval] });
-    Ok(quote! { #native #incomplete #direction #optional #reserved #retval })
+    let retval = (flags.retval || com_result).then(|| quote! { #[retval] });
+    Ok(quote! { #native #incomplete #direction #optional #read_only #reserved #retval })
 }
 
 pub(super) struct BufferAttributes {
@@ -593,11 +609,11 @@ pub(super) fn buffer(
             incomplete = true;
         }
     }
-    let midl = resolve::midl_parameter(&parameters[index]);
+    let flags = resolve::parameter_flags(&parameters[index]);
     let (input, output, _) =
         parameter_direction(snapshot, function, &parameters[index], parameters)?;
-    let mut com_out = midl.iid_is && output && !input;
-    if (midl.retval || com_out)
+    let mut com_out = flags.iid_is && output && !input;
+    if (flags.retval || com_out)
         && !matches!(
             snapshot.types[function.parameters[index].0].kind,
             TypeKind::Pointer(_)

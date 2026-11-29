@@ -82,30 +82,30 @@ mod Windows {
             WEB_SOCKET_SUPPORTED_VERSIONS_PROPERTY_TYPE = 6,
         }
         #[library("websocket.dll")]
-        extern fn WebSocketAbortHandle(#[in] hWebSocket: WEB_SOCKET_HANDLE);
+        extern fn WebSocketAbortHandle(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE);
         #[library("websocket.dll")]
-        extern fn WebSocketBeginClientHandshake(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[buffer(ulSubprotocolCount)] #[in] #[opt] pszSubprotocols: *mut PCSTR, #[in] ulSubprotocolCount: ULONG, #[buffer(ulExtensionCount)] #[in] #[opt] pszExtensions: *mut PCSTR, #[in] ulExtensionCount: ULONG, #[buffer(ulInitialHeaderCount)] #[in] #[opt] pInitialHeaders: PWEB_SOCKET_HTTP_HEADER, #[in] ulInitialHeaderCount: ULONG, #[buffer(*pulAdditionalHeaderCount)] #[out] pAdditionalHeaders: *mut PWEB_SOCKET_HTTP_HEADER, #[out] pulAdditionalHeaderCount: *mut ULONG) -> HRESULT;
+        extern fn WebSocketBeginClientHandshake(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[buffer(ulSubprotocolCount)] #[in] #[opt] #[read_only] pszSubprotocols: *mut PCSTR, #[in] ulSubprotocolCount: ULONG, #[buffer(ulExtensionCount)] #[in] #[opt] #[read_only] pszExtensions: *mut PCSTR, #[in] ulExtensionCount: ULONG, #[buffer(ulInitialHeaderCount)] #[in] #[opt] #[read_only] pInitialHeaders: PWEB_SOCKET_HTTP_HEADER, #[in] ulInitialHeaderCount: ULONG, #[buffer(*pulAdditionalHeaderCount)] #[out] pAdditionalHeaders: *mut PWEB_SOCKET_HTTP_HEADER, #[out] pulAdditionalHeaderCount: *mut ULONG) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketBeginServerHandshake(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[in] #[opt] pszSubprotocolSelected: PCSTR, #[buffer(ulExtensionSelectedCount)] #[in] #[opt] pszExtensionSelected: *mut PCSTR, #[in] ulExtensionSelectedCount: ULONG, #[buffer(ulRequestHeaderCount)] #[in] pRequestHeaders: PWEB_SOCKET_HTTP_HEADER, #[in] ulRequestHeaderCount: ULONG, #[buffer(*pulResponseHeaderCount)] #[out] pResponseHeaders: *mut PWEB_SOCKET_HTTP_HEADER, #[out] pulResponseHeaderCount: *mut ULONG) -> HRESULT;
+        extern fn WebSocketBeginServerHandshake(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[in] #[opt] #[read_only] pszSubprotocolSelected: PCSTR, #[buffer(ulExtensionSelectedCount)] #[in] #[opt] #[read_only] pszExtensionSelected: *mut PCSTR, #[in] ulExtensionSelectedCount: ULONG, #[buffer(ulRequestHeaderCount)] #[in] #[read_only] pRequestHeaders: PWEB_SOCKET_HTTP_HEADER, #[in] ulRequestHeaderCount: ULONG, #[buffer(*pulResponseHeaderCount)] #[out] pResponseHeaders: *mut PWEB_SOCKET_HTTP_HEADER, #[out] pulResponseHeaderCount: *mut ULONG) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketCompleteAction(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[in] pvActionContext: PVOID, #[in] ulBytesTransferred: ULONG);
+        extern fn WebSocketCompleteAction(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[in] #[read_only] pvActionContext: PVOID, #[in] ulBytesTransferred: ULONG);
         #[library("websocket.dll")]
-        extern fn WebSocketCreateClientHandle(#[buffer(ulPropertyCount)] #[in] pProperties: PWEB_SOCKET_PROPERTY, #[in] ulPropertyCount: ULONG, #[out] phWebSocket: *mut WEB_SOCKET_HANDLE) -> HRESULT;
+        extern fn WebSocketCreateClientHandle(#[buffer(ulPropertyCount)] #[in] #[read_only] pProperties: PWEB_SOCKET_PROPERTY, #[in] ulPropertyCount: ULONG, #[out] phWebSocket: *mut WEB_SOCKET_HANDLE) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketCreateServerHandle(#[buffer(ulPropertyCount)] #[in] pProperties: PWEB_SOCKET_PROPERTY, #[in] ulPropertyCount: ULONG, #[out] phWebSocket: *mut WEB_SOCKET_HANDLE) -> HRESULT;
+        extern fn WebSocketCreateServerHandle(#[buffer(ulPropertyCount)] #[in] #[read_only] pProperties: PWEB_SOCKET_PROPERTY, #[in] ulPropertyCount: ULONG, #[out] phWebSocket: *mut WEB_SOCKET_HANDLE) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketDeleteHandle(#[in] hWebSocket: WEB_SOCKET_HANDLE);
+        extern fn WebSocketDeleteHandle(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE);
         #[library("websocket.dll")]
-        extern fn WebSocketEndClientHandshake(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[buffer(ulReponseHeaderCount)] #[in] pResponseHeaders: PWEB_SOCKET_HTTP_HEADER, #[in] ulReponseHeaderCount: ULONG, #[in] #[incomplete] #[opt] #[out] pulSelectedExtensions: *mut ULONG, #[in] #[opt] #[out] pulSelectedExtensionCount: *mut ULONG, #[in] #[opt] #[out] pulSelectedSubprotocol: *mut ULONG) -> HRESULT;
+        extern fn WebSocketEndClientHandshake(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[buffer(ulReponseHeaderCount)] #[in] #[read_only] pResponseHeaders: PWEB_SOCKET_HTTP_HEADER, #[in] ulReponseHeaderCount: ULONG, #[in] #[incomplete] #[opt] #[out] pulSelectedExtensions: *mut ULONG, #[in] #[opt] #[out] pulSelectedExtensionCount: *mut ULONG, #[in] #[opt] #[out] pulSelectedSubprotocol: *mut ULONG) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketEndServerHandshake(#[in] hWebSocket: WEB_SOCKET_HANDLE) -> HRESULT;
+        extern fn WebSocketEndServerHandshake(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketGetAction(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[in] eActionQueue: WEB_SOCKET_ACTION_QUEUE, #[buffer(*pulDataBufferCount)] #[in] #[out] pDataBuffers: *mut WEB_SOCKET_BUFFER, #[in] #[out] pulDataBufferCount: *mut ULONG, #[out] pAction: *mut WEB_SOCKET_ACTION, #[out] pBufferType: *mut WEB_SOCKET_BUFFER_TYPE, #[opt] #[out] pvApplicationContext: *mut PVOID, #[out] pvActionContext: *mut PVOID) -> HRESULT;
+        extern fn WebSocketGetAction(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[in] eActionQueue: WEB_SOCKET_ACTION_QUEUE, #[buffer(*pulDataBufferCount)] #[in] #[out] pDataBuffers: *mut WEB_SOCKET_BUFFER, #[in] #[out] pulDataBufferCount: *mut ULONG, #[out] pAction: *mut WEB_SOCKET_ACTION, #[out] pBufferType: *mut WEB_SOCKET_BUFFER_TYPE, #[opt] #[out] pvApplicationContext: *mut PVOID, #[out] pvActionContext: *mut PVOID) -> HRESULT;
         #[library("websocket.dll")]
         extern fn WebSocketGetGlobalProperty(#[in] eType: WEB_SOCKET_PROPERTY_TYPE, #[buffer(*ulSize)] #[in] #[out] pvValue: PVOID, #[in] #[out] ulSize: *mut ULONG) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketReceive(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[in] #[opt] pBuffer: *mut WEB_SOCKET_BUFFER, #[in] #[opt] pvContext: PVOID) -> HRESULT;
+        extern fn WebSocketReceive(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[in] #[opt] #[read_only] pBuffer: *mut WEB_SOCKET_BUFFER, #[in] #[opt] #[read_only] pvContext: PVOID) -> HRESULT;
         #[library("websocket.dll")]
-        extern fn WebSocketSend(#[in] hWebSocket: WEB_SOCKET_HANDLE, #[in] BufferType: WEB_SOCKET_BUFFER_TYPE, #[in] #[opt] pBuffer: *mut WEB_SOCKET_BUFFER, #[in] #[opt] Context: PVOID) -> HRESULT;
+        extern fn WebSocketSend(#[in] #[read_only] hWebSocket: WEB_SOCKET_HANDLE, #[in] BufferType: WEB_SOCKET_BUFFER_TYPE, #[in] #[opt] #[read_only] pBuffer: *mut WEB_SOCKET_BUFFER, #[in] #[opt] #[read_only] Context: PVOID) -> HRESULT;
     }
 }

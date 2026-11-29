@@ -375,11 +375,11 @@ mod Windows {
         interface IDirect3DDeviceManager9: IUnknown {
             fn ResetDevice(&self, #[in] pDevice: IDirect3DDevice9, #[in] resetToken: UINT) -> HRESULT;
             fn OpenDeviceHandle(&self, #[out] phDevice: *mut HANDLE) -> HRESULT;
-            fn CloseDeviceHandle(&self, #[in] hDevice: HANDLE) -> HRESULT;
-            fn TestDevice(&self, #[in] hDevice: HANDLE) -> HRESULT;
-            fn LockDevice(&self, #[in] hDevice: HANDLE, #[out] ppDevice: *mut IDirect3DDevice9, #[in] fBlock: BOOL) -> HRESULT;
-            fn UnlockDevice(&self, #[in] hDevice: HANDLE, #[in] fSaveState: BOOL) -> HRESULT;
-            fn GetVideoService(&self, #[in] hDevice: HANDLE, #[in] riid: &IID, #[out] ppService: *mut *mut void) -> HRESULT;
+            fn CloseDeviceHandle(&self, #[in] #[read_only] hDevice: HANDLE) -> HRESULT;
+            fn TestDevice(&self, #[in] #[read_only] hDevice: HANDLE) -> HRESULT;
+            fn LockDevice(&self, #[in] #[read_only] hDevice: HANDLE, #[out] ppDevice: *mut IDirect3DDevice9, #[in] fBlock: BOOL) -> HRESULT;
+            fn UnlockDevice(&self, #[in] #[read_only] hDevice: HANDLE, #[in] fSaveState: BOOL) -> HRESULT;
+            fn GetVideoService(&self, #[in] #[read_only] hDevice: HANDLE, #[in] riid: &IID, #[out] ppService: *mut *mut void) -> HRESULT;
         }
         #[guid(0xfc51a550_d5e7_11d9_af55_00054e43ff02)]
         interface IDirectXVideoAccelerationService: IUnknown {
@@ -391,16 +391,16 @@ mod Windows {
             fn GetCreationParameters(&self, #[opt] #[out] pDeviceGuid: *mut GUID, #[opt] #[out] pVideoDesc: *mut DXVA2_VideoDesc, #[opt] #[out] pConfig: *mut DXVA2_ConfigPictureDecode, #[incomplete] #[out] pDecoderRenderTargets: *mut *mut IDirect3DSurface9, #[opt] #[out] pNumSurfaces: *mut UINT) -> HRESULT;
             fn GetBuffer(&self, #[in] BufferType: UINT, #[out] ppBuffer: *mut *mut void, #[out] pBufferSize: *mut UINT) -> HRESULT;
             fn ReleaseBuffer(&self, #[in] BufferType: UINT) -> HRESULT;
-            fn BeginFrame(&self, #[in] pRenderTarget: IDirect3DSurface9, #[in] #[opt] pvPVPData: *mut void) -> HRESULT;
+            fn BeginFrame(&self, #[in] pRenderTarget: IDirect3DSurface9, #[in] #[opt] #[read_only] pvPVPData: *mut void) -> HRESULT;
             fn EndFrame(&self, #[in] #[opt] #[out] pHandleComplete: *mut HANDLE) -> HRESULT;
-            fn Execute(&self, #[in] pExecuteParams: *const DXVA2_DecodeExecuteParams) -> HRESULT;
+            fn Execute(&self, #[in] #[read_only] pExecuteParams: *const DXVA2_DecodeExecuteParams) -> HRESULT;
         }
         #[guid(0xfc51a551_d5e7_11d9_af55_00054e43ff02)]
         interface IDirectXVideoDecoderService: IDirectXVideoAccelerationService {
             fn GetDecoderDeviceGuids(&self, #[out] pCount: *mut UINT, #[incomplete] #[out] pGuids: *mut *mut GUID) -> HRESULT;
             fn GetDecoderRenderTargets(&self, #[in] Guid: &GUID, #[out] pCount: *mut UINT, #[incomplete] #[out] pFormats: *mut *mut D3DFORMAT) -> HRESULT;
-            fn GetDecoderConfigurations(&self, #[in] Guid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] #[reserved] pReserved: *mut void, #[out] pCount: *mut UINT, #[incomplete] #[out] ppConfigs: *mut *mut DXVA2_ConfigPictureDecode) -> HRESULT;
-            fn CreateVideoDecoder(&self, #[in] Guid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] pConfig: *const DXVA2_ConfigPictureDecode, #[buffer(NumRenderTargets)] #[in] ppDecoderRenderTargets: *mut IDirect3DSurface9, #[in] NumRenderTargets: UINT, #[out] #[retval] ppDecode: *mut IDirectXVideoDecoder) -> HRESULT;
+            fn GetDecoderConfigurations(&self, #[in] Guid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] #[reserved] pReserved: *mut void, #[out] pCount: *mut UINT, #[incomplete] #[out] ppConfigs: *mut *mut DXVA2_ConfigPictureDecode) -> HRESULT;
+            fn CreateVideoDecoder(&self, #[in] Guid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] #[read_only] pConfig: *const DXVA2_ConfigPictureDecode, #[buffer(NumRenderTargets)] #[in] #[read_only] ppDecoderRenderTargets: *mut IDirect3DSurface9, #[in] NumRenderTargets: UINT, #[out] #[retval] ppDecode: *mut IDirectXVideoDecoder) -> HRESULT;
         }
         #[guid(0xb7f916dd_db3b_49c1_84d7_e45ef99ec726)]
         interface IDirectXVideoMemoryConfiguration: IUnknown {
@@ -414,18 +414,18 @@ mod Windows {
             fn GetVideoProcessorCaps(&self, #[out] pCaps: *mut DXVA2_VideoProcessorCaps) -> HRESULT;
             fn GetProcAmpRange(&self, #[in] ProcAmpCap: UINT, #[out] pRange: *mut DXVA2_ValueRange) -> HRESULT;
             fn GetFilterPropertyRange(&self, #[in] FilterSetting: UINT, #[out] pRange: *mut DXVA2_ValueRange) -> HRESULT;
-            fn VideoProcessBlt(&self, #[in] pRenderTarget: IDirect3DSurface9, #[in] pBltParams: *const DXVA2_VideoProcessBltParams, #[buffer(NumSamples)] #[in] pSamples: *const DXVA2_VideoSample, #[in] NumSamples: UINT, #[in] #[opt] #[out] pHandleComplete: *mut HANDLE) -> HRESULT;
+            fn VideoProcessBlt(&self, #[in] pRenderTarget: IDirect3DSurface9, #[in] #[read_only] pBltParams: *const DXVA2_VideoProcessBltParams, #[buffer(NumSamples)] #[in] #[read_only] pSamples: *const DXVA2_VideoSample, #[in] NumSamples: UINT, #[in] #[opt] #[out] pHandleComplete: *mut HANDLE) -> HRESULT;
         }
         #[guid(0xfc51a552_d5e7_11d9_af55_00054e43ff02)]
         interface IDirectXVideoProcessorService: IDirectXVideoAccelerationService {
-            fn RegisterVideoProcessorSoftwareDevice(&self, #[in] pCallbacks: *mut void) -> HRESULT;
-            fn GetVideoProcessorDeviceGuids(&self, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[out] pCount: *mut UINT, #[incomplete] #[out] pGuids: *mut *mut GUID) -> HRESULT;
-            fn GetVideoProcessorRenderTargets(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[out] pCount: *mut UINT, #[incomplete] #[out] pFormats: *mut *mut D3DFORMAT) -> HRESULT;
-            fn GetVideoProcessorSubStreamFormats(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[out] pCount: *mut UINT, #[incomplete] #[out] pFormats: *mut *mut D3DFORMAT) -> HRESULT;
-            fn GetVideoProcessorCaps(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[out] pCaps: *mut DXVA2_VideoProcessorCaps) -> HRESULT;
-            fn GetProcAmpRange(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[in] ProcAmpCap: UINT, #[out] pRange: *mut DXVA2_ValueRange) -> HRESULT;
-            fn GetFilterPropertyRange(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[in] FilterSetting: UINT, #[out] pRange: *mut DXVA2_ValueRange) -> HRESULT;
-            fn CreateVideoProcessor(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[in] MaxNumSubStreams: UINT, #[out] #[retval] ppVidProcess: *mut IDirectXVideoProcessor) -> HRESULT;
+            fn RegisterVideoProcessorSoftwareDevice(&self, #[in] #[read_only] pCallbacks: *mut void) -> HRESULT;
+            fn GetVideoProcessorDeviceGuids(&self, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[out] pCount: *mut UINT, #[incomplete] #[out] pGuids: *mut *mut GUID) -> HRESULT;
+            fn GetVideoProcessorRenderTargets(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[out] pCount: *mut UINT, #[incomplete] #[out] pFormats: *mut *mut D3DFORMAT) -> HRESULT;
+            fn GetVideoProcessorSubStreamFormats(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[out] pCount: *mut UINT, #[incomplete] #[out] pFormats: *mut *mut D3DFORMAT) -> HRESULT;
+            fn GetVideoProcessorCaps(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[out] pCaps: *mut DXVA2_VideoProcessorCaps) -> HRESULT;
+            fn GetProcAmpRange(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[in] ProcAmpCap: UINT, #[out] pRange: *mut DXVA2_ValueRange) -> HRESULT;
+            fn GetFilterPropertyRange(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[in] FilterSetting: UINT, #[out] pRange: *mut DXVA2_ValueRange) -> HRESULT;
+            fn CreateVideoProcessor(&self, #[in] VideoProcDeviceGuid: &GUID, #[in] #[read_only] pVideoDesc: *const DXVA2_VideoDesc, #[in] RenderTargetFormat: D3DFORMAT, #[in] MaxNumSubStreams: UINT, #[out] #[retval] ppVidProcess: *mut IDirectXVideoProcessor) -> HRESULT;
         }
         const IID_IDirect3DDeviceManager9: GUID = 0xa0cade0f_06d5_4cf4_a1c7_f3cdd725aa75;
         const IID_IDirectXVideoAccelerationService: GUID = 0xfc51a550_d5e7_11d9_af55_00054e43ff02;

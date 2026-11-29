@@ -3,7 +3,7 @@ mod Windows {
     mod Win32 {
         #[guid(0xf7ce2e12_8c90_11d1_9e7b_00c04fc324a8)]
         interface IWbemAddressResolution: IUnknown {
-            fn Resolve(&self, #[in] wszNamespacePath: LPWSTR, #[out] wszAddressType: LPWSTR, #[out] pdwAddressLength: *mut DWORD, #[out] pabBinaryAddress: *mut *mut BYTE) -> HRESULT;
+            fn Resolve(&self, #[in] #[read_only] wszNamespacePath: LPWSTR, #[out] wszAddressType: LPWSTR, #[out] pdwAddressLength: *mut DWORD, #[out] pabBinaryAddress: *mut *mut BYTE) -> HRESULT;
         }
         #[guid(0xa889c72a_fcc1_4a9e_af61_ed071333fb5b)]
         interface IWbemClientConnectionTransport: IUnknown {
@@ -21,10 +21,10 @@ mod Windows {
         }
         #[guid(0x9ef76194_70d5_11d1_ad90_00c04fd8fdff)]
         interface IWbemConstructClassObject: IUnknown {
-            fn SetInheritanceChain(&self, #[in] lNumAntecedents: i32, #[buffer(bytes(lNumAntecedents))] #[in] awszAntecedents: *mut LPWSTR) -> HRESULT;
-            fn SetPropertyOrigin(&self, #[in] wszPropertyName: LPCWSTR, #[in] lOriginIndex: i32) -> HRESULT;
-            fn SetMethodOrigin(&self, #[in] wszMethodName: LPCWSTR, #[in] lOriginIndex: i32) -> HRESULT;
-            fn SetServerNamespace(&self, #[in] wszServer: LPCWSTR, #[in] wszNamespace: LPCWSTR) -> HRESULT;
+            fn SetInheritanceChain(&self, #[in] lNumAntecedents: i32, #[buffer(bytes(lNumAntecedents))] #[in] #[read_only] awszAntecedents: *mut LPWSTR) -> HRESULT;
+            fn SetPropertyOrigin(&self, #[in] #[read_only] wszPropertyName: LPCWSTR, #[in] lOriginIndex: i32) -> HRESULT;
+            fn SetMethodOrigin(&self, #[in] #[read_only] wszMethodName: LPCWSTR, #[in] lOriginIndex: i32) -> HRESULT;
+            fn SetServerNamespace(&self, #[in] #[read_only] wszServer: LPCWSTR, #[in] #[read_only] wszNamespace: LPCWSTR) -> HRESULT;
         }
         #[guid(0xf309ad18_d86a_11d0_a075_00c04fb68820)]
         interface IWbemLevel1Login: IUnknown {

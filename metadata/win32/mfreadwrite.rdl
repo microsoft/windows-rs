@@ -6,7 +6,7 @@ mod Windows {
         const CLSID_MFSourceReader: GUID = 0x1777133c_0881_411b_a577_ad545f0714c4;
         #[guid(0xe7fe2e12_661c_40da_92f9_4f002ab67627)]
         interface IMFReadWriteClassFactory: IUnknown {
-            fn CreateInstanceFromURL(&self, #[in] clsid: &IID, #[in] pwszURL: LPCWSTR, #[in] #[opt] pAttributes: IMFAttributes, #[in] riid: &IID, #[iid_is] #[out] ppvObject: *mut LPVOID) -> HRESULT;
+            fn CreateInstanceFromURL(&self, #[in] clsid: &IID, #[in] #[read_only] pwszURL: LPCWSTR, #[in] #[opt] pAttributes: IMFAttributes, #[in] riid: &IID, #[iid_is] #[out] ppvObject: *mut LPVOID) -> HRESULT;
             fn CreateInstanceFromObject(&self, #[in] clsid: &IID, #[in] punkObject: IUnknown, #[in] #[opt] pAttributes: IMFAttributes, #[in] riid: &IID, #[iid_is] #[out] ppvObject: *mut LPVOID) -> HRESULT;
         }
         #[guid(0x3137f1cd_fe5e_4805_a5d8_fb477448cb3d)]
@@ -16,7 +16,7 @@ mod Windows {
             fn BeginWriting(&self) -> HRESULT;
             fn WriteSample(&self, #[in] dwStreamIndex: DWORD, #[in] pSample: IMFSample) -> HRESULT;
             fn SendStreamTick(&self, #[in] dwStreamIndex: DWORD, #[in] llTimestamp: LONGLONG) -> HRESULT;
-            fn PlaceMarker(&self, #[in] dwStreamIndex: DWORD, #[in] pvContext: LPVOID) -> HRESULT;
+            fn PlaceMarker(&self, #[in] dwStreamIndex: DWORD, #[in] #[read_only] pvContext: LPVOID) -> HRESULT;
             fn NotifyEndOfSegment(&self, #[in] dwStreamIndex: DWORD) -> HRESULT;
             fn Flush(&self, #[in] dwStreamIndex: DWORD) -> HRESULT;
             fn Finalize(&self) -> HRESULT;
@@ -26,7 +26,7 @@ mod Windows {
         #[guid(0x666f76de_33d2_41b9_a458_29ed0a972c58)]
         interface IMFSinkWriterCallback: IUnknown {
             fn OnFinalize(&self, #[in] hrStatus: HRESULT) -> HRESULT;
-            fn OnMarker(&self, #[in] dwStreamIndex: DWORD, #[in] pvContext: LPVOID) -> HRESULT;
+            fn OnMarker(&self, #[in] dwStreamIndex: DWORD, #[in] #[read_only] pvContext: LPVOID) -> HRESULT;
         }
         #[guid(0x2456bd58_c067_4513_84fe_8d0c88ffdc61)]
         interface IMFSinkWriterCallback2: IMFSinkWriterCallback {
@@ -76,13 +76,13 @@ mod Windows {
         #[library("MFReadWrite.dll")]
         extern fn MFCreateSinkWriterFromMediaSink(#[in] pMediaSink: IMFMediaSink, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSinkWriter: *mut IMFSinkWriter) -> HRESULT;
         #[library("MFReadWrite.dll")]
-        extern fn MFCreateSinkWriterFromURL(#[in] #[opt] pwszOutputURL: LPCWSTR, #[in] #[opt] pByteStream: IMFByteStream, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSinkWriter: *mut IMFSinkWriter) -> HRESULT;
+        extern fn MFCreateSinkWriterFromURL(#[in] #[opt] #[read_only] pwszOutputURL: LPCWSTR, #[in] #[opt] pByteStream: IMFByteStream, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSinkWriter: *mut IMFSinkWriter) -> HRESULT;
         #[library("MFReadWrite.dll")]
         extern fn MFCreateSourceReaderFromByteStream(#[in] pByteStream: IMFByteStream, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSourceReader: *mut IMFSourceReader) -> HRESULT;
         #[library("MFReadWrite.dll")]
         extern fn MFCreateSourceReaderFromMediaSource(#[in] pMediaSource: IMFMediaSource, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSourceReader: *mut IMFSourceReader) -> HRESULT;
         #[library("MFReadWrite.dll")]
-        extern fn MFCreateSourceReaderFromURL(#[in] pwszURL: LPCWSTR, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSourceReader: *mut IMFSourceReader) -> HRESULT;
+        extern fn MFCreateSourceReaderFromURL(#[in] #[read_only] pwszURL: LPCWSTR, #[in] #[opt] pAttributes: IMFAttributes, #[out] ppSourceReader: *mut IMFSourceReader) -> HRESULT;
         const MF_MEDIASINK_AUTOFINALIZE_SUPPORTED: GUID = 0x48c131be_135a_41cb_8290_03652509c999;
         const MF_MEDIASINK_ENABLE_AUTOFINALIZE: GUID = 0x34014265_cb7e_4cde_ac7c_effd3b3c2530;
         const MF_READWRITE_D3D_OPTIONAL: GUID = 0x216479d9_3071_42ca_bb6c_4c22102e1d18;

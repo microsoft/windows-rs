@@ -20,7 +20,7 @@ mod Fixture {
     #[library("fixture.dll")]
     extern "C" fn IntegerSubject(data: i32, #[incomplete] size: Count);
     #[library("fixture.dll")]
-    extern "C" fn Known(#[in] input: *mut i32, #[out] output: *mut i32, #[in] #[out] both: Count, #[in] #[opt] object: IObject);
+    extern "C" fn Known(#[in] #[read_only] input: *mut i32, #[out] output: *mut i32, #[in] #[out] both: Count, #[in] #[opt] object: IObject);
     #[library("fixture.dll")]
     extern "C" fn MixedOptional(data: *mut void, #[incomplete] #[out] size: Count);
     #[library("fixture.dll")]

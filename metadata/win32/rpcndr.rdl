@@ -229,23 +229,23 @@ mod Windows {
         const MidlInterceptionInfoVersionOne: i32 = 1;
         const MidlWinrtTypeSerializationInfoVersionOne: i32 = 1;
         #[library("RPCRT4.dll")]
-        extern fn NDRCContextBinding(#[in] CContext: NDR_CCONTEXT) -> RPC_BINDING_HANDLE;
+        extern fn NDRCContextBinding(#[in] #[read_only] CContext: NDR_CCONTEXT) -> RPC_BINDING_HANDLE;
         #[library("RPCRT4.dll")]
-        extern fn NDRCContextMarshall(#[in] #[opt] CContext: NDR_CCONTEXT, #[out] pBuff: *mut void);
+        extern fn NDRCContextMarshall(#[in] #[opt] #[read_only] CContext: NDR_CCONTEXT, #[out] pBuff: *mut void);
         #[library("RPCRT4.dll")]
-        extern fn NDRCContextUnmarshall(#[in] #[opt] #[out] pCContext: *mut NDR_CCONTEXT, #[in] hBinding: RPC_BINDING_HANDLE, #[in] pBuff: *mut void, #[in] DataRepresentation: u32);
+        extern fn NDRCContextUnmarshall(#[in] #[opt] #[out] pCContext: *mut NDR_CCONTEXT, #[in] #[read_only] hBinding: RPC_BINDING_HANDLE, #[in] #[read_only] pBuff: *mut void, #[in] DataRepresentation: u32);
         #[library("RPCRT4.dll")]
-        extern fn NDRSContextMarshall(#[in] CContext: NDR_SCONTEXT, #[out] pBuff: *mut void, #[in] userRunDownIn: NDR_RUNDOWN);
+        extern fn NDRSContextMarshall(#[in] #[read_only] CContext: NDR_SCONTEXT, #[out] pBuff: *mut void, #[in] userRunDownIn: NDR_RUNDOWN);
         #[library("RPCRT4.dll")]
-        extern fn NDRSContextMarshall2(#[in] BindingHandle: RPC_BINDING_HANDLE, #[in] CContext: NDR_SCONTEXT, #[out] pBuff: *mut void, #[in] userRunDownIn: NDR_RUNDOWN, #[in] #[opt] CtxGuard: *mut void, #[in] Flags: u32);
+        extern fn NDRSContextMarshall2(#[in] #[read_only] BindingHandle: RPC_BINDING_HANDLE, #[in] #[read_only] CContext: NDR_SCONTEXT, #[out] pBuff: *mut void, #[in] userRunDownIn: NDR_RUNDOWN, #[in] #[opt] #[read_only] CtxGuard: *mut void, #[in] Flags: u32);
         #[library("RPCRT4.dll")]
-        extern fn NDRSContextMarshallEx(#[in] BindingHandle: RPC_BINDING_HANDLE, #[in] CContext: NDR_SCONTEXT, #[out] pBuff: *mut void, #[in] userRunDownIn: NDR_RUNDOWN);
+        extern fn NDRSContextMarshallEx(#[in] #[read_only] BindingHandle: RPC_BINDING_HANDLE, #[in] #[read_only] CContext: NDR_SCONTEXT, #[out] pBuff: *mut void, #[in] userRunDownIn: NDR_RUNDOWN);
         #[library("RPCRT4.dll")]
-        extern fn NDRSContextUnmarshall(#[in] pBuff: *mut void, #[in] DataRepresentation: u32) -> NDR_SCONTEXT;
+        extern fn NDRSContextUnmarshall(#[in] #[read_only] pBuff: *mut void, #[in] DataRepresentation: u32) -> NDR_SCONTEXT;
         #[library("RPCRT4.dll")]
-        extern fn NDRSContextUnmarshall2(#[in] BindingHandle: RPC_BINDING_HANDLE, #[in] #[opt] pBuff: *mut void, #[in] DataRepresentation: u32, #[in] #[opt] CtxGuard: *mut void, #[in] Flags: u32) -> NDR_SCONTEXT;
+        extern fn NDRSContextUnmarshall2(#[in] #[read_only] BindingHandle: RPC_BINDING_HANDLE, #[in] #[opt] #[read_only] pBuff: *mut void, #[in] DataRepresentation: u32, #[in] #[opt] #[read_only] CtxGuard: *mut void, #[in] Flags: u32) -> NDR_SCONTEXT;
         #[library("RPCRT4.dll")]
-        extern fn NDRSContextUnmarshallEx(#[in] BindingHandle: RPC_BINDING_HANDLE, #[in] pBuff: *mut void, #[in] DataRepresentation: u32) -> NDR_SCONTEXT;
+        extern fn NDRSContextUnmarshallEx(#[in] #[read_only] BindingHandle: RPC_BINDING_HANDLE, #[in] #[read_only] pBuff: *mut void, #[in] DataRepresentation: u32) -> NDR_SCONTEXT;
         struct NDR_ALLOC_ALL_NODES_CONTEXT {}
         const NDR_ASCII_CHAR: u32 = 0;
         const NDR_BIG_ENDIAN: u32 = 0;
@@ -420,7 +420,7 @@ mod Windows {
         #[library("RPCRT4.dll")]
         extern fn NdrConformantVaryingStructUnmarshall(pStubMsg: PMIDL_STUB_MESSAGE, ppMemory: *mut *mut u8, pFormat: PFORMAT_STRING, fMustAlloc: u8) -> *mut u8;
         #[library("RPCRT4.dll")]
-        extern fn NdrContextHandleInitialize(#[in] pStubMsg: PMIDL_STUB_MESSAGE, #[in] #[incomplete] pFormat: PFORMAT_STRING) -> NDR_SCONTEXT;
+        extern fn NdrContextHandleInitialize(#[in] #[read_only] pStubMsg: PMIDL_STUB_MESSAGE, #[in] #[incomplete] pFormat: PFORMAT_STRING) -> NDR_SCONTEXT;
         #[library("RPCRT4.dll")]
         extern fn NdrContextHandleSize(pStubMsg: PMIDL_STUB_MESSAGE, pMemory: *mut u8, pFormat: PFORMAT_STRING);
         #[library("RPCRT4.dll")]
@@ -473,7 +473,7 @@ mod Windows {
         #[library("RPCRT4.dll")]
         extern fn NdrGetDcomProtocolVersion(pStubMsg: PMIDL_STUB_MESSAGE, pVersion: *mut RPC_VERSION) -> HRESULT;
         #[library("RPCRT4.dll")]
-        extern fn NdrGetUserMarshalInfo(#[in] pFlags: *mut u32, #[in] InformationLevel: u32, #[out] pMarshalInfo: *mut NDR_USER_MARSHAL_INFO) -> RPC_STATUS;
+        extern fn NdrGetUserMarshalInfo(#[in] #[read_only] pFlags: *mut u32, #[in] InformationLevel: u32, #[out] pMarshalInfo: *mut NDR_USER_MARSHAL_INFO) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn NdrInterfacePointerBufferSize(pStubMsg: PMIDL_STUB_MESSAGE, pMemory: *mut u8, pFormat: PFORMAT_STRING);
         #[library("RPCRT4.dll")]
@@ -514,7 +514,7 @@ mod Windows {
         #[library("RPCRT4.dll")]
         extern fn NdrOleAllocate(#[in] Size: size_t) -> *mut void;
         #[library("RPCRT4.dll")]
-        extern fn NdrOleFree(#[in] NodeToFree: *mut void);
+        extern fn NdrOleFree(#[in] #[read_only] NodeToFree: *mut void);
         #[library("RPCRT4.dll")]
         extern fn NdrPartialIgnoreClientBufferSize(pStubMsg: PMIDL_STUB_MESSAGE, pMemory: *mut void);
         #[library("RPCRT4.dll")]
@@ -538,13 +538,13 @@ mod Windows {
         #[library("RPCRT4.dll")]
         extern fn NdrRpcSmClientAllocate(#[in] Size: size_t) -> *mut void;
         #[library("RPCRT4.dll")]
-        extern fn NdrRpcSmClientFree(#[in] NodeToFree: *mut void);
+        extern fn NdrRpcSmClientFree(#[in] #[read_only] NodeToFree: *mut void);
         #[library("RPCRT4.dll")]
         extern fn NdrRpcSmSetClientToOsf(pMessage: PMIDL_STUB_MESSAGE);
         #[library("RPCRT4.dll")]
         extern fn NdrRpcSsDefaultAllocate(#[in] Size: size_t) -> *mut void;
         #[library("RPCRT4.dll")]
-        extern fn NdrRpcSsDefaultFree(#[in] NodeToFree: *mut void);
+        extern fn NdrRpcSsDefaultFree(#[in] #[read_only] NodeToFree: *mut void);
         #[library("RPCRT4.dll")]
         extern fn NdrRpcSsDisableAllocate(pMessage: PMIDL_STUB_MESSAGE);
         #[library("RPCRT4.dll")]
@@ -567,7 +567,7 @@ mod Windows {
         #[library("RPCRT4.dll")]
         extern fn NdrServerContextNewMarshall(pStubMsg: PMIDL_STUB_MESSAGE, ContextHandle: NDR_SCONTEXT, RundownRoutine: NDR_RUNDOWN, pFormat: PFORMAT_STRING);
         #[library("RPCRT4.dll")]
-        extern fn NdrServerContextNewUnmarshall(#[in] pStubMsg: PMIDL_STUB_MESSAGE, #[in] #[incomplete] pFormat: PFORMAT_STRING) -> NDR_SCONTEXT;
+        extern fn NdrServerContextNewUnmarshall(#[in] #[read_only] pStubMsg: PMIDL_STUB_MESSAGE, #[in] #[incomplete] pFormat: PFORMAT_STRING) -> NDR_SCONTEXT;
         #[library("RPCRT4.dll")]
         extern fn NdrServerContextUnmarshall(pStubMsg: PMIDL_STUB_MESSAGE) -> NDR_SCONTEXT;
         #[library("RPCRT4.dll")]
@@ -671,45 +671,45 @@ mod Windows {
         type PXMIT_ROUTINE_QUINTUPLE = *mut XMIT_ROUTINE_QUINTUPLE;
         type RPC_BUFPTR = *mut u8;
         extern fn RPC_CLIENT_ALLOC(#[in] Size: size_t) -> *mut void;
-        extern fn RPC_CLIENT_FREE(#[in] Ptr: *mut void);
+        extern fn RPC_CLIENT_FREE(#[in] #[read_only] Ptr: *mut void);
         type RPC_LENGTH = u32;
         type RPC_SS_THREAD_HANDLE = *mut void;
         #[library("RPCRT4.dll")]
         extern fn RpcSmAllocate(#[in] Size: size_t, #[out] pStatus: *mut RPC_STATUS) -> *mut void;
         #[library("RPCRT4.dll")]
-        extern fn RpcSmClientFree(#[in] pNodeToFree: *mut void) -> RPC_STATUS;
+        extern fn RpcSmClientFree(#[in] #[read_only] pNodeToFree: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn RpcSmDestroyClientContext(#[in] ContextHandle: *mut *mut void) -> RPC_STATUS;
+        extern fn RpcSmDestroyClientContext(#[in] #[read_only] ContextHandle: *mut *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn RpcSmDisableAllocate() -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn RpcSmEnableAllocate() -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn RpcSmFree(#[in] NodeToFree: *mut void) -> RPC_STATUS;
+        extern fn RpcSmFree(#[in] #[read_only] NodeToFree: *mut void) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn RpcSmGetThreadHandle(#[out] pStatus: *mut RPC_STATUS) -> RPC_SS_THREAD_HANDLE;
         #[library("RPCRT4.dll")]
         extern fn RpcSmSetClientAllocFree(#[in] ClientAlloc: RPC_CLIENT_ALLOC, #[in] ClientFree: RPC_CLIENT_FREE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
-        extern fn RpcSmSetThreadHandle(#[in] Id: RPC_SS_THREAD_HANDLE) -> RPC_STATUS;
+        extern fn RpcSmSetThreadHandle(#[in] #[read_only] Id: RPC_SS_THREAD_HANDLE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn RpcSmSwapClientAllocFree(#[in] ClientAlloc: RPC_CLIENT_ALLOC, #[in] ClientFree: RPC_CLIENT_FREE, #[out] OldClientAlloc: *mut RPC_CLIENT_ALLOC, #[out] OldClientFree: *mut RPC_CLIENT_FREE) -> RPC_STATUS;
         #[library("RPCRT4.dll")]
         extern fn RpcSsAllocate(#[in] Size: size_t) -> *mut void;
         #[library("RPCRT4.dll")]
-        extern fn RpcSsDestroyClientContext(#[in] ContextHandle: *mut *mut void);
+        extern fn RpcSsDestroyClientContext(#[in] #[read_only] ContextHandle: *mut *mut void);
         #[library("RPCRT4.dll")]
         extern fn RpcSsDisableAllocate();
         #[library("RPCRT4.dll")]
         extern fn RpcSsEnableAllocate();
         #[library("RPCRT4.dll")]
-        extern fn RpcSsFree(#[in] NodeToFree: *mut void);
+        extern fn RpcSsFree(#[in] #[read_only] NodeToFree: *mut void);
         #[library("RPCRT4.dll")]
         extern fn RpcSsGetThreadHandle() -> RPC_SS_THREAD_HANDLE;
         #[library("RPCRT4.dll")]
         extern fn RpcSsSetClientAllocFree(#[in] ClientAlloc: RPC_CLIENT_ALLOC, #[in] ClientFree: RPC_CLIENT_FREE);
         #[library("RPCRT4.dll")]
-        extern fn RpcSsSetThreadHandle(#[in] Id: RPC_SS_THREAD_HANDLE);
+        extern fn RpcSsSetThreadHandle(#[in] #[read_only] Id: RPC_SS_THREAD_HANDLE);
         #[library("RPCRT4.dll")]
         extern fn RpcSsSwapClientAllocFree(#[in] ClientAlloc: RPC_CLIENT_ALLOC, #[in] ClientFree: RPC_CLIENT_FREE, #[out] OldClientAlloc: *mut RPC_CLIENT_ALLOC, #[out] OldClientFree: *mut RPC_CLIENT_FREE);
         #[library("RPCRT4.dll")]

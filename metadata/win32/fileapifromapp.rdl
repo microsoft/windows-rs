@@ -2,26 +2,26 @@
 mod Windows {
     mod Win32 {
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn CopyFileFromAppW(#[in] lpExistingFileName: LPCWSTR, #[in] lpNewFileName: LPCWSTR, #[in] bFailIfExists: BOOL) -> BOOL;
+        extern fn CopyFileFromAppW(#[in] #[read_only] lpExistingFileName: LPCWSTR, #[in] #[read_only] lpNewFileName: LPCWSTR, #[in] bFailIfExists: BOOL) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn CreateDirectoryFromAppW(#[in] lpPathName: LPCWSTR, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> BOOL;
+        extern fn CreateDirectoryFromAppW(#[in] #[read_only] lpPathName: LPCWSTR, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn CreateFile2FromAppW(#[in] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationDisposition: DWORD, #[in] #[opt] pCreateExParams: LPCREATEFILE2_EXTENDED_PARAMETERS) -> HANDLE;
+        extern fn CreateFile2FromAppW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] dwCreationDisposition: DWORD, #[in] #[opt] #[read_only] pCreateExParams: LPCREATEFILE2_EXTENDED_PARAMETERS) -> HANDLE;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn CreateFileFromAppW(#[in] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] dwCreationDisposition: DWORD, #[in] dwFlagsAndAttributes: DWORD, #[in] #[opt] hTemplateFile: HANDLE) -> HANDLE;
+        extern fn CreateFileFromAppW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwDesiredAccess: DWORD, #[in] dwShareMode: DWORD, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES, #[in] dwCreationDisposition: DWORD, #[in] dwFlagsAndAttributes: DWORD, #[in] #[opt] #[read_only] hTemplateFile: HANDLE) -> HANDLE;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn DeleteFileFromAppW(#[in] lpFileName: LPCWSTR) -> BOOL;
+        extern fn DeleteFileFromAppW(#[in] #[read_only] lpFileName: LPCWSTR) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn FindFirstFileExFromAppW(#[in] lpFileName: LPCWSTR, #[in] fInfoLevelId: FINDEX_INFO_LEVELS, #[incomplete] #[out] lpFindFileData: LPVOID, #[in] fSearchOp: FINDEX_SEARCH_OPS, #[reserved] lpSearchFilter: LPVOID, #[in] dwAdditionalFlags: DWORD) -> HANDLE;
+        extern fn FindFirstFileExFromAppW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] fInfoLevelId: FINDEX_INFO_LEVELS, #[incomplete] #[out] lpFindFileData: LPVOID, #[in] fSearchOp: FINDEX_SEARCH_OPS, #[reserved] lpSearchFilter: LPVOID, #[in] dwAdditionalFlags: DWORD) -> HANDLE;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn GetFileAttributesExFromAppW(#[in] lpFileName: LPCWSTR, #[in] fInfoLevelId: GET_FILEEX_INFO_LEVELS, #[incomplete] #[out] lpFileInformation: LPVOID) -> BOOL;
+        extern fn GetFileAttributesExFromAppW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] fInfoLevelId: GET_FILEEX_INFO_LEVELS, #[incomplete] #[out] lpFileInformation: LPVOID) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn MoveFileFromAppW(#[in] lpExistingFileName: LPCWSTR, #[in] lpNewFileName: LPCWSTR) -> BOOL;
+        extern fn MoveFileFromAppW(#[in] #[read_only] lpExistingFileName: LPCWSTR, #[in] #[read_only] lpNewFileName: LPCWSTR) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn RemoveDirectoryFromAppW(#[in] lpPathName: LPCWSTR) -> BOOL;
+        extern fn RemoveDirectoryFromAppW(#[in] #[read_only] lpPathName: LPCWSTR) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn ReplaceFileFromAppW(#[in] lpReplacedFileName: LPCWSTR, #[in] lpReplacementFileName: LPCWSTR, #[in] #[opt] lpBackupFileName: LPCWSTR, #[in] dwReplaceFlags: DWORD, #[reserved] lpExclude: LPVOID, #[reserved] lpReserved: LPVOID) -> BOOL;
+        extern fn ReplaceFileFromAppW(#[in] #[read_only] lpReplacedFileName: LPCWSTR, #[in] #[read_only] lpReplacementFileName: LPCWSTR, #[in] #[opt] #[read_only] lpBackupFileName: LPCWSTR, #[in] dwReplaceFlags: DWORD, #[reserved] lpExclude: LPVOID, #[reserved] lpReserved: LPVOID) -> BOOL;
         #[library("api-ms-win-core-file-fromapp-l1-1-0.dll")]
-        extern fn SetFileAttributesFromAppW(#[in] lpFileName: LPCWSTR, #[in] dwFileAttributes: DWORD) -> BOOL;
+        extern fn SetFileAttributesFromAppW(#[in] #[read_only] lpFileName: LPCWSTR, #[in] dwFileAttributes: DWORD) -> BOOL;
     }
 }

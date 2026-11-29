@@ -39,7 +39,7 @@ mod Windows {
             fn KeyStatusChanged(&self) -> HRESULT;
         }
         #[library("MF.dll")]
-        extern fn MFCreateEncryptedMediaExtensionsStoreActivate(#[in] pmpHost: IMFPMPHostApp, #[in] objectStream: IStream, #[in] classId: LPCWSTR, #[out] #[retval] activate: *mut IMFActivate) -> HRESULT;
+        extern fn MFCreateEncryptedMediaExtensionsStoreActivate(#[in] pmpHost: IMFPMPHostApp, #[in] objectStream: IStream, #[in] #[read_only] classId: LPCWSTR, #[out] #[retval] activate: *mut IMFActivate) -> HRESULT;
         #[guid(0x730cb3ac_51dc_49da_a578_b95386b62afe)]
         const MF_CONTENTDECRYPTIONMODULE_INPRIVATESTOREPATH: PROPERTYKEY = 1;
         #[guid(0x6d2a2835_c3a9_4681_97f2_0af56be93446)]

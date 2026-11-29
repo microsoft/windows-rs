@@ -166,13 +166,13 @@ mod Windows {
         #[guid(0xb89962cb_3d89_442b_bb58_5098fa0f9f16)]
         interface IDirectManipulationContent: IUnknown {
             fn GetContentRect(&self, #[out] contentSize: *mut RECT) -> HRESULT;
-            fn SetContentRect(&self, #[in] contentSize: *const RECT) -> HRESULT;
+            fn SetContentRect(&self, #[in] #[read_only] contentSize: *const RECT) -> HRESULT;
             fn GetViewport(&self, #[in] riid: &IID, #[iid_is] #[out] #[retval] object: *mut *mut void) -> HRESULT;
             fn GetTag(&self, #[in] riid: &IID, #[iid_is] #[opt] #[out] object: *mut *mut void, #[opt] #[out] id: *mut UINT32) -> HRESULT;
             fn SetTag(&self, #[in] #[opt] object: IUnknown, #[in] id: UINT32) -> HRESULT;
             fn GetOutputTransform(&self, #[buffer(pointCount)] #[out] matrix: *mut f32, #[in] pointCount: DWORD) -> HRESULT;
             fn GetContentTransform(&self, #[buffer(pointCount)] #[out] matrix: *mut f32, #[in] pointCount: DWORD) -> HRESULT;
-            fn SyncContentTransform(&self, #[buffer(pointCount)] #[in] matrix: *const f32, #[in] pointCount: DWORD) -> HRESULT;
+            fn SyncContentTransform(&self, #[buffer(pointCount)] #[in] #[read_only] matrix: *const f32, #[in] pointCount: DWORD) -> HRESULT;
         }
         struct IDirectManipulationContent2 {}
         #[guid(0x652d5c71_fe60_4a98_be70_e5f21291e7f1)]
@@ -200,12 +200,12 @@ mod Windows {
         }
         #[guid(0xfbf5d3b4_70c7_4163_9322_5a6f660d6fbc)]
         interface IDirectManipulationManager: IUnknown {
-            fn Activate(&self, #[in] window: HWND) -> HRESULT;
-            fn Deactivate(&self, #[in] window: HWND) -> HRESULT;
-            fn RegisterHitTestTarget(&self, #[in] window: HWND, #[in] #[opt] hitTestWindow: HWND, #[in] r#type: DIRECTMANIPULATION_HITTEST_TYPE) -> HRESULT;
-            fn ProcessInput(&self, #[in] message: *const MSG, #[out] #[retval] handled: *mut BOOL) -> HRESULT;
+            fn Activate(&self, #[in] #[read_only] window: HWND) -> HRESULT;
+            fn Deactivate(&self, #[in] #[read_only] window: HWND) -> HRESULT;
+            fn RegisterHitTestTarget(&self, #[in] #[read_only] window: HWND, #[in] #[opt] #[read_only] hitTestWindow: HWND, #[in] r#type: DIRECTMANIPULATION_HITTEST_TYPE) -> HRESULT;
+            fn ProcessInput(&self, #[in] #[read_only] message: *const MSG, #[out] #[retval] handled: *mut BOOL) -> HRESULT;
             fn GetUpdateManager(&self, #[in] riid: &IID, #[iid_is] #[out] #[retval] object: *mut *mut void) -> HRESULT;
-            fn CreateViewport(&self, #[in] #[opt] frameInfo: IDirectManipulationFrameInfoProvider, #[in] window: HWND, #[in] riid: &IID, #[iid_is] #[out] #[retval] object: *mut *mut void) -> HRESULT;
+            fn CreateViewport(&self, #[in] #[opt] frameInfo: IDirectManipulationFrameInfoProvider, #[in] #[read_only] window: HWND, #[in] riid: &IID, #[iid_is] #[out] #[retval] object: *mut *mut void) -> HRESULT;
             fn CreateContent(&self, #[in] #[opt] frameInfo: IDirectManipulationFrameInfoProvider, #[in] clsid: &IID, #[in] riid: &IID, #[iid_is] #[out] #[retval] object: *mut *mut void) -> HRESULT;
         }
         #[guid(0xfa1005e9_3d16_484c_bfc9_62b61e56ec4e)]
@@ -224,7 +224,7 @@ mod Windows {
         #[guid(0xc12851e4_1698_4625_b9b1_7ca3ec18630b)]
         interface IDirectManipulationPrimaryContent: IUnknown {
             fn SetSnapInterval(&self, #[in] motion: DIRECTMANIPULATION_MOTION_TYPES, #[in] interval: f32, #[in] offset: f32) -> HRESULT;
-            fn SetSnapPoints(&self, #[in] motion: DIRECTMANIPULATION_MOTION_TYPES, #[buffer(pointCount)] #[in] #[opt] points: *const f32, #[in] pointCount: DWORD) -> HRESULT;
+            fn SetSnapPoints(&self, #[in] motion: DIRECTMANIPULATION_MOTION_TYPES, #[buffer(pointCount)] #[in] #[opt] #[read_only] points: *const f32, #[in] pointCount: DWORD) -> HRESULT;
             fn SetSnapType(&self, #[in] motion: DIRECTMANIPULATION_MOTION_TYPES, #[in] r#type: DIRECTMANIPULATION_SNAPPOINT_TYPE) -> HRESULT;
             fn SetSnapCoordinate(&self, #[in] motion: DIRECTMANIPULATION_MOTION_TYPES, #[in] coordinate: DIRECTMANIPULATION_SNAPPOINT_COORDINATE, #[in] origin: f32) -> HRESULT;
             fn SetZoomBoundaries(&self, #[in] zoomMinimum: f32, #[in] zoomMaximum: f32) -> HRESULT;
@@ -241,7 +241,7 @@ mod Windows {
         }
         #[guid(0xb0ae62fd_be34_46e7_9caa_d361facbb9cc)]
         interface IDirectManipulationUpdateManager: IUnknown {
-            fn RegisterWaitHandleCallback(&self, #[in] handle: HANDLE, #[in] eventHandler: IDirectManipulationUpdateHandler, #[out] cookie: *mut DWORD) -> HRESULT;
+            fn RegisterWaitHandleCallback(&self, #[in] #[read_only] handle: HANDLE, #[in] eventHandler: IDirectManipulationUpdateHandler, #[out] cookie: *mut DWORD) -> HRESULT;
             fn UnregisterWaitHandleCallback(&self, #[in] cookie: DWORD) -> HRESULT;
             fn Update(&self, #[in] #[opt] frameInfo: IDirectManipulationFrameInfoProvider) -> HRESULT;
         }
@@ -256,10 +256,10 @@ mod Windows {
             fn GetTag(&self, #[in] riid: &IID, #[iid_is] #[opt] #[out] object: *mut *mut void, #[opt] #[out] id: *mut UINT32) -> HRESULT;
             fn SetTag(&self, #[in] #[opt] object: IUnknown, #[in] id: UINT32) -> HRESULT;
             fn GetViewportRect(&self, #[out] #[retval] viewport: *mut RECT) -> HRESULT;
-            fn SetViewportRect(&self, #[in] viewport: *const RECT) -> HRESULT;
+            fn SetViewportRect(&self, #[in] #[read_only] viewport: *const RECT) -> HRESULT;
             fn ZoomToRect(&self, #[in] left: f32, #[in] top: f32, #[in] right: f32, #[in] bottom: f32, #[in] animate: BOOL) -> HRESULT;
-            fn SetViewportTransform(&self, #[buffer(pointCount)] #[in] matrix: *const f32, #[in] pointCount: DWORD) -> HRESULT;
-            fn SyncDisplayTransform(&self, #[buffer(pointCount)] #[in] matrix: *const f32, #[in] pointCount: DWORD) -> HRESULT;
+            fn SetViewportTransform(&self, #[buffer(pointCount)] #[in] #[read_only] matrix: *const f32, #[in] pointCount: DWORD) -> HRESULT;
+            fn SyncDisplayTransform(&self, #[buffer(pointCount)] #[in] #[read_only] matrix: *const f32, #[in] pointCount: DWORD) -> HRESULT;
             fn GetPrimaryContent(&self, #[in] riid: &IID, #[iid_is] #[out] #[retval] object: *mut *mut void) -> HRESULT;
             fn AddContent(&self, #[in] content: IDirectManipulationContent) -> HRESULT;
             fn RemoveContent(&self, #[in] content: IDirectManipulationContent) -> HRESULT;
@@ -269,7 +269,7 @@ mod Windows {
             fn ActivateConfiguration(&self, #[in] configuration: DIRECTMANIPULATION_CONFIGURATION) -> HRESULT;
             fn SetManualGesture(&self, #[in] configuration: DIRECTMANIPULATION_GESTURE_CONFIGURATION) -> HRESULT;
             fn SetChaining(&self, #[in] enabledTypes: DIRECTMANIPULATION_MOTION_TYPES) -> HRESULT;
-            fn AddEventHandler(&self, #[in] #[opt] window: HWND, #[in] eventHandler: IDirectManipulationViewportEventHandler, #[out] #[retval] cookie: *mut DWORD) -> HRESULT;
+            fn AddEventHandler(&self, #[in] #[opt] #[read_only] window: HWND, #[in] eventHandler: IDirectManipulationViewportEventHandler, #[out] #[retval] cookie: *mut DWORD) -> HRESULT;
             fn RemoveEventHandler(&self, #[in] cookie: DWORD) -> HRESULT;
             fn SetInputMode(&self, #[in] mode: DIRECTMANIPULATION_INPUT_MODE) -> HRESULT;
             fn SetUpdateMode(&self, #[in] mode: DIRECTMANIPULATION_INPUT_MODE) -> HRESULT;

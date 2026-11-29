@@ -101,37 +101,37 @@ mod Windows {
         }
         const NET_IGNORE_UNSUPPORTED_FLAGS: i32 = 1;
         #[library("NETAPI32.dll")]
-        extern fn NetAddAlternateComputerName(#[in] #[opt] Server: LPCWSTR, #[in] AlternateName: LPCWSTR, #[in] #[opt] DomainAccount: LPCWSTR, #[in] #[opt] DomainAccountPassword: LPCWSTR, #[in] Reserved: ULONG) -> DWORD;
+        extern fn NetAddAlternateComputerName(#[in] #[opt] #[read_only] Server: LPCWSTR, #[in] #[read_only] AlternateName: LPCWSTR, #[in] #[opt] #[read_only] DomainAccount: LPCWSTR, #[in] #[opt] #[read_only] DomainAccountPassword: LPCWSTR, #[in] Reserved: ULONG) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetCreateProvisioningPackage(#[in] pProvisioningParams: PNETSETUP_PROVISIONING_PARAMS, #[incomplete] #[opt] #[out] ppPackageBinData: *mut PBYTE, #[opt] #[out] pdwPackageBinDataSize: *mut DWORD, #[incomplete] #[opt] #[out] ppPackageTextData: *mut LPWSTR) -> DWORD;
+        extern fn NetCreateProvisioningPackage(#[in] #[read_only] pProvisioningParams: PNETSETUP_PROVISIONING_PARAMS, #[incomplete] #[opt] #[out] ppPackageBinData: *mut PBYTE, #[opt] #[out] pdwPackageBinDataSize: *mut DWORD, #[incomplete] #[opt] #[out] ppPackageTextData: *mut LPWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetEnumerateComputerNames(#[in] #[opt] Server: LPCWSTR, #[in] NameType: NET_COMPUTER_NAME_TYPE, #[in] Reserved: ULONG, #[out] EntryCount: PDWORD, #[incomplete] #[out] ComputerNames: *mut *mut LPWSTR) -> DWORD;
+        extern fn NetEnumerateComputerNames(#[in] #[opt] #[read_only] Server: LPCWSTR, #[in] NameType: NET_COMPUTER_NAME_TYPE, #[in] Reserved: ULONG, #[out] EntryCount: PDWORD, #[incomplete] #[out] ComputerNames: *mut *mut LPWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetFreeAadJoinInformation(#[in] #[opt] pJoinInfo: PDSREG_JOIN_INFO);
+        extern fn NetFreeAadJoinInformation(#[in] #[opt] #[read_only] pJoinInfo: PDSREG_JOIN_INFO);
         #[library("NETAPI32.dll")]
-        extern fn NetGetAadJoinInformation(#[in] #[opt] pcszTenantId: LPCWSTR, #[out] ppJoinInfo: *mut PDSREG_JOIN_INFO) -> HRESULT;
+        extern fn NetGetAadJoinInformation(#[in] #[opt] #[read_only] pcszTenantId: LPCWSTR, #[out] ppJoinInfo: *mut PDSREG_JOIN_INFO) -> HRESULT;
         #[library("NETAPI32.dll")]
-        extern fn NetGetJoinInformation(#[in] #[opt] lpServer: LPCWSTR, #[out] lpNameBuffer: *mut LPWSTR, #[out] BufferType: PNETSETUP_JOIN_STATUS) -> DWORD;
+        extern fn NetGetJoinInformation(#[in] #[opt] #[read_only] lpServer: LPCWSTR, #[out] lpNameBuffer: *mut LPWSTR, #[out] BufferType: PNETSETUP_JOIN_STATUS) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetGetJoinableOUs(#[in] lpServer: LPCWSTR, #[in] lpDomain: LPCWSTR, #[in] #[opt] lpAccount: LPCWSTR, #[in] #[opt] lpPassword: LPCWSTR, #[out] OUCount: *mut DWORD, #[incomplete] #[out] OUs: *mut *mut LPWSTR) -> DWORD;
+        extern fn NetGetJoinableOUs(#[in] #[read_only] lpServer: LPCWSTR, #[in] #[read_only] lpDomain: LPCWSTR, #[in] #[opt] #[read_only] lpAccount: LPCWSTR, #[in] #[opt] #[read_only] lpPassword: LPCWSTR, #[out] OUCount: *mut DWORD, #[incomplete] #[out] OUs: *mut *mut LPWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetJoinDomain(#[in] #[opt] lpServer: LPCWSTR, #[in] lpDomain: LPCWSTR, #[in] #[opt] lpMachineAccountOU: LPCWSTR, #[in] #[opt] lpAccount: LPCWSTR, #[in] #[opt] lpPassword: LPCWSTR, #[in] fJoinOptions: DWORD) -> DWORD;
+        extern fn NetJoinDomain(#[in] #[opt] #[read_only] lpServer: LPCWSTR, #[in] #[read_only] lpDomain: LPCWSTR, #[in] #[opt] #[read_only] lpMachineAccountOU: LPCWSTR, #[in] #[opt] #[read_only] lpAccount: LPCWSTR, #[in] #[opt] #[read_only] lpPassword: LPCWSTR, #[in] fJoinOptions: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetProvisionComputerAccount(#[in] #[null_terminated] lpDomain: LPCWSTR, #[in] #[null_terminated] lpMachineName: LPCWSTR, #[in] #[null_terminated] #[opt] lpMachineAccountOU: LPCWSTR, #[in] #[null_terminated] #[opt] lpDcName: LPCWSTR, #[in] dwOptions: DWORD, #[incomplete] #[opt] #[out] pProvisionBinData: *mut PBYTE, #[opt] #[out] pdwProvisionBinDataSize: *mut DWORD, #[incomplete] #[opt] #[out] pProvisionTextData: *mut LPWSTR) -> DWORD;
+        extern fn NetProvisionComputerAccount(#[in] #[null_terminated] #[read_only] lpDomain: LPCWSTR, #[in] #[null_terminated] #[read_only] lpMachineName: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] lpMachineAccountOU: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] lpDcName: LPCWSTR, #[in] dwOptions: DWORD, #[incomplete] #[opt] #[out] pProvisionBinData: *mut PBYTE, #[opt] #[out] pdwProvisionBinDataSize: *mut DWORD, #[incomplete] #[opt] #[out] pProvisionTextData: *mut LPWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetRemoveAlternateComputerName(#[in] #[opt] Server: LPCWSTR, #[in] AlternateName: LPCWSTR, #[in] #[opt] DomainAccount: LPCWSTR, #[in] #[opt] DomainAccountPassword: LPCWSTR, #[in] Reserved: ULONG) -> DWORD;
+        extern fn NetRemoveAlternateComputerName(#[in] #[opt] #[read_only] Server: LPCWSTR, #[in] #[read_only] AlternateName: LPCWSTR, #[in] #[opt] #[read_only] DomainAccount: LPCWSTR, #[in] #[opt] #[read_only] DomainAccountPassword: LPCWSTR, #[in] Reserved: ULONG) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetRenameMachineInDomain(#[in] #[opt] lpServer: LPCWSTR, #[in] #[opt] lpNewMachineName: LPCWSTR, #[in] #[opt] lpAccount: LPCWSTR, #[in] #[opt] lpPassword: LPCWSTR, #[in] fRenameOptions: DWORD) -> DWORD;
+        extern fn NetRenameMachineInDomain(#[in] #[opt] #[read_only] lpServer: LPCWSTR, #[in] #[opt] #[read_only] lpNewMachineName: LPCWSTR, #[in] #[opt] #[read_only] lpAccount: LPCWSTR, #[in] #[opt] #[read_only] lpPassword: LPCWSTR, #[in] fRenameOptions: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetRequestOfflineDomainJoin(#[buffer(bytes(cbProvisionBinDataSize))] #[in] pProvisionBinData: *mut BYTE, #[in] cbProvisionBinDataSize: DWORD, #[in] dwOptions: DWORD, #[in] #[null_terminated] lpWindowsPath: LPCWSTR) -> DWORD;
+        extern fn NetRequestOfflineDomainJoin(#[buffer(bytes(cbProvisionBinDataSize))] #[in] #[read_only] pProvisionBinData: *mut BYTE, #[in] cbProvisionBinDataSize: DWORD, #[in] dwOptions: DWORD, #[in] #[null_terminated] #[read_only] lpWindowsPath: LPCWSTR) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetRequestProvisioningPackageInstall(#[buffer(bytes(dwPackageBinDataSize))] #[in] pPackageBinData: *mut BYTE, #[in] dwPackageBinDataSize: DWORD, #[in] dwProvisionOptions: DWORD, #[in] #[null_terminated] lpWindowsPath: LPCWSTR, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn NetRequestProvisioningPackageInstall(#[buffer(bytes(dwPackageBinDataSize))] #[in] #[read_only] pPackageBinData: *mut BYTE, #[in] dwPackageBinDataSize: DWORD, #[in] dwProvisionOptions: DWORD, #[in] #[null_terminated] #[read_only] lpWindowsPath: LPCWSTR, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetSetPrimaryComputerName(#[in] #[opt] Server: LPCWSTR, #[in] PrimaryName: LPCWSTR, #[in] #[opt] DomainAccount: LPCWSTR, #[in] #[opt] DomainAccountPassword: LPCWSTR, #[in] Reserved: ULONG) -> DWORD;
+        extern fn NetSetPrimaryComputerName(#[in] #[opt] #[read_only] Server: LPCWSTR, #[in] #[read_only] PrimaryName: LPCWSTR, #[in] #[opt] #[read_only] DomainAccount: LPCWSTR, #[in] #[opt] #[read_only] DomainAccountPassword: LPCWSTR, #[in] Reserved: ULONG) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetUnjoinDomain(#[in] #[opt] lpServer: LPCWSTR, #[in] #[opt] lpAccount: LPCWSTR, #[in] #[opt] lpPassword: LPCWSTR, #[in] fUnjoinOptions: DWORD) -> DWORD;
+        extern fn NetUnjoinDomain(#[in] #[opt] #[read_only] lpServer: LPCWSTR, #[in] #[opt] #[read_only] lpAccount: LPCWSTR, #[in] #[opt] #[read_only] lpPassword: LPCWSTR, #[in] fUnjoinOptions: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetValidateName(#[in] #[opt] lpServer: LPCWSTR, #[in] lpName: LPCWSTR, #[in] #[opt] lpAccount: LPCWSTR, #[in] #[opt] lpPassword: LPCWSTR, #[in] NameType: NETSETUP_NAME_TYPE) -> DWORD;
+        extern fn NetValidateName(#[in] #[opt] #[read_only] lpServer: LPCWSTR, #[in] #[read_only] lpName: LPCWSTR, #[in] #[opt] #[read_only] lpAccount: LPCWSTR, #[in] #[opt] #[read_only] lpPassword: LPCWSTR, #[in] NameType: NETSETUP_NAME_TYPE) -> DWORD;
         type PDSREG_JOIN_INFO = *mut DSREG_JOIN_INFO;
         type PDSREG_JOIN_TYPE = *mut DSREG_JOIN_TYPE;
         type PDSREG_USER_INFO = *mut DSREG_USER_INFO;

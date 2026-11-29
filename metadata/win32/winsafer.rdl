@@ -181,24 +181,24 @@ mod Windows {
         #[encoding("utf-16")]
         const SRP_POLICY_WLDPSCRIPT: String = "WLDPSCRIPT";
         #[library("ADVAPI32.dll")]
-        extern fn SaferCloseLevel(#[in] hLevelHandle: SAFER_LEVEL_HANDLE) -> BOOL;
+        extern fn SaferCloseLevel(#[in] #[read_only] hLevelHandle: SAFER_LEVEL_HANDLE) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferComputeTokenFromLevel(#[in] LevelHandle: SAFER_LEVEL_HANDLE, #[in] #[opt] InAccessToken: HANDLE, #[out] OutAccessToken: PHANDLE, #[in] dwFlags: DWORD, #[in] #[opt] #[out] lpReserved: LPVOID) -> BOOL;
+        extern fn SaferComputeTokenFromLevel(#[in] #[read_only] LevelHandle: SAFER_LEVEL_HANDLE, #[in] #[opt] #[read_only] InAccessToken: HANDLE, #[out] OutAccessToken: PHANDLE, #[in] dwFlags: DWORD, #[in] #[opt] #[out] lpReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn SaferCreateLevel(#[in] dwScopeId: DWORD, #[in] dwLevelId: DWORD, #[in] OpenFlags: DWORD, #[out] pLevelHandle: *mut SAFER_LEVEL_HANDLE, #[reserved] lpReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferGetLevelInformation(#[in] LevelHandle: SAFER_LEVEL_HANDLE, #[in] dwInfoType: SAFER_OBJECT_INFO_CLASS, #[buffer(bytes(dwInBufferSize))] #[opt] #[out] lpQueryBuffer: LPVOID, #[in] dwInBufferSize: DWORD, #[out] lpdwOutBufferSize: LPDWORD) -> BOOL;
+        extern fn SaferGetLevelInformation(#[in] #[read_only] LevelHandle: SAFER_LEVEL_HANDLE, #[in] dwInfoType: SAFER_OBJECT_INFO_CLASS, #[buffer(bytes(dwInBufferSize))] #[opt] #[out] lpQueryBuffer: LPVOID, #[in] dwInBufferSize: DWORD, #[out] lpdwOutBufferSize: LPDWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn SaferGetPolicyInformation(#[in] dwScopeId: DWORD, #[in] SaferPolicyInfoClass: SAFER_POLICY_INFO_CLASS, #[in] InfoBufferSize: DWORD, #[buffer(bytes(InfoBufferSize))] #[out] InfoBuffer: PVOID, #[out] InfoBufferRetSize: PDWORD, #[reserved] lpReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferIdentifyLevel(#[in] dwNumProperties: DWORD, #[buffer(dwNumProperties)] #[in] #[opt] pCodeProperties: PSAFER_CODE_PROPERTIES, #[out] pLevelHandle: *mut SAFER_LEVEL_HANDLE, #[in] #[opt] lpReserved: LPVOID) -> BOOL;
+        extern fn SaferIdentifyLevel(#[in] dwNumProperties: DWORD, #[buffer(dwNumProperties)] #[in] #[opt] #[read_only] pCodeProperties: PSAFER_CODE_PROPERTIES, #[out] pLevelHandle: *mut SAFER_LEVEL_HANDLE, #[in] #[opt] #[read_only] lpReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferRecordEventLogEntry(#[in] hLevel: SAFER_LEVEL_HANDLE, #[in] szTargetPath: LPCWSTR, #[reserved] lpReserved: LPVOID) -> BOOL;
+        extern fn SaferRecordEventLogEntry(#[in] #[read_only] hLevel: SAFER_LEVEL_HANDLE, #[in] #[read_only] szTargetPath: LPCWSTR, #[reserved] lpReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferSetLevelInformation(#[in] LevelHandle: SAFER_LEVEL_HANDLE, #[in] dwInfoType: SAFER_OBJECT_INFO_CLASS, #[buffer(bytes(dwInBufferSize))] #[in] lpQueryBuffer: LPVOID, #[in] dwInBufferSize: DWORD) -> BOOL;
+        extern fn SaferSetLevelInformation(#[in] #[read_only] LevelHandle: SAFER_LEVEL_HANDLE, #[in] dwInfoType: SAFER_OBJECT_INFO_CLASS, #[buffer(bytes(dwInBufferSize))] #[in] #[read_only] lpQueryBuffer: LPVOID, #[in] dwInBufferSize: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferSetPolicyInformation(#[in] dwScopeId: DWORD, #[in] SaferPolicyInfoClass: SAFER_POLICY_INFO_CLASS, #[in] InfoBufferSize: DWORD, #[buffer(bytes(InfoBufferSize))] #[in] InfoBuffer: PVOID, #[reserved] lpReserved: LPVOID) -> BOOL;
+        extern fn SaferSetPolicyInformation(#[in] dwScopeId: DWORD, #[in] SaferPolicyInfoClass: SAFER_POLICY_INFO_CLASS, #[in] InfoBufferSize: DWORD, #[buffer(bytes(InfoBufferSize))] #[in] #[read_only] InfoBuffer: PVOID, #[reserved] lpReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn SaferiIsExecutableFileType(#[in] szFullPathname: LPCWSTR, #[in] bFromShellExecute: BOOLEAN) -> BOOL;
+        extern fn SaferiIsExecutableFileType(#[in] #[read_only] szFullPathname: LPCWSTR, #[in] bFromShellExecute: BOOLEAN) -> BOOL;
     }
 }

@@ -56,13 +56,13 @@ mod Windows {
             ATTACH_VIRTUAL_DISK_VERSION_2 = 2,
         }
         #[library("VirtDisk.dll")]
-        extern fn AddVirtualDiskParent(#[in] VirtualDiskHandle: HANDLE, #[in] ParentPath: PCWSTR) -> DWORD;
+        extern fn AddVirtualDiskParent(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] ParentPath: PCWSTR) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn ApplySnapshotVhdSet(#[in] VirtualDiskHandle: HANDLE, #[in] Parameters: PAPPLY_SNAPSHOT_VHDSET_PARAMETERS, #[in] Flags: APPLY_SNAPSHOT_VHDSET_FLAG) -> DWORD;
+        extern fn ApplySnapshotVhdSet(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Parameters: PAPPLY_SNAPSHOT_VHDSET_PARAMETERS, #[in] Flags: APPLY_SNAPSHOT_VHDSET_FLAG) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn AttachVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] #[opt] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Flags: ATTACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG, #[in] #[opt] Parameters: PATTACH_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn AttachVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[opt] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Flags: ATTACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG, #[in] #[opt] #[read_only] Parameters: PATTACH_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn BreakMirrorVirtualDisk(#[in] VirtualDiskHandle: HANDLE) -> DWORD;
+        extern fn BreakMirrorVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum COMPACT_VIRTUAL_DISK_FLAG {
@@ -169,11 +169,11 @@ mod Windows {
             CREATE_VIRTUAL_DISK_VERSION_4 = 4,
         }
         #[library("VirtDisk.dll")]
-        extern fn CompactVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: COMPACT_VIRTUAL_DISK_FLAG, #[in] #[opt] Parameters: PCOMPACT_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn CompactVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: COMPACT_VIRTUAL_DISK_FLAG, #[in] #[opt] #[read_only] Parameters: PCOMPACT_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn CompleteForkVirtualDisk(#[in] VirtualDiskHandle: HANDLE) -> DWORD;
+        extern fn CompleteForkVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn CreateVirtualDisk(#[in] VirtualStorageType: PVIRTUAL_STORAGE_TYPE, #[in] Path: PCWSTR, #[in] VirtualDiskAccessMask: VIRTUAL_DISK_ACCESS_MASK, #[in] #[opt] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Flags: CREATE_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG, #[in] Parameters: PCREATE_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED, #[out] Handle: PHANDLE) -> DWORD;
+        extern fn CreateVirtualDisk(#[in] #[read_only] VirtualStorageType: PVIRTUAL_STORAGE_TYPE, #[in] #[read_only] Path: PCWSTR, #[in] VirtualDiskAccessMask: VIRTUAL_DISK_ACCESS_MASK, #[in] #[opt] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Flags: CREATE_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG, #[in] #[read_only] Parameters: PCREATE_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED, #[out] Handle: PHANDLE) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum DELETE_SNAPSHOT_VHDSET_FLAG {
@@ -218,11 +218,11 @@ mod Windows {
             DETACH_VIRTUAL_DISK_FLAG_NONE = 0,
         }
         #[library("VirtDisk.dll")]
-        extern fn DeleteSnapshotVhdSet(#[in] VirtualDiskHandle: HANDLE, #[in] Parameters: PDELETE_SNAPSHOT_VHDSET_PARAMETERS, #[in] Flags: DELETE_SNAPSHOT_VHDSET_FLAG) -> DWORD;
+        extern fn DeleteSnapshotVhdSet(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Parameters: PDELETE_SNAPSHOT_VHDSET_PARAMETERS, #[in] Flags: DELETE_SNAPSHOT_VHDSET_FLAG) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn DeleteVirtualDiskMetadata(#[in] VirtualDiskHandle: HANDLE, #[in] Item: *const GUID) -> DWORD;
+        extern fn DeleteVirtualDiskMetadata(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Item: *const GUID) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn DetachVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: DETACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG) -> DWORD;
+        extern fn DetachVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: DETACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum EXPAND_VIRTUAL_DISK_FLAG {
@@ -243,9 +243,9 @@ mod Windows {
             EXPAND_VIRTUAL_DISK_VERSION_1 = 1,
         }
         #[library("VirtDisk.dll")]
-        extern fn EnumerateVirtualDiskMetadata(#[in] VirtualDiskHandle: HANDLE, #[in] #[out] NumberOfItems: PULONG, #[buffer(*NumberOfItems)] #[out] Items: *mut GUID) -> DWORD;
+        extern fn EnumerateVirtualDiskMetadata(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[out] NumberOfItems: PULONG, #[buffer(*NumberOfItems)] #[out] Items: *mut GUID) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn ExpandVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: EXPAND_VIRTUAL_DISK_FLAG, #[in] Parameters: PEXPAND_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn ExpandVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: EXPAND_VIRTUAL_DISK_FLAG, #[in] #[read_only] Parameters: PEXPAND_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum FORK_VIRTUAL_DISK_FLAG {
@@ -266,7 +266,7 @@ mod Windows {
             FORK_VIRTUAL_DISK_VERSION_1 = 1,
         }
         #[library("VirtDisk.dll")]
-        extern fn ForkVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: FORK_VIRTUAL_DISK_FLAG, #[in] Parameters: *const FORK_VIRTUAL_DISK_PARAMETERS, #[in] #[out] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn ForkVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: FORK_VIRTUAL_DISK_FLAG, #[in] #[read_only] Parameters: *const FORK_VIRTUAL_DISK_PARAMETERS, #[in] #[out] Overlapped: LPOVERLAPPED) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum GET_STORAGE_DEPENDENCY_FLAG {
@@ -333,13 +333,13 @@ mod Windows {
         #[library("VirtDisk.dll")]
         extern fn GetAllAttachedVirtualDiskPhysicalPaths(#[in] #[out] PathsBufferSizeInBytes: PULONG, #[buffer(bytes(*PathsBufferSizeInBytes))] #[out] PathsBuffer: PWSTR) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn GetVirtualDiskInformation(#[in] VirtualDiskHandle: HANDLE, #[in] #[out] VirtualDiskInfoSize: PULONG, #[buffer(bytes(*VirtualDiskInfoSize))] #[in] #[out] VirtualDiskInfo: PGET_VIRTUAL_DISK_INFO, #[opt] #[out] SizeUsed: PULONG) -> DWORD;
+        extern fn GetVirtualDiskInformation(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[out] VirtualDiskInfoSize: PULONG, #[buffer(bytes(*VirtualDiskInfoSize))] #[in] #[out] VirtualDiskInfo: PGET_VIRTUAL_DISK_INFO, #[opt] #[out] SizeUsed: PULONG) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn GetVirtualDiskMetadata(#[in] VirtualDiskHandle: HANDLE, #[in] Item: *const GUID, #[in] #[out] MetaDataSize: PULONG, #[buffer(bytes(*MetaDataSize))] #[out] MetaData: PVOID) -> DWORD;
+        extern fn GetVirtualDiskMetadata(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Item: *const GUID, #[in] #[out] MetaDataSize: PULONG, #[buffer(bytes(*MetaDataSize))] #[out] MetaData: PVOID) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn GetVirtualDiskOperationProgress(#[in] VirtualDiskHandle: HANDLE, #[in] Overlapped: LPOVERLAPPED, #[out] Progress: PVIRTUAL_DISK_PROGRESS) -> DWORD;
+        extern fn GetVirtualDiskOperationProgress(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Overlapped: LPOVERLAPPED, #[out] Progress: PVIRTUAL_DISK_PROGRESS) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn GetVirtualDiskPhysicalPath(#[in] VirtualDiskHandle: HANDLE, #[in] #[out] DiskPathSizeInBytes: PULONG, #[buffer(bytes(*DiskPathSizeInBytes))] #[out] DiskPath: PWSTR) -> DWORD;
+        extern fn GetVirtualDiskPhysicalPath(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[out] DiskPathSizeInBytes: PULONG, #[buffer(bytes(*DiskPathSizeInBytes))] #[out] DiskPath: PWSTR) -> DWORD;
         const MERGE_VIRTUAL_DISK_DEFAULT_MERGE_DEPTH: i32 = 1;
         #[flags]
         #[repr(i32)]
@@ -411,11 +411,11 @@ mod Windows {
             MODIFY_VHDSET_DEFAULT_SNAPSHOT_PATH = 3,
         }
         #[library("VirtDisk.dll")]
-        extern fn MergeVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: MERGE_VIRTUAL_DISK_FLAG, #[in] Parameters: PMERGE_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn MergeVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: MERGE_VIRTUAL_DISK_FLAG, #[in] #[read_only] Parameters: PMERGE_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn MirrorVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: MIRROR_VIRTUAL_DISK_FLAG, #[in] Parameters: PMIRROR_VIRTUAL_DISK_PARAMETERS, #[in] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn MirrorVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: MIRROR_VIRTUAL_DISK_FLAG, #[in] #[read_only] Parameters: PMIRROR_VIRTUAL_DISK_PARAMETERS, #[in] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn ModifyVhdSet(#[in] VirtualDiskHandle: HANDLE, #[in] Parameters: PMODIFY_VHDSET_PARAMETERS, #[in] Flags: MODIFY_VHDSET_FLAG) -> DWORD;
+        extern fn ModifyVhdSet(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Parameters: PMODIFY_VHDSET_PARAMETERS, #[in] Flags: MODIFY_VHDSET_FLAG) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum OPEN_VIRTUAL_DISK_FLAG {
@@ -461,7 +461,7 @@ mod Windows {
             OPEN_VIRTUAL_DISK_VERSION_3 = 3,
         }
         #[library("VirtDisk.dll")]
-        extern fn OpenVirtualDisk(#[in] VirtualStorageType: PVIRTUAL_STORAGE_TYPE, #[in] Path: PCWSTR, #[in] VirtualDiskAccessMask: VIRTUAL_DISK_ACCESS_MASK, #[in] Flags: OPEN_VIRTUAL_DISK_FLAG, #[in] #[opt] Parameters: POPEN_VIRTUAL_DISK_PARAMETERS, #[out] Handle: PHANDLE) -> DWORD;
+        extern fn OpenVirtualDisk(#[in] #[read_only] VirtualStorageType: PVIRTUAL_STORAGE_TYPE, #[in] #[read_only] Path: PCWSTR, #[in] VirtualDiskAccessMask: VIRTUAL_DISK_ACCESS_MASK, #[in] Flags: OPEN_VIRTUAL_DISK_FLAG, #[in] #[opt] #[read_only] Parameters: POPEN_VIRTUAL_DISK_PARAMETERS, #[out] Handle: PHANDLE) -> DWORD;
         type PAPPLY_SNAPSHOT_VHDSET_FLAG = *mut APPLY_SNAPSHOT_VHDSET_FLAG;
         type PAPPLY_SNAPSHOT_VHDSET_PARAMETERS = *mut APPLY_SNAPSHOT_VHDSET_PARAMETERS;
         type PATTACH_VIRTUAL_DISK_PARAMETERS = *mut ATTACH_VIRTUAL_DISK_PARAMETERS;
@@ -500,7 +500,7 @@ mod Windows {
             Reserved: ULONG64,
         }
         #[library("VirtDisk.dll")]
-        extern fn QueryChangesVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] ChangeTrackingId: PCWSTR, #[in] ByteOffset: ULONG64, #[in] ByteLength: ULONG64, #[in] Flags: QUERY_CHANGES_VIRTUAL_DISK_FLAG, #[buffer(*RangeCount)] #[out] Ranges: PQUERY_CHANGES_VIRTUAL_DISK_RANGE, #[in] #[out] RangeCount: PULONG, #[out] ProcessedLength: PULONG64) -> DWORD;
+        extern fn QueryChangesVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] ChangeTrackingId: PCWSTR, #[in] ByteOffset: ULONG64, #[in] ByteLength: ULONG64, #[in] Flags: QUERY_CHANGES_VIRTUAL_DISK_FLAG, #[buffer(*RangeCount)] #[out] Ranges: PQUERY_CHANGES_VIRTUAL_DISK_RANGE, #[in] #[out] RangeCount: PULONG, #[out] ProcessedLength: PULONG64) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum RAW_SCSI_VIRTUAL_DISK_FLAG {
@@ -558,9 +558,9 @@ mod Windows {
             RESIZE_VIRTUAL_DISK_VERSION_1 = 1,
         }
         #[library("VirtDisk.dll")]
-        extern fn RawSCSIVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Parameters: PRAW_SCSI_VIRTUAL_DISK_PARAMETERS, #[in] Flags: RAW_SCSI_VIRTUAL_DISK_FLAG, #[out] Response: PRAW_SCSI_VIRTUAL_DISK_RESPONSE) -> DWORD;
+        extern fn RawSCSIVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Parameters: PRAW_SCSI_VIRTUAL_DISK_PARAMETERS, #[in] Flags: RAW_SCSI_VIRTUAL_DISK_FLAG, #[out] Response: PRAW_SCSI_VIRTUAL_DISK_RESPONSE) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn ResizeVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: RESIZE_VIRTUAL_DISK_FLAG, #[in] Parameters: PRESIZE_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn ResizeVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: RESIZE_VIRTUAL_DISK_FLAG, #[in] #[read_only] Parameters: PRESIZE_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         struct SET_VIRTUAL_DISK_INFO {
             Version: SET_VIRTUAL_DISK_INFO_VERSION,
             Anonymous: union {
@@ -621,11 +621,11 @@ mod Windows {
         const SURFACE_VIRTUAL_DISK_VERSION_1: ATTACH_VIRTUAL_DISK_VERSION = 1;
         const SURFACE_VIRTUAL_DISK_VERSION_UNSPECIFIED: ATTACH_VIRTUAL_DISK_VERSION = 0;
         #[library("VirtDisk.dll")]
-        extern fn SetVirtualDiskInformation(#[in] VirtualDiskHandle: HANDLE, #[in] VirtualDiskInfo: PSET_VIRTUAL_DISK_INFO) -> DWORD;
+        extern fn SetVirtualDiskInformation(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] VirtualDiskInfo: PSET_VIRTUAL_DISK_INFO) -> DWORD;
         #[library("VirtDisk.dll")]
-        extern fn SetVirtualDiskMetadata(#[in] VirtualDiskHandle: HANDLE, #[in] Item: *const GUID, #[in] MetaDataSize: ULONG, #[buffer(bytes(MetaDataSize))] #[in] MetaData: *const void) -> DWORD;
+        extern fn SetVirtualDiskMetadata(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Item: *const GUID, #[in] MetaDataSize: ULONG, #[buffer(bytes(MetaDataSize))] #[in] #[read_only] MetaData: *const void) -> DWORD;
         #[library("VirtDisk.dll", import = "AttachVirtualDisk")]
-        extern fn SurfaceVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] #[opt] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Flags: ATTACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG, #[in] #[opt] Parameters: PATTACH_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] Overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn SurfaceVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[opt] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] Flags: ATTACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG, #[in] #[opt] #[read_only] Parameters: PATTACH_VIRTUAL_DISK_PARAMETERS, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum TAKE_SNAPSHOT_VHDSET_FLAG {
@@ -646,10 +646,10 @@ mod Windows {
             TAKE_SNAPSHOT_VHDSET_VERSION_1 = 1,
         }
         #[library("VirtDisk.dll")]
-        extern fn TakeSnapshotVhdSet(#[in] VirtualDiskHandle: HANDLE, #[in] Parameters: PTAKE_SNAPSHOT_VHDSET_PARAMETERS, #[in] Flags: TAKE_SNAPSHOT_VHDSET_FLAG) -> DWORD;
+        extern fn TakeSnapshotVhdSet(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] #[read_only] Parameters: PTAKE_SNAPSHOT_VHDSET_PARAMETERS, #[in] Flags: TAKE_SNAPSHOT_VHDSET_FLAG) -> DWORD;
         const UNSURFACE_VIRTUAL_DISK_FLAG_NONE: DETACH_VIRTUAL_DISK_FLAG = 0;
         #[library("VirtDisk.dll", import = "DetachVirtualDisk")]
-        extern fn UnsurfaceVirtualDisk(#[in] VirtualDiskHandle: HANDLE, #[in] Flags: DETACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG) -> DWORD;
+        extern fn UnsurfaceVirtualDisk(#[in] #[read_only] VirtualDiskHandle: HANDLE, #[in] Flags: DETACH_VIRTUAL_DISK_FLAG, #[in] ProviderSpecificFlags: ULONG) -> DWORD;
         #[flags]
         #[repr(i32)]
         enum VIRTUAL_DISK_ACCESS_MASK {

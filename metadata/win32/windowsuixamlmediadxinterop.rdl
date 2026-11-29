@@ -30,7 +30,7 @@ mod Windows {
         }
         #[guid(0xd5a2f60c_37b2_44a2_937b_8d8eb9726821)]
         interface ISwapChainPanelNative2: ISwapChainPanelNative {
-            fn SetSwapChainHandle(&self, #[in] swapChainHandle: HANDLE) -> HRESULT;
+            fn SetSwapChainHandle(&self, #[in] #[read_only] swapChainHandle: HANDLE) -> HRESULT;
         }
         #[guid(0xe9550983_360b_4f53_b391_afd695078691)]
         interface IVirtualSurfaceImageSourceNative: ISurfaceImageSourceNative {

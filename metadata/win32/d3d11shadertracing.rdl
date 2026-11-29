@@ -157,21 +157,21 @@ mod Windows {
             Invocation: UINT64,
         }
         #[library("D3DCOMPILER_47.dll")]
-        extern fn D3DDisassemble11Trace(#[buffer(bytes(SrcDataSize))] #[in] pSrcData: LPCVOID, #[in] SrcDataSize: SIZE_T, #[in] pTrace: ID3D11ShaderTrace, #[in] StartStep: UINT, #[in] NumSteps: UINT, #[in] Flags: UINT, #[out] #[retval] ppDisassembly: *mut ID3D10Blob) -> HRESULT;
+        extern fn D3DDisassemble11Trace(#[buffer(bytes(SrcDataSize))] #[in] #[read_only] pSrcData: LPCVOID, #[in] SrcDataSize: SIZE_T, #[in] pTrace: ID3D11ShaderTrace, #[in] StartStep: UINT, #[in] NumSteps: UINT, #[in] Flags: UINT, #[out] #[retval] ppDisassembly: *mut ID3D10Blob) -> HRESULT;
         #[guid(0x36b013e6_2811_4845_baa7_d623fe0df104)]
         interface ID3D11ShaderTrace: IUnknown {
             fn TraceReady(&self, #[opt] #[out] pTestCount: *mut UINT64) -> HRESULT;
             fn ResetTrace(&self);
             fn GetTraceStats(&self, #[out] pTraceStats: *mut D3D11_TRACE_STATS) -> HRESULT;
             fn PSSelectStamp(&self, #[in] stampIndex: UINT) -> HRESULT;
-            fn GetInitialRegisterContents(&self, #[in] pRegister: *mut D3D11_TRACE_REGISTER, #[out] pValue: *mut D3D11_TRACE_VALUE) -> HRESULT;
+            fn GetInitialRegisterContents(&self, #[in] #[read_only] pRegister: *mut D3D11_TRACE_REGISTER, #[out] pValue: *mut D3D11_TRACE_VALUE) -> HRESULT;
             fn GetStep(&self, #[in] stepIndex: UINT, #[out] pTraceStep: *mut D3D11_TRACE_STEP) -> HRESULT;
             fn GetWrittenRegister(&self, #[in] stepIndex: UINT, #[in] writtenRegisterIndex: UINT, #[out] pRegister: *mut D3D11_TRACE_REGISTER, #[out] pValue: *mut D3D11_TRACE_VALUE) -> HRESULT;
             fn GetReadRegister(&self, #[in] stepIndex: UINT, #[in] readRegisterIndex: UINT, #[out] pRegister: *mut D3D11_TRACE_REGISTER, #[out] pValue: *mut D3D11_TRACE_VALUE) -> HRESULT;
         }
         #[guid(0x1fbad429_66ab_41cc_9617_667ac10e4459)]
         interface ID3D11ShaderTraceFactory: IUnknown {
-            fn CreateShaderTrace(&self, #[in] pShader: IUnknown, #[in] pTraceDesc: *mut D3D11_SHADER_TRACE_DESC, #[out] #[retval] ppShaderTrace: *mut ID3D11ShaderTrace) -> HRESULT;
+            fn CreateShaderTrace(&self, #[in] pShader: IUnknown, #[in] #[read_only] pTraceDesc: *mut D3D11_SHADER_TRACE_DESC, #[out] #[retval] ppShaderTrace: *mut ID3D11ShaderTrace) -> HRESULT;
         }
     }
 }

@@ -6,7 +6,7 @@ mod Windows {
         #[library("ACTIVEDS.dll")]
         extern fn ADsBuildVarArrayInt(lpdwObjectTypes: LPDWORD, dwObjectTypes: DWORD, pVar: *mut VARIANT) -> HRESULT;
         #[library("ACTIVEDS.dll")]
-        extern fn ADsBuildVarArrayStr(#[buffer(dwPathNames)] #[in] lppPathNames: *mut LPWSTR, dwPathNames: DWORD, pVar: *mut VARIANT) -> HRESULT;
+        extern fn ADsBuildVarArrayStr(#[buffer(dwPathNames)] #[in] #[read_only] lppPathNames: *mut LPWSTR, dwPathNames: DWORD, pVar: *mut VARIANT) -> HRESULT;
         #[library("ACTIVEDS.dll")]
         extern fn ADsDecodeBinaryData(szSrcData: LPCWSTR, ppbDestData: *mut PBYTE, pdwDestLen: *mut ULONG) -> HRESULT;
         #[library("ACTIVEDS.dll")]
@@ -16,13 +16,13 @@ mod Windows {
         #[library("ACTIVEDS.dll")]
         extern fn ADsFreeEnumerator(pEnumVariant: IEnumVARIANT) -> HRESULT;
         #[library("ACTIVEDS.dll")]
-        extern fn ADsGetLastError(lpError: LPDWORD, #[buffer(dwErrorBufLen)] #[out] lpErrorBuf: LPWSTR, dwErrorBufLen: DWORD, #[buffer(dwNameBufLen)] #[out] lpNameBuf: LPWSTR, dwNameBufLen: DWORD) -> HRESULT;
+        extern fn ADsGetLastError(#[out] lpError: LPDWORD, #[buffer(dwErrorBufLen)] #[out] lpErrorBuf: LPWSTR, #[in] dwErrorBufLen: DWORD, #[buffer(dwNameBufLen)] #[out] lpNameBuf: LPWSTR, #[in] dwNameBufLen: DWORD) -> HRESULT;
         #[library("ACTIVEDS.dll")]
         extern fn ADsGetObject(lpszPathName: LPCWSTR, riid: &IID, ppObject: *mut *mut void) -> HRESULT;
         #[library("ACTIVEDS.dll")]
         extern fn ADsOpenObject(lpszPathName: LPCWSTR, lpszUserName: LPCWSTR, lpszPassword: LPCWSTR, dwReserved: DWORD, riid: &IID, ppObject: *mut *mut void) -> HRESULT;
         #[library("ACTIVEDS.dll")]
-        extern fn ADsSetLastError(dwErr: DWORD, pszError: LPCWSTR, pszProvider: LPCWSTR);
+        extern fn ADsSetLastError(#[in] dwErr: DWORD, #[in] pszError: LPCWSTR, #[in] pszProvider: LPCWSTR);
         #[library("ACTIVEDS.dll")]
         extern fn AdsFreeAdsValues(pAdsValues: PADSVALUE, dwNumValues: DWORD);
         #[library("ACTIVEDS.dll")]
@@ -36,13 +36,13 @@ mod Windows {
         #[library("ACTIVEDS.dll")]
         extern fn FreeADsMem(pMem: LPVOID) -> BOOL;
         #[library("ACTIVEDS.dll")]
-        extern fn FreeADsStr(#[in] pStr: LPWSTR) -> BOOL;
+        extern fn FreeADsStr(#[in] #[read_only] pStr: LPWSTR) -> BOOL;
         #[library("ACTIVEDS.dll")]
         extern fn PropVariantToAdsType(pVariant: *mut VARIANT, dwNumVariant: DWORD, ppAdsValues: *mut PADSVALUE, pdwNumValues: PDWORD) -> HRESULT;
         #[library("ACTIVEDS.dll")]
         extern fn ReallocADsMem(pOldMem: LPVOID, cbOld: DWORD, cbNew: DWORD) -> LPVOID;
         #[library("ACTIVEDS.dll")]
-        extern fn ReallocADsStr(#[in] #[out] ppStr: *mut LPWSTR, #[in] pStr: LPWSTR) -> BOOL;
+        extern fn ReallocADsStr(#[in] #[out] ppStr: *mut LPWSTR, #[in] #[read_only] pStr: LPWSTR) -> BOOL;
         #[library("ACTIVEDS.dll")]
         extern fn SecurityDescriptorToBinarySD(vVarSecDes: VARIANT, ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR, pdwSDLength: PDWORD, pszServerName: LPCWSTR, userName: LPCWSTR, passWord: LPCWSTR, dwFlags: DWORD) -> HRESULT;
     }

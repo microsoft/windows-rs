@@ -1119,93 +1119,93 @@ mod Windows {
             ControlSocketSum: ULONGLONG,
         }
         #[library("HTTPAPI.dll")]
-        extern fn HttpAddFragmentToCache(RequestQueueHandle: HANDLE, UrlPrefix: PCWSTR, DataChunk: PHTTP_DATA_CHUNK, CachePolicy: PHTTP_CACHE_POLICY, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpAddFragmentToCache(#[in] RequestQueueHandle: HANDLE, #[in] UrlPrefix: PCWSTR, #[in] DataChunk: PHTTP_DATA_CHUNK, #[in] CachePolicy: PHTTP_CACHE_POLICY, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpAddUrl(RequestQueueHandle: HANDLE, FullyQualifiedUrl: PCWSTR, #[reserved] Reserved: PVOID) -> ULONG;
+        extern fn HttpAddUrl(#[in] RequestQueueHandle: HANDLE, #[in] FullyQualifiedUrl: PCWSTR, #[reserved] Reserved: PVOID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpAddUrlToUrlGroup(UrlGroupId: HTTP_URL_GROUP_ID, pFullyQualifiedUrl: PCWSTR, UrlContext: HTTP_URL_CONTEXT, #[reserved] Reserved: ULONG) -> ULONG;
+        extern fn HttpAddUrlToUrlGroup(#[in] UrlGroupId: HTTP_URL_GROUP_ID, #[in] pFullyQualifiedUrl: PCWSTR, #[in] #[opt] UrlContext: HTTP_URL_CONTEXT, #[in] #[reserved] Reserved: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCancelHttpRequest(RequestQueueHandle: HANDLE, RequestId: HTTP_REQUEST_ID, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpCancelHttpRequest(#[in] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCloseRequestQueue(RequestQueueHandle: HANDLE) -> ULONG;
+        extern fn HttpCloseRequestQueue(#[in] RequestQueueHandle: HANDLE) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCloseServerSession(ServerSessionId: HTTP_SERVER_SESSION_ID) -> ULONG;
+        extern fn HttpCloseServerSession(#[in] ServerSessionId: HTTP_SERVER_SESSION_ID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCloseUrlGroup(UrlGroupId: HTTP_URL_GROUP_ID) -> ULONG;
+        extern fn HttpCloseUrlGroup(#[in] UrlGroupId: HTTP_URL_GROUP_ID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCreateHttpHandle(RequestQueueHandle: PHANDLE, #[reserved] Reserved: ULONG) -> ULONG;
+        extern fn HttpCreateHttpHandle(#[out] RequestQueueHandle: PHANDLE, #[reserved] Reserved: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCreateRequestQueue(Version: HTTPAPI_VERSION, Name: PCWSTR, SecurityAttributes: PSECURITY_ATTRIBUTES, Flags: ULONG, RequestQueueHandle: PHANDLE) -> ULONG;
+        extern fn HttpCreateRequestQueue(#[in] Version: HTTPAPI_VERSION, #[in] #[opt] Name: PCWSTR, #[in] #[opt] SecurityAttributes: PSECURITY_ATTRIBUTES, #[in] #[opt] Flags: ULONG, #[out] RequestQueueHandle: PHANDLE) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCreateServerSession(Version: HTTPAPI_VERSION, ServerSessionId: PHTTP_SERVER_SESSION_ID, #[reserved] Reserved: ULONG) -> ULONG;
+        extern fn HttpCreateServerSession(#[in] Version: HTTPAPI_VERSION, #[out] ServerSessionId: PHTTP_SERVER_SESSION_ID, #[in] #[reserved] Reserved: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpCreateUrlGroup(ServerSessionId: HTTP_SERVER_SESSION_ID, pUrlGroupId: PHTTP_URL_GROUP_ID, #[reserved] Reserved: ULONG) -> ULONG;
+        extern fn HttpCreateUrlGroup(#[in] ServerSessionId: HTTP_SERVER_SESSION_ID, #[out] pUrlGroupId: PHTTP_URL_GROUP_ID, #[in] #[reserved] Reserved: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpDeclarePush(#[in] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] Verb: HTTP_VERB, #[in] Path: PCWSTR, #[in] #[opt] Query: PCSTR, #[in] #[opt] Headers: PHTTP_REQUEST_HEADERS) -> ULONG;
+        extern fn HttpDeclarePush(#[in] #[read_only] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] Verb: HTTP_VERB, #[in] #[read_only] Path: PCWSTR, #[in] #[opt] #[read_only] Query: PCSTR, #[in] #[opt] #[read_only] Headers: PHTTP_REQUEST_HEADERS) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpDelegateRequestEx(#[in] RequestQueueHandle: HANDLE, #[in] DelegateQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] DelegateUrlGroupId: HTTP_URL_GROUP_ID, #[in] PropertyInfoSetSize: ULONG, #[in] PropertyInfoSet: PHTTP_DELEGATE_REQUEST_PROPERTY_INFO) -> ULONG;
+        extern fn HttpDelegateRequestEx(#[in] #[read_only] RequestQueueHandle: HANDLE, #[in] #[read_only] DelegateQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] DelegateUrlGroupId: HTTP_URL_GROUP_ID, #[in] PropertyInfoSetSize: ULONG, #[in] #[read_only] PropertyInfoSet: PHTTP_DELEGATE_REQUEST_PROPERTY_INFO) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpDeleteServiceConfiguration(#[reserved] ServiceHandle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(ConfigInformationLength))] #[in] pConfigInformation: PVOID, #[in] ConfigInformationLength: ULONG, #[reserved] pOverlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpDeleteServiceConfiguration(#[reserved] ServiceHandle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(ConfigInformationLength))] #[in] #[read_only] pConfigInformation: PVOID, #[in] ConfigInformationLength: ULONG, #[reserved] pOverlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpFindUrlGroupId(#[in] FullyQualifiedUrl: PCWSTR, #[in] RequestQueueHandle: HANDLE, #[out] UrlGroupId: PHTTP_URL_GROUP_ID) -> ULONG;
+        extern fn HttpFindUrlGroupId(#[in] #[read_only] FullyQualifiedUrl: PCWSTR, #[in] #[read_only] RequestQueueHandle: HANDLE, #[out] UrlGroupId: PHTTP_URL_GROUP_ID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpFlushResponseCache(RequestQueueHandle: HANDLE, UrlPrefix: PCWSTR, Flags: ULONG, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpFlushResponseCache(#[in] RequestQueueHandle: HANDLE, #[in] UrlPrefix: PCWSTR, #[in] Flags: ULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
         extern fn HttpGetExtension(#[in] Version: HTTPAPI_VERSION, #[in] Extension: ULONG, #[incomplete] #[out] Buffer: PVOID, #[in] BufferSize: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpInitialize(Version: HTTPAPI_VERSION, Flags: ULONG, #[reserved] pReserved: PVOID) -> ULONG;
+        extern fn HttpInitialize(#[in] Version: HTTPAPI_VERSION, #[in] Flags: ULONG, #[in] #[out] #[reserved] pReserved: PVOID) -> ULONG;
         #[library("HTTPAPI.dll")]
         extern fn HttpIsFeatureSupported(#[in] FeatureId: HTTP_FEATURE_ID) -> BOOL;
         #[library("HTTPAPI.dll")]
-        extern fn HttpPrepareUrl(#[reserved] Reserved: PVOID, #[reserved] Flags: ULONG, #[in] Url: PCWSTR, #[out] PreparedUrl: *mut PWSTR) -> ULONG;
+        extern fn HttpPrepareUrl(#[reserved] Reserved: PVOID, #[reserved] Flags: ULONG, #[in] #[read_only] Url: PCWSTR, #[out] PreparedUrl: *mut PWSTR) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpQueryRequestProperty(#[in] RequestQueueHandle: HANDLE, #[in] Id: HTTP_OPAQUE_ID, #[in] PropertyId: HTTP_REQUEST_PROPERTY, #[buffer(bytes(QualifierSize))] #[in] #[opt] Qualifier: *const void, #[in] QualifierSize: ULONG, #[buffer(bytes(OutputBufferSize))] #[opt] #[out] Output: PVOID, #[in] OutputBufferSize: ULONG, #[opt] #[out] BytesReturned: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpQueryRequestProperty(#[in] #[read_only] RequestQueueHandle: HANDLE, #[in] Id: HTTP_OPAQUE_ID, #[in] PropertyId: HTTP_REQUEST_PROPERTY, #[buffer(bytes(QualifierSize))] #[in] #[opt] #[read_only] Qualifier: *const void, #[in] QualifierSize: ULONG, #[buffer(bytes(OutputBufferSize))] #[opt] #[out] Output: PVOID, #[in] OutputBufferSize: ULONG, #[opt] #[out] BytesReturned: PULONG, #[in] #[opt] #[read_only] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpQueryRequestQueueProperty(#[in] RequestQueueHandle: HANDLE, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[opt] #[out] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG, #[reserved] Reserved1: ULONG, #[opt] #[out] ReturnLength: PULONG, #[reserved] Reserved2: PVOID) -> ULONG;
+        extern fn HttpQueryRequestQueueProperty(#[in] #[read_only] RequestQueueHandle: HANDLE, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[opt] #[out] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG, #[reserved] Reserved1: ULONG, #[opt] #[out] ReturnLength: PULONG, #[reserved] Reserved2: PVOID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpQueryServerSessionProperty(ServerSessionId: HTTP_SERVER_SESSION_ID, Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[opt] #[out] PropertyInformation: PVOID, PropertyInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> ULONG;
+        extern fn HttpQueryServerSessionProperty(#[in] ServerSessionId: HTTP_SERVER_SESSION_ID, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[opt] #[out] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpQueryServiceConfiguration(#[reserved] ServiceHandle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(InputLength))] #[in] #[opt] pInput: PVOID, #[in] InputLength: ULONG, #[buffer(bytes(OutputLength))] #[opt] #[out] pOutput: PVOID, #[in] OutputLength: ULONG, #[opt] #[out] pReturnLength: PULONG, #[reserved] pOverlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpQueryServiceConfiguration(#[reserved] ServiceHandle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(InputLength))] #[in] #[opt] #[read_only] pInput: PVOID, #[in] InputLength: ULONG, #[buffer(bytes(OutputLength))] #[opt] #[out] pOutput: PVOID, #[in] OutputLength: ULONG, #[opt] #[out] pReturnLength: PULONG, #[reserved] pOverlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpQueryUrlGroupProperty(UrlGroupId: HTTP_URL_GROUP_ID, Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[opt] #[out] PropertyInformation: PVOID, PropertyInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> ULONG;
+        extern fn HttpQueryUrlGroupProperty(#[in] UrlGroupId: HTTP_URL_GROUP_ID, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[opt] #[out] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG, #[opt] #[out] ReturnLength: PULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpReadFragmentFromCache(RequestQueueHandle: HANDLE, UrlPrefix: PCWSTR, ByteRange: PHTTP_BYTE_RANGE, #[buffer(bytes(BufferLength))] #[out] Buffer: PVOID, BufferLength: ULONG, #[opt] #[out] BytesRead: PULONG, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpReadFragmentFromCache(#[in] RequestQueueHandle: HANDLE, #[in] UrlPrefix: PCWSTR, #[in] #[opt] ByteRange: PHTTP_BYTE_RANGE, #[buffer(bytes(BufferLength))] #[out] Buffer: PVOID, #[in] BufferLength: ULONG, #[opt] #[out] BytesRead: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpReceiveClientCertificate(RequestQueueHandle: HANDLE, ConnectionId: HTTP_CONNECTION_ID, Flags: ULONG, #[buffer(bytes(SslClientCertInfoSize))] #[out] SslClientCertInfo: PHTTP_SSL_CLIENT_CERT_INFO, SslClientCertInfoSize: ULONG, #[opt] #[out] BytesReceived: PULONG, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpReceiveClientCertificate(#[in] RequestQueueHandle: HANDLE, #[in] ConnectionId: HTTP_CONNECTION_ID, #[in] Flags: ULONG, #[buffer(bytes(SslClientCertInfoSize))] #[out] SslClientCertInfo: PHTTP_SSL_CLIENT_CERT_INFO, #[in] SslClientCertInfoSize: ULONG, #[opt] #[out] BytesReceived: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpReceiveHttpRequest(RequestQueueHandle: HANDLE, RequestId: HTTP_REQUEST_ID, Flags: ULONG, #[buffer(bytes(RequestBufferLength))] #[out] RequestBuffer: PHTTP_REQUEST, RequestBufferLength: ULONG, #[opt] #[out] BytesReturned: PULONG, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpReceiveHttpRequest(#[in] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] Flags: ULONG, #[buffer(bytes(RequestBufferLength))] #[out] RequestBuffer: PHTTP_REQUEST, #[in] RequestBufferLength: ULONG, #[opt] #[out] BytesReturned: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpReceiveRequestEntityBody(RequestQueueHandle: HANDLE, RequestId: HTTP_REQUEST_ID, Flags: ULONG, #[buffer(bytes(EntityBufferLength))] #[out] EntityBuffer: PVOID, EntityBufferLength: ULONG, #[opt] #[out] BytesReturned: PULONG, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpReceiveRequestEntityBody(#[in] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] Flags: ULONG, #[buffer(bytes(EntityBufferLength))] #[out] EntityBuffer: PVOID, #[in] EntityBufferLength: ULONG, #[opt] #[out] BytesReturned: PULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpRemoveUrl(RequestQueueHandle: HANDLE, FullyQualifiedUrl: PCWSTR) -> ULONG;
+        extern fn HttpRemoveUrl(#[in] RequestQueueHandle: HANDLE, #[in] FullyQualifiedUrl: PCWSTR) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpRemoveUrlFromUrlGroup(UrlGroupId: HTTP_URL_GROUP_ID, pFullyQualifiedUrl: PCWSTR, Flags: ULONG) -> ULONG;
+        extern fn HttpRemoveUrlFromUrlGroup(#[in] UrlGroupId: HTTP_URL_GROUP_ID, #[in] pFullyQualifiedUrl: PCWSTR, #[in] Flags: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSendHttpResponse(RequestQueueHandle: HANDLE, RequestId: HTTP_REQUEST_ID, Flags: ULONG, HttpResponse: PHTTP_RESPONSE, CachePolicy: PHTTP_CACHE_POLICY, BytesSent: PULONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: ULONG, Overlapped: LPOVERLAPPED, LogData: PHTTP_LOG_DATA) -> ULONG;
+        extern fn HttpSendHttpResponse(#[in] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] Flags: ULONG, #[in] HttpResponse: PHTTP_RESPONSE, #[in] #[opt] CachePolicy: PHTTP_CACHE_POLICY, #[opt] #[out] BytesSent: PULONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: ULONG, #[in] #[opt] Overlapped: LPOVERLAPPED, #[in] #[opt] LogData: PHTTP_LOG_DATA) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSendResponseEntityBody(RequestQueueHandle: HANDLE, RequestId: HTTP_REQUEST_ID, Flags: ULONG, EntityChunkCount: USHORT, #[buffer(EntityChunkCount)] #[in] #[opt] EntityChunks: PHTTP_DATA_CHUNK, BytesSent: PULONG, #[reserved] Reserved1: PVOID, #[reserved] Reserved2: ULONG, Overlapped: LPOVERLAPPED, LogData: PHTTP_LOG_DATA) -> ULONG;
+        extern fn HttpSendResponseEntityBody(#[in] RequestQueueHandle: HANDLE, #[in] RequestId: HTTP_REQUEST_ID, #[in] Flags: ULONG, #[in] #[opt] EntityChunkCount: USHORT, #[buffer(EntityChunkCount)] #[in] #[opt] #[read_only] EntityChunks: PHTTP_DATA_CHUNK, #[opt] #[out] BytesSent: PULONG, #[opt] #[reserved] Reserved1: PVOID, #[opt] #[reserved] Reserved2: ULONG, #[in] #[opt] Overlapped: LPOVERLAPPED, #[in] #[opt] LogData: PHTTP_LOG_DATA) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSetRequestProperty(#[in] RequestQueueHandle: HANDLE, #[in] Id: HTTP_OPAQUE_ID, #[in] PropertyId: HTTP_REQUEST_PROPERTY, #[buffer(bytes(InputPropertySize))] #[in] #[opt] Input: PVOID, #[in] InputPropertySize: ULONG, #[in] Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpSetRequestProperty(#[in] #[read_only] RequestQueueHandle: HANDLE, #[in] Id: HTTP_OPAQUE_ID, #[in] PropertyId: HTTP_REQUEST_PROPERTY, #[buffer(bytes(InputPropertySize))] #[in] #[opt] #[read_only] Input: PVOID, #[in] InputPropertySize: ULONG, #[in] #[read_only] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSetRequestQueueProperty(#[in] RequestQueueHandle: HANDLE, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[in] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG, #[reserved] Reserved1: ULONG, #[reserved] Reserved2: PVOID) -> ULONG;
+        extern fn HttpSetRequestQueueProperty(#[in] #[read_only] RequestQueueHandle: HANDLE, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[in] #[read_only] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG, #[reserved] Reserved1: ULONG, #[reserved] Reserved2: PVOID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSetServerSessionProperty(ServerSessionId: HTTP_SERVER_SESSION_ID, Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[in] PropertyInformation: PVOID, PropertyInformationLength: ULONG) -> ULONG;
+        extern fn HttpSetServerSessionProperty(#[in] ServerSessionId: HTTP_SERVER_SESSION_ID, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[in] #[read_only] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSetServiceConfiguration(#[reserved] ServiceHandle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(ConfigInformationLength))] #[in] pConfigInformation: PVOID, #[in] ConfigInformationLength: ULONG, #[reserved] pOverlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpSetServiceConfiguration(#[reserved] ServiceHandle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(ConfigInformationLength))] #[in] #[read_only] pConfigInformation: PVOID, #[in] ConfigInformationLength: ULONG, #[reserved] pOverlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpSetUrlGroupProperty(UrlGroupId: HTTP_URL_GROUP_ID, Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[in] PropertyInformation: PVOID, PropertyInformationLength: ULONG) -> ULONG;
+        extern fn HttpSetUrlGroupProperty(#[in] UrlGroupId: HTTP_URL_GROUP_ID, #[in] Property: HTTP_SERVER_PROPERTY, #[buffer(bytes(PropertyInformationLength))] #[in] #[read_only] PropertyInformation: PVOID, #[in] PropertyInformationLength: ULONG) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpShutdownRequestQueue(RequestQueueHandle: HANDLE) -> ULONG;
+        extern fn HttpShutdownRequestQueue(#[in] RequestQueueHandle: HANDLE) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpTerminate(Flags: ULONG, #[reserved] pReserved: PVOID) -> ULONG;
+        extern fn HttpTerminate(#[in] Flags: ULONG, #[in] #[out] #[reserved] pReserved: PVOID) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpUpdateServiceConfiguration(#[reserved] Handle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(ConfigInfoLength))] #[in] ConfigInfo: PVOID, #[in] ConfigInfoLength: ULONG, #[reserved] Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpUpdateServiceConfiguration(#[reserved] Handle: HANDLE, #[in] ConfigId: HTTP_SERVICE_CONFIG_ID, #[buffer(bytes(ConfigInfoLength))] #[in] #[read_only] ConfigInfo: PVOID, #[in] ConfigInfoLength: ULONG, #[reserved] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpWaitForDemandStart(RequestQueueHandle: HANDLE, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpWaitForDemandStart(#[in] RequestQueueHandle: HANDLE, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpWaitForDisconnect(RequestQueueHandle: HANDLE, ConnectionId: HTTP_CONNECTION_ID, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpWaitForDisconnect(#[in] RequestQueueHandle: HANDLE, #[in] ConnectionId: HTTP_CONNECTION_ID, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         #[library("HTTPAPI.dll")]
-        extern fn HttpWaitForDisconnectEx(RequestQueueHandle: HANDLE, ConnectionId: HTTP_CONNECTION_ID, #[reserved] Reserved: ULONG, Overlapped: LPOVERLAPPED) -> ULONG;
+        extern fn HttpWaitForDisconnectEx(#[in] RequestQueueHandle: HANDLE, #[in] ConnectionId: HTTP_CONNECTION_ID, #[in] #[opt] #[reserved] Reserved: ULONG, #[in] #[opt] Overlapped: LPOVERLAPPED) -> ULONG;
         type PHTTP2_SETTINGS_LIMITS_PARAM = *mut HTTP2_SETTINGS_LIMITS_PARAM;
         type PHTTP2_WINDOW_SIZE_PARAM = *mut HTTP2_WINDOW_SIZE_PARAM;
         type PHTTPAPI_VERSION = *mut HTTPAPI_VERSION;

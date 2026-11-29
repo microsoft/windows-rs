@@ -55,7 +55,7 @@ impl Unknown {
             )
         }
     }
-    pub unsafe fn Input(&self, value: *const u32) -> windows_core::HRESULT {
+    pub unsafe fn Input(&self, value: *mut u32) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).Input)(
                 windows_core::Interface::as_raw(self),
@@ -88,8 +88,7 @@ pub struct Unknown_Vtbl {
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    pub Input:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *const u32) -> windows_core::HRESULT,
+    pub Input: unsafe extern "system" fn(*mut core::ffi::c_void, *mut u32) -> windows_core::HRESULT,
     pub Output:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut u32) -> windows_core::HRESULT,
 }
@@ -104,7 +103,7 @@ pub trait Unknown_Impl {
         value: *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT;
     fn Interface(&self, value: *mut Option<Unknown>) -> windows_core::HRESULT;
-    fn Input(&self, value: *const u32) -> windows_core::HRESULT;
+    fn Input(&self, value: *mut u32) -> windows_core::HRESULT;
     fn Output(&self, value: *mut u32) -> windows_core::HRESULT;
 }
 impl Unknown_Vtbl {
@@ -181,7 +180,7 @@ impl Unknown_Vtbl {
         }
         unsafe extern "system" fn Input<Identity: Unknown_Impl>(
             this: *mut core::ffi::c_void,
-            value: *const u32,
+            value: *mut u32,
         ) -> windows_core::HRESULT {
             unsafe {
                 let this = (this as *mut *mut core::ffi::c_void) as *const windows_core::ScopedHeap;

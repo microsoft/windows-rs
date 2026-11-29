@@ -749,7 +749,7 @@ mod Windows {
         type ID3DBlob = ID3D10Blob;
         #[guid(0xa06eb39a_50da_425b_8c31_4eecd6c270f3)]
         interface ID3DDestructionNotifier: IUnknown {
-            fn RegisterDestructionCallback(&self, #[in] callbackFn: PFN_DESTRUCTION_CALLBACK, #[in] pData: *mut void, #[out] pCallbackID: *mut UINT) -> HRESULT;
+            fn RegisterDestructionCallback(&self, #[in] callbackFn: PFN_DESTRUCTION_CALLBACK, #[in] #[read_only] pData: *mut void, #[out] pCallbackID: *mut UINT) -> HRESULT;
             fn UnregisterDestructionCallback(&self, #[in] callbackID: UINT) -> HRESULT;
         }
         interface ID3DInclude {

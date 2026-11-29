@@ -550,16 +550,34 @@ pub(crate) fn field_attributes_equal(
 pub(crate) fn parameters_equal(a: &[Parameter], b: &[Parameter]) -> bool {
     a.len() == b.len()
         && a.iter().zip(b).all(|(left, right)| {
+            let contracts = sal::parameters(&left.attributes, a);
+            let mut flags = [parameter_flags(left), parameter_flags(right)];
+            // A marker can repeat a fact already supplied by the matching SAL contracts.
+            for contract in &contracts {
+                if let sal::ParameterAnnotation::Contract(contract) = contract {
+                    for flags in &mut flags {
+                        flags.input |= matches!(
+                            contract.direction,
+                            sal::Direction::Input | sal::Direction::InputOutput
+                        );
+                        flags.output |= matches!(
+                            contract.direction,
+                            sal::Direction::Output | sal::Direction::InputOutput
+                        );
+                        flags.optional |= contract.optional;
+                    }
+                }
+            }
             abi_attributes_equal(&left.attributes, &right.attributes)
-                && sal::parameters(&left.attributes, a) == sal::parameters(&right.attributes, b)
-                && midl_parameter(left) == midl_parameter(right)
+                && contracts == sal::parameters(&right.attributes, b)
+                && flags[0] == flags[1]
                 && left.default.as_ref().map(|value| &value.expression)
                     == right.default.as_ref().map(|value| &value.expression)
         })
 }
 
 #[derive(Default, Eq, PartialEq)]
-pub(crate) struct MidlParameter {
+pub(crate) struct ParameterFlags {
     pub input: bool,
     pub output: bool,
     pub retval: bool,
@@ -599,9 +617,20 @@ fn midl_markers(comments: &[Comment]) -> Vec<&str> {
     result
 }
 
-pub(crate) fn midl_parameter(parameter: &Parameter) -> MidlParameter {
-    let mut result = MidlParameter::default();
-    for marker in midl_markers(&parameter.comments) {
+pub(crate) fn parameter_flags(parameter: &Parameter) -> ParameterFlags {
+    let mut result = ParameterFlags::default();
+    let markers = midl_markers(&parameter.comments).into_iter().chain(
+        parameter
+            .attributes
+            .iter()
+            .filter_map(|value| match value.kind {
+                AttributeKind::ParameterMarker(ParameterMarker::Input) => Some("in"),
+                AttributeKind::ParameterMarker(ParameterMarker::Output) => Some("out"),
+                AttributeKind::ParameterMarker(ParameterMarker::Optional) => Some("optional"),
+                _ => None,
+            }),
+    );
+    for marker in markers {
         match marker {
             "in" => result.input = true,
             "out" => result.output = true,

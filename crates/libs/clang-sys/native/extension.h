@@ -16,7 +16,8 @@ enum WindowsClangStatus {
     WindowsClangInvalidArgument = 1,
     WindowsClangWrongKind = 2,
     WindowsClangDependent = 3,
-    WindowsClangParseFailed = 4
+    WindowsClangParseFailed = 4,
+    WindowsClangIndeterminate = 5
 };
 
 enum WindowsClangMacroKind {
@@ -27,6 +28,12 @@ enum WindowsClangMacroKind {
     WindowsClangMacroValue = 4,
     WindowsClangMacroFunction = 5
 };
+
+// Conservatively detects active empty marker macros referenced by a macro's replacement graph.
+// This does not establish a parameter owner or expand function-like macro arguments.
+// Token pasting returns Indeterminate rather than claiming marker absence without rescanning.
+WINDOWS_CLANG_API enum WindowsClangStatus windows_clang_macroHasParameterMarkers(
+    CXCursor cursor, unsigned* result);
 
 // Active definition at the end of the source and the outcome of its expression probes.
 struct WindowsClangMacroProbe {
@@ -145,6 +152,9 @@ WINDOWS_CLANG_API enum WindowsClangStatus windows_clang_getVirtualMethodSlot(
 // Null cursor/empty string means no default. The caller disposes the compiler-printed expression.
 WINDOWS_CLANG_API enum WindowsClangStatus windows_clang_getParameterDefaultArgument(
     CXCursor parameter, CXCursor* expression, CXString* spelling);
+// Distinguishes declarator grouping from macro arguments, expressions, and nested parameter lists.
+WINDOWS_CLANG_API enum WindowsClangStatus windows_clang_isParameterDeclaratorParen(
+    CXCursor parameter, CXSourceLocation location, unsigned* result);
 // Name written in the source when only object-like macros whose replacement is exactly one
 // identifier rewrote the declared name; otherwise, including unnamed declarations, empty.
 // The caller disposes the string.

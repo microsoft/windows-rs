@@ -186,16 +186,16 @@ mod Windows {
         const SSA_TAB: i32 = 2;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptApplyDigitSubstitution(#[buffer(1)] #[in] psds: *const SCRIPT_DIGITSUBSTITUTE, #[buffer(1)] #[out] psc: *mut SCRIPT_CONTROL, #[buffer(1)] #[out] pss: *mut SCRIPT_STATE) -> HRESULT;
+        extern fn ScriptApplyDigitSubstitution(#[buffer(1)] #[in] #[read_only] psds: *const SCRIPT_DIGITSUBSTITUTE, #[buffer(1)] #[out] psc: *mut SCRIPT_CONTROL, #[buffer(1)] #[out] pss: *mut SCRIPT_STATE) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptApplyLogicalWidth(#[buffer(cChars)] #[in] piDx: *const i32, cChars: i32, cGlyphs: i32, #[buffer(cChars)] #[in] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] piAdvance: *const i32, #[buffer(1)] #[in] psa: *const SCRIPT_ANALYSIS, #[buffer(1)] #[in] #[opt] #[out] pABC: *mut ABC, #[buffer(cGlyphs)] #[out] piJustify: *mut i32) -> HRESULT;
+        extern fn ScriptApplyLogicalWidth(#[buffer(cChars)] #[in] #[read_only] piDx: *const i32, cChars: i32, cGlyphs: i32, #[buffer(cChars)] #[in] #[read_only] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] #[read_only] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] #[read_only] piAdvance: *const i32, #[buffer(1)] #[in] #[read_only] psa: *const SCRIPT_ANALYSIS, #[buffer(1)] #[in] #[opt] #[out] pABC: *mut ABC, #[buffer(cGlyphs)] #[out] piJustify: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptBreak(#[buffer(cChars)] #[in] pwcChars: *const WCHAR, cChars: i32, #[buffer(1)] #[in] psa: *const SCRIPT_ANALYSIS, #[buffer(cChars)] #[out] psla: *mut SCRIPT_LOGATTR) -> HRESULT;
+        extern fn ScriptBreak(#[buffer(cChars)] #[in] #[read_only] pwcChars: *const WCHAR, cChars: i32, #[buffer(1)] #[in] #[read_only] psa: *const SCRIPT_ANALYSIS, #[buffer(cChars)] #[out] psla: *mut SCRIPT_LOGATTR) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptCPtoX(iCP: i32, fTrailing: BOOL, cChars: i32, cGlyphs: i32, #[buffer(cChars)] #[in] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] piAdvance: *const i32, #[buffer(1)] #[in] psa: *const SCRIPT_ANALYSIS, piX: *mut i32) -> HRESULT;
+        extern fn ScriptCPtoX(iCP: i32, fTrailing: BOOL, cChars: i32, cGlyphs: i32, #[buffer(cChars)] #[in] #[read_only] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] #[read_only] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] #[read_only] piAdvance: *const i32, #[buffer(1)] #[in] #[read_only] psa: *const SCRIPT_ANALYSIS, piX: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
         extern fn ScriptCacheGetHeight(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(1)] #[out] tmHeight: *mut i32) -> HRESULT;
@@ -204,103 +204,103 @@ mod Windows {
         extern fn ScriptFreeCache(#[buffer(1)] #[in] #[incomplete] #[out] psc: *mut SCRIPT_CACHE) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptGetCMap(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(cChars)] #[in] pwcInChars: *const WCHAR, cChars: i32, dwFlags: DWORD, #[buffer(cChars)] #[out] pwOutGlyphs: *mut WORD) -> HRESULT;
+        extern fn ScriptGetCMap(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(cChars)] #[in] #[read_only] pwcInChars: *const WCHAR, cChars: i32, dwFlags: DWORD, #[buffer(cChars)] #[out] pwOutGlyphs: *mut WORD) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptGetFontAlternateGlyphs(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] tagFeature: OPENTYPE_TAG, #[in] wGlyphId: WORD, #[in] cMaxAlternates: i32, #[buffer(cMaxAlternates)] #[out] pAlternateGlyphs: *mut WORD, #[out] pcAlternates: *mut i32) -> HRESULT;
+        extern fn ScriptGetFontAlternateGlyphs(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] #[read_only] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] tagFeature: OPENTYPE_TAG, #[in] wGlyphId: WORD, #[in] cMaxAlternates: i32, #[buffer(cMaxAlternates)] #[out] pAlternateGlyphs: *mut WORD, #[out] pcAlternates: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptGetFontFeatureTags(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] cMaxTags: i32, #[buffer(cMaxTags)] #[out] pFeatureTags: *mut OPENTYPE_TAG, #[out] pcTags: *mut i32) -> HRESULT;
+        extern fn ScriptGetFontFeatureTags(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] #[read_only] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] cMaxTags: i32, #[buffer(cMaxTags)] #[out] pFeatureTags: *mut OPENTYPE_TAG, #[out] pcTags: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptGetFontLanguageTags(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] cMaxTags: i32, #[buffer(cMaxTags)] #[out] pLangsysTags: *mut OPENTYPE_TAG, #[out] pcTags: *mut i32) -> HRESULT;
+        extern fn ScriptGetFontLanguageTags(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] #[read_only] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] cMaxTags: i32, #[buffer(cMaxTags)] #[out] pLangsysTags: *mut OPENTYPE_TAG, #[out] pcTags: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
         extern fn ScriptGetFontProperties(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(1)] #[out] sfp: *mut SCRIPT_FONTPROPERTIES) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptGetFontScriptTags(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] psa: *mut SCRIPT_ANALYSIS, #[in] cMaxTags: i32, #[buffer(cMaxTags)] #[out] pScriptTags: *mut OPENTYPE_TAG, #[out] pcTags: *mut i32) -> HRESULT;
+        extern fn ScriptGetFontScriptTags(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] #[read_only] psa: *mut SCRIPT_ANALYSIS, #[in] cMaxTags: i32, #[buffer(cMaxTags)] #[out] pScriptTags: *mut OPENTYPE_TAG, #[out] pcTags: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
         extern fn ScriptGetGlyphABCWidth(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, wGlyph: WORD, #[buffer(1)] #[out] pABC: *mut ABC) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptGetLogicalWidths(#[buffer(1)] #[in] psa: *const SCRIPT_ANALYSIS, cChars: i32, cGlyphs: i32, #[buffer(cGlyphs)] #[in] piGlyphWidth: *const i32, #[buffer(cChars)] #[in] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] psva: *const SCRIPT_VISATTR, #[buffer(cChars)] #[in] piDx: *mut i32) -> HRESULT;
+        extern fn ScriptGetLogicalWidths(#[buffer(1)] #[in] #[read_only] psa: *const SCRIPT_ANALYSIS, cChars: i32, cGlyphs: i32, #[buffer(cGlyphs)] #[in] #[read_only] piGlyphWidth: *const i32, #[buffer(cChars)] #[in] #[read_only] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] #[read_only] psva: *const SCRIPT_VISATTR, #[buffer(cChars)] #[in] #[read_only] piDx: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
         extern fn ScriptGetProperties(#[incomplete] #[out] ppSp: *mut *mut *const SCRIPT_PROPERTIES, #[out] piNumScripts: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptIsComplex(#[buffer(cInChars)] #[in] pwcInChars: *const WCHAR, cInChars: i32, dwFlags: DWORD) -> HRESULT;
+        extern fn ScriptIsComplex(#[buffer(cInChars)] #[in] #[read_only] pwcInChars: *const WCHAR, cInChars: i32, dwFlags: DWORD) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptItemize(#[buffer(cInChars)] #[in] pwcInChars: *const WCHAR, cInChars: i32, cMaxItems: i32, #[buffer(1)] #[in] #[opt] psControl: *const SCRIPT_CONTROL, #[buffer(1)] #[in] #[opt] psState: *const SCRIPT_STATE, #[buffer(cMaxItems)] #[out] pItems: *mut SCRIPT_ITEM, #[buffer(1)] #[out] pcItems: *mut i32) -> HRESULT;
+        extern fn ScriptItemize(#[buffer(cInChars)] #[in] #[read_only] pwcInChars: *const WCHAR, cInChars: i32, cMaxItems: i32, #[buffer(1)] #[in] #[opt] #[read_only] psControl: *const SCRIPT_CONTROL, #[buffer(1)] #[in] #[opt] #[read_only] psState: *const SCRIPT_STATE, #[buffer(cMaxItems)] #[out] pItems: *mut SCRIPT_ITEM, #[buffer(1)] #[out] pcItems: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptItemizeOpenType(#[buffer(cInChars)] #[in] pwcInChars: *const WCHAR, #[in] cInChars: i32, #[in] cMaxItems: i32, #[in] #[opt] psControl: *const SCRIPT_CONTROL, #[in] #[opt] psState: *const SCRIPT_STATE, #[buffer(cMaxItems)] #[out] pItems: *mut SCRIPT_ITEM, #[buffer(cMaxItems)] #[out] pScriptTags: *mut OPENTYPE_TAG, #[out] pcItems: *mut i32) -> HRESULT;
+        extern fn ScriptItemizeOpenType(#[buffer(cInChars)] #[in] #[read_only] pwcInChars: *const WCHAR, #[in] cInChars: i32, #[in] cMaxItems: i32, #[in] #[opt] #[read_only] psControl: *const SCRIPT_CONTROL, #[in] #[opt] #[read_only] psState: *const SCRIPT_STATE, #[buffer(cMaxItems)] #[out] pItems: *mut SCRIPT_ITEM, #[buffer(cMaxItems)] #[out] pScriptTags: *mut OPENTYPE_TAG, #[out] pcItems: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptJustify(#[buffer(cGlyphs)] #[in] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] piAdvance: *const i32, cGlyphs: i32, iDx: i32, iMinKashida: i32, #[buffer(cGlyphs)] #[out] piJustify: *mut i32) -> HRESULT;
+        extern fn ScriptJustify(#[buffer(cGlyphs)] #[in] #[read_only] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] #[read_only] piAdvance: *const i32, cGlyphs: i32, iDx: i32, iMinKashida: i32, #[buffer(cGlyphs)] #[out] piJustify: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptLayout(cRuns: i32, #[buffer(cRuns)] #[in] pbLevel: *const BYTE, #[buffer(cRuns)] #[opt] #[out] piVisualToLogical: *mut i32, #[buffer(cRuns)] #[opt] #[out] piLogicalToVisual: *mut i32) -> HRESULT;
+        extern fn ScriptLayout(cRuns: i32, #[buffer(cRuns)] #[in] #[read_only] pbLevel: *const BYTE, #[buffer(cRuns)] #[opt] #[out] piVisualToLogical: *mut i32, #[buffer(cRuns)] #[opt] #[out] piLogicalToVisual: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptPlace(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(cGlyphs)] #[in] pwGlyphs: *const WORD, cGlyphs: i32, #[buffer(cGlyphs)] #[in] psva: *const SCRIPT_VISATTR, #[buffer(1)] #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[buffer(cGlyphs)] #[out] piAdvance: *mut i32, #[buffer(cGlyphs)] #[opt] #[out] pGoffset: *mut GOFFSET, #[buffer(1)] #[out] pABC: *mut ABC) -> HRESULT;
+        extern fn ScriptPlace(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(cGlyphs)] #[in] #[read_only] pwGlyphs: *const WORD, cGlyphs: i32, #[buffer(cGlyphs)] #[in] #[read_only] psva: *const SCRIPT_VISATTR, #[buffer(1)] #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[buffer(cGlyphs)] #[out] piAdvance: *mut i32, #[buffer(cGlyphs)] #[opt] #[out] pGoffset: *mut GOFFSET, #[buffer(1)] #[out] pABC: *mut ABC) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptPlaceOpenType(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[buffer(cRanges)] #[in] #[opt] rcRangeChars: *mut i32, #[buffer(cRanges)] #[in] #[opt] rpRangeProperties: *mut *mut TEXTRANGE_PROPERTIES, #[in] cRanges: i32, #[buffer(cChars)] #[in] pwcChars: *const WCHAR, #[buffer(cChars)] #[in] pwLogClust: *mut WORD, #[buffer(cChars)] #[in] pCharProps: *mut SCRIPT_CHARPROP, #[in] cChars: i32, #[buffer(cGlyphs)] #[in] pwGlyphs: *const WORD, #[buffer(cGlyphs)] #[in] pGlyphProps: *const SCRIPT_GLYPHPROP, #[in] cGlyphs: i32, #[buffer(cGlyphs)] #[out] piAdvance: *mut i32, #[buffer(cGlyphs)] #[out] pGoffset: *mut GOFFSET, #[opt] #[out] pABC: *mut ABC) -> HRESULT;
+        extern fn ScriptPlaceOpenType(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[buffer(cRanges)] #[in] #[opt] #[read_only] rcRangeChars: *mut i32, #[buffer(cRanges)] #[in] #[opt] #[read_only] rpRangeProperties: *mut *mut TEXTRANGE_PROPERTIES, #[in] cRanges: i32, #[buffer(cChars)] #[in] #[read_only] pwcChars: *const WCHAR, #[buffer(cChars)] #[in] #[read_only] pwLogClust: *mut WORD, #[buffer(cChars)] #[in] #[read_only] pCharProps: *mut SCRIPT_CHARPROP, #[in] cChars: i32, #[buffer(cGlyphs)] #[in] #[read_only] pwGlyphs: *const WORD, #[buffer(cGlyphs)] #[in] #[read_only] pGlyphProps: *const SCRIPT_GLYPHPROP, #[in] cGlyphs: i32, #[buffer(cGlyphs)] #[out] piAdvance: *mut i32, #[buffer(cGlyphs)] #[out] pGoffset: *mut GOFFSET, #[opt] #[out] pABC: *mut ABC) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptPositionSingleGlyph(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] tagFeature: OPENTYPE_TAG, #[in] lParameter: LONG, #[in] wGlyphId: WORD, #[in] iAdvance: i32, #[in] GOffset: GOFFSET, #[out] piOutAdvance: *mut i32, #[out] pOutGoffset: *mut GOFFSET) -> HRESULT;
+        extern fn ScriptPositionSingleGlyph(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] #[read_only] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] tagFeature: OPENTYPE_TAG, #[in] lParameter: LONG, #[in] wGlyphId: WORD, #[in] iAdvance: i32, #[in] GOffset: GOFFSET, #[out] piOutAdvance: *mut i32, #[out] pOutGoffset: *mut GOFFSET) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
         extern fn ScriptRecordDigitSubstitution(Locale: LCID, #[buffer(1)] #[out] psds: *mut SCRIPT_DIGITSUBSTITUTE) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptShape(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(cChars)] #[in] pwcChars: *const WCHAR, cChars: i32, cMaxGlyphs: i32, #[buffer(1)] #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[buffer(cMaxGlyphs)] #[out] pwOutGlyphs: *mut WORD, #[buffer(cChars)] #[out] pwLogClust: *mut WORD, #[buffer(cMaxGlyphs)] #[out] psva: *mut SCRIPT_VISATTR, #[buffer(1)] #[out] pcGlyphs: *mut i32) -> HRESULT;
+        extern fn ScriptShape(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, #[buffer(cChars)] #[in] #[read_only] pwcChars: *const WCHAR, cChars: i32, cMaxGlyphs: i32, #[buffer(1)] #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[buffer(cMaxGlyphs)] #[out] pwOutGlyphs: *mut WORD, #[buffer(cChars)] #[out] pwLogClust: *mut WORD, #[buffer(cMaxGlyphs)] #[out] psva: *mut SCRIPT_VISATTR, #[buffer(1)] #[out] pcGlyphs: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptShapeOpenType(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[buffer(cRanges)] #[in] #[opt] rcRangeChars: *mut i32, #[buffer(cRanges)] #[in] #[opt] rpRangeProperties: *mut *mut TEXTRANGE_PROPERTIES, #[in] cRanges: i32, #[buffer(cChars)] #[in] pwcChars: *const WCHAR, #[in] cChars: i32, #[in] cMaxGlyphs: i32, #[buffer(cChars)] #[out] pwLogClust: *mut WORD, #[buffer(cChars)] #[out] pCharProps: *mut SCRIPT_CHARPROP, #[buffer(cMaxGlyphs)] #[out] pwOutGlyphs: *mut WORD, #[buffer(cMaxGlyphs)] #[out] pOutGlyphProps: *mut SCRIPT_GLYPHPROP, #[out] pcGlyphs: *mut i32) -> HRESULT;
+        extern fn ScriptShapeOpenType(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[out] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[buffer(cRanges)] #[in] #[opt] #[read_only] rcRangeChars: *mut i32, #[buffer(cRanges)] #[in] #[opt] #[read_only] rpRangeProperties: *mut *mut TEXTRANGE_PROPERTIES, #[in] cRanges: i32, #[buffer(cChars)] #[in] #[read_only] pwcChars: *const WCHAR, #[in] cChars: i32, #[in] cMaxGlyphs: i32, #[buffer(cChars)] #[out] pwLogClust: *mut WORD, #[buffer(cChars)] #[out] pCharProps: *mut SCRIPT_CHARPROP, #[buffer(cMaxGlyphs)] #[out] pwOutGlyphs: *mut WORD, #[buffer(cMaxGlyphs)] #[out] pOutGlyphProps: *mut SCRIPT_GLYPHPROP, #[out] pcGlyphs: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringAnalyse(hdc: HDC, pString: *const void, cString: i32, cGlyphs: i32, iCharset: i32, dwFlags: DWORD, iReqWidth: i32, #[buffer(1)] #[in] #[opt] psControl: *mut SCRIPT_CONTROL, #[buffer(1)] #[in] #[opt] psState: *mut SCRIPT_STATE, #[buffer(cString)] #[in] #[opt] piDx: *const i32, #[buffer(1)] #[in] #[opt] pTabdef: *mut SCRIPT_TABDEF, pbInClass: *const BYTE, #[incomplete] #[out] pssa: *mut SCRIPT_STRING_ANALYSIS) -> HRESULT;
+        extern fn ScriptStringAnalyse(hdc: HDC, pString: *const void, cString: i32, cGlyphs: i32, iCharset: i32, dwFlags: DWORD, iReqWidth: i32, #[buffer(1)] #[in] #[opt] #[read_only] psControl: *mut SCRIPT_CONTROL, #[buffer(1)] #[in] #[opt] #[read_only] psState: *mut SCRIPT_STATE, #[buffer(cString)] #[in] #[opt] #[read_only] piDx: *const i32, #[buffer(1)] #[in] #[opt] #[read_only] pTabdef: *mut SCRIPT_TABDEF, pbInClass: *const BYTE, #[incomplete] #[out] pssa: *mut SCRIPT_STRING_ANALYSIS) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringCPtoX(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS, icp: i32, fTrailing: BOOL, #[buffer(1)] #[out] pX: *mut i32) -> HRESULT;
+        extern fn ScriptStringCPtoX(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS, icp: i32, fTrailing: BOOL, #[buffer(1)] #[out] pX: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
         extern fn ScriptStringFree(#[buffer(1)] #[in] #[out] pssa: *mut SCRIPT_STRING_ANALYSIS) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringGetLogicalWidths(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS, piDx: *mut i32) -> HRESULT;
+        extern fn ScriptStringGetLogicalWidths(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS, piDx: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringGetOrder(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS, puOrder: *mut UINT) -> HRESULT;
+        extern fn ScriptStringGetOrder(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS, puOrder: *mut UINT) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringOut(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS, iX: i32, iY: i32, uOptions: UINT, #[buffer(1)] #[in] #[opt] prc: *const RECT, iMinSel: i32, iMaxSel: i32, fDisabled: BOOL) -> HRESULT;
+        extern fn ScriptStringOut(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS, iX: i32, iY: i32, uOptions: UINT, #[buffer(1)] #[in] #[opt] #[read_only] prc: *const RECT, iMinSel: i32, iMaxSel: i32, fDisabled: BOOL) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringValidate(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS) -> HRESULT;
+        extern fn ScriptStringValidate(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptStringXtoCP(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS, iX: i32, #[buffer(1)] #[out] piCh: *mut i32, #[buffer(1)] #[out] piTrailing: *mut i32) -> HRESULT;
+        extern fn ScriptStringXtoCP(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS, iX: i32, #[buffer(1)] #[out] piCh: *mut i32, #[buffer(1)] #[out] piTrailing: *mut i32) -> HRESULT;
         #[library("USP10.dll")]
-        extern fn ScriptString_pLogAttr(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS) -> *const SCRIPT_LOGATTR;
+        extern fn ScriptString_pLogAttr(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS) -> *const SCRIPT_LOGATTR;
         #[library("USP10.dll")]
-        extern fn ScriptString_pSize(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS) -> *const SIZE;
+        extern fn ScriptString_pSize(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS) -> *const SIZE;
         #[library("USP10.dll")]
-        extern fn ScriptString_pcOutChars(#[buffer(1)] #[in] ssa: SCRIPT_STRING_ANALYSIS) -> *const i32;
-        #[library("USP10.dll")]
-        #[must_use]
-        extern fn ScriptSubstituteSingleGlyph(#[in] #[opt] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] tagFeature: OPENTYPE_TAG, #[in] lParameter: LONG, #[in] wGlyphId: WORD, #[out] pwOutGlyphId: *mut WORD) -> HRESULT;
+        extern fn ScriptString_pcOutChars(#[buffer(1)] #[in] #[read_only] ssa: SCRIPT_STRING_ANALYSIS) -> *const i32;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptTextOut(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, x: i32, y: i32, fuOptions: UINT, #[buffer(1)] #[in] #[opt] lprc: *const RECT, #[buffer(1)] #[in] psa: *const SCRIPT_ANALYSIS, #[reserved] pwcReserved: *const WCHAR, #[reserved] iReserved: i32, #[buffer(cGlyphs)] #[in] pwGlyphs: *const WORD, cGlyphs: i32, #[buffer(cGlyphs)] #[in] piAdvance: *const i32, #[buffer(cGlyphs)] #[in] #[opt] piJustify: *const i32, #[buffer(cGlyphs)] #[in] pGoffset: *const GOFFSET) -> HRESULT;
+        extern fn ScriptSubstituteSingleGlyph(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[out] psc: *mut SCRIPT_CACHE, #[in] #[opt] #[read_only] psa: *mut SCRIPT_ANALYSIS, #[in] tagScript: OPENTYPE_TAG, #[in] tagLangSys: OPENTYPE_TAG, #[in] tagFeature: OPENTYPE_TAG, #[in] lParameter: LONG, #[in] wGlyphId: WORD, #[out] pwOutGlyphId: *mut WORD) -> HRESULT;
         #[library("USP10.dll")]
         #[must_use]
-        extern fn ScriptXtoCP(iX: i32, cChars: i32, cGlyphs: i32, #[buffer(cChars)] #[in] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] piAdvance: *const i32, #[buffer(1)] #[in] psa: *const SCRIPT_ANALYSIS, #[buffer(1)] #[out] piCP: *mut i32, #[buffer(1)] #[out] piTrailing: *mut i32) -> HRESULT;
+        extern fn ScriptTextOut(hdc: HDC, #[buffer(1)] #[in] #[out] psc: *mut SCRIPT_CACHE, x: i32, y: i32, fuOptions: UINT, #[buffer(1)] #[in] #[opt] #[read_only] lprc: *const RECT, #[buffer(1)] #[in] #[read_only] psa: *const SCRIPT_ANALYSIS, #[reserved] pwcReserved: *const WCHAR, #[reserved] iReserved: i32, #[buffer(cGlyphs)] #[in] #[read_only] pwGlyphs: *const WORD, cGlyphs: i32, #[buffer(cGlyphs)] #[in] #[read_only] piAdvance: *const i32, #[buffer(cGlyphs)] #[in] #[opt] #[read_only] piJustify: *const i32, #[buffer(cGlyphs)] #[in] #[read_only] pGoffset: *const GOFFSET) -> HRESULT;
+        #[library("USP10.dll")]
+        #[must_use]
+        extern fn ScriptXtoCP(iX: i32, cChars: i32, cGlyphs: i32, #[buffer(cChars)] #[in] #[read_only] pwLogClust: *const WORD, #[buffer(cGlyphs)] #[in] #[read_only] psva: *const SCRIPT_VISATTR, #[buffer(cGlyphs)] #[in] #[read_only] piAdvance: *const i32, #[buffer(1)] #[in] #[read_only] psa: *const SCRIPT_ANALYSIS, #[buffer(1)] #[out] piCP: *mut i32, #[buffer(1)] #[out] piTrailing: *mut i32) -> HRESULT;
         struct TEXTRANGE_PROPERTIES {
             potfRecords: *mut OPENTYPE_FEATURE_RECORD,
             cotfRecords: i32,

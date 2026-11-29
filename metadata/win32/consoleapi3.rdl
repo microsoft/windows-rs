@@ -2,9 +2,9 @@
 mod Windows {
     mod Win32 {
         #[library("KERNEL32.dll")]
-        extern fn AddConsoleAliasA(#[in] Source: LPSTR, #[in] Target: LPSTR, #[in] ExeName: LPSTR) -> BOOL;
+        extern fn AddConsoleAliasA(#[in] #[read_only] Source: LPSTR, #[in] #[read_only] Target: LPSTR, #[in] #[read_only] ExeName: LPSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn AddConsoleAliasW(#[in] Source: LPWSTR, #[in] Target: LPWSTR, #[in] ExeName: LPWSTR) -> BOOL;
+        extern fn AddConsoleAliasW(#[in] #[read_only] Source: LPWSTR, #[in] #[read_only] Target: LPWSTR, #[in] #[read_only] ExeName: LPWSTR) -> BOOL;
         struct CONSOLE_FONT_INFOEX {
             cbSize: ULONG,
             nFont: DWORD,
@@ -34,11 +34,11 @@ mod Windows {
         const CONSOLE_SELECTION_NOT_EMPTY: i32 = 2;
         const CONSOLE_WINDOWED_MODE: i32 = 2;
         #[library("KERNEL32.dll")]
-        extern fn ExpungeConsoleCommandHistoryA(#[in] ExeName: LPSTR);
+        extern fn ExpungeConsoleCommandHistoryA(#[in] #[read_only] ExeName: LPSTR);
         #[library("KERNEL32.dll")]
-        extern fn ExpungeConsoleCommandHistoryW(#[in] ExeName: LPWSTR);
+        extern fn ExpungeConsoleCommandHistoryW(#[in] #[read_only] ExeName: LPWSTR);
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleAliasA(#[in] Source: LPSTR, #[buffer(TargetBufferLength)] #[out] TargetBuffer: LPSTR, #[in] TargetBufferLength: DWORD, #[in] ExeName: LPSTR) -> DWORD;
+        extern fn GetConsoleAliasA(#[in] #[read_only] Source: LPSTR, #[buffer(TargetBufferLength)] #[out] TargetBuffer: LPSTR, #[in] TargetBufferLength: DWORD, #[in] #[read_only] ExeName: LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleAliasExesA(#[buffer(ExeNameBufferLength)] #[out] ExeNameBuffer: LPSTR, #[in] ExeNameBufferLength: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
@@ -48,27 +48,27 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetConsoleAliasExesW(#[buffer(ExeNameBufferLength)] #[out] ExeNameBuffer: LPWSTR, #[in] ExeNameBufferLength: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleAliasW(#[in] Source: LPWSTR, #[buffer(TargetBufferLength)] #[out] TargetBuffer: LPWSTR, #[in] TargetBufferLength: DWORD, #[in] ExeName: LPWSTR) -> DWORD;
+        extern fn GetConsoleAliasW(#[in] #[read_only] Source: LPWSTR, #[buffer(TargetBufferLength)] #[out] TargetBuffer: LPWSTR, #[in] TargetBufferLength: DWORD, #[in] #[read_only] ExeName: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleAliasesA(#[buffer(AliasBufferLength)] #[out] AliasBuffer: LPSTR, #[in] AliasBufferLength: DWORD, #[in] ExeName: LPSTR) -> DWORD;
+        extern fn GetConsoleAliasesA(#[buffer(AliasBufferLength)] #[out] AliasBuffer: LPSTR, #[in] AliasBufferLength: DWORD, #[in] #[read_only] ExeName: LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleAliasesLengthA(#[in] ExeName: LPSTR) -> DWORD;
+        extern fn GetConsoleAliasesLengthA(#[in] #[read_only] ExeName: LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleAliasesLengthW(#[in] ExeName: LPWSTR) -> DWORD;
+        extern fn GetConsoleAliasesLengthW(#[in] #[read_only] ExeName: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleAliasesW(#[buffer(AliasBufferLength)] #[out] AliasBuffer: LPWSTR, #[in] AliasBufferLength: DWORD, #[in] ExeName: LPWSTR) -> DWORD;
+        extern fn GetConsoleAliasesW(#[buffer(AliasBufferLength)] #[out] AliasBuffer: LPWSTR, #[in] AliasBufferLength: DWORD, #[in] #[read_only] ExeName: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleCommandHistoryA(#[buffer(bytes(CommandBufferLength))] #[out] Commands: LPSTR, #[in] CommandBufferLength: DWORD, #[in] ExeName: LPSTR) -> DWORD;
+        extern fn GetConsoleCommandHistoryA(#[buffer(bytes(CommandBufferLength))] #[out] Commands: LPSTR, #[in] CommandBufferLength: DWORD, #[in] #[read_only] ExeName: LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleCommandHistoryLengthA(#[in] ExeName: LPSTR) -> DWORD;
+        extern fn GetConsoleCommandHistoryLengthA(#[in] #[read_only] ExeName: LPSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleCommandHistoryLengthW(#[in] ExeName: LPWSTR) -> DWORD;
+        extern fn GetConsoleCommandHistoryLengthW(#[in] #[read_only] ExeName: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleCommandHistoryW(#[buffer(bytes(CommandBufferLength))] #[out] Commands: LPWSTR, #[in] CommandBufferLength: DWORD, #[in] ExeName: LPWSTR) -> DWORD;
+        extern fn GetConsoleCommandHistoryW(#[buffer(bytes(CommandBufferLength))] #[out] Commands: LPWSTR, #[in] CommandBufferLength: DWORD, #[in] #[read_only] ExeName: LPWSTR) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleDisplayMode(#[out] lpModeFlags: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetConsoleFontSize(#[in] hConsoleOutput: HANDLE, #[in] nFont: DWORD) -> COORD;
+        extern fn GetConsoleFontSize(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] nFont: DWORD) -> COORD;
         #[library("KERNEL32.dll")]
         extern fn GetConsoleHistoryInfo(#[out] lpConsoleHistoryInfo: PCONSOLE_HISTORY_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -78,9 +78,9 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetConsoleWindow() -> HWND;
         #[library("KERNEL32.dll")]
-        extern fn GetCurrentConsoleFont(#[in] hConsoleOutput: HANDLE, #[in] bMaximumWindow: BOOL, #[out] lpConsoleCurrentFont: PCONSOLE_FONT_INFO) -> BOOL;
+        extern fn GetCurrentConsoleFont(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] bMaximumWindow: BOOL, #[out] lpConsoleCurrentFont: PCONSOLE_FONT_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetCurrentConsoleFontEx(#[in] hConsoleOutput: HANDLE, #[in] bMaximumWindow: BOOL, #[out] lpConsoleCurrentFontEx: PCONSOLE_FONT_INFOEX) -> BOOL;
+        extern fn GetCurrentConsoleFontEx(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] bMaximumWindow: BOOL, #[out] lpConsoleCurrentFontEx: PCONSOLE_FONT_INFOEX) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetNumberOfConsoleMouseButtons(#[out] lpNumberOfMouseButtons: LPDWORD) -> BOOL;
         const HISTORY_NO_DUP_FLAG: i32 = 1;
@@ -88,14 +88,14 @@ mod Windows {
         type PCONSOLE_HISTORY_INFO = *mut CONSOLE_HISTORY_INFO;
         type PCONSOLE_SELECTION_INFO = *mut CONSOLE_SELECTION_INFO;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleDisplayMode(#[in] hConsoleOutput: HANDLE, #[in] dwFlags: DWORD, #[opt] #[out] lpNewScreenBufferDimensions: PCOORD) -> BOOL;
+        extern fn SetConsoleDisplayMode(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] dwFlags: DWORD, #[opt] #[out] lpNewScreenBufferDimensions: PCOORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleHistoryInfo(#[in] lpConsoleHistoryInfo: PCONSOLE_HISTORY_INFO) -> BOOL;
+        extern fn SetConsoleHistoryInfo(#[in] #[read_only] lpConsoleHistoryInfo: PCONSOLE_HISTORY_INFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleNumberOfCommandsA(#[in] Number: DWORD, #[in] ExeName: LPSTR) -> BOOL;
+        extern fn SetConsoleNumberOfCommandsA(#[in] Number: DWORD, #[in] #[read_only] ExeName: LPSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetConsoleNumberOfCommandsW(#[in] Number: DWORD, #[in] ExeName: LPWSTR) -> BOOL;
+        extern fn SetConsoleNumberOfCommandsW(#[in] Number: DWORD, #[in] #[read_only] ExeName: LPWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetCurrentConsoleFontEx(#[in] hConsoleOutput: HANDLE, #[in] bMaximumWindow: BOOL, #[in] lpConsoleCurrentFontEx: PCONSOLE_FONT_INFOEX) -> BOOL;
+        extern fn SetCurrentConsoleFontEx(#[in] #[read_only] hConsoleOutput: HANDLE, #[in] bMaximumWindow: BOOL, #[in] #[read_only] lpConsoleCurrentFontEx: PCONSOLE_FONT_INFOEX) -> BOOL;
     }
 }

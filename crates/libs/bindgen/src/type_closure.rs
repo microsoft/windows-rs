@@ -272,7 +272,8 @@ impl CombineClosure for Type {
             {
                 continue;
             }
-            definition.combine_definition_closure(types, cx, reached);
+            // Definitions keep their metadata gates, so their dependencies must cover those gates.
+            definition.combine_definition_closure(types, cx, arch_mask(own));
         }
     }
 

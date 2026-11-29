@@ -253,19 +253,19 @@ mod Windows {
         const ISC_SHOWUICOMPOSITIONWINDOW: u32 = 2147483648;
         const ISC_SHOWUIGUIDELINE: i32 = 1073741824;
         #[library("IMM32.dll")]
-        extern fn ImmAssociateContext(param0: HWND, param1: HIMC) -> HIMC;
+        extern fn ImmAssociateContext(#[in] param0: HWND, #[in] param1: HIMC) -> HIMC;
         #[library("IMM32.dll")]
-        extern fn ImmAssociateContextEx(#[in] param0: HWND, #[in] param1: HIMC, #[in] param2: DWORD) -> BOOL;
+        extern fn ImmAssociateContextEx(#[in] #[read_only] param0: HWND, #[in] #[read_only] param1: HIMC, #[in] param2: DWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmConfigureIMEA(param0: HKL, param1: HWND, param2: DWORD, param3: LPVOID) -> BOOL;
+        extern fn ImmConfigureIMEA(#[in] param0: HKL, #[in] param1: HWND, #[in] param2: DWORD, #[in] param3: LPVOID) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmConfigureIMEW(param0: HKL, param1: HWND, param2: DWORD, param3: LPVOID) -> BOOL;
+        extern fn ImmConfigureIMEW(#[in] param0: HKL, #[in] param1: HWND, #[in] param2: DWORD, #[in] param3: LPVOID) -> BOOL;
         #[library("IMM32.dll")]
         extern fn ImmCreateContext() -> HIMC;
         #[library("IMM32.dll")]
-        extern fn ImmDestroyContext(param0: HIMC) -> BOOL;
+        extern fn ImmDestroyContext(#[in] param0: HIMC) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmDisableIME(param0: DWORD) -> BOOL;
+        extern fn ImmDisableIME(#[in] param0: DWORD) -> BOOL;
         #[library("IMM32.dll")]
         extern fn ImmDisableLegacyIME() -> BOOL;
         #[library("IMM32.dll")]
@@ -273,113 +273,113 @@ mod Windows {
         #[library("IMM32.dll")]
         extern fn ImmEnumInputContext(idThread: DWORD, lpfn: IMCENUMPROC, lParam: LPARAM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmEnumRegisterWordA(param0: HKL, param1: REGISTERWORDENUMPROCA, #[in] #[opt] lpszReading: LPCSTR, param3: DWORD, #[in] #[opt] lpszRegister: LPCSTR, param5: LPVOID) -> UINT;
+        extern fn ImmEnumRegisterWordA(#[in] param0: HKL, #[in] param1: REGISTERWORDENUMPROCA, #[in] #[opt] #[read_only] lpszReading: LPCSTR, #[in] param3: DWORD, #[in] #[opt] #[read_only] lpszRegister: LPCSTR, #[in] param5: LPVOID) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmEnumRegisterWordW(param0: HKL, param1: REGISTERWORDENUMPROCW, #[in] #[opt] lpszReading: LPCWSTR, param3: DWORD, #[in] #[opt] lpszRegister: LPCWSTR, param5: LPVOID) -> UINT;
+        extern fn ImmEnumRegisterWordW(#[in] param0: HKL, #[in] param1: REGISTERWORDENUMPROCW, #[in] #[opt] #[read_only] lpszReading: LPCWSTR, #[in] param3: DWORD, #[in] #[opt] #[read_only] lpszRegister: LPCWSTR, #[in] param5: LPVOID) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmEscapeA(param0: HKL, param1: HIMC, param2: UINT, param3: LPVOID) -> LRESULT;
+        extern fn ImmEscapeA(#[in] param0: HKL, #[in] param1: HIMC, #[in] param2: UINT, #[in] param3: LPVOID) -> LRESULT;
         #[library("IMM32.dll")]
-        extern fn ImmEscapeW(param0: HKL, param1: HIMC, param2: UINT, param3: LPVOID) -> LRESULT;
+        extern fn ImmEscapeW(#[in] param0: HKL, #[in] param1: HIMC, #[in] param2: UINT, #[in] param3: LPVOID) -> LRESULT;
         #[library("IMM32.dll")]
-        extern fn ImmGetCandidateListA(param0: HIMC, deIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpCandList: LPCANDIDATELIST, dwBufLen: DWORD) -> DWORD;
+        extern fn ImmGetCandidateListA(#[in] param0: HIMC, #[in] deIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpCandList: LPCANDIDATELIST, #[in] dwBufLen: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetCandidateListCountA(param0: HIMC, #[out] lpdwListCount: LPDWORD) -> DWORD;
+        extern fn ImmGetCandidateListCountA(#[in] param0: HIMC, #[out] lpdwListCount: LPDWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetCandidateListCountW(param0: HIMC, #[out] lpdwListCount: LPDWORD) -> DWORD;
+        extern fn ImmGetCandidateListCountW(#[in] param0: HIMC, #[out] lpdwListCount: LPDWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetCandidateListW(param0: HIMC, deIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpCandList: LPCANDIDATELIST, dwBufLen: DWORD) -> DWORD;
+        extern fn ImmGetCandidateListW(#[in] param0: HIMC, #[in] deIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpCandList: LPCANDIDATELIST, #[in] dwBufLen: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetCandidateWindow(param0: HIMC, param1: DWORD, #[out] lpCandidate: LPCANDIDATEFORM) -> BOOL;
+        extern fn ImmGetCandidateWindow(#[in] param0: HIMC, #[in] param1: DWORD, #[out] lpCandidate: LPCANDIDATEFORM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetCompositionFontA(param0: HIMC, #[out] lplf: LPLOGFONTA) -> BOOL;
+        extern fn ImmGetCompositionFontA(#[in] param0: HIMC, #[out] lplf: LPLOGFONTA) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetCompositionFontW(param0: HIMC, #[out] lplf: LPLOGFONTW) -> BOOL;
+        extern fn ImmGetCompositionFontW(#[in] param0: HIMC, #[out] lplf: LPLOGFONTW) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetCompositionStringA(param0: HIMC, param1: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPVOID, dwBufLen: DWORD) -> LONG;
+        extern fn ImmGetCompositionStringA(#[in] param0: HIMC, #[in] param1: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPVOID, #[in] dwBufLen: DWORD) -> LONG;
         #[library("IMM32.dll")]
-        extern fn ImmGetCompositionStringW(param0: HIMC, param1: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPVOID, dwBufLen: DWORD) -> LONG;
+        extern fn ImmGetCompositionStringW(#[in] param0: HIMC, #[in] param1: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPVOID, #[in] dwBufLen: DWORD) -> LONG;
         #[library("IMM32.dll")]
-        extern fn ImmGetCompositionWindow(param0: HIMC, #[out] lpCompForm: LPCOMPOSITIONFORM) -> BOOL;
+        extern fn ImmGetCompositionWindow(#[in] param0: HIMC, #[out] lpCompForm: LPCOMPOSITIONFORM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetContext(param0: HWND) -> HIMC;
+        extern fn ImmGetContext(#[in] param0: HWND) -> HIMC;
         #[library("IMM32.dll")]
-        extern fn ImmGetConversionListA(param0: HKL, param1: HIMC, #[in] lpSrc: LPCSTR, #[buffer(bytes(dwBufLen))] #[out] lpDst: LPCANDIDATELIST, dwBufLen: DWORD, uFlag: UINT) -> DWORD;
+        extern fn ImmGetConversionListA(#[in] param0: HKL, #[in] param1: HIMC, #[in] #[read_only] lpSrc: LPCSTR, #[buffer(bytes(dwBufLen))] #[out] lpDst: LPCANDIDATELIST, #[in] dwBufLen: DWORD, #[in] uFlag: UINT) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetConversionListW(param0: HKL, param1: HIMC, #[in] lpSrc: LPCWSTR, #[buffer(bytes(dwBufLen))] #[out] lpDst: LPCANDIDATELIST, dwBufLen: DWORD, uFlag: UINT) -> DWORD;
+        extern fn ImmGetConversionListW(#[in] param0: HKL, #[in] param1: HIMC, #[in] #[read_only] lpSrc: LPCWSTR, #[buffer(bytes(dwBufLen))] #[out] lpDst: LPCANDIDATELIST, #[in] dwBufLen: DWORD, #[in] uFlag: UINT) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetConversionStatus(param0: HIMC, #[opt] #[out] lpfdwConversion: LPDWORD, #[opt] #[out] lpfdwSentence: LPDWORD) -> BOOL;
+        extern fn ImmGetConversionStatus(#[in] param0: HIMC, #[opt] #[out] lpfdwConversion: LPDWORD, #[opt] #[out] lpfdwSentence: LPDWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetDefaultIMEWnd(param0: HWND) -> HWND;
+        extern fn ImmGetDefaultIMEWnd(#[in] param0: HWND) -> HWND;
         #[library("IMM32.dll")]
-        extern fn ImmGetDescriptionA(param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszDescription: LPSTR, uBufLen: UINT) -> UINT;
+        extern fn ImmGetDescriptionA(#[in] param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszDescription: LPSTR, #[in] uBufLen: UINT) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmGetDescriptionW(param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszDescription: LPWSTR, uBufLen: UINT) -> UINT;
+        extern fn ImmGetDescriptionW(#[in] param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszDescription: LPWSTR, #[in] uBufLen: UINT) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmGetGuideLineA(#[in] param0: HIMC, #[in] dwIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPSTR, #[in] dwBufLen: DWORD) -> DWORD;
+        extern fn ImmGetGuideLineA(#[in] #[read_only] param0: HIMC, #[in] dwIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPSTR, #[in] dwBufLen: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetGuideLineW(#[in] param0: HIMC, #[in] dwIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPWSTR, #[in] dwBufLen: DWORD) -> DWORD;
+        extern fn ImmGetGuideLineW(#[in] #[read_only] param0: HIMC, #[in] dwIndex: DWORD, #[buffer(bytes(dwBufLen))] #[opt] #[out] lpBuf: LPWSTR, #[in] dwBufLen: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetIMEFileNameA(param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszFileName: LPSTR, uBufLen: UINT) -> UINT;
+        extern fn ImmGetIMEFileNameA(#[in] param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszFileName: LPSTR, #[in] uBufLen: UINT) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmGetIMEFileNameW(param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszFileName: LPWSTR, uBufLen: UINT) -> UINT;
+        extern fn ImmGetIMEFileNameW(#[in] param0: HKL, #[buffer(uBufLen)] #[opt] #[out] lpszFileName: LPWSTR, #[in] uBufLen: UINT) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmGetImeMenuItemsA(param0: HIMC, param1: DWORD, param2: DWORD, #[opt] #[out] lpImeParentMenu: LPIMEMENUITEMINFOA, #[buffer(bytes(dwSize))] #[opt] #[out] lpImeMenu: LPIMEMENUITEMINFOA, dwSize: DWORD) -> DWORD;
+        extern fn ImmGetImeMenuItemsA(#[in] param0: HIMC, #[in] param1: DWORD, #[in] param2: DWORD, #[opt] #[out] lpImeParentMenu: LPIMEMENUITEMINFOA, #[buffer(bytes(dwSize))] #[opt] #[out] lpImeMenu: LPIMEMENUITEMINFOA, #[in] dwSize: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetImeMenuItemsW(param0: HIMC, param1: DWORD, param2: DWORD, #[opt] #[out] lpImeParentMenu: LPIMEMENUITEMINFOW, #[buffer(bytes(dwSize))] #[opt] #[out] lpImeMenu: LPIMEMENUITEMINFOW, dwSize: DWORD) -> DWORD;
+        extern fn ImmGetImeMenuItemsW(#[in] param0: HIMC, #[in] param1: DWORD, #[in] param2: DWORD, #[opt] #[out] lpImeParentMenu: LPIMEMENUITEMINFOW, #[buffer(bytes(dwSize))] #[opt] #[out] lpImeMenu: LPIMEMENUITEMINFOW, #[in] dwSize: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetOpenStatus(param0: HIMC) -> BOOL;
+        extern fn ImmGetOpenStatus(#[in] param0: HIMC) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetProperty(param0: HKL, param1: DWORD) -> DWORD;
+        extern fn ImmGetProperty(#[in] param0: HKL, #[in] param1: DWORD) -> DWORD;
         #[library("IMM32.dll")]
-        extern fn ImmGetRegisterWordStyleA(param0: HKL, nItem: UINT, #[buffer(nItem)] #[out] lpStyleBuf: LPSTYLEBUFA) -> UINT;
+        extern fn ImmGetRegisterWordStyleA(#[in] param0: HKL, #[in] nItem: UINT, #[buffer(nItem)] #[out] lpStyleBuf: LPSTYLEBUFA) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmGetRegisterWordStyleW(param0: HKL, nItem: UINT, #[buffer(nItem)] #[out] lpStyleBuf: LPSTYLEBUFW) -> UINT;
+        extern fn ImmGetRegisterWordStyleW(#[in] param0: HKL, #[in] nItem: UINT, #[buffer(nItem)] #[out] lpStyleBuf: LPSTYLEBUFW) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmGetStatusWindowPos(param0: HIMC, #[out] lpptPos: LPPOINT) -> BOOL;
+        extern fn ImmGetStatusWindowPos(#[in] param0: HIMC, #[out] lpptPos: LPPOINT) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmGetVirtualKey(param0: HWND) -> UINT;
+        extern fn ImmGetVirtualKey(#[in] param0: HWND) -> UINT;
         #[library("IMM32.dll")]
-        extern fn ImmInstallIMEA(#[in] lpszIMEFileName: LPCSTR, #[in] lpszLayoutText: LPCSTR) -> HKL;
+        extern fn ImmInstallIMEA(#[in] #[read_only] lpszIMEFileName: LPCSTR, #[in] #[read_only] lpszLayoutText: LPCSTR) -> HKL;
         #[library("IMM32.dll")]
-        extern fn ImmInstallIMEW(#[in] lpszIMEFileName: LPCWSTR, #[in] lpszLayoutText: LPCWSTR) -> HKL;
+        extern fn ImmInstallIMEW(#[in] #[read_only] lpszIMEFileName: LPCWSTR, #[in] #[read_only] lpszLayoutText: LPCWSTR) -> HKL;
         #[library("IMM32.dll")]
-        extern fn ImmIsIME(param0: HKL) -> BOOL;
+        extern fn ImmIsIME(#[in] param0: HKL) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmIsUIMessageA(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> BOOL;
+        extern fn ImmIsUIMessageA(#[in] param0: HWND, #[in] param1: UINT, #[in] param2: WPARAM, #[in] param3: LPARAM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmIsUIMessageW(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> BOOL;
+        extern fn ImmIsUIMessageW(#[in] param0: HWND, #[in] param1: UINT, #[in] param2: WPARAM, #[in] param3: LPARAM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmNotifyIME(param0: HIMC, dwAction: DWORD, dwIndex: DWORD, dwValue: DWORD) -> BOOL;
+        extern fn ImmNotifyIME(#[in] param0: HIMC, #[in] dwAction: DWORD, #[in] dwIndex: DWORD, #[in] dwValue: DWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmRegisterWordA(param0: HKL, #[in] lpszReading: LPCSTR, param2: DWORD, #[in] lpszRegister: LPCSTR) -> BOOL;
+        extern fn ImmRegisterWordA(#[in] param0: HKL, #[in] #[read_only] lpszReading: LPCSTR, #[in] param2: DWORD, #[in] #[read_only] lpszRegister: LPCSTR) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmRegisterWordW(param0: HKL, #[in] lpszReading: LPCWSTR, param2: DWORD, #[in] lpszRegister: LPCWSTR) -> BOOL;
+        extern fn ImmRegisterWordW(#[in] param0: HKL, #[in] #[read_only] lpszReading: LPCWSTR, #[in] param2: DWORD, #[in] #[read_only] lpszRegister: LPCWSTR) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmReleaseContext(param0: HWND, param1: HIMC) -> BOOL;
+        extern fn ImmReleaseContext(#[in] param0: HWND, #[in] param1: HIMC) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetCandidateWindow(param0: HIMC, #[in] lpCandidate: LPCANDIDATEFORM) -> BOOL;
+        extern fn ImmSetCandidateWindow(#[in] param0: HIMC, #[in] #[read_only] lpCandidate: LPCANDIDATEFORM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetCompositionFontA(param0: HIMC, #[in] lplf: LPLOGFONTA) -> BOOL;
+        extern fn ImmSetCompositionFontA(#[in] param0: HIMC, #[in] #[read_only] lplf: LPLOGFONTA) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetCompositionFontW(param0: HIMC, #[in] lplf: LPLOGFONTW) -> BOOL;
+        extern fn ImmSetCompositionFontW(#[in] param0: HIMC, #[in] #[read_only] lplf: LPLOGFONTW) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetCompositionStringA(param0: HIMC, dwIndex: DWORD, #[buffer(bytes(dwCompLen))] #[in] #[opt] lpComp: LPVOID, dwCompLen: DWORD, #[buffer(bytes(dwReadLen))] #[in] #[opt] lpRead: LPVOID, dwReadLen: DWORD) -> BOOL;
+        extern fn ImmSetCompositionStringA(#[in] param0: HIMC, #[in] dwIndex: DWORD, #[buffer(bytes(dwCompLen))] #[in] #[opt] #[read_only] lpComp: LPVOID, #[in] dwCompLen: DWORD, #[buffer(bytes(dwReadLen))] #[in] #[opt] #[read_only] lpRead: LPVOID, #[in] dwReadLen: DWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetCompositionStringW(param0: HIMC, dwIndex: DWORD, #[buffer(bytes(dwCompLen))] #[in] #[opt] lpComp: LPVOID, dwCompLen: DWORD, #[buffer(bytes(dwReadLen))] #[in] #[opt] lpRead: LPVOID, dwReadLen: DWORD) -> BOOL;
+        extern fn ImmSetCompositionStringW(#[in] param0: HIMC, #[in] dwIndex: DWORD, #[buffer(bytes(dwCompLen))] #[in] #[opt] #[read_only] lpComp: LPVOID, #[in] dwCompLen: DWORD, #[buffer(bytes(dwReadLen))] #[in] #[opt] #[read_only] lpRead: LPVOID, #[in] dwReadLen: DWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetCompositionWindow(param0: HIMC, #[in] lpCompForm: LPCOMPOSITIONFORM) -> BOOL;
+        extern fn ImmSetCompositionWindow(#[in] param0: HIMC, #[in] #[read_only] lpCompForm: LPCOMPOSITIONFORM) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetConversionStatus(param0: HIMC, param1: DWORD, param2: DWORD) -> BOOL;
+        extern fn ImmSetConversionStatus(#[in] param0: HIMC, #[in] param1: DWORD, #[in] param2: DWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetOpenStatus(param0: HIMC, param1: BOOL) -> BOOL;
+        extern fn ImmSetOpenStatus(#[in] param0: HIMC, #[in] param1: BOOL) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSetStatusWindowPos(param0: HIMC, #[in] lpptPos: LPPOINT) -> BOOL;
+        extern fn ImmSetStatusWindowPos(#[in] param0: HIMC, #[in] #[read_only] lpptPos: LPPOINT) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmSimulateHotKey(param0: HWND, param1: DWORD) -> BOOL;
+        extern fn ImmSimulateHotKey(#[in] param0: HWND, #[in] param1: DWORD) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmUnregisterWordA(param0: HKL, #[in] lpszReading: LPCSTR, param2: DWORD, #[in] lpszUnregister: LPCSTR) -> BOOL;
+        extern fn ImmUnregisterWordA(#[in] param0: HKL, #[in] #[read_only] lpszReading: LPCSTR, #[in] param2: DWORD, #[in] #[read_only] lpszUnregister: LPCSTR) -> BOOL;
         #[library("IMM32.dll")]
-        extern fn ImmUnregisterWordW(param0: HKL, #[in] lpszReading: LPCWSTR, param2: DWORD, #[in] lpszUnregister: LPCWSTR) -> BOOL;
+        extern fn ImmUnregisterWordW(#[in] param0: HKL, #[in] #[read_only] lpszReading: LPCWSTR, #[in] param2: DWORD, #[in] #[read_only] lpszUnregister: LPCWSTR) -> BOOL;
         type LPCANDIDATEFORM = *mut CANDIDATEFORM;
         type LPCANDIDATELIST = *mut CANDIDATELIST;
         type LPCOMPOSITIONFORM = *mut COMPOSITIONFORM;
@@ -454,8 +454,8 @@ mod Windows {
             lpReading: LPSTR,
             lpWord: LPSTR,
         }
-        extern fn REGISTERWORDENUMPROCA(#[in] lpszReading: LPCSTR, param1: DWORD, #[in] lpszString: LPCSTR, param3: LPVOID) -> i32;
-        extern fn REGISTERWORDENUMPROCW(#[in] lpszReading: LPCWSTR, param1: DWORD, #[in] lpszString: LPCWSTR, param3: LPVOID) -> i32;
+        extern fn REGISTERWORDENUMPROCA(#[in] #[read_only] lpszReading: LPCSTR, param1: DWORD, #[in] #[read_only] lpszString: LPCSTR, param3: LPVOID) -> i32;
+        extern fn REGISTERWORDENUMPROCW(#[in] #[read_only] lpszReading: LPCWSTR, param1: DWORD, #[in] #[read_only] lpszString: LPCWSTR, param3: LPVOID) -> i32;
         struct REGISTERWORDW {
             lpReading: LPWSTR,
             lpWord: LPWSTR,

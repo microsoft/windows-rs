@@ -2,10 +2,10 @@
 mod Windows {
     mod Win32 {
         #[library("ADVAPI32.dll")]
-        extern fn CloseThreadWaitChainSession(#[in] WctHandle: HWCT);
+        extern fn CloseThreadWaitChainSession(#[in] #[read_only] WctHandle: HWCT);
         #[library("ADVAPI32.dll")]
         #[must_use]
-        extern fn GetThreadWaitChain(#[in] WctHandle: HWCT, #[in] #[opt] Context: DWORD_PTR, #[in] Flags: DWORD, #[in] ThreadId: DWORD, #[in] #[out] NodeCount: LPDWORD, #[buffer(*NodeCount)] #[out] NodeInfoArray: PWAITCHAIN_NODE_INFO, #[out] IsCycle: LPBOOL) -> BOOL;
+        extern fn GetThreadWaitChain(#[in] #[read_only] WctHandle: HWCT, #[in] #[opt] Context: DWORD_PTR, #[in] Flags: DWORD, #[in] ThreadId: DWORD, #[in] #[out] NodeCount: LPDWORD, #[buffer(*NodeCount)] #[out] NodeInfoArray: PWAITCHAIN_NODE_INFO, #[out] IsCycle: LPBOOL) -> BOOL;
         type HWCT = *mut void;
         #[library("ADVAPI32.dll")]
         #[must_use]

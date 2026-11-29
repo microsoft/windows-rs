@@ -281,7 +281,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn OleLoadPictureFileEx(varFileName: VARIANT, xSizeDesired: DWORD, ySizeDesired: DWORD, dwFlags: DWORD, lplpdispPicture: *mut LPDISPATCH) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn OleLoadPicturePath(#[in] szURLorPath: LPOLESTR, punkCaller: LPUNKNOWN, dwReserved: DWORD, clrReserved: OLE_COLOR, riid: &IID, ppvRet: *mut LPVOID) -> HRESULT;
+        extern fn OleLoadPicturePath(#[in] #[read_only] szURLorPath: LPOLESTR, punkCaller: LPUNKNOWN, dwReserved: DWORD, clrReserved: OLE_COLOR, riid: &IID, ppvRet: *mut LPVOID) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn OleSavePictureFile(lpdispPicture: LPDISPATCH, bstrFileName: BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]

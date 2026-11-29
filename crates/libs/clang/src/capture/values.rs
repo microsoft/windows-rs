@@ -140,7 +140,7 @@ impl Capture<'_> {
             let parameter = unsafe { clang_Cursor_getArgument(cursor, index) };
             parameters.push(self.parameter(parameter)?);
         }
-        self.parameter_comments(cursor, &mut parameters);
+        self.parameter_contracts(cursor, &mut parameters)?;
         let (convention_origin, stdcall_candidate) = if language == LanguageLinkage::C {
             self.import_convention(cursor, canonical)?
         } else {
@@ -242,7 +242,8 @@ impl Capture<'_> {
         ))
     }
 
-    fn parameter(&mut self, cursor: CXCursor) -> Result<Parameter, Error> {
+    pub(super) fn parameter(&mut self, cursor: CXCursor) -> Result<Parameter, Error> {
+        self.parameter_macros(cursor)?;
         let mut expression = CXCursor::default();
         let mut spelling = CXString::default();
         let status = unsafe {
@@ -298,7 +299,7 @@ impl Capture<'_> {
             .into_iter()
             .map(|parameter| self.parameter(parameter))
             .collect::<Result<Vec<_>, _>>()?;
-        self.parameter_comments(cursor, &mut parameters);
+        self.parameter_contracts(cursor, &mut parameters)?;
         Ok(Some(parameters))
     }
 

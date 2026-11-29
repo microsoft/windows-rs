@@ -51,7 +51,7 @@ mod Windows {
         extern fn CLIPFORMAT_UserUnmarshal64(#[in] param0: *mut u32, #[buffer(0)] #[in] param1: *mut u8, #[out] param2: *mut CLIPFORMAT) -> *mut u8;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CLSIDFromProgIDEx(#[in] lpszProgID: LPCOLESTR, #[out] lpclsid: LPCLSID) -> HRESULT;
+        extern fn CLSIDFromProgIDEx(#[in] #[read_only] lpszProgID: LPCOLESTR, #[out] lpclsid: LPCLSID) -> HRESULT;
         const CLSID_BroadcastEventService: GUID = 0x0b3ffb92_0919_4934_9d5b_619c719d0202;
         #[library("ole32.dll")]
         extern fn CoFileTimeNow(#[out] lpFileTime: *mut FILETIME) -> HRESULT;
@@ -111,7 +111,7 @@ mod Windows {
         const GUID_DEVINTERFACE_WRITEONCEDISK: GUID = 0x53f5630c_b6bf_11d0_94f2_00a0c91efb8b;
         const GUID_DEVINTERFACE_ZNSDISK: GUID = 0xb87941c5_ffdb_43c7_b6b1_20b632f0b109;
         #[library("SHELL32.dll")]
-        extern fn GetFileNameFromBrowse(#[in] #[opt] hwnd: HWND, #[buffer(cchFilePath)] #[in] #[out] pszFilePath: PWSTR, cchFilePath: UINT, #[in] #[opt] pszWorkingDir: PCWSTR, #[in] pszDefExt: PCWSTR, #[in] #[opt] pszFilters: PCWSTR, #[in] #[opt] pszTitle: PCWSTR) -> BOOL;
+        extern fn GetFileNameFromBrowse(#[in] #[opt] #[read_only] hwnd: HWND, #[buffer(cchFilePath)] #[in] #[out] pszFilePath: PWSTR, cchFilePath: UINT, #[in] #[opt] #[read_only] pszWorkingDir: PCWSTR, #[in] #[read_only] pszDefExt: PCWSTR, #[in] #[opt] #[read_only] pszFilters: PCWSTR, #[in] #[opt] #[read_only] pszTitle: PCWSTR) -> BOOL;
         #[library("ole32.dll")]
         extern fn HACCEL_UserFree(#[in] param0: *mut u32, #[in] param1: *mut HACCEL);
         #[arch(X64 | Arm64)]
@@ -382,13 +382,13 @@ mod Windows {
         extern fn LPSAFEARRAY_UserUnmarshal64(#[in] param0: *mut u32, #[buffer(0)] #[in] param1: *mut u8, #[out] param2: *mut LPSAFEARRAY) -> *mut u8;
         type LPUINT = *mut u32;
         #[library("clfsw32.dll")]
-        extern fn LsnBlockOffset(#[in] plsn: *const CLFS_LSN) -> ULONG;
+        extern fn LsnBlockOffset(#[in] #[read_only] plsn: *const CLFS_LSN) -> ULONG;
         #[library("clfsw32.dll")]
-        extern fn LsnContainer(#[in] plsn: *const CLFS_LSN) -> CLFS_CONTAINER_ID;
+        extern fn LsnContainer(#[in] #[read_only] plsn: *const CLFS_LSN) -> CLFS_CONTAINER_ID;
         #[library("clfsw32.dll")]
         extern fn LsnCreate(#[in] cidContainer: CLFS_CONTAINER_ID, #[in] offBlock: ULONG, #[in] cRecord: ULONG) -> CLFS_LSN;
         #[library("clfsw32.dll")]
-        extern fn LsnRecordSequence(#[in] plsn: *const CLFS_LSN) -> ULONG;
+        extern fn LsnRecordSequence(#[in] #[read_only] plsn: *const CLFS_LSN) -> ULONG;
         const MAX_PROFILE_LEN: i32 = 80;
         type MEMBERID = i32;
         const MOUSE_ATTRIBUTES_CHANGED: i32 = 4;
@@ -412,7 +412,7 @@ mod Windows {
         extern fn PropVariantClear(#[in] #[out] pvar: *mut PROPVARIANT) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn PropVariantCopy(#[out] pvarDest: *mut PROPVARIANT, #[in] pvarSrc: *const PROPVARIANT) -> HRESULT;
+        extern fn PropVariantCopy(#[out] pvarDest: *mut PROPVARIANT, #[in] #[read_only] pvarSrc: *const PROPVARIANT) -> HRESULT;
         type QWORD = u64;
         type REFERENCE_TIME = i64;
         type REFTIME = f64;
@@ -476,7 +476,7 @@ mod Windows {
         extern fn STGMEDIUM_UserUnmarshal64(#[in] param0: *mut u32, #[buffer(0)] #[in] param1: *mut u8, #[out] param2: *mut STGMEDIUM) -> *mut u8;
         const S_OK: HRESULT = 0;
         #[library("KERNEL32.dll")]
-        extern fn SignalObjectAndWait(#[in] hObjectToSignal: HANDLE, #[in] hObjectToWaitOn: HANDLE, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> DWORD;
+        extern fn SignalObjectAndWait(#[in] #[read_only] hObjectToSignal: HANDLE, #[in] #[read_only] hObjectToWaitOn: HANDLE, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> DWORD;
         type UCHAR = u8;
         type UINT = u32;
         type UINT16 = u16;

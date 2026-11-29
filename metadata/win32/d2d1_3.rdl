@@ -2,7 +2,7 @@
 mod Windows {
     mod Win32 {
         #[library("d2d1.dll")]
-        extern fn D2D1GetGradientMeshInteriorPointsFromCoonsPatch(#[in] pPoint0: *const D2D1_POINT_2F, #[in] pPoint1: *const D2D1_POINT_2F, #[in] pPoint2: *const D2D1_POINT_2F, #[in] pPoint3: *const D2D1_POINT_2F, #[in] pPoint4: *const D2D1_POINT_2F, #[in] pPoint5: *const D2D1_POINT_2F, #[in] pPoint6: *const D2D1_POINT_2F, #[in] pPoint7: *const D2D1_POINT_2F, #[in] pPoint8: *const D2D1_POINT_2F, #[in] pPoint9: *const D2D1_POINT_2F, #[in] pPoint10: *const D2D1_POINT_2F, #[in] pPoint11: *const D2D1_POINT_2F, #[out] pTensorPoint11: *mut D2D1_POINT_2F, #[out] pTensorPoint12: *mut D2D1_POINT_2F, #[out] pTensorPoint21: *mut D2D1_POINT_2F, #[out] pTensorPoint22: *mut D2D1_POINT_2F);
+        extern fn D2D1GetGradientMeshInteriorPointsFromCoonsPatch(#[in] #[read_only] pPoint0: *const D2D1_POINT_2F, #[in] #[read_only] pPoint1: *const D2D1_POINT_2F, #[in] #[read_only] pPoint2: *const D2D1_POINT_2F, #[in] #[read_only] pPoint3: *const D2D1_POINT_2F, #[in] #[read_only] pPoint4: *const D2D1_POINT_2F, #[in] #[read_only] pPoint5: *const D2D1_POINT_2F, #[in] #[read_only] pPoint6: *const D2D1_POINT_2F, #[in] #[read_only] pPoint7: *const D2D1_POINT_2F, #[in] #[read_only] pPoint8: *const D2D1_POINT_2F, #[in] #[read_only] pPoint9: *const D2D1_POINT_2F, #[in] #[read_only] pPoint10: *const D2D1_POINT_2F, #[in] #[read_only] pPoint11: *const D2D1_POINT_2F, #[out] pTensorPoint11: *mut D2D1_POINT_2F, #[out] pTensorPoint12: *mut D2D1_POINT_2F, #[out] pTensorPoint21: *mut D2D1_POINT_2F, #[out] pTensorPoint22: *mut D2D1_POINT_2F);
         #[repr(i32)]
         enum D2D1_COLOR_BITMAP_GLYPH_SNAP_OPTION {
             D2D1_COLOR_BITMAP_GLYPH_SNAP_OPTION_DEFAULT = 0,
@@ -141,7 +141,7 @@ mod Windows {
         interface ID2D1CommandSink2: ID2D1CommandSink1 {
             fn DrawInk(&self, #[in] ink: ID2D1Ink, #[in] brush: ID2D1Brush, #[in] #[opt] inkStyle: ID2D1InkStyle) -> HRESULT;
             fn DrawGradientMesh(&self, #[in] gradientMesh: ID2D1GradientMesh) -> HRESULT;
-            fn DrawGdiMetafile(&self, #[in] gdiMetafile: ID2D1GdiMetafile, #[in] #[opt] destinationRectangle: *const D2D1_RECT_F, #[in] #[opt] sourceRectangle: *const D2D1_RECT_F) -> HRESULT;
+            fn DrawGdiMetafile(&self, #[in] gdiMetafile: ID2D1GdiMetafile, #[in] #[opt] #[read_only] destinationRectangle: *const D2D1_RECT_F, #[in] #[opt] #[read_only] sourceRectangle: *const D2D1_RECT_F) -> HRESULT;
         }
         #[guid(0x18079135_4cf3_4868_bc8e_06067e6d242d)]
         interface ID2D1CommandSink3: ID2D1CommandSink2 {
@@ -153,7 +153,7 @@ mod Windows {
         }
         #[guid(0x7047dd26_b1e7_44a7_959a_8349e2144fa8)]
         interface ID2D1CommandSink5: ID2D1CommandSink4 {
-            fn BlendImage(&self, #[in] image: ID2D1Image, blendMode: D2D1_BLEND_MODE, #[in] #[opt] targetOffset: *const D2D1_POINT_2F, #[in] #[opt] imageRectangle: *const D2D1_RECT_F, interpolationMode: D2D1_INTERPOLATION_MODE) -> HRESULT;
+            fn BlendImage(&self, #[in] image: ID2D1Image, blendMode: D2D1_BLEND_MODE, #[in] #[opt] #[read_only] targetOffset: *const D2D1_POINT_2F, #[in] #[opt] #[read_only] imageRectangle: *const D2D1_RECT_F, interpolationMode: D2D1_INTERPOLATION_MODE) -> HRESULT;
         }
         #[guid(0xa44472e1_8dfb_4e60_8492_6e2861c9ca8b)]
         interface ID2D1Device2: ID2D1Device1 {
@@ -185,17 +185,17 @@ mod Windows {
         }
         #[guid(0x394ea6a3_0c34_4321_950b_6ca20f0be6c7)]
         interface ID2D1DeviceContext2: ID2D1DeviceContext1 {
-            fn CreateInk(&self, #[in] startPoint: *const D2D1_INK_POINT, #[out] #[retval] ink: *mut ID2D1Ink) -> HRESULT;
-            fn CreateInkStyle(&self, #[in] #[opt] inkStyleProperties: *const D2D1_INK_STYLE_PROPERTIES, #[out] #[retval] inkStyle: *mut ID2D1InkStyle) -> HRESULT;
-            fn CreateGradientMesh(&self, #[buffer(patchesCount)] #[in] patches: *const D2D1_GRADIENT_MESH_PATCH, patchesCount: UINT32, #[out] #[retval] gradientMesh: *mut ID2D1GradientMesh) -> HRESULT;
+            fn CreateInk(&self, #[in] #[read_only] startPoint: *const D2D1_INK_POINT, #[out] #[retval] ink: *mut ID2D1Ink) -> HRESULT;
+            fn CreateInkStyle(&self, #[in] #[opt] #[read_only] inkStyleProperties: *const D2D1_INK_STYLE_PROPERTIES, #[out] #[retval] inkStyle: *mut ID2D1InkStyle) -> HRESULT;
+            fn CreateGradientMesh(&self, #[buffer(patchesCount)] #[in] #[read_only] patches: *const D2D1_GRADIENT_MESH_PATCH, patchesCount: UINT32, #[out] #[retval] gradientMesh: *mut ID2D1GradientMesh) -> HRESULT;
             fn CreateImageSourceFromWic(&self, #[in] wicBitmapSource: IWICBitmapSource, loadingOptions: D2D1_IMAGE_SOURCE_LOADING_OPTIONS, alphaMode: D2D1_ALPHA_MODE, #[out] #[retval] imageSource: *mut ID2D1ImageSourceFromWic) -> HRESULT;
-            fn CreateLookupTable3D(&self, precision: D2D1_BUFFER_PRECISION, #[buffer(3)] #[in] extents: *const UINT32, #[buffer(dataCount)] #[in] data: *const BYTE, dataCount: UINT32, #[buffer(2)] #[in] strides: *const UINT32, #[out] #[retval] lookupTable: *mut ID2D1LookupTable3D) -> HRESULT;
-            fn CreateImageSourceFromDxgi(&self, #[buffer(surfaceCount)] #[in] surfaces: *mut IDXGISurface, surfaceCount: UINT32, colorSpace: DXGI_COLOR_SPACE_TYPE, options: D2D1_IMAGE_SOURCE_FROM_DXGI_OPTIONS, #[out] #[retval] imageSource: *mut ID2D1ImageSource) -> HRESULT;
+            fn CreateLookupTable3D(&self, precision: D2D1_BUFFER_PRECISION, #[buffer(3)] #[in] #[read_only] extents: *const UINT32, #[buffer(dataCount)] #[in] #[read_only] data: *const BYTE, dataCount: UINT32, #[buffer(2)] #[in] #[read_only] strides: *const UINT32, #[out] #[retval] lookupTable: *mut ID2D1LookupTable3D) -> HRESULT;
+            fn CreateImageSourceFromDxgi(&self, #[buffer(surfaceCount)] #[in] #[read_only] surfaces: *mut IDXGISurface, surfaceCount: UINT32, colorSpace: DXGI_COLOR_SPACE_TYPE, options: D2D1_IMAGE_SOURCE_FROM_DXGI_OPTIONS, #[out] #[retval] imageSource: *mut ID2D1ImageSource) -> HRESULT;
             fn GetGradientMeshWorldBounds(&self, #[in] gradientMesh: ID2D1GradientMesh, #[out] pBounds: *mut D2D1_RECT_F) -> HRESULT;
             fn DrawInk(&self, #[in] ink: ID2D1Ink, #[in] brush: ID2D1Brush, #[in] #[opt] inkStyle: ID2D1InkStyle);
             fn DrawGradientMesh(&self, #[in] gradientMesh: ID2D1GradientMesh);
-            fn DrawGdiMetafile(&self, #[in] gdiMetafile: ID2D1GdiMetafile, #[in] #[opt] destinationRectangle: *const D2D1_RECT_F, #[in] #[opt] sourceRectangle: *const D2D1_RECT_F);
-            fn CreateTransformedImageSource(&self, #[in] imageSource: ID2D1ImageSource, #[in] properties: *const D2D1_TRANSFORMED_IMAGE_SOURCE_PROPERTIES, #[out] #[retval] transformedImageSource: *mut ID2D1TransformedImageSource) -> HRESULT;
+            fn DrawGdiMetafile(&self, #[in] gdiMetafile: ID2D1GdiMetafile, #[in] #[opt] #[read_only] destinationRectangle: *const D2D1_RECT_F, #[in] #[opt] #[read_only] sourceRectangle: *const D2D1_RECT_F);
+            fn CreateTransformedImageSource(&self, #[in] imageSource: ID2D1ImageSource, #[in] #[read_only] properties: *const D2D1_TRANSFORMED_IMAGE_SOURCE_PROPERTIES, #[out] #[retval] transformedImageSource: *mut ID2D1TransformedImageSource) -> HRESULT;
         }
         #[guid(0x235a7496_8351_414c_bcd4_6672ab2d8e00)]
         interface ID2D1DeviceContext3: ID2D1DeviceContext2 {
@@ -205,29 +205,29 @@ mod Windows {
         #[guid(0x8c427831_3d90_4476_b647_c4fae349e4db)]
         interface ID2D1DeviceContext4: ID2D1DeviceContext3 {
             fn CreateSvgGlyphStyle(&self, #[out] #[retval] svgGlyphStyle: *mut ID2D1SvgGlyphStyle) -> HRESULT;
-            fn DrawText(&self, #[buffer(stringLength)] #[in] string: *const WCHAR, stringLength: UINT32, #[in] textFormat: IDWriteTextFormat, #[in] layoutRect: *const D2D1_RECT_F, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, options: D2D1_DRAW_TEXT_OPTIONS, measuringMode: DWRITE_MEASURING_MODE);
+            fn DrawText(&self, #[buffer(stringLength)] #[in] #[read_only] string: *const WCHAR, stringLength: UINT32, #[in] textFormat: IDWriteTextFormat, #[in] #[read_only] layoutRect: *const D2D1_RECT_F, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, options: D2D1_DRAW_TEXT_OPTIONS, measuringMode: DWRITE_MEASURING_MODE);
             fn DrawTextLayout(&self, origin: D2D1_POINT_2F, #[in] textLayout: IDWriteTextLayout, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, options: D2D1_DRAW_TEXT_OPTIONS);
-            fn DrawColorBitmapGlyphRun(&self, glyphImageFormat: DWRITE_GLYPH_IMAGE_FORMATS, baselineOrigin: D2D1_POINT_2F, #[in] glyphRun: *const DWRITE_GLYPH_RUN, measuringMode: DWRITE_MEASURING_MODE, bitmapSnapOption: D2D1_COLOR_BITMAP_GLYPH_SNAP_OPTION);
-            fn DrawSvgGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, measuringMode: DWRITE_MEASURING_MODE);
-            fn GetColorBitmapGlyphImage(&self, glyphImageFormat: DWRITE_GLYPH_IMAGE_FORMATS, glyphOrigin: D2D1_POINT_2F, #[in] fontFace: IDWriteFontFace, fontEmSize: FLOAT, glyphIndex: UINT16, isSideways: BOOL, #[in] #[opt] worldTransform: *const D2D1_MATRIX_3X2_F, dpiX: FLOAT, dpiY: FLOAT, #[out] glyphTransform: *mut D2D1_MATRIX_3X2_F, #[out] #[retval] glyphImage: *mut ID2D1Image) -> HRESULT;
-            fn GetSvgGlyphImage(&self, glyphOrigin: D2D1_POINT_2F, #[in] fontFace: IDWriteFontFace, fontEmSize: FLOAT, glyphIndex: UINT16, isSideways: BOOL, #[in] #[opt] worldTransform: *const D2D1_MATRIX_3X2_F, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, #[out] glyphTransform: *mut D2D1_MATRIX_3X2_F, #[out] #[retval] glyphImage: *mut ID2D1CommandList) -> HRESULT;
+            fn DrawColorBitmapGlyphRun(&self, glyphImageFormat: DWRITE_GLYPH_IMAGE_FORMATS, baselineOrigin: D2D1_POINT_2F, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, measuringMode: DWRITE_MEASURING_MODE, bitmapSnapOption: D2D1_COLOR_BITMAP_GLYPH_SNAP_OPTION);
+            fn DrawSvgGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, measuringMode: DWRITE_MEASURING_MODE);
+            fn GetColorBitmapGlyphImage(&self, glyphImageFormat: DWRITE_GLYPH_IMAGE_FORMATS, glyphOrigin: D2D1_POINT_2F, #[in] fontFace: IDWriteFontFace, fontEmSize: FLOAT, glyphIndex: UINT16, isSideways: BOOL, #[in] #[opt] #[read_only] worldTransform: *const D2D1_MATRIX_3X2_F, dpiX: FLOAT, dpiY: FLOAT, #[out] glyphTransform: *mut D2D1_MATRIX_3X2_F, #[out] #[retval] glyphImage: *mut ID2D1Image) -> HRESULT;
+            fn GetSvgGlyphImage(&self, glyphOrigin: D2D1_POINT_2F, #[in] fontFace: IDWriteFontFace, fontEmSize: FLOAT, glyphIndex: UINT16, isSideways: BOOL, #[in] #[opt] #[read_only] worldTransform: *const D2D1_MATRIX_3X2_F, #[in] #[opt] defaultFillBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, #[out] glyphTransform: *mut D2D1_MATRIX_3X2_F, #[out] #[retval] glyphImage: *mut ID2D1CommandList) -> HRESULT;
         }
         #[guid(0x7836d248_68cc_4df6_b9e8_de991bf62eb7)]
         interface ID2D1DeviceContext5: ID2D1DeviceContext4 {
             fn CreateSvgDocument(&self, #[in] #[opt] inputXmlStream: IStream, viewportSize: D2D1_SIZE_F, #[out] #[retval] svgDocument: *mut ID2D1SvgDocument) -> HRESULT;
             fn DrawSvgDocument(&self, #[in] svgDocument: ID2D1SvgDocument);
             fn CreateColorContextFromDxgiColorSpace(&self, colorSpace: DXGI_COLOR_SPACE_TYPE, #[out] #[retval] colorContext: *mut ID2D1ColorContext1) -> HRESULT;
-            fn CreateColorContextFromSimpleColorProfile(&self, #[in] simpleProfile: *const D2D1_SIMPLE_COLOR_PROFILE, #[out] #[retval] colorContext: *mut ID2D1ColorContext1) -> HRESULT;
+            fn CreateColorContextFromSimpleColorProfile(&self, #[in] #[read_only] simpleProfile: *const D2D1_SIMPLE_COLOR_PROFILE, #[out] #[retval] colorContext: *mut ID2D1ColorContext1) -> HRESULT;
         }
         #[guid(0x985f7e37_4ed0_4a19_98a3_15b0edfde306)]
         interface ID2D1DeviceContext6: ID2D1DeviceContext5 {
-            fn BlendImage(&self, #[in] image: ID2D1Image, blendMode: D2D1_BLEND_MODE, #[in] #[opt] targetOffset: *const D2D1_POINT_2F, #[in] #[opt] imageRectangle: *const D2D1_RECT_F, interpolationMode: D2D1_INTERPOLATION_MODE);
+            fn BlendImage(&self, #[in] image: ID2D1Image, blendMode: D2D1_BLEND_MODE, #[in] #[opt] #[read_only] targetOffset: *const D2D1_POINT_2F, #[in] #[opt] #[read_only] imageRectangle: *const D2D1_RECT_F, interpolationMode: D2D1_INTERPOLATION_MODE);
         }
         #[guid(0xec891cf7_9b69_4851_9def_4e0915771e62)]
         interface ID2D1DeviceContext7: ID2D1DeviceContext6 {
             fn GetPaintFeatureLevel(&self) -> DWRITE_PAINT_FEATURE_LEVEL;
-            fn DrawPaintGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] defaultFillBrush: ID2D1Brush, colorPaletteIndex: UINT32, measuringMode: DWRITE_MEASURING_MODE);
-            fn DrawGlyphRunWithColorSupport(&self, baselineOrigin: D2D1_POINT_2F, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, #[in] #[opt] foregroundBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, measuringMode: DWRITE_MEASURING_MODE, bitmapSnapOption: D2D1_COLOR_BITMAP_GLYPH_SNAP_OPTION);
+            fn DrawPaintGlyphRun(&self, baselineOrigin: D2D1_POINT_2F, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] defaultFillBrush: ID2D1Brush, colorPaletteIndex: UINT32, measuringMode: DWRITE_MEASURING_MODE);
+            fn DrawGlyphRunWithColorSupport(&self, baselineOrigin: D2D1_POINT_2F, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] #[read_only] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, #[in] #[opt] foregroundBrush: ID2D1Brush, #[in] #[opt] svgGlyphStyle: ID2D1SvgGlyphStyle, colorPaletteIndex: UINT32, measuringMode: DWRITE_MEASURING_MODE, bitmapSnapOption: D2D1_COLOR_BITMAP_GLYPH_SNAP_OPTION);
         }
         #[guid(0x0869759f_4f00_413f_b03e_2bda45404d0f)]
         interface ID2D1Factory3: ID2D1Factory2 {
@@ -260,7 +260,7 @@ mod Windows {
         }
         #[guid(0xfd0ecb6b_91e6_411e_8655_395e760f91b4)]
         interface ID2D1GdiMetafileSink1: ID2D1GdiMetafileSink {
-            fn ProcessRecord(&self, recordType: DWORD, #[in] #[opt] recordData: *const void, recordDataSize: DWORD, flags: UINT32) -> HRESULT;
+            fn ProcessRecord(&self, recordType: DWORD, #[in] #[opt] #[read_only] recordData: *const void, recordDataSize: DWORD, flags: UINT32) -> HRESULT;
         }
         #[guid(0xf292e401_c050_4cde_83d7_04962d3b23c2)]
         interface ID2D1GradientMesh: ID2D1Resource {
@@ -274,26 +274,26 @@ mod Windows {
         }
         #[guid(0x77395441_1c8f_4555_8683_f50dab0fe792)]
         interface ID2D1ImageSourceFromWic: ID2D1ImageSource {
-            fn EnsureCached(&self, #[in] #[opt] rectangleToFill: *const D2D1_RECT_U) -> HRESULT;
-            fn TrimCache(&self, #[in] #[opt] rectangleToPreserve: *const D2D1_RECT_U) -> HRESULT;
+            fn EnsureCached(&self, #[in] #[opt] #[read_only] rectangleToFill: *const D2D1_RECT_U) -> HRESULT;
+            fn TrimCache(&self, #[in] #[opt] #[read_only] rectangleToPreserve: *const D2D1_RECT_U) -> HRESULT;
             fn GetSource(&self, #[out] wicBitmapSource: *mut IWICBitmapSource);
         }
         #[guid(0xb499923b_7029_478f_a8b3_432c7c5f5312)]
         interface ID2D1Ink: ID2D1Resource {
-            fn SetStartPoint(&self, #[in] startPoint: *const D2D1_INK_POINT);
+            fn SetStartPoint(&self, #[in] #[read_only] startPoint: *const D2D1_INK_POINT);
             fn GetStartPoint(&self) -> D2D1_INK_POINT;
-            fn AddSegments(&self, #[buffer(segmentsCount)] #[in] segments: *const D2D1_INK_BEZIER_SEGMENT, segmentsCount: UINT32) -> HRESULT;
+            fn AddSegments(&self, #[buffer(segmentsCount)] #[in] #[read_only] segments: *const D2D1_INK_BEZIER_SEGMENT, segmentsCount: UINT32) -> HRESULT;
             fn RemoveSegmentsAtEnd(&self, segmentsCount: UINT32) -> HRESULT;
-            fn SetSegments(&self, startSegment: UINT32, #[buffer(segmentsCount)] #[in] segments: *const D2D1_INK_BEZIER_SEGMENT, segmentsCount: UINT32) -> HRESULT;
-            fn SetSegmentAtEnd(&self, #[in] segment: *const D2D1_INK_BEZIER_SEGMENT) -> HRESULT;
+            fn SetSegments(&self, startSegment: UINT32, #[buffer(segmentsCount)] #[in] #[read_only] segments: *const D2D1_INK_BEZIER_SEGMENT, segmentsCount: UINT32) -> HRESULT;
+            fn SetSegmentAtEnd(&self, #[in] #[read_only] segment: *const D2D1_INK_BEZIER_SEGMENT) -> HRESULT;
             fn GetSegmentCount(&self) -> UINT32;
             fn GetSegments(&self, startSegment: UINT32, #[buffer(segmentsCount)] #[out] segments: *mut D2D1_INK_BEZIER_SEGMENT, segmentsCount: UINT32) -> HRESULT;
-            fn StreamAsGeometry(&self, #[in] #[opt] inkStyle: ID2D1InkStyle, #[in] #[opt] worldTransform: *const D2D1_MATRIX_3X2_F, flatteningTolerance: FLOAT, #[in] geometrySink: ID2D1SimplifiedGeometrySink) -> HRESULT;
-            fn GetBounds(&self, #[in] #[opt] inkStyle: ID2D1InkStyle, #[in] #[opt] worldTransform: *const D2D1_MATRIX_3X2_F, #[out] bounds: *mut D2D1_RECT_F) -> HRESULT;
+            fn StreamAsGeometry(&self, #[in] #[opt] inkStyle: ID2D1InkStyle, #[in] #[opt] #[read_only] worldTransform: *const D2D1_MATRIX_3X2_F, flatteningTolerance: FLOAT, #[in] geometrySink: ID2D1SimplifiedGeometrySink) -> HRESULT;
+            fn GetBounds(&self, #[in] #[opt] inkStyle: ID2D1InkStyle, #[in] #[opt] #[read_only] worldTransform: *const D2D1_MATRIX_3X2_F, #[out] bounds: *mut D2D1_RECT_F) -> HRESULT;
         }
         #[guid(0xbae8b344_23fc_4071_8cb5_d05d6f073848)]
         interface ID2D1InkStyle: ID2D1Resource {
-            fn SetNibTransform(&self, #[in] transform: *const D2D1_MATRIX_3X2_F);
+            fn SetNibTransform(&self, #[in] #[read_only] transform: *const D2D1_MATRIX_3X2_F);
             fn GetNibTransform(&self, #[out] transform: *mut D2D1_MATRIX_3X2_F);
             fn SetNibShape(&self, nibShape: D2D1_INK_NIB_SHAPE);
             fn GetNibShape(&self) -> D2D1_INK_NIB_SHAPE;
@@ -312,7 +312,7 @@ mod Windows {
         interface ID2D1SvgGlyphStyle: ID2D1Resource {
             fn SetFill(&self, #[in] #[opt] brush: ID2D1Brush) -> HRESULT;
             fn GetFill(&self, #[out] brush: *mut ID2D1Brush);
-            fn SetStroke(&self, #[in] #[opt] brush: ID2D1Brush, strokeWidth: FLOAT, #[buffer(dashesCount)] #[in] #[opt] dashes: *const FLOAT, dashesCount: UINT32, dashOffset: FLOAT) -> HRESULT;
+            fn SetStroke(&self, #[in] #[opt] brush: ID2D1Brush, strokeWidth: FLOAT, #[buffer(dashesCount)] #[in] #[opt] #[read_only] dashes: *const FLOAT, dashesCount: UINT32, dashOffset: FLOAT) -> HRESULT;
             fn GetStrokeDashesCount(&self) -> UINT32;
             fn GetStroke(&self, #[opt] #[out] brush: *mut ID2D1Brush, #[opt] #[out] strokeWidth: *mut FLOAT, #[buffer(dashesCount)] #[opt] #[out] dashes: *mut FLOAT, dashesCount: UINT32, #[opt] #[out] dashOffset: *mut FLOAT);
         }

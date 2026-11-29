@@ -77,7 +77,7 @@ pub(crate) struct ParameterContract {
     pub returned_buffer: Option<ReturnedBuffer>,
     pub returned_string_on_entry: bool,
     pub returned_nullable_on_entry: bool,
-    // Native agreement retains SAL/RPC distinctions even when publication uses the same direction.
+    // Read-only access is separate from data-flow direction.
     pub input_read_only: Option<bool>,
 }
 

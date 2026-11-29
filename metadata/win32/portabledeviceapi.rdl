@@ -171,8 +171,8 @@ mod Windows {
         }
         #[guid(0x94fc7953_5ca1_483a_8aee_df52e7747d00)]
         interface IPortableDeviceWebControl: IDispatch {
-            fn GetDeviceFromId(&self, #[in] deviceId: BSTR, #[out] #[retval] ppDevice: *mut IDispatch) -> HRESULT;
-            fn GetDeviceFromIdAsync(&self, #[in] deviceId: BSTR, #[in] pCompletionHandler: IDispatch, #[in] #[opt] pErrorHandler: IDispatch) -> HRESULT;
+            fn GetDeviceFromId(&self, #[in] #[read_only] deviceId: BSTR, #[out] #[retval] ppDevice: *mut IDispatch) -> HRESULT;
+            fn GetDeviceFromIdAsync(&self, #[in] #[read_only] deviceId: BSTR, #[in] pCompletionHandler: IDispatch, #[in] #[opt] pErrorHandler: IDispatch) -> HRESULT;
         }
         const PortableDevice: GUID = 0x728a21c5_3d9e_48d7_9810_864848f0f404;
         const PortableDeviceDispatchFactory: GUID = 0x43232233_8338_4658_ae01_0b4ae830b6b0;

@@ -32,7 +32,7 @@ mod Windows {
             dwTimes: [DWORD; 3],
         }
         #[library("SHELL32.dll")]
-        extern fn AssocGetDetailsOfPropKey(#[in] psf: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[in] pkey: *const PROPERTYKEY, #[out] pv: *mut VARIANT, #[opt] #[out] pfFoundPropKey: *mut BOOL) -> HRESULT;
+        extern fn AssocGetDetailsOfPropKey(#[in] psf: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[read_only] pkey: *const PROPERTYKEY, #[out] pv: *mut VARIANT, #[opt] #[out] pfFoundPropKey: *mut BOOL) -> HRESULT;
         extern fn BFFCALLBACK(hwnd: HWND, uMsg: UINT, lParam: LPARAM, lpData: LPARAM) -> i32;
         const BFFM_ENABLEOK: i32 = 1125;
         const BFFM_INITIALIZED: i32 = 1;
@@ -108,7 +108,7 @@ mod Windows {
         }
         const CABINETSTATE_VERSION: i32 = 2;
         #[library("SHELL32.dll")]
-        extern fn CDefFolderMenu_Create2(#[in] #[opt] pidlFolder: LPCITEMIDLIST, #[in] #[opt] hwnd: HWND, cidl: UINT, #[buffer(cidl)] #[in] #[opt] apidl: *mut LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] #[opt] pfn: LPFNDFMCALLBACK, nKeys: UINT, #[buffer(nKeys)] #[in] #[opt] ahkeys: *const HKEY, #[out] #[retval] ppcm: *mut IContextMenu) -> HRESULT;
+        extern fn CDefFolderMenu_Create2(#[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] #[opt] #[read_only] hwnd: HWND, cidl: UINT, #[buffer(cidl)] #[in] #[opt] #[read_only] apidl: *mut LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] #[opt] pfn: LPFNDFMCALLBACK, nKeys: UINT, #[buffer(nKeys)] #[in] #[opt] #[read_only] ahkeys: *const HKEY, #[out] #[retval] ppcm: *mut IContextMenu) -> HRESULT;
         #[encoding("ansi")]
         const CFSTR_AUTOPLAY_SHELLIDLISTS: String = "Autoplay Enumerated IDList Array";
         #[encoding("ansi")]
@@ -181,7 +181,7 @@ mod Windows {
             aoffset: [UINT; 1],
         }
         #[library("SHELL32.dll")]
-        extern fn CIDLData_CreateFromIDArray(#[in] pidlFolder: LPCITEMIDLIST, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] apidl: *mut LPCITEMIDLIST, #[out] #[retval] ppdtobj: *mut IDataObject) -> HRESULT;
+        extern fn CIDLData_CreateFromIDArray(#[in] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] #[read_only] apidl: *mut LPCITEMIDLIST, #[out] #[retval] ppdtobj: *mut IDataObject) -> HRESULT;
         const CMDID_INTSHORTCUTCREATE: i32 = 1;
         #[packed(1)]
         struct COMPONENT {
@@ -331,7 +331,7 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn DAD_DragEnterEx(hwndTarget: HWND, ptStart: POINT) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn DAD_DragEnterEx2(#[in] hwndTarget: HWND, ptStart: POINT, #[in] #[opt] pdtObject: IDataObject) -> BOOL;
+        extern fn DAD_DragEnterEx2(#[in] #[read_only] hwndTarget: HWND, ptStart: POINT, #[in] #[opt] pdtObject: IDataObject) -> BOOL;
         #[library("SHELL32.dll")]
         extern fn DAD_DragLeave() -> BOOL;
         #[library("SHELL32.dll")]
@@ -571,7 +571,7 @@ mod Windows {
         }
         #[guid(0x77a130b0_94fd_11d0_a544_00c04fd7d062)]
         interface IACList: IUnknown {
-            fn Expand(&self, #[in] pszExpand: PCWSTR) -> HRESULT;
+            fn Expand(&self, #[in] #[read_only] pszExpand: PCWSTR) -> HRESULT;
         }
         #[guid(0x470141a0_5186_11d2_bbb6_0060977b464c)]
         interface IACList2: IACList {
@@ -588,23 +588,23 @@ mod Windows {
             fn Release(&self) -> ULONG;
             fn ApplyChanges(&self, dwFlags: DWORD) -> HRESULT;
             fn GetWallpaper(&self, #[buffer(cchWallpaper)] #[out] pwszWallpaper: PWSTR, cchWallpaper: UINT, dwFlags: DWORD) -> HRESULT;
-            fn SetWallpaper(&self, #[in] pwszWallpaper: PCWSTR, dwReserved: DWORD) -> HRESULT;
+            fn SetWallpaper(&self, #[in] #[read_only] pwszWallpaper: PCWSTR, dwReserved: DWORD) -> HRESULT;
             fn GetWallpaperOptions(&self, #[in] #[out] pwpo: LPWALLPAPEROPT, dwReserved: DWORD) -> HRESULT;
-            fn SetWallpaperOptions(&self, #[in] pwpo: LPCWALLPAPEROPT, dwReserved: DWORD) -> HRESULT;
+            fn SetWallpaperOptions(&self, #[in] #[read_only] pwpo: LPCWALLPAPEROPT, dwReserved: DWORD) -> HRESULT;
             fn GetPattern(&self, #[buffer(cchPattern)] #[out] pwszPattern: PWSTR, cchPattern: UINT, dwReserved: DWORD) -> HRESULT;
-            fn SetPattern(&self, #[in] pwszPattern: PCWSTR, dwReserved: DWORD) -> HRESULT;
+            fn SetPattern(&self, #[in] #[read_only] pwszPattern: PCWSTR, dwReserved: DWORD) -> HRESULT;
             fn GetDesktopItemOptions(&self, #[in] #[out] pco: LPCOMPONENTSOPT, dwReserved: DWORD) -> HRESULT;
-            fn SetDesktopItemOptions(&self, #[in] pco: LPCCOMPONENTSOPT, dwReserved: DWORD) -> HRESULT;
-            fn AddDesktopItem(&self, #[in] pcomp: LPCCOMPONENT, dwReserved: DWORD) -> HRESULT;
-            fn AddDesktopItemWithUI(&self, #[in] #[opt] hwnd: HWND, #[in] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
+            fn SetDesktopItemOptions(&self, #[in] #[read_only] pco: LPCCOMPONENTSOPT, dwReserved: DWORD) -> HRESULT;
+            fn AddDesktopItem(&self, #[in] #[read_only] pcomp: LPCCOMPONENT, dwReserved: DWORD) -> HRESULT;
+            fn AddDesktopItemWithUI(&self, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[read_only] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
             fn ModifyDesktopItem(&self, #[in] #[out] pcomp: LPCCOMPONENT, dwFlags: DWORD) -> HRESULT;
-            fn RemoveDesktopItem(&self, #[in] pcomp: LPCCOMPONENT, dwReserved: DWORD) -> HRESULT;
+            fn RemoveDesktopItem(&self, #[in] #[read_only] pcomp: LPCCOMPONENT, dwReserved: DWORD) -> HRESULT;
             fn GetDesktopItemCount(&self, #[out] pcItems: *mut i32, dwReserved: DWORD) -> HRESULT;
             fn GetDesktopItem(&self, nComponent: i32, #[in] #[out] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
             fn GetDesktopItemByID(&self, dwID: ULONG_PTR, #[in] #[out] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
-            fn GenerateDesktopItemHtml(&self, #[in] pwszFileName: PCWSTR, #[in] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
-            fn AddUrl(&self, #[in] #[opt] hwnd: HWND, #[in] pszSource: PCWSTR, #[in] pcomp: LPCOMPONENT, dwFlags: DWORD) -> HRESULT;
-            fn GetDesktopItemBySource(&self, #[in] pwszSource: PCWSTR, #[in] #[out] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
+            fn GenerateDesktopItemHtml(&self, #[in] #[read_only] pwszFileName: PCWSTR, #[in] #[read_only] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
+            fn AddUrl(&self, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[read_only] pszSource: PCWSTR, #[in] #[read_only] pcomp: LPCOMPONENT, dwFlags: DWORD) -> HRESULT;
+            fn GetDesktopItemBySource(&self, #[in] #[read_only] pwszSource: PCWSTR, #[in] #[out] pcomp: LPCOMPONENT, dwReserved: DWORD) -> HRESULT;
         }
         const IDO_SHGIOI_DEFAULT: u32 = 4294967292;
         const IDO_SHGIOI_LINK: i32 = 268435454;
@@ -613,8 +613,8 @@ mod Windows {
         #[guid(0x2a342fc2_7b26_11d0_8ca9_00a0c92dbfe8)]
         interface IDockingWindowSite: IOleWindow {
             fn GetBorderDW(&self, #[in] punkObj: IUnknown, #[out] prcBorder: *mut RECT) -> HRESULT;
-            fn RequestBorderSpaceDW(&self, #[in] punkObj: IUnknown, #[in] pbw: LPCBORDERWIDTHS) -> HRESULT;
-            fn SetBorderSpaceDW(&self, #[in] punkObj: IUnknown, #[in] pbw: LPCBORDERWIDTHS) -> HRESULT;
+            fn RequestBorderSpaceDW(&self, #[in] punkObj: IUnknown, #[in] #[read_only] pbw: LPCBORDERWIDTHS) -> HRESULT;
+            fn SetBorderSpaceDW(&self, #[in] punkObj: IUnknown, #[in] #[read_only] pbw: LPCBORDERWIDTHS) -> HRESULT;
         }
         #[packed(1)]
         struct IE4COMPONENT {
@@ -639,54 +639,54 @@ mod Windows {
         #[guid(0x000214eb_0000_0000_c000_000000000046)]
         interface IExtractIconA: IUnknown {
             fn GetIconLocation(&self, uFlags: UINT, #[buffer(cchMax)] #[out] pszIconFile: PSTR, cchMax: UINT, #[out] piIndex: *mut i32, #[out] pwFlags: *mut UINT) -> HRESULT;
-            fn Extract(&self, #[in] pszFile: PCSTR, nIconIndex: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
+            fn Extract(&self, #[in] #[read_only] pszFile: PCSTR, nIconIndex: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
         }
         #[guid(0x000214fa_0000_0000_c000_000000000046)]
         interface IExtractIconW: IUnknown {
             fn GetIconLocation(&self, uFlags: UINT, #[buffer(cchMax)] #[out] pszIconFile: PWSTR, cchMax: UINT, #[out] piIndex: *mut i32, #[out] pwFlags: *mut UINT) -> HRESULT;
-            fn Extract(&self, #[in] pszFile: PCWSTR, nIconIndex: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
+            fn Extract(&self, #[in] #[read_only] pszFile: PCWSTR, nIconIndex: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
         }
         #[library("SHELL32.dll")]
-        extern fn ILAppendID(#[in] #[opt] pidl: LPITEMIDLIST, #[in] pmkid: LPCSHITEMID, fAppend: BOOL) -> LPITEMIDLIST;
+        extern fn ILAppendID(#[in] #[opt] #[read_only] pidl: LPITEMIDLIST, #[in] #[read_only] pmkid: LPCSHITEMID, fAppend: BOOL) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILClone(#[in] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILClone(#[in] #[read_only] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll", import = "ILCloneFirst")]
-        extern fn ILCloneChild(#[in] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILCloneChild(#[in] #[read_only] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILCloneFirst(#[in] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILCloneFirst(#[in] #[read_only] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll", import = "ILClone")]
-        extern fn ILCloneFull(#[in] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILCloneFull(#[in] #[read_only] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILCombine(#[in] #[opt] pidl1: LPCITEMIDLIST, #[in] #[opt] pidl2: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILCombine(#[in] #[opt] #[read_only] pidl1: LPCITEMIDLIST, #[in] #[opt] #[read_only] pidl2: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILCreateFromPathA(#[in] pszPath: PCSTR) -> LPITEMIDLIST;
+        extern fn ILCreateFromPathA(#[in] #[read_only] pszPath: PCSTR) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILCreateFromPathW(#[in] pszPath: PCWSTR) -> LPITEMIDLIST;
+        extern fn ILCreateFromPathW(#[in] #[read_only] pszPath: PCWSTR) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILFindChild(#[in] pidlParent: LPITEMIDLIST, #[in] pidlChild: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILFindChild(#[in] #[read_only] pidlParent: LPITEMIDLIST, #[in] #[read_only] pidlChild: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILFindLastID(#[in] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILFindLastID(#[in] #[read_only] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILFree(#[in] #[opt] pidl: LPITEMIDLIST);
+        extern fn ILFree(#[in] #[opt] #[read_only] pidl: LPITEMIDLIST);
         #[library("SHELL32.dll")]
-        extern fn ILGetNext(#[in] #[opt] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
+        extern fn ILGetNext(#[in] #[opt] #[read_only] pidl: LPCITEMIDLIST) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn ILGetSize(#[in] #[opt] pidl: LPCITEMIDLIST) -> UINT;
+        extern fn ILGetSize(#[in] #[opt] #[read_only] pidl: LPCITEMIDLIST) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn ILIsEqual(#[in] pidl1: LPCITEMIDLIST, #[in] pidl2: LPCITEMIDLIST) -> BOOL;
+        extern fn ILIsEqual(#[in] #[read_only] pidl1: LPCITEMIDLIST, #[in] #[read_only] pidl2: LPCITEMIDLIST) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn ILIsParent(#[in] pidl1: LPCITEMIDLIST, #[in] pidl2: LPCITEMIDLIST, fImmediate: BOOL) -> BOOL;
+        extern fn ILIsParent(#[in] #[read_only] pidl1: LPCITEMIDLIST, #[in] #[read_only] pidl2: LPCITEMIDLIST, fImmediate: BOOL) -> BOOL;
         #[library("SHELL32.dll")]
         extern fn ILLoadFromStreamEx(#[in] pstm: IStream, #[out] pidl: *mut LPITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn ILRemoveLastID(#[in] #[opt] #[out] pidl: LPITEMIDLIST) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn ILSaveToStream(#[in] pstm: IStream, #[in] pidl: LPCITEMIDLIST) -> HRESULT;
+        extern fn ILSaveToStream(#[in] pstm: IStream, #[in] #[read_only] pidl: LPCITEMIDLIST) -> HRESULT;
         #[guid(0xfb700430_952c_11d1_946f_000000000000)]
         interface INamedPropertyBag: IUnknown {
-            fn ReadPropertyNPB(&self, #[in] pszBagname: PCWSTR, #[in] pszPropName: PCWSTR, #[in] #[out] pVar: *mut PROPVARIANT) -> HRESULT;
-            fn WritePropertyNPB(&self, #[in] pszBagname: PCWSTR, #[in] pszPropName: PCWSTR, #[in] pVar: *mut PROPVARIANT) -> HRESULT;
-            fn RemovePropertyNPB(&self, #[in] pszBagname: PCWSTR, #[in] pszPropName: PCWSTR) -> HRESULT;
+            fn ReadPropertyNPB(&self, #[in] #[read_only] pszBagname: PCWSTR, #[in] #[read_only] pszPropName: PCWSTR, #[in] #[out] pVar: *mut PROPVARIANT) -> HRESULT;
+            fn WritePropertyNPB(&self, #[in] #[read_only] pszBagname: PCWSTR, #[in] #[read_only] pszPropName: PCWSTR, #[in] #[read_only] pVar: *mut PROPVARIANT) -> HRESULT;
+            fn RemovePropertyNPB(&self, #[in] #[read_only] pszBagname: PCWSTR, #[in] #[read_only] pszPropName: PCWSTR) -> HRESULT;
         }
         #[guid(0x00bb2761_6a77_11d0_a535_00c04fd7d062)]
         interface IObjMgr: IUnknown {
@@ -695,15 +695,15 @@ mod Windows {
         }
         #[guid(0xebbc7c04_315e_11d2_b62f_006097df5bd4)]
         interface IProgressDialog: IUnknown {
-            fn StartProgressDialog(&self, #[in] #[opt] hwndParent: HWND, #[in] #[opt] punkEnableModless: IUnknown, dwFlags: DWORD, #[reserved] pvResevered: LPCVOID) -> HRESULT;
+            fn StartProgressDialog(&self, #[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] punkEnableModless: IUnknown, dwFlags: DWORD, #[reserved] pvResevered: LPCVOID) -> HRESULT;
             fn StopProgressDialog(&self) -> HRESULT;
-            fn SetTitle(&self, #[in] pwzTitle: PCWSTR) -> HRESULT;
-            fn SetAnimation(&self, #[in] #[opt] hInstAnimation: HINSTANCE, idAnimation: UINT) -> HRESULT;
+            fn SetTitle(&self, #[in] #[read_only] pwzTitle: PCWSTR) -> HRESULT;
+            fn SetAnimation(&self, #[in] #[opt] #[read_only] hInstAnimation: HINSTANCE, idAnimation: UINT) -> HRESULT;
             fn HasUserCancelled(&self) -> BOOL;
             fn SetProgress(&self, dwCompleted: DWORD, dwTotal: DWORD) -> HRESULT;
             fn SetProgress64(&self, ullCompleted: ULONGLONG, ullTotal: ULONGLONG) -> HRESULT;
-            fn SetLine(&self, dwLineNum: DWORD, #[in] pwzString: PCWSTR, fCompactPath: BOOL, #[reserved] pvResevered: LPCVOID) -> HRESULT;
-            fn SetCancelMsg(&self, #[in] pwzCancelMsg: PCWSTR, #[reserved] pvResevered: LPCVOID) -> HRESULT;
+            fn SetLine(&self, dwLineNum: DWORD, #[in] #[read_only] pwzString: PCWSTR, fCompactPath: BOOL, #[reserved] pvResevered: LPCVOID) -> HRESULT;
+            fn SetCancelMsg(&self, #[in] #[read_only] pwzCancelMsg: PCWSTR, #[reserved] pvResevered: LPCVOID) -> HRESULT;
             fn Timer(&self, dwTimerAction: DWORD, #[reserved] pvResevered: LPCVOID) -> HRESULT;
         }
         #[guid(0x00021500_0000_0000_c000_000000000046)]
@@ -728,11 +728,11 @@ mod Windows {
         }
         #[guid(0xd82be2b1_5764_11d0_a96e_00c04fd705a2)]
         interface IShellChangeNotify: IUnknown {
-            fn OnChange(&self, lEvent: LONG, #[in] #[opt] pidl1: LPCITEMIDLIST, #[in] #[opt] pidl2: LPCITEMIDLIST) -> HRESULT;
+            fn OnChange(&self, lEvent: LONG, #[in] #[opt] #[read_only] pidl1: LPCITEMIDLIST, #[in] #[opt] #[read_only] pidl2: LPCITEMIDLIST) -> HRESULT;
         }
         #[guid(0x000214ec_0000_0000_c000_000000000046)]
         interface IShellDetails: IUnknown {
-            fn GetDetailsOf(&self, #[in] #[opt] pidl: LPCITEMIDLIST, iColumn: UINT, #[out] pDetails: *mut SHELLDETAILS) -> HRESULT;
+            fn GetDetailsOf(&self, #[in] #[opt] #[read_only] pidl: LPCITEMIDLIST, iColumn: UINT, #[out] pDetails: *mut SHELLDETAILS) -> HRESULT;
             fn ColumnClick(&self, iColumn: UINT) -> HRESULT;
         }
         #[guid(0x000214f5_0000_0000_c000_000000000046)]
@@ -750,13 +750,13 @@ mod Windows {
             fn ArrangeGrid(&self) -> HRESULT;
             fn AutoArrange(&self) -> HRESULT;
             fn GetAutoArrange(&self) -> HRESULT;
-            fn AddObject(&self, #[in] pidl: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
+            fn AddObject(&self, #[in] #[read_only] pidl: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
             fn GetObject(&self, #[out] ppidl: *mut LPITEMIDLIST, uItem: UINT) -> HRESULT;
-            fn RemoveObject(&self, #[in] #[opt] pidl: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
+            fn RemoveObject(&self, #[in] #[opt] #[read_only] pidl: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
             fn GetObjectCount(&self, #[out] puCount: *mut UINT) -> HRESULT;
             fn SetObjectCount(&self, uCount: UINT, dwFlags: UINT) -> HRESULT;
-            fn UpdateObject(&self, #[in] pidlOld: LPITEMIDLIST, #[in] pidlNew: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
-            fn RefreshObject(&self, #[in] pidl: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
+            fn UpdateObject(&self, #[in] #[read_only] pidlOld: LPITEMIDLIST, #[in] #[read_only] pidlNew: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
+            fn RefreshObject(&self, #[in] #[read_only] pidl: LPITEMIDLIST, #[out] puItem: *mut UINT) -> HRESULT;
             fn SetRedraw(&self, bRedraw: BOOL) -> HRESULT;
             fn GetSelectedCount(&self, #[out] puSelected: *mut UINT) -> HRESULT;
             fn GetSelectedObjects(&self, #[incomplete] #[out] pppidl: *mut *mut LPCITEMIDLIST, #[out] puItems: *mut UINT) -> HRESULT;
@@ -764,7 +764,7 @@ mod Windows {
             fn GetDragPoint(&self, #[out] ppt: *mut POINT) -> HRESULT;
             fn GetDropPoint(&self, #[out] ppt: *mut POINT) -> HRESULT;
             fn MoveIcons(&self, #[in] pDataObject: IDataObject) -> HRESULT;
-            fn SetItemPos(&self, #[in] pidl: LPCITEMIDLIST, #[in] ppt: *mut POINT) -> HRESULT;
+            fn SetItemPos(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[read_only] ppt: *mut POINT) -> HRESULT;
             fn IsBkDropTarget(&self, #[in] #[opt] pDropTarget: IDropTarget) -> HRESULT;
             fn SetClipboard(&self, bMove: BOOL) -> HRESULT;
             fn SetPoints(&self, #[in] pDataObject: IDataObject) -> HRESULT;
@@ -780,13 +780,13 @@ mod Windows {
         }
         #[guid(0x7d688a70_c613_11d0_999b_00c04fd655e1)]
         interface IShellIconOverlay: IUnknown {
-            fn GetOverlayIndex(&self, #[in] pidl: LPCITEMIDLIST, #[in] #[out] pIndex: *mut i32) -> HRESULT;
-            fn GetOverlayIconIndex(&self, #[in] pidl: LPCITEMIDLIST, #[in] #[out] pIconIndex: *mut i32) -> HRESULT;
+            fn GetOverlayIndex(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[out] pIndex: *mut i32) -> HRESULT;
+            fn GetOverlayIconIndex(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[out] pIconIndex: *mut i32) -> HRESULT;
         }
         #[guid(0xf10b5e34_dd3b_42a7_aa7d_2f4ec54bb09b)]
         interface IShellIconOverlayManager: IUnknown {
-            fn GetFileOverlayInfo(&self, #[in] pwszPath: PCWSTR, dwAttrib: DWORD, #[out] pIndex: *mut i32, dwflags: DWORD) -> HRESULT;
-            fn GetReservedOverlayInfo(&self, #[in] #[opt] pwszPath: PCWSTR, dwAttrib: DWORD, #[out] pIndex: *mut i32, dwflags: DWORD, iReservedID: i32) -> HRESULT;
+            fn GetFileOverlayInfo(&self, #[in] #[read_only] pwszPath: PCWSTR, dwAttrib: DWORD, #[out] pIndex: *mut i32, dwflags: DWORD) -> HRESULT;
+            fn GetReservedOverlayInfo(&self, #[in] #[opt] #[read_only] pwszPath: PCWSTR, dwAttrib: DWORD, #[out] pIndex: *mut i32, dwflags: DWORD, iReservedID: i32) -> HRESULT;
             fn RefreshOverlayImages(&self, dwFlags: DWORD) -> HRESULT;
             fn LoadNonloadedOverlayIdentifiers(&self) -> HRESULT;
             fn OverlayIndexFromImageIndex(&self, iImage: i32, #[out] piIndex: *mut i32, fAdd: BOOL) -> HRESULT;
@@ -858,8 +858,8 @@ mod Windows {
         type LPFILEDESCRIPTORW = *mut FILEDESCRIPTORW;
         type LPFILEGROUPDESCRIPTORA = *mut FILEGROUPDESCRIPTORA;
         type LPFILEGROUPDESCRIPTORW = *mut FILEGROUPDESCRIPTORW;
-        extern fn LPFNDFMCALLBACK(#[in] #[opt] psf: IShellFolder, #[in] #[opt] hwnd: HWND, #[in] #[opt] pdtobj: IDataObject, uMsg: UINT, wParam: WPARAM, lParam: LPARAM) -> HRESULT;
-        extern fn LPFNVIEWCALLBACK(#[in] psvOuter: IShellView, #[in] psf: IShellFolder, #[in] hwndMain: HWND, uMsg: UINT, wParam: WPARAM, lParam: LPARAM) -> HRESULT;
+        extern fn LPFNDFMCALLBACK(#[in] #[opt] psf: IShellFolder, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] pdtobj: IDataObject, uMsg: UINT, wParam: WPARAM, lParam: LPARAM) -> HRESULT;
+        extern fn LPFNVIEWCALLBACK(#[in] psvOuter: IShellView, #[in] psf: IShellFolder, #[in] #[read_only] hwndMain: HWND, uMsg: UINT, wParam: WPARAM, lParam: LPARAM) -> HRESULT;
         type LPIDA = *mut CIDA;
         type LPIE4COMPONENT = *mut IE4COMPONENT;
         type LPNRESARRAY = *mut NRESARRAY;
@@ -929,7 +929,7 @@ mod Windows {
         }
         type OPEN_AS_INFO_FLAGS = i32;
         #[library("SHELL32.dll")]
-        extern fn OpenRegStream(#[in] hkey: HKEY, #[in] #[opt] pszSubkey: PCWSTR, #[in] #[opt] pszValue: PCWSTR, grfMode: DWORD) -> IStream;
+        extern fn OpenRegStream(#[in] #[read_only] hkey: HKEY, #[in] #[opt] #[read_only] pszSubkey: PCWSTR, #[in] #[opt] #[read_only] pszValue: PCWSTR, grfMode: DWORD) -> IStream;
         type PBROWSEINFOA = *mut BROWSEINFOA;
         type PBROWSEINFOW = *mut BROWSEINFOW;
         const PCS_FATAL: u32 = 2147483648;
@@ -1024,27 +1024,27 @@ mod Windows {
             achPIFFile: [CHAR; 260],
         }
         #[library("SHELL32.dll")]
-        extern fn PathCleanupSpec(#[in] #[opt] pszDir: PCWSTR, #[in] #[out] pszSpec: PWSTR) -> i32;
+        extern fn PathCleanupSpec(#[in] #[opt] #[read_only] pszDir: PCWSTR, #[in] #[out] pszSpec: PWSTR) -> i32;
         #[library("SHELL32.dll")]
         extern fn PathGetShortPath(#[buffer(260)] #[in] #[out] pszLongPath: PWSTR);
         #[library("SHELL32.dll")]
-        extern fn PathIsExe(#[in] pszPath: PCWSTR) -> BOOL;
+        extern fn PathIsExe(#[in] #[read_only] pszPath: PCWSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn PathMakeUniqueName(#[buffer(cchMax)] #[out] pszUniqueName: PWSTR, cchMax: UINT, #[in] pszTemplate: PCWSTR, #[in] #[opt] pszLongPlate: PCWSTR, #[in] #[opt] pszDir: PCWSTR) -> BOOL;
+        extern fn PathMakeUniqueName(#[buffer(cchMax)] #[out] pszUniqueName: PWSTR, cchMax: UINT, #[in] #[read_only] pszTemplate: PCWSTR, #[in] #[opt] #[read_only] pszLongPlate: PCWSTR, #[in] #[opt] #[read_only] pszDir: PCWSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn PathResolve(#[buffer(260)] #[in] #[out] pszPath: PWSTR, #[in] #[opt] dirs: PZPCWSTR, fFlags: UINT) -> i32;
+        extern fn PathResolve(#[buffer(260)] #[in] #[out] pszPath: PWSTR, #[in] #[opt] #[read_only] dirs: PZPCWSTR, fFlags: UINT) -> i32;
         #[library("SHELL32.dll")]
-        extern fn PathYetAnotherMakeUniqueName(#[buffer(260)] #[out] pszUniqueName: PWSTR, #[in] pszPath: PCWSTR, #[in] #[opt] pszShort: PCWSTR, #[in] #[opt] pszFileSpec: PCWSTR) -> BOOL;
+        extern fn PathYetAnotherMakeUniqueName(#[buffer(260)] #[out] pszUniqueName: PWSTR, #[in] #[read_only] pszPath: PCWSTR, #[in] #[opt] #[read_only] pszShort: PCWSTR, #[in] #[opt] #[read_only] pszFileSpec: PCWSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn PickIconDlg(#[in] #[opt] hwnd: HWND, #[buffer(cchIconPath)] #[in] #[out] pszIconPath: PWSTR, cchIconPath: UINT, #[in] #[opt] #[out] piIconIndex: *mut i32) -> i32;
+        extern fn PickIconDlg(#[in] #[opt] #[read_only] hwnd: HWND, #[buffer(cchIconPath)] #[in] #[out] pszIconPath: PWSTR, cchIconPath: UINT, #[in] #[opt] #[out] piIconIndex: *mut i32) -> i32;
         #[library("SHELL32.dll")]
-        extern fn PifMgr_CloseProperties(#[in] #[opt] hProps: HANDLE, flOpt: UINT) -> HANDLE;
+        extern fn PifMgr_CloseProperties(#[in] #[opt] #[read_only] hProps: HANDLE, flOpt: UINT) -> HANDLE;
         #[library("SHELL32.dll")]
-        extern fn PifMgr_GetProperties(#[in] #[opt] hProps: HANDLE, #[in] #[opt] pszGroup: PCSTR, #[buffer(bytes(cbProps))] #[opt] #[out] lpProps: *mut void, cbProps: i32, flOpt: UINT) -> i32;
+        extern fn PifMgr_GetProperties(#[in] #[opt] #[read_only] hProps: HANDLE, #[in] #[opt] #[read_only] pszGroup: PCSTR, #[buffer(bytes(cbProps))] #[opt] #[out] lpProps: *mut void, cbProps: i32, flOpt: UINT) -> i32;
         #[library("SHELL32.dll")]
-        extern fn PifMgr_OpenProperties(#[in] pszApp: PCWSTR, #[in] #[opt] pszPIF: PCWSTR, hInf: UINT, flOpt: UINT) -> HANDLE;
+        extern fn PifMgr_OpenProperties(#[in] #[read_only] pszApp: PCWSTR, #[in] #[opt] #[read_only] pszPIF: PCWSTR, hInf: UINT, flOpt: UINT) -> HANDLE;
         #[library("SHELL32.dll")]
-        extern fn PifMgr_SetProperties(#[in] #[opt] hProps: HANDLE, #[in] #[opt] pszGroup: PCSTR, #[buffer(bytes(cbProps))] #[in] lpProps: *const void, cbProps: i32, flOpt: UINT) -> i32;
+        extern fn PifMgr_SetProperties(#[in] #[opt] #[read_only] hProps: HANDLE, #[in] #[opt] #[read_only] pszGroup: PCSTR, #[buffer(bytes(cbProps))] #[in] #[read_only] lpProps: *const void, cbProps: i32, flOpt: UINT) -> i32;
         #[packed(8)]
         struct QCMINFO {
             hmenu: HMENU,
@@ -1247,9 +1247,9 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn RealDriveType(iDrive: i32, fOKToHitNet: BOOL) -> i32;
         #[library("SHELL32.dll")]
-        extern fn RestartDialog(#[in] #[opt] hwnd: HWND, #[in] #[opt] pszPrompt: PCWSTR, dwReturn: DWORD) -> i32;
+        extern fn RestartDialog(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pszPrompt: PCWSTR, dwReturn: DWORD) -> i32;
         #[library("SHELL32.dll")]
-        extern fn RestartDialogEx(#[in] #[opt] hwnd: HWND, #[in] #[opt] pszPrompt: PCWSTR, dwReturn: DWORD, dwReasonCode: DWORD) -> i32;
+        extern fn RestartDialogEx(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pszPrompt: PCWSTR, dwReturn: DWORD, dwReasonCode: DWORD) -> i32;
         #[repr(i32)]
         enum SCNRT_STATUS {
             SCNRT_ENABLE = 0,
@@ -1335,25 +1335,25 @@ mod Windows {
         }
         const SHARD_PATH: SHARD = 2;
         #[library("SHELL32.dll")]
-        extern fn SHAddFromPropSheetExtArray(#[in] hpsxa: HPSXA, #[in] lpfnAddPage: LPFNADDPROPSHEETPAGE, lParam: LPARAM) -> UINT;
+        extern fn SHAddFromPropSheetExtArray(#[in] #[read_only] hpsxa: HPSXA, #[in] lpfnAddPage: LPFNADDPROPSHEETPAGE, lParam: LPARAM) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn SHAddToRecentDocs(uFlags: UINT, #[in] #[opt] pv: LPCVOID);
+        extern fn SHAddToRecentDocs(uFlags: UINT, #[in] #[opt] #[read_only] pv: LPCVOID);
         #[library("SHELL32.dll")]
         extern fn SHAlloc(cb: SIZE_T) -> *mut void;
         #[library("SHELL32.dll")]
-        extern fn SHBindToFolderIDListParent(#[in] #[opt] psfRoot: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppv: *mut *mut void, #[opt] #[out] ppidlLast: *mut LPCITEMIDLIST) -> HRESULT;
+        extern fn SHBindToFolderIDListParent(#[in] #[opt] psfRoot: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppv: *mut *mut void, #[opt] #[out] ppidlLast: *mut LPCITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHBindToFolderIDListParentEx(#[in] #[opt] psfRoot: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[in] #[opt] ppbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void, #[opt] #[out] ppidlLast: *mut LPCITEMIDLIST) -> HRESULT;
+        extern fn SHBindToFolderIDListParentEx(#[in] #[opt] psfRoot: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[opt] ppbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void, #[opt] #[out] ppidlLast: *mut LPCITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHBindToObject(#[in] #[opt] psf: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[in] #[opt] pbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHBindToObject(#[in] #[opt] psf: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[opt] pbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHBindToParent(#[in] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppv: *mut *mut void, #[opt] #[out] ppidlLast: *mut LPCITEMIDLIST) -> HRESULT;
+        extern fn SHBindToParent(#[in] #[read_only] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppv: *mut *mut void, #[opt] #[out] ppidlLast: *mut LPCITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHBrowseForFolderA(#[in] lpbi: LPBROWSEINFOA) -> LPITEMIDLIST;
+        extern fn SHBrowseForFolderA(#[in] #[read_only] lpbi: LPBROWSEINFOA) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn SHBrowseForFolderW(#[in] lpbi: LPBROWSEINFOW) -> LPITEMIDLIST;
+        extern fn SHBrowseForFolderW(#[in] #[read_only] lpbi: LPBROWSEINFOW) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn SHCLSIDFromString(#[in] psz: PCWSTR, #[out] pclsid: *mut CLSID) -> HRESULT;
+        extern fn SHCLSIDFromString(#[in] #[read_only] psz: PCWSTR, #[out] pclsid: *mut CLSID) -> HRESULT;
         const SHCNEE_MSI_CHANGE: i32 = 4;
         const SHCNEE_MSI_UNINSTALL: i32 = 5;
         const SHCNEE_ORDERCHANGED: i32 = 2;
@@ -1406,11 +1406,11 @@ mod Windows {
             cbZero: USHORT,
         }
         #[library("SHELL32.dll")]
-        extern fn SHChangeNotification_Lock(#[in] hChange: HANDLE, dwProcId: DWORD, #[incomplete] #[opt] #[out] pppidl: *mut *mut LPITEMIDLIST, #[opt] #[out] plEvent: *mut LONG) -> HANDLE;
+        extern fn SHChangeNotification_Lock(#[in] #[read_only] hChange: HANDLE, dwProcId: DWORD, #[incomplete] #[opt] #[out] pppidl: *mut *mut LPITEMIDLIST, #[opt] #[out] plEvent: *mut LONG) -> HANDLE;
         #[library("SHELL32.dll")]
-        extern fn SHChangeNotification_Unlock(#[in] hLock: HANDLE) -> BOOL;
+        extern fn SHChangeNotification_Unlock(#[in] #[read_only] hLock: HANDLE) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHChangeNotify(wEventId: LONG, uFlags: UINT, #[in] #[opt] dwItem1: LPCVOID, #[in] #[opt] dwItem2: LPCVOID);
+        extern fn SHChangeNotify(wEventId: LONG, uFlags: UINT, #[in] #[opt] #[read_only] dwItem1: LPCVOID, #[in] #[opt] #[read_only] dwItem2: LPCVOID);
         #[library("SHELL32.dll")]
         extern fn SHChangeNotifyDeregister(ulID: ULONG) -> BOOL;
         #[packed(1)]
@@ -1419,7 +1419,7 @@ mod Windows {
             fRecursive: BOOL,
         }
         #[library("SHELL32.dll")]
-        extern fn SHChangeNotifyRegister(#[in] hwnd: HWND, fSources: i32, fEvents: LONG, wMsg: UINT, cEntries: i32, #[in] pshcne: *const SHChangeNotifyEntry) -> ULONG;
+        extern fn SHChangeNotifyRegister(#[in] #[read_only] hwnd: HWND, fSources: i32, fEvents: LONG, wMsg: UINT, cEntries: i32, #[in] #[read_only] pshcne: *const SHChangeNotifyEntry) -> ULONG;
         #[packed(1)]
         struct SHChangeUpdateImageIDList {
             cb: USHORT,
@@ -1433,27 +1433,27 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHCloneSpecialIDList(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] fCreate: BOOL) -> LPITEMIDLIST;
         #[library("SHELL32.dll")]
-        extern fn SHCoCreateInstance(#[in] #[opt] pszCLSID: PCWSTR, #[in] #[opt] pclsid: *const CLSID, #[in] #[opt] pUnkOuter: IUnknown, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCoCreateInstance(#[in] #[opt] #[read_only] pszCLSID: PCWSTR, #[in] #[opt] #[read_only] pclsid: *const CLSID, #[in] #[opt] pUnkOuter: IUnknown, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateDataObject(#[in] #[opt] pidlFolder: LPCITEMIDLIST, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] apidl: *mut LPCITEMIDLIST, #[in] #[opt] pdtInner: IDataObject, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateDataObject(#[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] #[read_only] apidl: *mut LPCITEMIDLIST, #[in] #[opt] pdtInner: IDataObject, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateDefaultContextMenu(#[in] pdcm: *const DEFCONTEXTMENU, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateDefaultContextMenu(#[in] #[read_only] pdcm: *const DEFCONTEXTMENU, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateDirectory(#[in] #[opt] hwnd: HWND, #[in] pszPath: PCWSTR) -> i32;
+        extern fn SHCreateDirectory(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[read_only] pszPath: PCWSTR) -> i32;
         #[library("SHELL32.dll")]
-        extern fn SHCreateDirectoryExA(#[in] #[opt] hwnd: HWND, #[in] pszPath: LPCSTR, #[in] #[opt] psa: *const SECURITY_ATTRIBUTES) -> i32;
+        extern fn SHCreateDirectoryExA(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[read_only] pszPath: LPCSTR, #[in] #[opt] #[read_only] psa: *const SECURITY_ATTRIBUTES) -> i32;
         #[library("SHELL32.dll")]
-        extern fn SHCreateDirectoryExW(#[in] #[opt] hwnd: HWND, #[in] pszPath: LPCWSTR, #[in] #[opt] psa: *const SECURITY_ATTRIBUTES) -> i32;
+        extern fn SHCreateDirectoryExW(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[read_only] pszPath: LPCWSTR, #[in] #[opt] #[read_only] psa: *const SECURITY_ATTRIBUTES) -> i32;
         #[library("SHELL32.dll")]
-        extern fn SHCreateFileExtractIconW(#[in] pszFile: LPCWSTR, #[in] dwFileAttributes: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateFileExtractIconW(#[in] #[read_only] pszFile: LPCWSTR, #[in] dwFileAttributes: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateShellFolderView(#[in] pcsfv: *const SFV_CREATE, #[out] #[retval] ppsv: *mut IShellView) -> HRESULT;
+        extern fn SHCreateShellFolderView(#[in] #[read_only] pcsfv: *const SFV_CREATE, #[out] #[retval] ppsv: *mut IShellView) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateShellFolderViewEx(#[in] pcsfv: *mut CSFV, #[out] #[retval] ppsv: *mut IShellView) -> HRESULT;
+        extern fn SHCreateShellFolderViewEx(#[in] #[read_only] pcsfv: *mut CSFV, #[out] #[retval] ppsv: *mut IShellView) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateShellItem(#[in] #[opt] pidlParent: LPCITEMIDLIST, #[in] #[opt] psfParent: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[out] #[retval] ppsi: *mut IShellItem) -> HRESULT;
+        extern fn SHCreateShellItem(#[in] #[opt] #[read_only] pidlParent: LPCITEMIDLIST, #[in] #[opt] psfParent: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[out] #[retval] ppsi: *mut IShellItem) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateStdEnumFmtEtc(#[in] cfmt: UINT, #[buffer(cfmt)] #[in] afmt: *const FORMATETC, #[out] #[retval] ppenumFormatEtc: *mut IEnumFORMATETC) -> HRESULT;
+        extern fn SHCreateStdEnumFmtEtc(#[in] cfmt: UINT, #[buffer(cfmt)] #[in] #[read_only] afmt: *const FORMATETC, #[out] #[retval] ppenumFormatEtc: *mut IEnumFORMATETC) -> HRESULT;
         #[packed(8)]
         struct SHDESCRIPTIONID {
             dwDescriptionId: DWORD,
@@ -1482,13 +1482,13 @@ mod Windows {
         const SHDID_REMOTE_DESKTOP_DRIVE: i32 = 22;
         const SHDID_ROOT_REGITEM: i32 = 1;
         #[library("SHELL32.dll")]
-        extern fn SHDefExtractIconA(#[in] pszIconFile: LPCSTR, iIndex: i32, uFlags: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
+        extern fn SHDefExtractIconA(#[in] #[read_only] pszIconFile: LPCSTR, iIndex: i32, uFlags: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHDefExtractIconW(#[in] pszIconFile: LPCWSTR, iIndex: i32, uFlags: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
+        extern fn SHDefExtractIconW(#[in] #[read_only] pszIconFile: LPCWSTR, iIndex: i32, uFlags: UINT, #[opt] #[out] phiconLarge: *mut HICON, #[opt] #[out] phiconSmall: *mut HICON, nIconSize: UINT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHDestroyPropSheetExtArray(#[in] hpsxa: HPSXA);
+        extern fn SHDestroyPropSheetExtArray(#[in] #[read_only] hpsxa: HPSXA);
         #[library("SHELL32.dll")]
-        extern fn SHDoDragDrop(#[in] #[opt] hwnd: HWND, #[in] pdata: IDataObject, #[in] #[opt] pdsrc: IDropSource, #[in] dwEffect: DWORD, #[out] pdwEffect: *mut DWORD) -> HRESULT;
+        extern fn SHDoDragDrop(#[in] #[opt] #[read_only] hwnd: HWND, #[in] pdata: IDataObject, #[in] #[opt] pdsrc: IDropSource, #[in] dwEffect: DWORD, #[out] pdwEffect: *mut DWORD) -> HRESULT;
         #[packed(1)]
         struct SHELLFLAGSTATE {
             _bitfield: i32 {
@@ -1654,15 +1654,15 @@ mod Windows {
             cchLogo: DWORD,
         }
         #[library("SHELL32.dll")]
-        extern fn SHFindFiles(#[in] #[opt] pidlFolder: LPCITEMIDLIST, #[in] #[opt] pidlSaveFile: LPCITEMIDLIST) -> BOOL;
+        extern fn SHFindFiles(#[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] #[opt] #[read_only] pidlSaveFile: LPCITEMIDLIST) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHFind_InitMenuPopup(#[in] hmenu: HMENU, #[in] #[opt] hwndOwner: HWND, idCmdFirst: UINT, idCmdLast: UINT) -> IContextMenu;
+        extern fn SHFind_InitMenuPopup(#[in] #[read_only] hmenu: HMENU, #[in] #[opt] #[read_only] hwndOwner: HWND, idCmdFirst: UINT, idCmdLast: UINT) -> IContextMenu;
         #[library("SHELL32.dll")]
         extern fn SHFlushSFCache();
         #[library("SHELL32.dll")]
-        extern fn SHFormatDrive(#[in] hwnd: HWND, drive: UINT, fmtID: UINT, options: UINT) -> DWORD;
+        extern fn SHFormatDrive(#[in] #[read_only] hwnd: HWND, drive: UINT, fmtID: UINT, options: UINT) -> DWORD;
         #[library("SHELL32.dll")]
-        extern fn SHFree(#[in] #[opt] pv: *mut void);
+        extern fn SHFree(#[in] #[opt] #[read_only] pv: *mut void);
         const SHGDFIL_DESCRIPTIONID: i32 = 3;
         const SHGDFIL_FINDDATA: i32 = 1;
         const SHGDFIL_NETRESOURCE: i32 = 2;
@@ -1674,48 +1674,48 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHGetAttributesFromDataObject(#[in] #[opt] pdo: IDataObject, dwAttributeMask: DWORD, #[opt] #[out] pdwAttributes: *mut DWORD, #[opt] #[out] pcItems: *mut UINT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetDataFromIDListA(#[in] psf: IShellFolder, #[in] pidl: LPCITEMIDLIST, nFormat: i32, #[buffer(bytes(cb))] #[out] pv: *mut void, cb: i32) -> HRESULT;
+        extern fn SHGetDataFromIDListA(#[in] psf: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, nFormat: i32, #[buffer(bytes(cb))] #[out] pv: *mut void, cb: i32) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetDataFromIDListW(#[in] psf: IShellFolder, #[in] pidl: LPCITEMIDLIST, nFormat: i32, #[buffer(bytes(cb))] #[out] pv: *mut void, cb: i32) -> HRESULT;
+        extern fn SHGetDataFromIDListW(#[in] psf: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, nFormat: i32, #[buffer(bytes(cb))] #[out] pv: *mut void, cb: i32) -> HRESULT;
         #[library("SHELL32.dll")]
         #[must_use]
         extern fn SHGetDesktopFolder(#[out] #[retval] ppshf: *mut IShellFolder) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetFolderLocation(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[out] ppidl: *mut LPITEMIDLIST) -> HRESULT;
+        extern fn SHGetFolderLocation(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[out] ppidl: *mut LPITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetFolderPathA(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[buffer(260)] #[out] pszPath: LPSTR) -> HRESULT;
+        extern fn SHGetFolderPathA(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[buffer(260)] #[out] pszPath: LPSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetFolderPathAndSubDirA(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] #[opt] pszSubDir: LPCSTR, #[buffer(260)] #[out] pszPath: LPSTR) -> HRESULT;
+        extern fn SHGetFolderPathAndSubDirA(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pszSubDir: LPCSTR, #[buffer(260)] #[out] pszPath: LPSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetFolderPathAndSubDirW(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] #[opt] pszSubDir: LPCWSTR, #[buffer(260)] #[out] pszPath: LPWSTR) -> HRESULT;
+        extern fn SHGetFolderPathAndSubDirW(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pszSubDir: LPCWSTR, #[buffer(260)] #[out] pszPath: LPWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetFolderPathW(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[buffer(260)] #[out] pszPath: LPWSTR) -> HRESULT;
+        extern fn SHGetFolderPathW(#[reserved] hwnd: HWND, #[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[buffer(260)] #[out] pszPath: LPWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetIconOverlayIndexA(#[in] #[opt] pszIconPath: LPCSTR, iIconIndex: i32) -> i32;
+        extern fn SHGetIconOverlayIndexA(#[in] #[opt] #[read_only] pszIconPath: LPCSTR, iIconIndex: i32) -> i32;
         #[library("SHELL32.dll")]
-        extern fn SHGetIconOverlayIndexW(#[in] #[opt] pszIconPath: LPCWSTR, iIconIndex: i32) -> i32;
+        extern fn SHGetIconOverlayIndexW(#[in] #[opt] #[read_only] pszIconPath: LPCWSTR, iIconIndex: i32) -> i32;
         #[library("SHELL32.dll")]
         #[must_use]
         extern fn SHGetInstanceExplorer(#[out] #[retval] ppunk: *mut IUnknown) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetKnownFolderIDList(#[in] rfid: &KNOWNFOLDERID, #[in] dwFlags: DWORD, #[in] #[opt] hToken: HANDLE, #[out] ppidl: *mut LPITEMIDLIST) -> HRESULT;
+        extern fn SHGetKnownFolderIDList(#[in] rfid: &KNOWNFOLDERID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] hToken: HANDLE, #[out] ppidl: *mut LPITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetKnownFolderItem(#[in] rfid: &KNOWNFOLDERID, #[in] flags: KNOWN_FOLDER_FLAG, #[in] #[opt] hToken: HANDLE, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHGetKnownFolderItem(#[in] rfid: &KNOWNFOLDERID, #[in] flags: KNOWN_FOLDER_FLAG, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetKnownFolderPath(#[in] rfid: &KNOWNFOLDERID, #[in] dwFlags: DWORD, #[in] #[opt] hToken: HANDLE, #[out] ppszPath: *mut PWSTR) -> HRESULT;
+        extern fn SHGetKnownFolderPath(#[in] rfid: &KNOWNFOLDERID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] hToken: HANDLE, #[out] ppszPath: *mut PWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
         #[must_use]
         extern fn SHGetMalloc(#[out] #[retval] ppMalloc: *mut IMalloc) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetPathFromIDListA(#[in] pidl: LPCITEMIDLIST, #[buffer(260)] #[out] pszPath: LPSTR) -> BOOL;
+        extern fn SHGetPathFromIDListA(#[in] #[read_only] pidl: LPCITEMIDLIST, #[buffer(260)] #[out] pszPath: LPSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetPathFromIDListEx(#[in] pidl: LPCITEMIDLIST, #[buffer(cchPath)] #[out] pszPath: PWSTR, cchPath: DWORD, uOpts: GPFIDL_FLAGS) -> BOOL;
+        extern fn SHGetPathFromIDListEx(#[in] #[read_only] pidl: LPCITEMIDLIST, #[buffer(cchPath)] #[out] pszPath: PWSTR, cchPath: DWORD, uOpts: GPFIDL_FLAGS) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetPathFromIDListW(#[in] pidl: LPCITEMIDLIST, #[buffer(260)] #[out] pszPath: LPWSTR) -> BOOL;
+        extern fn SHGetPathFromIDListW(#[in] #[read_only] pidl: LPCITEMIDLIST, #[buffer(260)] #[out] pszPath: LPWSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHGetRealIDL(#[in] psf: IShellFolder, #[in] pidlSimple: LPCITEMIDLIST, #[out] ppidlReal: *mut LPITEMIDLIST) -> HRESULT;
+        extern fn SHGetRealIDL(#[in] psf: IShellFolder, #[in] #[read_only] pidlSimple: LPCITEMIDLIST, #[out] ppidlReal: *mut LPITEMIDLIST) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetSetFolderCustomSettings(#[in] #[out] pfcs: LPSHFOLDERCUSTOMSETTINGS, #[in] pszPath: PCWSTR, dwReadWrite: DWORD) -> HRESULT;
+        extern fn SHGetSetFolderCustomSettings(#[in] #[out] pfcs: LPSHFOLDERCUSTOMSETTINGS, #[in] #[read_only] pszPath: PCWSTR, dwReadWrite: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHGetSetSettings(#[in] #[opt] #[out] lpss: LPSHELLSTATEA, dwMask: DWORD, bSet: BOOL);
         #[library("SHELL32.dll")]
@@ -1728,25 +1728,25 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHGetSpecialFolderPathW(#[reserved] hwnd: HWND, #[buffer(260)] #[out] pszPath: LPWSTR, #[in] csidl: i32, #[in] fCreate: BOOL) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHHandleUpdateImage(#[in] pidlExtra: LPCITEMIDLIST) -> i32;
+        extern fn SHHandleUpdateImage(#[in] #[read_only] pidlExtra: LPCITEMIDLIST) -> i32;
         #[library("SHELL32.dll")]
-        extern fn SHILCreateFromPath(#[in] pszPath: PCWSTR, #[out] ppidl: *mut LPITEMIDLIST, #[in] #[opt] #[out] rgfInOut: *mut DWORD) -> HRESULT;
+        extern fn SHILCreateFromPath(#[in] #[read_only] pszPath: PCWSTR, #[out] ppidl: *mut LPITEMIDLIST, #[in] #[opt] #[out] rgfInOut: *mut DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHLimitInputEdit(#[in] hwndEdit: HWND, #[in] psf: IShellFolder) -> HRESULT;
+        extern fn SHLimitInputEdit(#[in] #[read_only] hwndEdit: HWND, #[in] psf: IShellFolder) -> HRESULT;
         #[library("SHELL32.dll")]
         #[must_use]
         extern fn SHLoadInProc(#[in] rclsid: &IID) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHMapPIDLToSystemImageListIndex(#[in] pshf: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[opt] #[out] piIndexSel: *mut i32) -> i32;
+        extern fn SHMapPIDLToSystemImageListIndex(#[in] pshf: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[opt] #[out] piIndexSel: *mut i32) -> i32;
         const SHOP_FILEPATH: i32 = 2;
         const SHOP_PRINTERNAME: i32 = 1;
         const SHOP_VOLUMEGUID: i32 = 4;
         #[library("SHELL32.dll")]
-        extern fn SHObjectProperties(#[in] #[opt] hwnd: HWND, #[in] shopObjectType: DWORD, #[in] pszObjectName: PCWSTR, #[in] #[opt] pszPropertyPage: PCWSTR) -> BOOL;
+        extern fn SHObjectProperties(#[in] #[opt] #[read_only] hwnd: HWND, #[in] shopObjectType: DWORD, #[in] #[read_only] pszObjectName: PCWSTR, #[in] #[opt] #[read_only] pszPropertyPage: PCWSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn SHOpenFolderAndSelectItems(#[in] pidlFolder: LPCITEMIDLIST, cidl: UINT, #[buffer(cidl)] #[in] #[opt] apidl: *mut LPCITEMIDLIST, dwFlags: DWORD) -> HRESULT;
+        extern fn SHOpenFolderAndSelectItems(#[in] #[read_only] pidlFolder: LPCITEMIDLIST, cidl: UINT, #[buffer(cidl)] #[in] #[opt] #[read_only] apidl: *mut LPCITEMIDLIST, dwFlags: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHOpenWithDialog(#[in] #[opt] hwndParent: HWND, #[in] poainfo: *const OPENASINFO) -> HRESULT;
+        extern fn SHOpenWithDialog(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[read_only] poainfo: *const OPENASINFO) -> HRESULT;
         const SHPPFW_ASKDIRCREATE: i32 = 2;
         const SHPPFW_DEFAULT: i32 = 1;
         const SHPPFW_DIRCREATE: i32 = 1;
@@ -1755,39 +1755,39 @@ mod Windows {
         const SHPPFW_NONE: i32 = 0;
         const SHPPFW_NOWRITECHECK: i32 = 8;
         #[library("SHELL32.dll")]
-        extern fn SHParseDisplayName(#[in] pszName: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[out] ppidl: *mut LPITEMIDLIST, #[in] sfgaoIn: SFGAOF, #[opt] #[out] psfgaoOut: *mut SFGAOF) -> HRESULT;
+        extern fn SHParseDisplayName(#[in] #[read_only] pszName: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[out] ppidl: *mut LPITEMIDLIST, #[in] sfgaoIn: SFGAOF, #[opt] #[out] psfgaoOut: *mut SFGAOF) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHPathPrepareForWriteA(#[in] #[opt] hwnd: HWND, #[in] #[opt] punkEnableModless: IUnknown, #[in] pszPath: LPCSTR, dwFlags: DWORD) -> HRESULT;
+        extern fn SHPathPrepareForWriteA(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] punkEnableModless: IUnknown, #[in] #[read_only] pszPath: LPCSTR, dwFlags: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHPathPrepareForWriteW(#[in] #[opt] hwnd: HWND, #[in] #[opt] punkEnableModless: IUnknown, #[in] pszPath: LPCWSTR, dwFlags: DWORD) -> HRESULT;
+        extern fn SHPathPrepareForWriteW(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] punkEnableModless: IUnknown, #[in] #[read_only] pszPath: LPCWSTR, dwFlags: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHPropStgCreate(#[in] psstg: IPropertySetStorage, #[in] fmtid: &IID, #[in] #[opt] pclsid: *const CLSID, grfFlags: DWORD, grfMode: DWORD, dwDisposition: DWORD, #[out] ppstg: *mut IPropertyStorage, #[opt] #[out] puCodePage: *mut UINT) -> HRESULT;
+        extern fn SHPropStgCreate(#[in] psstg: IPropertySetStorage, #[in] fmtid: &IID, #[in] #[opt] #[read_only] pclsid: *const CLSID, grfFlags: DWORD, grfMode: DWORD, dwDisposition: DWORD, #[out] ppstg: *mut IPropertyStorage, #[opt] #[out] puCodePage: *mut UINT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHPropStgReadMultiple(#[in] pps: IPropertyStorage, uCodePage: UINT, cpspec: ULONG, #[buffer(cpspec)] #[in] rgpspec: *const PROPSPEC, #[buffer(cpspec)] #[out] rgvar: *mut PROPVARIANT) -> HRESULT;
+        extern fn SHPropStgReadMultiple(#[in] pps: IPropertyStorage, uCodePage: UINT, cpspec: ULONG, #[buffer(cpspec)] #[in] #[read_only] rgpspec: *const PROPSPEC, #[buffer(cpspec)] #[out] rgvar: *mut PROPVARIANT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHPropStgWriteMultiple(#[in] pps: IPropertyStorage, #[in] #[opt] #[out] puCodePage: *mut UINT, cpspec: ULONG, #[buffer(cpspec)] #[in] rgpspec: *const PROPSPEC, #[buffer(cpspec)] #[in] #[out] rgvar: *mut PROPVARIANT, propidNameFirst: PROPID) -> HRESULT;
+        extern fn SHPropStgWriteMultiple(#[in] pps: IPropertyStorage, #[in] #[opt] #[out] puCodePage: *mut UINT, cpspec: ULONG, #[buffer(cpspec)] #[in] #[read_only] rgpspec: *const PROPSPEC, #[buffer(cpspec)] #[in] #[out] rgvar: *mut PROPVARIANT, propidNameFirst: PROPID) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHReplaceFromPropSheetExtArray(#[in] hpsxa: HPSXA, uPageID: UINT, #[in] lpfnReplaceWith: LPFNADDPROPSHEETPAGE, lParam: LPARAM) -> UINT;
+        extern fn SHReplaceFromPropSheetExtArray(#[in] #[read_only] hpsxa: HPSXA, uPageID: UINT, #[in] lpfnReplaceWith: LPFNADDPROPSHEETPAGE, lParam: LPARAM) -> UINT;
         #[library("SHELL32.dll")]
         extern fn SHRestricted(rest: RESTRICTIONS) -> DWORD;
         #[library("SHELL32.dll")]
-        extern fn SHSetFolderPathA(#[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] pszPath: LPCSTR) -> HRESULT;
+        extern fn SHSetFolderPathA(#[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] #[read_only] pszPath: LPCSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHSetFolderPathW(#[in] csidl: i32, #[in] #[opt] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] pszPath: LPCWSTR) -> HRESULT;
+        extern fn SHSetFolderPathW(#[in] csidl: i32, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] dwFlags: DWORD, #[in] #[read_only] pszPath: LPCWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHSetInstanceExplorer(#[in] #[opt] punk: IUnknown);
         #[library("SHELL32.dll")]
-        extern fn SHSetKnownFolderPath(#[in] rfid: &KNOWNFOLDERID, #[in] dwFlags: DWORD, #[in] #[opt] hToken: HANDLE, #[in] pszPath: PCWSTR) -> HRESULT;
+        extern fn SHSetKnownFolderPath(#[in] rfid: &KNOWNFOLDERID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHShellFolderView_Message(#[in] hwndMain: HWND, uMsg: UINT, lParam: LPARAM) -> LRESULT;
+        extern fn SHShellFolderView_Message(#[in] #[read_only] hwndMain: HWND, uMsg: UINT, lParam: LPARAM) -> LRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHStartNetConnectionDialogW(#[in] #[opt] hwnd: HWND, #[in] #[opt] pszRemoteName: LPCWSTR, dwType: DWORD) -> HRESULT;
+        extern fn SHStartNetConnectionDialogW(#[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pszRemoteName: LPCWSTR, dwType: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHUpdateImageA(#[in] pszHashItem: LPCSTR, iIndex: i32, uFlags: UINT, iImageIndex: i32);
+        extern fn SHUpdateImageA(#[in] #[read_only] pszHashItem: LPCSTR, iIndex: i32, uFlags: UINT, iImageIndex: i32);
         #[library("SHELL32.dll")]
-        extern fn SHUpdateImageW(#[in] pszHashItem: LPCWSTR, iIndex: i32, uFlags: UINT, iImageIndex: i32);
+        extern fn SHUpdateImageW(#[in] #[read_only] pszHashItem: LPCWSTR, iIndex: i32, uFlags: UINT, iImageIndex: i32);
         #[library("SHELL32.dll")]
-        extern fn SHValidateUNC(#[in] #[opt] hwndOwner: HWND, #[in] #[out] pszFile: PWSTR, fConnect: UINT) -> BOOL;
+        extern fn SHValidateUNC(#[in] #[opt] #[read_only] hwndOwner: HWND, #[in] #[out] pszFile: PWSTR, fConnect: UINT) -> BOOL;
         const SIOM_ICONINDEX: i32 = 2;
         const SIOM_OVERLAYINDEX: i32 = 1;
         const SIOM_RESERVED_DEFAULT: i32 = 3;
@@ -1826,19 +1826,19 @@ mod Windows {
         #[encoding("utf-16")]
         const STR_PARSE_WITH_PROPERTIES: String = "ParseWithProperties";
         #[library("SHELL32.dll")]
-        extern fn Shell_GetCachedImageIndex(#[in] pwszIconPath: PCWSTR, iIconIndex: i32, uIconFlags: UINT) -> i32;
+        extern fn Shell_GetCachedImageIndex(#[in] #[read_only] pwszIconPath: PCWSTR, iIconIndex: i32, uIconFlags: UINT) -> i32;
         #[library("SHELL32.dll")]
-        extern fn Shell_GetCachedImageIndexA(#[in] pszIconPath: LPCSTR, iIconIndex: i32, uIconFlags: UINT) -> i32;
+        extern fn Shell_GetCachedImageIndexA(#[in] #[read_only] pszIconPath: LPCSTR, iIconIndex: i32, uIconFlags: UINT) -> i32;
         #[library("SHELL32.dll")]
-        extern fn Shell_GetCachedImageIndexW(#[in] pszIconPath: LPCWSTR, iIconIndex: i32, uIconFlags: UINT) -> i32;
+        extern fn Shell_GetCachedImageIndexW(#[in] #[read_only] pszIconPath: LPCWSTR, iIconIndex: i32, uIconFlags: UINT) -> i32;
         #[library("SHELL32.dll")]
         extern fn Shell_GetImageLists(#[opt] #[out] phiml: *mut HIMAGELIST, #[opt] #[out] phimlSmall: *mut HIMAGELIST) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn Shell_MergeMenus(#[in] hmDst: HMENU, #[in] hmSrc: HMENU, uInsert: UINT, uIDAdjust: UINT, uIDAdjustMax: UINT, uFlags: ULONG) -> UINT;
+        extern fn Shell_MergeMenus(#[in] #[read_only] hmDst: HMENU, #[in] #[read_only] hmSrc: HMENU, uInsert: UINT, uIDAdjust: UINT, uIDAdjustMax: UINT, uFlags: ULONG) -> UINT;
         #[library("SHELL32.dll")]
-        extern fn SignalFileOpen(#[in] pidl: LPCITEMIDLIST) -> BOOL;
+        extern fn SignalFileOpen(#[in] #[read_only] pidl: LPCITEMIDLIST) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn StgMakeUniqueName(#[in] pstgParent: IStorage, #[in] pszFileSpec: PCWSTR, #[in] grfMode: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn StgMakeUniqueName(#[in] pstgParent: IStorage, #[in] #[read_only] pszFileSpec: PCWSTR, #[in] grfMode: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         const VALIDATEUNC_CONNECT: i32 = 1;
         const VALIDATEUNC_NOUI: i32 = 2;
         const VALIDATEUNC_PERSIST: i32 = 8;
@@ -1857,9 +1857,9 @@ mod Windows {
         const WPSTYLE_STRETCH: i32 = 2;
         const WPSTYLE_TILE: i32 = 1;
         #[library("SHELL32.dll")]
-        extern fn Win32DeleteFile(#[in] pszPath: PCWSTR) -> BOOL;
+        extern fn Win32DeleteFile(#[in] #[read_only] pszPath: PCWSTR) -> BOOL;
         #[library("SHELL32.dll")]
-        extern fn WriteCabinetState(#[in] pcs: *mut CABINETSTATE) -> BOOL;
+        extern fn WriteCabinetState(#[in] #[read_only] pcs: *mut CABINETSTATE) -> BOOL;
         #[repr(i32)]
         enum tagDTI_ADTIWUI {
             DTI_ADDUI_DEFAULT = 0,

@@ -3548,175 +3548,175 @@ mod Windows {
         }
         const CUR_BLOB_VERSION: i32 = 2;
         #[library("CRYPT32.dll")]
-        extern fn CertAddCRLContextToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCRL_CONTEXT) -> BOOL;
+        extern fn CertAddCRLContextToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCRL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddCRLLinkToStore(#[in] hCertStore: HCERTSTORE, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCRL_CONTEXT) -> BOOL;
+        extern fn CertAddCRLLinkToStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCRL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddCTLContextToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCTL_CONTEXT) -> BOOL;
+        extern fn CertAddCTLContextToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCTL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddCTLLinkToStore(#[in] hCertStore: HCERTSTORE, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCTL_CONTEXT) -> BOOL;
+        extern fn CertAddCTLLinkToStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCTL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddCertificateContextToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] pCertContext: PCCERT_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CertAddCertificateContextToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddCertificateLinkToStore(#[in] hCertStore: HCERTSTORE, #[in] pCertContext: PCCERT_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CertAddCertificateLinkToStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppStoreContext: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddEncodedCRLToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCrlEncoded))] #[in] pbCrlEncoded: *const BYTE, #[in] cbCrlEncoded: DWORD, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppCrlContext: *mut PCCRL_CONTEXT) -> BOOL;
+        extern fn CertAddEncodedCRLToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCrlEncoded))] #[in] #[read_only] pbCrlEncoded: *const BYTE, #[in] cbCrlEncoded: DWORD, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppCrlContext: *mut PCCRL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddEncodedCTLToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] dwMsgAndCertEncodingType: DWORD, #[buffer(bytes(cbCtlEncoded))] #[in] pbCtlEncoded: *const BYTE, #[in] cbCtlEncoded: DWORD, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppCtlContext: *mut PCCTL_CONTEXT) -> BOOL;
+        extern fn CertAddEncodedCTLToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] dwMsgAndCertEncodingType: DWORD, #[buffer(bytes(cbCtlEncoded))] #[in] #[read_only] pbCtlEncoded: *const BYTE, #[in] cbCtlEncoded: DWORD, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppCtlContext: *mut PCCTL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddEncodedCertificateToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCertEncoded))] #[in] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppCertContext: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CertAddEncodedCertificateToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCertEncoded))] #[in] #[read_only] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD, #[in] dwAddDisposition: DWORD, #[opt] #[out] ppCertContext: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddEncodedCertificateToSystemStoreA(#[in] szCertStoreName: LPCSTR, #[buffer(bytes(cbCertEncoded))] #[in] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD) -> BOOL;
+        extern fn CertAddEncodedCertificateToSystemStoreA(#[in] #[read_only] szCertStoreName: LPCSTR, #[buffer(bytes(cbCertEncoded))] #[in] #[read_only] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddEncodedCertificateToSystemStoreW(#[in] szCertStoreName: LPCWSTR, #[buffer(bytes(cbCertEncoded))] #[in] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD) -> BOOL;
+        extern fn CertAddEncodedCertificateToSystemStoreW(#[in] #[read_only] szCertStoreName: LPCWSTR, #[buffer(bytes(cbCertEncoded))] #[in] #[read_only] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddEnhancedKeyUsageIdentifier(#[in] pCertContext: PCCERT_CONTEXT, #[in] pszUsageIdentifier: LPCSTR) -> BOOL;
+        extern fn CertAddEnhancedKeyUsageIdentifier(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[read_only] pszUsageIdentifier: LPCSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddRefServerOcspResponse(#[in] #[opt] hServerOcspResponse: HCERT_SERVER_OCSP_RESPONSE);
+        extern fn CertAddRefServerOcspResponse(#[in] #[opt] #[read_only] hServerOcspResponse: HCERT_SERVER_OCSP_RESPONSE);
         #[library("CRYPT32.dll")]
-        extern fn CertAddRefServerOcspResponseContext(#[in] #[opt] pServerOcspResponseContext: PCCERT_SERVER_OCSP_RESPONSE_CONTEXT);
+        extern fn CertAddRefServerOcspResponseContext(#[in] #[opt] #[read_only] pServerOcspResponseContext: PCCERT_SERVER_OCSP_RESPONSE_CONTEXT);
         #[library("CRYPT32.dll")]
-        extern fn CertAddSerializedElementToStore(#[in] #[opt] hCertStore: HCERTSTORE, #[buffer(bytes(cbElement))] #[in] pbElement: *const BYTE, #[in] cbElement: DWORD, #[in] dwAddDisposition: DWORD, #[in] dwFlags: DWORD, #[in] dwContextTypeFlags: DWORD, #[opt] #[out] pdwContextType: *mut DWORD, #[opt] #[out] ppvContext: *mut *const void) -> BOOL;
+        extern fn CertAddSerializedElementToStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[buffer(bytes(cbElement))] #[in] #[read_only] pbElement: *const BYTE, #[in] cbElement: DWORD, #[in] dwAddDisposition: DWORD, #[in] dwFlags: DWORD, #[in] dwContextTypeFlags: DWORD, #[opt] #[out] pdwContextType: *mut DWORD, #[opt] #[out] ppvContext: *mut *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertAddStoreToCollection(#[in] hCollectionStore: HCERTSTORE, #[in] #[opt] hSiblingStore: HCERTSTORE, #[in] dwUpdateFlags: DWORD, #[in] dwPriority: DWORD) -> BOOL;
+        extern fn CertAddStoreToCollection(#[in] #[read_only] hCollectionStore: HCERTSTORE, #[in] #[opt] #[read_only] hSiblingStore: HCERTSTORE, #[in] dwUpdateFlags: DWORD, #[in] dwPriority: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
         extern fn CertAlgIdToOID(#[in] dwAlgId: DWORD) -> LPCSTR;
         #[library("CRYPT32.dll")]
-        extern fn CertCloseServerOcspResponse(#[in] #[opt] hServerOcspResponse: HCERT_SERVER_OCSP_RESPONSE, #[in] dwFlags: DWORD);
+        extern fn CertCloseServerOcspResponse(#[in] #[opt] #[read_only] hServerOcspResponse: HCERT_SERVER_OCSP_RESPONSE, #[in] dwFlags: DWORD);
         #[library("CRYPT32.dll")]
-        extern fn CertCloseStore(#[in] #[opt] hCertStore: HCERTSTORE, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CertCloseStore(#[in] #[opt] #[read_only] hCertStore: HCERTSTORE, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertCompareCertificate(#[in] dwCertEncodingType: DWORD, #[in] pCertId1: PCERT_INFO, #[in] pCertId2: PCERT_INFO) -> BOOL;
+        extern fn CertCompareCertificate(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pCertId1: PCERT_INFO, #[in] #[read_only] pCertId2: PCERT_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertCompareCertificateName(#[in] dwCertEncodingType: DWORD, #[in] pCertName1: PCERT_NAME_BLOB, #[in] pCertName2: PCERT_NAME_BLOB) -> BOOL;
+        extern fn CertCompareCertificateName(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pCertName1: PCERT_NAME_BLOB, #[in] #[read_only] pCertName2: PCERT_NAME_BLOB) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertCompareIntegerBlob(#[in] pInt1: PCRYPT_INTEGER_BLOB, #[in] pInt2: PCRYPT_INTEGER_BLOB) -> BOOL;
+        extern fn CertCompareIntegerBlob(#[in] #[read_only] pInt1: PCRYPT_INTEGER_BLOB, #[in] #[read_only] pInt2: PCRYPT_INTEGER_BLOB) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertComparePublicKeyInfo(#[in] dwCertEncodingType: DWORD, #[in] pPublicKey1: PCERT_PUBLIC_KEY_INFO, #[in] pPublicKey2: PCERT_PUBLIC_KEY_INFO) -> BOOL;
+        extern fn CertComparePublicKeyInfo(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pPublicKey1: PCERT_PUBLIC_KEY_INFO, #[in] #[read_only] pPublicKey2: PCERT_PUBLIC_KEY_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertControlStore(#[in] hCertStore: HCERTSTORE, #[in] dwFlags: DWORD, #[in] dwCtrlType: DWORD, #[in] #[opt] pvCtrlPara: *const void) -> BOOL;
+        extern fn CertControlStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwFlags: DWORD, #[in] dwCtrlType: DWORD, #[in] #[opt] #[read_only] pvCtrlPara: *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateCRLContext(#[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCrlEncoded))] #[in] pbCrlEncoded: *const BYTE, #[in] cbCrlEncoded: DWORD) -> PCCRL_CONTEXT;
+        extern fn CertCreateCRLContext(#[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCrlEncoded))] #[in] #[read_only] pbCrlEncoded: *const BYTE, #[in] cbCrlEncoded: DWORD) -> PCCRL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateCTLContext(#[in] dwMsgAndCertEncodingType: DWORD, #[buffer(bytes(cbCtlEncoded))] #[in] pbCtlEncoded: *const BYTE, #[in] cbCtlEncoded: DWORD) -> PCCTL_CONTEXT;
+        extern fn CertCreateCTLContext(#[in] dwMsgAndCertEncodingType: DWORD, #[buffer(bytes(cbCtlEncoded))] #[in] #[read_only] pbCtlEncoded: *const BYTE, #[in] cbCtlEncoded: DWORD) -> PCCTL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateCTLEntryFromCertificateContextProperties(#[in] pCertContext: PCCERT_CONTEXT, #[in] cOptAttr: DWORD, #[buffer(cOptAttr)] #[in] #[opt] rgOptAttr: PCRYPT_ATTRIBUTE, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbCtlEntry))] #[opt] #[out] pCtlEntry: PCTL_ENTRY, #[in] #[out] pcbCtlEntry: *mut DWORD) -> BOOL;
+        extern fn CertCreateCTLEntryFromCertificateContextProperties(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] cOptAttr: DWORD, #[buffer(cOptAttr)] #[in] #[opt] #[read_only] rgOptAttr: PCRYPT_ATTRIBUTE, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbCtlEntry))] #[opt] #[out] pCtlEntry: PCTL_ENTRY, #[in] #[out] pcbCtlEntry: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateCertificateChainEngine(#[in] pConfig: PCERT_CHAIN_ENGINE_CONFIG, #[out] phChainEngine: *mut HCERTCHAINENGINE) -> BOOL;
+        extern fn CertCreateCertificateChainEngine(#[in] #[read_only] pConfig: PCERT_CHAIN_ENGINE_CONFIG, #[out] phChainEngine: *mut HCERTCHAINENGINE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateCertificateContext(#[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCertEncoded))] #[in] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD) -> PCCERT_CONTEXT;
+        extern fn CertCreateCertificateContext(#[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbCertEncoded))] #[in] #[read_only] pbCertEncoded: *const BYTE, #[in] cbCertEncoded: DWORD) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateContext(#[in] dwContextType: DWORD, #[in] dwEncodingType: DWORD, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pCreatePara: PCERT_CREATE_CONTEXT_PARA) -> *const void;
+        extern fn CertCreateContext(#[in] dwContextType: DWORD, #[in] dwEncodingType: DWORD, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pCreatePara: PCERT_CREATE_CONTEXT_PARA) -> *const void;
         #[library("CRYPT32.dll")]
-        extern fn CertCreateSelfSignCertificate(#[in] #[opt] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] pSubjectIssuerBlob: PCERT_NAME_BLOB, #[in] dwFlags: DWORD, #[in] #[opt] pKeyProvInfo: PCRYPT_KEY_PROV_INFO, #[in] #[opt] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] pStartTime: PSYSTEMTIME, #[in] #[opt] pEndTime: PSYSTEMTIME, #[in] #[opt] pExtensions: PCERT_EXTENSIONS) -> PCCERT_CONTEXT;
+        extern fn CertCreateSelfSignCertificate(#[in] #[opt] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[read_only] pSubjectIssuerBlob: PCERT_NAME_BLOB, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pKeyProvInfo: PCRYPT_KEY_PROV_INFO, #[in] #[opt] #[read_only] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] #[read_only] pStartTime: PSYSTEMTIME, #[in] #[opt] #[read_only] pEndTime: PSYSTEMTIME, #[in] #[opt] #[read_only] pExtensions: PCERT_EXTENSIONS) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertDeleteCRLFromStore(#[in] pCrlContext: PCCRL_CONTEXT) -> BOOL;
+        extern fn CertDeleteCRLFromStore(#[in] #[read_only] pCrlContext: PCCRL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertDeleteCTLFromStore(#[in] pCtlContext: PCCTL_CONTEXT) -> BOOL;
+        extern fn CertDeleteCTLFromStore(#[in] #[read_only] pCtlContext: PCCTL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertDeleteCertificateFromStore(#[in] pCertContext: PCCERT_CONTEXT) -> BOOL;
+        extern fn CertDeleteCertificateFromStore(#[in] #[read_only] pCertContext: PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertDuplicateCRLContext(#[in] #[opt] pCrlContext: PCCRL_CONTEXT) -> PCCRL_CONTEXT;
+        extern fn CertDuplicateCRLContext(#[in] #[opt] #[read_only] pCrlContext: PCCRL_CONTEXT) -> PCCRL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertDuplicateCTLContext(#[in] #[opt] pCtlContext: PCCTL_CONTEXT) -> PCCTL_CONTEXT;
+        extern fn CertDuplicateCTLContext(#[in] #[opt] #[read_only] pCtlContext: PCCTL_CONTEXT) -> PCCTL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertDuplicateCertificateChain(#[in] pChainContext: PCCERT_CHAIN_CONTEXT) -> PCCERT_CHAIN_CONTEXT;
+        extern fn CertDuplicateCertificateChain(#[in] #[read_only] pChainContext: PCCERT_CHAIN_CONTEXT) -> PCCERT_CHAIN_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertDuplicateCertificateContext(#[in] #[opt] pCertContext: PCCERT_CONTEXT) -> PCCERT_CONTEXT;
+        extern fn CertDuplicateCertificateContext(#[in] #[opt] #[read_only] pCertContext: PCCERT_CONTEXT) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertDuplicateStore(#[in] hCertStore: HCERTSTORE) -> HCERTSTORE;
+        extern fn CertDuplicateStore(#[in] #[read_only] hCertStore: HCERTSTORE) -> HCERTSTORE;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumCRLContextProperties(#[in] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD) -> DWORD;
+        extern fn CertEnumCRLContextProperties(#[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumCRLsInStore(#[in] hCertStore: HCERTSTORE, #[in] #[opt] pPrevCrlContext: PCCRL_CONTEXT) -> PCCRL_CONTEXT;
+        extern fn CertEnumCRLsInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[opt] #[read_only] pPrevCrlContext: PCCRL_CONTEXT) -> PCCRL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumCTLContextProperties(#[in] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD) -> DWORD;
+        extern fn CertEnumCTLContextProperties(#[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumCTLsInStore(#[in] hCertStore: HCERTSTORE, #[in] #[opt] pPrevCtlContext: PCCTL_CONTEXT) -> PCCTL_CONTEXT;
+        extern fn CertEnumCTLsInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[opt] #[read_only] pPrevCtlContext: PCCTL_CONTEXT) -> PCCTL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumCertificateContextProperties(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD) -> DWORD;
+        extern fn CertEnumCertificateContextProperties(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumCertificatesInStore(#[in] hCertStore: HCERTSTORE, #[in] #[opt] pPrevCertContext: PCCERT_CONTEXT) -> PCCERT_CONTEXT;
+        extern fn CertEnumCertificatesInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[opt] #[read_only] pPrevCertContext: PCCERT_CONTEXT) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumPhysicalStore(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CERT_ENUM_PHYSICAL_STORE) -> BOOL;
+        extern fn CertEnumPhysicalStore(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CERT_ENUM_PHYSICAL_STORE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumSubjectInSortedCTL(#[in] pCtlContext: PCCTL_CONTEXT, #[in] #[out] ppvNextSubject: *mut *mut void, #[opt] #[out] pSubjectIdentifier: PCRYPT_DER_BLOB, #[opt] #[out] pEncodedAttributes: PCRYPT_DER_BLOB) -> BOOL;
+        extern fn CertEnumSubjectInSortedCTL(#[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] #[out] ppvNextSubject: *mut *mut void, #[opt] #[out] pSubjectIdentifier: PCRYPT_DER_BLOB, #[opt] #[out] pEncodedAttributes: PCRYPT_DER_BLOB) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertEnumSystemStore(#[in] dwFlags: DWORD, #[in] #[opt] pvSystemStoreLocationPara: *mut void, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CERT_ENUM_SYSTEM_STORE) -> BOOL;
+        extern fn CertEnumSystemStore(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvSystemStoreLocationPara: *mut void, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CERT_ENUM_SYSTEM_STORE) -> BOOL;
         #[library("CRYPT32.dll")]
         extern fn CertEnumSystemStoreLocation(#[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CERT_ENUM_SYSTEM_STORE_LOCATION) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertFindAttribute(#[in] pszObjId: LPCSTR, #[in] cAttr: DWORD, #[buffer(cAttr)] #[in] rgAttr: *mut CRYPT_ATTRIBUTE) -> PCRYPT_ATTRIBUTE;
+        extern fn CertFindAttribute(#[in] #[read_only] pszObjId: LPCSTR, #[in] cAttr: DWORD, #[buffer(cAttr)] #[in] #[read_only] rgAttr: *mut CRYPT_ATTRIBUTE) -> PCRYPT_ATTRIBUTE;
         #[library("CRYPT32.dll")]
-        extern fn CertFindCRLInStore(#[in] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] pvFindPara: *const void, #[in] #[opt] pPrevCrlContext: PCCRL_CONTEXT) -> PCCRL_CONTEXT;
+        extern fn CertFindCRLInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] #[read_only] pvFindPara: *const void, #[in] #[opt] #[read_only] pPrevCrlContext: PCCRL_CONTEXT) -> PCCRL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertFindCTLInStore(#[in] hCertStore: HCERTSTORE, #[in] dwMsgAndCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] pvFindPara: *const void, #[in] #[opt] pPrevCtlContext: PCCTL_CONTEXT) -> PCCTL_CONTEXT;
+        extern fn CertFindCTLInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwMsgAndCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] #[read_only] pvFindPara: *const void, #[in] #[opt] #[read_only] pPrevCtlContext: PCCTL_CONTEXT) -> PCCTL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertFindCertificateInCRL(#[in] pCert: PCCERT_CONTEXT, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] ppCrlEntry: *mut PCRL_ENTRY) -> BOOL;
+        extern fn CertFindCertificateInCRL(#[in] #[read_only] pCert: PCCERT_CONTEXT, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] ppCrlEntry: *mut PCRL_ENTRY) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertFindCertificateInStore(#[in] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] pvFindPara: *const void, #[in] #[opt] pPrevCertContext: PCCERT_CONTEXT) -> PCCERT_CONTEXT;
+        extern fn CertFindCertificateInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] #[read_only] pvFindPara: *const void, #[in] #[opt] #[read_only] pPrevCertContext: PCCERT_CONTEXT) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertFindChainInStore(#[in] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] pvFindPara: *const void, #[in] #[opt] pPrevChainContext: PCCERT_CHAIN_CONTEXT) -> PCCERT_CHAIN_CONTEXT;
+        extern fn CertFindChainInStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] dwFindFlags: DWORD, #[in] dwFindType: DWORD, #[in] #[opt] #[read_only] pvFindPara: *const void, #[in] #[opt] #[read_only] pPrevChainContext: PCCERT_CHAIN_CONTEXT) -> PCCERT_CHAIN_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertFindExtension(#[in] pszObjId: LPCSTR, #[in] cExtensions: DWORD, #[buffer(cExtensions)] #[in] rgExtensions: *mut CERT_EXTENSION) -> PCERT_EXTENSION;
+        extern fn CertFindExtension(#[in] #[read_only] pszObjId: LPCSTR, #[in] cExtensions: DWORD, #[buffer(cExtensions)] #[in] #[read_only] rgExtensions: *mut CERT_EXTENSION) -> PCERT_EXTENSION;
         #[library("CRYPT32.dll")]
-        extern fn CertFindRDNAttr(#[in] pszObjId: LPCSTR, #[in] pName: PCERT_NAME_INFO) -> PCERT_RDN_ATTR;
+        extern fn CertFindRDNAttr(#[in] #[read_only] pszObjId: LPCSTR, #[in] #[read_only] pName: PCERT_NAME_INFO) -> PCERT_RDN_ATTR;
         #[library("CRYPT32.dll")]
-        extern fn CertFindSubjectInCTL(#[in] dwEncodingType: DWORD, #[in] dwSubjectType: DWORD, #[in] pvSubject: *mut void, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD) -> PCTL_ENTRY;
+        extern fn CertFindSubjectInCTL(#[in] dwEncodingType: DWORD, #[in] dwSubjectType: DWORD, #[in] #[read_only] pvSubject: *mut void, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD) -> PCTL_ENTRY;
         #[library("CRYPT32.dll")]
-        extern fn CertFindSubjectInSortedCTL(#[in] pSubjectIdentifier: PCRYPT_DATA_BLOB, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[opt] #[out] pEncodedAttributes: PCRYPT_DER_BLOB) -> BOOL;
+        extern fn CertFindSubjectInSortedCTL(#[in] #[read_only] pSubjectIdentifier: PCRYPT_DATA_BLOB, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[opt] #[out] pEncodedAttributes: PCRYPT_DER_BLOB) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertFreeCRLContext(#[in] #[opt] pCrlContext: PCCRL_CONTEXT) -> BOOL;
+        extern fn CertFreeCRLContext(#[in] #[opt] #[read_only] pCrlContext: PCCRL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertFreeCTLContext(#[in] #[opt] pCtlContext: PCCTL_CONTEXT) -> BOOL;
+        extern fn CertFreeCTLContext(#[in] #[opt] #[read_only] pCtlContext: PCCTL_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertFreeCertificateChain(#[in] pChainContext: PCCERT_CHAIN_CONTEXT);
+        extern fn CertFreeCertificateChain(#[in] #[read_only] pChainContext: PCCERT_CHAIN_CONTEXT);
         #[library("CRYPT32.dll")]
-        extern fn CertFreeCertificateChainEngine(#[in] #[opt] hChainEngine: HCERTCHAINENGINE);
+        extern fn CertFreeCertificateChainEngine(#[in] #[opt] #[read_only] hChainEngine: HCERTCHAINENGINE);
         #[library("CRYPT32.dll")]
-        extern fn CertFreeCertificateChainList(#[in] prgpSelection: *mut PCCERT_CHAIN_CONTEXT);
+        extern fn CertFreeCertificateChainList(#[in] #[read_only] prgpSelection: *mut PCCERT_CHAIN_CONTEXT);
         #[library("CRYPT32.dll")]
-        extern fn CertFreeCertificateContext(#[in] #[opt] pCertContext: PCCERT_CONTEXT) -> BOOL;
+        extern fn CertFreeCertificateContext(#[in] #[opt] #[read_only] pCertContext: PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertFreeServerOcspResponseContext(#[in] #[opt] pServerOcspResponseContext: PCCERT_SERVER_OCSP_RESPONSE_CONTEXT);
+        extern fn CertFreeServerOcspResponseContext(#[in] #[opt] #[read_only] pServerOcspResponseContext: PCCERT_SERVER_OCSP_RESPONSE_CONTEXT);
         #[library("CRYPT32.dll")]
-        extern fn CertGetCRLContextProperty(#[in] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn CertGetCRLContextProperty(#[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetCRLFromStore(#[in] hCertStore: HCERTSTORE, #[in] #[opt] pIssuerContext: PCCERT_CONTEXT, #[in] #[opt] pPrevCrlContext: PCCRL_CONTEXT, #[in] #[out] pdwFlags: *mut DWORD) -> PCCRL_CONTEXT;
+        extern fn CertGetCRLFromStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[opt] #[read_only] pIssuerContext: PCCERT_CONTEXT, #[in] #[opt] #[read_only] pPrevCrlContext: PCCRL_CONTEXT, #[in] #[out] pdwFlags: *mut DWORD) -> PCCRL_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertGetCTLContextProperty(#[in] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn CertGetCTLContextProperty(#[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetCertificateChain(#[in] #[opt] hChainEngine: HCERTCHAINENGINE, #[in] pCertContext: PCCERT_CONTEXT, #[in] #[opt] pTime: LPFILETIME, #[in] #[opt] hAdditionalStore: HCERTSTORE, #[in] pChainPara: PCERT_CHAIN_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: LPVOID, #[out] ppChainContext: *mut PCCERT_CHAIN_CONTEXT) -> BOOL;
+        extern fn CertGetCertificateChain(#[in] #[opt] #[read_only] hChainEngine: HCERTCHAINENGINE, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[opt] #[read_only] pTime: LPFILETIME, #[in] #[opt] #[read_only] hAdditionalStore: HCERTSTORE, #[in] #[read_only] pChainPara: PCERT_CHAIN_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: LPVOID, #[out] ppChainContext: *mut PCCERT_CHAIN_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetCertificateContextProperty(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn CertGetCertificateContextProperty(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetEnhancedKeyUsage(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbUsage))] #[opt] #[out] pUsage: PCERT_ENHKEY_USAGE, #[in] #[out] pcbUsage: *mut DWORD) -> BOOL;
+        extern fn CertGetEnhancedKeyUsage(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbUsage))] #[opt] #[out] pUsage: PCERT_ENHKEY_USAGE, #[in] #[out] pcbUsage: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetIntendedKeyUsage(#[in] dwCertEncodingType: DWORD, #[in] pCertInfo: PCERT_INFO, #[buffer(bytes(cbKeyUsage))] #[out] pbKeyUsage: *mut BYTE, #[in] cbKeyUsage: DWORD) -> BOOL;
+        extern fn CertGetIntendedKeyUsage(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pCertInfo: PCERT_INFO, #[buffer(bytes(cbKeyUsage))] #[out] pbKeyUsage: *mut BYTE, #[in] cbKeyUsage: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetIssuerCertificateFromStore(#[in] hCertStore: HCERTSTORE, #[in] pSubjectContext: PCCERT_CONTEXT, #[in] #[opt] pPrevIssuerContext: PCCERT_CONTEXT, #[in] #[out] pdwFlags: *mut DWORD) -> PCCERT_CONTEXT;
+        extern fn CertGetIssuerCertificateFromStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[read_only] pSubjectContext: PCCERT_CONTEXT, #[in] #[opt] #[read_only] pPrevIssuerContext: PCCERT_CONTEXT, #[in] #[out] pdwFlags: *mut DWORD) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertGetNameStringA(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwType: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvTypePara: *mut void, #[buffer(cchNameString)] #[incomplete] #[opt] #[out] pszNameString: LPSTR, #[in] cchNameString: DWORD) -> DWORD;
+        extern fn CertGetNameStringA(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwType: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvTypePara: *mut void, #[buffer(cchNameString)] #[incomplete] #[opt] #[out] pszNameString: LPSTR, #[in] cchNameString: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertGetNameStringW(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwType: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvTypePara: *mut void, #[buffer(cchNameString)] #[incomplete] #[opt] #[out] pszNameString: LPWSTR, #[in] cchNameString: DWORD) -> DWORD;
+        extern fn CertGetNameStringW(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwType: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvTypePara: *mut void, #[buffer(cchNameString)] #[incomplete] #[opt] #[out] pszNameString: LPWSTR, #[in] cchNameString: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertGetPublicKeyLength(#[in] dwCertEncodingType: DWORD, #[in] pPublicKey: PCERT_PUBLIC_KEY_INFO) -> DWORD;
+        extern fn CertGetPublicKeyLength(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pPublicKey: PCERT_PUBLIC_KEY_INFO) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertGetServerOcspResponseContext(#[in] hServerOcspResponse: HCERT_SERVER_OCSP_RESPONSE, #[in] dwFlags: DWORD, #[reserved] pvReserved: LPVOID) -> PCCERT_SERVER_OCSP_RESPONSE_CONTEXT;
+        extern fn CertGetServerOcspResponseContext(#[in] #[read_only] hServerOcspResponse: HCERT_SERVER_OCSP_RESPONSE, #[in] dwFlags: DWORD, #[reserved] pvReserved: LPVOID) -> PCCERT_SERVER_OCSP_RESPONSE_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertGetStoreProperty(#[in] hCertStore: HCERTSTORE, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn CertGetStoreProperty(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwPropId: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertGetSubjectCertificateFromStore(#[in] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] pCertId: PCERT_INFO) -> PCCERT_CONTEXT;
+        extern fn CertGetSubjectCertificateFromStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pCertId: PCERT_INFO) -> PCCERT_CONTEXT;
         #[library("CRYPT32.dll")]
-        extern fn CertGetValidUsages(#[in] cCerts: DWORD, #[buffer(cCerts)] #[in] rghCerts: *mut PCCERT_CONTEXT, #[out] cNumOIDs: *mut i32, #[buffer(bytes(*pcbOIDs))] #[opt] #[out] rghOIDs: *mut LPSTR, #[in] #[out] pcbOIDs: *mut DWORD) -> BOOL;
+        extern fn CertGetValidUsages(#[in] cCerts: DWORD, #[buffer(cCerts)] #[in] #[read_only] rghCerts: *mut PCCERT_CONTEXT, #[out] cNumOIDs: *mut i32, #[buffer(bytes(*pcbOIDs))] #[opt] #[out] rghOIDs: *mut LPSTR, #[in] #[out] pcbOIDs: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertIsRDNAttrsInCertificateName(#[in] dwCertEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] pCertName: PCERT_NAME_BLOB, #[in] pRDN: PCERT_RDN) -> BOOL;
+        extern fn CertIsRDNAttrsInCertificateName(#[in] dwCertEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] #[read_only] pCertName: PCERT_NAME_BLOB, #[in] #[read_only] pRDN: PCERT_RDN) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertIsStrongHashToSign(#[in] pStrongSignPara: PCCERT_STRONG_SIGN_PARA, #[in] pwszCNGHashAlgid: LPCWSTR, #[in] #[opt] pSigningCert: PCCERT_CONTEXT) -> BOOL;
+        extern fn CertIsStrongHashToSign(#[in] #[read_only] pStrongSignPara: PCCERT_STRONG_SIGN_PARA, #[in] #[read_only] pwszCNGHashAlgid: LPCWSTR, #[in] #[opt] #[read_only] pSigningCert: PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertIsValidCRLForCertificate(#[in] pCert: PCCERT_CONTEXT, #[in] pCrl: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn CertIsValidCRLForCertificate(#[in] #[read_only] pCert: PCCERT_CONTEXT, #[in] #[read_only] pCrl: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertIsWeakHash(#[in] dwHashUseType: DWORD, #[in] pwszCNGHashAlgid: LPCWSTR, #[in] dwChainFlags: DWORD, #[in] #[opt] pSignerChainContext: PCCERT_CHAIN_CONTEXT, #[in] #[opt] pTimeStamp: LPFILETIME, #[in] #[opt] pwszFileName: LPCWSTR) -> BOOL;
+        extern fn CertIsWeakHash(#[in] dwHashUseType: DWORD, #[in] #[read_only] pwszCNGHashAlgid: LPCWSTR, #[in] dwChainFlags: DWORD, #[in] #[opt] #[read_only] pSignerChainContext: PCCERT_CHAIN_CONTEXT, #[in] #[opt] #[read_only] pTimeStamp: LPFILETIME, #[in] #[opt] #[read_only] pwszFileName: LPCWSTR) -> BOOL;
         #[repr(u32)]
         enum CertKeyType {
             KeyTypeOther = 0,
@@ -3730,94 +3730,94 @@ mod Windows {
             KeyTypeSelfSigned = 8,
         }
         #[library("CRYPT32.dll")]
-        extern fn CertNameToStrA(#[in] dwCertEncodingType: DWORD, #[in] pName: PCERT_NAME_BLOB, #[in] dwStrType: DWORD, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPSTR, #[in] csz: DWORD) -> DWORD;
+        extern fn CertNameToStrA(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pName: PCERT_NAME_BLOB, #[in] dwStrType: DWORD, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPSTR, #[in] csz: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertNameToStrW(#[in] dwCertEncodingType: DWORD, #[in] pName: PCERT_NAME_BLOB, #[in] dwStrType: DWORD, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPWSTR, #[in] csz: DWORD) -> DWORD;
+        extern fn CertNameToStrW(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pName: PCERT_NAME_BLOB, #[in] dwStrType: DWORD, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPWSTR, #[in] csz: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertOIDToAlgId(#[in] pszObjId: LPCSTR) -> DWORD;
+        extern fn CertOIDToAlgId(#[in] #[read_only] pszObjId: LPCSTR) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertOpenServerOcspResponse(#[in] pChainContext: PCCERT_CHAIN_CONTEXT, #[in] dwFlags: DWORD, #[in] #[opt] pOpenPara: PCERT_SERVER_OCSP_RESPONSE_OPEN_PARA) -> HCERT_SERVER_OCSP_RESPONSE;
+        extern fn CertOpenServerOcspResponse(#[in] #[read_only] pChainContext: PCCERT_CHAIN_CONTEXT, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pOpenPara: PCERT_SERVER_OCSP_RESPONSE_OPEN_PARA) -> HCERT_SERVER_OCSP_RESPONSE;
         #[library("CRYPT32.dll")]
         #[must_use]
-        extern fn CertOpenStore(#[in] lpszStoreProvider: LPCSTR, #[in] dwEncodingType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwFlags: DWORD, #[in] #[opt] pvPara: *const void) -> HCERTSTORE;
+        extern fn CertOpenStore(#[in] #[read_only] lpszStoreProvider: LPCSTR, #[in] dwEncodingType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvPara: *const void) -> HCERTSTORE;
         #[library("CRYPT32.dll")]
-        extern fn CertOpenSystemStoreA(#[in] #[opt] hProv: HCRYPTPROV_LEGACY, #[in] szSubsystemProtocol: LPCSTR) -> HCERTSTORE;
+        extern fn CertOpenSystemStoreA(#[in] #[opt] hProv: HCRYPTPROV_LEGACY, #[in] #[read_only] szSubsystemProtocol: LPCSTR) -> HCERTSTORE;
         #[library("CRYPT32.dll")]
-        extern fn CertOpenSystemStoreW(#[in] #[opt] hProv: HCRYPTPROV_LEGACY, #[in] szSubsystemProtocol: LPCWSTR) -> HCERTSTORE;
+        extern fn CertOpenSystemStoreW(#[in] #[opt] hProv: HCRYPTPROV_LEGACY, #[in] #[read_only] szSubsystemProtocol: LPCWSTR) -> HCERTSTORE;
         #[library("CRYPT32.dll")]
-        extern fn CertRDNValueToStrA(#[in] dwValueType: DWORD, #[in] pValue: PCERT_RDN_VALUE_BLOB, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPSTR, #[in] csz: DWORD) -> DWORD;
+        extern fn CertRDNValueToStrA(#[in] dwValueType: DWORD, #[in] #[read_only] pValue: PCERT_RDN_VALUE_BLOB, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPSTR, #[in] csz: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertRDNValueToStrW(#[in] dwValueType: DWORD, #[in] pValue: PCERT_RDN_VALUE_BLOB, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPWSTR, #[in] csz: DWORD) -> DWORD;
+        extern fn CertRDNValueToStrW(#[in] dwValueType: DWORD, #[in] #[read_only] pValue: PCERT_RDN_VALUE_BLOB, #[buffer(csz)] #[incomplete] #[opt] #[out] psz: LPWSTR, #[in] csz: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CertRegisterPhysicalStore(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] pwszStoreName: LPCWSTR, #[in] pStoreInfo: PCERT_PHYSICAL_STORE_INFO, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn CertRegisterPhysicalStore(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[read_only] pwszStoreName: LPCWSTR, #[in] #[read_only] pStoreInfo: PCERT_PHYSICAL_STORE_INFO, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertRegisterSystemStore(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[opt] pStoreInfo: PCERT_SYSTEM_STORE_INFO, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn CertRegisterSystemStore(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pStoreInfo: PCERT_SYSTEM_STORE_INFO, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertRemoveEnhancedKeyUsageIdentifier(#[in] pCertContext: PCCERT_CONTEXT, #[in] pszUsageIdentifier: LPCSTR) -> BOOL;
+        extern fn CertRemoveEnhancedKeyUsageIdentifier(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[read_only] pszUsageIdentifier: LPCSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertRemoveStoreFromCollection(#[in] hCollectionStore: HCERTSTORE, #[in] hSiblingStore: HCERTSTORE);
+        extern fn CertRemoveStoreFromCollection(#[in] #[read_only] hCollectionStore: HCERTSTORE, #[in] #[read_only] hSiblingStore: HCERTSTORE);
         #[library("CRYPT32.dll")]
-        extern fn CertResyncCertificateChainEngine(#[in] #[opt] hChainEngine: HCERTCHAINENGINE) -> BOOL;
+        extern fn CertResyncCertificateChainEngine(#[in] #[opt] #[read_only] hChainEngine: HCERTCHAINENGINE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertRetrieveLogoOrBiometricInfo(#[in] pCertContext: PCCERT_CONTEXT, #[in] lpszLogoOrBiometricType: LPCSTR, #[in] dwRetrievalFlags: DWORD, #[in] dwTimeout: DWORD, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[incomplete] #[out] ppbData: *mut *mut BYTE, #[out] pcbData: *mut DWORD, #[opt] #[out] ppwszMimeType: *mut LPWSTR) -> BOOL;
+        extern fn CertRetrieveLogoOrBiometricInfo(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[read_only] lpszLogoOrBiometricType: LPCSTR, #[in] dwRetrievalFlags: DWORD, #[in] dwTimeout: DWORD, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[incomplete] #[out] ppbData: *mut *mut BYTE, #[out] pcbData: *mut DWORD, #[opt] #[out] ppwszMimeType: *mut LPWSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSaveStore(#[in] hCertStore: HCERTSTORE, #[in] dwEncodingType: DWORD, #[in] dwSaveAs: DWORD, #[in] dwSaveTo: DWORD, #[in] #[out] pvSaveToPara: *mut void, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CertSaveStore(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwEncodingType: DWORD, #[in] dwSaveAs: DWORD, #[in] dwSaveTo: DWORD, #[in] #[out] pvSaveToPara: *mut void, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSelectCertificateChains(#[in] #[opt] pSelectionContext: LPCGUID, #[in] dwFlags: DWORD, #[in] #[opt] pChainParameters: PCCERT_SELECT_CHAIN_PARA, #[in] cCriteria: DWORD, #[buffer(cCriteria)] #[in] #[opt] rgpCriteria: PCCERT_SELECT_CRITERIA, #[in] hStore: HCERTSTORE, #[out] pcSelection: PDWORD, #[incomplete] #[out] pprgpSelection: *mut *mut PCCERT_CHAIN_CONTEXT) -> BOOL;
+        extern fn CertSelectCertificateChains(#[in] #[opt] #[read_only] pSelectionContext: LPCGUID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pChainParameters: PCCERT_SELECT_CHAIN_PARA, #[in] cCriteria: DWORD, #[buffer(cCriteria)] #[in] #[opt] #[read_only] rgpCriteria: PCCERT_SELECT_CRITERIA, #[in] #[read_only] hStore: HCERTSTORE, #[out] pcSelection: PDWORD, #[incomplete] #[out] pprgpSelection: *mut *mut PCCERT_CHAIN_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSerializeCRLStoreElement(#[in] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pbElement: *mut BYTE, #[in] #[out] pcbElement: *mut DWORD) -> BOOL;
+        extern fn CertSerializeCRLStoreElement(#[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pbElement: *mut BYTE, #[in] #[out] pcbElement: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSerializeCTLStoreElement(#[in] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pbElement: *mut BYTE, #[in] #[out] pcbElement: *mut DWORD) -> BOOL;
+        extern fn CertSerializeCTLStoreElement(#[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pbElement: *mut BYTE, #[in] #[out] pcbElement: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSerializeCertificateStoreElement(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pbElement: *mut BYTE, #[in] #[out] pcbElement: *mut DWORD) -> BOOL;
+        extern fn CertSerializeCertificateStoreElement(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbElement))] #[opt] #[out] pbElement: *mut BYTE, #[in] #[out] pcbElement: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSetCRLContextProperty(#[in] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
+        extern fn CertSetCRLContextProperty(#[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSetCTLContextProperty(#[in] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
+        extern fn CertSetCTLContextProperty(#[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSetCertificateContextPropertiesFromCTLEntry(#[in] pCertContext: PCCERT_CONTEXT, #[in] pCtlEntry: PCTL_ENTRY, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CertSetCertificateContextPropertiesFromCTLEntry(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[read_only] pCtlEntry: PCTL_ENTRY, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSetCertificateContextProperty(#[in] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
+        extern fn CertSetCertificateContextProperty(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSetEnhancedKeyUsage(#[in] pCertContext: PCCERT_CONTEXT, #[in] #[opt] pUsage: PCERT_ENHKEY_USAGE) -> BOOL;
+        extern fn CertSetEnhancedKeyUsage(#[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[opt] #[read_only] pUsage: PCERT_ENHKEY_USAGE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertSetStoreProperty(#[in] hCertStore: HCERTSTORE, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
+        extern fn CertSetStoreProperty(#[in] #[read_only] hCertStore: HCERTSTORE, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertStrToNameA(#[in] dwCertEncodingType: DWORD, #[in] pszX500: LPCSTR, #[in] dwStrType: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD, #[opt] #[out] ppszError: *mut LPCSTR) -> BOOL;
+        extern fn CertStrToNameA(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pszX500: LPCSTR, #[in] dwStrType: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD, #[opt] #[out] ppszError: *mut LPCSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertStrToNameW(#[in] dwCertEncodingType: DWORD, #[in] pszX500: LPCWSTR, #[in] dwStrType: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD, #[opt] #[out] ppszError: *mut LPCWSTR) -> BOOL;
+        extern fn CertStrToNameW(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pszX500: LPCWSTR, #[in] dwStrType: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD, #[opt] #[out] ppszError: *mut LPCWSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertUnregisterPhysicalStore(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] pwszStoreName: LPCWSTR) -> BOOL;
+        extern fn CertUnregisterPhysicalStore(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[read_only] pwszStoreName: LPCWSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertUnregisterSystemStore(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CertUnregisterSystemStore(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyCRLRevocation(#[in] dwCertEncodingType: DWORD, #[in] pCertId: PCERT_INFO, #[in] cCrlInfo: DWORD, #[buffer(cCrlInfo)] #[in] rgpCrlInfo: *mut PCRL_INFO) -> BOOL;
+        extern fn CertVerifyCRLRevocation(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pCertId: PCERT_INFO, #[in] cCrlInfo: DWORD, #[buffer(cCrlInfo)] #[in] #[read_only] rgpCrlInfo: *mut PCRL_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyCRLTimeValidity(#[in] #[opt] pTimeToVerify: LPFILETIME, #[in] pCrlInfo: PCRL_INFO) -> LONG;
+        extern fn CertVerifyCRLTimeValidity(#[in] #[opt] #[read_only] pTimeToVerify: LPFILETIME, #[in] #[read_only] pCrlInfo: PCRL_INFO) -> LONG;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyCTLUsage(#[in] dwEncodingType: DWORD, #[in] dwSubjectType: DWORD, #[in] pvSubject: *mut void, #[in] pSubjectUsage: PCTL_USAGE, #[in] dwFlags: DWORD, #[in] #[opt] pVerifyUsagePara: PCTL_VERIFY_USAGE_PARA, #[in] #[out] pVerifyUsageStatus: PCTL_VERIFY_USAGE_STATUS) -> BOOL;
+        extern fn CertVerifyCTLUsage(#[in] dwEncodingType: DWORD, #[in] dwSubjectType: DWORD, #[in] #[read_only] pvSubject: *mut void, #[in] #[read_only] pSubjectUsage: PCTL_USAGE, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pVerifyUsagePara: PCTL_VERIFY_USAGE_PARA, #[in] #[out] pVerifyUsageStatus: PCTL_VERIFY_USAGE_STATUS) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyCertificateChainPolicy(#[in] pszPolicyOID: LPCSTR, #[in] pChainContext: PCCERT_CHAIN_CONTEXT, #[in] pPolicyPara: PCERT_CHAIN_POLICY_PARA, #[in] #[out] pPolicyStatus: PCERT_CHAIN_POLICY_STATUS) -> BOOL;
+        extern fn CertVerifyCertificateChainPolicy(#[in] #[read_only] pszPolicyOID: LPCSTR, #[in] #[read_only] pChainContext: PCCERT_CHAIN_CONTEXT, #[in] #[read_only] pPolicyPara: PCERT_CHAIN_POLICY_PARA, #[in] #[out] pPolicyStatus: PCERT_CHAIN_POLICY_STATUS) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyRevocation(#[in] dwEncodingType: DWORD, #[in] dwRevType: DWORD, #[in] cContext: DWORD, #[buffer(cContext)] #[in] rgpvContext: *mut PVOID, #[in] dwFlags: DWORD, #[in] #[opt] pRevPara: PCERT_REVOCATION_PARA, #[in] #[out] pRevStatus: PCERT_REVOCATION_STATUS) -> BOOL;
+        extern fn CertVerifyRevocation(#[in] dwEncodingType: DWORD, #[in] dwRevType: DWORD, #[in] cContext: DWORD, #[buffer(cContext)] #[in] #[read_only] rgpvContext: *mut PVOID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pRevPara: PCERT_REVOCATION_PARA, #[in] #[out] pRevStatus: PCERT_REVOCATION_STATUS) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifySubjectCertificateContext(#[in] pSubject: PCCERT_CONTEXT, #[in] #[opt] pIssuer: PCCERT_CONTEXT, #[in] #[out] pdwFlags: *mut DWORD) -> BOOL;
+        extern fn CertVerifySubjectCertificateContext(#[in] #[read_only] pSubject: PCCERT_CONTEXT, #[in] #[opt] #[read_only] pIssuer: PCCERT_CONTEXT, #[in] #[out] pdwFlags: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyTimeValidity(#[in] #[opt] pTimeToVerify: LPFILETIME, #[in] pCertInfo: PCERT_INFO) -> LONG;
+        extern fn CertVerifyTimeValidity(#[in] #[opt] #[read_only] pTimeToVerify: LPFILETIME, #[in] #[read_only] pCertInfo: PCERT_INFO) -> LONG;
         #[library("CRYPT32.dll")]
-        extern fn CertVerifyValidityNesting(#[in] pSubjectInfo: PCERT_INFO, #[in] pIssuerInfo: PCERT_INFO) -> BOOL;
+        extern fn CertVerifyValidityNesting(#[in] #[read_only] pSubjectInfo: PCERT_INFO, #[in] #[read_only] pIssuerInfo: PCERT_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptAcquireCertificatePrivateKey(#[in] pCert: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[in] #[opt] pvParameters: *mut void, #[out] phCryptProvOrNCryptKey: *mut HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[opt] #[out] pdwKeySpec: *mut DWORD, #[opt] #[out] pfCallerFreeProvOrNCryptKey: *mut BOOL) -> BOOL;
+        extern fn CryptAcquireCertificatePrivateKey(#[in] #[read_only] pCert: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvParameters: *mut void, #[out] phCryptProvOrNCryptKey: *mut HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[opt] #[out] pdwKeySpec: *mut DWORD, #[opt] #[out] pfCallerFreeProvOrNCryptKey: *mut BOOL) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptAcquireContextA(#[out] phProv: *mut HCRYPTPROV, #[in] #[opt] szContainer: LPCSTR, #[in] #[opt] szProvider: LPCSTR, #[in] dwProvType: DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptAcquireContextA(#[out] phProv: *mut HCRYPTPROV, #[in] #[opt] #[read_only] szContainer: LPCSTR, #[in] #[opt] #[read_only] szProvider: LPCSTR, #[in] dwProvType: DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptAcquireContextW(#[out] phProv: *mut HCRYPTPROV, #[in] #[opt] szContainer: LPCWSTR, #[in] #[opt] szProvider: LPCWSTR, #[in] dwProvType: DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptAcquireContextW(#[out] phProv: *mut HCRYPTPROV, #[in] #[opt] #[read_only] szContainer: LPCWSTR, #[in] #[opt] #[read_only] szProvider: LPCWSTR, #[in] dwProvType: DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptBinaryToStringA(#[buffer(bytes(cbBinary))] #[in] pbBinary: *const BYTE, #[in] cbBinary: DWORD, #[in] dwFlags: DWORD, #[buffer(*pcchString)] #[opt] #[out] pszString: LPSTR, #[in] #[out] pcchString: *mut DWORD) -> BOOL;
+        extern fn CryptBinaryToStringA(#[buffer(bytes(cbBinary))] #[in] #[read_only] pbBinary: *const BYTE, #[in] cbBinary: DWORD, #[in] dwFlags: DWORD, #[buffer(*pcchString)] #[opt] #[out] pszString: LPSTR, #[in] #[out] pcchString: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptBinaryToStringW(#[buffer(bytes(cbBinary))] #[in] pbBinary: *const BYTE, #[in] cbBinary: DWORD, #[in] dwFlags: DWORD, #[buffer(*pcchString)] #[opt] #[out] pszString: LPWSTR, #[in] #[out] pcchString: *mut DWORD) -> BOOL;
+        extern fn CryptBinaryToStringW(#[buffer(bytes(cbBinary))] #[in] #[read_only] pbBinary: *const BYTE, #[in] cbBinary: DWORD, #[in] dwFlags: DWORD, #[buffer(*pcchString)] #[opt] #[out] pszString: LPWSTR, #[in] #[out] pcchString: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptCloseAsyncHandle(#[in] #[opt] hAsync: HCRYPTASYNC) -> BOOL;
+        extern fn CryptCloseAsyncHandle(#[in] #[opt] #[read_only] hAsync: HCRYPTASYNC) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptContextAddRef(#[in] hProv: HCRYPTPROV, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
@@ -3825,19 +3825,19 @@ mod Windows {
         #[library("ADVAPI32.dll")]
         extern fn CryptCreateHash(#[in] hProv: HCRYPTPROV, #[in] Algid: ALG_ID, #[in] hKey: HCRYPTKEY, #[in] dwFlags: DWORD, #[out] phHash: *mut HCRYPTHASH) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptCreateKeyIdentifierFromCSP(#[in] dwCertEncodingType: DWORD, #[in] #[opt] pszPubKeyOID: LPCSTR, #[buffer(bytes(cbPubKeyStruc))] #[in] pPubKeyStruc: *const PUBLICKEYSTRUC, #[in] cbPubKeyStruc: DWORD, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbHash))] #[opt] #[out] pbHash: *mut BYTE, #[in] #[out] pcbHash: *mut DWORD) -> BOOL;
+        extern fn CryptCreateKeyIdentifierFromCSP(#[in] dwCertEncodingType: DWORD, #[in] #[opt] #[read_only] pszPubKeyOID: LPCSTR, #[buffer(bytes(cbPubKeyStruc))] #[in] #[read_only] pPubKeyStruc: *const PUBLICKEYSTRUC, #[in] cbPubKeyStruc: DWORD, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbHash))] #[opt] #[out] pbHash: *mut BYTE, #[in] #[out] pcbHash: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptDecodeMessage(#[in] dwMsgTypeFlags: DWORD, #[in] #[opt] pDecryptPara: PCRYPT_DECRYPT_MESSAGE_PARA, #[in] #[opt] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbEncodedBlob))] #[in] pbEncodedBlob: *const BYTE, #[in] cbEncodedBlob: DWORD, #[in] dwPrevInnerContentType: DWORD, #[opt] #[out] pdwMsgType: *mut DWORD, #[opt] #[out] pdwInnerContentType: *mut DWORD, #[incomplete] #[opt] #[out] pbDecoded: *mut BYTE, #[in] #[opt] #[out] pcbDecoded: *mut DWORD, #[opt] #[out] ppXchgCert: *mut PCCERT_CONTEXT, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CryptDecodeMessage(#[in] dwMsgTypeFlags: DWORD, #[in] #[opt] #[read_only] pDecryptPara: PCRYPT_DECRYPT_MESSAGE_PARA, #[in] #[opt] #[read_only] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbEncodedBlob))] #[in] #[read_only] pbEncodedBlob: *const BYTE, #[in] cbEncodedBlob: DWORD, #[in] dwPrevInnerContentType: DWORD, #[opt] #[out] pdwMsgType: *mut DWORD, #[opt] #[out] pdwInnerContentType: *mut DWORD, #[incomplete] #[opt] #[out] pbDecoded: *mut BYTE, #[in] #[opt] #[out] pcbDecoded: *mut DWORD, #[opt] #[out] ppXchgCert: *mut PCCERT_CONTEXT, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptDecodeObject(#[in] dwCertEncodingType: DWORD, #[in] lpszStructType: LPCSTR, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbStructInfo))] #[opt] #[out] pvStructInfo: *mut void, #[in] #[out] pcbStructInfo: *mut DWORD) -> BOOL;
+        extern fn CryptDecodeObject(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] lpszStructType: LPCSTR, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbStructInfo))] #[opt] #[out] pvStructInfo: *mut void, #[in] #[out] pcbStructInfo: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptDecodeObjectEx(#[in] dwCertEncodingType: DWORD, #[in] lpszStructType: LPCSTR, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pDecodePara: PCRYPT_DECODE_PARA, #[opt] #[out] pvStructInfo: *mut void, #[in] #[out] pcbStructInfo: *mut DWORD) -> BOOL;
+        extern fn CryptDecodeObjectEx(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] lpszStructType: LPCSTR, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pDecodePara: PCRYPT_DECODE_PARA, #[opt] #[out] pvStructInfo: *mut void, #[in] #[out] pcbStructInfo: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptDecrypt(#[in] hKey: HCRYPTKEY, #[in] hHash: HCRYPTHASH, #[in] Final: BOOL, #[in] dwFlags: DWORD, #[buffer(bytes(*pdwDataLen))] #[in] #[out] pbData: *mut BYTE, #[in] #[out] pdwDataLen: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptDecryptAndVerifyMessageSignature(#[in] pDecryptPara: PCRYPT_DECRYPT_MESSAGE_PARA, #[in] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbEncryptedBlob))] #[in] pbEncryptedBlob: *const BYTE, #[in] cbEncryptedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecrypted: *mut BYTE, #[in] #[opt] #[out] pcbDecrypted: *mut DWORD, #[opt] #[out] ppXchgCert: *mut PCCERT_CONTEXT, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CryptDecryptAndVerifyMessageSignature(#[in] #[read_only] pDecryptPara: PCRYPT_DECRYPT_MESSAGE_PARA, #[in] #[read_only] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbEncryptedBlob))] #[in] #[read_only] pbEncryptedBlob: *const BYTE, #[in] cbEncryptedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecrypted: *mut BYTE, #[in] #[opt] #[out] pcbDecrypted: *mut DWORD, #[opt] #[out] ppXchgCert: *mut PCCERT_CONTEXT, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptDecryptMessage(#[in] pDecryptPara: PCRYPT_DECRYPT_MESSAGE_PARA, #[buffer(bytes(cbEncryptedBlob))] #[in] pbEncryptedBlob: *const BYTE, #[in] cbEncryptedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecrypted: *mut BYTE, #[in] #[opt] #[out] pcbDecrypted: *mut DWORD, #[opt] #[out] ppXchgCert: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CryptDecryptMessage(#[in] #[read_only] pDecryptPara: PCRYPT_DECRYPT_MESSAGE_PARA, #[buffer(bytes(cbEncryptedBlob))] #[in] #[read_only] pbEncryptedBlob: *const BYTE, #[in] cbEncryptedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecrypted: *mut BYTE, #[in] #[opt] #[out] pcbDecrypted: *mut DWORD, #[opt] #[out] ppXchgCert: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptDeriveKey(#[in] hProv: HCRYPTPROV, #[in] Algid: ALG_ID, #[in] hBaseData: HCRYPTHASH, #[in] dwFlags: DWORD, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
         #[library("ADVAPI32.dll")]
@@ -3849,17 +3849,17 @@ mod Windows {
         #[library("ADVAPI32.dll")]
         extern fn CryptDuplicateKey(#[in] hKey: HCRYPTKEY, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptEncodeObject(#[in] dwCertEncodingType: DWORD, #[in] lpszStructType: LPCSTR, #[in] pvStructInfo: *const void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
+        extern fn CryptEncodeObject(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] lpszStructType: LPCSTR, #[in] #[read_only] pvStructInfo: *const void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptEncodeObjectEx(#[in] dwCertEncodingType: DWORD, #[in] lpszStructType: LPCSTR, #[in] pvStructInfo: *const void, #[in] dwFlags: DWORD, #[in] #[opt] pEncodePara: PCRYPT_ENCODE_PARA, #[opt] #[out] pvEncoded: *mut void, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
+        extern fn CryptEncodeObjectEx(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] lpszStructType: LPCSTR, #[in] #[read_only] pvStructInfo: *const void, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pEncodePara: PCRYPT_ENCODE_PARA, #[opt] #[out] pvEncoded: *mut void, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptEncrypt(#[in] hKey: HCRYPTKEY, #[in] hHash: HCRYPTHASH, #[in] Final: BOOL, #[in] dwFlags: DWORD, #[buffer(bytes(dwBufLen))] #[in] #[opt] #[out] pbData: *mut BYTE, #[in] #[out] pdwDataLen: *mut DWORD, #[in] dwBufLen: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptEncryptMessage(#[in] pEncryptPara: PCRYPT_ENCRYPT_MESSAGE_PARA, #[in] cRecipientCert: DWORD, #[buffer(cRecipientCert)] #[in] rgpRecipientCert: *mut PCCERT_CONTEXT, #[buffer(bytes(cbToBeEncrypted))] #[in] #[opt] pbToBeEncrypted: *const BYTE, #[in] cbToBeEncrypted: DWORD, #[buffer(bytes(*pcbEncryptedBlob))] #[opt] #[out] pbEncryptedBlob: *mut BYTE, #[in] #[out] pcbEncryptedBlob: *mut DWORD) -> BOOL;
+        extern fn CryptEncryptMessage(#[in] #[read_only] pEncryptPara: PCRYPT_ENCRYPT_MESSAGE_PARA, #[in] cRecipientCert: DWORD, #[buffer(cRecipientCert)] #[in] #[read_only] rgpRecipientCert: *mut PCCERT_CONTEXT, #[buffer(bytes(cbToBeEncrypted))] #[in] #[opt] #[read_only] pbToBeEncrypted: *const BYTE, #[in] cbToBeEncrypted: DWORD, #[buffer(bytes(*pcbEncryptedBlob))] #[opt] #[out] pbEncryptedBlob: *mut BYTE, #[in] #[out] pcbEncryptedBlob: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptEnumKeyIdentifierProperties(#[in] #[opt] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pwszComputerName: LPCWSTR, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CRYPT_ENUM_KEYID_PROP) -> BOOL;
+        extern fn CryptEnumKeyIdentifierProperties(#[in] #[opt] #[read_only] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pwszComputerName: LPCWSTR, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void, pfnEnum: PFN_CRYPT_ENUM_KEYID_PROP) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptEnumOIDFunction(#[in] dwEncodingType: DWORD, #[in] #[opt] pszFuncName: LPCSTR, #[in] #[opt] pszOID: LPCSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void, pfnEnumOIDFunc: PFN_CRYPT_ENUM_OID_FUNC) -> BOOL;
+        extern fn CryptEnumOIDFunction(#[in] dwEncodingType: DWORD, #[in] #[opt] #[read_only] pszFuncName: LPCSTR, #[in] #[opt] #[read_only] pszOID: LPCSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void, pfnEnumOIDFunc: PFN_CRYPT_ENUM_OID_FUNC) -> BOOL;
         #[library("CRYPT32.dll")]
         extern fn CryptEnumOIDInfo(#[in] dwGroupId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void, pfnEnumOIDInfo: PFN_CRYPT_ENUM_OID_INFO) -> BOOL;
         #[library("ADVAPI32.dll")]
@@ -3873,33 +3873,33 @@ mod Windows {
         #[library("ADVAPI32.dll")]
         extern fn CryptExportKey(#[in] hKey: HCRYPTKEY, #[in] hExpKey: HCRYPTKEY, #[in] dwBlobType: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pdwDataLen))] #[opt] #[out] pbData: *mut BYTE, #[in] #[out] pdwDataLen: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptExportPKCS8(#[in] hCryptProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[in] pszPrivateKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[buffer(bytes(*pcbPrivateKeyBlob))] #[opt] #[out] pbPrivateKeyBlob: *mut BYTE, #[in] #[out] pcbPrivateKeyBlob: *mut DWORD) -> BOOL;
+        extern fn CryptExportPKCS8(#[in] hCryptProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[in] #[read_only] pszPrivateKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[buffer(bytes(*pcbPrivateKeyBlob))] #[opt] #[out] pbPrivateKeyBlob: *mut BYTE, #[in] #[out] pcbPrivateKeyBlob: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
         extern fn CryptExportPublicKeyInfo(#[in] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptExportPublicKeyInfoEx(#[in] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[in] #[opt] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
+        extern fn CryptExportPublicKeyInfoEx(#[in] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[in] #[opt] #[read_only] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptExportPublicKeyInfoFromBCryptKeyHandle(#[in] hBCryptKey: BCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] #[opt] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
+        extern fn CryptExportPublicKeyInfoFromBCryptKeyHandle(#[in] #[read_only] hBCryptKey: BCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] #[opt] #[read_only] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptFindCertificateKeyProvInfo(#[in] pCert: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn CryptFindCertificateKeyProvInfo(#[in] #[read_only] pCert: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptFindLocalizedName(#[in] pwszCryptName: LPCWSTR) -> LPCWSTR;
+        extern fn CryptFindLocalizedName(#[in] #[read_only] pwszCryptName: LPCWSTR) -> LPCWSTR;
         #[library("CRYPT32.dll")]
-        extern fn CryptFindOIDInfo(#[in] dwKeyType: DWORD, #[in] pvKey: *mut void, #[in] dwGroupId: DWORD) -> PCCRYPT_OID_INFO;
+        extern fn CryptFindOIDInfo(#[in] dwKeyType: DWORD, #[in] #[read_only] pvKey: *mut void, #[in] dwGroupId: DWORD) -> PCCRYPT_OID_INFO;
         #[library("CRYPT32.dll")]
-        extern fn CryptFormatObject(#[in] dwCertEncodingType: DWORD, #[in] dwFormatType: DWORD, #[in] dwFormatStrType: DWORD, #[in] #[opt] pFormatStruct: *mut void, #[in] #[opt] lpszStructType: LPCSTR, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[incomplete] pbFormat: *mut void, #[in] #[out] pcbFormat: *mut DWORD) -> BOOL;
+        extern fn CryptFormatObject(#[in] dwCertEncodingType: DWORD, #[in] dwFormatType: DWORD, #[in] dwFormatStrType: DWORD, #[in] #[opt] #[read_only] pFormatStruct: *mut void, #[in] #[opt] #[read_only] lpszStructType: LPCSTR, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[incomplete] pbFormat: *mut void, #[in] #[out] pcbFormat: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptFreeOIDFunctionAddress(#[in] hFuncAddr: HCRYPTOIDFUNCADDR, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptFreeOIDFunctionAddress(#[in] #[read_only] hFuncAddr: HCRYPTOIDFUNCADDR, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptGenKey(#[in] hProv: HCRYPTPROV, #[in] Algid: ALG_ID, #[in] dwFlags: DWORD, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptGenRandom(#[in] hProv: HCRYPTPROV, #[in] dwLen: DWORD, #[buffer(bytes(dwLen))] #[in] #[out] pbBuffer: *mut BYTE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetAsyncParam(#[in] hAsync: HCRYPTASYNC, #[in] pszParamOid: LPSTR, #[opt] #[out] ppvParam: *mut LPVOID, #[opt] #[out] ppfnFree: *mut PFN_CRYPT_ASYNC_PARAM_FREE_FUNC) -> BOOL;
+        extern fn CryptGetAsyncParam(#[in] #[read_only] hAsync: HCRYPTASYNC, #[in] #[read_only] pszParamOid: LPSTR, #[opt] #[out] ppvParam: *mut LPVOID, #[opt] #[out] ppfnFree: *mut PFN_CRYPT_ASYNC_PARAM_FREE_FUNC) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetDefaultOIDDllList(#[in] hFuncSet: HCRYPTOIDFUNCSET, #[in] dwEncodingType: DWORD, #[buffer(*pcchDllList)] #[null_null_terminated] #[opt] #[out] pwszDllList: *mut WCHAR, #[in] #[out] pcchDllList: *mut DWORD) -> BOOL;
+        extern fn CryptGetDefaultOIDDllList(#[in] #[read_only] hFuncSet: HCRYPTOIDFUNCSET, #[in] dwEncodingType: DWORD, #[buffer(*pcchDllList)] #[null_null_terminated] #[opt] #[out] pwszDllList: *mut WCHAR, #[in] #[out] pcchDllList: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetDefaultOIDFunctionAddress(#[in] hFuncSet: HCRYPTOIDFUNCSET, #[in] dwEncodingType: DWORD, #[in] #[opt] pwszDll: LPCWSTR, #[in] dwFlags: DWORD, #[out] ppvFuncAddr: *mut *mut void, #[in] #[out] phFuncAddr: *mut HCRYPTOIDFUNCADDR) -> BOOL;
+        extern fn CryptGetDefaultOIDFunctionAddress(#[in] #[read_only] hFuncSet: HCRYPTOIDFUNCSET, #[in] dwEncodingType: DWORD, #[in] #[opt] #[read_only] pwszDll: LPCWSTR, #[in] dwFlags: DWORD, #[out] ppvFuncAddr: *mut *mut void, #[in] #[out] phFuncAddr: *mut HCRYPTOIDFUNCADDR) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptGetDefaultProviderA(#[in] dwProvType: DWORD, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbProvName))] #[opt] #[out] pszProvName: LPSTR, #[in] #[out] pcbProvName: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
@@ -3907,141 +3907,141 @@ mod Windows {
         #[library("ADVAPI32.dll")]
         extern fn CryptGetHashParam(#[in] hHash: HCRYPTHASH, #[in] dwParam: DWORD, #[buffer(bytes(*pdwDataLen))] #[opt] #[out] pbData: *mut BYTE, #[in] #[out] pdwDataLen: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetKeyIdentifierProperty(#[in] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pwszComputerName: LPCWSTR, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn CryptGetKeyIdentifierProperty(#[in] #[read_only] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pwszComputerName: LPCWSTR, #[reserved] pvReserved: *mut void, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptGetKeyParam(#[in] hKey: HCRYPTKEY, #[in] dwParam: DWORD, #[buffer(bytes(*pdwDataLen))] #[opt] #[out] pbData: *mut BYTE, #[in] #[out] pdwDataLen: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetMessageCertificates(#[in] dwMsgAndCertEncodingType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwFlags: DWORD, #[buffer(bytes(cbSignedBlob))] #[in] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD) -> HCERTSTORE;
+        extern fn CryptGetMessageCertificates(#[in] dwMsgAndCertEncodingType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwFlags: DWORD, #[buffer(bytes(cbSignedBlob))] #[in] #[read_only] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD) -> HCERTSTORE;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetMessageSignerCount(#[in] dwMsgEncodingType: DWORD, #[buffer(bytes(cbSignedBlob))] #[in] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD) -> LONG;
+        extern fn CryptGetMessageSignerCount(#[in] dwMsgEncodingType: DWORD, #[buffer(bytes(cbSignedBlob))] #[in] #[read_only] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD) -> LONG;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetOIDFunctionAddress(#[in] hFuncSet: HCRYPTOIDFUNCSET, #[in] dwEncodingType: DWORD, #[in] pszOID: LPCSTR, #[in] dwFlags: DWORD, #[out] ppvFuncAddr: *mut *mut void, #[out] phFuncAddr: *mut HCRYPTOIDFUNCADDR) -> BOOL;
+        extern fn CryptGetOIDFunctionAddress(#[in] #[read_only] hFuncSet: HCRYPTOIDFUNCSET, #[in] dwEncodingType: DWORD, #[in] #[read_only] pszOID: LPCSTR, #[in] dwFlags: DWORD, #[out] ppvFuncAddr: *mut *mut void, #[out] phFuncAddr: *mut HCRYPTOIDFUNCADDR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptGetOIDFunctionValue(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] pszOID: LPCSTR, #[in] #[opt] pwszValueName: LPCWSTR, #[opt] #[out] pdwValueType: *mut DWORD, #[incomplete] #[opt] #[out] pbValueData: *mut BYTE, #[in] #[opt] #[out] pcbValueData: *mut DWORD) -> BOOL;
+        extern fn CryptGetOIDFunctionValue(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] #[read_only] pszOID: LPCSTR, #[in] #[opt] #[read_only] pwszValueName: LPCWSTR, #[opt] #[out] pdwValueType: *mut DWORD, #[incomplete] #[opt] #[out] pbValueData: *mut BYTE, #[in] #[opt] #[out] pcbValueData: *mut DWORD) -> BOOL;
         #[library("CRYPTNET.dll")]
-        extern fn CryptGetObjectUrl(#[in] pszUrlOid: LPCSTR, #[in] pvPara: LPVOID, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbUrlArray))] #[opt] #[out] pUrlArray: PCRYPT_URL_ARRAY, #[in] #[out] pcbUrlArray: *mut DWORD, #[incomplete] #[opt] #[out] pUrlInfo: PCRYPT_URL_INFO, #[in] #[opt] #[out] pcbUrlInfo: *mut DWORD, #[reserved] pvReserved: LPVOID) -> BOOL;
+        extern fn CryptGetObjectUrl(#[in] #[read_only] pszUrlOid: LPCSTR, #[in] #[read_only] pvPara: LPVOID, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbUrlArray))] #[opt] #[out] pUrlArray: PCRYPT_URL_ARRAY, #[in] #[out] pcbUrlArray: *mut DWORD, #[incomplete] #[opt] #[out] pUrlInfo: PCRYPT_URL_INFO, #[in] #[opt] #[out] pcbUrlInfo: *mut DWORD, #[reserved] pvReserved: LPVOID) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptGetProvParam(#[in] hProv: HCRYPTPROV, #[in] dwParam: DWORD, #[buffer(bytes(*pdwDataLen))] #[opt] #[out] pbData: *mut BYTE, #[in] #[out] pdwDataLen: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptGetUserKey(#[in] hProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[out] phUserKey: *mut HCRYPTKEY) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptHashCertificate(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] Algid: ALG_ID, #[in] dwFlags: DWORD, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        extern fn CryptHashCertificate(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] Algid: ALG_ID, #[in] dwFlags: DWORD, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptHashCertificate2(#[in] pwszCNGHashAlgid: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(cbEncoded))] #[in] #[opt] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        extern fn CryptHashCertificate2(#[in] #[read_only] pwszCNGHashAlgid: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[buffer(bytes(cbEncoded))] #[in] #[opt] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptHashData(#[in] hHash: HCRYPTHASH, #[buffer(bytes(dwDataLen))] #[in] pbData: *const BYTE, #[in] dwDataLen: DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptHashData(#[in] hHash: HCRYPTHASH, #[buffer(bytes(dwDataLen))] #[in] #[read_only] pbData: *const BYTE, #[in] dwDataLen: DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptHashMessage(#[in] pHashPara: PCRYPT_HASH_MESSAGE_PARA, #[in] fDetachedHash: BOOL, #[in] cToBeHashed: DWORD, #[buffer(cToBeHashed)] #[in] rgpbToBeHashed: *mut *const BYTE, #[buffer(cToBeHashed)] #[in] rgcbToBeHashed: *mut DWORD, #[incomplete] #[opt] #[out] pbHashedBlob: *mut BYTE, #[in] #[opt] #[out] pcbHashedBlob: *mut DWORD, #[incomplete] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[opt] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        extern fn CryptHashMessage(#[in] #[read_only] pHashPara: PCRYPT_HASH_MESSAGE_PARA, #[in] fDetachedHash: BOOL, #[in] cToBeHashed: DWORD, #[buffer(cToBeHashed)] #[in] #[read_only] rgpbToBeHashed: *mut *const BYTE, #[buffer(cToBeHashed)] #[in] #[read_only] rgcbToBeHashed: *mut DWORD, #[incomplete] #[opt] #[out] pbHashedBlob: *mut BYTE, #[in] #[opt] #[out] pcbHashedBlob: *mut DWORD, #[incomplete] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[opt] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptHashPublicKeyInfo(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] Algid: ALG_ID, #[in] dwFlags: DWORD, #[in] dwCertEncodingType: DWORD, #[in] pInfo: PCERT_PUBLIC_KEY_INFO, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        extern fn CryptHashPublicKeyInfo(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] Algid: ALG_ID, #[in] dwFlags: DWORD, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pInfo: PCERT_PUBLIC_KEY_INFO, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptHashSessionKey(#[in] hHash: HCRYPTHASH, #[in] hKey: HCRYPTKEY, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptHashToBeSigned(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        extern fn CryptHashToBeSigned(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[buffer(bytes(*pcbComputedHash))] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptImportKey(#[in] hProv: HCRYPTPROV, #[buffer(bytes(dwDataLen))] #[in] pbData: *const BYTE, #[in] dwDataLen: DWORD, #[in] hPubKey: HCRYPTKEY, #[in] dwFlags: DWORD, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn CryptImportKey(#[in] hProv: HCRYPTPROV, #[buffer(bytes(dwDataLen))] #[in] #[read_only] pbData: *const BYTE, #[in] dwDataLen: DWORD, #[in] hPubKey: HCRYPTKEY, #[in] dwFlags: DWORD, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptImportPKCS8(#[in] sPrivateKeyAndParams: CRYPT_PKCS8_IMPORT_PARAMS, #[in] dwFlags: DWORD, #[opt] #[out] phCryptProv: *mut HCRYPTPROV, #[in] #[opt] pvAuxInfo: *mut void) -> BOOL;
+        extern fn CryptImportPKCS8(#[in] sPrivateKeyAndParams: CRYPT_PKCS8_IMPORT_PARAMS, #[in] dwFlags: DWORD, #[opt] #[out] phCryptProv: *mut HCRYPTPROV, #[in] #[opt] #[read_only] pvAuxInfo: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptImportPublicKeyInfo(#[in] hCryptProv: HCRYPTPROV, #[in] dwCertEncodingType: DWORD, #[in] pInfo: PCERT_PUBLIC_KEY_INFO, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn CryptImportPublicKeyInfo(#[in] hCryptProv: HCRYPTPROV, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pInfo: PCERT_PUBLIC_KEY_INFO, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptImportPublicKeyInfoEx(#[in] hCryptProv: HCRYPTPROV, #[in] dwCertEncodingType: DWORD, #[in] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] aiKeyAlg: ALG_ID, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn CryptImportPublicKeyInfoEx(#[in] hCryptProv: HCRYPTPROV, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] aiKeyAlg: ALG_ID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[out] phKey: *mut HCRYPTKEY) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptImportPublicKeyInfoEx2(#[in] dwCertEncodingType: DWORD, #[in] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[out] phKey: *mut BCRYPT_KEY_HANDLE) -> BOOL;
+        extern fn CryptImportPublicKeyInfoEx2(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[out] phKey: *mut BCRYPT_KEY_HANDLE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptInitOIDFunctionSet(#[in] pszFuncName: LPCSTR, #[in] dwFlags: DWORD) -> HCRYPTOIDFUNCSET;
+        extern fn CryptInitOIDFunctionSet(#[in] #[read_only] pszFuncName: LPCSTR, #[in] dwFlags: DWORD) -> HCRYPTOIDFUNCSET;
         #[library("CRYPTNET.dll")]
-        extern fn CryptInstallCancelRetrieval(pfnCancel: PFN_CRYPT_CANCEL_RETRIEVAL, #[in] #[opt] pvArg: *const void, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn CryptInstallCancelRetrieval(pfnCancel: PFN_CRYPT_CANCEL_RETRIEVAL, #[in] #[opt] #[read_only] pvArg: *const void, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptInstallDefaultContext(#[in] hCryptProv: HCRYPTPROV, #[in] dwDefaultType: DWORD, #[in] #[opt] pvDefaultPara: *const void, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phDefaultContext: *mut HCRYPTDEFAULTCONTEXT) -> BOOL;
+        extern fn CryptInstallDefaultContext(#[in] hCryptProv: HCRYPTPROV, #[in] dwDefaultType: DWORD, #[in] #[opt] #[read_only] pvDefaultPara: *const void, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phDefaultContext: *mut HCRYPTDEFAULTCONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptInstallOIDFunctionAddress(#[in] #[opt] hModule: HMODULE, #[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] cFuncEntry: DWORD, #[buffer(cFuncEntry)] #[in] rgFuncEntry: *const CRYPT_OID_FUNC_ENTRY, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptInstallOIDFunctionAddress(#[in] #[opt] #[read_only] hModule: HMODULE, #[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] cFuncEntry: DWORD, #[buffer(cFuncEntry)] #[in] #[read_only] rgFuncEntry: *const CRYPT_OID_FUNC_ENTRY, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
         extern fn CryptMemAlloc(#[in] cbSize: ULONG) -> LPVOID;
         #[library("CRYPT32.dll")]
-        extern fn CryptMemFree(#[in] #[opt] pv: LPVOID);
+        extern fn CryptMemFree(#[in] #[opt] #[read_only] pv: LPVOID);
         #[library("CRYPT32.dll")]
-        extern fn CryptMemRealloc(#[in] #[opt] pv: LPVOID, #[in] cbSize: ULONG) -> LPVOID;
+        extern fn CryptMemRealloc(#[in] #[opt] #[read_only] pv: LPVOID, #[in] cbSize: ULONG) -> LPVOID;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgCalculateEncodedLength(#[in] dwMsgEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] dwMsgType: DWORD, #[in] pvMsgEncodeInfo: *const void, #[in] #[opt] pszInnerContentObjID: LPSTR, #[in] cbData: DWORD) -> DWORD;
+        extern fn CryptMsgCalculateEncodedLength(#[in] dwMsgEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] dwMsgType: DWORD, #[in] #[read_only] pvMsgEncodeInfo: *const void, #[in] #[opt] #[read_only] pszInnerContentObjID: LPSTR, #[in] cbData: DWORD) -> DWORD;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgClose(#[in] #[opt] hCryptMsg: HCRYPTMSG) -> BOOL;
+        extern fn CryptMsgClose(#[in] #[opt] #[read_only] hCryptMsg: HCRYPTMSG) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgControl(#[in] hCryptMsg: HCRYPTMSG, #[in] dwFlags: DWORD, #[in] dwCtrlType: DWORD, #[in] #[opt] pvCtrlPara: *const void) -> BOOL;
+        extern fn CryptMsgControl(#[in] #[read_only] hCryptMsg: HCRYPTMSG, #[in] dwFlags: DWORD, #[in] dwCtrlType: DWORD, #[in] #[opt] #[read_only] pvCtrlPara: *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgCountersign(#[in] hCryptMsg: HCRYPTMSG, #[in] dwIndex: DWORD, #[in] cCountersigners: DWORD, #[buffer(cCountersigners)] #[in] rgCountersigners: PCMSG_SIGNER_ENCODE_INFO) -> BOOL;
+        extern fn CryptMsgCountersign(#[in] #[read_only] hCryptMsg: HCRYPTMSG, #[in] dwIndex: DWORD, #[in] cCountersigners: DWORD, #[buffer(cCountersigners)] #[in] #[read_only] rgCountersigners: PCMSG_SIGNER_ENCODE_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgCountersignEncoded(#[in] dwEncodingType: DWORD, #[buffer(bytes(cbSignerInfo))] #[in] pbSignerInfo: PBYTE, #[in] cbSignerInfo: DWORD, #[in] cCountersigners: DWORD, #[buffer(cCountersigners)] #[in] rgCountersigners: PCMSG_SIGNER_ENCODE_INFO, #[buffer(bytes(*pcbCountersignature))] #[opt] #[out] pbCountersignature: PBYTE, #[in] #[out] pcbCountersignature: PDWORD) -> BOOL;
+        extern fn CryptMsgCountersignEncoded(#[in] dwEncodingType: DWORD, #[buffer(bytes(cbSignerInfo))] #[in] #[read_only] pbSignerInfo: PBYTE, #[in] cbSignerInfo: DWORD, #[in] cCountersigners: DWORD, #[buffer(cCountersigners)] #[in] #[read_only] rgCountersigners: PCMSG_SIGNER_ENCODE_INFO, #[buffer(bytes(*pcbCountersignature))] #[opt] #[out] pbCountersignature: PBYTE, #[in] #[out] pcbCountersignature: PDWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgDuplicate(#[in] #[opt] hCryptMsg: HCRYPTMSG) -> HCRYPTMSG;
+        extern fn CryptMsgDuplicate(#[in] #[opt] #[read_only] hCryptMsg: HCRYPTMSG) -> HCRYPTMSG;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgEncodeAndSignCTL(#[in] dwMsgEncodingType: DWORD, #[in] pCtlInfo: PCTL_INFO, #[in] pSignInfo: PCMSG_SIGNED_ENCODE_INFO, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
+        extern fn CryptMsgEncodeAndSignCTL(#[in] dwMsgEncodingType: DWORD, #[in] #[read_only] pCtlInfo: PCTL_INFO, #[in] #[read_only] pSignInfo: PCMSG_SIGNED_ENCODE_INFO, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgGetAndVerifySigner(#[in] hCryptMsg: HCRYPTMSG, #[in] cSignerStore: DWORD, #[buffer(cSignerStore)] #[in] #[opt] rghSignerStore: *mut HCERTSTORE, #[in] dwFlags: DWORD, #[opt] #[out] ppSigner: *mut PCCERT_CONTEXT, #[in] #[opt] #[out] pdwSignerIndex: *mut DWORD) -> BOOL;
+        extern fn CryptMsgGetAndVerifySigner(#[in] #[read_only] hCryptMsg: HCRYPTMSG, #[in] cSignerStore: DWORD, #[buffer(cSignerStore)] #[in] #[opt] #[read_only] rghSignerStore: *mut HCERTSTORE, #[in] dwFlags: DWORD, #[opt] #[out] ppSigner: *mut PCCERT_CONTEXT, #[in] #[opt] #[out] pdwSignerIndex: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgGetParam(#[in] hCryptMsg: HCRYPTMSG, #[in] dwParamType: DWORD, #[in] dwIndex: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn CryptMsgGetParam(#[in] #[read_only] hCryptMsg: HCRYPTMSG, #[in] dwParamType: DWORD, #[in] dwIndex: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgOpenToDecode(#[in] dwMsgEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] dwMsgType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[reserved] pRecipientInfo: PCERT_INFO, #[in] #[opt] pStreamInfo: PCMSG_STREAM_INFO) -> HCRYPTMSG;
+        extern fn CryptMsgOpenToDecode(#[in] dwMsgEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] dwMsgType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[reserved] pRecipientInfo: PCERT_INFO, #[in] #[opt] #[read_only] pStreamInfo: PCMSG_STREAM_INFO) -> HCRYPTMSG;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgOpenToEncode(#[in] dwMsgEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] dwMsgType: DWORD, #[in] pvMsgEncodeInfo: *const void, #[in] #[opt] pszInnerContentObjID: LPSTR, #[in] #[opt] pStreamInfo: PCMSG_STREAM_INFO) -> HCRYPTMSG;
+        extern fn CryptMsgOpenToEncode(#[in] dwMsgEncodingType: DWORD, #[in] dwFlags: DWORD, #[in] dwMsgType: DWORD, #[in] #[read_only] pvMsgEncodeInfo: *const void, #[in] #[opt] #[read_only] pszInnerContentObjID: LPSTR, #[in] #[opt] #[read_only] pStreamInfo: PCMSG_STREAM_INFO) -> HCRYPTMSG;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgSignCTL(#[in] dwMsgEncodingType: DWORD, #[buffer(bytes(cbCtlContent))] #[in] pbCtlContent: *mut BYTE, #[in] cbCtlContent: DWORD, #[in] pSignInfo: PCMSG_SIGNED_ENCODE_INFO, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
+        extern fn CryptMsgSignCTL(#[in] dwMsgEncodingType: DWORD, #[buffer(bytes(cbCtlContent))] #[in] #[read_only] pbCtlContent: *mut BYTE, #[in] cbCtlContent: DWORD, #[in] #[read_only] pSignInfo: PCMSG_SIGNED_ENCODE_INFO, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgUpdate(#[in] hCryptMsg: HCRYPTMSG, #[buffer(bytes(cbData))] #[in] #[opt] pbData: *const BYTE, #[in] cbData: DWORD, #[in] fFinal: BOOL) -> BOOL;
+        extern fn CryptMsgUpdate(#[in] #[read_only] hCryptMsg: HCRYPTMSG, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] pbData: *const BYTE, #[in] cbData: DWORD, #[in] fFinal: BOOL) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgVerifyCountersignatureEncoded(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwEncodingType: DWORD, #[buffer(bytes(cbSignerInfo))] #[in] pbSignerInfo: PBYTE, #[in] cbSignerInfo: DWORD, #[buffer(bytes(cbSignerInfoCountersignature))] #[in] pbSignerInfoCountersignature: PBYTE, #[in] cbSignerInfoCountersignature: DWORD, #[in] pciCountersigner: PCERT_INFO) -> BOOL;
+        extern fn CryptMsgVerifyCountersignatureEncoded(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwEncodingType: DWORD, #[buffer(bytes(cbSignerInfo))] #[in] #[read_only] pbSignerInfo: PBYTE, #[in] cbSignerInfo: DWORD, #[buffer(bytes(cbSignerInfoCountersignature))] #[in] #[read_only] pbSignerInfoCountersignature: PBYTE, #[in] cbSignerInfoCountersignature: DWORD, #[in] #[read_only] pciCountersigner: PCERT_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptMsgVerifyCountersignatureEncodedEx(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwEncodingType: DWORD, #[buffer(bytes(cbSignerInfo))] #[in] pbSignerInfo: PBYTE, #[in] cbSignerInfo: DWORD, #[buffer(bytes(cbSignerInfoCountersignature))] #[in] pbSignerInfoCountersignature: PBYTE, #[in] cbSignerInfoCountersignature: DWORD, #[in] dwSignerType: DWORD, #[in] pvSigner: *mut void, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvExtra: *mut void) -> BOOL;
+        extern fn CryptMsgVerifyCountersignatureEncodedEx(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwEncodingType: DWORD, #[buffer(bytes(cbSignerInfo))] #[in] #[read_only] pbSignerInfo: PBYTE, #[in] cbSignerInfo: DWORD, #[buffer(bytes(cbSignerInfoCountersignature))] #[in] #[read_only] pbSignerInfoCountersignature: PBYTE, #[in] cbSignerInfoCountersignature: DWORD, #[in] dwSignerType: DWORD, #[in] #[read_only] pvSigner: *mut void, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvExtra: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptQueryObject(#[in] dwObjectType: DWORD, #[in] pvObject: *const void, #[in] dwExpectedContentTypeFlags: DWORD, #[in] dwExpectedFormatTypeFlags: DWORD, #[in] dwFlags: DWORD, #[opt] #[out] pdwMsgAndCertEncodingType: *mut DWORD, #[opt] #[out] pdwContentType: *mut DWORD, #[opt] #[out] pdwFormatType: *mut DWORD, #[opt] #[out] phCertStore: *mut HCERTSTORE, #[opt] #[out] phMsg: *mut HCRYPTMSG, #[opt] #[out] ppvContext: *mut *const void) -> BOOL;
+        extern fn CryptQueryObject(#[in] dwObjectType: DWORD, #[in] #[read_only] pvObject: *const void, #[in] dwExpectedContentTypeFlags: DWORD, #[in] dwExpectedFormatTypeFlags: DWORD, #[in] dwFlags: DWORD, #[opt] #[out] pdwMsgAndCertEncodingType: *mut DWORD, #[opt] #[out] pdwContentType: *mut DWORD, #[opt] #[out] pdwFormatType: *mut DWORD, #[opt] #[out] phCertStore: *mut HCERTSTORE, #[opt] #[out] phMsg: *mut HCRYPTMSG, #[opt] #[out] ppvContext: *mut *const void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptRegisterDefaultOIDFunction(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] dwIndex: DWORD, #[in] pwszDll: LPCWSTR) -> BOOL;
+        extern fn CryptRegisterDefaultOIDFunction(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] dwIndex: DWORD, #[in] #[read_only] pwszDll: LPCWSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptRegisterOIDFunction(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] pszOID: LPCSTR, #[in] #[opt] pwszDll: LPCWSTR, #[in] #[opt] pszOverrideFuncName: LPCSTR) -> BOOL;
+        extern fn CryptRegisterOIDFunction(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] #[read_only] pszOID: LPCSTR, #[in] #[opt] #[read_only] pwszDll: LPCWSTR, #[in] #[opt] #[read_only] pszOverrideFuncName: LPCSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptRegisterOIDInfo(#[in] pInfo: PCCRYPT_OID_INFO, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptRegisterOIDInfo(#[in] #[read_only] pInfo: PCCRYPT_OID_INFO, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn CryptReleaseContext(#[in] hProv: HCRYPTPROV, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPTNET.dll")]
-        extern fn CryptRetrieveObjectByUrlA(#[in] pszUrl: LPCSTR, #[in] #[opt] pszObjectOid: LPCSTR, #[in] dwRetrievalFlags: DWORD, #[in] dwTimeout: DWORD, #[out] ppvObject: *mut LPVOID, #[in] #[opt] hAsyncRetrieve: HCRYPTASYNC, #[in] #[opt] pCredentials: PCRYPT_CREDENTIALS, #[in] #[opt] pvVerify: LPVOID, #[in] #[opt] #[out] pAuxInfo: PCRYPT_RETRIEVE_AUX_INFO) -> BOOL;
+        extern fn CryptRetrieveObjectByUrlA(#[in] #[read_only] pszUrl: LPCSTR, #[in] #[opt] #[read_only] pszObjectOid: LPCSTR, #[in] dwRetrievalFlags: DWORD, #[in] dwTimeout: DWORD, #[out] ppvObject: *mut LPVOID, #[in] #[opt] #[read_only] hAsyncRetrieve: HCRYPTASYNC, #[in] #[opt] #[read_only] pCredentials: PCRYPT_CREDENTIALS, #[in] #[opt] #[read_only] pvVerify: LPVOID, #[in] #[opt] #[out] pAuxInfo: PCRYPT_RETRIEVE_AUX_INFO) -> BOOL;
         #[library("CRYPTNET.dll")]
-        extern fn CryptRetrieveObjectByUrlW(#[in] pszUrl: LPCWSTR, #[in] #[opt] pszObjectOid: LPCSTR, #[in] dwRetrievalFlags: DWORD, #[in] dwTimeout: DWORD, #[out] ppvObject: *mut LPVOID, #[in] #[opt] hAsyncRetrieve: HCRYPTASYNC, #[in] #[opt] pCredentials: PCRYPT_CREDENTIALS, #[in] #[opt] pvVerify: LPVOID, #[in] #[opt] #[out] pAuxInfo: PCRYPT_RETRIEVE_AUX_INFO) -> BOOL;
+        extern fn CryptRetrieveObjectByUrlW(#[in] #[read_only] pszUrl: LPCWSTR, #[in] #[opt] #[read_only] pszObjectOid: LPCSTR, #[in] dwRetrievalFlags: DWORD, #[in] dwTimeout: DWORD, #[out] ppvObject: *mut LPVOID, #[in] #[opt] #[read_only] hAsyncRetrieve: HCRYPTASYNC, #[in] #[opt] #[read_only] pCredentials: PCRYPT_CREDENTIALS, #[in] #[opt] #[read_only] pvVerify: LPVOID, #[in] #[opt] #[out] pAuxInfo: PCRYPT_RETRIEVE_AUX_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptRetrieveTimeStamp(#[in] wszUrl: LPCWSTR, dwRetrievalFlags: DWORD, dwTimeout: DWORD, #[in] pszHashId: LPCSTR, #[in] #[opt] pPara: *const CRYPT_TIMESTAMP_PARA, #[buffer(bytes(cbData))] #[in] pbData: *const BYTE, cbData: DWORD, #[out] ppTsContext: *mut PCRYPT_TIMESTAMP_CONTEXT, #[out] ppTsSigner: *mut PCCERT_CONTEXT, #[opt] #[out] phStore: *mut HCERTSTORE) -> BOOL;
+        extern fn CryptRetrieveTimeStamp(#[in] #[read_only] wszUrl: LPCWSTR, dwRetrievalFlags: DWORD, dwTimeout: DWORD, #[in] #[read_only] pszHashId: LPCSTR, #[in] #[opt] #[read_only] pPara: *const CRYPT_TIMESTAMP_PARA, #[buffer(bytes(cbData))] #[in] #[read_only] pbData: *const BYTE, cbData: DWORD, #[out] ppTsContext: *mut PCRYPT_TIMESTAMP_CONTEXT, #[out] ppTsSigner: *mut PCCERT_CONTEXT, #[opt] #[out] phStore: *mut HCERTSTORE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSetAsyncParam(#[in] hAsync: HCRYPTASYNC, #[in] pszParamOid: LPSTR, #[in] #[opt] pvParam: LPVOID, pfnFree: PFN_CRYPT_ASYNC_PARAM_FREE_FUNC) -> BOOL;
+        extern fn CryptSetAsyncParam(#[in] #[read_only] hAsync: HCRYPTASYNC, #[in] #[read_only] pszParamOid: LPSTR, #[in] #[opt] #[read_only] pvParam: LPVOID, pfnFree: PFN_CRYPT_ASYNC_PARAM_FREE_FUNC) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetHashParam(#[in] hHash: HCRYPTHASH, #[in] dwParam: DWORD, #[in] pbData: *const BYTE, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptSetHashParam(#[in] hHash: HCRYPTHASH, #[in] dwParam: DWORD, #[in] #[read_only] pbData: *const BYTE, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSetKeyIdentifierProperty(#[in] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pwszComputerName: LPCWSTR, #[reserved] pvReserved: *mut void, #[in] #[opt] pvData: *const void) -> BOOL;
+        extern fn CryptSetKeyIdentifierProperty(#[in] #[read_only] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pwszComputerName: LPCWSTR, #[reserved] pvReserved: *mut void, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetKeyParam(#[in] hKey: HCRYPTKEY, #[in] dwParam: DWORD, #[in] pbData: *const BYTE, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptSetKeyParam(#[in] hKey: HCRYPTKEY, #[in] dwParam: DWORD, #[in] #[read_only] pbData: *const BYTE, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSetOIDFunctionValue(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] pszOID: LPCSTR, #[in] #[opt] pwszValueName: LPCWSTR, #[in] dwValueType: DWORD, #[buffer(bytes(cbValueData))] #[in] #[opt] pbValueData: *const BYTE, #[in] cbValueData: DWORD) -> BOOL;
+        extern fn CryptSetOIDFunctionValue(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] #[read_only] pszOID: LPCSTR, #[in] #[opt] #[read_only] pwszValueName: LPCWSTR, #[in] dwValueType: DWORD, #[buffer(bytes(cbValueData))] #[in] #[opt] #[read_only] pbValueData: *const BYTE, #[in] cbValueData: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetProvParam(#[in] hProv: HCRYPTPROV, #[in] dwParam: DWORD, #[in] pbData: *const BYTE, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptSetProvParam(#[in] hProv: HCRYPTPROV, #[in] dwParam: DWORD, #[in] #[read_only] pbData: *const BYTE, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetProviderA(#[in] pszProvName: LPCSTR, #[in] dwProvType: DWORD) -> BOOL;
+        extern fn CryptSetProviderA(#[in] #[read_only] pszProvName: LPCSTR, #[in] dwProvType: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetProviderExA(#[in] pszProvName: LPCSTR, #[in] dwProvType: DWORD, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptSetProviderExA(#[in] #[read_only] pszProvName: LPCSTR, #[in] dwProvType: DWORD, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetProviderExW(#[in] pszProvName: LPCWSTR, #[in] dwProvType: DWORD, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptSetProviderExW(#[in] #[read_only] pszProvName: LPCWSTR, #[in] dwProvType: DWORD, #[reserved] pdwReserved: *mut DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSetProviderW(#[in] pszProvName: LPCWSTR, #[in] dwProvType: DWORD) -> BOOL;
+        extern fn CryptSetProviderW(#[in] #[read_only] pszProvName: LPCWSTR, #[in] dwProvType: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSignAndEncodeCertificate(#[in] #[opt] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[in] lpszStructType: LPCSTR, #[in] pvStructInfo: *const void, #[in] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] pvHashAuxInfo: *const void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
+        extern fn CryptSignAndEncodeCertificate(#[in] #[opt] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] lpszStructType: LPCSTR, #[in] #[read_only] pvStructInfo: *const void, #[in] #[read_only] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] #[read_only] pvHashAuxInfo: *const void, #[buffer(bytes(*pcbEncoded))] #[opt] #[out] pbEncoded: *mut BYTE, #[in] #[out] pcbEncoded: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSignAndEncryptMessage(#[in] pSignPara: PCRYPT_SIGN_MESSAGE_PARA, #[in] pEncryptPara: PCRYPT_ENCRYPT_MESSAGE_PARA, #[in] cRecipientCert: DWORD, #[buffer(cRecipientCert)] #[in] rgpRecipientCert: *mut PCCERT_CONTEXT, #[buffer(bytes(cbToBeSignedAndEncrypted))] #[in] pbToBeSignedAndEncrypted: *const BYTE, #[in] cbToBeSignedAndEncrypted: DWORD, #[buffer(bytes(*pcbSignedAndEncryptedBlob))] #[opt] #[out] pbSignedAndEncryptedBlob: *mut BYTE, #[in] #[out] pcbSignedAndEncryptedBlob: *mut DWORD) -> BOOL;
+        extern fn CryptSignAndEncryptMessage(#[in] #[read_only] pSignPara: PCRYPT_SIGN_MESSAGE_PARA, #[in] #[read_only] pEncryptPara: PCRYPT_ENCRYPT_MESSAGE_PARA, #[in] cRecipientCert: DWORD, #[buffer(cRecipientCert)] #[in] #[read_only] rgpRecipientCert: *mut PCCERT_CONTEXT, #[buffer(bytes(cbToBeSignedAndEncrypted))] #[in] #[read_only] pbToBeSignedAndEncrypted: *const BYTE, #[in] cbToBeSignedAndEncrypted: DWORD, #[buffer(bytes(*pcbSignedAndEncryptedBlob))] #[opt] #[out] pbSignedAndEncryptedBlob: *mut BYTE, #[in] #[out] pcbSignedAndEncryptedBlob: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSignCertificate(#[in] #[opt] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbEncodedToBeSigned))] #[in] pbEncodedToBeSigned: *const BYTE, #[in] cbEncodedToBeSigned: DWORD, #[in] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] pvHashAuxInfo: *const void, #[buffer(bytes(*pcbSignature))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pcbSignature: *mut DWORD) -> BOOL;
+        extern fn CryptSignCertificate(#[in] #[opt] hCryptProvOrNCryptKey: HCRYPTPROV_OR_NCRYPT_KEY_HANDLE, #[in] #[opt] dwKeySpec: DWORD, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbEncodedToBeSigned))] #[in] #[read_only] pbEncodedToBeSigned: *const BYTE, #[in] cbEncodedToBeSigned: DWORD, #[in] #[read_only] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] #[read_only] pvHashAuxInfo: *const void, #[buffer(bytes(*pcbSignature))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pcbSignature: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSignHashA(#[in] hHash: HCRYPTHASH, #[in] dwKeySpec: DWORD, #[in] #[opt] szDescription: LPCSTR, #[in] dwFlags: DWORD, #[buffer(bytes(*pdwSigLen))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pdwSigLen: *mut DWORD) -> BOOL;
+        extern fn CryptSignHashA(#[in] hHash: HCRYPTHASH, #[in] dwKeySpec: DWORD, #[in] #[opt] #[read_only] szDescription: LPCSTR, #[in] dwFlags: DWORD, #[buffer(bytes(*pdwSigLen))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pdwSigLen: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptSignHashW(#[in] hHash: HCRYPTHASH, #[in] dwKeySpec: DWORD, #[in] #[opt] szDescription: LPCWSTR, #[in] dwFlags: DWORD, #[buffer(bytes(*pdwSigLen))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pdwSigLen: *mut DWORD) -> BOOL;
+        extern fn CryptSignHashW(#[in] hHash: HCRYPTHASH, #[in] dwKeySpec: DWORD, #[in] #[opt] #[read_only] szDescription: LPCWSTR, #[in] dwFlags: DWORD, #[buffer(bytes(*pdwSigLen))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pdwSigLen: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSignMessage(#[in] pSignPara: PCRYPT_SIGN_MESSAGE_PARA, #[in] fDetachedSignature: BOOL, #[in] cToBeSigned: DWORD, #[buffer(cToBeSigned)] #[in] #[opt] rgpbToBeSigned: *mut *const BYTE, #[buffer(cToBeSigned)] #[in] rgcbToBeSigned: *mut DWORD, #[buffer(bytes(*pcbSignedBlob))] #[opt] #[out] pbSignedBlob: *mut BYTE, #[in] #[out] pcbSignedBlob: *mut DWORD) -> BOOL;
+        extern fn CryptSignMessage(#[in] #[read_only] pSignPara: PCRYPT_SIGN_MESSAGE_PARA, #[in] fDetachedSignature: BOOL, #[in] cToBeSigned: DWORD, #[buffer(cToBeSigned)] #[in] #[opt] #[read_only] rgpbToBeSigned: *mut *const BYTE, #[buffer(cToBeSigned)] #[in] #[read_only] rgcbToBeSigned: *mut DWORD, #[buffer(bytes(*pcbSignedBlob))] #[opt] #[out] pbSignedBlob: *mut BYTE, #[in] #[out] pcbSignedBlob: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptSignMessageWithKey(#[in] pSignPara: PCRYPT_KEY_SIGN_MESSAGE_PARA, #[buffer(bytes(cbToBeSigned))] #[in] pbToBeSigned: *const BYTE, #[in] cbToBeSigned: DWORD, #[buffer(bytes(*pcbSignedBlob))] #[opt] #[out] pbSignedBlob: *mut BYTE, #[in] #[out] pcbSignedBlob: *mut DWORD) -> BOOL;
+        extern fn CryptSignMessageWithKey(#[in] #[read_only] pSignPara: PCRYPT_KEY_SIGN_MESSAGE_PARA, #[buffer(bytes(cbToBeSigned))] #[in] #[read_only] pbToBeSigned: *const BYTE, #[in] cbToBeSigned: DWORD, #[buffer(bytes(*pcbSignedBlob))] #[opt] #[out] pbSignedBlob: *mut BYTE, #[in] #[out] pcbSignedBlob: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
         extern fn CryptStringToBinaryA(#[incomplete] pszString: LPCSTR, #[in] cchString: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbBinary))] #[opt] #[out] pbBinary: *mut BYTE, #[in] #[out] pcbBinary: *mut DWORD, #[opt] #[out] pdwSkip: *mut DWORD, #[opt] #[out] pdwFlags: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
@@ -4049,35 +4049,35 @@ mod Windows {
         #[library("CRYPTNET.dll")]
         extern fn CryptUninstallCancelRetrieval(#[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptUninstallDefaultContext(#[in] #[opt] hDefaultContext: HCRYPTDEFAULTCONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn CryptUninstallDefaultContext(#[in] #[opt] #[read_only] hDefaultContext: HCRYPTDEFAULTCONTEXT, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptUnregisterDefaultOIDFunction(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] pwszDll: LPCWSTR) -> BOOL;
+        extern fn CryptUnregisterDefaultOIDFunction(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] #[read_only] pwszDll: LPCWSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptUnregisterOIDFunction(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] pszOID: LPCSTR) -> BOOL;
+        extern fn CryptUnregisterOIDFunction(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] #[read_only] pszOID: LPCSTR) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptUnregisterOIDInfo(#[in] pInfo: PCCRYPT_OID_INFO) -> BOOL;
-        #[library("CRYPT32.dll")]
-        #[must_use]
-        extern fn CryptVerifyCertificateSignature(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbEncoded))] #[in] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] pPublicKey: PCERT_PUBLIC_KEY_INFO) -> BOOL;
+        extern fn CryptUnregisterOIDInfo(#[in] #[read_only] pInfo: PCCRYPT_OID_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
         #[must_use]
-        extern fn CryptVerifyCertificateSignatureEx(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwCertEncodingType: DWORD, #[in] dwSubjectType: DWORD, #[in] pvSubject: *mut void, #[in] dwIssuerType: DWORD, #[in] #[opt] pvIssuer: *mut void, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvExtra: *mut void) -> BOOL;
+        extern fn CryptVerifyCertificateSignature(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwCertEncodingType: DWORD, #[buffer(bytes(cbEncoded))] #[in] #[read_only] pbEncoded: *const BYTE, #[in] cbEncoded: DWORD, #[in] #[read_only] pPublicKey: PCERT_PUBLIC_KEY_INFO) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptVerifyDetachedMessageHash(#[in] pHashPara: PCRYPT_HASH_MESSAGE_PARA, #[buffer(bytes(cbDetachedHashBlob))] #[in] pbDetachedHashBlob: *mut BYTE, #[in] cbDetachedHashBlob: DWORD, #[in] cToBeHashed: DWORD, #[buffer(cToBeHashed)] #[in] rgpbToBeHashed: *mut *const BYTE, #[buffer(cToBeHashed)] #[in] rgcbToBeHashed: *mut DWORD, #[incomplete] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[opt] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        #[must_use]
+        extern fn CryptVerifyCertificateSignatureEx(#[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwCertEncodingType: DWORD, #[in] dwSubjectType: DWORD, #[in] #[read_only] pvSubject: *mut void, #[in] dwIssuerType: DWORD, #[in] #[opt] #[read_only] pvIssuer: *mut void, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvExtra: *mut void) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptVerifyDetachedMessageSignature(#[in] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbDetachedSignBlob))] #[in] pbDetachedSignBlob: *const BYTE, #[in] cbDetachedSignBlob: DWORD, #[in] cToBeSigned: DWORD, #[buffer(cToBeSigned)] #[in] rgpbToBeSigned: *mut *const BYTE, #[buffer(cToBeSigned)] #[in] rgcbToBeSigned: *mut DWORD, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CryptVerifyDetachedMessageHash(#[in] #[read_only] pHashPara: PCRYPT_HASH_MESSAGE_PARA, #[buffer(bytes(cbDetachedHashBlob))] #[in] #[read_only] pbDetachedHashBlob: *mut BYTE, #[in] cbDetachedHashBlob: DWORD, #[in] cToBeHashed: DWORD, #[buffer(cToBeHashed)] #[in] #[read_only] rgpbToBeHashed: *mut *const BYTE, #[buffer(cToBeHashed)] #[in] #[read_only] rgcbToBeHashed: *mut DWORD, #[incomplete] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[opt] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptVerifyMessageHash(#[in] pHashPara: PCRYPT_HASH_MESSAGE_PARA, #[buffer(bytes(cbHashedBlob))] #[in] pbHashedBlob: *mut BYTE, #[in] cbHashedBlob: DWORD, #[incomplete] #[opt] #[out] pbToBeHashed: *mut BYTE, #[in] #[opt] #[out] pcbToBeHashed: *mut DWORD, #[incomplete] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[opt] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
+        extern fn CryptVerifyDetachedMessageSignature(#[in] #[read_only] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbDetachedSignBlob))] #[in] #[read_only] pbDetachedSignBlob: *const BYTE, #[in] cbDetachedSignBlob: DWORD, #[in] cToBeSigned: DWORD, #[buffer(cToBeSigned)] #[in] #[read_only] rgpbToBeSigned: *mut *const BYTE, #[buffer(cToBeSigned)] #[in] #[read_only] rgcbToBeSigned: *mut DWORD, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptVerifyMessageSignature(#[in] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbSignedBlob))] #[in] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecoded: *mut BYTE, #[in] #[opt] #[out] pcbDecoded: *mut DWORD, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn CryptVerifyMessageHash(#[in] #[read_only] pHashPara: PCRYPT_HASH_MESSAGE_PARA, #[buffer(bytes(cbHashedBlob))] #[in] #[read_only] pbHashedBlob: *mut BYTE, #[in] cbHashedBlob: DWORD, #[incomplete] #[opt] #[out] pbToBeHashed: *mut BYTE, #[in] #[opt] #[out] pcbToBeHashed: *mut DWORD, #[incomplete] #[opt] #[out] pbComputedHash: *mut BYTE, #[in] #[opt] #[out] pcbComputedHash: *mut DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptVerifyMessageSignatureWithKey(#[in] pVerifyPara: PCRYPT_KEY_VERIFY_MESSAGE_PARA, #[in] #[opt] pPublicKeyInfo: PCERT_PUBLIC_KEY_INFO, #[buffer(bytes(cbSignedBlob))] #[in] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecoded: *mut BYTE, #[in] #[opt] #[out] pcbDecoded: *mut DWORD) -> BOOL;
+        extern fn CryptVerifyMessageSignature(#[in] #[read_only] pVerifyPara: PCRYPT_VERIFY_MESSAGE_PARA, #[in] dwSignerIndex: DWORD, #[buffer(bytes(cbSignedBlob))] #[in] #[read_only] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecoded: *mut BYTE, #[in] #[opt] #[out] pcbDecoded: *mut DWORD, #[opt] #[out] ppSignerCert: *mut PCCERT_CONTEXT) -> BOOL;
+        #[library("CRYPT32.dll")]
+        extern fn CryptVerifyMessageSignatureWithKey(#[in] #[read_only] pVerifyPara: PCRYPT_KEY_VERIFY_MESSAGE_PARA, #[in] #[opt] #[read_only] pPublicKeyInfo: PCERT_PUBLIC_KEY_INFO, #[buffer(bytes(cbSignedBlob))] #[in] #[read_only] pbSignedBlob: *const BYTE, #[in] cbSignedBlob: DWORD, #[incomplete] #[opt] #[out] pbDecoded: *mut BYTE, #[in] #[opt] #[out] pcbDecoded: *mut DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptVerifySignatureA(#[in] hHash: HCRYPTHASH, #[buffer(bytes(dwSigLen))] #[in] pbSignature: *const BYTE, #[in] dwSigLen: DWORD, #[in] hPubKey: HCRYPTKEY, #[in] #[opt] szDescription: LPCSTR, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptVerifySignatureA(#[in] hHash: HCRYPTHASH, #[buffer(bytes(dwSigLen))] #[in] #[read_only] pbSignature: *const BYTE, #[in] dwSigLen: DWORD, #[in] hPubKey: HCRYPTKEY, #[in] #[opt] #[read_only] szDescription: LPCSTR, #[in] dwFlags: DWORD) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CryptVerifySignatureW(#[in] hHash: HCRYPTHASH, #[buffer(bytes(dwSigLen))] #[in] pbSignature: *const BYTE, #[in] dwSigLen: DWORD, #[in] hPubKey: HCRYPTKEY, #[in] #[opt] szDescription: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn CryptVerifySignatureW(#[in] hHash: HCRYPTHASH, #[buffer(bytes(dwSigLen))] #[in] #[read_only] pbSignature: *const BYTE, #[in] dwSigLen: DWORD, #[in] hPubKey: HCRYPTKEY, #[in] #[opt] #[read_only] szDescription: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn CryptVerifyTimeStampSignature(#[buffer(bytes(cbTSContentInfo))] #[in] pbTSContentInfo: *const BYTE, cbTSContentInfo: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] pbData: *const BYTE, cbData: DWORD, #[in] #[opt] hAdditionalStore: HCERTSTORE, #[out] ppTsContext: *mut PCRYPT_TIMESTAMP_CONTEXT, #[out] ppTsSigner: *mut PCCERT_CONTEXT, #[opt] #[out] phStore: *mut HCERTSTORE) -> BOOL;
+        extern fn CryptVerifyTimeStampSignature(#[buffer(bytes(cbTSContentInfo))] #[in] #[read_only] pbTSContentInfo: *const BYTE, cbTSContentInfo: DWORD, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] pbData: *const BYTE, cbData: DWORD, #[in] #[opt] #[read_only] hAdditionalStore: HCERTSTORE, #[out] ppTsContext: *mut PCRYPT_TIMESTAMP_CONTEXT, #[out] ppTsSigner: *mut PCCERT_CONTEXT, #[opt] #[out] phStore: *mut HCERTSTORE) -> BOOL;
         type DATA_BLOB = _CRYPTOAPI_BLOB;
         type DHPRIVKEY_VER3 = _PRIVKEYVER3;
         type DHPUBKEY = _PUBKEY;
@@ -4105,7 +4105,7 @@ mod Windows {
         #[encoding("ansi")]
         const EXPO_OFFLOAD_REG_VALUE: String = "ExpoOffload";
         #[library("WINTRUST.dll")]
-        extern fn FindCertsByIssuer(#[buffer(bytes(*pcbCertChains))] #[opt] #[out] pCertChains: PCERT_CHAIN, #[in] #[out] pcbCertChains: *mut DWORD, #[out] pcCertChains: *mut DWORD, #[buffer(bytes(cbEncodedIssuerName))] #[in] #[opt] pbEncodedIssuerName: *mut BYTE, #[in] cbEncodedIssuerName: DWORD, #[in] #[opt] pwszPurpose: LPCWSTR, #[in] dwKeySpec: DWORD) -> HRESULT;
+        extern fn FindCertsByIssuer(#[buffer(bytes(*pcbCertChains))] #[opt] #[out] pCertChains: PCERT_CHAIN, #[in] #[out] pcbCertChains: *mut DWORD, #[out] pcCertChains: *mut DWORD, #[buffer(bytes(cbEncodedIssuerName))] #[in] #[opt] #[read_only] pbEncodedIssuerName: *mut BYTE, #[in] cbEncodedIssuerName: DWORD, #[in] #[opt] #[read_only] pwszPurpose: LPCWSTR, #[in] dwKeySpec: DWORD) -> HRESULT;
         const HCCE_CURRENT_USER: HCERTCHAINENGINE = 0;
         const HCCE_LOCAL_MACHINE: HCERTCHAINENGINE = 1;
         const HCCE_SERIAL_LOCAL_MACHINE: HCERTCHAINENGINE = 2;
@@ -4567,7 +4567,7 @@ mod Windows {
         type PCRYPT_DATA_BLOB = *mut _CRYPTOAPI_BLOB;
         type PCRYPT_DECODE_PARA = *mut CRYPT_DECODE_PARA;
         type PCRYPT_DECRYPT_MESSAGE_PARA = *mut CRYPT_DECRYPT_MESSAGE_PARA;
-        extern fn PCRYPT_DECRYPT_PRIVATE_KEY_FUNC(#[in] Algorithm: CRYPT_ALGORITHM_IDENTIFIER, #[in] EncryptedPrivateKey: CRYPT_DATA_BLOB, #[buffer(bytes(*pcbClearTextKey))] #[opt] #[out] pbClearTextKey: *mut BYTE, #[in] #[out] pcbClearTextKey: *mut DWORD, #[in] pVoidDecryptFunc: LPVOID) -> BOOL;
+        extern fn PCRYPT_DECRYPT_PRIVATE_KEY_FUNC(#[in] Algorithm: CRYPT_ALGORITHM_IDENTIFIER, #[in] EncryptedPrivateKey: CRYPT_DATA_BLOB, #[buffer(bytes(*pcbClearTextKey))] #[opt] #[out] pbClearTextKey: *mut BYTE, #[in] #[out] pcbClearTextKey: *mut DWORD, #[in] #[read_only] pVoidDecryptFunc: LPVOID) -> BOOL;
         type PCRYPT_DEFAULT_CONTEXT_MULTI_OID_PARA = *mut CRYPT_DEFAULT_CONTEXT_MULTI_OID_PARA;
         type PCRYPT_DER_BLOB = *mut _CRYPTOAPI_BLOB;
         type PCRYPT_DES_KEY_STATE = *mut CRYPT_DES_KEY_STATE;
@@ -4577,7 +4577,7 @@ mod Windows {
         type PCRYPT_ENCODE_PARA = *mut CRYPT_ENCODE_PARA;
         type PCRYPT_ENCRYPTED_PRIVATE_KEY_INFO = *mut CRYPT_ENCRYPTED_PRIVATE_KEY_INFO;
         type PCRYPT_ENCRYPT_MESSAGE_PARA = *mut CRYPT_ENCRYPT_MESSAGE_PARA;
-        extern fn PCRYPT_ENCRYPT_PRIVATE_KEY_FUNC(#[out] pAlgorithm: *mut CRYPT_ALGORITHM_IDENTIFIER, #[in] pClearTextPrivateKey: *mut CRYPT_DATA_BLOB, #[buffer(bytes(*pcbEncryptedKey))] #[opt] #[out] pbEncryptedKey: *mut BYTE, #[in] #[out] pcbEncryptedKey: *mut DWORD, #[in] pVoidEncryptFunc: LPVOID) -> BOOL;
+        extern fn PCRYPT_ENCRYPT_PRIVATE_KEY_FUNC(#[out] pAlgorithm: *mut CRYPT_ALGORITHM_IDENTIFIER, #[in] #[read_only] pClearTextPrivateKey: *mut CRYPT_DATA_BLOB, #[buffer(bytes(*pcbEncryptedKey))] #[opt] #[out] pbEncryptedKey: *mut BYTE, #[in] #[out] pcbEncryptedKey: *mut DWORD, #[in] #[read_only] pVoidEncryptFunc: LPVOID) -> BOOL;
         type PCRYPT_ENROLLMENT_NAME_VALUE_PAIR = *mut CRYPT_ENROLLMENT_NAME_VALUE_PAIR;
         type PCRYPT_GET_TIME_VALID_OBJECT_EXTRA_INFO = *mut CRYPT_GET_TIME_VALID_OBJECT_EXTRA_INFO;
         type PCRYPT_HASH_BLOB = *mut _CRYPTOAPI_BLOB;
@@ -4641,89 +4641,89 @@ mod Windows {
         type PDATA_BLOB = *mut _CRYPTOAPI_BLOB;
         type PEV_EXTRA_CERT_CHAIN_POLICY_PARA = *mut EV_EXTRA_CERT_CHAIN_POLICY_PARA;
         type PEV_EXTRA_CERT_CHAIN_POLICY_STATUS = *mut EV_EXTRA_CERT_CHAIN_POLICY_STATUS;
-        extern fn PFN_CANCEL_ASYNC_RETRIEVAL_FUNC(#[in] #[opt] hAsyncRetrieve: HCRYPTASYNC) -> BOOL;
-        extern fn PFN_CERT_CHAIN_FIND_BY_ISSUER_CALLBACK(#[in] pCert: PCCERT_CONTEXT, #[in] #[opt] #[out] pvFindArg: *mut void) -> BOOL;
+        extern fn PFN_CANCEL_ASYNC_RETRIEVAL_FUNC(#[in] #[opt] #[read_only] hAsyncRetrieve: HCRYPTASYNC) -> BOOL;
+        extern fn PFN_CERT_CHAIN_FIND_BY_ISSUER_CALLBACK(#[in] #[read_only] pCert: PCCERT_CONTEXT, #[in] #[opt] #[out] pvFindArg: *mut void) -> BOOL;
         extern fn PFN_CERT_CREATE_CONTEXT_SORT_FUNC(#[in] cbTotalEncoded: DWORD, #[in] cbRemainEncoded: DWORD, #[in] cEntry: DWORD, #[in] #[opt] #[out] pvSort: *mut void) -> BOOL;
-        extern fn PFN_CERT_DLL_OPEN_STORE_PROV_FUNC(#[in] lpszStoreProvider: LPCSTR, #[in] dwEncodingType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwFlags: DWORD, #[in] #[opt] pvPara: *const void, #[in] hCertStore: HCERTSTORE, #[in] #[out] pStoreProvInfo: PCERT_STORE_PROV_INFO) -> BOOL;
-        extern fn PFN_CERT_ENUM_PHYSICAL_STORE(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] pwszStoreName: LPCWSTR, #[in] pStoreInfo: PCERT_PHYSICAL_STORE_INFO, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
-        extern fn PFN_CERT_ENUM_SYSTEM_STORE(#[in] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] pStoreInfo: PCERT_SYSTEM_STORE_INFO, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
-        extern fn PFN_CERT_ENUM_SYSTEM_STORE_LOCATION(#[in] pwszStoreLocation: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
-        extern fn PFN_CERT_IS_WEAK_HASH(#[in] dwHashUseType: DWORD, #[in] pwszCNGHashAlgid: LPCWSTR, #[in] dwChainFlags: DWORD, #[in] #[opt] pSignerChainContext: PCCERT_CHAIN_CONTEXT, #[in] #[opt] pTimeStamp: LPFILETIME, #[in] #[opt] pwszFileName: LPCWSTR) -> BOOL;
-        extern fn PFN_CERT_SERVER_OCSP_RESPONSE_UPDATE_CALLBACK(#[in] pChainContext: PCCERT_CHAIN_CONTEXT, #[in] pServerOcspResponseContext: PCCERT_SERVER_OCSP_RESPONSE_CONTEXT, #[in] pNewCrlContext: PCCRL_CONTEXT, #[in] #[opt] pPrevCrlContext: PCCRL_CONTEXT, #[in] #[opt] #[out] pvArg: PVOID, #[in] dwWriteOcspFileError: DWORD);
+        extern fn PFN_CERT_DLL_OPEN_STORE_PROV_FUNC(#[in] #[read_only] lpszStoreProvider: LPCSTR, #[in] dwEncodingType: DWORD, #[in] #[opt] hCryptProv: HCRYPTPROV_LEGACY, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvPara: *const void, #[in] #[read_only] hCertStore: HCERTSTORE, #[in] #[out] pStoreProvInfo: PCERT_STORE_PROV_INFO) -> BOOL;
+        extern fn PFN_CERT_ENUM_PHYSICAL_STORE(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[read_only] pwszStoreName: LPCWSTR, #[in] #[read_only] pStoreInfo: PCERT_PHYSICAL_STORE_INFO, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
+        extern fn PFN_CERT_ENUM_SYSTEM_STORE(#[in] #[read_only] pvSystemStore: *const void, #[in] dwFlags: DWORD, #[in] #[read_only] pStoreInfo: PCERT_SYSTEM_STORE_INFO, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
+        extern fn PFN_CERT_ENUM_SYSTEM_STORE_LOCATION(#[in] #[read_only] pwszStoreLocation: LPCWSTR, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
+        extern fn PFN_CERT_IS_WEAK_HASH(#[in] dwHashUseType: DWORD, #[in] #[read_only] pwszCNGHashAlgid: LPCWSTR, #[in] dwChainFlags: DWORD, #[in] #[opt] #[read_only] pSignerChainContext: PCCERT_CHAIN_CONTEXT, #[in] #[opt] #[read_only] pTimeStamp: LPFILETIME, #[in] #[opt] #[read_only] pwszFileName: LPCWSTR) -> BOOL;
+        extern fn PFN_CERT_SERVER_OCSP_RESPONSE_UPDATE_CALLBACK(#[in] #[read_only] pChainContext: PCCERT_CHAIN_CONTEXT, #[in] #[read_only] pServerOcspResponseContext: PCCERT_SERVER_OCSP_RESPONSE_CONTEXT, #[in] #[read_only] pNewCrlContext: PCCRL_CONTEXT, #[in] #[opt] #[read_only] pPrevCrlContext: PCCRL_CONTEXT, #[in] #[opt] #[out] pvArg: PVOID, #[in] dwWriteOcspFileError: DWORD);
         extern fn PFN_CERT_STORE_PROV_CLOSE(#[in] #[opt] #[out] hStoreProv: HCERTSTOREPROV, #[in] dwFlags: DWORD);
-        extern fn PFN_CERT_STORE_PROV_CONTROL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] dwFlags: DWORD, #[in] dwCtrlType: DWORD, #[in] #[opt] pvCtrlPara: *const void) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_DELETE_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_DELETE_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_DELETE_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_FIND_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pFindInfo: PCCERT_STORE_PROV_FIND_INFO, #[in] pPrevCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[in] #[out] ppvStoreProvFindInfo: *mut *mut void, #[out] ppProvCertContext: *mut PCCERT_CONTEXT) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_FIND_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pFindInfo: PCCERT_STORE_PROV_FIND_INFO, #[in] pPrevCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[in] #[out] ppvStoreProvFindInfo: *mut *mut void, #[out] ppProvCrlContext: *mut PCCRL_CONTEXT) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_FIND_CTL(#[in] hStoreProv: HCERTSTOREPROV, #[in] pFindInfo: PCCERT_STORE_PROV_FIND_INFO, #[in] pPrevCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[in] #[out] ppvStoreProvFindInfo: *mut *mut void, #[out] ppProvCtlContext: *mut PCCTL_CONTEXT) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_FREE_FIND_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCertContext: PCCERT_CONTEXT, #[in] pvStoreProvFindInfo: *mut void, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_FREE_FIND_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCrlContext: PCCRL_CONTEXT, #[in] pvStoreProvFindInfo: *mut void, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_FREE_FIND_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCtlContext: PCCTL_CONTEXT, #[in] pvStoreProvFindInfo: *mut void, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_GET_CERT_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_GET_CRL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_GET_CTL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_READ_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pStoreCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[out] ppProvCertContext: *mut PCCERT_CONTEXT) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_READ_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pStoreCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[out] ppProvCrlContext: *mut PCCRL_CONTEXT) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_READ_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pStoreCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[out] ppProvCtlContext: *mut PCCTL_CONTEXT) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_SET_CERT_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_SET_CRL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_SET_CTL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] pvData: *const void) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_WRITE_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_WRITE_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
-        extern fn PFN_CERT_STORE_PROV_WRITE_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_CONTROL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] dwFlags: DWORD, #[in] dwCtrlType: DWORD, #[in] #[opt] #[read_only] pvCtrlPara: *const void) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_DELETE_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_DELETE_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_DELETE_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_FIND_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pFindInfo: PCCERT_STORE_PROV_FIND_INFO, #[in] #[read_only] pPrevCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[in] #[out] ppvStoreProvFindInfo: *mut *mut void, #[out] ppProvCertContext: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_FIND_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pFindInfo: PCCERT_STORE_PROV_FIND_INFO, #[in] #[read_only] pPrevCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[in] #[out] ppvStoreProvFindInfo: *mut *mut void, #[out] ppProvCrlContext: *mut PCCRL_CONTEXT) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_FIND_CTL(#[in] #[read_only] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pFindInfo: PCCERT_STORE_PROV_FIND_INFO, #[in] #[read_only] pPrevCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[in] #[out] ppvStoreProvFindInfo: *mut *mut void, #[out] ppProvCtlContext: *mut PCCTL_CONTEXT) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_FREE_FIND_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] #[read_only] pvStoreProvFindInfo: *mut void, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_FREE_FIND_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] #[read_only] pvStoreProvFindInfo: *mut void, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_FREE_FIND_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] #[read_only] pvStoreProvFindInfo: *mut void, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_GET_CERT_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_GET_CRL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_GET_CTL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[buffer(bytes(*pcbData))] #[opt] #[out] pvData: *mut void, #[in] #[out] pcbData: *mut DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_READ_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pStoreCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD, #[out] ppProvCertContext: *mut PCCERT_CONTEXT) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_READ_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pStoreCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD, #[out] ppProvCrlContext: *mut PCCRL_CONTEXT) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_READ_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pStoreCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD, #[out] ppProvCtlContext: *mut PCCTL_CONTEXT) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_SET_CERT_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_SET_CRL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_SET_CTL_PROPERTY(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwPropId: DWORD, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvData: *const void) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_WRITE_CERT(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCertContext: PCCERT_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_WRITE_CRL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCrlContext: PCCRL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFN_CERT_STORE_PROV_WRITE_CTL(#[in] #[out] hStoreProv: HCERTSTOREPROV, #[in] #[read_only] pCtlContext: PCCTL_CONTEXT, #[in] dwFlags: DWORD) -> BOOL;
         extern fn PFN_CMSG_ALLOC(#[in] cb: size_t) -> *mut void;
         extern fn PFN_CMSG_CNG_IMPORT_CONTENT_ENCRYPT_KEY(#[in] #[out] pCNGContentDecryptInfo: PCMSG_CNG_CONTENT_DECRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
-        extern fn PFN_CMSG_CNG_IMPORT_KEY_AGREE(#[in] #[out] pCNGContentDecryptInfo: PCMSG_CNG_CONTENT_DECRYPT_INFO, #[in] pKeyAgreeDecryptPara: PCMSG_CTRL_KEY_AGREE_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
-        extern fn PFN_CMSG_CNG_IMPORT_KEY_TRANS(#[in] #[out] pCNGContentDecryptInfo: PCMSG_CNG_CONTENT_DECRYPT_INFO, #[in] pKeyTransDecryptPara: PCMSG_CTRL_KEY_TRANS_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
-        extern fn PFN_CMSG_EXPORT_ENCRYPT_KEY(#[in] hCryptProv: HCRYPTPROV, #[in] hEncryptKey: HCRYPTKEY, #[in] pPublicKeyInfo: PCERT_PUBLIC_KEY_INFO, #[buffer(bytes(*pcbData))] #[opt] #[out] pbData: PBYTE, #[in] #[out] pcbData: PDWORD) -> BOOL;
-        extern fn PFN_CMSG_EXPORT_KEY_AGREE(#[in] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] pKeyAgreeEncodeInfo: PCMSG_KEY_AGREE_RECIPIENT_ENCODE_INFO, #[in] #[out] pKeyAgreeEncryptInfo: PCMSG_KEY_AGREE_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
-        extern fn PFN_CMSG_EXPORT_KEY_TRANS(#[in] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] pKeyTransEncodeInfo: PCMSG_KEY_TRANS_RECIPIENT_ENCODE_INFO, #[in] #[out] pKeyTransEncryptInfo: PCMSG_KEY_TRANS_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
-        extern fn PFN_CMSG_EXPORT_MAIL_LIST(#[in] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] pMailListEncodeInfo: PCMSG_MAIL_LIST_RECIPIENT_ENCODE_INFO, #[in] #[out] pMailListEncryptInfo: PCMSG_MAIL_LIST_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn PFN_CMSG_CNG_IMPORT_KEY_AGREE(#[in] #[out] pCNGContentDecryptInfo: PCMSG_CNG_CONTENT_DECRYPT_INFO, #[in] #[read_only] pKeyAgreeDecryptPara: PCMSG_CTRL_KEY_AGREE_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn PFN_CMSG_CNG_IMPORT_KEY_TRANS(#[in] #[out] pCNGContentDecryptInfo: PCMSG_CNG_CONTENT_DECRYPT_INFO, #[in] #[read_only] pKeyTransDecryptPara: PCMSG_CTRL_KEY_TRANS_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn PFN_CMSG_EXPORT_ENCRYPT_KEY(#[in] hCryptProv: HCRYPTPROV, #[in] hEncryptKey: HCRYPTKEY, #[in] #[read_only] pPublicKeyInfo: PCERT_PUBLIC_KEY_INFO, #[buffer(bytes(*pcbData))] #[opt] #[out] pbData: PBYTE, #[in] #[out] pcbData: PDWORD) -> BOOL;
+        extern fn PFN_CMSG_EXPORT_KEY_AGREE(#[in] #[read_only] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] #[read_only] pKeyAgreeEncodeInfo: PCMSG_KEY_AGREE_RECIPIENT_ENCODE_INFO, #[in] #[out] pKeyAgreeEncryptInfo: PCMSG_KEY_AGREE_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn PFN_CMSG_EXPORT_KEY_TRANS(#[in] #[read_only] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] #[read_only] pKeyTransEncodeInfo: PCMSG_KEY_TRANS_RECIPIENT_ENCODE_INFO, #[in] #[out] pKeyTransEncryptInfo: PCMSG_KEY_TRANS_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
+        extern fn PFN_CMSG_EXPORT_MAIL_LIST(#[in] #[read_only] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] #[read_only] pMailListEncodeInfo: PCMSG_MAIL_LIST_RECIPIENT_ENCODE_INFO, #[in] #[out] pMailListEncryptInfo: PCMSG_MAIL_LIST_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
         extern fn PFN_CMSG_FREE(#[in] #[out] pv: *mut void);
         extern fn PFN_CMSG_GEN_CONTENT_ENCRYPT_KEY(#[in] #[out] pContentEncryptInfo: PCMSG_CONTENT_ENCRYPT_INFO, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void) -> BOOL;
-        extern fn PFN_CMSG_GEN_ENCRYPT_KEY(#[in] #[out] phCryptProv: *mut HCRYPTPROV, #[in] paiEncrypt: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] pvEncryptAuxInfo: PVOID, #[in] pPublicKeyInfo: PCERT_PUBLIC_KEY_INFO, pfnAlloc: PFN_CMSG_ALLOC, #[out] phEncryptKey: *mut HCRYPTKEY, #[incomplete] #[out] ppbEncryptParameters: *mut PBYTE, #[out] pcbEncryptParameters: PDWORD) -> BOOL;
-        extern fn PFN_CMSG_IMPORT_ENCRYPT_KEY(#[in] hCryptProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[in] paiEncrypt: PCRYPT_ALGORITHM_IDENTIFIER, #[in] paiPubKey: PCRYPT_ALGORITHM_IDENTIFIER, #[buffer(bytes(cbEncodedKey))] #[in] pbEncodedKey: PBYTE, #[in] cbEncodedKey: DWORD, #[out] phEncryptKey: *mut HCRYPTKEY) -> BOOL;
-        extern fn PFN_CMSG_IMPORT_KEY_AGREE(#[in] pContentEncryptionAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] pKeyAgreeDecryptPara: PCMSG_CTRL_KEY_AGREE_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phContentEncryptKey: *mut HCRYPTKEY) -> BOOL;
-        extern fn PFN_CMSG_IMPORT_KEY_TRANS(#[in] pContentEncryptionAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] pKeyTransDecryptPara: PCMSG_CTRL_KEY_TRANS_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phContentEncryptKey: *mut HCRYPTKEY) -> BOOL;
-        extern fn PFN_CMSG_IMPORT_MAIL_LIST(#[in] pContentEncryptionAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] pMailListDecryptPara: PCMSG_CTRL_MAIL_LIST_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phContentEncryptKey: *mut HCRYPTKEY) -> BOOL;
-        extern fn PFN_CMSG_STREAM_OUTPUT(#[in] #[opt] pvArg: *const void, #[buffer(bytes(cbData))] #[in] #[opt] pbData: *mut BYTE, #[in] cbData: DWORD, #[in] fFinal: BOOL) -> BOOL;
+        extern fn PFN_CMSG_GEN_ENCRYPT_KEY(#[in] #[out] phCryptProv: *mut HCRYPTPROV, #[in] #[read_only] paiEncrypt: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] #[read_only] pvEncryptAuxInfo: PVOID, #[in] #[read_only] pPublicKeyInfo: PCERT_PUBLIC_KEY_INFO, pfnAlloc: PFN_CMSG_ALLOC, #[out] phEncryptKey: *mut HCRYPTKEY, #[incomplete] #[out] ppbEncryptParameters: *mut PBYTE, #[out] pcbEncryptParameters: PDWORD) -> BOOL;
+        extern fn PFN_CMSG_IMPORT_ENCRYPT_KEY(#[in] hCryptProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[in] #[read_only] paiEncrypt: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[read_only] paiPubKey: PCRYPT_ALGORITHM_IDENTIFIER, #[buffer(bytes(cbEncodedKey))] #[in] #[read_only] pbEncodedKey: PBYTE, #[in] cbEncodedKey: DWORD, #[out] phEncryptKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn PFN_CMSG_IMPORT_KEY_AGREE(#[in] #[read_only] pContentEncryptionAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[read_only] pKeyAgreeDecryptPara: PCMSG_CTRL_KEY_AGREE_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phContentEncryptKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn PFN_CMSG_IMPORT_KEY_TRANS(#[in] #[read_only] pContentEncryptionAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[read_only] pKeyTransDecryptPara: PCMSG_CTRL_KEY_TRANS_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phContentEncryptKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn PFN_CMSG_IMPORT_MAIL_LIST(#[in] #[read_only] pContentEncryptionAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[read_only] pMailListDecryptPara: PCMSG_CTRL_MAIL_LIST_DECRYPT_PARA, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[out] phContentEncryptKey: *mut HCRYPTKEY) -> BOOL;
+        extern fn PFN_CMSG_STREAM_OUTPUT(#[in] #[opt] #[read_only] pvArg: *const void, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] pbData: *mut BYTE, #[in] cbData: DWORD, #[in] fFinal: BOOL) -> BOOL;
         extern fn PFN_CRYPT_ALLOC(#[in] cbSize: size_t) -> LPVOID;
-        extern fn PFN_CRYPT_ASYNC_PARAM_FREE_FUNC(#[in] pszParamOid: LPSTR, #[in] pvParam: LPVOID);
-        extern fn PFN_CRYPT_ASYNC_RETRIEVAL_COMPLETION_FUNC(#[in] #[opt] #[out] pvCompletion: LPVOID, #[in] dwCompletionCode: DWORD, #[in] pszUrl: LPCSTR, #[in] #[opt] pszObjectOid: LPSTR, #[in] pvObject: LPVOID);
+        extern fn PFN_CRYPT_ASYNC_PARAM_FREE_FUNC(#[in] #[read_only] pszParamOid: LPSTR, #[in] #[read_only] pvParam: LPVOID);
+        extern fn PFN_CRYPT_ASYNC_RETRIEVAL_COMPLETION_FUNC(#[in] #[opt] #[out] pvCompletion: LPVOID, #[in] dwCompletionCode: DWORD, #[in] #[read_only] pszUrl: LPCSTR, #[in] #[opt] #[read_only] pszObjectOid: LPSTR, #[in] #[read_only] pvObject: LPVOID);
         extern fn PFN_CRYPT_CANCEL_RETRIEVAL(#[in] dwFlags: DWORD, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
-        extern fn PFN_CRYPT_ENUM_KEYID_PROP(#[in] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void, #[in] cProp: DWORD, #[buffer(cProp)] #[in] rgdwPropId: *mut DWORD, #[buffer(cProp)] #[in] rgpvData: *mut *mut void, #[buffer(cProp)] #[in] rgcbData: *mut DWORD) -> BOOL;
-        extern fn PFN_CRYPT_ENUM_OID_FUNC(#[in] dwEncodingType: DWORD, #[in] pszFuncName: LPCSTR, #[in] pszOID: LPCSTR, #[in] cValue: DWORD, #[buffer(cValue)] #[in] rgdwValueType: *const DWORD, #[buffer(cValue)] #[in] rgpwszValueName: *const LPCWSTR, #[buffer(cValue)] #[in] rgpbValueData: *const *const BYTE, #[buffer(cValue)] #[in] rgcbValueData: *const DWORD, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
-        extern fn PFN_CRYPT_ENUM_OID_INFO(#[in] pInfo: PCCRYPT_OID_INFO, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
-        extern fn PFN_CRYPT_EXPORT_PUBLIC_KEY_INFO_EX2_FUNC(#[in] hNCryptKey: NCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
-        extern fn PFN_CRYPT_EXPORT_PUBLIC_KEY_INFO_FROM_BCRYPT_HANDLE_FUNC(#[in] hBCryptKey: BCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
-        extern fn PFN_CRYPT_EXTRACT_ENCODED_SIGNATURE_PARAMETERS_FUNC(#[in] dwCertEncodingType: DWORD, #[in] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[out] ppvDecodedSignPara: *mut *mut void, #[out] ppwszCNGHashAlgid: *mut LPWSTR) -> BOOL;
-        extern fn PFN_CRYPT_FREE(#[in] pv: LPVOID);
-        extern fn PFN_CRYPT_GET_SIGNER_CERTIFICATE(#[in] #[opt] #[out] pvGetArg: *mut void, #[in] dwCertEncodingType: DWORD, #[in] pSignerId: PCERT_INFO, #[in] hMsgCertStore: HCERTSTORE) -> PCCERT_CONTEXT;
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FLUSH(#[in] pContext: LPVOID, #[buffer(dwIdentifierOrNameListCount)] #[in] rgIdentifierOrNameList: *mut PCERT_NAME_BLOB, #[in] dwIdentifierOrNameListCount: DWORD) -> BOOL;
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FREE(#[in] #[opt] pPluginContext: LPVOID, #[in] pbData: PBYTE);
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FREE_IDENTIFIER(#[in] #[opt] pPluginContext: LPVOID, #[in] pIdentifier: PCRYPT_DATA_BLOB);
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FREE_PASSWORD(#[in] #[opt] pPluginContext: LPVOID, #[in] pwszPassword: PCWSTR);
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_GET(#[in] #[opt] pPluginContext: LPVOID, #[in] #[opt] pIdentifier: PCRYPT_DATA_BLOB, #[in] dwNameType: DWORD, #[in] pNameBlob: PCERT_NAME_BLOB, #[incomplete] #[out] ppbContent: *mut PBYTE, #[out] pcbContent: *mut DWORD, #[out] ppwszPassword: *mut PCWSTR, #[out] ppIdentifier: *mut PCRYPT_DATA_BLOB) -> BOOL;
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_INITIALIZE(#[in] pfnFlush: PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FLUSH, #[in] pContext: LPVOID, #[out] pdwExpectedObjectCount: *mut DWORD, #[out] ppFuncTable: *mut PCRYPT_OBJECT_LOCATOR_PROVIDER_TABLE, #[out] ppPluginContext: *mut *mut void) -> BOOL;
-        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_RELEASE(#[in] dwReason: DWORD, #[in] #[opt] pPluginContext: LPVOID);
-        extern fn PFN_CRYPT_SIGN_AND_ENCODE_HASH_FUNC(#[in] hKey: NCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] pvDecodedSignPara: *mut void, #[in] pwszCNGPubKeyAlgid: LPCWSTR, #[in] pwszCNGHashAlgid: LPCWSTR, #[buffer(bytes(cbComputedHash))] #[in] pbComputedHash: *mut BYTE, #[in] cbComputedHash: DWORD, #[buffer(bytes(*pcbSignature))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pcbSignature: *mut DWORD) -> BOOL;
-        extern fn PFN_CRYPT_VERIFY_ENCODED_SIGNATURE_FUNC(#[in] dwCertEncodingType: DWORD, #[in] pPubKeyInfo: PCERT_PUBLIC_KEY_INFO, #[in] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] pvDecodedSignPara: *mut void, #[in] pwszCNGPubKeyAlgid: LPCWSTR, #[in] pwszCNGHashAlgid: LPCWSTR, #[buffer(bytes(cbComputedHash))] #[in] pbComputedHash: *mut BYTE, #[in] cbComputedHash: DWORD, #[buffer(bytes(cbSignature))] #[in] pbSignature: *mut BYTE, #[in] cbSignature: DWORD) -> BOOL;
-        extern fn PFN_EXPORT_PRIV_KEY_FUNC(#[in] hCryptProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[in] pszPrivateKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[buffer(bytes(*pcbPrivateKeyInfo))] #[opt] #[out] pPrivateKeyInfo: *mut CRYPT_PRIVATE_KEY_INFO, #[in] #[out] pcbPrivateKeyInfo: *mut DWORD) -> BOOL;
-        extern fn PFN_FREE_ENCODED_OBJECT_FUNC(#[in] #[opt] pszObjectOid: LPCSTR, #[in] #[out] pObject: PCRYPT_BLOB_ARRAY, #[in] #[opt] #[out] pvFreeContext: LPVOID);
-        extern fn PFN_IMPORT_PRIV_KEY_FUNC(#[in] hCryptProv: HCRYPTPROV, #[in] pPrivateKeyInfo: *mut CRYPT_PRIVATE_KEY_INFO, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void) -> BOOL;
-        extern fn PFN_IMPORT_PUBLIC_KEY_INFO_EX2_FUNC(#[in] dwCertEncodingType: DWORD, #[in] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] dwFlags: DWORD, #[in] #[opt] pvAuxInfo: *mut void, #[out] phKey: *mut BCRYPT_KEY_HANDLE) -> BOOL;
+        extern fn PFN_CRYPT_ENUM_KEYID_PROP(#[in] #[read_only] pKeyIdentifier: *const CRYPT_HASH_BLOB, #[in] dwFlags: DWORD, #[reserved] pvReserved: *mut void, #[in] #[opt] #[out] pvArg: *mut void, #[in] cProp: DWORD, #[buffer(cProp)] #[in] #[read_only] rgdwPropId: *mut DWORD, #[buffer(cProp)] #[in] #[read_only] rgpvData: *mut *mut void, #[buffer(cProp)] #[in] #[read_only] rgcbData: *mut DWORD) -> BOOL;
+        extern fn PFN_CRYPT_ENUM_OID_FUNC(#[in] dwEncodingType: DWORD, #[in] #[read_only] pszFuncName: LPCSTR, #[in] #[read_only] pszOID: LPCSTR, #[in] cValue: DWORD, #[buffer(cValue)] #[in] #[read_only] rgdwValueType: *const DWORD, #[buffer(cValue)] #[in] #[read_only] rgpwszValueName: *const LPCWSTR, #[buffer(cValue)] #[in] #[read_only] rgpbValueData: *const *const BYTE, #[buffer(cValue)] #[in] #[read_only] rgcbValueData: *const DWORD, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
+        extern fn PFN_CRYPT_ENUM_OID_INFO(#[in] #[read_only] pInfo: PCCRYPT_OID_INFO, #[in] #[opt] #[out] pvArg: *mut void) -> BOOL;
+        extern fn PFN_CRYPT_EXPORT_PUBLIC_KEY_INFO_EX2_FUNC(#[in] hNCryptKey: NCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
+        extern fn PFN_CRYPT_EXPORT_PUBLIC_KEY_INFO_FROM_BCRYPT_HANDLE_FUNC(#[in] #[read_only] hBCryptKey: BCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pszPublicKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[buffer(bytes(*pcbInfo))] #[opt] #[out] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[out] pcbInfo: *mut DWORD) -> BOOL;
+        extern fn PFN_CRYPT_EXTRACT_ENCODED_SIGNATURE_PARAMETERS_FUNC(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[out] ppvDecodedSignPara: *mut *mut void, #[out] ppwszCNGHashAlgid: *mut LPWSTR) -> BOOL;
+        extern fn PFN_CRYPT_FREE(#[in] #[read_only] pv: LPVOID);
+        extern fn PFN_CRYPT_GET_SIGNER_CERTIFICATE(#[in] #[opt] #[out] pvGetArg: *mut void, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pSignerId: PCERT_INFO, #[in] #[read_only] hMsgCertStore: HCERTSTORE) -> PCCERT_CONTEXT;
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FLUSH(#[in] #[read_only] pContext: LPVOID, #[buffer(dwIdentifierOrNameListCount)] #[in] #[read_only] rgIdentifierOrNameList: *mut PCERT_NAME_BLOB, #[in] dwIdentifierOrNameListCount: DWORD) -> BOOL;
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FREE(#[in] #[opt] #[read_only] pPluginContext: LPVOID, #[in] #[read_only] pbData: PBYTE);
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FREE_IDENTIFIER(#[in] #[opt] #[read_only] pPluginContext: LPVOID, #[in] #[read_only] pIdentifier: PCRYPT_DATA_BLOB);
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FREE_PASSWORD(#[in] #[opt] #[read_only] pPluginContext: LPVOID, #[in] #[read_only] pwszPassword: PCWSTR);
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_GET(#[in] #[opt] #[read_only] pPluginContext: LPVOID, #[in] #[opt] #[read_only] pIdentifier: PCRYPT_DATA_BLOB, #[in] dwNameType: DWORD, #[in] #[read_only] pNameBlob: PCERT_NAME_BLOB, #[incomplete] #[out] ppbContent: *mut PBYTE, #[out] pcbContent: *mut DWORD, #[out] ppwszPassword: *mut PCWSTR, #[out] ppIdentifier: *mut PCRYPT_DATA_BLOB) -> BOOL;
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_INITIALIZE(#[in] pfnFlush: PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_FLUSH, #[in] #[read_only] pContext: LPVOID, #[out] pdwExpectedObjectCount: *mut DWORD, #[out] ppFuncTable: *mut PCRYPT_OBJECT_LOCATOR_PROVIDER_TABLE, #[out] ppPluginContext: *mut *mut void) -> BOOL;
+        extern fn PFN_CRYPT_OBJECT_LOCATOR_PROVIDER_RELEASE(#[in] dwReason: DWORD, #[in] #[opt] #[read_only] pPluginContext: LPVOID);
+        extern fn PFN_CRYPT_SIGN_AND_ENCODE_HASH_FUNC(#[in] hKey: NCRYPT_KEY_HANDLE, #[in] dwCertEncodingType: DWORD, #[in] #[read_only] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] #[read_only] pvDecodedSignPara: *mut void, #[in] #[read_only] pwszCNGPubKeyAlgid: LPCWSTR, #[in] #[read_only] pwszCNGHashAlgid: LPCWSTR, #[buffer(bytes(cbComputedHash))] #[in] #[read_only] pbComputedHash: *mut BYTE, #[in] cbComputedHash: DWORD, #[buffer(bytes(*pcbSignature))] #[opt] #[out] pbSignature: *mut BYTE, #[in] #[out] pcbSignature: *mut DWORD) -> BOOL;
+        extern fn PFN_CRYPT_VERIFY_ENCODED_SIGNATURE_FUNC(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pPubKeyInfo: PCERT_PUBLIC_KEY_INFO, #[in] #[read_only] pSignatureAlgorithm: PCRYPT_ALGORITHM_IDENTIFIER, #[in] #[opt] #[read_only] pvDecodedSignPara: *mut void, #[in] #[read_only] pwszCNGPubKeyAlgid: LPCWSTR, #[in] #[read_only] pwszCNGHashAlgid: LPCWSTR, #[buffer(bytes(cbComputedHash))] #[in] #[read_only] pbComputedHash: *mut BYTE, #[in] cbComputedHash: DWORD, #[buffer(bytes(cbSignature))] #[in] #[read_only] pbSignature: *mut BYTE, #[in] cbSignature: DWORD) -> BOOL;
+        extern fn PFN_EXPORT_PRIV_KEY_FUNC(#[in] hCryptProv: HCRYPTPROV, #[in] dwKeySpec: DWORD, #[in] #[read_only] pszPrivateKeyObjId: LPSTR, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[buffer(bytes(*pcbPrivateKeyInfo))] #[opt] #[out] pPrivateKeyInfo: *mut CRYPT_PRIVATE_KEY_INFO, #[in] #[out] pcbPrivateKeyInfo: *mut DWORD) -> BOOL;
+        extern fn PFN_FREE_ENCODED_OBJECT_FUNC(#[in] #[opt] #[read_only] pszObjectOid: LPCSTR, #[in] #[out] pObject: PCRYPT_BLOB_ARRAY, #[in] #[opt] #[out] pvFreeContext: LPVOID);
+        extern fn PFN_IMPORT_PRIV_KEY_FUNC(#[in] hCryptProv: HCRYPTPROV, #[in] #[read_only] pPrivateKeyInfo: *mut CRYPT_PRIVATE_KEY_INFO, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void) -> BOOL;
+        extern fn PFN_IMPORT_PUBLIC_KEY_INFO_EX2_FUNC(#[in] dwCertEncodingType: DWORD, #[in] #[read_only] pInfo: PCERT_PUBLIC_KEY_INFO, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pvAuxInfo: *mut void, #[out] phKey: *mut BCRYPT_KEY_HANDLE) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn PFXExportCertStore(#[in] hStore: HCERTSTORE, #[in] #[out] pPFX: *mut CRYPT_DATA_BLOB, #[in] szPassword: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFXExportCertStore(#[in] #[read_only] hStore: HCERTSTORE, #[in] #[out] pPFX: *mut CRYPT_DATA_BLOB, #[in] #[read_only] szPassword: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn PFXExportCertStoreEx(#[in] hStore: HCERTSTORE, #[in] #[out] pPFX: *mut CRYPT_DATA_BLOB, #[in] szPassword: LPCWSTR, #[in] pvPara: *mut void, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFXExportCertStoreEx(#[in] #[read_only] hStore: HCERTSTORE, #[in] #[out] pPFX: *mut CRYPT_DATA_BLOB, #[in] #[read_only] szPassword: LPCWSTR, #[in] #[read_only] pvPara: *mut void, #[in] dwFlags: DWORD) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn PFXImportCertStore(#[in] pPFX: *mut CRYPT_DATA_BLOB, #[in] szPassword: LPCWSTR, #[in] dwFlags: DWORD) -> HCERTSTORE;
+        extern fn PFXImportCertStore(#[in] #[read_only] pPFX: *mut CRYPT_DATA_BLOB, #[in] #[read_only] szPassword: LPCWSTR, #[in] dwFlags: DWORD) -> HCERTSTORE;
         #[library("CRYPT32.dll")]
-        extern fn PFXIsPFXBlob(#[in] pPFX: *mut CRYPT_DATA_BLOB) -> BOOL;
+        extern fn PFXIsPFXBlob(#[in] #[read_only] pPFX: *mut CRYPT_DATA_BLOB) -> BOOL;
         #[library("CRYPT32.dll")]
-        extern fn PFXVerifyPassword(#[in] pPFX: *mut CRYPT_DATA_BLOB, #[in] szPassword: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn PFXVerifyPassword(#[in] #[read_only] pPFX: *mut CRYPT_DATA_BLOB, #[in] #[read_only] szPassword: LPCWSTR, #[in] dwFlags: DWORD) -> BOOL;
         type PHCRYPTASYNC = *mut *mut void;
         type PHMAC_INFO = *mut HMAC_INFO;
         type PHTTPSPolicyCallbackData = *mut _HTTPSPolicyCallbackData;
