@@ -39,9 +39,9 @@ mod Fixture {
     #[must_use]
     extern "C" fn ReadBuffer(#[buffer(bytes(capacity))] #[opt] #[out] buffer: *mut void, #[in] capacity: u32, #[opt] #[out] written: *mut u32) -> Status;
     #[library("fixture.dll")]
-    extern "C" fn ReadFixed(#[buffer(16)] #[in] values: *const i32);
+    extern "C" fn ReadFixed(#[buffer(16)] #[in] #[read_only] values: *const i32);
     #[library("fixture.dll")]
-    extern "C" fn ReadHook(#[buffer(16)] #[in] values: *const i32);
+    extern "C" fn ReadHook(#[buffer(16)] #[in] #[read_only] values: *const i32);
     type ResultAddress = *mut AResultContract;
     struct ResultOnly {
         callback: extern "C" fn(*mut void) -> Status,

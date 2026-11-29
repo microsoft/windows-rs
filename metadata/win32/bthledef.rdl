@@ -259,6 +259,6 @@ mod Windows {
         type PBTH_LE_GATT_RELIABLE_WRITE_CONTEXT = *mut u64;
         type PBTH_LE_GATT_SERVICE = *mut BTH_LE_GATT_SERVICE;
         type PBTH_LE_UUID = *mut BTH_LE_UUID;
-        extern fn PFNBLUETOOTH_GATT_EVENT_CALLBACK(#[in] EventType: BTH_LE_GATT_EVENT_TYPE, #[in] EventOutParameter: PVOID, #[in] #[opt] Context: PVOID);
+        extern fn PFNBLUETOOTH_GATT_EVENT_CALLBACK(#[in] EventType: BTH_LE_GATT_EVENT_TYPE, #[in] #[read_only] EventOutParameter: PVOID, #[in] #[opt] #[read_only] Context: PVOID);
     }
 }

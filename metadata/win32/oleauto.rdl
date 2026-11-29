@@ -5,7 +5,7 @@ mod Windows {
         const ACTIVEOBJECT_WEAK: i32 = 1;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn BstrFromVector(#[in] psa: *mut SAFEARRAY, #[out] pbstr: *mut BSTR) -> HRESULT;
+        extern fn BstrFromVector(#[in] #[read_only] psa: *mut SAFEARRAY, #[out] pbstr: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn ClearCustData(pCustData: LPCUSTDATA);
         #[library("OLEAUT32.dll")]
@@ -28,13 +28,13 @@ mod Windows {
         const DISPATCH_PROPERTYPUT: i32 = 4;
         const DISPATCH_PROPERTYPUTREF: i32 = 8;
         #[library("OLEAUT32.dll")]
-        extern fn DispCallFunc(#[in] #[opt] pvInstance: *mut void, oVft: ULONG_PTR, cc: CALLCONV, vtReturn: VARTYPE, cActuals: UINT, #[buffer(cActuals)] #[in] prgvt: *mut VARTYPE, #[buffer(cActuals)] #[in] prgpvarg: *mut *mut VARIANTARG, #[out] pvargResult: *mut VARIANT) -> HRESULT;
+        extern fn DispCallFunc(#[in] #[opt] #[read_only] pvInstance: *mut void, oVft: ULONG_PTR, cc: CALLCONV, vtReturn: VARTYPE, cActuals: UINT, #[buffer(cActuals)] #[in] #[read_only] prgvt: *mut VARTYPE, #[buffer(cActuals)] #[in] #[read_only] prgpvarg: *mut *mut VARIANTARG, #[out] pvargResult: *mut VARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn DispGetIDsOfNames(ptinfo: ITypeInfo, #[buffer(cNames)] #[in] rgszNames: *mut LPOLESTR, cNames: UINT, #[buffer(cNames)] #[out] rgdispid: *mut DISPID) -> HRESULT;
+        extern fn DispGetIDsOfNames(ptinfo: ITypeInfo, #[buffer(cNames)] #[in] #[read_only] rgszNames: *mut LPOLESTR, cNames: UINT, #[buffer(cNames)] #[out] rgdispid: *mut DISPID) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn DispGetParam(#[in] pdispparams: *mut DISPPARAMS, position: UINT, vtTarg: VARTYPE, #[out] pvarResult: *mut VARIANT, #[opt] #[out] puArgErr: *mut UINT) -> HRESULT;
+        extern fn DispGetParam(#[in] #[read_only] pdispparams: *mut DISPPARAMS, position: UINT, vtTarg: VARTYPE, #[out] pvarResult: *mut VARIANT, #[opt] #[out] puArgErr: *mut UINT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
         extern fn DispInvoke(_this: *mut void, ptinfo: ITypeInfo, dispidMember: DISPID, wFlags: WORD, pparams: *mut DISPPARAMS, pvarResult: *mut VARIANT, pexcepinfo: *mut EXCEPINFO, puArgErr: *mut UINT) -> HRESULT;
@@ -74,7 +74,7 @@ mod Windows {
         #[must_use]
         extern fn LoadRegTypeLib(rguid: &GUID, wVerMajor: WORD, wVerMinor: WORD, lcid: LCID, pptlib: *mut ITypeLib) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn LoadTypeLib(#[in] #[null_terminated] szFile: LPCOLESTR, pptlib: *mut ITypeLib) -> HRESULT;
+        extern fn LoadTypeLib(#[in] #[null_terminated] #[read_only] szFile: LPCOLESTR, pptlib: *mut ITypeLib) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
         extern fn LoadTypeLibEx(szFile: LPCOLESTR, regkind: REGKIND, pptlib: *mut ITypeLib) -> HRESULT;
@@ -138,9 +138,9 @@ mod Windows {
         extern fn RegisterActiveObject(punk: IUnknown, rclsid: &IID, dwFlags: DWORD, pdwRegister: *mut DWORD) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn RegisterTypeLib(ptlib: ITypeLib, #[in] szFullPath: LPCOLESTR, #[in] #[opt] szHelpDir: LPCOLESTR) -> HRESULT;
+        extern fn RegisterTypeLib(ptlib: ITypeLib, #[in] #[read_only] szFullPath: LPCOLESTR, #[in] #[opt] #[read_only] szHelpDir: LPCOLESTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn RegisterTypeLibForUser(ptlib: ITypeLib, #[in] szFullPath: *mut OLECHAR, #[in] #[opt] szHelpDir: *mut OLECHAR) -> HRESULT;
+        extern fn RegisterTypeLibForUser(ptlib: ITypeLib, #[in] #[read_only] szFullPath: *mut OLECHAR, #[in] #[opt] #[read_only] szHelpDir: *mut OLECHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn RevokeActiveObject(dwRegister: DWORD, pvReserved: *mut void) -> HRESULT;
         const STDOLE2_LCID: i32 = 0;
@@ -150,97 +150,97 @@ mod Windows {
         const STDOLE_MAJORVERNUM: i32 = 1;
         const STDOLE_MINORVERNUM: i32 = 0;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayAccessData(#[in] psa: *mut SAFEARRAY, #[incomplete] #[out] ppvData: *mut *mut void) -> HRESULT;
+        extern fn SafeArrayAccessData(#[in] #[read_only] psa: *mut SAFEARRAY, #[incomplete] #[out] ppvData: *mut *mut void) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayAddRef(#[in] psa: *mut SAFEARRAY, #[out] ppDataToRelease: *mut PVOID) -> HRESULT;
+        extern fn SafeArrayAddRef(#[in] #[read_only] psa: *mut SAFEARRAY, #[out] ppDataToRelease: *mut PVOID) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayAllocData(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayAllocData(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn SafeArrayAllocDescriptor(#[in] cDims: UINT, #[out] ppsaOut: *mut *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn SafeArrayAllocDescriptorEx(#[in] vt: VARTYPE, #[in] cDims: UINT, #[out] ppsaOut: *mut *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn SafeArrayCopy(#[in] psa: *mut SAFEARRAY, #[out] ppsaOut: *mut *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayCopy(#[in] #[read_only] psa: *mut SAFEARRAY, #[out] ppsaOut: *mut *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn SafeArrayCopyData(#[in] psaSource: *mut SAFEARRAY, #[in] psaTarget: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayCopyData(#[in] #[read_only] psaSource: *mut SAFEARRAY, #[in] #[read_only] psaTarget: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayCreate(#[in] vt: VARTYPE, #[in] cDims: UINT, #[in] rgsabound: *mut SAFEARRAYBOUND) -> *mut SAFEARRAY;
+        extern fn SafeArrayCreate(#[in] vt: VARTYPE, #[in] cDims: UINT, #[in] #[read_only] rgsabound: *mut SAFEARRAYBOUND) -> *mut SAFEARRAY;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayCreateEx(#[in] vt: VARTYPE, #[in] cDims: UINT, #[in] rgsabound: *mut SAFEARRAYBOUND, #[in] pvExtra: PVOID) -> *mut SAFEARRAY;
+        extern fn SafeArrayCreateEx(#[in] vt: VARTYPE, #[in] cDims: UINT, #[in] #[read_only] rgsabound: *mut SAFEARRAYBOUND, #[in] #[read_only] pvExtra: PVOID) -> *mut SAFEARRAY;
         #[library("OLEAUT32.dll")]
         extern fn SafeArrayCreateVector(#[in] vt: VARTYPE, #[in] lLbound: LONG, #[in] cElements: ULONG) -> *mut SAFEARRAY;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayCreateVectorEx(#[in] vt: VARTYPE, #[in] lLbound: LONG, #[in] cElements: ULONG, #[in] pvExtra: PVOID) -> *mut SAFEARRAY;
+        extern fn SafeArrayCreateVectorEx(#[in] vt: VARTYPE, #[in] lLbound: LONG, #[in] cElements: ULONG, #[in] #[read_only] pvExtra: PVOID) -> *mut SAFEARRAY;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayDestroy(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayDestroy(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayDestroyData(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayDestroyData(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayDestroyDescriptor(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayDestroyDescriptor(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetDim(#[in] psa: *mut SAFEARRAY) -> UINT;
+        extern fn SafeArrayGetDim(#[in] #[read_only] psa: *mut SAFEARRAY) -> UINT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetElement(#[in] psa: *mut SAFEARRAY, #[in] #[incomplete] rgIndices: *mut LONG, #[out] pv: *mut void) -> HRESULT;
+        extern fn SafeArrayGetElement(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] #[incomplete] rgIndices: *mut LONG, #[out] pv: *mut void) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetElemsize(#[in] psa: *mut SAFEARRAY) -> UINT;
+        extern fn SafeArrayGetElemsize(#[in] #[read_only] psa: *mut SAFEARRAY) -> UINT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetIID(#[in] psa: *mut SAFEARRAY, #[out] pguid: *mut GUID) -> HRESULT;
+        extern fn SafeArrayGetIID(#[in] #[read_only] psa: *mut SAFEARRAY, #[out] pguid: *mut GUID) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetLBound(#[in] psa: *mut SAFEARRAY, #[in] nDim: UINT, #[out] plLbound: *mut LONG) -> HRESULT;
+        extern fn SafeArrayGetLBound(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] nDim: UINT, #[out] plLbound: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetRecordInfo(#[in] psa: *mut SAFEARRAY, #[out] #[retval] prinfo: *mut IRecordInfo) -> HRESULT;
+        extern fn SafeArrayGetRecordInfo(#[in] #[read_only] psa: *mut SAFEARRAY, #[out] #[retval] prinfo: *mut IRecordInfo) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetUBound(#[in] psa: *mut SAFEARRAY, #[in] nDim: UINT, #[out] plUbound: *mut LONG) -> HRESULT;
+        extern fn SafeArrayGetUBound(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] nDim: UINT, #[out] plUbound: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayGetVartype(#[in] psa: *mut SAFEARRAY, #[out] pvt: *mut VARTYPE) -> HRESULT;
+        extern fn SafeArrayGetVartype(#[in] #[read_only] psa: *mut SAFEARRAY, #[out] pvt: *mut VARTYPE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayLock(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayLock(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayPtrOfIndex(#[in] psa: *mut SAFEARRAY, #[in] #[incomplete] rgIndices: *mut LONG, #[incomplete] #[out] ppvData: *mut *mut void) -> HRESULT;
+        extern fn SafeArrayPtrOfIndex(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] #[incomplete] rgIndices: *mut LONG, #[incomplete] #[out] ppvData: *mut *mut void) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn SafeArrayPutElement(#[in] psa: *mut SAFEARRAY, #[in] #[incomplete] rgIndices: *mut LONG, #[in] pv: *mut void) -> HRESULT;
+        extern fn SafeArrayPutElement(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] #[incomplete] rgIndices: *mut LONG, #[in] #[read_only] pv: *mut void) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayRedim(#[in] #[out] psa: *mut SAFEARRAY, #[in] psaboundNew: *mut SAFEARRAYBOUND) -> HRESULT;
+        extern fn SafeArrayRedim(#[in] #[out] psa: *mut SAFEARRAY, #[in] #[read_only] psaboundNew: *mut SAFEARRAYBOUND) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayReleaseData(#[in] pData: PVOID);
+        extern fn SafeArrayReleaseData(#[in] #[read_only] pData: PVOID);
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayReleaseDescriptor(#[in] psa: *mut SAFEARRAY);
+        extern fn SafeArrayReleaseDescriptor(#[in] #[read_only] psa: *mut SAFEARRAY);
         #[library("OLEAUT32.dll")]
-        extern fn SafeArraySetIID(#[in] psa: *mut SAFEARRAY, #[in] guid: &GUID) -> HRESULT;
+        extern fn SafeArraySetIID(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] guid: &GUID) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArraySetRecordInfo(#[in] psa: *mut SAFEARRAY, #[in] prinfo: IRecordInfo) -> HRESULT;
+        extern fn SafeArraySetRecordInfo(#[in] #[read_only] psa: *mut SAFEARRAY, #[in] prinfo: IRecordInfo) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayUnaccessData(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayUnaccessData(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SafeArrayUnlock(#[in] psa: *mut SAFEARRAY) -> HRESULT;
+        extern fn SafeArrayUnlock(#[in] #[read_only] psa: *mut SAFEARRAY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn SetErrorInfo(#[in] dwReserved: ULONG, #[in] #[opt] perrinfo: IErrorInfo) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SysAddRefString(#[in] bstrString: BSTR) -> HRESULT;
+        extern fn SysAddRefString(#[in] #[read_only] bstrString: BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn SysAllocString(#[in] #[null_terminated] #[opt] psz: *const OLECHAR) -> BSTR;
+        extern fn SysAllocString(#[in] #[null_terminated] #[opt] #[read_only] psz: *const OLECHAR) -> BSTR;
         #[library("OLEAUT32.dll")]
-        extern fn SysAllocStringByteLen(#[in] #[null_terminated] #[opt] psz: LPCSTR, #[in] len: UINT) -> BSTR;
+        extern fn SysAllocStringByteLen(#[in] #[null_terminated] #[opt] #[read_only] psz: LPCSTR, #[in] len: UINT) -> BSTR;
         #[library("OLEAUT32.dll")]
-        extern fn SysAllocStringLen(#[buffer(ui)] #[in] #[opt] strIn: *const OLECHAR, ui: UINT) -> BSTR;
+        extern fn SysAllocStringLen(#[buffer(ui)] #[in] #[opt] #[read_only] strIn: *const OLECHAR, ui: UINT) -> BSTR;
         #[library("OLEAUT32.dll")]
         extern fn SysFreeString(#[incomplete] bstrString: BSTR);
         #[library("OLEAUT32.dll")]
-        extern fn SysReAllocString(#[in] #[incomplete] #[out] pbstr: *mut BSTR, #[in] #[null_terminated] #[opt] psz: *const OLECHAR) -> INT;
+        extern fn SysReAllocString(#[in] #[incomplete] #[out] pbstr: *mut BSTR, #[in] #[null_terminated] #[opt] #[read_only] psz: *const OLECHAR) -> INT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn SysReAllocStringLen(#[in] #[incomplete] #[out] pbstr: *mut BSTR, #[in] #[null_terminated] #[opt] psz: *const OLECHAR, #[in] len: u32) -> INT;
+        extern fn SysReAllocStringLen(#[in] #[incomplete] #[out] pbstr: *mut BSTR, #[in] #[null_terminated] #[opt] #[read_only] psz: *const OLECHAR, #[in] len: u32) -> INT;
         #[library("OLEAUT32.dll")]
-        extern fn SysReleaseString(#[in] bstrString: BSTR);
+        extern fn SysReleaseString(#[in] #[read_only] bstrString: BSTR);
         #[library("OLEAUT32.dll")]
-        extern fn SysStringByteLen(#[in] #[opt] bstr: BSTR) -> UINT;
+        extern fn SysStringByteLen(#[in] #[opt] #[read_only] bstr: BSTR) -> UINT;
         #[library("OLEAUT32.dll")]
-        extern fn SysStringLen(#[in] #[opt] pbstr: BSTR) -> UINT;
+        extern fn SysStringLen(#[in] #[opt] #[read_only] pbstr: BSTR) -> UINT;
         #[library("OLEAUT32.dll")]
-        extern fn SystemTimeToVariantTime(#[in] lpSystemTime: LPSYSTEMTIME, #[out] pvtime: *mut DOUBLE) -> INT;
+        extern fn SystemTimeToVariantTime(#[in] #[read_only] lpSystemTime: LPSYSTEMTIME, #[out] pvtime: *mut DOUBLE) -> INT;
         #[packed(8)]
         struct UDATE {
             st: SYSTEMTIME,
@@ -288,17 +288,17 @@ mod Windows {
         const VTDATEGRE_MIN: i32 = -657434;
         const VT_HARDTYPE: VARENUM = 32768;
         #[library("OLEAUT32.dll")]
-        extern fn VarAbs(#[in] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarAbs(#[in] #[read_only] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarAdd(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarAdd(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarAnd(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarAnd(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarBoolFromCy(cyIn: CY, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarBoolFromDate(dateIn: DATE, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarBoolFromDec(#[in] pdecIn: *const DECIMAL, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
+        extern fn VarBoolFromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarBoolFromDisp(pdispIn: IDispatch, lcid: LCID, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -317,7 +317,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarBoolFromR8(dblIn: DOUBLE, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarBoolFromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
+        extern fn VarBoolFromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarBoolFromUI1(bIn: BYTE, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -329,9 +329,9 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarBoolFromUI4")]
         extern fn VarBoolFromUint(ulIn: ULONG, #[out] pboolOut: *mut VARIANT_BOOL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarBstrCat(#[in] bstrLeft: BSTR, #[in] bstrRight: BSTR, #[out] pbstrResult: LPBSTR) -> HRESULT;
+        extern fn VarBstrCat(#[in] #[read_only] bstrLeft: BSTR, #[in] #[read_only] bstrRight: BSTR, #[out] pbstrResult: LPBSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarBstrCmp(#[in] bstrLeft: BSTR, #[in] bstrRight: BSTR, #[in] lcid: LCID, #[in] dwFlags: ULONG) -> HRESULT;
+        extern fn VarBstrCmp(#[in] #[read_only] bstrLeft: BSTR, #[in] #[read_only] bstrRight: BSTR, #[in] lcid: LCID, #[in] dwFlags: ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarBstrFromBool(boolIn: VARIANT_BOOL, lcid: LCID, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -339,7 +339,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarBstrFromDate(#[in] dateIn: DATE, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarBstrFromDec(#[in] pdecIn: *const DECIMAL, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
+        extern fn VarBstrFromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarBstrFromDisp(pdispIn: IDispatch, lcid: LCID, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -367,9 +367,9 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarBstrFromUI4")]
         extern fn VarBstrFromUint(ulIn: ULONG, lcid: LCID, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarCat(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarCat(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarCmp(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[in] lcid: LCID, #[in] dwFlags: ULONG) -> HRESULT;
+        extern fn VarCmp(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[in] lcid: LCID, #[in] dwFlags: ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarCyAbs(#[in] cyIn: CY, #[out] pcyResult: LPCY) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -385,7 +385,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarCyFromDate(dateIn: DATE, #[out] pcyOut: *mut CY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarCyFromDec(#[in] pdecIn: *const DECIMAL, #[out] pcyOut: *mut CY) -> HRESULT;
+        extern fn VarCyFromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pcyOut: *mut CY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarCyFromDisp(#[in] pdispIn: IDispatch, lcid: LCID, #[out] pcyOut: *mut CY) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -403,7 +403,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarCyFromR8(dblIn: DOUBLE, #[out] pcyOut: *mut CY) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarCyFromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pcyOut: *mut CY) -> HRESULT;
+        extern fn VarCyFromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pcyOut: *mut CY) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarCyFromUI1(bIn: BYTE, #[out] pcyOut: *mut CY) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -433,7 +433,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarDateFromCy(cyIn: CY, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDateFromDec(#[in] pdecIn: *const DECIMAL, #[out] pdateOut: *mut DATE) -> HRESULT;
+        extern fn VarDateFromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarDateFromDisp(pdispIn: IDispatch, lcid: LCID, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -451,7 +451,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarDateFromR8(dblIn: DOUBLE, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDateFromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
+        extern fn VarDateFromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarDateFromUI1(bIn: BYTE, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -462,23 +462,23 @@ mod Windows {
         extern fn VarDateFromUI8(ui64In: ULONG64, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VarDateFromUdate(#[in] pudateIn: *mut UDATE, #[in] dwFlags: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
+        extern fn VarDateFromUdate(#[in] #[read_only] pudateIn: *mut UDATE, #[in] dwFlags: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDateFromUdateEx(#[in] pudateIn: *mut UDATE, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
+        extern fn VarDateFromUdateEx(#[in] #[read_only] pudateIn: *mut UDATE, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarDateFromUI4")]
         extern fn VarDateFromUint(ulIn: ULONG, #[out] pdateOut: *mut DATE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecAbs(#[in] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecAbs(#[in] #[read_only] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecAdd(#[in] pdecLeft: LPDECIMAL, #[in] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecAdd(#[in] #[read_only] pdecLeft: LPDECIMAL, #[in] #[read_only] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecCmp(#[in] pdecLeft: LPDECIMAL, #[in] pdecRight: LPDECIMAL) -> HRESULT;
+        extern fn VarDecCmp(#[in] #[read_only] pdecLeft: LPDECIMAL, #[in] #[read_only] pdecRight: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecCmpR8(#[in] pdecLeft: LPDECIMAL, #[in] dblRight: f64) -> HRESULT;
+        extern fn VarDecCmpR8(#[in] #[read_only] pdecLeft: LPDECIMAL, #[in] dblRight: f64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecDiv(#[in] pdecLeft: LPDECIMAL, #[in] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecDiv(#[in] #[read_only] pdecLeft: LPDECIMAL, #[in] #[read_only] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecFix(#[in] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecFix(#[in] #[read_only] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarDecFromBool(#[in] boolIn: VARIANT_BOOL, #[out] pdecOut: *mut DECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -502,7 +502,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarDecFromR8(#[in] dblIn: DOUBLE, #[out] pdecOut: *mut DECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecFromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pdecOut: *mut DECIMAL) -> HRESULT;
+        extern fn VarDecFromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pdecOut: *mut DECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarDecFromUI1(#[in] bIn: BYTE, #[out] pdecOut: *mut DECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -514,33 +514,33 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarDecFromUI4")]
         extern fn VarDecFromUint(#[in] ulIn: ULONG, #[out] pdecOut: *mut DECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecInt(#[in] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecInt(#[in] #[read_only] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecMul(#[in] pdecLeft: LPDECIMAL, #[in] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecMul(#[in] #[read_only] pdecLeft: LPDECIMAL, #[in] #[read_only] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecNeg(#[in] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecNeg(#[in] #[read_only] pdecIn: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecRound(#[in] pdecIn: LPDECIMAL, cDecimals: i32, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecRound(#[in] #[read_only] pdecIn: LPDECIMAL, cDecimals: i32, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDecSub(#[in] pdecLeft: LPDECIMAL, #[in] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
+        extern fn VarDecSub(#[in] #[read_only] pdecLeft: LPDECIMAL, #[in] #[read_only] pdecRight: LPDECIMAL, #[out] pdecResult: LPDECIMAL) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarDiv(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarDiv(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarEqv(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarEqv(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFix(#[in] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarFix(#[in] #[read_only] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFormat(#[in] pvarIn: LPVARIANT, #[in] #[opt] pstrFormat: LPOLESTR, iFirstDay: i32, iFirstWeek: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
+        extern fn VarFormat(#[in] #[read_only] pvarIn: LPVARIANT, #[in] #[opt] #[read_only] pstrFormat: LPOLESTR, iFirstDay: i32, iFirstWeek: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFormatCurrency(#[in] pvarIn: LPVARIANT, iNumDig: i32, iIncLead: i32, iUseParens: i32, iGroup: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
+        extern fn VarFormatCurrency(#[in] #[read_only] pvarIn: LPVARIANT, iNumDig: i32, iIncLead: i32, iUseParens: i32, iGroup: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFormatDateTime(#[in] pvarIn: LPVARIANT, iNamedFormat: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
+        extern fn VarFormatDateTime(#[in] #[read_only] pvarIn: LPVARIANT, iNamedFormat: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFormatFromTokens(#[in] pvarIn: LPVARIANT, #[in] #[opt] pstrFormat: LPOLESTR, #[in] #[incomplete] pbTokCur: LPBYTE, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR, lcid: LCID) -> HRESULT;
+        extern fn VarFormatFromTokens(#[in] #[read_only] pvarIn: LPVARIANT, #[in] #[opt] #[read_only] pstrFormat: LPOLESTR, #[in] #[incomplete] pbTokCur: LPBYTE, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR, lcid: LCID) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFormatNumber(#[in] pvarIn: LPVARIANT, iNumDig: i32, iIncLead: i32, iUseParens: i32, iGroup: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
+        extern fn VarFormatNumber(#[in] #[read_only] pvarIn: LPVARIANT, iNumDig: i32, iIncLead: i32, iUseParens: i32, iGroup: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarFormatPercent(#[in] pvarIn: LPVARIANT, iNumDig: i32, iIncLead: i32, iUseParens: i32, iGroup: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
+        extern fn VarFormatPercent(#[in] #[read_only] pvarIn: LPVARIANT, iNumDig: i32, iIncLead: i32, iUseParens: i32, iGroup: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI1FromBool(#[in] boolIn: VARIANT_BOOL, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -548,7 +548,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI1FromDate(#[in] dateIn: DATE, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI1FromDec(#[in] pdecIn: *const DECIMAL, #[out] pcOut: *mut CHAR) -> HRESULT;
+        extern fn VarI1FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI1FromDisp(#[in] pdispIn: IDispatch, #[in] lcid: LCID, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -564,7 +564,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI1FromR8(#[in] dblIn: DOUBLE, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI1FromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pcOut: *mut CHAR) -> HRESULT;
+        extern fn VarI1FromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI1FromUI1(#[in] bIn: BYTE, #[out] pcOut: *mut CHAR) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -582,7 +582,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI2FromDate(dateIn: DATE, #[out] psOut: *mut SHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI2FromDec(#[in] pdecIn: *const DECIMAL, #[out] psOut: *mut SHORT) -> HRESULT;
+        extern fn VarI2FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] psOut: *mut SHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI2FromDisp(pdispIn: IDispatch, lcid: LCID, #[out] psOut: *mut SHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -598,7 +598,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI2FromR8(dblIn: DOUBLE, #[out] psOut: *mut SHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI2FromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] psOut: *mut SHORT) -> HRESULT;
+        extern fn VarI2FromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] psOut: *mut SHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI2FromUI1(bIn: BYTE, #[out] psOut: *mut SHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -616,7 +616,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI4FromDate(dateIn: DATE, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI4FromDec(#[in] pdecIn: *const DECIMAL, #[out] plOut: *mut LONG) -> HRESULT;
+        extern fn VarI4FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI4FromDisp(pdispIn: IDispatch, #[in] lcid: LCID, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -630,7 +630,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI4FromR8(dblIn: DOUBLE, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI4FromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] plOut: *mut LONG) -> HRESULT;
+        extern fn VarI4FromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI4FromUI1(bIn: BYTE, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -648,7 +648,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI8FromDate(dateIn: DATE, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI8FromDec(#[in] pdecIn: *const DECIMAL, #[out] pi64Out: *mut LONG64) -> HRESULT;
+        extern fn VarI8FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI8FromDisp(pdispIn: IDispatch, #[in] lcid: LCID, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -660,7 +660,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarI8FromR8(dblIn: DOUBLE, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarI8FromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pi64Out: *mut LONG64) -> HRESULT;
+        extern fn VarI8FromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarI8FromUI1(bIn: BYTE, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -672,11 +672,11 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarI8FromUI4")]
         extern fn VarI8FromUint(ulIn: ULONG, #[out] pi64Out: *mut LONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarIdiv(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarIdiv(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarImp(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarImp(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarInt(#[in] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarInt(#[in] #[read_only] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromBool")]
         extern fn VarIntFromBool(boolIn: VARIANT_BOOL, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromCy")]
@@ -684,7 +684,7 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarI4FromDate")]
         extern fn VarIntFromDate(dateIn: DATE, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromDec")]
-        extern fn VarIntFromDec(#[in] pdecIn: *const DECIMAL, #[out] plOut: *mut LONG) -> HRESULT;
+        extern fn VarIntFromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromDisp")]
         extern fn VarIntFromDisp(pdispIn: IDispatch, #[in] lcid: LCID, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromI1")]
@@ -698,7 +698,7 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarI4FromR8")]
         extern fn VarIntFromR8(dblIn: DOUBLE, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromStr")]
-        extern fn VarIntFromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] plOut: *mut LONG) -> HRESULT;
+        extern fn VarIntFromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromUI1")]
         extern fn VarIntFromUI1(bIn: BYTE, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarI4FromUI2")]
@@ -710,25 +710,25 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarI4FromUI4")]
         extern fn VarIntFromUint(ulIn: ULONG, #[out] plOut: *mut LONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarMod(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarMod(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarMonthName(iMonth: i32, fAbbrev: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarMul(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarMul(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarNeg(#[in] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarNeg(#[in] #[read_only] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarNot(#[in] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
-        #[library("OLEAUT32.dll")]
-        #[must_use]
-        extern fn VarNumFromParseNum(#[in] pnumprs: *mut NUMPARSE, #[in] #[incomplete] rgbDig: *mut BYTE, #[in] dwVtBits: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
-        #[library("OLEAUT32.dll")]
-        extern fn VarOr(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarNot(#[in] #[read_only] pvarIn: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VarParseNumFromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[in] #[out] pnumprs: *mut NUMPARSE, #[incomplete] #[out] rgbDig: *mut BYTE) -> HRESULT;
+        extern fn VarNumFromParseNum(#[in] #[read_only] pnumprs: *mut NUMPARSE, #[in] #[incomplete] rgbDig: *mut BYTE, #[in] dwVtBits: ULONG, #[out] pvar: *mut VARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarPow(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarOr(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        #[library("OLEAUT32.dll")]
+        #[must_use]
+        extern fn VarParseNumFromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[in] #[out] pnumprs: *mut NUMPARSE, #[incomplete] #[out] rgbDig: *mut BYTE) -> HRESULT;
+        #[library("OLEAUT32.dll")]
+        extern fn VarPow(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarR4CmpR8(#[in] fltLeft: f32, #[in] dblRight: f64) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -738,7 +738,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarR4FromDate(dateIn: DATE, #[out] pfltOut: *mut FLOAT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarR4FromDec(#[in] pdecIn: *const DECIMAL, #[out] pfltOut: *mut FLOAT) -> HRESULT;
+        extern fn VarR4FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pfltOut: *mut FLOAT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarR4FromDisp(pdispIn: IDispatch, lcid: LCID, #[out] pfltOut: *mut FLOAT) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -754,7 +754,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarR4FromR8(dblIn: DOUBLE, #[out] pfltOut: *mut FLOAT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarR4FromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pfltOut: *mut FLOAT) -> HRESULT;
+        extern fn VarR4FromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pfltOut: *mut FLOAT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarR4FromUI1(bIn: BYTE, #[out] pfltOut: *mut FLOAT) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -772,7 +772,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarR8FromDate(dateIn: DATE, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarR8FromDec(#[in] pdecIn: *const DECIMAL, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
+        extern fn VarR8FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarR8FromDisp(pdispIn: IDispatch, lcid: LCID, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -788,7 +788,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarR8FromR4(fltIn: FLOAT, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarR8FromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
+        extern fn VarR8FromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarR8FromUI1(bIn: BYTE, #[out] pdblOut: *mut DOUBLE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -804,11 +804,11 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarR8Round(#[in] dblIn: f64, #[in] cDecimals: i32, #[out] pdblResult: *mut f64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarRound(#[in] pvarIn: LPVARIANT, #[in] cDecimals: i32, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarRound(#[in] #[read_only] pvarIn: LPVARIANT, #[in] cDecimals: i32, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarSub(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarSub(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarTokenizeFormatString(#[in] #[opt] pstrFormat: LPOLESTR, #[buffer(cbTok)] #[in] #[out] rgbTok: LPBYTE, cbTok: i32, iFirstDay: i32, iFirstWeek: i32, lcid: LCID, #[in] #[opt] pcbActual: *mut i32) -> HRESULT;
+        extern fn VarTokenizeFormatString(#[in] #[opt] #[read_only] pstrFormat: LPOLESTR, #[buffer(cbTok)] #[in] #[out] rgbTok: LPBYTE, cbTok: i32, iFirstDay: i32, iFirstWeek: i32, lcid: LCID, #[in] #[opt] #[read_only] pcbActual: *mut i32) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI1FromBool(boolIn: VARIANT_BOOL, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -816,7 +816,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI1FromDate(dateIn: DATE, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI1FromDec(#[in] pdecIn: *const DECIMAL, #[out] pbOut: *mut BYTE) -> HRESULT;
+        extern fn VarUI1FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI1FromDisp(pdispIn: IDispatch, lcid: LCID, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -834,7 +834,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI1FromR8(dblIn: DOUBLE, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI1FromStr(#[in] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pbOut: *mut BYTE) -> HRESULT;
+        extern fn VarUI1FromStr(#[in] #[read_only] strIn: LPCOLESTR, lcid: LCID, dwFlags: ULONG, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI1FromUI2(uiIn: USHORT, #[out] pbOut: *mut BYTE) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -850,7 +850,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI2FromDate(dateIn: DATE, #[out] puiOut: *mut USHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI2FromDec(#[in] pdecIn: *const DECIMAL, #[out] puiOut: *mut USHORT) -> HRESULT;
+        extern fn VarUI2FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] puiOut: *mut USHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI2FromDisp(#[in] pdispIn: IDispatch, lcid: LCID, #[out] puiOut: *mut USHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -868,7 +868,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI2FromR8(dblIn: DOUBLE, puiOut: *mut USHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI2FromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] puiOut: *mut USHORT) -> HRESULT;
+        extern fn VarUI2FromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] puiOut: *mut USHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI2FromUI1(bIn: BYTE, #[out] puiOut: *mut USHORT) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -884,7 +884,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI4FromDate(dateIn: DATE, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI4FromDec(#[in] pdecIn: *const DECIMAL, #[out] pulOut: *mut ULONG) -> HRESULT;
+        extern fn VarUI4FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI4FromDisp(#[in] pdispIn: IDispatch, lcid: LCID, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -902,7 +902,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI4FromR8(dblIn: DOUBLE, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI4FromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pulOut: *mut ULONG) -> HRESULT;
+        extern fn VarUI4FromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI4FromUI1(bIn: BYTE, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -916,7 +916,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI8FromDate(dateIn: DATE, #[out] pi64Out: *mut ULONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI8FromDec(#[in] pdecIn: *const DECIMAL, #[out] pi64Out: *mut ULONG64) -> HRESULT;
+        extern fn VarUI8FromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pi64Out: *mut ULONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI8FromDisp(#[in] pdispIn: IDispatch, lcid: LCID, #[out] pi64Out: *mut ULONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -930,7 +930,7 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarUI8FromR8(dblIn: DOUBLE, #[out] pi64Out: *mut ULONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarUI8FromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pi64Out: *mut ULONG64) -> HRESULT;
+        extern fn VarUI8FromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pi64Out: *mut ULONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VarUI8FromUI1(bIn: BYTE, #[out] pi64Out: *mut ULONG64) -> HRESULT;
         #[library("OLEAUT32.dll")]
@@ -947,7 +947,7 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarUI4FromDate")]
         extern fn VarUintFromDate(dateIn: DATE, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarUI4FromDec")]
-        extern fn VarUintFromDec(#[in] pdecIn: *const DECIMAL, #[out] pulOut: *mut ULONG) -> HRESULT;
+        extern fn VarUintFromDec(#[in] #[read_only] pdecIn: *const DECIMAL, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarUI4FromDisp")]
         extern fn VarUintFromDisp(#[in] pdispIn: IDispatch, lcid: LCID, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarUI4FromI1")]
@@ -965,7 +965,7 @@ mod Windows {
         #[library("OLEAUT32.dll", import = "VarUI4FromR8")]
         extern fn VarUintFromR8(dblIn: DOUBLE, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarUI4FromStr")]
-        extern fn VarUintFromStr(#[in] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pulOut: *mut ULONG) -> HRESULT;
+        extern fn VarUintFromStr(#[in] #[read_only] strIn: LPCOLESTR, #[in] lcid: LCID, #[in] dwFlags: ULONG, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarUI4FromUI1")]
         extern fn VarUintFromUI1(bIn: BYTE, #[out] pulOut: *mut ULONG) -> HRESULT;
         #[library("OLEAUT32.dll", import = "VarUI4FromUI2")]
@@ -975,21 +975,21 @@ mod Windows {
         #[library("OLEAUT32.dll")]
         extern fn VarWeekdayName(iWeekday: i32, fAbbrev: i32, iFirstDay: i32, dwFlags: ULONG, #[out] pbstrOut: *mut BSTR) -> HRESULT;
         #[library("OLEAUT32.dll")]
-        extern fn VarXor(#[in] pvarLeft: LPVARIANT, #[in] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
+        extern fn VarXor(#[in] #[read_only] pvarLeft: LPVARIANT, #[in] #[read_only] pvarRight: LPVARIANT, #[out] pvarResult: LPVARIANT) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VariantChangeType(#[in] #[out] pvargDest: *mut VARIANTARG, #[in] pvarSrc: *const VARIANTARG, #[in] wFlags: USHORT, #[in] vt: VARTYPE) -> HRESULT;
+        extern fn VariantChangeType(#[in] #[out] pvargDest: *mut VARIANTARG, #[in] #[read_only] pvarSrc: *const VARIANTARG, #[in] wFlags: USHORT, #[in] vt: VARTYPE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VariantChangeTypeEx(#[in] #[out] pvargDest: *mut VARIANTARG, #[in] pvarSrc: *const VARIANTARG, #[in] lcid: LCID, #[in] wFlags: USHORT, #[in] vt: VARTYPE) -> HRESULT;
+        extern fn VariantChangeTypeEx(#[in] #[out] pvargDest: *mut VARIANTARG, #[in] #[read_only] pvarSrc: *const VARIANTARG, #[in] lcid: LCID, #[in] wFlags: USHORT, #[in] vt: VARTYPE) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VariantClear(#[in] #[out] pvarg: *mut VARIANTARG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VariantCopy(#[in] #[out] pvargDest: *mut VARIANTARG, #[in] pvargSrc: *const VARIANTARG) -> HRESULT;
+        extern fn VariantCopy(#[in] #[out] pvargDest: *mut VARIANTARG, #[in] #[read_only] pvargSrc: *const VARIANTARG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VariantCopyInd(#[in] #[out] pvarDest: *mut VARIANT, #[in] pvargSrc: *const VARIANTARG) -> HRESULT;
+        extern fn VariantCopyInd(#[in] #[out] pvarDest: *mut VARIANT, #[in] #[read_only] pvargSrc: *const VARIANTARG) -> HRESULT;
         #[library("OLEAUT32.dll")]
         extern fn VariantInit(#[out] pvarg: *mut VARIANTARG);
         #[library("OLEAUT32.dll")]
@@ -998,6 +998,6 @@ mod Windows {
         extern fn VariantTimeToSystemTime(#[in] vtime: DOUBLE, #[out] lpSystemTime: LPSYSTEMTIME) -> INT;
         #[library("OLEAUT32.dll")]
         #[must_use]
-        extern fn VectorFromBstr(#[in] bstr: BSTR, #[out] ppsa: *mut *mut SAFEARRAY) -> HRESULT;
+        extern fn VectorFromBstr(#[in] #[read_only] bstr: BSTR, #[out] ppsa: *mut *mut SAFEARRAY) -> HRESULT;
     }
 }

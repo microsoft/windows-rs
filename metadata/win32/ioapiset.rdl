@@ -2,24 +2,24 @@
 mod Windows {
     mod Win32 {
         #[library("KERNEL32.dll")]
-        extern fn CancelIo(#[in] hFile: HANDLE) -> BOOL;
+        extern fn CancelIo(#[in] #[read_only] hFile: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CancelIoEx(#[in] hFile: HANDLE, #[in] #[opt] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn CancelIoEx(#[in] #[read_only] hFile: HANDLE, #[in] #[opt] #[read_only] lpOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CancelSynchronousIo(#[in] hThread: HANDLE) -> BOOL;
+        extern fn CancelSynchronousIo(#[in] #[read_only] hThread: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CreateIoCompletionPort(#[in] FileHandle: HANDLE, #[in] #[opt] ExistingCompletionPort: HANDLE, #[in] CompletionKey: ULONG_PTR, #[in] NumberOfConcurrentThreads: DWORD) -> HANDLE;
+        extern fn CreateIoCompletionPort(#[in] #[read_only] FileHandle: HANDLE, #[in] #[opt] #[read_only] ExistingCompletionPort: HANDLE, #[in] CompletionKey: ULONG_PTR, #[in] NumberOfConcurrentThreads: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn DeviceIoControl(#[in] hDevice: HANDLE, #[in] dwIoControlCode: DWORD, #[buffer(bytes(nInBufferSize))] #[in] #[opt] lpInBuffer: LPVOID, #[in] nInBufferSize: DWORD, #[buffer(bytes(nOutBufferSize))] #[opt] #[out] lpOutBuffer: LPVOID, #[in] nOutBufferSize: DWORD, #[opt] #[out] lpBytesReturned: LPDWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn DeviceIoControl(#[in] #[read_only] hDevice: HANDLE, #[in] dwIoControlCode: DWORD, #[buffer(bytes(nInBufferSize))] #[in] #[opt] #[read_only] lpInBuffer: LPVOID, #[in] nInBufferSize: DWORD, #[buffer(bytes(nOutBufferSize))] #[opt] #[out] lpOutBuffer: LPVOID, #[in] nOutBufferSize: DWORD, #[opt] #[out] lpBytesReturned: LPDWORD, #[in] #[opt] #[out] lpOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetOverlappedResult(#[in] hFile: HANDLE, #[in] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] bWait: BOOL) -> BOOL;
+        extern fn GetOverlappedResult(#[in] #[read_only] hFile: HANDLE, #[in] #[read_only] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] bWait: BOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetOverlappedResultEx(#[in] hFile: HANDLE, #[in] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> BOOL;
+        extern fn GetOverlappedResultEx(#[in] #[read_only] hFile: HANDLE, #[in] #[read_only] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetQueuedCompletionStatus(#[in] CompletionPort: HANDLE, #[out] lpNumberOfBytesTransferred: LPDWORD, #[out] lpCompletionKey: PULONG_PTR, #[out] lpOverlapped: *mut LPOVERLAPPED, #[in] dwMilliseconds: DWORD) -> BOOL;
+        extern fn GetQueuedCompletionStatus(#[in] #[read_only] CompletionPort: HANDLE, #[out] lpNumberOfBytesTransferred: LPDWORD, #[out] lpCompletionKey: PULONG_PTR, #[out] lpOverlapped: *mut LPOVERLAPPED, #[in] dwMilliseconds: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetQueuedCompletionStatusEx(#[in] CompletionPort: HANDLE, #[buffer(ulCount)] #[out] lpCompletionPortEntries: LPOVERLAPPED_ENTRY, #[in] ulCount: ULONG, #[out] ulNumEntriesRemoved: PULONG, #[in] dwMilliseconds: DWORD, #[in] fAlertable: BOOL) -> BOOL;
+        extern fn GetQueuedCompletionStatusEx(#[in] #[read_only] CompletionPort: HANDLE, #[buffer(ulCount)] #[out] lpCompletionPortEntries: LPOVERLAPPED_ENTRY, #[in] ulCount: ULONG, #[out] ulNumEntriesRemoved: PULONG, #[in] dwMilliseconds: DWORD, #[in] fAlertable: BOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn PostQueuedCompletionStatus(#[in] CompletionPort: HANDLE, #[in] dwNumberOfBytesTransferred: DWORD, #[in] dwCompletionKey: ULONG_PTR, #[in] #[opt] lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn PostQueuedCompletionStatus(#[in] #[read_only] CompletionPort: HANDLE, #[in] dwNumberOfBytesTransferred: DWORD, #[in] dwCompletionKey: ULONG_PTR, #[in] #[opt] #[read_only] lpOverlapped: LPOVERLAPPED) -> BOOL;
     }
 }

@@ -13,31 +13,31 @@ mod Windows {
         const CREATE_WAITABLE_TIMER_HIGH_RESOLUTION: i32 = 2;
         const CREATE_WAITABLE_TIMER_MANUAL_RESET: i32 = 1;
         #[library("KERNEL32.dll")]
-        extern fn CancelWaitableTimer(#[in] hTimer: HANDLE) -> BOOL;
+        extern fn CancelWaitableTimer(#[in] #[read_only] hTimer: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CreateEventA(#[in] #[opt] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] bManualReset: BOOL, #[in] bInitialState: BOOL, #[in] #[opt] lpName: LPCSTR) -> HANDLE;
+        extern fn CreateEventA(#[in] #[opt] #[read_only] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] bManualReset: BOOL, #[in] bInitialState: BOOL, #[in] #[opt] #[read_only] lpName: LPCSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateEventExA(#[in] #[opt] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpName: LPCSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
+        extern fn CreateEventExA(#[in] #[opt] #[read_only] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpName: LPCSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateEventExW(#[in] #[opt] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpName: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
+        extern fn CreateEventExW(#[in] #[opt] #[read_only] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpName: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateEventW(#[in] #[opt] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] bManualReset: BOOL, #[in] bInitialState: BOOL, #[in] #[opt] lpName: LPCWSTR) -> HANDLE;
+        extern fn CreateEventW(#[in] #[opt] #[read_only] lpEventAttributes: LPSECURITY_ATTRIBUTES, #[in] bManualReset: BOOL, #[in] bInitialState: BOOL, #[in] #[opt] #[read_only] lpName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateMutexA(#[in] #[opt] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] bInitialOwner: BOOL, #[in] #[opt] lpName: LPCSTR) -> HANDLE;
+        extern fn CreateMutexA(#[in] #[opt] #[read_only] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] bInitialOwner: BOOL, #[in] #[opt] #[read_only] lpName: LPCSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateMutexExA(#[in] #[opt] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpName: LPCSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
+        extern fn CreateMutexExA(#[in] #[opt] #[read_only] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpName: LPCSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateMutexExW(#[in] #[opt] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpName: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
+        extern fn CreateMutexExW(#[in] #[opt] #[read_only] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpName: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateMutexW(#[in] #[opt] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] bInitialOwner: BOOL, #[in] #[opt] lpName: LPCWSTR) -> HANDLE;
+        extern fn CreateMutexW(#[in] #[opt] #[read_only] lpMutexAttributes: LPSECURITY_ATTRIBUTES, #[in] bInitialOwner: BOOL, #[in] #[opt] #[read_only] lpName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateSemaphoreExW(#[in] #[opt] lpSemaphoreAttributes: LPSECURITY_ATTRIBUTES, #[in] lInitialCount: LONG, #[in] lMaximumCount: LONG, #[in] #[opt] lpName: LPCWSTR, #[reserved] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
+        extern fn CreateSemaphoreExW(#[in] #[opt] #[read_only] lpSemaphoreAttributes: LPSECURITY_ATTRIBUTES, #[in] lInitialCount: LONG, #[in] lMaximumCount: LONG, #[in] #[opt] #[read_only] lpName: LPCWSTR, #[reserved] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateSemaphoreW(#[in] #[opt] lpSemaphoreAttributes: LPSECURITY_ATTRIBUTES, #[in] lInitialCount: LONG, #[in] lMaximumCount: LONG, #[in] #[opt] lpName: LPCWSTR) -> HANDLE;
+        extern fn CreateSemaphoreW(#[in] #[opt] #[read_only] lpSemaphoreAttributes: LPSECURITY_ATTRIBUTES, #[in] lInitialCount: LONG, #[in] lMaximumCount: LONG, #[in] #[opt] #[read_only] lpName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateWaitableTimerExW(#[in] #[opt] lpTimerAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpTimerName: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
+        extern fn CreateWaitableTimerExW(#[in] #[opt] #[read_only] lpTimerAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpTimerName: LPCWSTR, #[in] dwFlags: DWORD, #[in] dwDesiredAccess: DWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateWaitableTimerW(#[in] #[opt] lpTimerAttributes: LPSECURITY_ATTRIBUTES, #[in] bManualReset: BOOL, #[in] #[opt] lpTimerName: LPCWSTR) -> HANDLE;
+        extern fn CreateWaitableTimerW(#[in] #[opt] #[read_only] lpTimerAttributes: LPSECURITY_ATTRIBUTES, #[in] bManualReset: BOOL, #[in] #[opt] #[read_only] lpTimerName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
         extern fn DeleteCriticalSection(#[in] #[out] lpCriticalSection: LPCRITICAL_SECTION);
         #[library("KERNEL32.dll")]
@@ -54,7 +54,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn InitOnceBeginInitialize(#[in] #[out] lpInitOnce: LPINIT_ONCE, #[in] dwFlags: DWORD, #[out] fPending: PBOOL, #[opt] #[out] lpContext: *mut LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn InitOnceComplete(#[in] #[out] lpInitOnce: LPINIT_ONCE, #[in] dwFlags: DWORD, #[in] #[opt] lpContext: LPVOID) -> BOOL;
+        extern fn InitOnceComplete(#[in] #[out] lpInitOnce: LPINIT_ONCE, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpContext: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn InitOnceExecuteOnce(#[in] #[out] InitOnce: PINIT_ONCE, #[in] InitFn: PINIT_ONCE_FN, #[in] #[opt] #[out] Parameter: PVOID, #[opt] #[out] Context: *mut LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -79,31 +79,31 @@ mod Windows {
         const MUTEX_ALL_ACCESS: i32 = 2031617;
         const MUTEX_MODIFY_STATE: i32 = 1;
         #[library("KERNEL32.dll")]
-        extern fn OpenEventA(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] lpName: LPCSTR) -> HANDLE;
+        extern fn OpenEventA(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] #[read_only] lpName: LPCSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn OpenEventW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] lpName: LPCWSTR) -> HANDLE;
+        extern fn OpenEventW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] #[read_only] lpName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn OpenMutexW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] lpName: LPCWSTR) -> HANDLE;
+        extern fn OpenMutexW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] #[read_only] lpName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn OpenSemaphoreW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] lpName: LPCWSTR) -> HANDLE;
+        extern fn OpenSemaphoreW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] #[read_only] lpName: LPCWSTR) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn OpenWaitableTimerW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] lpTimerName: LPCWSTR) -> HANDLE;
+        extern fn OpenWaitableTimerW(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] #[read_only] lpTimerName: LPCWSTR) -> HANDLE;
         type PCONDITION_VARIABLE = *mut RTL_CONDITION_VARIABLE;
         type PINIT_ONCE = *mut RTL_RUN_ONCE;
         extern fn PINIT_ONCE_FN(#[in] #[out] InitOnce: PINIT_ONCE, #[in] #[opt] #[out] Parameter: PVOID, #[opt] #[out] Context: *mut PVOID) -> BOOL;
         type PSRWLOCK = *mut RTL_SRWLOCK;
         type PSYNCHRONIZATION_BARRIER = *mut RTL_BARRIER;
-        extern fn PTIMERAPCROUTINE(#[in] #[opt] lpArgToCompletionRoutine: LPVOID, #[in] dwTimerLowValue: DWORD, #[in] dwTimerHighValue: DWORD);
+        extern fn PTIMERAPCROUTINE(#[in] #[opt] #[read_only] lpArgToCompletionRoutine: LPVOID, #[in] dwTimerLowValue: DWORD, #[in] dwTimerHighValue: DWORD);
         #[library("KERNEL32.dll")]
-        extern fn ReleaseMutex(#[in] hMutex: HANDLE) -> BOOL;
+        extern fn ReleaseMutex(#[in] #[read_only] hMutex: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn ReleaseSRWLockExclusive(#[in] #[out] SRWLock: PSRWLOCK);
         #[library("KERNEL32.dll")]
         extern fn ReleaseSRWLockShared(#[in] #[out] SRWLock: PSRWLOCK);
         #[library("KERNEL32.dll")]
-        extern fn ReleaseSemaphore(#[in] hSemaphore: HANDLE, #[in] lReleaseCount: LONG, #[opt] #[out] lpPreviousCount: LPLONG) -> BOOL;
+        extern fn ReleaseSemaphore(#[in] #[read_only] hSemaphore: HANDLE, #[in] lReleaseCount: LONG, #[opt] #[out] lpPreviousCount: LPLONG) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ResetEvent(#[in] hEvent: HANDLE) -> BOOL;
+        extern fn ResetEvent(#[in] #[read_only] hEvent: HANDLE) -> BOOL;
         type SRWLOCK = RTL_SRWLOCK;
         type SYNCHRONIZATION_BARRIER = RTL_BARRIER;
         const SYNCHRONIZATION_BARRIER_FLAGS_BLOCK_ONLY: i32 = 2;
@@ -112,11 +112,11 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn SetCriticalSectionSpinCount(#[in] #[out] lpCriticalSection: LPCRITICAL_SECTION, #[in] dwSpinCount: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn SetEvent(#[in] hEvent: HANDLE) -> BOOL;
+        extern fn SetEvent(#[in] #[read_only] hEvent: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetWaitableTimer(#[in] hTimer: HANDLE, #[in] lpDueTime: *const LARGE_INTEGER, #[in] lPeriod: LONG, #[in] #[opt] pfnCompletionRoutine: PTIMERAPCROUTINE, #[in] #[opt] lpArgToCompletionRoutine: LPVOID, #[in] fResume: BOOL) -> BOOL;
+        extern fn SetWaitableTimer(#[in] #[read_only] hTimer: HANDLE, #[in] #[read_only] lpDueTime: *const LARGE_INTEGER, #[in] lPeriod: LONG, #[in] #[opt] pfnCompletionRoutine: PTIMERAPCROUTINE, #[in] #[opt] #[read_only] lpArgToCompletionRoutine: LPVOID, #[in] fResume: BOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetWaitableTimerEx(#[in] hTimer: HANDLE, #[in] lpDueTime: *const LARGE_INTEGER, #[in] lPeriod: LONG, #[in] #[opt] pfnCompletionRoutine: PTIMERAPCROUTINE, #[in] #[opt] lpArgToCompletionRoutine: LPVOID, #[in] #[opt] WakeContext: PREASON_CONTEXT, #[in] TolerableDelay: ULONG) -> BOOL;
+        extern fn SetWaitableTimerEx(#[in] #[read_only] hTimer: HANDLE, #[in] #[read_only] lpDueTime: *const LARGE_INTEGER, #[in] lPeriod: LONG, #[in] #[opt] pfnCompletionRoutine: PTIMERAPCROUTINE, #[in] #[opt] #[read_only] lpArgToCompletionRoutine: LPVOID, #[in] #[opt] #[read_only] WakeContext: PREASON_CONTEXT, #[in] TolerableDelay: ULONG) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn Sleep(#[in] dwMilliseconds: DWORD);
         #[library("KERNEL32.dll")]
@@ -132,21 +132,21 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn TryEnterCriticalSection(#[in] #[out] lpCriticalSection: LPCRITICAL_SECTION) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn WaitForMultipleObjects(#[in] nCount: DWORD, #[buffer(nCount)] #[in] lpHandles: *const HANDLE, #[in] bWaitAll: BOOL, #[in] dwMilliseconds: DWORD) -> DWORD;
+        extern fn WaitForMultipleObjects(#[in] nCount: DWORD, #[buffer(nCount)] #[in] #[read_only] lpHandles: *const HANDLE, #[in] bWaitAll: BOOL, #[in] dwMilliseconds: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn WaitForMultipleObjectsEx(#[in] nCount: DWORD, #[buffer(nCount)] #[in] lpHandles: *const HANDLE, #[in] bWaitAll: BOOL, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> DWORD;
+        extern fn WaitForMultipleObjectsEx(#[in] nCount: DWORD, #[buffer(nCount)] #[in] #[read_only] lpHandles: *const HANDLE, #[in] bWaitAll: BOOL, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn WaitForSingleObject(#[in] hHandle: HANDLE, #[in] dwMilliseconds: DWORD) -> DWORD;
+        extern fn WaitForSingleObject(#[in] #[read_only] hHandle: HANDLE, #[in] dwMilliseconds: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn WaitForSingleObjectEx(#[in] hHandle: HANDLE, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> DWORD;
+        extern fn WaitForSingleObjectEx(#[in] #[read_only] hHandle: HANDLE, #[in] dwMilliseconds: DWORD, #[in] bAlertable: BOOL) -> DWORD;
         #[library("api-ms-win-core-synch-l1-2-0.dll")]
-        extern fn WaitOnAddress(#[buffer(bytes(AddressSize))] #[in] Address: *mut void, #[buffer(bytes(AddressSize))] #[in] CompareAddress: PVOID, #[in] AddressSize: SIZE_T, #[in] #[opt] dwMilliseconds: DWORD) -> BOOL;
+        extern fn WaitOnAddress(#[buffer(bytes(AddressSize))] #[in] #[read_only] Address: *mut void, #[buffer(bytes(AddressSize))] #[in] #[read_only] CompareAddress: PVOID, #[in] AddressSize: SIZE_T, #[in] #[opt] dwMilliseconds: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn WakeAllConditionVariable(#[in] #[out] ConditionVariable: PCONDITION_VARIABLE);
         #[library("api-ms-win-core-synch-l1-2-0.dll")]
-        extern fn WakeByAddressAll(#[in] Address: PVOID);
+        extern fn WakeByAddressAll(#[in] #[read_only] Address: PVOID);
         #[library("api-ms-win-core-synch-l1-2-0.dll")]
-        extern fn WakeByAddressSingle(#[in] Address: PVOID);
+        extern fn WakeByAddressSingle(#[in] #[read_only] Address: PVOID);
         #[library("KERNEL32.dll")]
         extern fn WakeConditionVariable(#[in] #[out] ConditionVariable: PCONDITION_VARIABLE);
     }

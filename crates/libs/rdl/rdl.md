@@ -670,6 +670,11 @@ It applies to imports, interface methods and named callbacks and encodes the par
 imply purity or promise a particular language's diagnostics. Message arguments are not supported.
 Output-parameter inspection and conditional result checking are separate contracts.
 
+`#[read_only]` encodes the parameterless `Windows.Win32.Metadata.ReadOnlyAttribute` on a data-pointer
+parameter. The callee only reads storage reached through the outer pointer. Native qualifiers,
+typedefs and nested pointees are unchanged. Direction, extent, nullability, lifetime and access
+through other aliases are separate facts. Input direction alone does not imply this contract.
+
 `#[incomplete]` marks a parameter whose header states contracts that metadata does not express. It
 encodes the parameterless `Windows.Win32.Metadata.IncompleteAttribute`. Consumers must not infer
 contracts, such as a buffer shape or a returned value, from facts that are absent on such a

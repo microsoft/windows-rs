@@ -96,23 +96,23 @@ mod Windows {
         #[library("ADVAPI32.dll")]
         extern fn EventActivityIdControl(#[in] ControlCode: ULONG, #[in] #[out] ActivityId: LPGUID) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventEnabled(#[in] RegHandle: REGHANDLE, #[in] EventDescriptor: PCEVENT_DESCRIPTOR) -> BOOLEAN;
+        extern fn EventEnabled(#[in] RegHandle: REGHANDLE, #[in] #[read_only] EventDescriptor: PCEVENT_DESCRIPTOR) -> BOOLEAN;
         #[library("ADVAPI32.dll")]
         extern fn EventProviderEnabled(#[in] RegHandle: REGHANDLE, #[in] Level: UCHAR, #[in] Keyword: ULONGLONG) -> BOOLEAN;
         #[library("ADVAPI32.dll")]
-        extern fn EventRegister(#[in] ProviderId: LPCGUID, #[in] #[opt] EnableCallback: PENABLECALLBACK, #[in] #[opt] CallbackContext: PVOID, #[out] RegHandle: PREGHANDLE) -> ULONG;
+        extern fn EventRegister(#[in] #[read_only] ProviderId: LPCGUID, #[in] #[opt] EnableCallback: PENABLECALLBACK, #[in] #[opt] #[read_only] CallbackContext: PVOID, #[out] RegHandle: PREGHANDLE) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventSetInformation(#[in] RegHandle: REGHANDLE, #[in] InformationClass: EVENT_INFO_CLASS, #[buffer(bytes(InformationLength))] #[in] EventInformation: PVOID, #[in] InformationLength: ULONG) -> ULONG;
+        extern fn EventSetInformation(#[in] RegHandle: REGHANDLE, #[in] InformationClass: EVENT_INFO_CLASS, #[buffer(bytes(InformationLength))] #[in] #[read_only] EventInformation: PVOID, #[in] InformationLength: ULONG) -> ULONG;
         #[library("ADVAPI32.dll")]
         extern fn EventUnregister(#[in] RegHandle: REGHANDLE) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventWrite(#[in] RegHandle: REGHANDLE, #[in] EventDescriptor: PCEVENT_DESCRIPTOR, UserDataCount: ULONG, #[buffer(UserDataCount)] #[in] #[opt] UserData: PEVENT_DATA_DESCRIPTOR) -> ULONG;
+        extern fn EventWrite(#[in] RegHandle: REGHANDLE, #[in] #[read_only] EventDescriptor: PCEVENT_DESCRIPTOR, UserDataCount: ULONG, #[buffer(UserDataCount)] #[in] #[opt] #[read_only] UserData: PEVENT_DATA_DESCRIPTOR) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventWriteEx(#[in] RegHandle: REGHANDLE, #[in] EventDescriptor: PCEVENT_DESCRIPTOR, #[in] Filter: ULONG64, #[in] Flags: ULONG, #[in] #[opt] ActivityId: LPCGUID, #[in] #[opt] RelatedActivityId: LPCGUID, UserDataCount: ULONG, #[buffer(UserDataCount)] #[in] #[opt] UserData: PEVENT_DATA_DESCRIPTOR) -> ULONG;
+        extern fn EventWriteEx(#[in] RegHandle: REGHANDLE, #[in] #[read_only] EventDescriptor: PCEVENT_DESCRIPTOR, #[in] Filter: ULONG64, #[in] Flags: ULONG, #[in] #[opt] #[read_only] ActivityId: LPCGUID, #[in] #[opt] #[read_only] RelatedActivityId: LPCGUID, UserDataCount: ULONG, #[buffer(UserDataCount)] #[in] #[opt] #[read_only] UserData: PEVENT_DATA_DESCRIPTOR) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventWriteString(#[in] RegHandle: REGHANDLE, #[in] Level: UCHAR, #[in] Keyword: ULONGLONG, #[in] String: PCWSTR) -> ULONG;
+        extern fn EventWriteString(#[in] RegHandle: REGHANDLE, #[in] Level: UCHAR, #[in] Keyword: ULONGLONG, #[in] #[read_only] String: PCWSTR) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventWriteTransfer(#[in] RegHandle: REGHANDLE, #[in] EventDescriptor: PCEVENT_DESCRIPTOR, #[in] #[opt] ActivityId: LPCGUID, #[in] #[opt] RelatedActivityId: LPCGUID, UserDataCount: ULONG, #[buffer(UserDataCount)] #[in] #[opt] UserData: PEVENT_DATA_DESCRIPTOR) -> ULONG;
+        extern fn EventWriteTransfer(#[in] RegHandle: REGHANDLE, #[in] #[read_only] EventDescriptor: PCEVENT_DESCRIPTOR, #[in] #[opt] #[read_only] ActivityId: LPCGUID, #[in] #[opt] #[read_only] RelatedActivityId: LPCGUID, UserDataCount: ULONG, #[buffer(UserDataCount)] #[in] #[opt] #[read_only] UserData: PEVENT_DATA_DESCRIPTOR) -> ULONG;
         const MAX_EVENT_DATA_DESCRIPTORS: i32 = 128;
         const MAX_EVENT_FILTERS_COUNT: i32 = 13;
         const MAX_EVENT_FILTER_DATA_SIZE: i32 = 1024;
@@ -121,7 +121,7 @@ mod Windows {
         const MAX_EVENT_FILTER_PAYLOAD_SIZE: i32 = 4096;
         const MAX_EVENT_FILTER_PID_COUNT: i32 = 8;
         type PCEVENT_DESCRIPTOR = *const EVENT_DESCRIPTOR;
-        extern fn PENABLECALLBACK(#[in] SourceId: LPCGUID, #[in] IsEnabled: ULONG, #[in] Level: UCHAR, #[in] MatchAnyKeyword: ULONGLONG, #[in] MatchAllKeyword: ULONGLONG, #[in] #[opt] FilterData: PEVENT_FILTER_DESCRIPTOR, #[in] #[opt] #[out] CallbackContext: PVOID);
+        extern fn PENABLECALLBACK(#[in] #[read_only] SourceId: LPCGUID, #[in] IsEnabled: ULONG, #[in] Level: UCHAR, #[in] MatchAnyKeyword: ULONGLONG, #[in] MatchAllKeyword: ULONGLONG, #[in] #[opt] #[read_only] FilterData: PEVENT_FILTER_DESCRIPTOR, #[in] #[opt] #[out] CallbackContext: PVOID);
         type PEVENT_DATA_DESCRIPTOR = *mut EVENT_DATA_DESCRIPTOR;
         type PEVENT_DESCRIPTOR = *mut EVENT_DESCRIPTOR;
         type PEVENT_FILTER_DESCRIPTOR = *mut EVENT_FILTER_DESCRIPTOR;

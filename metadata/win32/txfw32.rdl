@@ -69,19 +69,19 @@ mod Windows {
         #[library("txfw32.dll")]
         extern fn TxfGetThreadMiniVersionForCreate(#[out] MiniVersion: PUSHORT);
         #[library("txfw32.dll")]
-        extern fn TxfLogCreateFileReadContext(#[in] LogPath: LPCWSTR, #[in] BeginningLsn: CLFS_LSN, #[in] EndingLsn: CLFS_LSN, #[in] TxfFileId: PTXF_ID, #[out] TxfLogContext: *mut PVOID) -> BOOL;
+        extern fn TxfLogCreateFileReadContext(#[in] #[read_only] LogPath: LPCWSTR, #[in] BeginningLsn: CLFS_LSN, #[in] EndingLsn: CLFS_LSN, #[in] #[read_only] TxfFileId: PTXF_ID, #[out] TxfLogContext: *mut PVOID) -> BOOL;
         #[library("txfw32.dll")]
-        extern fn TxfLogCreateRangeReadContext(#[in] LogPath: LPCWSTR, #[in] BeginningLsn: CLFS_LSN, #[in] EndingLsn: CLFS_LSN, #[in] BeginningVirtualClock: PLARGE_INTEGER, #[in] EndingVirtualClock: PLARGE_INTEGER, #[in] RecordTypeMask: ULONG, #[out] TxfLogContext: *mut PVOID) -> BOOL;
+        extern fn TxfLogCreateRangeReadContext(#[in] #[read_only] LogPath: LPCWSTR, #[in] BeginningLsn: CLFS_LSN, #[in] EndingLsn: CLFS_LSN, #[in] #[read_only] BeginningVirtualClock: PLARGE_INTEGER, #[in] #[read_only] EndingVirtualClock: PLARGE_INTEGER, #[in] RecordTypeMask: ULONG, #[out] TxfLogContext: *mut PVOID) -> BOOL;
         #[library("txfw32.dll")]
-        extern fn TxfLogDestroyReadContext(#[in] TxfLogContext: PVOID) -> BOOL;
+        extern fn TxfLogDestroyReadContext(#[in] #[read_only] TxfLogContext: PVOID) -> BOOL;
         #[library("txfw32.dll")]
-        extern fn TxfLogReadRecords(#[in] TxfLogContext: PVOID, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[out] Buffer: PVOID, #[out] BytesUsed: PULONG, #[out] RecordCount: PULONG) -> BOOL;
+        extern fn TxfLogReadRecords(#[in] #[read_only] TxfLogContext: PVOID, #[in] BufferLength: ULONG, #[buffer(bytes(BufferLength))] #[out] Buffer: PVOID, #[out] BytesUsed: PULONG, #[out] RecordCount: PULONG) -> BOOL;
         #[library("txfw32.dll")]
-        extern fn TxfLogRecordGetFileName(#[buffer(bytes(RecordBufferLengthInBytes))] #[in] RecordBuffer: PVOID, #[in] RecordBufferLengthInBytes: ULONG, #[buffer(bytes(*NameBufferLengthInBytes))] #[out] NameBuffer: PWSTR, #[in] #[out] NameBufferLengthInBytes: PULONG, #[opt] #[out] TxfId: PTXF_ID) -> BOOL;
+        extern fn TxfLogRecordGetFileName(#[buffer(bytes(RecordBufferLengthInBytes))] #[in] #[read_only] RecordBuffer: PVOID, #[in] RecordBufferLengthInBytes: ULONG, #[buffer(bytes(*NameBufferLengthInBytes))] #[out] NameBuffer: PWSTR, #[in] #[out] NameBufferLengthInBytes: PULONG, #[opt] #[out] TxfId: PTXF_ID) -> BOOL;
         #[library("txfw32.dll")]
-        extern fn TxfLogRecordGetGenericType(#[in] RecordBuffer: PVOID, #[in] RecordBufferLengthInBytes: ULONG, #[out] GenericType: PULONG, #[opt] #[out] VirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn TxfLogRecordGetGenericType(#[in] #[read_only] RecordBuffer: PVOID, #[in] RecordBufferLengthInBytes: ULONG, #[out] GenericType: PULONG, #[opt] #[out] VirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("txfw32.dll")]
-        extern fn TxfReadMetadataInfo(#[in] FileHandle: HANDLE, #[out] TxfFileId: PTXF_ID, #[out] LastLsn: PCLFS_LSN, #[out] TransactionState: PULONG, #[out] LockingTransaction: PGUID) -> BOOL;
+        extern fn TxfReadMetadataInfo(#[in] #[read_only] FileHandle: HANDLE, #[out] TxfFileId: PTXF_ID, #[out] LastLsn: PCLFS_LSN, #[out] TransactionState: PULONG, #[out] LockingTransaction: PGUID) -> BOOL;
         #[library("txfw32.dll")]
         extern fn TxfSetThreadMiniVersionForCreate(#[in] MiniVersion: USHORT);
     }

@@ -23,7 +23,7 @@ mod Windows {
             #[must_use]
             fn GetDimension(&self, #[out] #[retval] dimension: *mut UINT) -> HRESULT;
             #[must_use]
-            fn SetInitialValueAndVelocity(&self, #[buffer(cDimension)] #[in] initialValue: *mut DOUBLE, #[buffer(cDimension)] #[in] initialVelocity: *mut DOUBLE, #[in] cDimension: UINT) -> HRESULT;
+            fn SetInitialValueAndVelocity(&self, #[buffer(cDimension)] #[in] #[read_only] initialValue: *mut DOUBLE, #[buffer(cDimension)] #[in] #[read_only] initialVelocity: *mut DOUBLE, #[in] cDimension: UINT) -> HRESULT;
             #[must_use]
             fn SetDuration(&self, #[in] duration: UI_ANIMATION_SECONDS) -> HRESULT;
             #[must_use]
@@ -88,7 +88,7 @@ mod Windows {
         #[guid(0xd8b6f7d4_4109_4d3f_acee_879926968cb1)]
         interface IUIAnimationManager2: IUnknown {
             #[must_use]
-            fn CreateAnimationVectorVariable(&self, #[buffer(cDimension)] #[in] initialValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] variable: *mut IUIAnimationVariable2) -> HRESULT;
+            fn CreateAnimationVectorVariable(&self, #[buffer(cDimension)] #[in] #[read_only] initialValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] variable: *mut IUIAnimationVariable2) -> HRESULT;
             #[must_use]
             fn CreateAnimationVariable(&self, #[in] initialValue: DOUBLE, #[out] #[retval] variable: *mut IUIAnimationVariable2) -> HRESULT;
             #[must_use]
@@ -161,15 +161,15 @@ mod Windows {
             #[must_use]
             fn AddTransition(&self, #[in] variable: IUIAnimationVariable, #[in] transition: IUIAnimationTransition) -> HRESULT;
             #[must_use]
-            fn AddKeyframeAtOffset(&self, #[in] existingKeyframe: UI_ANIMATION_KEYFRAME, #[in] offset: UI_ANIMATION_SECONDS, #[out] #[retval] keyframe: *mut UI_ANIMATION_KEYFRAME) -> HRESULT;
+            fn AddKeyframeAtOffset(&self, #[in] #[read_only] existingKeyframe: UI_ANIMATION_KEYFRAME, #[in] offset: UI_ANIMATION_SECONDS, #[out] #[retval] keyframe: *mut UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
             fn AddKeyframeAfterTransition(&self, #[in] transition: IUIAnimationTransition, #[out] #[retval] keyframe: *mut UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
-            fn AddTransitionAtKeyframe(&self, #[in] variable: IUIAnimationVariable, #[in] transition: IUIAnimationTransition, #[in] startKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
+            fn AddTransitionAtKeyframe(&self, #[in] variable: IUIAnimationVariable, #[in] transition: IUIAnimationTransition, #[in] #[read_only] startKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
-            fn AddTransitionBetweenKeyframes(&self, #[in] variable: IUIAnimationVariable, #[in] transition: IUIAnimationTransition, #[in] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] endKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
+            fn AddTransitionBetweenKeyframes(&self, #[in] variable: IUIAnimationVariable, #[in] transition: IUIAnimationTransition, #[in] #[read_only] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] #[read_only] endKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
-            fn RepeatBetweenKeyframes(&self, #[in] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] endKeyframe: UI_ANIMATION_KEYFRAME, #[in] repetitionCount: INT32) -> HRESULT;
+            fn RepeatBetweenKeyframes(&self, #[in] #[read_only] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] #[read_only] endKeyframe: UI_ANIMATION_KEYFRAME, #[in] repetitionCount: INT32) -> HRESULT;
             #[must_use]
             fn HoldVariable(&self, #[in] variable: IUIAnimationVariable) -> HRESULT;
             #[must_use]
@@ -198,15 +198,15 @@ mod Windows {
             #[must_use]
             fn AddTransition(&self, #[in] variable: IUIAnimationVariable2, #[in] transition: IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn AddKeyframeAtOffset(&self, #[in] existingKeyframe: UI_ANIMATION_KEYFRAME, #[in] offset: UI_ANIMATION_SECONDS, #[out] #[retval] keyframe: *mut UI_ANIMATION_KEYFRAME) -> HRESULT;
+            fn AddKeyframeAtOffset(&self, #[in] #[read_only] existingKeyframe: UI_ANIMATION_KEYFRAME, #[in] offset: UI_ANIMATION_SECONDS, #[out] #[retval] keyframe: *mut UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
             fn AddKeyframeAfterTransition(&self, #[in] transition: IUIAnimationTransition2, #[out] #[retval] keyframe: *mut UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
-            fn AddTransitionAtKeyframe(&self, #[in] variable: IUIAnimationVariable2, #[in] transition: IUIAnimationTransition2, #[in] startKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
+            fn AddTransitionAtKeyframe(&self, #[in] variable: IUIAnimationVariable2, #[in] transition: IUIAnimationTransition2, #[in] #[read_only] startKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
-            fn AddTransitionBetweenKeyframes(&self, #[in] variable: IUIAnimationVariable2, #[in] transition: IUIAnimationTransition2, #[in] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] endKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
+            fn AddTransitionBetweenKeyframes(&self, #[in] variable: IUIAnimationVariable2, #[in] transition: IUIAnimationTransition2, #[in] #[read_only] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] #[read_only] endKeyframe: UI_ANIMATION_KEYFRAME) -> HRESULT;
             #[must_use]
-            fn RepeatBetweenKeyframes(&self, #[in] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] endKeyframe: UI_ANIMATION_KEYFRAME, #[in] cRepetition: DOUBLE, #[in] repeatMode: UI_ANIMATION_REPEAT_MODE, #[in] #[opt] pIterationChangeHandler: IUIAnimationLoopIterationChangeHandler2, #[in] id: UINT_PTR, #[in] fRegisterForNextAnimationEvent: BOOL) -> HRESULT;
+            fn RepeatBetweenKeyframes(&self, #[in] #[read_only] startKeyframe: UI_ANIMATION_KEYFRAME, #[in] #[read_only] endKeyframe: UI_ANIMATION_KEYFRAME, #[in] cRepetition: DOUBLE, #[in] repeatMode: UI_ANIMATION_REPEAT_MODE, #[in] #[opt] pIterationChangeHandler: IUIAnimationLoopIterationChangeHandler2, #[in] id: UINT_PTR, #[in] fRegisterForNextAnimationEvent: BOOL) -> HRESULT;
             #[must_use]
             fn HoldVariable(&self, #[in] variable: IUIAnimationVariable2) -> HRESULT;
             #[must_use]
@@ -304,11 +304,11 @@ mod Windows {
             #[must_use]
             fn SetInitialValue(&self, #[in] value: DOUBLE) -> HRESULT;
             #[must_use]
-            fn SetInitialVectorValue(&self, #[buffer(cDimension)] #[in] value: *const DOUBLE, #[in] cDimension: UINT) -> HRESULT;
+            fn SetInitialVectorValue(&self, #[buffer(cDimension)] #[in] #[read_only] value: *const DOUBLE, #[in] cDimension: UINT) -> HRESULT;
             #[must_use]
             fn SetInitialVelocity(&self, #[in] velocity: DOUBLE) -> HRESULT;
             #[must_use]
-            fn SetInitialVectorVelocity(&self, #[buffer(cDimension)] #[in] velocity: *const DOUBLE, #[in] cDimension: UINT) -> HRESULT;
+            fn SetInitialVectorVelocity(&self, #[buffer(cDimension)] #[in] #[read_only] velocity: *const DOUBLE, #[in] cDimension: UINT) -> HRESULT;
             #[must_use]
             fn IsDurationKnown(&self) -> HRESULT;
             #[must_use]
@@ -356,21 +356,21 @@ mod Windows {
             #[must_use]
             fn CreateInstantaneousTransition(&self, #[in] finalValue: DOUBLE, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn CreateInstantaneousVectorTransition(&self, #[buffer(cDimension)] #[in] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
+            fn CreateInstantaneousVectorTransition(&self, #[buffer(cDimension)] #[in] #[read_only] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
             fn CreateConstantTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
             fn CreateDiscreteTransition(&self, #[in] delay: UI_ANIMATION_SECONDS, #[in] finalValue: DOUBLE, #[in] hold: UI_ANIMATION_SECONDS, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn CreateDiscreteVectorTransition(&self, #[in] delay: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[in] hold: UI_ANIMATION_SECONDS, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
+            fn CreateDiscreteVectorTransition(&self, #[in] delay: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] #[read_only] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[in] hold: UI_ANIMATION_SECONDS, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
             fn CreateLinearTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[in] finalValue: DOUBLE, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn CreateLinearVectorTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
+            fn CreateLinearVectorTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] #[read_only] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
             fn CreateLinearTransitionFromSpeed(&self, #[in] speed: DOUBLE, #[in] finalValue: DOUBLE, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn CreateLinearVectorTransitionFromSpeed(&self, #[in] speed: DOUBLE, #[buffer(cDimension)] #[in] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
+            fn CreateLinearVectorTransitionFromSpeed(&self, #[in] speed: DOUBLE, #[buffer(cDimension)] #[in] #[read_only] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
             fn CreateSinusoidalTransitionFromVelocity(&self, #[in] duration: UI_ANIMATION_SECONDS, #[in] period: UI_ANIMATION_SECONDS, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
@@ -382,7 +382,7 @@ mod Windows {
             #[must_use]
             fn CreateCubicTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[in] finalValue: DOUBLE, #[in] finalVelocity: DOUBLE, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn CreateCubicVectorTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] finalValue: *const DOUBLE, #[buffer(cDimension)] #[in] finalVelocity: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
+            fn CreateCubicVectorTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] #[read_only] finalValue: *const DOUBLE, #[buffer(cDimension)] #[in] #[read_only] finalVelocity: *const DOUBLE, #[in] cDimension: UINT, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
             fn CreateSmoothStopTransition(&self, #[in] maximumDuration: UI_ANIMATION_SECONDS, #[in] finalValue: DOUBLE, #[out] #[retval] transition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
@@ -390,7 +390,7 @@ mod Windows {
             #[must_use]
             fn CreateCubicBezierLinearTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[in] finalValue: DOUBLE, #[in] x1: DOUBLE, #[in] y1: DOUBLE, #[in] x2: DOUBLE, #[in] y2: DOUBLE, #[out] #[retval] ppTransition: *mut IUIAnimationTransition2) -> HRESULT;
             #[must_use]
-            fn CreateCubicBezierLinearVectorTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[in] x1: DOUBLE, #[in] y1: DOUBLE, #[in] x2: DOUBLE, #[in] y2: DOUBLE, #[out] #[retval] ppTransition: *mut IUIAnimationTransition2) -> HRESULT;
+            fn CreateCubicBezierLinearVectorTransition(&self, #[in] duration: UI_ANIMATION_SECONDS, #[buffer(cDimension)] #[in] #[read_only] finalValue: *const DOUBLE, #[in] cDimension: UINT, #[in] x1: DOUBLE, #[in] y1: DOUBLE, #[in] x2: DOUBLE, #[in] y2: DOUBLE, #[out] #[retval] ppTransition: *mut IUIAnimationTransition2) -> HRESULT;
         }
         #[guid(0x8ceeb155_2849_4ce5_9448_91ff70e1e4d9)]
         interface IUIAnimationVariable: IUnknown {
@@ -434,7 +434,7 @@ mod Windows {
             #[must_use]
             fn GetCurve(&self, #[in] animation: IDCompositionAnimation) -> HRESULT;
             #[must_use]
-            fn GetVectorCurve(&self, #[buffer(cDimension)] #[in] animation: *mut IDCompositionAnimation, #[in] cDimension: UINT) -> HRESULT;
+            fn GetVectorCurve(&self, #[buffer(cDimension)] #[in] #[read_only] animation: *mut IDCompositionAnimation, #[in] cDimension: UINT) -> HRESULT;
             #[must_use]
             fn GetFinalValue(&self, #[out] #[retval] finalValue: *mut DOUBLE) -> HRESULT;
             #[must_use]
@@ -486,7 +486,7 @@ mod Windows {
         #[guid(0x63acc8d2_6eae_4bb0_b879_586dd8cfbe42)]
         interface IUIAnimationVariableChangeHandler2: IUnknown {
             #[must_use]
-            fn OnValueChanged(&self, #[in] storyboard: IUIAnimationStoryboard2, #[in] variable: IUIAnimationVariable2, #[buffer(cDimension)] #[in] newValue: *mut DOUBLE, #[buffer(cDimension)] #[in] previousValue: *mut DOUBLE, #[in] cDimension: UINT) -> HRESULT;
+            fn OnValueChanged(&self, #[in] storyboard: IUIAnimationStoryboard2, #[in] variable: IUIAnimationVariable2, #[buffer(cDimension)] #[in] #[read_only] newValue: *mut DOUBLE, #[buffer(cDimension)] #[in] #[read_only] previousValue: *mut DOUBLE, #[in] cDimension: UINT) -> HRESULT;
         }
         #[guid(0x72895e91_0145_4c21_9192_5aab40eddf80)]
         interface IUIAnimationVariableCurveChangeHandler2: IUnknown {
@@ -501,7 +501,7 @@ mod Windows {
         #[guid(0x829b6cf1_4f3a_4412_ae09_b243eb4c6b58)]
         interface IUIAnimationVariableIntegerChangeHandler2: IUnknown {
             #[must_use]
-            fn OnIntegerValueChanged(&self, #[in] storyboard: IUIAnimationStoryboard2, #[in] variable: IUIAnimationVariable2, #[buffer(cDimension)] #[in] newValue: *mut INT32, #[buffer(cDimension)] #[in] previousValue: *mut INT32, #[in] cDimension: UINT) -> HRESULT;
+            fn OnIntegerValueChanged(&self, #[in] storyboard: IUIAnimationStoryboard2, #[in] variable: IUIAnimationVariable2, #[buffer(cDimension)] #[in] #[read_only] newValue: *mut INT32, #[buffer(cDimension)] #[in] #[read_only] previousValue: *mut INT32, #[in] cDimension: UINT) -> HRESULT;
         }
         const UIAnimationManager: GUID = 0x4c1fc63a_695c_47e8_a339_1a194be3d0b8;
         const UIAnimationManager2: GUID = 0xd25d8842_8884_4a4a_b321_091314379bdd;

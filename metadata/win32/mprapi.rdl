@@ -518,229 +518,229 @@ mod Windows {
         const MPR_VS_PptpFirst: i32 = 2;
         const MPR_VS_PptpOnly: i32 = 1;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminBufferFree(#[in] pBuffer: LPVOID) -> DWORD;
+        extern fn MprAdminBufferFree(#[in] #[read_only] pBuffer: LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminConnectionClearStats(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] hRasConnection: HANDLE) -> DWORD;
+        extern fn MprAdminConnectionClearStats(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] hRasConnection: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminConnectionEnum(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpbBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprAdminConnectionEnum(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpbBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[read_only] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminConnectionEnumEx(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] pObjectHeader: PMPRAPI_OBJECT_HEADER, #[in] dwPreferedMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[out] ppRasConn: *mut PRAS_CONNECTION_EX, #[in] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprAdminConnectionEnumEx(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] pObjectHeader: PMPRAPI_OBJECT_HEADER, #[in] dwPreferedMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[out] ppRasConn: *mut PRAS_CONNECTION_EX, #[in] #[read_only] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminConnectionGetInfo(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] hRasConnection: HANDLE, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminConnectionGetInfo(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] hRasConnection: HANDLE, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminConnectionGetInfoEx(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] hRasConnection: HANDLE, #[out] pRasConnection: PRAS_CONNECTION_EX) -> DWORD;
+        extern fn MprAdminConnectionGetInfoEx(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] hRasConnection: HANDLE, #[out] pRasConnection: PRAS_CONNECTION_EX) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminConnectionRemoveQuarantine(#[in] hRasServer: HANDLE, #[in] hRasConnection: HANDLE, #[in] fIsIpAddress: BOOL) -> DWORD;
+        extern fn MprAdminConnectionRemoveQuarantine(#[in] #[read_only] hRasServer: HANDLE, #[in] #[read_only] hRasConnection: HANDLE, #[in] fIsIpAddress: BOOL) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminDeregisterConnectionNotification(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hEventNotification: HANDLE) -> DWORD;
+        extern fn MprAdminDeregisterConnectionNotification(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hEventNotification: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminDeviceEnum(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE, #[out] lpdwTotalEntries: LPDWORD) -> DWORD;
+        extern fn MprAdminDeviceEnum(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE, #[out] lpdwTotalEntries: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminEstablishDomainRasServer(#[in] pszDomain: LPWSTR, #[in] pszMachine: LPWSTR, #[in] bEnable: BOOL) -> DWORD;
+        extern fn MprAdminEstablishDomainRasServer(#[in] #[read_only] pszDomain: LPWSTR, #[in] #[read_only] pszMachine: LPWSTR, #[in] bEnable: BOOL) -> DWORD;
         #[library("MPRAPI.dll")]
         extern fn MprAdminGetErrorString(#[in] dwError: DWORD, #[out] lplpwsErrorString: *mut LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminGetPDCServer(#[in] lpszDomain: LPCWSTR, #[in] lpszServer: LPCWSTR, #[buffer(18)] #[out] lpszPDCServer: LPWSTR) -> DWORD;
+        extern fn MprAdminGetPDCServer(#[in] #[read_only] lpszDomain: LPCWSTR, #[in] #[read_only] lpszServer: LPCWSTR, #[buffer(18)] #[out] lpszPDCServer: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceConnect(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] hEvent: HANDLE, #[in] fSynchronous: BOOL) -> DWORD;
+        extern fn MprAdminInterfaceConnect(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] #[read_only] hEvent: HANDLE, #[in] fSynchronous: BOOL) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceCreate(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] lpbBuffer: LPBYTE, #[out] phInterface: *mut HANDLE) -> DWORD;
+        extern fn MprAdminInterfaceCreate(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] lpbBuffer: LPBYTE, #[out] phInterface: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceDelete(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE) -> DWORD;
+        extern fn MprAdminInterfaceDelete(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceDeviceGetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwIndex: DWORD, #[in] dwLevel: DWORD, #[out] lplpBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminInterfaceDeviceGetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwIndex: DWORD, #[in] dwLevel: DWORD, #[out] lplpBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceDeviceSetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwIndex: DWORD, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminInterfaceDeviceSetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwIndex: DWORD, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceDisconnect(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE) -> DWORD;
+        extern fn MprAdminInterfaceDisconnect(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceEnum(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpbBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprAdminInterfaceEnum(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpbBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[read_only] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceGetCredentials(#[in] #[opt] lpwsServer: LPWSTR, #[in] lpwsInterfaceName: LPWSTR, #[buffer(257)] #[opt] #[out] lpwsUserName: LPWSTR, #[buffer(257)] #[opt] #[out] lpwsPassword: LPWSTR, #[buffer(16)] #[opt] #[out] lpwsDomainName: LPWSTR) -> DWORD;
+        extern fn MprAdminInterfaceGetCredentials(#[in] #[opt] #[read_only] lpwsServer: LPWSTR, #[in] #[read_only] lpwsInterfaceName: LPWSTR, #[buffer(257)] #[opt] #[out] lpwsUserName: LPWSTR, #[buffer(257)] #[opt] #[out] lpwsPassword: LPWSTR, #[buffer(16)] #[opt] #[out] lpwsDomainName: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceGetCredentialsEx(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminInterfaceGetCredentialsEx(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceGetCustomInfoEx(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[out] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
+        extern fn MprAdminInterfaceGetCustomInfoEx(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[out] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceGetHandle(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] lpwsInterfaceName: LPWSTR, #[out] phInterface: *mut HANDLE, #[in] fIncludeClientInterfaces: BOOL) -> DWORD;
+        extern fn MprAdminInterfaceGetHandle(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] lpwsInterfaceName: LPWSTR, #[out] phInterface: *mut HANDLE, #[in] fIncludeClientInterfaces: BOOL) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceGetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwLevel: DWORD, #[in] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminInterfaceGetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceQueryUpdateResult(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwProtocolId: DWORD, #[out] lpdwUpdateResult: LPDWORD) -> DWORD;
+        extern fn MprAdminInterfaceQueryUpdateResult(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwProtocolId: DWORD, #[out] lpdwUpdateResult: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceSetCredentials(#[in] #[opt] lpwsServer: LPWSTR, #[in] lpwsInterfaceName: LPWSTR, #[in] #[opt] lpwsUserName: LPWSTR, #[in] #[opt] lpwsDomainName: LPWSTR, #[in] #[opt] lpwsPassword: LPWSTR) -> DWORD;
+        extern fn MprAdminInterfaceSetCredentials(#[in] #[opt] #[read_only] lpwsServer: LPWSTR, #[in] #[read_only] lpwsInterfaceName: LPWSTR, #[in] #[opt] #[read_only] lpwsUserName: LPWSTR, #[in] #[opt] #[read_only] lpwsDomainName: LPWSTR, #[in] #[opt] #[read_only] lpwsPassword: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceSetCredentialsEx(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwLevel: DWORD, #[in] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminInterfaceSetCredentialsEx(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceSetCustomInfoEx(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
+        extern fn MprAdminInterfaceSetCustomInfoEx(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] #[read_only] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceSetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwLevel: DWORD, #[in] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminInterfaceSetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceTransportAdd(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwTransportId: DWORD, #[in] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD) -> DWORD;
+        extern fn MprAdminInterfaceTransportAdd(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwTransportId: DWORD, #[in] #[read_only] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceTransportGetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwTransportId: DWORD, #[out] ppInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwInterfaceInfoSize: LPDWORD) -> DWORD;
+        extern fn MprAdminInterfaceTransportGetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwTransportId: DWORD, #[out] ppInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwInterfaceInfoSize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceTransportRemove(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwTransportId: DWORD) -> DWORD;
+        extern fn MprAdminInterfaceTransportRemove(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwTransportId: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceTransportSetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwTransportId: DWORD, #[in] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD) -> DWORD;
+        extern fn MprAdminInterfaceTransportSetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwTransportId: DWORD, #[in] #[read_only] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceUpdatePhonebookInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE) -> DWORD;
+        extern fn MprAdminInterfaceUpdatePhonebookInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminInterfaceUpdateRoutes(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hInterface: HANDLE, #[in] dwProtocolId: DWORD, #[in] hEvent: HANDLE) -> DWORD;
+        extern fn MprAdminInterfaceUpdateRoutes(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hInterface: HANDLE, #[in] dwProtocolId: DWORD, #[in] #[read_only] hEvent: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminIsDomainRasServer(#[in] pszDomain: LPWSTR, #[in] pszMachine: LPWSTR, #[out] pbIsRasServer: PBOOL) -> DWORD;
+        extern fn MprAdminIsDomainRasServer(#[in] #[read_only] pszDomain: LPWSTR, #[in] #[read_only] pszMachine: LPWSTR, #[out] pbIsRasServer: PBOOL) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminIsServiceInitialized(#[in] lpwsServerName: LPWSTR, #[in] fIsServiceInitialized: *mut BOOL) -> DWORD;
+        extern fn MprAdminIsServiceInitialized(#[in] #[read_only] lpwsServerName: LPWSTR, #[in] #[read_only] fIsServiceInitialized: *mut BOOL) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminIsServiceRunning(#[in] lpwsServerName: LPWSTR) -> BOOL;
+        extern fn MprAdminIsServiceRunning(#[in] #[read_only] lpwsServerName: LPWSTR) -> BOOL;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBBufferFree(#[in] pBuffer: LPVOID) -> DWORD;
+        extern fn MprAdminMIBBufferFree(#[in] #[read_only] pBuffer: LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBEntryCreate(#[in] hMibServer: MIB_SERVER_HANDLE, #[in] dwPid: DWORD, #[in] dwRoutingPid: DWORD, #[in] lpEntry: LPVOID, #[in] dwEntrySize: DWORD) -> DWORD;
+        extern fn MprAdminMIBEntryCreate(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE, #[in] dwPid: DWORD, #[in] dwRoutingPid: DWORD, #[in] #[read_only] lpEntry: LPVOID, #[in] dwEntrySize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBEntryDelete(#[in] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] lpEntry: LPVOID, #[in] dwEntrySize: DWORD) -> DWORD;
+        extern fn MprAdminMIBEntryDelete(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] #[read_only] lpEntry: LPVOID, #[in] dwEntrySize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBEntryGet(#[in] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] lpInEntry: LPVOID, #[in] dwInEntrySize: DWORD, #[out] lplpOutEntry: *mut LPVOID, #[out] lpOutEntrySize: LPDWORD) -> DWORD;
+        extern fn MprAdminMIBEntryGet(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] #[read_only] lpInEntry: LPVOID, #[in] dwInEntrySize: DWORD, #[out] lplpOutEntry: *mut LPVOID, #[out] lpOutEntrySize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBEntryGetFirst(#[in] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] lpInEntry: LPVOID, #[in] dwInEntrySize: DWORD, #[out] lplpOutEntry: *mut LPVOID, #[out] lpOutEntrySize: LPDWORD) -> DWORD;
+        extern fn MprAdminMIBEntryGetFirst(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] #[read_only] lpInEntry: LPVOID, #[in] dwInEntrySize: DWORD, #[out] lplpOutEntry: *mut LPVOID, #[out] lpOutEntrySize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBEntryGetNext(#[in] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] lpInEntry: LPVOID, #[in] dwInEntrySize: DWORD, #[out] lplpOutEntry: *mut LPVOID, #[out] lpOutEntrySize: LPDWORD) -> DWORD;
+        extern fn MprAdminMIBEntryGetNext(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] #[read_only] lpInEntry: LPVOID, #[in] dwInEntrySize: DWORD, #[out] lplpOutEntry: *mut LPVOID, #[out] lpOutEntrySize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBEntrySet(#[in] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] lpEntry: LPVOID, #[in] dwEntrySize: DWORD) -> DWORD;
+        extern fn MprAdminMIBEntrySet(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE, #[in] dwProtocolId: DWORD, #[in] dwRoutingPid: DWORD, #[in] #[read_only] lpEntry: LPVOID, #[in] dwEntrySize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBServerConnect(#[in] #[opt] lpwsServerName: LPWSTR, #[out] phMibServer: *mut MIB_SERVER_HANDLE) -> DWORD;
+        extern fn MprAdminMIBServerConnect(#[in] #[opt] #[read_only] lpwsServerName: LPWSTR, #[out] phMibServer: *mut MIB_SERVER_HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminMIBServerDisconnect(#[in] hMibServer: MIB_SERVER_HANDLE);
+        extern fn MprAdminMIBServerDisconnect(#[in] #[read_only] hMibServer: MIB_SERVER_HANDLE);
         #[library("MPRAPI.dll")]
-        extern fn MprAdminPortClearStats(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] hPort: HANDLE) -> DWORD;
+        extern fn MprAdminPortClearStats(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] hPort: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminPortDisconnect(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] hPort: HANDLE) -> DWORD;
+        extern fn MprAdminPortDisconnect(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] hPort: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminPortEnum(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] hRasConnection: HANDLE, #[incomplete] #[out] lplpbBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprAdminPortEnum(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] hRasConnection: HANDLE, #[incomplete] #[out] lplpbBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[read_only] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminPortGetInfo(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] hPort: HANDLE, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminPortGetInfo(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] hPort: HANDLE, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminPortReset(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] hPort: HANDLE) -> DWORD;
+        extern fn MprAdminPortReset(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] hPort: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminRegisterConnectionNotification(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hEventNotification: HANDLE) -> DWORD;
+        extern fn MprAdminRegisterConnectionNotification(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hEventNotification: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminSendUserMessage(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] hConnection: HANDLE, #[in] lpwszMessage: LPWSTR) -> DWORD;
+        extern fn MprAdminSendUserMessage(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] hConnection: HANDLE, #[in] #[read_only] lpwszMessage: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerConnect(#[in] #[opt] lpwsServerName: LPWSTR, #[out] phMprServer: *mut MPR_SERVER_HANDLE) -> DWORD;
+        extern fn MprAdminServerConnect(#[in] #[opt] #[read_only] lpwsServerName: LPWSTR, #[out] phMprServer: *mut MPR_SERVER_HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerDisconnect(#[in] hMprServer: MPR_SERVER_HANDLE);
+        extern fn MprAdminServerDisconnect(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE);
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerGetCredentials(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminServerGetCredentials(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerGetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprAdminServerGetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerGetInfoEx(#[in] hMprServer: MPR_SERVER_HANDLE, #[out] pServerInfo: *mut MPR_SERVER_EX1) -> DWORD;
+        extern fn MprAdminServerGetInfoEx(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[out] pServerInfo: *mut MPR_SERVER_EX1) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerSetCredentials(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminServerSetCredentials(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[read_only] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerSetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminServerSetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminServerSetInfoEx(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] pServerInfo: *mut MPR_SERVER_SET_CONFIG_EX1) -> DWORD;
+        extern fn MprAdminServerSetInfoEx(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] #[read_only] pServerInfo: *mut MPR_SERVER_SET_CONFIG_EX1) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminTransportCreate(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] lpwsTransportName: LPWSTR, #[in] pGlobalInfo: LPBYTE, #[in] dwGlobalInfoSize: DWORD, #[in] #[opt] pClientInterfaceInfo: LPBYTE, #[in] #[opt] dwClientInterfaceInfoSize: DWORD, #[in] lpwsDLLPath: LPWSTR) -> DWORD;
+        extern fn MprAdminTransportCreate(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] #[read_only] lpwsTransportName: LPWSTR, #[in] #[read_only] pGlobalInfo: LPBYTE, #[in] dwGlobalInfoSize: DWORD, #[in] #[opt] #[read_only] pClientInterfaceInfo: LPBYTE, #[in] #[opt] dwClientInterfaceInfoSize: DWORD, #[in] #[read_only] lpwsDLLPath: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminTransportGetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwTransportId: DWORD, #[opt] #[out] ppGlobalInfo: *mut LPBYTE, #[opt] #[out] lpdwGlobalInfoSize: LPDWORD, #[opt] #[out] ppClientInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwClientInterfaceInfoSize: LPDWORD) -> DWORD;
+        extern fn MprAdminTransportGetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwTransportId: DWORD, #[opt] #[out] ppGlobalInfo: *mut LPBYTE, #[opt] #[out] lpdwGlobalInfoSize: LPDWORD, #[opt] #[out] ppClientInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwClientInterfaceInfoSize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminTransportSetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] pGlobalInfo: LPBYTE, #[in] dwGlobalInfoSize: DWORD, #[in] #[opt] pClientInterfaceInfo: LPBYTE, #[in] dwClientInterfaceInfoSize: DWORD) -> DWORD;
+        extern fn MprAdminTransportSetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] #[read_only] pGlobalInfo: LPBYTE, #[in] dwGlobalInfoSize: DWORD, #[in] #[opt] #[read_only] pClientInterfaceInfo: LPBYTE, #[in] dwClientInterfaceInfoSize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminUpdateConnection(#[in] hRasServer: RAS_SERVER_HANDLE, #[in] hRasConnection: HANDLE, #[in] pRasUpdateConnection: PRAS_UPDATE_CONNECTION) -> DWORD;
+        extern fn MprAdminUpdateConnection(#[in] #[read_only] hRasServer: RAS_SERVER_HANDLE, #[in] #[read_only] hRasConnection: HANDLE, #[in] #[read_only] pRasUpdateConnection: PRAS_UPDATE_CONNECTION) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminUserGetInfo(#[in] lpszServer: LPCWSTR, #[in] lpszUser: LPCWSTR, #[in] dwLevel: DWORD, #[incomplete] #[out] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminUserGetInfo(#[in] #[read_only] lpszServer: LPCWSTR, #[in] #[read_only] lpszUser: LPCWSTR, #[in] dwLevel: DWORD, #[incomplete] #[out] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprAdminUserSetInfo(#[in] lpszServer: LPCWSTR, #[in] lpszUser: LPCWSTR, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprAdminUserSetInfo(#[in] #[read_only] lpszServer: LPCWSTR, #[in] #[read_only] lpszUser: LPCWSTR, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigBufferFree(#[in] pBuffer: LPVOID) -> DWORD;
+        extern fn MprConfigBufferFree(#[in] #[read_only] pBuffer: LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigFilterGetInfo(#[in] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[in] dwTransportId: DWORD, #[in] #[incomplete] #[out] lpBuffer: LPBYTE) -> DWORD;
+        extern fn MprConfigFilterGetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[in] dwTransportId: DWORD, #[in] #[incomplete] #[out] lpBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigFilterSetInfo(#[in] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[in] dwTransportId: DWORD, #[in] lpBuffer: LPBYTE) -> DWORD;
+        extern fn MprConfigFilterSetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[in] dwTransportId: DWORD, #[in] #[read_only] lpBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigGetFriendlyName(#[in] hMprConfig: HANDLE, #[in] pszGuidName: PWSTR, #[buffer(bytes(dwBufferSize))] #[out] pszBuffer: PWCHAR, #[in] dwBufferSize: DWORD) -> DWORD;
+        extern fn MprConfigGetFriendlyName(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] pszGuidName: PWSTR, #[buffer(bytes(dwBufferSize))] #[out] pszBuffer: PWCHAR, #[in] dwBufferSize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigGetGuidName(#[in] hMprConfig: HANDLE, #[in] pszFriendlyName: PWSTR, #[buffer(bytes(dwBufferSize))] #[out] pszBuffer: PWCHAR, #[in] dwBufferSize: DWORD) -> DWORD;
+        extern fn MprConfigGetGuidName(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] pszFriendlyName: PWSTR, #[buffer(bytes(dwBufferSize))] #[out] pszBuffer: PWCHAR, #[in] dwBufferSize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceCreate(#[in] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE, #[out] phRouterInterface: *mut HANDLE) -> DWORD;
+        extern fn MprConfigInterfaceCreate(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE, #[out] phRouterInterface: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceDelete(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE) -> DWORD;
+        extern fn MprConfigInterfaceDelete(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceEnum(#[in] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[out] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprConfigInterfaceEnum(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[out] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceGetCustomInfoEx(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[out] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
+        extern fn MprConfigInterfaceGetCustomInfoEx(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[out] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceGetHandle(#[in] hMprConfig: HANDLE, #[in] lpwsInterfaceName: LPWSTR, #[out] phRouterInterface: *mut HANDLE) -> DWORD;
+        extern fn MprConfigInterfaceGetHandle(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] lpwsInterfaceName: LPWSTR, #[out] phRouterInterface: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceGetInfo(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[out] lplpBuffer: *mut LPBYTE, #[out] lpdwBufferSize: LPDWORD) -> DWORD;
+        extern fn MprConfigInterfaceGetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[out] lplpBuffer: *mut LPBYTE, #[out] lpdwBufferSize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceSetCustomInfoEx(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
+        extern fn MprConfigInterfaceSetCustomInfoEx(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] #[read_only] pCustomInfo: PMPR_IF_CUSTOMINFOEX2) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceSetInfo(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprConfigInterfaceSetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceTransportAdd(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] lpwsTransportName: LPWSTR, #[buffer(bytes(dwInterfaceInfoSize))] #[in] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD, #[out] phRouterIfTransport: *mut HANDLE) -> DWORD;
+        extern fn MprConfigInterfaceTransportAdd(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] #[read_only] lpwsTransportName: LPWSTR, #[buffer(bytes(dwInterfaceInfoSize))] #[in] #[read_only] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD, #[out] phRouterIfTransport: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceTransportEnum(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[out] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprConfigInterfaceTransportEnum(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[out] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceTransportGetHandle(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] dwTransportId: DWORD, #[out] phRouterIfTransport: *mut HANDLE) -> DWORD;
+        extern fn MprConfigInterfaceTransportGetHandle(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] dwTransportId: DWORD, #[out] phRouterIfTransport: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceTransportGetInfo(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] hRouterIfTransport: HANDLE, #[incomplete] #[opt] #[out] ppInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwInterfaceInfoSize: LPDWORD) -> DWORD;
+        extern fn MprConfigInterfaceTransportGetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] #[read_only] hRouterIfTransport: HANDLE, #[incomplete] #[opt] #[out] ppInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwInterfaceInfoSize: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceTransportRemove(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] hRouterIfTransport: HANDLE) -> DWORD;
+        extern fn MprConfigInterfaceTransportRemove(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] #[read_only] hRouterIfTransport: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigInterfaceTransportSetInfo(#[in] hMprConfig: HANDLE, #[in] hRouterInterface: HANDLE, #[in] hRouterIfTransport: HANDLE, #[buffer(bytes(dwInterfaceInfoSize))] #[in] #[opt] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD) -> DWORD;
+        extern fn MprConfigInterfaceTransportSetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterInterface: HANDLE, #[in] #[read_only] hRouterIfTransport: HANDLE, #[buffer(bytes(dwInterfaceInfoSize))] #[in] #[opt] #[read_only] pInterfaceInfo: LPBYTE, #[in] dwInterfaceInfoSize: DWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerBackup(#[in] hMprConfig: HANDLE, #[in] lpwsPath: LPWSTR) -> DWORD;
+        extern fn MprConfigServerBackup(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] lpwsPath: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerConnect(#[in] #[opt] lpwsServerName: LPWSTR, #[out] phMprConfig: *mut HANDLE) -> DWORD;
+        extern fn MprConfigServerConnect(#[in] #[opt] #[read_only] lpwsServerName: LPWSTR, #[out] phMprConfig: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerDisconnect(#[in] hMprConfig: HANDLE);
+        extern fn MprConfigServerDisconnect(#[in] #[read_only] hMprConfig: HANDLE);
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerGetInfo(#[in] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
+        extern fn MprConfigServerGetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[out] lplpbBuffer: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerGetInfoEx(#[in] hMprConfig: HANDLE, #[out] pServerInfo: *mut MPR_SERVER_EX1) -> DWORD;
+        extern fn MprConfigServerGetInfoEx(#[in] #[read_only] hMprConfig: HANDLE, #[out] pServerInfo: *mut MPR_SERVER_EX1) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerInstall(#[in] dwLevel: DWORD, #[in] pBuffer: PVOID) -> DWORD;
+        extern fn MprConfigServerInstall(#[in] dwLevel: DWORD, #[in] #[read_only] pBuffer: PVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerRefresh(#[in] hMprConfig: HANDLE) -> DWORD;
+        extern fn MprConfigServerRefresh(#[in] #[read_only] hMprConfig: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerRestore(#[in] hMprConfig: HANDLE, #[in] lpwsPath: LPWSTR) -> DWORD;
+        extern fn MprConfigServerRestore(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] lpwsPath: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerSetInfo(#[in] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
+        extern fn MprConfigServerSetInfo(#[in] #[read_only] hMprServer: MPR_SERVER_HANDLE, #[in] dwLevel: DWORD, #[in] #[incomplete] lpbBuffer: LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigServerSetInfoEx(#[in] hMprConfig: HANDLE, #[in] pSetServerConfig: *mut MPR_SERVER_SET_CONFIG_EX1) -> DWORD;
+        extern fn MprConfigServerSetInfoEx(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] pSetServerConfig: *mut MPR_SERVER_SET_CONFIG_EX1) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigTransportCreate(#[in] hMprConfig: HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] lpwsTransportName: LPWSTR, #[buffer(bytes(dwGlobalInfoSize))] #[in] pGlobalInfo: LPBYTE, #[in] dwGlobalInfoSize: DWORD, #[buffer(bytes(dwClientInterfaceInfoSize))] #[in] #[opt] pClientInterfaceInfo: LPBYTE, #[in] #[opt] dwClientInterfaceInfoSize: DWORD, #[in] #[opt] lpwsDLLPath: LPWSTR, #[out] phRouterTransport: *mut HANDLE) -> DWORD;
+        extern fn MprConfigTransportCreate(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwTransportId: DWORD, #[in] #[opt] #[read_only] lpwsTransportName: LPWSTR, #[buffer(bytes(dwGlobalInfoSize))] #[in] #[read_only] pGlobalInfo: LPBYTE, #[in] dwGlobalInfoSize: DWORD, #[buffer(bytes(dwClientInterfaceInfoSize))] #[in] #[opt] #[read_only] pClientInterfaceInfo: LPBYTE, #[in] #[opt] dwClientInterfaceInfoSize: DWORD, #[in] #[opt] #[read_only] lpwsDLLPath: LPWSTR, #[out] phRouterTransport: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigTransportDelete(#[in] hMprConfig: HANDLE, #[in] hRouterTransport: HANDLE) -> DWORD;
+        extern fn MprConfigTransportDelete(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterTransport: HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigTransportEnum(#[in] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[out] lpdwResumeHandle: LPDWORD) -> DWORD;
+        extern fn MprConfigTransportEnum(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwLevel: DWORD, #[incomplete] #[out] lplpBuffer: *mut LPBYTE, #[in] dwPrefMaxLen: DWORD, #[out] lpdwEntriesRead: LPDWORD, #[out] lpdwTotalEntries: LPDWORD, #[in] #[opt] #[out] lpdwResumeHandle: LPDWORD) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigTransportGetHandle(#[in] hMprConfig: HANDLE, #[in] dwTransportId: DWORD, #[out] phRouterTransport: *mut HANDLE) -> DWORD;
+        extern fn MprConfigTransportGetHandle(#[in] #[read_only] hMprConfig: HANDLE, #[in] dwTransportId: DWORD, #[out] phRouterTransport: *mut HANDLE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigTransportGetInfo(#[in] hMprConfig: HANDLE, #[in] hRouterTransport: HANDLE, #[in] #[opt] #[out] ppGlobalInfo: *mut LPBYTE, #[opt] #[out] lpdwGlobalInfoSize: LPDWORD, #[in] #[opt] #[out] ppClientInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwClientInterfaceInfoSize: LPDWORD, #[in] #[incomplete] #[opt] #[out] lplpwsDLLPath: *mut LPWSTR) -> DWORD;
+        extern fn MprConfigTransportGetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterTransport: HANDLE, #[in] #[opt] #[out] ppGlobalInfo: *mut LPBYTE, #[opt] #[out] lpdwGlobalInfoSize: LPDWORD, #[in] #[opt] #[out] ppClientInterfaceInfo: *mut LPBYTE, #[opt] #[out] lpdwClientInterfaceInfoSize: LPDWORD, #[in] #[incomplete] #[opt] #[out] lplpwsDLLPath: *mut LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprConfigTransportSetInfo(#[in] hMprConfig: HANDLE, #[in] hRouterTransport: HANDLE, #[buffer(bytes(dwGlobalInfoSize))] #[in] #[opt] pGlobalInfo: LPBYTE, #[in] #[opt] dwGlobalInfoSize: DWORD, #[buffer(bytes(dwClientInterfaceInfoSize))] #[in] #[opt] pClientInterfaceInfo: LPBYTE, #[in] #[opt] dwClientInterfaceInfoSize: DWORD, #[in] #[opt] lpwsDLLPath: LPWSTR) -> DWORD;
+        extern fn MprConfigTransportSetInfo(#[in] #[read_only] hMprConfig: HANDLE, #[in] #[read_only] hRouterTransport: HANDLE, #[buffer(bytes(dwGlobalInfoSize))] #[in] #[opt] #[read_only] pGlobalInfo: LPBYTE, #[in] #[opt] dwGlobalInfoSize: DWORD, #[buffer(bytes(dwClientInterfaceInfoSize))] #[in] #[opt] #[read_only] pClientInterfaceInfo: LPBYTE, #[in] #[opt] dwClientInterfaceInfoSize: DWORD, #[in] #[opt] #[read_only] lpwsDLLPath: LPWSTR) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoBlockAdd(#[in] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[in] dwItemSize: DWORD, #[in] dwItemCount: DWORD, #[in] #[incomplete] lpItemData: LPBYTE, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
+        extern fn MprInfoBlockAdd(#[in] #[read_only] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[in] dwItemSize: DWORD, #[in] dwItemCount: DWORD, #[in] #[incomplete] #[read_only] lpItemData: LPBYTE, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoBlockFind(#[in] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[out] lpdwItemSize: LPDWORD, #[out] lpdwItemCount: LPDWORD, #[incomplete] #[out] lplpItemData: *mut LPBYTE) -> DWORD;
+        extern fn MprInfoBlockFind(#[in] #[read_only] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[out] lpdwItemSize: LPDWORD, #[out] lpdwItemCount: LPDWORD, #[incomplete] #[out] lplpItemData: *mut LPBYTE) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoBlockQuerySize(#[in] lpHeader: LPVOID) -> DWORD;
+        extern fn MprInfoBlockQuerySize(#[in] #[read_only] lpHeader: LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoBlockRemove(#[in] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
+        extern fn MprInfoBlockRemove(#[in] #[read_only] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoBlockSet(#[in] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[in] dwItemSize: DWORD, #[in] dwItemCount: DWORD, #[in] #[incomplete] lpItemData: LPBYTE, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
+        extern fn MprInfoBlockSet(#[in] #[read_only] lpHeader: LPVOID, #[in] dwInfoType: DWORD, #[in] dwItemSize: DWORD, #[in] dwItemCount: DWORD, #[in] #[incomplete] #[read_only] lpItemData: LPBYTE, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
         extern fn MprInfoCreate(#[in] dwVersion: DWORD, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoDelete(#[in] lpHeader: LPVOID) -> DWORD;
+        extern fn MprInfoDelete(#[in] #[read_only] lpHeader: LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoDuplicate(#[in] lpHeader: LPVOID, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
+        extern fn MprInfoDuplicate(#[in] #[read_only] lpHeader: LPVOID, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
         #[library("MPRAPI.dll")]
-        extern fn MprInfoRemoveAll(#[in] lpHeader: LPVOID, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
+        extern fn MprInfoRemoveAll(#[in] #[read_only] lpHeader: LPVOID, #[out] lplpNewHeader: *mut LPVOID) -> DWORD;
         type PGRE_CONFIG_PARAMS0 = *mut GRE_CONFIG_PARAMS0;
         const PID_ATALK: i32 = 41;
         const PID_IP: i32 = 33;

@@ -149,13 +149,13 @@ mod Windows {
             fn GetViewportSize(&self) -> D2D1_SIZE_F;
             fn SetRoot(&self, #[in] #[opt] root: ID2D1SvgElement) -> HRESULT;
             fn GetRoot(&self, #[out] root: *mut ID2D1SvgElement);
-            fn FindElementById(&self, #[in] id: PCWSTR, #[out] svgElement: *mut ID2D1SvgElement) -> HRESULT;
+            fn FindElementById(&self, #[in] #[read_only] id: PCWSTR, #[out] svgElement: *mut ID2D1SvgElement) -> HRESULT;
             fn Serialize(&self, #[in] outputXmlStream: IStream, #[in] #[opt] subtree: ID2D1SvgElement) -> HRESULT;
             fn Deserialize(&self, #[in] inputXmlStream: IStream, #[out] #[retval] subtree: *mut ID2D1SvgElement) -> HRESULT;
-            fn CreatePaint(&self, paintType: D2D1_SVG_PAINT_TYPE, #[in] #[opt] color: *const D2D1_COLOR_F, #[in] #[opt] id: PCWSTR, #[out] #[retval] paint: *mut ID2D1SvgPaint) -> HRESULT;
-            fn CreateStrokeDashArray(&self, #[buffer(dashesCount)] #[in] #[opt] dashes: *const D2D1_SVG_LENGTH, dashesCount: UINT32, #[out] #[retval] strokeDashArray: *mut ID2D1SvgStrokeDashArray) -> HRESULT;
-            fn CreatePointCollection(&self, #[buffer(pointsCount)] #[in] #[opt] points: *const D2D1_POINT_2F, pointsCount: UINT32, #[out] #[retval] pointCollection: *mut ID2D1SvgPointCollection) -> HRESULT;
-            fn CreatePathData(&self, #[buffer(segmentDataCount)] #[in] #[opt] segmentData: *const FLOAT, segmentDataCount: UINT32, #[buffer(commandsCount)] #[in] #[opt] commands: *const D2D1_SVG_PATH_COMMAND, commandsCount: UINT32, #[out] #[retval] pathData: *mut ID2D1SvgPathData) -> HRESULT;
+            fn CreatePaint(&self, paintType: D2D1_SVG_PAINT_TYPE, #[in] #[opt] #[read_only] color: *const D2D1_COLOR_F, #[in] #[opt] #[read_only] id: PCWSTR, #[out] #[retval] paint: *mut ID2D1SvgPaint) -> HRESULT;
+            fn CreateStrokeDashArray(&self, #[buffer(dashesCount)] #[in] #[opt] #[read_only] dashes: *const D2D1_SVG_LENGTH, dashesCount: UINT32, #[out] #[retval] strokeDashArray: *mut ID2D1SvgStrokeDashArray) -> HRESULT;
+            fn CreatePointCollection(&self, #[buffer(pointsCount)] #[in] #[opt] #[read_only] points: *const D2D1_POINT_2F, pointsCount: UINT32, #[out] #[retval] pointCollection: *mut ID2D1SvgPointCollection) -> HRESULT;
+            fn CreatePathData(&self, #[buffer(segmentDataCount)] #[in] #[opt] #[read_only] segmentData: *const FLOAT, segmentDataCount: UINT32, #[buffer(commandsCount)] #[in] #[opt] #[read_only] commands: *const D2D1_SVG_PATH_COMMAND, commandsCount: UINT32, #[out] #[retval] pathData: *mut ID2D1SvgPathData) -> HRESULT;
         }
         #[guid(0xac7b67a6_183e_49c1_a823_0ebe40b0db29)]
         interface ID2D1SvgElement: ID2D1Resource {
@@ -173,41 +173,41 @@ mod Windows {
             fn AppendChild(&self, #[in] newChild: ID2D1SvgElement) -> HRESULT;
             fn ReplaceChild(&self, #[in] newChild: ID2D1SvgElement, #[in] oldChild: ID2D1SvgElement) -> HRESULT;
             fn RemoveChild(&self, #[in] oldChild: ID2D1SvgElement) -> HRESULT;
-            fn CreateChild(&self, #[in] tagName: PCWSTR, #[out] #[retval] newChild: *mut ID2D1SvgElement) -> HRESULT;
-            fn IsAttributeSpecified(&self, #[in] name: PCWSTR, #[opt] #[out] inherited: *mut BOOL) -> BOOL;
+            fn CreateChild(&self, #[in] #[read_only] tagName: PCWSTR, #[out] #[retval] newChild: *mut ID2D1SvgElement) -> HRESULT;
+            fn IsAttributeSpecified(&self, #[in] #[read_only] name: PCWSTR, #[opt] #[out] inherited: *mut BOOL) -> BOOL;
             fn GetSpecifiedAttributeCount(&self) -> UINT32;
             fn GetSpecifiedAttributeName(&self, index: UINT32, #[buffer(nameCount)] #[out] name: PWSTR, nameCount: UINT32, #[opt] #[out] inherited: *mut BOOL) -> HRESULT;
             fn GetSpecifiedAttributeNameLength(&self, index: UINT32, #[out] nameLength: *mut UINT32, #[opt] #[out] inherited: *mut BOOL) -> HRESULT;
-            fn RemoveAttribute(&self, #[in] name: PCWSTR) -> HRESULT;
-            fn SetTextValue(&self, #[buffer(nameCount)] #[in] name: *const WCHAR, nameCount: UINT32) -> HRESULT;
+            fn RemoveAttribute(&self, #[in] #[read_only] name: PCWSTR) -> HRESULT;
+            fn SetTextValue(&self, #[buffer(nameCount)] #[in] #[read_only] name: *const WCHAR, nameCount: UINT32) -> HRESULT;
             fn GetTextValue(&self, #[buffer(nameCount)] #[out] name: PWSTR, nameCount: UINT32) -> HRESULT;
             fn GetTextValueLength(&self) -> UINT32;
-            fn SetAttributeValue(&self, #[in] name: PCWSTR, #[in] value: ID2D1SvgAttribute) -> HRESULT;
-            fn SetAttributeValue(&self, #[in] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_POD_TYPE, #[buffer(bytes(valueSizeInBytes))] #[in] value: *const void, valueSizeInBytes: UINT32) -> HRESULT;
-            fn SetAttributeValue(&self, #[in] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_STRING_TYPE, #[in] value: PCWSTR) -> HRESULT;
-            fn GetAttributeValue(&self, #[in] name: PCWSTR, #[in] riid: &IID, #[iid_is] #[out] value: *mut *mut void) -> HRESULT;
-            fn GetAttributeValue(&self, #[in] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_POD_TYPE, #[buffer(bytes(valueSizeInBytes))] #[out] value: *mut void, valueSizeInBytes: UINT32) -> HRESULT;
-            fn GetAttributeValue(&self, #[in] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_STRING_TYPE, #[buffer(valueCount)] #[out] value: PWSTR, valueCount: UINT32) -> HRESULT;
-            fn GetAttributeValueLength(&self, #[in] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_STRING_TYPE, #[out] valueLength: *mut UINT32) -> HRESULT;
+            fn SetAttributeValue(&self, #[in] #[read_only] name: PCWSTR, #[in] value: ID2D1SvgAttribute) -> HRESULT;
+            fn SetAttributeValue(&self, #[in] #[read_only] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_POD_TYPE, #[buffer(bytes(valueSizeInBytes))] #[in] #[read_only] value: *const void, valueSizeInBytes: UINT32) -> HRESULT;
+            fn SetAttributeValue(&self, #[in] #[read_only] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_STRING_TYPE, #[in] #[read_only] value: PCWSTR) -> HRESULT;
+            fn GetAttributeValue(&self, #[in] #[read_only] name: PCWSTR, #[in] riid: &IID, #[iid_is] #[out] value: *mut *mut void) -> HRESULT;
+            fn GetAttributeValue(&self, #[in] #[read_only] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_POD_TYPE, #[buffer(bytes(valueSizeInBytes))] #[out] value: *mut void, valueSizeInBytes: UINT32) -> HRESULT;
+            fn GetAttributeValue(&self, #[in] #[read_only] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_STRING_TYPE, #[buffer(valueCount)] #[out] value: PWSTR, valueCount: UINT32) -> HRESULT;
+            fn GetAttributeValueLength(&self, #[in] #[read_only] name: PCWSTR, r#type: D2D1_SVG_ATTRIBUTE_STRING_TYPE, #[out] valueLength: *mut UINT32) -> HRESULT;
         }
         #[guid(0xd59bab0a_68a2_455b_a5dc_9eb2854e2490)]
         interface ID2D1SvgPaint: ID2D1SvgAttribute {
             fn SetPaintType(&self, paintType: D2D1_SVG_PAINT_TYPE) -> HRESULT;
             fn GetPaintType(&self) -> D2D1_SVG_PAINT_TYPE;
-            fn SetColor(&self, #[in] color: *const D2D1_COLOR_F) -> HRESULT;
+            fn SetColor(&self, #[in] #[read_only] color: *const D2D1_COLOR_F) -> HRESULT;
             fn GetColor(&self, #[out] color: *mut D2D1_COLOR_F);
-            fn SetId(&self, #[in] id: PCWSTR) -> HRESULT;
+            fn SetId(&self, #[in] #[read_only] id: PCWSTR) -> HRESULT;
             fn GetId(&self, #[buffer(idCount)] #[out] id: PWSTR, idCount: UINT32) -> HRESULT;
             fn GetIdLength(&self) -> UINT32;
         }
         #[guid(0xc095e4f4_bb98_43d6_9745_4d1b84ec9888)]
         interface ID2D1SvgPathData: ID2D1SvgAttribute {
             fn RemoveSegmentDataAtEnd(&self, dataCount: UINT32) -> HRESULT;
-            fn UpdateSegmentData(&self, #[buffer(dataCount)] #[in] data: *const FLOAT, dataCount: UINT32, startIndex: UINT32) -> HRESULT;
+            fn UpdateSegmentData(&self, #[buffer(dataCount)] #[in] #[read_only] data: *const FLOAT, dataCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetSegmentData(&self, #[buffer(dataCount)] #[out] data: *mut FLOAT, dataCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetSegmentDataCount(&self) -> UINT32;
             fn RemoveCommandsAtEnd(&self, commandsCount: UINT32) -> HRESULT;
-            fn UpdateCommands(&self, #[buffer(commandsCount)] #[in] commands: *const D2D1_SVG_PATH_COMMAND, commandsCount: UINT32, startIndex: UINT32) -> HRESULT;
+            fn UpdateCommands(&self, #[buffer(commandsCount)] #[in] #[read_only] commands: *const D2D1_SVG_PATH_COMMAND, commandsCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetCommands(&self, #[buffer(commandsCount)] #[out] commands: *mut D2D1_SVG_PATH_COMMAND, commandsCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetCommandsCount(&self) -> UINT32;
             fn CreatePathGeometry(&self, fillMode: D2D1_FILL_MODE, #[out] #[retval] pathGeometry: *mut ID2D1PathGeometry1) -> HRESULT;
@@ -215,15 +215,15 @@ mod Windows {
         #[guid(0x9dbe4c0d_3572_4dd9_9825_5530813bb712)]
         interface ID2D1SvgPointCollection: ID2D1SvgAttribute {
             fn RemovePointsAtEnd(&self, pointsCount: UINT32) -> HRESULT;
-            fn UpdatePoints(&self, #[buffer(pointsCount)] #[in] points: *const D2D1_POINT_2F, pointsCount: UINT32, startIndex: UINT32) -> HRESULT;
+            fn UpdatePoints(&self, #[buffer(pointsCount)] #[in] #[read_only] points: *const D2D1_POINT_2F, pointsCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetPoints(&self, #[buffer(pointsCount)] #[out] points: *mut D2D1_POINT_2F, pointsCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetPointsCount(&self) -> UINT32;
         }
         #[guid(0xf1c0ca52_92a3_4f00_b4ce_f35691efd9d9)]
         interface ID2D1SvgStrokeDashArray: ID2D1SvgAttribute {
             fn RemoveDashesAtEnd(&self, dashesCount: UINT32) -> HRESULT;
-            fn UpdateDashes(&self, #[buffer(dashesCount)] #[in] dashes: *const D2D1_SVG_LENGTH, dashesCount: UINT32, startIndex: UINT32) -> HRESULT;
-            fn UpdateDashes(&self, #[buffer(dashesCount)] #[in] dashes: *const FLOAT, dashesCount: UINT32, startIndex: UINT32) -> HRESULT;
+            fn UpdateDashes(&self, #[buffer(dashesCount)] #[in] #[read_only] dashes: *const D2D1_SVG_LENGTH, dashesCount: UINT32, startIndex: UINT32) -> HRESULT;
+            fn UpdateDashes(&self, #[buffer(dashesCount)] #[in] #[read_only] dashes: *const FLOAT, dashesCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetDashes(&self, #[buffer(dashesCount)] #[out] dashes: *mut D2D1_SVG_LENGTH, dashesCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetDashes(&self, #[buffer(dashesCount)] #[out] dashes: *mut FLOAT, dashesCount: UINT32, startIndex: UINT32) -> HRESULT;
             fn GetDashesCount(&self) -> UINT32;

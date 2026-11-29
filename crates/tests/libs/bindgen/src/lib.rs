@@ -244,7 +244,7 @@ fn unspecified_direction_preserves_pointer_parameters() {
     let _: unsafe fn(&Unknown, *const GUID, *mut *mut core::ffi::c_void) -> HRESULT =
         Unknown::Query;
     let _: unsafe fn(&Unknown, *mut Option<Unknown>) -> HRESULT = Unknown::Interface;
-    let _: unsafe fn(&Unknown, *const u32) -> HRESULT = Unknown::Input;
+    let _: unsafe fn(&Unknown, *mut u32) -> HRESULT = Unknown::Input;
     let _: unsafe fn(&Unknown, *mut u32) -> HRESULT = Unknown::Output;
 }
 

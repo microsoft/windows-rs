@@ -171,26 +171,26 @@ mod Windows {
         type PWLAN_STATISTICS = *mut WLAN_STATISTICS;
         type PWL_DISPLAY_PAGES = *mut WL_DISPLAY_PAGES;
         #[library("wlanapi.dll")]
-        extern fn WFDCancelOpenSession(#[in] hSessionHandle: HANDLE) -> DWORD;
+        extern fn WFDCancelOpenSession(#[in] #[read_only] hSessionHandle: HANDLE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WFDCloseHandle(#[in] hClientHandle: HANDLE) -> DWORD;
+        extern fn WFDCloseHandle(#[in] #[read_only] hClientHandle: HANDLE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WFDCloseSession(#[in] hSessionHandle: HANDLE) -> DWORD;
+        extern fn WFDCloseSession(#[in] #[read_only] hSessionHandle: HANDLE) -> DWORD;
         #[library("wlanapi.dll")]
         extern fn WFDOpenHandle(#[in] dwClientVersion: DWORD, #[out] pdwNegotiatedVersion: PDWORD, #[out] phClientHandle: PHANDLE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WFDOpenLegacySession(#[in] hClientHandle: HANDLE, #[in] pLegacyMacAddress: PDOT11_MAC_ADDRESS, #[out] phSessionHandle: *mut HANDLE, #[out] pGuidSessionInterface: *mut GUID) -> DWORD;
+        extern fn WFDOpenLegacySession(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pLegacyMacAddress: PDOT11_MAC_ADDRESS, #[out] phSessionHandle: *mut HANDLE, #[out] pGuidSessionInterface: *mut GUID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WFDStartOpenSession(#[in] hClientHandle: HANDLE, #[in] pDeviceAddress: PDOT11_MAC_ADDRESS, #[in] #[opt] pvContext: PVOID, #[in] pfnCallback: WFD_OPEN_SESSION_COMPLETE_CALLBACK, #[out] phSessionHandle: PHANDLE) -> DWORD;
+        extern fn WFDStartOpenSession(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pDeviceAddress: PDOT11_MAC_ADDRESS, #[in] #[opt] #[read_only] pvContext: PVOID, #[in] pfnCallback: WFD_OPEN_SESSION_COMPLETE_CALLBACK, #[out] phSessionHandle: PHANDLE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WFDUpdateDeviceVisibility(#[in] pDeviceAddress: PDOT11_MAC_ADDRESS) -> DWORD;
+        extern fn WFDUpdateDeviceVisibility(#[in] #[read_only] pDeviceAddress: PDOT11_MAC_ADDRESS) -> DWORD;
         const WFD_API_VERSION: i32 = 1;
         const WFD_API_VERSION_1_0: i32 = 1;
         struct WFD_GROUP_ID {
             DeviceAddress: DOT11_MAC_ADDRESS,
             GroupSSID: DOT11_SSID,
         }
-        extern fn WFD_OPEN_SESSION_COMPLETE_CALLBACK(#[in] hSessionHandle: HANDLE, #[in] pvContext: PVOID, #[in] guidSessionInterface: GUID, #[in] dwError: DWORD, #[in] dwReasonCode: DWORD);
+        extern fn WFD_OPEN_SESSION_COMPLETE_CALLBACK(#[in] #[read_only] hSessionHandle: HANDLE, #[in] #[read_only] pvContext: PVOID, #[in] guidSessionInterface: GUID, #[in] dwError: DWORD, #[in] dwReasonCode: DWORD);
         #[repr(i32)]
         enum WFD_ROLE_TYPE {
             WFD_ROLE_TYPE_NONE = 0,
@@ -975,110 +975,110 @@ mod Windows {
         #[library("wlanapi.dll")]
         extern fn WlanAllocateMemory(#[in] dwMemorySize: DWORD) -> PVOID;
         #[library("wlanapi.dll")]
-        extern fn WlanCloseHandle(#[in] hClientHandle: HANDLE, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanCloseHandle(#[in] #[read_only] hClientHandle: HANDLE, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanConnect(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] pConnectionParameters: PWLAN_CONNECTION_PARAMETERS, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanConnect(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] pConnectionParameters: PWLAN_CONNECTION_PARAMETERS, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanConnect2(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] pConnectionParameters: PWLAN_CONNECTION_PARAMETERS_V2, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanConnect2(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] pConnectionParameters: PWLAN_CONNECTION_PARAMETERS_V2, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanDeleteProfile(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanDeleteProfile(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanDeviceServiceCommand(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] pDeviceServiceGuid: LPGUID, #[in] dwOpCode: DWORD, #[in] dwInBufferSize: DWORD, #[buffer(bytes(dwInBufferSize))] #[in] #[opt] pInBuffer: PVOID, #[in] dwOutBufferSize: DWORD, #[buffer(bytes(dwOutBufferSize))] #[in] #[opt] #[out] pOutBuffer: PVOID, #[out] pdwBytesReturned: PDWORD) -> DWORD;
+        extern fn WlanDeviceServiceCommand(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] pDeviceServiceGuid: LPGUID, #[in] dwOpCode: DWORD, #[in] dwInBufferSize: DWORD, #[buffer(bytes(dwInBufferSize))] #[in] #[opt] #[read_only] pInBuffer: PVOID, #[in] dwOutBufferSize: DWORD, #[buffer(bytes(dwOutBufferSize))] #[in] #[opt] #[out] pOutBuffer: PVOID, #[out] pdwBytesReturned: PDWORD) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanDisconnect(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanDisconnect(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanEnumInterfaces(#[in] hClientHandle: HANDLE, #[reserved] pReserved: PVOID, #[out] ppInterfaceList: *mut PWLAN_INTERFACE_INFO_LIST) -> DWORD;
+        extern fn WlanEnumInterfaces(#[in] #[read_only] hClientHandle: HANDLE, #[reserved] pReserved: PVOID, #[out] ppInterfaceList: *mut PWLAN_INTERFACE_INFO_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanExtractPsdIEDataList(#[in] hClientHandle: HANDLE, #[in] dwIeDataSize: DWORD, #[buffer(bytes(dwIeDataSize))] #[in] pRawIeData: PBYTE, #[in] strFormat: LPCWSTR, #[reserved] pReserved: PVOID, #[out] ppPsdIEDataList: *mut PWLAN_RAW_DATA_LIST) -> DWORD;
+        extern fn WlanExtractPsdIEDataList(#[in] #[read_only] hClientHandle: HANDLE, #[in] dwIeDataSize: DWORD, #[buffer(bytes(dwIeDataSize))] #[in] #[read_only] pRawIeData: PBYTE, #[in] #[read_only] strFormat: LPCWSTR, #[reserved] pReserved: PVOID, #[out] ppPsdIEDataList: *mut PWLAN_RAW_DATA_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanFreeMemory(#[in] pMemory: PVOID);
+        extern fn WlanFreeMemory(#[in] #[read_only] pMemory: PVOID);
         #[library("wlanapi.dll")]
-        extern fn WlanGetAvailableNetworkList(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] dwFlags: DWORD, #[reserved] pReserved: PVOID, #[out] ppAvailableNetworkList: *mut PWLAN_AVAILABLE_NETWORK_LIST) -> DWORD;
+        extern fn WlanGetAvailableNetworkList(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] dwFlags: DWORD, #[reserved] pReserved: PVOID, #[out] ppAvailableNetworkList: *mut PWLAN_AVAILABLE_NETWORK_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetAvailableNetworkList2(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] dwFlags: DWORD, #[reserved] pReserved: PVOID, #[out] ppAvailableNetworkList: *mut PWLAN_AVAILABLE_NETWORK_LIST_V2) -> DWORD;
+        extern fn WlanGetAvailableNetworkList2(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] dwFlags: DWORD, #[reserved] pReserved: PVOID, #[out] ppAvailableNetworkList: *mut PWLAN_AVAILABLE_NETWORK_LIST_V2) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetFilterList(#[in] hClientHandle: HANDLE, #[in] wlanFilterListType: WLAN_FILTER_LIST_TYPE, #[reserved] pReserved: PVOID, #[out] ppNetworkList: *mut PDOT11_NETWORK_LIST) -> DWORD;
+        extern fn WlanGetFilterList(#[in] #[read_only] hClientHandle: HANDLE, #[in] wlanFilterListType: WLAN_FILTER_LIST_TYPE, #[reserved] pReserved: PVOID, #[out] ppNetworkList: *mut PDOT11_NETWORK_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetInterfaceCapability(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[reserved] pReserved: PVOID, #[out] ppCapability: *mut PWLAN_INTERFACE_CAPABILITY) -> DWORD;
+        extern fn WlanGetInterfaceCapability(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[reserved] pReserved: PVOID, #[out] ppCapability: *mut PWLAN_INTERFACE_CAPABILITY) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetNetworkBssList(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] #[opt] pDot11Ssid: PDOT11_SSID, #[in] dot11BssType: DOT11_BSS_TYPE, #[in] bSecurityEnabled: BOOL, #[reserved] pReserved: PVOID, #[out] ppWlanBssList: *mut PWLAN_BSS_LIST) -> DWORD;
+        extern fn WlanGetNetworkBssList(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[opt] #[read_only] pDot11Ssid: PDOT11_SSID, #[in] dot11BssType: DOT11_BSS_TYPE, #[in] bSecurityEnabled: BOOL, #[reserved] pReserved: PVOID, #[out] ppWlanBssList: *mut PWLAN_BSS_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetProfile(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[reserved] pReserved: PVOID, #[out] pstrProfileXml: *mut LPWSTR, #[in] #[opt] #[out] pdwFlags: *mut DWORD, #[opt] #[out] pdwGrantedAccess: *mut DWORD) -> DWORD;
+        extern fn WlanGetProfile(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[reserved] pReserved: PVOID, #[out] pstrProfileXml: *mut LPWSTR, #[in] #[opt] #[out] pdwFlags: *mut DWORD, #[opt] #[out] pdwGrantedAccess: *mut DWORD) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetProfileCustomUserData(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[reserved] pReserved: PVOID, #[out] pdwDataSize: *mut DWORD, #[incomplete] #[out] ppData: *mut PBYTE) -> DWORD;
+        extern fn WlanGetProfileCustomUserData(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[reserved] pReserved: PVOID, #[out] pdwDataSize: *mut DWORD, #[incomplete] #[out] ppData: *mut PBYTE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetProfileList(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[reserved] pReserved: PVOID, #[out] ppProfileList: *mut PWLAN_PROFILE_INFO_LIST) -> DWORD;
+        extern fn WlanGetProfileList(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[reserved] pReserved: PVOID, #[out] ppProfileList: *mut PWLAN_PROFILE_INFO_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetSecuritySettings(#[in] hClientHandle: HANDLE, #[in] SecurableObject: WLAN_SECURABLE_OBJECT, #[opt] #[out] pValueType: PWLAN_OPCODE_VALUE_TYPE, #[out] pstrCurrentSDDL: *mut LPWSTR, #[out] pdwGrantedAccess: PDWORD) -> DWORD;
+        extern fn WlanGetSecuritySettings(#[in] #[read_only] hClientHandle: HANDLE, #[in] SecurableObject: WLAN_SECURABLE_OBJECT, #[opt] #[out] pValueType: PWLAN_OPCODE_VALUE_TYPE, #[out] pstrCurrentSDDL: *mut LPWSTR, #[out] pdwGrantedAccess: PDWORD) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanGetSupportedDeviceServices(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[out] ppDevSvcGuidList: *mut PWLAN_DEVICE_SERVICE_GUID_LIST) -> DWORD;
+        extern fn WlanGetSupportedDeviceServices(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[out] ppDevSvcGuidList: *mut PWLAN_DEVICE_SERVICE_GUID_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkForceStart(#[in] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkForceStart(#[in] #[read_only] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkForceStop(#[in] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkForceStop(#[in] #[read_only] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkInitSettings(#[in] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkInitSettings(#[in] #[read_only] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkQueryProperty(#[in] hClientHandle: HANDLE, #[in] OpCode: WLAN_HOSTED_NETWORK_OPCODE, #[out] pdwDataSize: PDWORD, #[incomplete] #[out] ppvData: *mut PVOID, #[out] pWlanOpcodeValueType: PWLAN_OPCODE_VALUE_TYPE, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkQueryProperty(#[in] #[read_only] hClientHandle: HANDLE, #[in] OpCode: WLAN_HOSTED_NETWORK_OPCODE, #[out] pdwDataSize: PDWORD, #[incomplete] #[out] ppvData: *mut PVOID, #[out] pWlanOpcodeValueType: PWLAN_OPCODE_VALUE_TYPE, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkQuerySecondaryKey(#[in] hClientHandle: HANDLE, #[out] pdwKeyLength: PDWORD, #[incomplete] #[out] ppucKeyData: *mut PUCHAR, #[out] pbIsPassPhrase: PBOOL, #[out] pbPersistent: PBOOL, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkQuerySecondaryKey(#[in] #[read_only] hClientHandle: HANDLE, #[out] pdwKeyLength: PDWORD, #[incomplete] #[out] ppucKeyData: *mut PUCHAR, #[out] pbIsPassPhrase: PBOOL, #[out] pbPersistent: PBOOL, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkQueryStatus(#[in] hClientHandle: HANDLE, #[out] ppWlanHostedNetworkStatus: *mut PWLAN_HOSTED_NETWORK_STATUS, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkQueryStatus(#[in] #[read_only] hClientHandle: HANDLE, #[out] ppWlanHostedNetworkStatus: *mut PWLAN_HOSTED_NETWORK_STATUS, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkRefreshSecuritySettings(#[in] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkRefreshSecuritySettings(#[in] #[read_only] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkSetProperty(#[in] hClientHandle: HANDLE, #[in] OpCode: WLAN_HOSTED_NETWORK_OPCODE, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] pvData: PVOID, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkSetProperty(#[in] #[read_only] hClientHandle: HANDLE, #[in] OpCode: WLAN_HOSTED_NETWORK_OPCODE, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] #[read_only] pvData: PVOID, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkSetSecondaryKey(#[in] hClientHandle: HANDLE, #[in] dwKeyLength: DWORD, #[buffer(bytes(dwKeyLength))] #[in] pucKeyData: PUCHAR, #[in] bIsPassPhrase: BOOL, #[in] bPersistent: BOOL, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkSetSecondaryKey(#[in] #[read_only] hClientHandle: HANDLE, #[in] dwKeyLength: DWORD, #[buffer(bytes(dwKeyLength))] #[in] #[read_only] pucKeyData: PUCHAR, #[in] bIsPassPhrase: BOOL, #[in] bPersistent: BOOL, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkStartUsing(#[in] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkStartUsing(#[in] #[read_only] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanHostedNetworkStopUsing(#[in] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
+        extern fn WlanHostedNetworkStopUsing(#[in] #[read_only] hClientHandle: HANDLE, #[opt] #[out] pFailReason: PWLAN_HOSTED_NETWORK_REASON, #[reserved] pvReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanIhvControl(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] Type: WLAN_IHV_CONTROL_TYPE, #[in] dwInBufferSize: DWORD, #[buffer(bytes(dwInBufferSize))] #[in] pInBuffer: PVOID, #[in] dwOutBufferSize: DWORD, #[buffer(bytes(dwOutBufferSize))] #[in] #[opt] #[out] pOutBuffer: PVOID, #[out] pdwBytesReturned: PDWORD) -> DWORD;
+        extern fn WlanIhvControl(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] Type: WLAN_IHV_CONTROL_TYPE, #[in] dwInBufferSize: DWORD, #[buffer(bytes(dwInBufferSize))] #[in] #[read_only] pInBuffer: PVOID, #[in] dwOutBufferSize: DWORD, #[buffer(bytes(dwOutBufferSize))] #[in] #[opt] #[out] pOutBuffer: PVOID, #[out] pdwBytesReturned: PDWORD) -> DWORD;
         #[library("wlanapi.dll")]
         extern fn WlanOpenHandle(#[in] dwClientVersion: DWORD, #[reserved] pReserved: PVOID, #[out] pdwNegotiatedVersion: PDWORD, #[out] phClientHandle: PHANDLE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanQueryAutoConfigParameter(#[in] hClientHandle: HANDLE, #[in] OpCode: WLAN_AUTOCONF_OPCODE, #[reserved] pReserved: PVOID, #[out] pdwDataSize: PDWORD, #[incomplete] #[out] ppData: *mut PVOID, #[opt] #[out] pWlanOpcodeValueType: PWLAN_OPCODE_VALUE_TYPE) -> DWORD;
+        extern fn WlanQueryAutoConfigParameter(#[in] #[read_only] hClientHandle: HANDLE, #[in] OpCode: WLAN_AUTOCONF_OPCODE, #[reserved] pReserved: PVOID, #[out] pdwDataSize: PDWORD, #[incomplete] #[out] ppData: *mut PVOID, #[opt] #[out] pWlanOpcodeValueType: PWLAN_OPCODE_VALUE_TYPE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanQueryInterface(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] OpCode: WLAN_INTF_OPCODE, #[reserved] pReserved: PVOID, #[out] pdwDataSize: PDWORD, #[incomplete] #[out] ppData: *mut PVOID, #[opt] #[out] pWlanOpcodeValueType: PWLAN_OPCODE_VALUE_TYPE) -> DWORD;
+        extern fn WlanQueryInterface(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] OpCode: WLAN_INTF_OPCODE, #[reserved] pReserved: PVOID, #[out] pdwDataSize: PDWORD, #[incomplete] #[out] ppData: *mut PVOID, #[opt] #[out] pWlanOpcodeValueType: PWLAN_OPCODE_VALUE_TYPE) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanReasonCodeToString(#[in] dwReasonCode: DWORD, #[in] dwBufferSize: DWORD, #[buffer(dwBufferSize)] #[in] pStringBuffer: PWCHAR, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanReasonCodeToString(#[in] dwReasonCode: DWORD, #[in] dwBufferSize: DWORD, #[buffer(dwBufferSize)] #[in] #[read_only] pStringBuffer: PWCHAR, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanRegisterDeviceServiceNotification(#[in] hClientHandle: HANDLE, #[in] #[opt] pDevSvcGuidList: PWLAN_DEVICE_SERVICE_GUID_LIST) -> DWORD;
+        extern fn WlanRegisterDeviceServiceNotification(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[opt] #[read_only] pDevSvcGuidList: PWLAN_DEVICE_SERVICE_GUID_LIST) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanRegisterNotification(#[in] hClientHandle: HANDLE, #[in] dwNotifSource: DWORD, #[in] bIgnoreDuplicate: BOOL, #[in] #[opt] funcCallback: WLAN_NOTIFICATION_CALLBACK, #[in] #[opt] pCallbackContext: PVOID, #[reserved] pReserved: PVOID, #[opt] #[out] pdwPrevNotifSource: PDWORD) -> DWORD;
+        extern fn WlanRegisterNotification(#[in] #[read_only] hClientHandle: HANDLE, #[in] dwNotifSource: DWORD, #[in] bIgnoreDuplicate: BOOL, #[in] #[opt] funcCallback: WLAN_NOTIFICATION_CALLBACK, #[in] #[opt] #[read_only] pCallbackContext: PVOID, #[reserved] pReserved: PVOID, #[opt] #[out] pdwPrevNotifSource: PDWORD) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanRegisterVirtualStationNotification(#[in] hClientHandle: HANDLE, #[in] bRegister: BOOL, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanRegisterVirtualStationNotification(#[in] #[read_only] hClientHandle: HANDLE, #[in] bRegister: BOOL, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanRenameProfile(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strOldProfileName: LPCWSTR, #[in] strNewProfileName: LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanRenameProfile(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strOldProfileName: LPCWSTR, #[in] #[read_only] strNewProfileName: LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSaveTemporaryProfile(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[in] #[opt] strAllUserProfileSecurity: LPCWSTR, #[in] dwFlags: DWORD, #[in] bOverWrite: BOOL, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSaveTemporaryProfile(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[in] #[opt] #[read_only] strAllUserProfileSecurity: LPCWSTR, #[in] dwFlags: DWORD, #[in] bOverWrite: BOOL, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanScan(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] #[opt] pDot11Ssid: PDOT11_SSID, #[in] #[opt] pIeData: PWLAN_RAW_DATA, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanScan(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[opt] #[read_only] pDot11Ssid: PDOT11_SSID, #[in] #[opt] #[read_only] pIeData: PWLAN_RAW_DATA, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetAutoConfigParameter(#[in] hClientHandle: HANDLE, #[in] OpCode: WLAN_AUTOCONF_OPCODE, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] pData: PVOID, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetAutoConfigParameter(#[in] #[read_only] hClientHandle: HANDLE, #[in] OpCode: WLAN_AUTOCONF_OPCODE, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] #[read_only] pData: PVOID, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetFilterList(#[in] hClientHandle: HANDLE, #[in] wlanFilterListType: WLAN_FILTER_LIST_TYPE, #[in] #[opt] pNetworkList: PDOT11_NETWORK_LIST, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetFilterList(#[in] #[read_only] hClientHandle: HANDLE, #[in] wlanFilterListType: WLAN_FILTER_LIST_TYPE, #[in] #[opt] #[read_only] pNetworkList: PDOT11_NETWORK_LIST, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetInterface(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] OpCode: WLAN_INTF_OPCODE, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] pData: PVOID, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetInterface(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] OpCode: WLAN_INTF_OPCODE, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] #[read_only] pData: PVOID, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetProfile(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] dwFlags: DWORD, #[in] strProfileXml: LPCWSTR, #[in] #[opt] strAllUserProfileSecurity: LPCWSTR, #[in] bOverwrite: BOOL, #[reserved] pReserved: PVOID, #[out] pdwReasonCode: *mut DWORD) -> DWORD;
+        extern fn WlanSetProfile(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] dwFlags: DWORD, #[in] #[read_only] strProfileXml: LPCWSTR, #[in] #[opt] #[read_only] strAllUserProfileSecurity: LPCWSTR, #[in] bOverwrite: BOOL, #[reserved] pReserved: PVOID, #[out] pdwReasonCode: *mut DWORD) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetProfileCustomUserData(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] pData: PBYTE, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetProfileCustomUserData(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[in] dwDataSize: DWORD, #[buffer(bytes(dwDataSize))] #[in] #[read_only] pData: PBYTE, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetProfileEapUserData(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[in] eapType: EAP_METHOD_TYPE, #[in] dwFlags: DWORD, #[in] dwEapUserDataSize: DWORD, #[buffer(bytes(dwEapUserDataSize))] #[in] #[opt] pbEapUserData: LPBYTE, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetProfileEapUserData(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[in] eapType: EAP_METHOD_TYPE, #[in] dwFlags: DWORD, #[in] dwEapUserDataSize: DWORD, #[buffer(bytes(dwEapUserDataSize))] #[in] #[opt] #[read_only] pbEapUserData: LPBYTE, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetProfileEapXmlUserData(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[in] dwFlags: DWORD, #[in] strEapXmlUserData: LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetProfileEapXmlUserData(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[read_only] strEapXmlUserData: LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetProfileList(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] dwItems: DWORD, #[buffer(dwItems)] #[in] strProfileNames: *mut LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetProfileList(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] dwItems: DWORD, #[buffer(dwItems)] #[in] #[read_only] strProfileNames: *mut LPCWSTR, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetProfilePosition(#[in] hClientHandle: HANDLE, #[in] pInterfaceGuid: *const GUID, #[in] strProfileName: LPCWSTR, #[in] dwPosition: DWORD, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetProfilePosition(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[read_only] pInterfaceGuid: *const GUID, #[in] #[read_only] strProfileName: LPCWSTR, #[in] dwPosition: DWORD, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetPsdIEDataList(#[in] hClientHandle: HANDLE, #[in] #[opt] strFormat: LPCWSTR, #[in] #[opt] pPsdIEDataList: PWLAN_RAW_DATA_LIST, #[reserved] pReserved: PVOID) -> DWORD;
+        extern fn WlanSetPsdIEDataList(#[in] #[read_only] hClientHandle: HANDLE, #[in] #[opt] #[read_only] strFormat: LPCWSTR, #[in] #[opt] #[read_only] pPsdIEDataList: PWLAN_RAW_DATA_LIST, #[reserved] pReserved: PVOID) -> DWORD;
         #[library("wlanapi.dll")]
-        extern fn WlanSetSecuritySettings(#[in] hClientHandle: HANDLE, #[in] SecurableObject: WLAN_SECURABLE_OBJECT, #[in] strModifiedSDDL: LPCWSTR) -> DWORD;
+        extern fn WlanSetSecuritySettings(#[in] #[read_only] hClientHandle: HANDLE, #[in] SecurableObject: WLAN_SECURABLE_OBJECT, #[in] #[read_only] strModifiedSDDL: LPCWSTR) -> DWORD;
         #[library("wlanui.dll")]
-        extern fn WlanUIEditProfile(#[in] dwClientVersion: DWORD, #[in] wstrProfileName: LPCWSTR, #[in] pInterfaceGuid: *mut GUID, #[in] hWnd: HWND, #[in] wlStartPage: WL_DISPLAY_PAGES, #[reserved] pReserved: PVOID, #[opt] #[out] pWlanReasonCode: PWLAN_REASON_CODE) -> DWORD;
+        extern fn WlanUIEditProfile(#[in] dwClientVersion: DWORD, #[in] #[read_only] wstrProfileName: LPCWSTR, #[in] #[read_only] pInterfaceGuid: *mut GUID, #[in] #[read_only] hWnd: HWND, #[in] wlStartPage: WL_DISPLAY_PAGES, #[reserved] pReserved: PVOID, #[opt] #[out] pWlanReasonCode: PWLAN_REASON_CODE) -> DWORD;
     }
 }

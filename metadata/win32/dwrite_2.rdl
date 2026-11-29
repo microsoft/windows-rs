@@ -36,9 +36,9 @@ mod Windows {
         interface IDWriteFactory2: IDWriteFactory1 {
             fn GetSystemFontFallback(&self, #[out] #[retval] fontFallback: *mut IDWriteFontFallback) -> HRESULT;
             fn CreateFontFallbackBuilder(&self, #[out] #[retval] fontFallbackBuilder: *mut IDWriteFontFallbackBuilder) -> HRESULT;
-            fn TranslateColorGlyphRun(&self, baselineOriginX: FLOAT, baselineOriginY: FLOAT, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] worldToDeviceTransform: *const DWRITE_MATRIX, colorPaletteIndex: UINT32, #[out] #[retval] colorLayers: *mut IDWriteColorGlyphRunEnumerator) -> HRESULT;
+            fn TranslateColorGlyphRun(&self, baselineOriginX: FLOAT, baselineOriginY: FLOAT, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] #[read_only] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] #[read_only] worldToDeviceTransform: *const DWRITE_MATRIX, colorPaletteIndex: UINT32, #[out] #[retval] colorLayers: *mut IDWriteColorGlyphRunEnumerator) -> HRESULT;
             fn CreateCustomRenderingParams(&self, gamma: FLOAT, enhancedContrast: FLOAT, grayscaleEnhancedContrast: FLOAT, clearTypeLevel: FLOAT, pixelGeometry: DWRITE_PIXEL_GEOMETRY, renderingMode: DWRITE_RENDERING_MODE, gridFitMode: DWRITE_GRID_FIT_MODE, #[out] #[retval] renderingParams: *mut IDWriteRenderingParams2) -> HRESULT;
-            fn CreateGlyphRunAnalysis(&self, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] transform: *const DWRITE_MATRIX, renderingMode: DWRITE_RENDERING_MODE, measuringMode: DWRITE_MEASURING_MODE, gridFitMode: DWRITE_GRID_FIT_MODE, antialiasMode: DWRITE_TEXT_ANTIALIAS_MODE, baselineOriginX: FLOAT, baselineOriginY: FLOAT, #[out] #[retval] glyphRunAnalysis: *mut IDWriteGlyphRunAnalysis) -> HRESULT;
+            fn CreateGlyphRunAnalysis(&self, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[opt] #[read_only] transform: *const DWRITE_MATRIX, renderingMode: DWRITE_RENDERING_MODE, measuringMode: DWRITE_MEASURING_MODE, gridFitMode: DWRITE_GRID_FIT_MODE, antialiasMode: DWRITE_TEXT_ANTIALIAS_MODE, baselineOriginX: FLOAT, baselineOriginY: FLOAT, #[out] #[retval] glyphRunAnalysis: *mut IDWriteGlyphRunAnalysis) -> HRESULT;
         }
         #[guid(0x29748ed6_8c9c_4a6a_be0b_d912e8538944)]
         interface IDWriteFont2: IDWriteFont1 {
@@ -50,15 +50,15 @@ mod Windows {
             fn GetColorPaletteCount(&self) -> UINT32;
             fn GetPaletteEntryCount(&self) -> UINT32;
             fn GetPaletteEntries(&self, colorPaletteIndex: UINT32, firstEntryIndex: UINT32, entryCount: UINT32, #[buffer(entryCount)] #[out] paletteEntries: *mut DWRITE_COLOR_F) -> HRESULT;
-            fn GetRecommendedRenderingMode(&self, fontEmSize: FLOAT, dpiX: FLOAT, dpiY: FLOAT, #[in] #[opt] transform: *const DWRITE_MATRIX, isSideways: BOOL, outlineThreshold: DWRITE_OUTLINE_THRESHOLD, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] renderingParams: IDWriteRenderingParams, #[out] renderingMode: *mut DWRITE_RENDERING_MODE, #[out] gridFitMode: *mut DWRITE_GRID_FIT_MODE) -> HRESULT;
+            fn GetRecommendedRenderingMode(&self, fontEmSize: FLOAT, dpiX: FLOAT, dpiY: FLOAT, #[in] #[opt] #[read_only] transform: *const DWRITE_MATRIX, isSideways: BOOL, outlineThreshold: DWRITE_OUTLINE_THRESHOLD, measuringMode: DWRITE_MEASURING_MODE, #[in] #[opt] renderingParams: IDWriteRenderingParams, #[out] renderingMode: *mut DWRITE_RENDERING_MODE, #[out] gridFitMode: *mut DWRITE_GRID_FIT_MODE) -> HRESULT;
         }
         #[guid(0xefa008f9_f7a1_48bf_b05c_f224713cc0ff)]
         interface IDWriteFontFallback: IUnknown {
-            fn MapCharacters(&self, analysisSource: IDWriteTextAnalysisSource, textPosition: UINT32, textLength: UINT32, #[in] #[opt] baseFontCollection: IDWriteFontCollection, #[in] #[null_terminated] #[opt] baseFamilyName: *const u16, baseWeight: DWRITE_FONT_WEIGHT, baseStyle: DWRITE_FONT_STYLE, baseStretch: DWRITE_FONT_STRETCH, #[incomplete] mappedLength: *mut UINT32, #[out] mappedFont: *mut IDWriteFont, #[out] scale: *mut FLOAT) -> HRESULT;
+            fn MapCharacters(&self, analysisSource: IDWriteTextAnalysisSource, textPosition: UINT32, textLength: UINT32, #[in] #[opt] baseFontCollection: IDWriteFontCollection, #[in] #[null_terminated] #[opt] #[read_only] baseFamilyName: *const u16, baseWeight: DWRITE_FONT_WEIGHT, baseStyle: DWRITE_FONT_STYLE, baseStretch: DWRITE_FONT_STRETCH, #[incomplete] mappedLength: *mut UINT32, #[out] mappedFont: *mut IDWriteFont, #[out] scale: *mut FLOAT) -> HRESULT;
         }
         #[guid(0xfd882d06_8aba_4fb8_b849_8be8b73e14de)]
         interface IDWriteFontFallbackBuilder: IUnknown {
-            fn AddMapping(&self, #[buffer(rangesCount)] #[in] ranges: *const DWRITE_UNICODE_RANGE, rangesCount: UINT32, #[buffer(targetFamilyNamesCount)] #[in] targetFamilyNames: *mut *const WCHAR, targetFamilyNamesCount: UINT32, #[in] #[opt] fontCollection: IDWriteFontCollection, #[in] #[null_terminated] #[opt] localeName: *const WCHAR, #[in] #[null_terminated] #[opt] baseFamilyName: *const WCHAR, scale: FLOAT) -> HRESULT;
+            fn AddMapping(&self, #[buffer(rangesCount)] #[in] #[read_only] ranges: *const DWRITE_UNICODE_RANGE, rangesCount: UINT32, #[buffer(targetFamilyNamesCount)] #[in] #[read_only] targetFamilyNames: *mut *const WCHAR, targetFamilyNamesCount: UINT32, #[in] #[opt] fontCollection: IDWriteFontCollection, #[in] #[null_terminated] #[opt] #[read_only] localeName: *const WCHAR, #[in] #[null_terminated] #[opt] #[read_only] baseFamilyName: *const WCHAR, scale: FLOAT) -> HRESULT;
             fn AddMappings(&self, fontFallback: IDWriteFontFallback) -> HRESULT;
             fn CreateFontFallback(&self, #[out] #[retval] fontFallback: *mut IDWriteFontFallback) -> HRESULT;
         }
@@ -69,8 +69,8 @@ mod Windows {
         #[guid(0x553a9ff3_5693_4df7_b52b_74806f7f2eb9)]
         interface IDWriteTextAnalyzer2: IDWriteTextAnalyzer1 {
             fn GetGlyphOrientationTransform(&self, glyphOrientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, isSideways: BOOL, originX: FLOAT, originY: FLOAT, #[out] transform: *mut DWRITE_MATRIX) -> HRESULT;
-            fn GetTypographicFeatures(&self, fontFace: IDWriteFontFace, scriptAnalysis: DWRITE_SCRIPT_ANALYSIS, #[in] #[null_terminated] #[opt] localeName: *const WCHAR, maxTagCount: UINT32, #[out] actualTagCount: *mut UINT32, #[buffer(maxTagCount)] #[out] tags: *mut DWRITE_FONT_FEATURE_TAG) -> HRESULT;
-            fn CheckTypographicFeature(&self, fontFace: IDWriteFontFace, scriptAnalysis: DWRITE_SCRIPT_ANALYSIS, #[in] #[null_terminated] #[opt] localeName: *const WCHAR, featureTag: DWRITE_FONT_FEATURE_TAG, glyphCount: UINT32, #[buffer(glyphCount)] #[in] glyphIndices: *const UINT16, #[buffer(glyphCount)] #[out] featureApplies: *mut UINT8) -> HRESULT;
+            fn GetTypographicFeatures(&self, fontFace: IDWriteFontFace, scriptAnalysis: DWRITE_SCRIPT_ANALYSIS, #[in] #[null_terminated] #[opt] #[read_only] localeName: *const WCHAR, maxTagCount: UINT32, #[out] actualTagCount: *mut UINT32, #[buffer(maxTagCount)] #[out] tags: *mut DWRITE_FONT_FEATURE_TAG) -> HRESULT;
+            fn CheckTypographicFeature(&self, fontFace: IDWriteFontFace, scriptAnalysis: DWRITE_SCRIPT_ANALYSIS, #[in] #[null_terminated] #[opt] #[read_only] localeName: *const WCHAR, featureTag: DWRITE_FONT_FEATURE_TAG, glyphCount: UINT32, #[buffer(glyphCount)] #[in] #[read_only] glyphIndices: *const UINT16, #[buffer(glyphCount)] #[out] featureApplies: *mut UINT8) -> HRESULT;
         }
         #[guid(0x5f174b49_0d8b_4cfb_8bca_f1cce9d06c67)]
         interface IDWriteTextFormat1: IDWriteTextFormat {
@@ -97,10 +97,10 @@ mod Windows {
         }
         #[guid(0xd3e0e934_22a0_427e_aae4_7d9574b59db1)]
         interface IDWriteTextRenderer1: IDWriteTextRenderer {
-            fn DrawGlyphRun(&self, #[in] #[opt] clientDrawingContext: *mut void, baselineOriginX: FLOAT, baselineOriginY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, measuringMode: DWRITE_MEASURING_MODE, #[in] glyphRun: *const DWRITE_GLYPH_RUN, #[in] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
-            fn DrawUnderline(&self, #[in] #[opt] clientDrawingContext: *mut void, baselineOriginX: FLOAT, baselineOriginY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, #[in] underline: *const DWRITE_UNDERLINE, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
-            fn DrawStrikethrough(&self, #[in] #[opt] clientDrawingContext: *mut void, baselineOriginX: FLOAT, baselineOriginY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, #[in] strikethrough: *const DWRITE_STRIKETHROUGH, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
-            fn DrawInlineObject(&self, #[in] #[opt] clientDrawingContext: *mut void, originX: FLOAT, originY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, #[in] inlineObject: IDWriteInlineObject, isSideways: BOOL, isRightToLeft: BOOL, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
+            fn DrawGlyphRun(&self, #[in] #[opt] #[read_only] clientDrawingContext: *mut void, baselineOriginX: FLOAT, baselineOriginY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, measuringMode: DWRITE_MEASURING_MODE, #[in] #[read_only] glyphRun: *const DWRITE_GLYPH_RUN, #[in] #[read_only] glyphRunDescription: *const DWRITE_GLYPH_RUN_DESCRIPTION, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
+            fn DrawUnderline(&self, #[in] #[opt] #[read_only] clientDrawingContext: *mut void, baselineOriginX: FLOAT, baselineOriginY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, #[in] #[read_only] underline: *const DWRITE_UNDERLINE, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
+            fn DrawStrikethrough(&self, #[in] #[opt] #[read_only] clientDrawingContext: *mut void, baselineOriginX: FLOAT, baselineOriginY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, #[in] #[read_only] strikethrough: *const DWRITE_STRIKETHROUGH, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
+            fn DrawInlineObject(&self, #[in] #[opt] #[read_only] clientDrawingContext: *mut void, originX: FLOAT, originY: FLOAT, orientationAngle: DWRITE_GLYPH_ORIENTATION_ANGLE, #[in] inlineObject: IDWriteInlineObject, isSideways: BOOL, isRightToLeft: BOOL, #[in] #[opt] clientDrawingEffect: IUnknown) -> HRESULT;
         }
     }
 }

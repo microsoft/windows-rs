@@ -22,27 +22,27 @@ mod Windows {
         }
         const PRINTTICKET_ISTREAM_APIS: i32 = 1;
         #[library("prntvpt.dll")]
-        extern fn PTCloseProvider(#[in] hProvider: HPTPROVIDER) -> HRESULT;
+        extern fn PTCloseProvider(#[in] #[read_only] hProvider: HPTPROVIDER) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTConvertDevModeToPrintTicket(#[in] hProvider: HPTPROVIDER, cbDevmode: ULONG, #[in] pDevmode: PDEVMODE, #[in] scope: EPrintTicketScope, #[in] #[incomplete] pPrintTicket: IStream) -> HRESULT;
+        extern fn PTConvertDevModeToPrintTicket(#[in] #[read_only] hProvider: HPTPROVIDER, cbDevmode: ULONG, #[in] #[read_only] pDevmode: PDEVMODE, #[in] scope: EPrintTicketScope, #[in] #[incomplete] pPrintTicket: IStream) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTConvertPrintTicketToDevMode(#[in] hProvider: HPTPROVIDER, #[in] pPrintTicket: IStream, baseDevmodeType: EDefaultDevmodeType, #[in] scope: EPrintTicketScope, #[out] pcbDevmode: *mut ULONG, #[incomplete] #[out] ppDevmode: *mut PDEVMODE, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
+        extern fn PTConvertPrintTicketToDevMode(#[in] #[read_only] hProvider: HPTPROVIDER, #[in] pPrintTicket: IStream, baseDevmodeType: EDefaultDevmodeType, #[in] scope: EPrintTicketScope, #[out] pcbDevmode: *mut ULONG, #[incomplete] #[out] ppDevmode: *mut PDEVMODE, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTGetPrintCapabilities(#[in] hProvider: HPTPROVIDER, #[in] #[opt] pPrintTicket: IStream, #[in] #[incomplete] pCapabilities: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
+        extern fn PTGetPrintCapabilities(#[in] #[read_only] hProvider: HPTPROVIDER, #[in] #[opt] pPrintTicket: IStream, #[in] #[incomplete] pCapabilities: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTGetPrintDeviceCapabilities(#[in] hProvider: HPTPROVIDER, #[in] #[opt] pPrintTicket: IStream, #[in] #[incomplete] pDeviceCapabilities: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
+        extern fn PTGetPrintDeviceCapabilities(#[in] #[read_only] hProvider: HPTPROVIDER, #[in] #[opt] pPrintTicket: IStream, #[in] #[incomplete] pDeviceCapabilities: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTGetPrintDeviceResources(#[in] hProvider: HPTPROVIDER, #[in] pszLocaleName: LPCWSTR, #[in] #[opt] pPrintTicket: IStream, #[in] #[incomplete] pDeviceResources: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
+        extern fn PTGetPrintDeviceResources(#[in] #[read_only] hProvider: HPTPROVIDER, #[in] #[read_only] pszLocaleName: LPCWSTR, #[in] #[opt] pPrintTicket: IStream, #[in] #[incomplete] pDeviceResources: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTMergeAndValidatePrintTicket(#[in] hProvider: HPTPROVIDER, #[in] pBaseTicket: IStream, #[in] #[opt] pDeltaTicket: IStream, #[in] scope: EPrintTicketScope, #[in] #[incomplete] pResultTicket: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
+        extern fn PTMergeAndValidatePrintTicket(#[in] #[read_only] hProvider: HPTPROVIDER, #[in] pBaseTicket: IStream, #[in] #[opt] pDeltaTicket: IStream, #[in] scope: EPrintTicketScope, #[in] #[incomplete] pResultTicket: IStream, #[opt] #[out] pbstrErrorMessage: *mut BSTR) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTOpenProvider(#[in] pszPrinterName: PCWSTR, dwVersion: DWORD, #[out] phProvider: *mut HPTPROVIDER) -> HRESULT;
+        extern fn PTOpenProvider(#[in] #[read_only] pszPrinterName: PCWSTR, dwVersion: DWORD, #[out] phProvider: *mut HPTPROVIDER) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTOpenProviderEx(#[in] pszPrinterName: PCWSTR, dwMaxVersion: DWORD, dwPrefVersion: DWORD, #[out] phProvider: *mut HPTPROVIDER, #[out] pUsedVersion: *mut DWORD) -> HRESULT;
+        extern fn PTOpenProviderEx(#[in] #[read_only] pszPrinterName: PCWSTR, dwMaxVersion: DWORD, dwPrefVersion: DWORD, #[out] phProvider: *mut HPTPROVIDER, #[out] pUsedVersion: *mut DWORD) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTQuerySchemaVersionSupport(#[in] pszPrinterName: PCWSTR, #[out] pMaxVersion: *mut DWORD) -> HRESULT;
+        extern fn PTQuerySchemaVersionSupport(#[in] #[read_only] pszPrinterName: PCWSTR, #[out] pMaxVersion: *mut DWORD) -> HRESULT;
         #[library("prntvpt.dll")]
-        extern fn PTReleaseMemory(#[in] pBuffer: PVOID) -> HRESULT;
+        extern fn PTReleaseMemory(#[in] #[read_only] pBuffer: PVOID) -> HRESULT;
         const S_PT_CONFLICT_RESOLVED: i32 = 262146;
         const S_PT_NO_CONFLICT: i32 = 262145;
     }

@@ -11,10 +11,10 @@ mod Windows {
         const CLSCTX_SERVER: CLSCTX = 21;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CLSIDFromProgID(#[in] lpszProgID: LPCOLESTR, #[out] lpclsid: LPCLSID) -> HRESULT;
+        extern fn CLSIDFromProgID(#[in] #[read_only] lpszProgID: LPCOLESTR, #[out] lpclsid: LPCLSID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CLSIDFromString(#[in] lpsz: LPCOLESTR, #[out] pclsid: LPCLSID) -> HRESULT;
+        extern fn CLSIDFromString(#[in] #[read_only] lpsz: LPCOLESTR, #[out] pclsid: LPCLSID) -> HRESULT;
         #[repr(i32)]
         enum COINITBASE {
             COINITBASE_MULTITHREADED = 0,
@@ -75,18 +75,18 @@ mod Windows {
         extern fn CoCreateInstance(#[in] rclsid: &IID, #[in] #[opt] pUnkOuter: LPUNKNOWN, #[in] dwClsContext: DWORD, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoCreateInstanceEx(#[in] Clsid: &IID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] #[opt] pServerInfo: *mut COSERVERINFO, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
+        extern fn CoCreateInstanceEx(#[in] Clsid: &IID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] #[opt] #[read_only] pServerInfo: *mut COSERVERINFO, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoCreateInstanceFromApp(#[in] Clsid: &IID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] #[opt] reserved: PVOID, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
+        extern fn CoCreateInstanceFromApp(#[in] Clsid: &IID, #[in] #[opt] punkOuter: IUnknown, #[in] dwClsCtx: DWORD, #[in] #[opt] #[read_only] reserved: PVOID, #[in] dwCount: DWORD, #[buffer(dwCount)] #[in] #[out] pResults: *mut MULTI_QI) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoDecodeProxy(#[in] dwClientPid: DWORD, #[in] ui64ProxyAddress: UINT64, #[out] pServerInformation: PServerInformation) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn CoDecrementMTAUsage(#[in] Cookie: CO_MTA_USAGE_COOKIE) -> HRESULT;
+        extern fn CoDecrementMTAUsage(#[in] #[read_only] Cookie: CO_MTA_USAGE_COOKIE) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoDisableCallCancellation(#[in] #[opt] pReserved: LPVOID) -> HRESULT;
+        extern fn CoDisableCallCancellation(#[in] #[opt] #[read_only] pReserved: LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoDisconnectContext(dwTimeout: DWORD) -> HRESULT;
@@ -95,7 +95,7 @@ mod Windows {
         extern fn CoDisconnectObject(#[in] pUnk: LPUNKNOWN, #[in] dwReserved: DWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoEnableCallCancellation(#[in] #[opt] pReserved: LPVOID) -> HRESULT;
+        extern fn CoEnableCallCancellation(#[in] #[opt] #[read_only] pReserved: LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         extern fn CoFreeUnusedLibraries();
         #[library("ole32.dll")]
@@ -113,7 +113,7 @@ mod Windows {
         extern fn CoGetCancelObject(#[in] dwThreadId: DWORD, #[in] iid: &IID, #[out] ppUnk: *mut *mut void) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoGetClassObject(#[in] rclsid: &IID, #[in] dwClsContext: DWORD, #[in] #[opt] pvReserved: LPVOID, #[in] riid: &IID, #[out] ppv: *mut LPVOID) -> HRESULT;
+        extern fn CoGetClassObject(#[in] rclsid: &IID, #[in] dwClsContext: DWORD, #[in] #[opt] #[read_only] pvReserved: LPVOID, #[in] riid: &IID, #[out] ppv: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoGetContextToken(#[out] pToken: *mut ULONG_PTR) -> HRESULT;
@@ -132,7 +132,7 @@ mod Windows {
         extern fn CoGetMalloc(#[in] dwMemContext: DWORD, #[out] #[retval] ppMalloc: *mut LPMALLOC) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoGetMarshalSizeMax(#[out] pulSize: *mut ULONG, #[in] riid: &IID, #[in] pUnk: LPUNKNOWN, #[in] dwDestContext: DWORD, #[in] #[opt] pvDestContext: LPVOID, #[in] mshlflags: DWORD) -> HRESULT;
+        extern fn CoGetMarshalSizeMax(#[out] pulSize: *mut ULONG, #[in] riid: &IID, #[in] pUnk: LPUNKNOWN, #[in] dwDestContext: DWORD, #[in] #[opt] #[read_only] pvDestContext: LPVOID, #[in] mshlflags: DWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoGetObjectContext(#[in] riid: &IID, #[out] ppv: *mut LPVOID) -> HRESULT;
@@ -141,7 +141,7 @@ mod Windows {
         extern fn CoGetPSClsid(#[in] riid: &IID, #[out] pClsid: *mut CLSID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoGetStandardMarshal(#[in] riid: &IID, #[in] #[opt] pUnk: LPUNKNOWN, #[in] dwDestContext: DWORD, #[in] #[opt] pvDestContext: LPVOID, #[in] mshlflags: DWORD, #[out] #[retval] ppMarshal: *mut LPMARSHAL) -> HRESULT;
+        extern fn CoGetStandardMarshal(#[in] riid: &IID, #[in] #[opt] pUnk: LPUNKNOWN, #[in] dwDestContext: DWORD, #[in] #[opt] #[read_only] pvDestContext: LPVOID, #[in] mshlflags: DWORD, #[out] #[retval] ppMarshal: *mut LPMARSHAL) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoGetStdMarshalEx(#[in] pUnkOuter: LPUNKNOWN, #[in] smexflags: DWORD, #[out] #[retval] ppUnkInner: *mut LPUNKNOWN) -> HRESULT;
@@ -156,13 +156,13 @@ mod Windows {
         extern fn CoIncrementMTAUsage(#[out] pCookie: *mut CO_MTA_USAGE_COOKIE) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoInitializeEx(#[in] #[opt] pvReserved: LPVOID, #[in] dwCoInit: DWORD) -> HRESULT;
+        extern fn CoInitializeEx(#[in] #[opt] #[read_only] pvReserved: LPVOID, #[in] dwCoInit: DWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoInitializeSecurity(#[in] #[opt] pSecDesc: PSECURITY_DESCRIPTOR, #[in] cAuthSvc: LONG, #[buffer(cAuthSvc)] #[in] #[opt] asAuthSvc: *mut SOLE_AUTHENTICATION_SERVICE, #[in] #[opt] pReserved1: *mut void, #[in] dwAuthnLevel: DWORD, #[in] dwImpLevel: DWORD, #[in] #[opt] pAuthList: *mut void, #[in] dwCapabilities: DWORD, #[in] #[opt] pReserved3: *mut void) -> HRESULT;
+        extern fn CoInitializeSecurity(#[in] #[opt] #[read_only] pSecDesc: PSECURITY_DESCRIPTOR, #[in] cAuthSvc: LONG, #[buffer(cAuthSvc)] #[in] #[opt] #[read_only] asAuthSvc: *mut SOLE_AUTHENTICATION_SERVICE, #[in] #[opt] #[read_only] pReserved1: *mut void, #[in] dwAuthnLevel: DWORD, #[in] dwImpLevel: DWORD, #[in] #[opt] #[read_only] pAuthList: *mut void, #[in] dwCapabilities: DWORD, #[in] #[opt] #[read_only] pReserved3: *mut void) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoInvalidateRemoteMachineBindings(#[in] pszMachineName: LPOLESTR) -> HRESULT;
+        extern fn CoInvalidateRemoteMachineBindings(#[in] #[read_only] pszMachineName: LPOLESTR) -> HRESULT;
         #[library("ole32.dll")]
         extern fn CoIsHandlerConnected(#[in] pUnk: LPUNKNOWN) -> BOOL;
         #[library("ole32.dll")]
@@ -175,7 +175,7 @@ mod Windows {
         extern fn CoMarshalInterThreadInterfaceInStream(#[in] riid: &IID, #[in] pUnk: LPUNKNOWN, #[out] #[retval] ppStm: *mut LPSTREAM) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoMarshalInterface(#[in] pStm: LPSTREAM, #[in] riid: &IID, #[in] pUnk: LPUNKNOWN, #[in] dwDestContext: DWORD, #[in] #[opt] pvDestContext: LPVOID, #[in] mshlflags: DWORD) -> HRESULT;
+        extern fn CoMarshalInterface(#[in] pStm: LPSTREAM, #[in] riid: &IID, #[in] pUnk: LPUNKNOWN, #[in] dwDestContext: DWORD, #[in] #[opt] #[read_only] pvDestContext: LPVOID, #[in] mshlflags: DWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoQueryAuthenticationServices(#[out] pcAuthSvc: *mut DWORD, #[incomplete] #[out] asAuthSvc: *mut *mut SOLE_AUTHENTICATION_SERVICE) -> HRESULT;
@@ -192,7 +192,7 @@ mod Windows {
         extern fn CoRegisterClassObject(#[in] rclsid: &IID, #[in] pUnk: LPUNKNOWN, #[in] dwClsContext: DWORD, #[in] flags: DWORD, #[out] lpdwRegister: LPDWORD) -> HRESULT;
         #[library("api-ms-win-core-com-l1-1-3.dll")]
         #[must_use]
-        extern fn CoRegisterDeviceCatalog(#[in] deviceInstanceId: PCWSTR, #[out] cookie: *mut CO_DEVICE_CATALOG_COOKIE) -> HRESULT;
+        extern fn CoRegisterDeviceCatalog(#[in] #[read_only] deviceInstanceId: PCWSTR, #[out] cookie: *mut CO_DEVICE_CATALOG_COOKIE) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoRegisterPSClsid(#[in] riid: &IID, #[in] rclsid: &IID) -> HRESULT;
@@ -214,13 +214,13 @@ mod Windows {
         extern fn CoRevokeClassObject(#[in] dwRegister: DWORD) -> HRESULT;
         #[library("api-ms-win-core-com-l1-1-3.dll")]
         #[must_use]
-        extern fn CoRevokeDeviceCatalog(#[in] cookie: CO_DEVICE_CATALOG_COOKIE) -> HRESULT;
+        extern fn CoRevokeDeviceCatalog(#[in] #[read_only] cookie: CO_DEVICE_CATALOG_COOKIE) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoSetCancelObject(#[in] #[opt] pUnk: IUnknown) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoSetProxyBlanket(#[in] pProxy: IUnknown, #[in] dwAuthnSvc: DWORD, #[in] dwAuthzSvc: DWORD, #[in] #[opt] pServerPrincName: *mut OLECHAR, #[in] dwAuthnLevel: DWORD, #[in] dwImpLevel: DWORD, #[in] #[opt] pAuthInfo: RPC_AUTH_IDENTITY_HANDLE, #[in] dwCapabilities: DWORD) -> HRESULT;
+        extern fn CoSetProxyBlanket(#[in] pProxy: IUnknown, #[in] dwAuthnSvc: DWORD, #[in] dwAuthzSvc: DWORD, #[in] #[opt] #[read_only] pServerPrincName: *mut OLECHAR, #[in] dwAuthnLevel: DWORD, #[in] dwImpLevel: DWORD, #[in] #[opt] #[read_only] pAuthInfo: RPC_AUTH_IDENTITY_HANDLE, #[in] dwCapabilities: DWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CoSuspendClassObjects() -> HRESULT;
@@ -246,9 +246,9 @@ mod Windows {
         extern fn CoUnmarshalInterface(#[in] pStm: LPSTREAM, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn CoWaitForMultipleHandles(#[in] dwFlags: DWORD, #[in] dwTimeout: DWORD, #[in] cHandles: ULONG, #[buffer(cHandles)] #[in] pHandles: LPHANDLE, #[out] lpdwindex: LPDWORD) -> HRESULT;
+        extern fn CoWaitForMultipleHandles(#[in] dwFlags: DWORD, #[in] dwTimeout: DWORD, #[in] cHandles: ULONG, #[buffer(cHandles)] #[in] #[read_only] pHandles: LPHANDLE, #[out] lpdwindex: LPDWORD) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn CoWaitForMultipleObjects(#[in] dwFlags: DWORD, #[in] dwTimeout: DWORD, #[in] cHandles: ULONG, #[buffer(cHandles)] #[in] pHandles: *const HANDLE, #[out] lpdwindex: LPDWORD) -> HRESULT;
+        extern fn CoWaitForMultipleObjects(#[in] dwFlags: DWORD, #[in] dwTimeout: DWORD, #[in] cHandles: ULONG, #[buffer(cHandles)] #[in] #[read_only] pHandles: *const HANDLE, #[out] lpdwindex: LPDWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
         extern fn CreateStreamOnHGlobal(hGlobal: HGLOBAL, #[in] fDeleteOnRelease: BOOL, #[out] #[retval] ppstm: *mut LPSTREAM) -> HRESULT;
@@ -257,7 +257,7 @@ mod Windows {
         extern fn GetHGlobalFromStream(#[in] pstm: LPSTREAM, #[out] phglobal: *mut HGLOBAL) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn IIDFromString(#[in] lpsz: LPCOLESTR, #[out] lpiid: LPIID) -> HRESULT;
+        extern fn IIDFromString(#[in] #[read_only] lpsz: LPCOLESTR, #[out] lpiid: LPIID) -> HRESULT;
         extern fn LPFNCANUNLOADNOW() -> HRESULT;
         extern fn LPFNGETCLASSOBJECT(param0: &IID, param1: &IID, param2: *mut LPVOID) -> HRESULT;
         type PServerInformation = *mut ServerInformation;

@@ -83,7 +83,7 @@ mod Windows {
             DataSetRangesCount: ULONG,
             DataSetRanges: [MP_DEVICE_DATA_SET_RANGE; 1],
         }
-        extern "C" fn DUMP_DEVICE_POWERON_ROUTINE(#[in] Context: PVOID) -> LONG;
+        extern "C" fn DUMP_DEVICE_POWERON_ROUTINE(#[in] #[read_only] Context: PVOID) -> LONG;
         struct DUMP_DRIVER {
             DumpDriverList: PVOID,
             DriverName: [WCHAR; 15],
@@ -543,7 +543,7 @@ mod Windows {
         type PATA_PASS_THROUGH_EX32 = *mut ATA_PASS_THROUGH_EX32;
         type PBOOT_PARTITION_REQUEST_BLOCK = *mut BOOT_PARTITION_REQUEST_BLOCK;
         type PDSM_NOTIFICATION_REQUEST_BLOCK = *mut DSM_NOTIFICATION_REQUEST_BLOCK;
-        extern "C" fn PDUMP_DEVICE_POWERON_ROUTINE(#[in] Context: PVOID) -> LONG;
+        extern "C" fn PDUMP_DEVICE_POWERON_ROUTINE(#[in] #[read_only] Context: PVOID) -> LONG;
         type PDUMP_DRIVER = *mut DUMP_DRIVER;
         type PDUMP_DRIVER_EX = *mut DUMP_DRIVER_EX;
         type PDUMP_POINTERS = *mut DUMP_POINTERS;

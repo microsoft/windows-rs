@@ -7,11 +7,11 @@ mod Windows {
         interface IRoSimpleMetaDataBuilder {
             fn SetWinRtInterface(&self, iid: GUID) -> HRESULT;
             fn SetDelegate(&self, iid: GUID) -> HRESULT;
-            fn SetInterfaceGroupSimpleDefault(&self, name: PCWSTR, defaultInterfaceName: PCWSTR, #[in] #[opt] defaultInterfaceIID: *const GUID) -> HRESULT;
-            fn SetInterfaceGroupParameterizedDefault(&self, name: PCWSTR, elementCount: UINT32, #[buffer(elementCount)] #[in] defaultInterfaceNameElements: *mut PCWSTR) -> HRESULT;
-            fn SetRuntimeClassSimpleDefault(&self, name: PCWSTR, defaultInterfaceName: PCWSTR, #[in] #[opt] defaultInterfaceIID: *const GUID) -> HRESULT;
-            fn SetRuntimeClassParameterizedDefault(&self, name: PCWSTR, elementCount: UINT32, #[buffer(elementCount)] #[in] defaultInterfaceNameElements: *const PCWSTR) -> HRESULT;
-            fn SetStruct(&self, name: PCWSTR, numFields: UINT32, #[buffer(numFields)] #[in] fieldTypeNames: *const PCWSTR) -> HRESULT;
+            fn SetInterfaceGroupSimpleDefault(&self, name: PCWSTR, defaultInterfaceName: PCWSTR, #[in] #[opt] #[read_only] defaultInterfaceIID: *const GUID) -> HRESULT;
+            fn SetInterfaceGroupParameterizedDefault(&self, name: PCWSTR, elementCount: UINT32, #[buffer(elementCount)] #[in] #[read_only] defaultInterfaceNameElements: *mut PCWSTR) -> HRESULT;
+            fn SetRuntimeClassSimpleDefault(&self, name: PCWSTR, defaultInterfaceName: PCWSTR, #[in] #[opt] #[read_only] defaultInterfaceIID: *const GUID) -> HRESULT;
+            fn SetRuntimeClassParameterizedDefault(&self, name: PCWSTR, elementCount: UINT32, #[buffer(elementCount)] #[in] #[read_only] defaultInterfaceNameElements: *const PCWSTR) -> HRESULT;
+            fn SetStruct(&self, name: PCWSTR, numFields: UINT32, #[buffer(numFields)] #[in] #[read_only] fieldTypeNames: *const PCWSTR) -> HRESULT;
             fn SetEnum(&self, name: PCWSTR, baseType: PCWSTR) -> HRESULT;
             fn SetParameterizedInterface(&self, piid: GUID, numArgs: UINT32) -> HRESULT;
             fn SetParameterizedDelegate(&self, piid: GUID, numArgs: UINT32) -> HRESULT;
@@ -21,8 +21,8 @@ mod Windows {
             unused: i32,
         }
         #[library("api-ms-win-core-winrt-roparameterizediid-l1-1-0.dll")]
-        extern fn RoFreeParameterizedTypeExtra(#[in] extra: ROPARAMIIDHANDLE);
+        extern fn RoFreeParameterizedTypeExtra(#[in] #[read_only] extra: ROPARAMIIDHANDLE);
         #[library("api-ms-win-core-winrt-roparameterizediid-l1-1-0.dll")]
-        extern fn RoParameterizedTypeExtraGetTypeSignature(#[in] extra: ROPARAMIIDHANDLE) -> PCSTR;
+        extern fn RoParameterizedTypeExtraGetTypeSignature(#[in] #[read_only] extra: ROPARAMIIDHANDLE) -> PCSTR;
     }
 }

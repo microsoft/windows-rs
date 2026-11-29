@@ -18,7 +18,7 @@ mod Windows {
         }
         #[guid(0x69e3693e_8e1e_4e63_ac4c_7fdc21d9731d)]
         interface IVideoFrameNativeFactory: IInspectable {
-            fn CreateFromMFSample(&self, #[in] data: IMFSample, #[in] subtype: &GUID, #[in] width: UINT32, #[in] height: UINT32, #[in] forceReadOnly: BOOL, #[in] #[opt] minDisplayAperture: *const MFVideoArea, #[in] #[opt] device: IMFDXGIDeviceManager, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut LPVOID) -> HRESULT;
+            fn CreateFromMFSample(&self, #[in] data: IMFSample, #[in] subtype: &GUID, #[in] width: UINT32, #[in] height: UINT32, #[in] forceReadOnly: BOOL, #[in] #[opt] #[read_only] minDisplayAperture: *const MFVideoArea, #[in] #[opt] device: IMFDXGIDeviceManager, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut LPVOID) -> HRESULT;
         }
     }
 }

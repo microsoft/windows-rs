@@ -3,29 +3,29 @@ mod Windows {
     mod Win32 {
         type ASYNCCOMPLETIONHANDLE = usize;
         #[library("USERENV.dll")]
-        extern fn CreateAppContainerProfile(#[in] pszAppContainerName: PCWSTR, #[in] pszDisplayName: PCWSTR, #[in] pszDescription: PCWSTR, #[buffer(dwCapabilityCount)] #[in] #[opt] pCapabilities: PSID_AND_ATTRIBUTES, #[in] dwCapabilityCount: DWORD, #[out] ppSidAppContainerSid: *mut PSID) -> HRESULT;
+        extern fn CreateAppContainerProfile(#[in] #[read_only] pszAppContainerName: PCWSTR, #[in] #[read_only] pszDisplayName: PCWSTR, #[in] #[read_only] pszDescription: PCWSTR, #[buffer(dwCapabilityCount)] #[in] #[opt] #[read_only] pCapabilities: PSID_AND_ATTRIBUTES, #[in] dwCapabilityCount: DWORD, #[out] ppSidAppContainerSid: *mut PSID) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn CreateEnvironmentBlock(#[incomplete] lpEnvironment: *mut LPVOID, #[in] #[opt] hToken: HANDLE, #[in] bInherit: BOOL) -> BOOL;
+        extern fn CreateEnvironmentBlock(#[incomplete] lpEnvironment: *mut LPVOID, #[in] #[opt] #[read_only] hToken: HANDLE, #[in] bInherit: BOOL) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn CreateProfile(#[in] pszUserSid: LPCWSTR, #[in] pszUserName: LPCWSTR, #[buffer(cchProfilePath)] #[out] pszProfilePath: LPWSTR, #[in] cchProfilePath: DWORD) -> HRESULT;
+        extern fn CreateProfile(#[in] #[read_only] pszUserSid: LPCWSTR, #[in] #[read_only] pszUserName: LPCWSTR, #[buffer(cchProfilePath)] #[out] pszProfilePath: LPWSTR, #[in] cchProfilePath: DWORD) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn DeleteAppContainerProfile(#[in] pszAppContainerName: PCWSTR) -> HRESULT;
+        extern fn DeleteAppContainerProfile(#[in] #[read_only] pszAppContainerName: PCWSTR) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn DeleteProfileA(#[in] lpSidString: LPCSTR, #[in] #[opt] lpProfilePath: LPCSTR, #[in] #[opt] lpComputerName: LPCSTR) -> BOOL;
+        extern fn DeleteProfileA(#[in] #[read_only] lpSidString: LPCSTR, #[in] #[opt] #[read_only] lpProfilePath: LPCSTR, #[in] #[opt] #[read_only] lpComputerName: LPCSTR) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn DeleteProfileW(#[in] lpSidString: LPCWSTR, #[in] #[opt] lpProfilePath: LPCWSTR, #[in] #[opt] lpComputerName: LPCWSTR) -> BOOL;
+        extern fn DeleteProfileW(#[in] #[read_only] lpSidString: LPCWSTR, #[in] #[opt] #[read_only] lpProfilePath: LPCWSTR, #[in] #[opt] #[read_only] lpComputerName: LPCWSTR) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn DeriveAppContainerSidFromAppContainerName(#[in] pszAppContainerName: PCWSTR, #[out] ppsidAppContainerSid: *mut PSID) -> HRESULT;
+        extern fn DeriveAppContainerSidFromAppContainerName(#[in] #[read_only] pszAppContainerName: PCWSTR, #[out] ppsidAppContainerSid: *mut PSID) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn DeriveRestrictedAppContainerSidFromAppContainerSidAndRestrictedName(#[in] psidAppContainerSid: PSID, #[in] pszRestrictedAppContainerName: PCWSTR, #[out] ppsidRestrictedAppContainerSid: *mut PSID) -> HRESULT;
+        extern fn DeriveRestrictedAppContainerSidFromAppContainerSidAndRestrictedName(#[in] #[read_only] psidAppContainerSid: PSID, #[in] #[read_only] pszRestrictedAppContainerName: PCWSTR, #[out] ppsidRestrictedAppContainerSid: *mut PSID) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn DestroyEnvironmentBlock(#[in] lpEnvironment: LPVOID) -> BOOL;
+        extern fn DestroyEnvironmentBlock(#[in] #[read_only] lpEnvironment: LPVOID) -> BOOL;
         #[library("USERENV.dll")]
         extern fn EnterCriticalPolicySection(#[in] bMachine: BOOL) -> HANDLE;
         #[library("USERENV.dll")]
-        extern fn ExpandEnvironmentStringsForUserA(#[in] #[opt] hToken: HANDLE, #[in] lpSrc: LPCSTR, #[buffer(dwSize)] #[out] lpDest: LPSTR, #[in] dwSize: DWORD) -> BOOL;
+        extern fn ExpandEnvironmentStringsForUserA(#[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[read_only] lpSrc: LPCSTR, #[buffer(dwSize)] #[out] lpDest: LPSTR, #[in] dwSize: DWORD) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn ExpandEnvironmentStringsForUserW(#[in] #[opt] hToken: HANDLE, #[in] lpSrc: LPCWSTR, #[buffer(dwSize)] #[out] lpDest: LPWSTR, #[in] dwSize: DWORD) -> BOOL;
+        extern fn ExpandEnvironmentStringsForUserW(#[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[read_only] lpSrc: LPCWSTR, #[buffer(dwSize)] #[out] lpDest: LPWSTR, #[in] dwSize: DWORD) -> BOOL;
         const FLAG_ASSUME_COMP_WQLFILTER_TRUE: i32 = 33554432;
         const FLAG_ASSUME_SLOW_LINK: i32 = 536870912;
         const FLAG_ASSUME_USER_WQLFILTER_TRUE: i32 = 67108864;
@@ -38,9 +38,9 @@ mod Windows {
         const FLAG_NO_USER: i32 = 1;
         const FLAG_PLANNING_MODE: i32 = 16777216;
         #[library("USERENV.dll")]
-        extern fn FreeGPOListA(#[in] pGPOList: PGROUP_POLICY_OBJECTA) -> BOOL;
+        extern fn FreeGPOListA(#[in] #[read_only] pGPOList: PGROUP_POLICY_OBJECTA) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn FreeGPOListW(#[in] pGPOList: PGROUP_POLICY_OBJECTW) -> BOOL;
+        extern fn FreeGPOListW(#[in] #[read_only] pGPOList: PGROUP_POLICY_OBJECTW) -> BOOL;
         const GPC_BLOCK_POLICY: i32 = 1;
         const GPO_FLAG_DISABLE: i32 = 1;
         const GPO_FLAG_FORCE: i32 = 2;
@@ -122,27 +122,27 @@ mod Windows {
             lpLink: LPWSTR,
         }
         #[library("USERENV.dll")]
-        extern fn GenerateGPNotification(#[in] bMachine: BOOL, #[in] lpwszMgmtProduct: LPCWSTR, #[in] dwMgmtProductOptions: DWORD) -> DWORD;
+        extern fn GenerateGPNotification(#[in] bMachine: BOOL, #[in] #[read_only] lpwszMgmtProduct: LPCWSTR, #[in] dwMgmtProductOptions: DWORD) -> DWORD;
         #[library("USERENV.dll")]
         extern fn GetAllUsersProfileDirectoryA(#[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         #[library("USERENV.dll")]
         extern fn GetAllUsersProfileDirectoryW(#[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPWSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn GetAppContainerFolderPath(#[in] pszAppContainerSid: PCWSTR, #[out] ppszPath: *mut PWSTR) -> HRESULT;
+        extern fn GetAppContainerFolderPath(#[in] #[read_only] pszAppContainerSid: PCWSTR, #[out] ppszPath: *mut PWSTR) -> HRESULT;
         #[library("USERENV.dll")]
         extern fn GetAppContainerRegistryLocation(#[in] desiredAccess: REGSAM, #[out] phAppContainerKey: PHKEY) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn GetAppliedGPOListA(#[in] dwFlags: DWORD, #[in] #[opt] pMachineName: LPCSTR, #[in] #[opt] pSidUser: PSID, #[in] pGuidExtension: *mut GUID, #[out] ppGPOList: *mut PGROUP_POLICY_OBJECTA) -> DWORD;
+        extern fn GetAppliedGPOListA(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pMachineName: LPCSTR, #[in] #[opt] #[read_only] pSidUser: PSID, #[in] #[read_only] pGuidExtension: *mut GUID, #[out] ppGPOList: *mut PGROUP_POLICY_OBJECTA) -> DWORD;
         #[library("USERENV.dll")]
-        extern fn GetAppliedGPOListW(#[in] dwFlags: DWORD, #[in] #[opt] pMachineName: LPCWSTR, #[in] #[opt] pSidUser: PSID, #[in] pGuidExtension: *mut GUID, #[out] ppGPOList: *mut PGROUP_POLICY_OBJECTW) -> DWORD;
+        extern fn GetAppliedGPOListW(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pMachineName: LPCWSTR, #[in] #[opt] #[read_only] pSidUser: PSID, #[in] #[read_only] pGuidExtension: *mut GUID, #[out] ppGPOList: *mut PGROUP_POLICY_OBJECTW) -> DWORD;
         #[library("USERENV.dll")]
         extern fn GetDefaultUserProfileDirectoryA(#[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         #[library("USERENV.dll")]
         extern fn GetDefaultUserProfileDirectoryW(#[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPWSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn GetGPOListA(#[in] #[opt] hToken: HANDLE, #[in] #[opt] lpName: LPCSTR, #[in] #[opt] lpHostName: LPCSTR, #[in] #[opt] lpComputerName: LPCSTR, #[in] dwFlags: DWORD, #[out] pGPOList: *mut PGROUP_POLICY_OBJECTA) -> BOOL;
+        extern fn GetGPOListA(#[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[opt] #[read_only] lpName: LPCSTR, #[in] #[opt] #[read_only] lpHostName: LPCSTR, #[in] #[opt] #[read_only] lpComputerName: LPCSTR, #[in] dwFlags: DWORD, #[out] pGPOList: *mut PGROUP_POLICY_OBJECTA) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn GetGPOListW(#[in] #[opt] hToken: HANDLE, #[in] #[opt] lpName: LPCWSTR, #[in] #[opt] lpHostName: LPCWSTR, #[in] #[opt] lpComputerName: LPCWSTR, #[in] dwFlags: DWORD, #[out] pGPOList: *mut PGROUP_POLICY_OBJECTW) -> BOOL;
+        extern fn GetGPOListW(#[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[opt] #[read_only] lpName: LPCWSTR, #[in] #[opt] #[read_only] lpHostName: LPCWSTR, #[in] #[opt] #[read_only] lpComputerName: LPCWSTR, #[in] dwFlags: DWORD, #[out] pGPOList: *mut PGROUP_POLICY_OBJECTW) -> BOOL;
         #[library("USERENV.dll")]
         extern fn GetProfileType(#[out] dwFlags: *mut DWORD) -> BOOL;
         #[library("USERENV.dll")]
@@ -150,20 +150,20 @@ mod Windows {
         #[library("USERENV.dll")]
         extern fn GetProfilesDirectoryW(#[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPWSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn GetUserProfileDirectoryA(#[in] hToken: HANDLE, #[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
+        extern fn GetUserProfileDirectoryA(#[in] #[read_only] hToken: HANDLE, #[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn GetUserProfileDirectoryW(#[in] hToken: HANDLE, #[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPWSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
+        extern fn GetUserProfileDirectoryW(#[in] #[read_only] hToken: HANDLE, #[buffer(*lpcchSize)] #[opt] #[out] lpProfileDir: LPWSTR, #[in] #[out] lpcchSize: LPDWORD) -> BOOL;
         type LPPOLICYSETTINGSTATUSINFO = *mut POLICYSETTINGSTATUSINFO;
         #[library("USERENV.dll")]
-        extern fn LeaveCriticalPolicySection(#[in] hSection: HANDLE) -> BOOL;
+        extern fn LeaveCriticalPolicySection(#[in] #[read_only] hSection: HANDLE) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn LoadUserProfileA(#[in] hToken: HANDLE, #[in] #[out] lpProfileInfo: LPPROFILEINFOA) -> BOOL;
+        extern fn LoadUserProfileA(#[in] #[read_only] hToken: HANDLE, #[in] #[out] lpProfileInfo: LPPROFILEINFOA) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn LoadUserProfileW(#[in] hToken: HANDLE, #[in] #[out] lpProfileInfo: LPPROFILEINFOW) -> BOOL;
-        extern "C" fn PFNGENERATEGROUPPOLICY(#[in] dwFlags: DWORD, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] pwszSite: *mut WCHAR, #[in] #[opt] pComputerTarget: PRSOP_TARGET, #[in] #[opt] pUserTarget: PRSOP_TARGET) -> DWORD;
-        extern "C" fn PFNPROCESSGROUPPOLICY(#[in] dwFlags: DWORD, #[in] hToken: HANDLE, #[in] hKeyRoot: HKEY, #[in] pDeletedGPOList: PGROUP_POLICY_OBJECT, #[in] pChangedGPOList: PGROUP_POLICY_OBJECT, #[in] pHandle: ASYNCCOMPLETIONHANDLE, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] pStatusCallback: PFNSTATUSMESSAGECALLBACK) -> DWORD;
-        extern "C" fn PFNPROCESSGROUPPOLICYEX(#[in] dwFlags: DWORD, #[in] hToken: HANDLE, #[in] hKeyRoot: HKEY, #[in] pDeletedGPOList: PGROUP_POLICY_OBJECT, #[in] pChangedGPOList: PGROUP_POLICY_OBJECT, #[in] pHandle: ASYNCCOMPLETIONHANDLE, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] pStatusCallback: PFNSTATUSMESSAGECALLBACK, #[in] #[opt] pWbemServices: IWbemServices, #[out] pRsopStatus: *mut HRESULT) -> DWORD;
-        extern "C" fn PFNSTATUSMESSAGECALLBACK(#[in] bVerbose: BOOL, #[in] lpMessage: LPWSTR) -> DWORD;
+        extern fn LoadUserProfileW(#[in] #[read_only] hToken: HANDLE, #[in] #[out] lpProfileInfo: LPPROFILEINFOW) -> BOOL;
+        extern "C" fn PFNGENERATEGROUPPOLICY(#[in] dwFlags: DWORD, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] #[read_only] pwszSite: *mut WCHAR, #[in] #[opt] #[read_only] pComputerTarget: PRSOP_TARGET, #[in] #[opt] #[read_only] pUserTarget: PRSOP_TARGET) -> DWORD;
+        extern "C" fn PFNPROCESSGROUPPOLICY(#[in] dwFlags: DWORD, #[in] #[read_only] hToken: HANDLE, #[in] #[read_only] hKeyRoot: HKEY, #[in] #[read_only] pDeletedGPOList: PGROUP_POLICY_OBJECT, #[in] #[read_only] pChangedGPOList: PGROUP_POLICY_OBJECT, #[in] pHandle: ASYNCCOMPLETIONHANDLE, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] pStatusCallback: PFNSTATUSMESSAGECALLBACK) -> DWORD;
+        extern "C" fn PFNPROCESSGROUPPOLICYEX(#[in] dwFlags: DWORD, #[in] #[read_only] hToken: HANDLE, #[in] #[read_only] hKeyRoot: HKEY, #[in] #[read_only] pDeletedGPOList: PGROUP_POLICY_OBJECT, #[in] #[read_only] pChangedGPOList: PGROUP_POLICY_OBJECT, #[in] pHandle: ASYNCCOMPLETIONHANDLE, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] pStatusCallback: PFNSTATUSMESSAGECALLBACK, #[in] #[opt] pWbemServices: IWbemServices, #[out] pRsopStatus: *mut HRESULT) -> DWORD;
+        extern "C" fn PFNSTATUSMESSAGECALLBACK(#[in] bVerbose: BOOL, #[in] #[read_only] lpMessage: LPWSTR) -> DWORD;
         type PGPO_LINK = *mut GPO_LINK;
         type PGROUP_POLICY_OBJECT = *mut GROUP_POLICY_OBJECTA;
         type PGROUP_POLICY_OBJECTA = *mut GROUP_POLICY_OBJECTA;
@@ -186,9 +186,9 @@ mod Windows {
         const PT_ROAMING_PREEXISTING: i32 = 8;
         const PT_TEMPORARY: i32 = 1;
         #[library("USERENV.dll")]
-        extern fn ProcessGroupPolicyCompleted(#[in] extensionId: REFGPEXTENSIONID, #[in] pAsyncHandle: ASYNCCOMPLETIONHANDLE, #[in] dwStatus: DWORD) -> DWORD;
+        extern fn ProcessGroupPolicyCompleted(#[in] #[read_only] extensionId: REFGPEXTENSIONID, #[in] pAsyncHandle: ASYNCCOMPLETIONHANDLE, #[in] dwStatus: DWORD) -> DWORD;
         #[library("USERENV.dll")]
-        extern fn ProcessGroupPolicyCompletedEx(#[in] extensionId: REFGPEXTENSIONID, #[in] pAsyncHandle: ASYNCCOMPLETIONHANDLE, #[in] dwStatus: DWORD, #[in] RsopStatus: HRESULT) -> DWORD;
+        extern fn ProcessGroupPolicyCompletedEx(#[in] #[read_only] extensionId: REFGPEXTENSIONID, #[in] pAsyncHandle: ASYNCCOMPLETIONHANDLE, #[in] dwStatus: DWORD, #[in] RsopStatus: HRESULT) -> DWORD;
         type REFGPEXTENSIONID = *mut GUID;
         const RP_FORCE: i32 = 1;
         const RP_SYNC: i32 = 2;
@@ -208,15 +208,15 @@ mod Windows {
         #[library("USERENV.dll")]
         extern fn RefreshPolicyEx(#[in] bMachine: BOOL, #[in] dwOptions: DWORD) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn RegisterGPNotification(#[in] hEvent: HANDLE, #[in] bMachine: BOOL) -> BOOL;
+        extern fn RegisterGPNotification(#[in] #[read_only] hEvent: HANDLE, #[in] bMachine: BOOL) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn RsopAccessCheckByType(#[in] pSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] pPrincipalSelfSid: PSID, #[in] pRsopToken: PRSOPTOKEN, #[in] dwDesiredAccessMask: DWORD, #[buffer(ObjectTypeListLength)] #[in] #[opt] pObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: DWORD, #[in] pGenericMapping: PGENERIC_MAPPING, #[in] #[incomplete] #[opt] pPrivilegeSet: PPRIVILEGE_SET, #[in] #[opt] pdwPrivilegeSetLength: LPDWORD, #[out] pdwGrantedAccessMask: LPDWORD, #[out] pbAccessStatus: LPBOOL) -> HRESULT;
+        extern fn RsopAccessCheckByType(#[in] #[read_only] pSecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] #[opt] #[read_only] pPrincipalSelfSid: PSID, #[in] #[read_only] pRsopToken: PRSOPTOKEN, #[in] dwDesiredAccessMask: DWORD, #[buffer(ObjectTypeListLength)] #[in] #[opt] #[read_only] pObjectTypeList: POBJECT_TYPE_LIST, #[in] ObjectTypeListLength: DWORD, #[in] #[read_only] pGenericMapping: PGENERIC_MAPPING, #[in] #[incomplete] #[opt] #[read_only] pPrivilegeSet: PPRIVILEGE_SET, #[in] #[opt] #[read_only] pdwPrivilegeSetLength: LPDWORD, #[out] pdwGrantedAccessMask: LPDWORD, #[out] pbAccessStatus: LPBOOL) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn RsopFileAccessCheck(#[in] pszFileName: LPWSTR, #[in] pRsopToken: PRSOPTOKEN, #[in] dwDesiredAccessMask: DWORD, #[out] pdwGrantedAccessMask: LPDWORD, #[out] pbAccessStatus: LPBOOL) -> HRESULT;
+        extern fn RsopFileAccessCheck(#[in] #[read_only] pszFileName: LPWSTR, #[in] #[read_only] pRsopToken: PRSOPTOKEN, #[in] dwDesiredAccessMask: DWORD, #[out] pdwGrantedAccessMask: LPDWORD, #[out] pbAccessStatus: LPBOOL) -> HRESULT;
         #[library("USERENV.dll")]
         extern fn RsopResetPolicySettingStatus(#[in] dwFlags: DWORD, #[in] pServices: IWbemServices, #[in] pSettingInstance: IWbemClassObject) -> HRESULT;
         #[library("USERENV.dll")]
-        extern fn RsopSetPolicySettingStatus(#[in] dwFlags: DWORD, #[in] pServices: IWbemServices, #[in] pSettingInstance: IWbemClassObject, #[in] nInfo: DWORD, #[buffer(nInfo)] #[in] pStatus: *mut POLICYSETTINGSTATUSINFO) -> HRESULT;
+        extern fn RsopSetPolicySettingStatus(#[in] dwFlags: DWORD, #[in] pServices: IWbemServices, #[in] pSettingInstance: IWbemClassObject, #[in] nInfo: DWORD, #[buffer(nInfo)] #[in] #[read_only] pStatus: *mut POLICYSETTINGSTATUSINFO) -> HRESULT;
         #[repr(i32)]
         enum SETTINGSTATUS {
             RSOPUnspecified = 0,
@@ -226,8 +226,8 @@ mod Windows {
             RSOPSubsettingFailed = 4,
         }
         #[library("USERENV.dll")]
-        extern fn UnloadUserProfile(#[in] hToken: HANDLE, #[in] hProfile: HANDLE) -> BOOL;
+        extern fn UnloadUserProfile(#[in] #[read_only] hToken: HANDLE, #[in] #[read_only] hProfile: HANDLE) -> BOOL;
         #[library("USERENV.dll")]
-        extern fn UnregisterGPNotification(#[in] hEvent: HANDLE) -> BOOL;
+        extern fn UnregisterGPNotification(#[in] #[read_only] hEvent: HANDLE) -> BOOL;
     }
 }

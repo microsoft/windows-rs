@@ -1,12 +1,12 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        extern "C" fn EVT_VHF_ASYNC_OPERATION(#[in] VhfClientContext: PVOID, #[in] VhfOperationHandle: VHFOPERATIONHANDLE, #[in] #[opt] VhfOperationContext: PVOID, #[in] HidTransferPacket: PHID_XFER_PACKET);
-        extern "C" fn EVT_VHF_CLEANUP(#[in] VhfClientContext: PVOID);
-        extern "C" fn EVT_VHF_READY_FOR_NEXT_READ_REPORT(#[in] VhfClientContext: PVOID);
-        extern "C" fn PEVT_VHF_ASYNC_OPERATION(#[in] VhfClientContext: PVOID, #[in] VhfOperationHandle: VHFOPERATIONHANDLE, #[in] #[opt] VhfOperationContext: PVOID, #[in] HidTransferPacket: PHID_XFER_PACKET);
-        extern "C" fn PEVT_VHF_CLEANUP(#[in] VhfClientContext: PVOID);
-        extern "C" fn PEVT_VHF_READY_FOR_NEXT_READ_REPORT(#[in] VhfClientContext: PVOID);
+        extern "C" fn EVT_VHF_ASYNC_OPERATION(#[in] #[read_only] VhfClientContext: PVOID, #[in] #[read_only] VhfOperationHandle: VHFOPERATIONHANDLE, #[in] #[opt] #[read_only] VhfOperationContext: PVOID, #[in] #[read_only] HidTransferPacket: PHID_XFER_PACKET);
+        extern "C" fn EVT_VHF_CLEANUP(#[in] #[read_only] VhfClientContext: PVOID);
+        extern "C" fn EVT_VHF_READY_FOR_NEXT_READ_REPORT(#[in] #[read_only] VhfClientContext: PVOID);
+        extern "C" fn PEVT_VHF_ASYNC_OPERATION(#[in] #[read_only] VhfClientContext: PVOID, #[in] #[read_only] VhfOperationHandle: VHFOPERATIONHANDLE, #[in] #[opt] #[read_only] VhfOperationContext: PVOID, #[in] #[read_only] HidTransferPacket: PHID_XFER_PACKET);
+        extern "C" fn PEVT_VHF_CLEANUP(#[in] #[read_only] VhfClientContext: PVOID);
+        extern "C" fn PEVT_VHF_READY_FOR_NEXT_READ_REPORT(#[in] #[read_only] VhfClientContext: PVOID);
         type PVHF_CONFIG = *mut VHF_CONFIG;
         type VHFHANDLE = *mut void;
         type VHFOPERATIONHANDLE = *mut void;

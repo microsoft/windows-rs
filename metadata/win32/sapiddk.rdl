@@ -14,7 +14,7 @@ mod Windows {
         }
         #[guid(0xf4711347_e608_11d2_a086_00c04f8ef9b5)]
         interface ISpErrorLog: IUnknown {
-            fn AddError(&self, #[in] lLineNumber: i32, #[in] hr: HRESULT, #[in] pszDescription: LPCWSTR, #[in] #[opt] pszHelpFile: LPCWSTR, #[in] dwHelpContext: DWORD) -> HRESULT;
+            fn AddError(&self, #[in] lLineNumber: i32, #[in] hr: HRESULT, #[in] pszDescription: LPCWSTR, #[in] #[opt] #[read_only] pszHelpFile: LPCWSTR, #[in] dwHelpContext: DWORD) -> HRESULT;
         }
         #[guid(0x3ddca27c_665c_4786_9f97_8c90c3488b61)]
         interface ISpGramCompBackend: ISpGrammarBuilder {
@@ -27,12 +27,12 @@ mod Windows {
         }
         #[guid(0x12d7360f_a1c9_11d3_bc90_00c04f72df9f)]
         interface ISpITNProcessor: IUnknown {
-            fn LoadITNGrammar(&self, #[in] pszCLSID: LPWSTR) -> HRESULT;
+            fn LoadITNGrammar(&self, #[in] #[read_only] pszCLSID: LPWSTR) -> HRESULT;
             fn ITNPhrase(&self, #[in] pPhrase: ISpPhraseBuilder) -> HRESULT;
         }
         #[guid(0x06b64f9f_7fda_11d2_b4f2_00c04f797396)]
         interface ISpObjectTokenEnumBuilder: IEnumSpObjectTokens {
-            fn SetAttribs(&self, #[in] #[opt] pszReqAttribs: LPCWSTR, #[in] #[opt] pszOptAttribs: LPCWSTR) -> HRESULT;
+            fn SetAttribs(&self, #[in] #[opt] #[read_only] pszReqAttribs: LPCWSTR, #[in] #[opt] #[read_only] pszOptAttribs: LPCWSTR) -> HRESULT;
             fn AddTokens(&self, #[in] cTokens: ULONG, #[in] pToken: *mut ISpObjectToken) -> HRESULT;
             fn AddTokensFromDataKey(&self, #[in] pDataKey: ISpDataKey, #[in] pszSubKey: LPCWSTR, #[in] pszCategoryId: LPCWSTR) -> HRESULT;
             fn AddTokensFromTokenEnum(&self, #[in] pTokenEnum: IEnumSpObjectTokens) -> HRESULT;
@@ -49,8 +49,8 @@ mod Windows {
         }
         #[guid(0xdefd682a_fe0a_42b9_bfa1_56d3d6cecfaf)]
         interface ISpPrivateEngineCallEx: IUnknown {
-            fn CallEngineSynchronize(&self, #[buffer(bytes(ulInFrameSize))] #[in] pInFrame: *const void, #[in] ulInFrameSize: ULONG, #[incomplete] #[out] ppCoMemOutFrame: *mut *mut void, #[buffer(1)] #[out] pulOutFrameSize: *mut ULONG) -> HRESULT;
-            fn CallEngineImmediate(&self, #[buffer(bytes(ulInFrameSize))] #[in] pInFrame: *const void, #[in] ulInFrameSize: ULONG, #[incomplete] #[out] ppCoMemOutFrame: *mut *mut void, #[buffer(1)] #[out] pulOutFrameSize: *mut ULONG) -> HRESULT;
+            fn CallEngineSynchronize(&self, #[buffer(bytes(ulInFrameSize))] #[in] #[read_only] pInFrame: *const void, #[in] ulInFrameSize: ULONG, #[incomplete] #[out] ppCoMemOutFrame: *mut *mut void, #[buffer(1)] #[out] pulOutFrameSize: *mut ULONG) -> HRESULT;
+            fn CallEngineImmediate(&self, #[buffer(bytes(ulInFrameSize))] #[in] #[read_only] pInFrame: *const void, #[in] ulInFrameSize: ULONG, #[incomplete] #[out] ppCoMemOutFrame: *mut *mut void, #[buffer(1)] #[out] pulOutFrameSize: *mut ULONG) -> HRESULT;
         }
         #[guid(0xfece8294_2be1_408f_8e68_2de377092f0e)]
         interface ISpSRAlternates: IUnknown {
@@ -59,7 +59,7 @@ mod Windows {
         }
         #[guid(0xf338f437_cb33_4020_9cab_c71ff9ce12d3)]
         interface ISpSRAlternates2: ISpSRAlternates {
-            fn CommitText(&self, #[in] pAltRequest: *mut SPPHRASEALTREQUEST, #[in] #[opt] pcszNewText: LPCWSTR, #[in] commitFlags: SPCOMMITFLAGS) -> HRESULT;
+            fn CommitText(&self, #[in] pAltRequest: *mut SPPHRASEALTREQUEST, #[in] #[opt] #[read_only] pcszNewText: LPCWSTR, #[in] commitFlags: SPCOMMITFLAGS) -> HRESULT;
         }
         #[guid(0x2f472991_854b_4465_b613_fbafb3ad8ed8)]
         interface ISpSREngine: IUnknown {
@@ -76,13 +76,13 @@ mod Windows {
             fn LoadSLM(&self, #[in] pvEngineGrammar: *mut void, #[in] pszTopicName: LPCWSTR) -> HRESULT;
             fn UnloadSLM(&self, #[in] pvEngineGrammar: *mut void) -> HRESULT;
             fn SetSLMState(&self, #[in] pvEngineGrammar: *mut void, #[in] NewState: SPRULESTATE) -> HRESULT;
-            fn SetWordSequenceData(&self, #[in] pvEngineGrammar: *mut void, #[buffer(cchText)] #[in] pText: *const WCHAR, #[in] cchText: ULONG, #[in] pInfo: *const SPTEXTSELECTIONINFO) -> HRESULT;
+            fn SetWordSequenceData(&self, #[in] pvEngineGrammar: *mut void, #[buffer(cchText)] #[in] #[read_only] pText: *const WCHAR, #[in] cchText: ULONG, #[in] pInfo: *const SPTEXTSELECTIONINFO) -> HRESULT;
             fn SetTextSelection(&self, #[in] pvEngineGrammar: *mut void, #[in] pInfo: *const SPTEXTSELECTIONINFO) -> HRESULT;
             fn IsPronounceable(&self, #[in] pvEngineGrammar: *mut void, #[in] pszWord: LPCWSTR, #[out] pWordPronounceable: *mut SPWORDPRONOUNCEABLE) -> HRESULT;
             fn OnCreateRecoContext(&self, #[in] hSAPIRecoContext: SPRECOCONTEXTHANDLE, #[out] ppvEngineContext: *mut *mut void) -> HRESULT;
             fn OnDeleteRecoContext(&self, #[in] pvEngineContext: *mut void) -> HRESULT;
             fn PrivateCall(&self, #[in] pvEngineContext: *mut void, #[in] #[out] pCallFrame: PVOID, #[in] ulCallFrameSize: ULONG) -> HRESULT;
-            fn SetAdaptationData(&self, #[in] pvEngineContext: *mut void, #[buffer(cch)] #[in] pAdaptationData: *const WCHAR, #[in] cch: ULONG) -> HRESULT;
+            fn SetAdaptationData(&self, #[in] pvEngineContext: *mut void, #[buffer(cch)] #[in] #[read_only] pAdaptationData: *const WCHAR, #[in] cch: ULONG) -> HRESULT;
             fn SetPropertyNum(&self, #[in] eSrc: SPPROPSRC, #[in] pvSrcObj: *mut void, #[in] pName: *const WCHAR, #[in] lValue: LONG) -> HRESULT;
             fn GetPropertyNum(&self, #[in] eSrc: SPPROPSRC, #[in] pvSrcObj: *mut void, #[in] pName: *const WCHAR, #[out] lValue: *mut LONG) -> HRESULT;
             fn SetPropertyString(&self, #[in] eSrc: SPPROPSRC, #[in] pvSrcObj: *mut void, #[in] pName: LPCWSTR, #[in] pValue: LPCWSTR) -> HRESULT;
@@ -96,8 +96,8 @@ mod Windows {
         #[guid(0x7ba627d8_33f9_4375_90c5_9985aee5ede5)]
         interface ISpSREngine2: ISpSREngine {
             fn PrivateCallImmediate(&self, #[in] pvEngineContext: *mut void, #[in] pInCallFrame: *const void, #[in] ulInCallFrameSize: ULONG, #[out] ppvCoMemResponse: *mut *mut void, #[out] pulResponseSize: *mut ULONG) -> HRESULT;
-            fn SetAdaptationData2(&self, #[in] pvEngineContext: *mut void, #[buffer(cch)] #[in] pAdaptationData: *const WCHAR, #[in] cch: ULONG, #[in] pTopicName: LPCWSTR, #[in] eSettings: SPADAPTATIONSETTINGS, #[in] eRelevance: SPADAPTATIONRELEVANCE) -> HRESULT;
-            fn SetGrammarPrefix(&self, #[in] pvEngineGrammar: *mut void, #[in] #[opt] pszPrefix: LPCWSTR, #[in] fIsPrefixRequired: BOOL) -> HRESULT;
+            fn SetAdaptationData2(&self, #[in] pvEngineContext: *mut void, #[buffer(cch)] #[in] #[read_only] pAdaptationData: *const WCHAR, #[in] cch: ULONG, #[in] pTopicName: LPCWSTR, #[in] eSettings: SPADAPTATIONSETTINGS, #[in] eRelevance: SPADAPTATIONRELEVANCE) -> HRESULT;
+            fn SetGrammarPrefix(&self, #[in] pvEngineGrammar: *mut void, #[in] #[opt] #[read_only] pszPrefix: LPCWSTR, #[in] fIsPrefixRequired: BOOL) -> HRESULT;
             fn SetRulePriority(&self, #[in] hRule: SPRULEHANDLE, #[in] pvClientRuleContext: *mut void, #[in] nRulePriority: i32) -> HRESULT;
             fn EmulateRecognition(&self, #[in] pPhrase: ISpPhrase, #[in] dwCompareFlags: DWORD) -> HRESULT;
             fn SetSLMWeight(&self, #[in] pvEngineGrammar: *mut void, #[in] flWeight: f32) -> HRESULT;
@@ -182,7 +182,7 @@ mod Windows {
         #[guid(0xf8e690f0_39cb_4843_b8d7_c84696e1119d)]
         interface ISpTokenUI: IUnknown {
             fn IsUISupported(&self, #[in] pszTypeOfUI: LPCWSTR, #[in] pvExtraData: *mut void, #[in] cbExtraData: ULONG, #[in] punkObject: IUnknown, #[out] pfSupported: *mut BOOL) -> HRESULT;
-            fn DisplayUI(&self, #[in] hwndParent: HWND, #[in] #[opt] pszTitle: LPCWSTR, #[in] pszTypeOfUI: LPCWSTR, #[in] pvExtraData: *mut void, #[in] cbExtraData: ULONG, #[in] pToken: ISpObjectToken, #[in] punkObject: IUnknown) -> HRESULT;
+            fn DisplayUI(&self, #[in] hwndParent: HWND, #[in] #[opt] #[read_only] pszTitle: LPCWSTR, #[in] pszTypeOfUI: LPCWSTR, #[in] pvExtraData: *mut void, #[in] cbExtraData: ULONG, #[in] pToken: ISpObjectToken, #[in] punkObject: IUnknown) -> HRESULT;
         }
         #[encoding("utf-16")]
         const SPALTERNATESCLSID: String = "AlternatesCLSID";
@@ -401,7 +401,7 @@ mod Windows {
         #[guid(0x8e7c791e_4467_11d3_9723_00c04f72db08)]
         interface _ISpPrivateEngineCall: IUnknown {
             fn CallEngine(&self, #[buffer(bytes(ulCallFrameSize))] #[in] #[out] pCallFrame: *mut void, #[in] ulCallFrameSize: ULONG) -> HRESULT;
-            fn CallEngineEx(&self, #[buffer(bytes(ulInFrameSize))] #[in] pInFrame: *const void, #[in] ulInFrameSize: ULONG, #[incomplete] #[out] ppCoMemOutFrame: *mut *mut void, #[buffer(1)] #[out] pulOutFrameSize: *mut ULONG) -> HRESULT;
+            fn CallEngineEx(&self, #[buffer(bytes(ulInFrameSize))] #[in] #[read_only] pInFrame: *const void, #[in] ulInFrameSize: ULONG, #[incomplete] #[out] ppCoMemOutFrame: *mut *mut void, #[buffer(1)] #[out] pulOutFrameSize: *mut ULONG) -> HRESULT;
         }
     }
 }

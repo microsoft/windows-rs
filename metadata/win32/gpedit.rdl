@@ -7,13 +7,13 @@ mod Windows {
         const CLSID_GroupPolicyObject: GUID = 0xea502722_a23d_11d1_a7d3_0000f87571e3;
         const CLSID_RSOPSnapIn: GUID = 0x6dc3804b_7212_458d_adb0_9a07e2ae1fa2;
         #[library("GPEDIT.DLL")]
-        extern fn CreateGPOLink(#[in] lpGPO: LPOLESTR, #[in] lpContainer: LPOLESTR, fHighPriority: BOOL) -> HRESULT;
+        extern fn CreateGPOLink(#[in] #[read_only] lpGPO: LPOLESTR, #[in] #[read_only] lpContainer: LPOLESTR, fHighPriority: BOOL) -> HRESULT;
         #[library("GPEDIT.DLL")]
-        extern fn DeleteAllGPOLinks(#[in] lpContainer: LPOLESTR) -> HRESULT;
+        extern fn DeleteAllGPOLinks(#[in] #[read_only] lpContainer: LPOLESTR) -> HRESULT;
         #[library("GPEDIT.DLL")]
-        extern fn DeleteGPOLink(#[in] lpGPO: LPOLESTR, #[in] lpContainer: LPOLESTR) -> HRESULT;
+        extern fn DeleteGPOLink(#[in] #[read_only] lpGPO: LPOLESTR, #[in] #[read_only] lpContainer: LPOLESTR) -> HRESULT;
         #[library("GPEDIT.DLL")]
-        extern fn ExportRSoPData(#[in] lpNameSpace: LPOLESTR, #[in] lpFileName: LPOLESTR) -> HRESULT;
+        extern fn ExportRSoPData(#[in] #[read_only] lpNameSpace: LPOLESTR, #[in] #[read_only] lpFileName: LPOLESTR) -> HRESULT;
         struct GPOBROWSEINFO {
             dwSize: DWORD,
             dwFlags: DWORD,
@@ -83,15 +83,15 @@ mod Windows {
             fn AddRef(&self) -> ULONG;
             #[override_slot(2)]
             fn Release(&self) -> ULONG;
-            fn New(&self, #[in] pszDomainName: LPOLESTR, #[in] #[opt] pszDisplayName: LPOLESTR, dwFlags: DWORD) -> HRESULT;
-            fn OpenDSGPO(&self, #[in] pszPath: LPOLESTR, dwFlags: DWORD) -> HRESULT;
+            fn New(&self, #[in] #[read_only] pszDomainName: LPOLESTR, #[in] #[opt] #[read_only] pszDisplayName: LPOLESTR, dwFlags: DWORD) -> HRESULT;
+            fn OpenDSGPO(&self, #[in] #[read_only] pszPath: LPOLESTR, dwFlags: DWORD) -> HRESULT;
             fn OpenLocalMachineGPO(&self, dwFlags: DWORD) -> HRESULT;
-            fn OpenRemoteMachineGPO(&self, #[in] pszComputerName: LPOLESTR, dwFlags: DWORD) -> HRESULT;
+            fn OpenRemoteMachineGPO(&self, #[in] #[read_only] pszComputerName: LPOLESTR, dwFlags: DWORD) -> HRESULT;
             fn Save(&self, bMachine: BOOL, bAdd: BOOL, pGuidExtension: *mut GUID, pGuid: *mut GUID) -> HRESULT;
             fn Delete(&self) -> HRESULT;
             fn GetName(&self, #[buffer(cchMaxLength)] #[out] pszName: LPOLESTR, cchMaxLength: i32) -> HRESULT;
             fn GetDisplayName(&self, #[buffer(cchMaxLength)] #[out] pszName: LPOLESTR, cchMaxLength: i32) -> HRESULT;
-            fn SetDisplayName(&self, #[in] pszName: LPOLESTR) -> HRESULT;
+            fn SetDisplayName(&self, #[in] #[read_only] pszName: LPOLESTR) -> HRESULT;
             fn GetPath(&self, #[buffer(cchMaxLength)] #[out] pszPath: LPOLESTR, cchMaxLength: i32) -> HRESULT;
             fn GetDSPath(&self, dwSection: DWORD, #[buffer(cchMaxPath)] #[out] pszPath: LPOLESTR, cchMaxPath: i32) -> HRESULT;
             fn GetFileSysPath(&self, dwSection: DWORD, #[buffer(cchMaxPath)] #[out] pszPath: LPOLESTR, cchMaxPath: i32) -> HRESULT;
@@ -115,10 +115,10 @@ mod Windows {
             fn Release(&self) -> ULONG;
             fn GetNamespace(&self, dwSection: DWORD, #[buffer(cchMaxLength)] #[out] pszName: LPOLESTR, cchMaxLength: i32) -> HRESULT;
             fn GetFlags(&self, pdwFlags: *mut DWORD) -> HRESULT;
-            fn GetEventLogEntryText(&self, #[in] pszEventSource: LPOLESTR, #[in] pszEventLogName: LPOLESTR, #[in] pszEventTime: LPOLESTR, dwEventID: DWORD, #[out] ppszText: *mut LPOLESTR) -> HRESULT;
+            fn GetEventLogEntryText(&self, #[in] #[read_only] pszEventSource: LPOLESTR, #[in] #[read_only] pszEventLogName: LPOLESTR, #[in] #[read_only] pszEventTime: LPOLESTR, dwEventID: DWORD, #[out] ppszText: *mut LPOLESTR) -> HRESULT;
         }
         #[library("GPEDIT.DLL")]
-        extern fn ImportRSoPData(#[in] lpNameSpace: LPOLESTR, #[in] lpFileName: LPOLESTR) -> HRESULT;
+        extern fn ImportRSoPData(#[in] #[read_only] lpNameSpace: LPOLESTR, #[in] #[read_only] lpFileName: LPOLESTR) -> HRESULT;
         type LPGPEINFORMATION = IGPEInformation;
         type LPGPOBROWSEINFO = *mut GPOBROWSEINFO;
         type LPGROUPPOLICYOBJECT = IGroupPolicyObject;

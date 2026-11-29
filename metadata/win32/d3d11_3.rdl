@@ -156,21 +156,21 @@ mod Windows {
         }
         #[guid(0xa05c8c37_d2c6_4732_b3a0_9ce0b0dc9ae6)]
         interface ID3D11Device3: ID3D11Device2 {
-            fn CreateTexture2D1(&self, #[in] pDesc1: *const D3D11_TEXTURE2D_DESC1, #[in] #[incomplete] #[opt] pInitialData: *const D3D11_SUBRESOURCE_DATA, #[opt] #[out] ppTexture2D: *mut ID3D11Texture2D1) -> HRESULT;
-            fn CreateTexture3D1(&self, #[in] pDesc1: *const D3D11_TEXTURE3D_DESC1, #[in] #[incomplete] #[opt] pInitialData: *const D3D11_SUBRESOURCE_DATA, #[opt] #[out] ppTexture3D: *mut ID3D11Texture3D1) -> HRESULT;
-            fn CreateRasterizerState2(&self, #[in] pRasterizerDesc: *const D3D11_RASTERIZER_DESC2, #[opt] #[out] ppRasterizerState: *mut ID3D11RasterizerState2) -> HRESULT;
-            fn CreateShaderResourceView1(&self, #[in] pResource: ID3D11Resource, #[in] #[opt] pDesc1: *const D3D11_SHADER_RESOURCE_VIEW_DESC1, #[opt] #[out] ppSRView1: *mut ID3D11ShaderResourceView1) -> HRESULT;
-            fn CreateUnorderedAccessView1(&self, #[in] pResource: ID3D11Resource, #[in] #[opt] pDesc1: *const D3D11_UNORDERED_ACCESS_VIEW_DESC1, #[opt] #[out] ppUAView1: *mut ID3D11UnorderedAccessView1) -> HRESULT;
-            fn CreateRenderTargetView1(&self, #[in] pResource: ID3D11Resource, #[in] #[opt] pDesc1: *const D3D11_RENDER_TARGET_VIEW_DESC1, #[opt] #[out] ppRTView1: *mut ID3D11RenderTargetView1) -> HRESULT;
-            fn CreateQuery1(&self, #[in] pQueryDesc1: *const D3D11_QUERY_DESC1, #[opt] #[out] ppQuery1: *mut ID3D11Query1) -> HRESULT;
+            fn CreateTexture2D1(&self, #[in] #[read_only] pDesc1: *const D3D11_TEXTURE2D_DESC1, #[in] #[incomplete] #[opt] pInitialData: *const D3D11_SUBRESOURCE_DATA, #[opt] #[out] ppTexture2D: *mut ID3D11Texture2D1) -> HRESULT;
+            fn CreateTexture3D1(&self, #[in] #[read_only] pDesc1: *const D3D11_TEXTURE3D_DESC1, #[in] #[incomplete] #[opt] pInitialData: *const D3D11_SUBRESOURCE_DATA, #[opt] #[out] ppTexture3D: *mut ID3D11Texture3D1) -> HRESULT;
+            fn CreateRasterizerState2(&self, #[in] #[read_only] pRasterizerDesc: *const D3D11_RASTERIZER_DESC2, #[opt] #[out] ppRasterizerState: *mut ID3D11RasterizerState2) -> HRESULT;
+            fn CreateShaderResourceView1(&self, #[in] pResource: ID3D11Resource, #[in] #[opt] #[read_only] pDesc1: *const D3D11_SHADER_RESOURCE_VIEW_DESC1, #[opt] #[out] ppSRView1: *mut ID3D11ShaderResourceView1) -> HRESULT;
+            fn CreateUnorderedAccessView1(&self, #[in] pResource: ID3D11Resource, #[in] #[opt] #[read_only] pDesc1: *const D3D11_UNORDERED_ACCESS_VIEW_DESC1, #[opt] #[out] ppUAView1: *mut ID3D11UnorderedAccessView1) -> HRESULT;
+            fn CreateRenderTargetView1(&self, #[in] pResource: ID3D11Resource, #[in] #[opt] #[read_only] pDesc1: *const D3D11_RENDER_TARGET_VIEW_DESC1, #[opt] #[out] ppRTView1: *mut ID3D11RenderTargetView1) -> HRESULT;
+            fn CreateQuery1(&self, #[in] #[read_only] pQueryDesc1: *const D3D11_QUERY_DESC1, #[opt] #[out] ppQuery1: *mut ID3D11Query1) -> HRESULT;
             fn GetImmediateContext3(&self, #[out] ppImmediateContext: *mut ID3D11DeviceContext3);
             fn CreateDeferredContext3(&self, ContextFlags: UINT, #[opt] #[out] ppDeferredContext: *mut ID3D11DeviceContext3) -> HRESULT;
-            fn WriteToSubresource(&self, #[in] pDstResource: ID3D11Resource, #[in] DstSubresource: UINT, #[in] #[opt] pDstBox: *const D3D11_BOX, #[in] pSrcData: *const void, #[in] SrcRowPitch: UINT, #[in] SrcDepthPitch: UINT);
-            fn ReadFromSubresource(&self, #[out] pDstData: *mut void, #[in] DstRowPitch: UINT, #[in] DstDepthPitch: UINT, #[in] pSrcResource: ID3D11Resource, #[in] SrcSubresource: UINT, #[in] #[opt] pSrcBox: *const D3D11_BOX);
+            fn WriteToSubresource(&self, #[in] pDstResource: ID3D11Resource, #[in] DstSubresource: UINT, #[in] #[opt] #[read_only] pDstBox: *const D3D11_BOX, #[in] #[read_only] pSrcData: *const void, #[in] SrcRowPitch: UINT, #[in] SrcDepthPitch: UINT);
+            fn ReadFromSubresource(&self, #[out] pDstData: *mut void, #[in] DstRowPitch: UINT, #[in] DstDepthPitch: UINT, #[in] pSrcResource: ID3D11Resource, #[in] SrcSubresource: UINT, #[in] #[opt] #[read_only] pSrcBox: *const D3D11_BOX);
         }
         #[guid(0xb4e3c01d_e79e_4637_91b2_510e9f4c9b8f)]
         interface ID3D11DeviceContext3: ID3D11DeviceContext2 {
-            fn Flush1(&self, ContextType: D3D11_CONTEXT_TYPE, #[in] #[opt] hEvent: HANDLE);
+            fn Flush1(&self, ContextType: D3D11_CONTEXT_TYPE, #[in] #[opt] #[read_only] hEvent: HANDLE);
             fn SetHardwareProtectionState(&self, #[in] HwProtectionEnable: BOOL);
             fn GetHardwareProtectionState(&self, #[out] pHwProtectionEnable: *mut BOOL);
         }
@@ -181,9 +181,9 @@ mod Windows {
         }
         #[guid(0xaffde9d1_1df7_4bb7_8a34_0f46251dab80)]
         interface ID3D11Fence: ID3D11DeviceChild {
-            fn CreateSharedHandle(&self, #[in] #[opt] pAttributes: *const SECURITY_ATTRIBUTES, #[in] dwAccess: DWORD, #[in] #[opt] lpName: LPCWSTR, #[out] pHandle: *mut HANDLE) -> HRESULT;
+            fn CreateSharedHandle(&self, #[in] #[opt] #[read_only] pAttributes: *const SECURITY_ATTRIBUTES, #[in] dwAccess: DWORD, #[in] #[opt] #[read_only] lpName: LPCWSTR, #[out] pHandle: *mut HANDLE) -> HRESULT;
             fn GetCompletedValue(&self) -> UINT64;
-            fn SetEventOnCompletion(&self, #[in] Value: UINT64, #[in] hEvent: HANDLE) -> HRESULT;
+            fn SetEventOnCompletion(&self, #[in] Value: UINT64, #[in] #[read_only] hEvent: HANDLE) -> HRESULT;
         }
         #[guid(0x631b4766_36dc_461d_8db6_c47e13e60916)]
         interface ID3D11Query1: ID3D11Query {

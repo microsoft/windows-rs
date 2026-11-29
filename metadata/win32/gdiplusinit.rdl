@@ -10,7 +10,7 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdiplusShutdown(token: ULONG_PTR);
         #[library("gdiplus.dll")]
-        extern fn GdiplusStartup(token: *mut ULONG_PTR, input: *const GdiplusStartupInput, output: *mut GdiplusStartupOutput) -> Status;
+        extern fn GdiplusStartup(#[out] token: *mut ULONG_PTR, input: *const GdiplusStartupInput, #[out] output: *mut GdiplusStartupOutput) -> Status;
         #[packed(8)]
         struct GdiplusStartupInput {
             GdiplusVersion: UINT32,

@@ -297,7 +297,7 @@ mod Windows {
             lpCurrencySymbol: LPWSTR,
         }
         #[library("KERNEL32.dll")]
-        extern fn CompareStringA(#[in] Locale: LCID, #[in] dwCmpFlags: DWORD, #[buffer(cchCount1)] #[in] lpString1: PCNZCH, #[in] cchCount1: i32, #[buffer(cchCount2)] #[in] lpString2: PCNZCH, #[in] cchCount2: i32) -> i32;
+        extern fn CompareStringA(#[in] Locale: LCID, #[in] dwCmpFlags: DWORD, #[buffer(cchCount1)] #[in] #[read_only] lpString1: PCNZCH, #[in] cchCount1: i32, #[buffer(cchCount2)] #[in] #[read_only] lpString2: PCNZCH, #[in] cchCount2: i32) -> i32;
         #[library("KERNEL32.dll")]
         extern fn ConvertDefaultLocale(#[in] Locale: LCID) -> LCID;
         extern fn DATEFMT_ENUMPROCA(param0: LPSTR) -> BOOL;
@@ -319,7 +319,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn EnumCalendarInfoExA(#[in] lpCalInfoEnumProcEx: CALINFO_ENUMPROCEXA, #[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumCalendarInfoExEx(#[in] pCalInfoEnumProcExEx: CALINFO_ENUMPROCEXEX, #[in] #[opt] lpLocaleName: LPCWSTR, #[in] Calendar: CALID, #[in] #[opt] lpReserved: LPCWSTR, #[in] CalType: CALTYPE, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumCalendarInfoExEx(#[in] pCalInfoEnumProcExEx: CALINFO_ENUMPROCEXEX, #[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] Calendar: CALID, #[in] #[opt] #[read_only] lpReserved: LPCWSTR, #[in] CalType: CALTYPE, #[in] lParam: LPARAM) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn EnumCalendarInfoExW(#[in] lpCalInfoEnumProcEx: CALINFO_ENUMPROCEXW, #[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -329,7 +329,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn EnumDateFormatsExA(#[in] lpDateFmtEnumProcEx: DATEFMT_ENUMPROCEXA, #[in] Locale: LCID, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumDateFormatsExEx(#[in] lpDateFmtEnumProcExEx: DATEFMT_ENUMPROCEXEX, #[in] #[opt] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumDateFormatsExEx(#[in] lpDateFmtEnumProcExEx: DATEFMT_ENUMPROCEXEX, #[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] lParam: LPARAM) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn EnumDateFormatsExW(#[in] lpDateFmtEnumProcEx: DATEFMT_ENUMPROCEXW, #[in] Locale: LCID, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -353,13 +353,13 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn EnumSystemLocalesA(#[in] lpLocaleEnumProc: LOCALE_ENUMPROCA, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumSystemLocalesEx(#[in] lpLocaleEnumProcEx: LOCALE_ENUMPROCEX, #[in] dwFlags: DWORD, #[in] lParam: LPARAM, #[in] #[opt] lpReserved: LPVOID) -> BOOL;
+        extern fn EnumSystemLocalesEx(#[in] lpLocaleEnumProcEx: LOCALE_ENUMPROCEX, #[in] dwFlags: DWORD, #[in] lParam: LPARAM, #[in] #[opt] #[read_only] lpReserved: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn EnumSystemLocalesW(#[in] lpLocaleEnumProc: LOCALE_ENUMPROCW, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn EnumTimeFormatsA(#[in] lpTimeFmtEnumProc: TIMEFMT_ENUMPROCA, #[in] Locale: LCID, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn EnumTimeFormatsEx(#[in] lpTimeFmtEnumProcEx: TIMEFMT_ENUMPROCEX, #[in] #[opt] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] lParam: LPARAM) -> BOOL;
+        extern fn EnumTimeFormatsEx(#[in] lpTimeFmtEnumProcEx: TIMEFMT_ENUMPROCEX, #[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] lParam: LPARAM) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn EnumTimeFormatsW(#[in] lpTimeFmtEnumProc: TIMEFMT_ENUMPROCW, #[in] Locale: LCID, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -386,11 +386,11 @@ mod Windows {
         const FIND_FROMSTART: i32 = 4194304;
         const FIND_STARTSWITH: i32 = 1048576;
         #[library("KERNEL32.dll")]
-        extern fn FindNLSString(#[in] Locale: LCID, #[in] dwFindNLSStringFlags: DWORD, #[buffer(cchSource)] #[in] lpStringSource: LPCWSTR, #[in] cchSource: i32, #[buffer(cchValue)] #[in] lpStringValue: LPCWSTR, #[in] cchValue: i32, #[opt] #[out] pcchFound: LPINT) -> i32;
+        extern fn FindNLSString(#[in] Locale: LCID, #[in] dwFindNLSStringFlags: DWORD, #[buffer(cchSource)] #[in] #[read_only] lpStringSource: LPCWSTR, #[in] cchSource: i32, #[buffer(cchValue)] #[in] #[read_only] lpStringValue: LPCWSTR, #[in] cchValue: i32, #[opt] #[out] pcchFound: LPINT) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn FindNLSStringEx(#[in] #[opt] lpLocaleName: LPCWSTR, #[in] dwFindNLSStringFlags: DWORD, #[buffer(cchSource)] #[in] lpStringSource: LPCWSTR, #[in] cchSource: i32, #[buffer(cchValue)] #[in] lpStringValue: LPCWSTR, #[in] cchValue: i32, #[opt] #[out] pcchFound: LPINT, #[in] #[opt] lpVersionInformation: LPNLSVERSIONINFO, #[in] #[opt] lpReserved: LPVOID, #[in] #[opt] sortHandle: LPARAM) -> i32;
+        extern fn FindNLSStringEx(#[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] dwFindNLSStringFlags: DWORD, #[buffer(cchSource)] #[in] #[read_only] lpStringSource: LPCWSTR, #[in] cchSource: i32, #[buffer(cchValue)] #[in] #[read_only] lpStringValue: LPCWSTR, #[in] cchValue: i32, #[opt] #[out] pcchFound: LPINT, #[in] #[opt] #[read_only] lpVersionInformation: LPNLSVERSIONINFO, #[in] #[opt] #[read_only] lpReserved: LPVOID, #[in] #[opt] sortHandle: LPARAM) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn FoldStringA(#[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[buffer(cchDest)] #[opt] #[out] lpDestStr: LPSTR, #[in] cchDest: i32) -> i32;
+        extern fn FoldStringA(#[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] #[read_only] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[buffer(cchDest)] #[opt] #[out] lpDestStr: LPSTR, #[in] cchDest: i32) -> i32;
         type GEOCLASS = u32;
         type GEOID = i32;
         const GEOID_NOT_AVAILABLE: i32 = -1;
@@ -410,53 +410,53 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetCalendarInfoA(#[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE, #[buffer(cchData)] #[opt] #[out] lpCalData: LPSTR, #[in] cchData: i32, #[opt] #[out] lpValue: LPDWORD) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetCalendarInfoEx(#[in] #[opt] lpLocaleName: LPCWSTR, #[in] Calendar: CALID, #[in] #[opt] lpReserved: LPCWSTR, #[in] CalType: CALTYPE, #[buffer(cchData)] #[opt] #[out] lpCalData: LPWSTR, #[in] cchData: i32, #[opt] #[out] lpValue: LPDWORD) -> i32;
+        extern fn GetCalendarInfoEx(#[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] Calendar: CALID, #[in] #[opt] #[read_only] lpReserved: LPCWSTR, #[in] CalType: CALTYPE, #[buffer(cchData)] #[opt] #[out] lpCalData: LPWSTR, #[in] cchData: i32, #[opt] #[out] lpValue: LPDWORD) -> i32;
         #[library("KERNEL32.dll")]
         extern fn GetCalendarInfoW(#[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE, #[buffer(cchData)] #[opt] #[out] lpCalData: LPWSTR, #[in] cchData: i32, #[opt] #[out] lpValue: LPDWORD) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetCurrencyFormatA(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] lpValue: LPCSTR, #[in] #[opt] lpFormat: *const CURRENCYFMTA, #[buffer(cchCurrency)] #[opt] #[out] lpCurrencyStr: LPSTR, #[in] cchCurrency: i32) -> i32;
+        extern fn GetCurrencyFormatA(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] #[read_only] lpValue: LPCSTR, #[in] #[opt] #[read_only] lpFormat: *const CURRENCYFMTA, #[buffer(cchCurrency)] #[opt] #[out] lpCurrencyStr: LPSTR, #[in] cchCurrency: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetCurrencyFormatEx(#[in] #[opt] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] lpValue: LPCWSTR, #[in] #[opt] lpFormat: *const CURRENCYFMTW, #[buffer(cchCurrency)] #[opt] #[out] lpCurrencyStr: LPWSTR, #[in] cchCurrency: i32) -> i32;
+        extern fn GetCurrencyFormatEx(#[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[read_only] lpValue: LPCWSTR, #[in] #[opt] #[read_only] lpFormat: *const CURRENCYFMTW, #[buffer(cchCurrency)] #[opt] #[out] lpCurrencyStr: LPWSTR, #[in] cchCurrency: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetCurrencyFormatW(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] lpValue: LPCWSTR, #[in] #[opt] lpFormat: *const CURRENCYFMTW, #[buffer(cchCurrency)] #[opt] #[out] lpCurrencyStr: LPWSTR, #[in] cchCurrency: i32) -> i32;
+        extern fn GetCurrencyFormatW(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] #[read_only] lpValue: LPCWSTR, #[in] #[opt] #[read_only] lpFormat: *const CURRENCYFMTW, #[buffer(cchCurrency)] #[opt] #[out] lpCurrencyStr: LPWSTR, #[in] cchCurrency: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetDurationFormat(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] #[opt] lpDuration: *const SYSTEMTIME, #[in] ullDuration: ULONGLONG, #[in] #[opt] lpFormat: LPCWSTR, #[buffer(cchDuration)] #[opt] #[out] lpDurationStr: LPWSTR, #[in] cchDuration: i32) -> i32;
+        extern fn GetDurationFormat(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpDuration: *const SYSTEMTIME, #[in] ullDuration: ULONGLONG, #[in] #[opt] #[read_only] lpFormat: LPCWSTR, #[buffer(cchDuration)] #[opt] #[out] lpDurationStr: LPWSTR, #[in] cchDuration: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetFileMUIInfo(dwFlags: DWORD, #[in] pcwszFilePath: PCWSTR, #[buffer(bytes(*pcbFileMUIInfo))] #[in] #[opt] #[out] pFileMUIInfo: PFILEMUIINFO, #[in] #[out] pcbFileMUIInfo: *mut DWORD) -> BOOL;
+        extern fn GetFileMUIInfo(dwFlags: DWORD, #[in] #[read_only] pcwszFilePath: PCWSTR, #[buffer(bytes(*pcbFileMUIInfo))] #[in] #[opt] #[out] pFileMUIInfo: PFILEMUIINFO, #[in] #[out] pcbFileMUIInfo: *mut DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetFileMUIPath(#[in] dwFlags: DWORD, #[in] pcwszFilePath: PCWSTR, #[buffer(*pcchLanguage)] #[in] #[opt] #[out] pwszLanguage: PWSTR, #[in] #[out] pcchLanguage: PULONG, #[buffer(*pcchFileMUIPath)] #[opt] #[out] pwszFileMUIPath: PWSTR, #[in] #[out] pcchFileMUIPath: PULONG, #[in] #[out] pululEnumerator: PULONGLONG) -> BOOL;
+        extern fn GetFileMUIPath(#[in] dwFlags: DWORD, #[in] #[read_only] pcwszFilePath: PCWSTR, #[buffer(*pcchLanguage)] #[in] #[opt] #[out] pwszLanguage: PWSTR, #[in] #[out] pcchLanguage: PULONG, #[buffer(*pcchFileMUIPath)] #[opt] #[out] pwszFileMUIPath: PWSTR, #[in] #[out] pcchFileMUIPath: PULONG, #[in] #[out] pululEnumerator: PULONGLONG) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetGeoInfoA(#[in] Location: GEOID, #[in] GeoType: GEOTYPE, #[buffer(cchData)] #[opt] #[out] lpGeoData: LPSTR, #[in] cchData: i32, #[in] LangId: LANGID) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetGeoInfoEx(#[in] location: PWSTR, #[in] geoType: GEOTYPE, #[buffer(geoDataCount)] #[opt] #[out] geoData: PWSTR, #[in] geoDataCount: i32) -> i32;
+        extern fn GetGeoInfoEx(#[in] #[read_only] location: PWSTR, #[in] geoType: GEOTYPE, #[buffer(geoDataCount)] #[opt] #[out] geoData: PWSTR, #[in] geoDataCount: i32) -> i32;
         #[library("KERNEL32.dll")]
         extern fn GetGeoInfoW(#[in] Location: GEOID, #[in] GeoType: GEOTYPE, #[buffer(cchData)] #[opt] #[out] lpGeoData: LPWSTR, #[in] cchData: i32, #[in] LangId: LANGID) -> i32;
         #[library("KERNEL32.dll")]
         extern fn GetLocaleInfoA(#[in] Locale: LCID, #[in] LCType: LCTYPE, #[buffer(cchData)] #[opt] #[out] lpLCData: LPSTR, #[in] cchData: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetLocaleInfoEx(#[in] #[opt] lpLocaleName: LPCWSTR, #[in] LCType: LCTYPE, #[buffer(cchData)] #[incomplete] #[opt] #[out] lpLCData: LPWSTR, #[in] cchData: i32) -> i32;
+        extern fn GetLocaleInfoEx(#[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] LCType: LCTYPE, #[buffer(cchData)] #[incomplete] #[opt] #[out] lpLCData: LPWSTR, #[in] cchData: i32) -> i32;
         #[library("KERNEL32.dll")]
         extern fn GetLocaleInfoW(#[in] Locale: LCID, #[in] LCType: LCTYPE, #[buffer(cchData)] #[opt] #[out] lpLCData: LPWSTR, #[in] cchData: i32) -> i32;
         #[library("KERNEL32.dll")]
         extern fn GetNLSVersion(#[in] Function: NLS_FUNCTION, #[in] Locale: LCID, #[in] #[out] lpVersionInformation: LPNLSVERSIONINFO) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetNLSVersionEx(#[in] function: NLS_FUNCTION, #[in] #[opt] lpLocaleName: LPCWSTR, #[in] #[out] lpVersionInformation: LPNLSVERSIONINFOEX) -> BOOL;
+        extern fn GetNLSVersionEx(#[in] function: NLS_FUNCTION, #[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] #[out] lpVersionInformation: LPNLSVERSIONINFOEX) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetNumberFormatA(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] lpValue: LPCSTR, #[in] #[opt] lpFormat: *const NUMBERFMTA, #[buffer(cchNumber)] #[opt] #[out] lpNumberStr: LPSTR, #[in] cchNumber: i32) -> i32;
+        extern fn GetNumberFormatA(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] #[read_only] lpValue: LPCSTR, #[in] #[opt] #[read_only] lpFormat: *const NUMBERFMTA, #[buffer(cchNumber)] #[opt] #[out] lpNumberStr: LPSTR, #[in] cchNumber: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetNumberFormatEx(#[in] #[opt] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] lpValue: LPCWSTR, #[in] #[opt] lpFormat: *const NUMBERFMTW, #[buffer(cchNumber)] #[opt] #[out] lpNumberStr: LPWSTR, #[in] cchNumber: i32) -> i32;
+        extern fn GetNumberFormatEx(#[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[read_only] lpValue: LPCWSTR, #[in] #[opt] #[read_only] lpFormat: *const NUMBERFMTW, #[buffer(cchNumber)] #[opt] #[out] lpNumberStr: LPWSTR, #[in] cchNumber: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetNumberFormatW(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] lpValue: LPCWSTR, #[in] #[opt] lpFormat: *const NUMBERFMTW, #[buffer(cchNumber)] #[opt] #[out] lpNumberStr: LPWSTR, #[in] cchNumber: i32) -> i32;
+        extern fn GetNumberFormatW(#[in] Locale: LCID, #[in] dwFlags: DWORD, #[in] #[read_only] lpValue: LPCWSTR, #[in] #[opt] #[read_only] lpFormat: *const NUMBERFMTW, #[buffer(cchNumber)] #[opt] #[out] lpNumberStr: LPWSTR, #[in] cchNumber: i32) -> i32;
         #[library("KERNEL32.dll")]
         extern fn GetOEMCP() -> UINT;
         #[library("KERNEL32.dll")]
         extern fn GetProcessPreferredUILanguages(#[in] dwFlags: DWORD, #[out] pulNumLanguages: PULONG, #[buffer(*pcchLanguagesBuffer)] #[opt] #[out] pwszLanguagesBuffer: PZZWSTR, #[in] #[out] pcchLanguagesBuffer: PULONG) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetStringScripts(#[in] dwFlags: DWORD, #[in] lpString: LPCWSTR, #[in] cchString: i32, #[buffer(cchScripts)] #[opt] #[out] lpScripts: LPWSTR, #[in] cchScripts: i32) -> i32;
+        extern fn GetStringScripts(#[in] dwFlags: DWORD, #[in] #[read_only] lpString: LPCWSTR, #[in] cchString: i32, #[buffer(cchScripts)] #[opt] #[out] lpScripts: LPWSTR, #[in] cchScripts: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetStringTypeA(#[in] Locale: LCID, #[in] dwInfoType: DWORD, #[buffer(cchSrc)] #[in] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[out] lpCharType: LPWORD) -> BOOL;
+        extern fn GetStringTypeA(#[in] Locale: LCID, #[in] dwInfoType: DWORD, #[buffer(cchSrc)] #[in] #[read_only] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[out] lpCharType: LPWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetStringTypeExA(#[in] Locale: LCID, #[in] dwInfoType: DWORD, #[buffer(cchSrc)] #[in] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[buffer(cchSrc)] #[out] lpCharType: LPWORD) -> BOOL;
+        extern fn GetStringTypeExA(#[in] Locale: LCID, #[in] dwInfoType: DWORD, #[buffer(cchSrc)] #[in] #[read_only] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[buffer(cchSrc)] #[out] lpCharType: LPWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetSystemDefaultLCID() -> LCID;
         #[library("KERNEL32.dll")]
@@ -474,7 +474,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetThreadUILanguage() -> LANGID;
         #[library("KERNEL32.dll")]
-        extern fn GetUILanguageInfo(#[in] dwFlags: DWORD, #[in] pwmszLanguage: PCZZWSTR, #[incomplete] #[opt] #[out] pwszFallbackLanguages: PZZWSTR, #[in] #[opt] #[out] pcchFallbackLanguages: PDWORD, #[out] pAttributes: PDWORD) -> BOOL;
+        extern fn GetUILanguageInfo(#[in] dwFlags: DWORD, #[in] #[read_only] pwmszLanguage: PCZZWSTR, #[incomplete] #[opt] #[out] pwszFallbackLanguages: PZZWSTR, #[in] #[opt] #[out] pcchFallbackLanguages: PDWORD, #[out] pAttributes: PDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetUserDefaultGeoName(#[buffer(geoNameCount)] #[null_terminated] #[out] geoName: LPWSTR, #[in] geoNameCount: i32) -> i32;
         #[library("KERNEL32.dll")]
@@ -500,19 +500,19 @@ mod Windows {
         const IDN_RAW_PUNYCODE: i32 = 8;
         const IDN_USE_STD3_ASCII_RULES: i32 = 2;
         #[library("Normaliz.dll")]
-        extern fn IdnToAscii(#[in] dwFlags: DWORD, #[buffer(cchUnicodeChar)] #[in] lpUnicodeCharStr: LPCWSTR, #[in] cchUnicodeChar: i32, #[buffer(cchASCIIChar)] #[opt] #[out] lpASCIICharStr: LPWSTR, #[in] cchASCIIChar: i32) -> i32;
+        extern fn IdnToAscii(#[in] dwFlags: DWORD, #[buffer(cchUnicodeChar)] #[in] #[read_only] lpUnicodeCharStr: LPCWSTR, #[in] cchUnicodeChar: i32, #[buffer(cchASCIIChar)] #[opt] #[out] lpASCIICharStr: LPWSTR, #[in] cchASCIIChar: i32) -> i32;
         #[library("Normaliz.dll")]
-        extern fn IdnToNameprepUnicode(#[in] dwFlags: DWORD, #[buffer(cchUnicodeChar)] #[in] lpUnicodeCharStr: LPCWSTR, #[in] cchUnicodeChar: i32, #[buffer(cchNameprepChar)] #[opt] #[out] lpNameprepCharStr: LPWSTR, #[in] cchNameprepChar: i32) -> i32;
+        extern fn IdnToNameprepUnicode(#[in] dwFlags: DWORD, #[buffer(cchUnicodeChar)] #[in] #[read_only] lpUnicodeCharStr: LPCWSTR, #[in] cchUnicodeChar: i32, #[buffer(cchNameprepChar)] #[opt] #[out] lpNameprepCharStr: LPWSTR, #[in] cchNameprepChar: i32) -> i32;
         #[library("Normaliz.dll")]
-        extern fn IdnToUnicode(#[in] dwFlags: DWORD, #[buffer(cchASCIIChar)] #[in] lpASCIICharStr: LPCWSTR, #[in] cchASCIIChar: i32, #[buffer(cchUnicodeChar)] #[opt] #[out] lpUnicodeCharStr: LPWSTR, #[in] cchUnicodeChar: i32) -> i32;
+        extern fn IdnToUnicode(#[in] dwFlags: DWORD, #[buffer(cchASCIIChar)] #[in] #[read_only] lpASCIICharStr: LPCWSTR, #[in] cchASCIIChar: i32, #[buffer(cchUnicodeChar)] #[opt] #[out] lpUnicodeCharStr: LPWSTR, #[in] cchUnicodeChar: i32) -> i32;
         #[library("KERNEL32.dll")]
         extern fn IsDBCSLeadByte(#[in] TestChar: BYTE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn IsDBCSLeadByteEx(#[in] CodePage: UINT, #[in] TestChar: BYTE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn IsNLSDefinedString(#[in] Function: NLS_FUNCTION, #[in] dwFlags: DWORD, #[in] lpVersionInformation: LPNLSVERSIONINFO, #[buffer(cchStr)] #[in] lpString: LPCWSTR, #[in] cchStr: INT) -> BOOL;
+        extern fn IsNLSDefinedString(#[in] Function: NLS_FUNCTION, #[in] dwFlags: DWORD, #[in] #[read_only] lpVersionInformation: LPNLSVERSIONINFO, #[buffer(cchStr)] #[in] #[read_only] lpString: LPCWSTR, #[in] cchStr: INT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn IsNormalizedString(#[in] NormForm: NORM_FORM, #[buffer(cwLength)] #[in] lpString: LPCWSTR, #[in] cwLength: i32) -> BOOL;
+        extern fn IsNormalizedString(#[in] NormForm: NORM_FORM, #[buffer(cwLength)] #[in] #[read_only] lpString: LPCWSTR, #[in] cwLength: i32) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn IsValidCodePage(#[in] CodePage: UINT) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -520,9 +520,9 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn IsValidLocale(#[in] Locale: LCID, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn IsValidLocaleName(#[in] lpLocaleName: LPCWSTR) -> BOOL;
+        extern fn IsValidLocaleName(#[in] #[read_only] lpLocaleName: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn IsValidNLSVersion(#[in] function: NLS_FUNCTION, #[in] #[opt] lpLocaleName: LPCWSTR, #[in] lpVersionInformation: LPNLSVERSIONINFOEX) -> DWORD;
+        extern fn IsValidNLSVersion(#[in] function: NLS_FUNCTION, #[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] #[read_only] lpVersionInformation: LPNLSVERSIONINFOEX) -> DWORD;
         extern fn LANGGROUPLOCALE_ENUMPROCA(param0: LGRPID, param1: LCID, param2: LPSTR, param3: LONG_PTR) -> BOOL;
         extern fn LANGGROUPLOCALE_ENUMPROCW(param0: LGRPID, param1: LCID, param2: LPWSTR, param3: LONG_PTR) -> BOOL;
         extern fn LANGUAGEGROUP_ENUMPROCA(param0: LGRPID, param1: LPSTR, param2: LPSTR, param3: DWORD, param4: LONG_PTR) -> BOOL;
@@ -547,11 +547,11 @@ mod Windows {
         const LCMAP_TRADITIONAL_CHINESE: i32 = 67108864;
         const LCMAP_UPPERCASE: i32 = 512;
         #[library("KERNEL32.dll")]
-        extern fn LCMapStringA(#[in] Locale: LCID, #[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[incomplete] #[opt] #[out] lpDestStr: LPSTR, #[in] cchDest: i32) -> i32;
+        extern fn LCMapStringA(#[in] Locale: LCID, #[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] #[read_only] lpSrcStr: LPCSTR, #[in] cchSrc: i32, #[incomplete] #[opt] #[out] lpDestStr: LPSTR, #[in] cchDest: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn LCMapStringEx(#[in] #[opt] lpLocaleName: LPCWSTR, #[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] lpSrcStr: LPCWSTR, #[in] cchSrc: i32, #[buffer(cchDest)] #[opt] #[out] lpDestStr: LPWSTR, #[in] cchDest: i32, #[in] #[opt] lpVersionInformation: LPNLSVERSIONINFO, #[in] #[opt] lpReserved: LPVOID, #[in] #[opt] sortHandle: LPARAM) -> i32;
+        extern fn LCMapStringEx(#[in] #[opt] #[read_only] lpLocaleName: LPCWSTR, #[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] #[read_only] lpSrcStr: LPCWSTR, #[in] cchSrc: i32, #[buffer(cchDest)] #[opt] #[out] lpDestStr: LPWSTR, #[in] cchDest: i32, #[in] #[opt] #[read_only] lpVersionInformation: LPNLSVERSIONINFO, #[in] #[opt] #[read_only] lpReserved: LPVOID, #[in] #[opt] sortHandle: LPARAM) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn LCMapStringW(#[in] Locale: LCID, #[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] lpSrcStr: LPCWSTR, #[in] cchSrc: i32, #[incomplete] #[opt] #[out] lpDestStr: LPWSTR, #[in] cchDest: i32) -> i32;
+        extern fn LCMapStringW(#[in] Locale: LCID, #[in] dwMapFlags: DWORD, #[buffer(cchSrc)] #[in] #[read_only] lpSrcStr: LPCWSTR, #[in] cchSrc: i32, #[incomplete] #[opt] #[out] lpDestStr: LPWSTR, #[in] cchDest: i32) -> i32;
         type LCTYPE = u32;
         type LGRPID = u32;
         const LGRPID_ARABIC: i32 = 13;
@@ -769,7 +769,7 @@ mod Windows {
         type LPNUMBERFMTA = *mut NUMBERFMTA;
         type LPNUMBERFMTW = *mut NUMBERFMTW;
         #[library("KERNEL32.dll")]
-        extern fn LocaleNameToLCID(#[in] lpName: LPCWSTR, #[in] dwFlags: DWORD) -> LCID;
+        extern fn LocaleNameToLCID(#[in] #[read_only] lpName: LPCWSTR, #[in] dwFlags: DWORD) -> LCID;
         const MAP_COMPOSITE: i32 = 64;
         const MAP_EXPAND_LIGATURES: i32 = 8192;
         const MAP_FOLDCZONE: i32 = 16;
@@ -861,14 +861,14 @@ mod Windows {
             NegativeOrder: UINT,
         }
         #[library("KERNEL32.dll")]
-        extern fn NormalizeString(#[in] NormForm: NORM_FORM, #[buffer(cwSrcLength)] #[in] lpSrcString: LPCWSTR, #[in] cwSrcLength: i32, #[buffer(cwDstLength)] #[opt] #[out] lpDstString: LPWSTR, #[in] cwDstLength: i32) -> i32;
+        extern fn NormalizeString(#[in] NormForm: NORM_FORM, #[buffer(cwSrcLength)] #[in] #[read_only] lpSrcString: LPCWSTR, #[in] cwSrcLength: i32, #[buffer(cwDstLength)] #[opt] #[out] lpDstString: LPWSTR, #[in] cwDstLength: i32) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn NotifyUILanguageChange(#[in] dwFlags: DWORD, #[in] #[opt] pcwstrNewLanguage: PCWSTR, #[in] #[opt] pcwstrPreviousLanguage: PCWSTR, #[in] dwReserved: DWORD, #[opt] #[out] pdwStatusRtrn: PDWORD) -> BOOL;
+        extern fn NotifyUILanguageChange(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pcwstrNewLanguage: PCWSTR, #[in] #[opt] #[read_only] pcwstrPreviousLanguage: PCWSTR, #[in] dwReserved: DWORD, #[opt] #[out] pdwStatusRtrn: PDWORD) -> BOOL;
         type PFILEMUIINFO = *mut FILEMUIINFO;
         #[library("KERNEL32.dll")]
-        extern fn ResolveLocaleName(#[in] #[opt] lpNameToResolve: LPCWSTR, #[buffer(cchLocaleName)] #[opt] #[out] lpLocaleName: LPWSTR, #[in] cchLocaleName: i32) -> i32;
+        extern fn ResolveLocaleName(#[in] #[opt] #[read_only] lpNameToResolve: LPCWSTR, #[buffer(cchLocaleName)] #[opt] #[out] lpLocaleName: LPWSTR, #[in] cchLocaleName: i32) -> i32;
         #[library("KernelBase.dll")]
-        extern fn RestoreThreadPreferredUILanguages(#[in] snapshot: HSAVEDUILANGUAGES);
+        extern fn RestoreThreadPreferredUILanguages(#[in] #[read_only] snapshot: HSAVEDUILANGUAGES);
         const SORTING_PARADIGM_ICU: i32 = 16777216;
         const SORTING_PARADIGM_NLS: i32 = 0;
         const SORT_DIGITSASNUMBERS: i32 = 8;
@@ -905,27 +905,27 @@ mod Windows {
             COMPARE_STRING = 1,
         }
         #[library("KERNEL32.dll")]
-        extern fn SetCalendarInfoA(#[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE, #[in] lpCalData: LPCSTR) -> BOOL;
+        extern fn SetCalendarInfoA(#[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE, #[in] #[read_only] lpCalData: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetCalendarInfoW(#[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE, #[in] lpCalData: LPCWSTR) -> BOOL;
+        extern fn SetCalendarInfoW(#[in] Locale: LCID, #[in] Calendar: CALID, #[in] CalType: CALTYPE, #[in] #[read_only] lpCalData: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetLocaleInfoA(#[in] Locale: LCID, #[in] LCType: LCTYPE, #[in] lpLCData: LPCSTR) -> BOOL;
+        extern fn SetLocaleInfoA(#[in] Locale: LCID, #[in] LCType: LCTYPE, #[in] #[read_only] lpLCData: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetLocaleInfoW(#[in] Locale: LCID, #[in] LCType: LCTYPE, #[in] lpLCData: LPCWSTR) -> BOOL;
+        extern fn SetLocaleInfoW(#[in] Locale: LCID, #[in] LCType: LCTYPE, #[in] #[read_only] lpLCData: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessPreferredUILanguages(#[in] dwFlags: DWORD, #[in] #[opt] pwszLanguagesBuffer: PCZZWSTR, #[opt] #[out] pulNumLanguages: PULONG) -> BOOL;
+        extern fn SetProcessPreferredUILanguages(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pwszLanguagesBuffer: PCZZWSTR, #[opt] #[out] pulNumLanguages: PULONG) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetThreadLocale(#[in] Locale: LCID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadPreferredUILanguages(#[in] dwFlags: DWORD, #[in] #[opt] pwszLanguagesBuffer: PCZZWSTR, #[opt] #[out] pulNumLanguages: PULONG) -> BOOL;
+        extern fn SetThreadPreferredUILanguages(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pwszLanguagesBuffer: PCZZWSTR, #[opt] #[out] pulNumLanguages: PULONG) -> BOOL;
         #[library("KernelBase.dll")]
-        extern fn SetThreadPreferredUILanguages2(#[in] flags: ULONG, #[in] #[opt] languages: PCZZWSTR, #[opt] #[out] numLanguagesSet: PULONG, #[opt] #[out] snapshot: *mut HSAVEDUILANGUAGES) -> BOOL;
+        extern fn SetThreadPreferredUILanguages2(#[in] flags: ULONG, #[in] #[opt] #[read_only] languages: PCZZWSTR, #[opt] #[out] numLanguagesSet: PULONG, #[opt] #[out] snapshot: *mut HSAVEDUILANGUAGES) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetThreadUILanguage(#[in] LangId: LANGID) -> LANGID;
         #[library("KERNEL32.dll")]
         extern fn SetUserGeoID(#[in] GeoId: GEOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetUserGeoName(#[in] geoName: PWSTR) -> BOOL;
+        extern fn SetUserGeoName(#[in] #[read_only] geoName: PWSTR) -> BOOL;
         extern fn TIMEFMT_ENUMPROCA(param0: LPSTR) -> BOOL;
         extern fn TIMEFMT_ENUMPROCEX(param0: LPWSTR, param1: LPARAM) -> BOOL;
         extern fn TIMEFMT_ENUMPROCW(param0: LPWSTR) -> BOOL;
@@ -937,7 +937,7 @@ mod Windows {
         extern fn UILANGUAGE_ENUMPROCW(param0: LPWSTR, param1: LONG_PTR) -> BOOL;
         const VS_ALLOW_LATIN: i32 = 1;
         #[library("KERNEL32.dll")]
-        extern fn VerifyScripts(#[in] dwFlags: DWORD, #[in] lpLocaleScripts: LPCWSTR, #[in] cchLocaleScripts: i32, #[in] lpTestScripts: LPCWSTR, #[in] cchTestScripts: i32) -> BOOL;
+        extern fn VerifyScripts(#[in] dwFlags: DWORD, #[in] #[read_only] lpLocaleScripts: LPCWSTR, #[in] cchLocaleScripts: i32, #[in] #[read_only] lpTestScripts: LPCWSTR, #[in] cchTestScripts: i32) -> BOOL;
         const WC_COMPOSITECHECK: i32 = 512;
         const WC_DEFAULTCHAR: i32 = 64;
         const WC_DISCARDNS: i32 = 16;

@@ -44,22 +44,22 @@ mod Windows {
         type LPWKSTA_USER_INFO_1 = *mut WKSTA_USER_INFO_1;
         type LPWKSTA_USER_INFO_1101 = *mut WKSTA_USER_INFO_1101;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaGetInfo(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[incomplete] #[opt] #[out] bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetWkstaGetInfo(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[incomplete] #[opt] #[out] bufptr: *mut LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaSetInfo(#[in] #[opt] servername: LPWSTR, #[in] level: DWORD, #[in] #[incomplete] buffer: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
+        extern fn NetWkstaSetInfo(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[in] #[incomplete] buffer: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaTransportAdd(#[in] #[opt] servername: LPTSTR, #[in] level: DWORD, #[incomplete] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
+        extern fn NetWkstaTransportAdd(#[in] #[opt] #[read_only] servername: LPTSTR, #[in] level: DWORD, #[incomplete] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaTransportDel(#[in] #[opt] servername: LPWSTR, #[in] #[opt] transportname: LPWSTR, ucond: DWORD) -> DWORD;
+        extern fn NetWkstaTransportDel(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] #[opt] #[read_only] transportname: LPWSTR, #[in] ucond: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
         #[must_use]
-        extern fn NetWkstaTransportEnum(#[in] #[opt] servername: LPTSTR, #[in] level: DWORD, #[incomplete] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
+        extern fn NetWkstaTransportEnum(#[in] #[opt] #[read_only] servername: LPTSTR, #[in] level: DWORD, #[incomplete] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resume_handle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaUserEnum(#[in] #[opt] servername: LPWSTR, level: DWORD, #[opt] #[out] bufptr: *mut LPBYTE, prefmaxlen: DWORD, #[opt] #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resumehandle: LPDWORD) -> DWORD;
+        extern fn NetWkstaUserEnum(#[in] #[opt] #[read_only] servername: LPWSTR, #[in] level: DWORD, #[opt] #[out] bufptr: *mut LPBYTE, #[in] prefmaxlen: DWORD, #[opt] #[out] entriesread: LPDWORD, #[out] totalentries: LPDWORD, #[in] #[opt] #[out] resumehandle: LPDWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaUserGetInfo(#[in] #[opt] reserved: LPWSTR, #[in] level: DWORD, #[incomplete] #[out] bufptr: *mut LPBYTE) -> DWORD;
+        extern fn NetWkstaUserGetInfo(#[in] #[opt] #[read_only] reserved: LPWSTR, #[in] level: DWORD, #[incomplete] #[out] bufptr: *mut LPBYTE) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetWkstaUserSetInfo(#[in] #[opt] reserved: LPWSTR, #[in] level: DWORD, #[in] #[incomplete] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
+        extern fn NetWkstaUserSetInfo(#[in] #[opt] #[read_only] reserved: LPWSTR, #[in] level: DWORD, #[in] #[incomplete] buf: LPBYTE, #[opt] #[out] parm_err: LPDWORD) -> DWORD;
         type PWKSTA_INFO_100 = *mut WKSTA_INFO_100;
         type PWKSTA_INFO_101 = *mut WKSTA_INFO_101;
         type PWKSTA_INFO_1010 = *mut WKSTA_INFO_1010;

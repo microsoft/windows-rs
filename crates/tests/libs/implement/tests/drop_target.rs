@@ -12,10 +12,10 @@ impl IDataObject_Impl for DataObject_Impl {
     fn GetDataHere(&self, _: *const FORMATETC, _: *mut STGMEDIUM) -> HRESULT {
         unimplemented!()
     }
-    fn QueryGetData(&self, _: *const FORMATETC) -> HRESULT {
+    fn QueryGetData(&self, _: *mut FORMATETC) -> HRESULT {
         unimplemented!()
     }
-    fn GetCanonicalFormatEtc(&self, _: *const FORMATETC, _: *mut FORMATETC) -> HRESULT {
+    fn GetCanonicalFormatEtc(&self, _: *mut FORMATETC, _: *mut FORMATETC) -> HRESULT {
         unimplemented!()
     }
     fn SetData(&self, _: *const FORMATETC, _: *const STGMEDIUM, _: BOOL) -> HRESULT {
@@ -26,7 +26,7 @@ impl IDataObject_Impl for DataObject_Impl {
     }
     fn DAdvise(
         &self,
-        format: *const FORMATETC,
+        format: *mut FORMATETC,
         value: u32,
         sink: Ref<IAdviseSink>,
         connection: *mut u32,
@@ -58,9 +58,10 @@ impl IDropTarget_Impl for DropTarget_Impl {
     ) -> HRESULT {
         unsafe {
             let mut connection = 0;
-            let status = object
-                .unwrap()
-                .DAdvise(&FORMATETC::default(), 789, None, &mut connection);
+            let status =
+                object
+                    .unwrap()
+                    .DAdvise(&mut FORMATETC::default(), 789, None, &mut connection);
             if status.is_err() {
                 return status;
             }

@@ -685,31 +685,31 @@ mod Windows {
             pbData: PBYTE,
         }
         #[library("webauthn.dll")]
-        extern fn WebAuthNAuthenticatorGetAssertion(#[in] hWnd: HWND, #[in] pwszRpId: LPCWSTR, #[in] pWebAuthNClientData: PCWEBAUTHN_CLIENT_DATA, #[in] #[opt] pWebAuthNGetAssertionOptions: PCWEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS, #[out] ppWebAuthNAssertion: *mut PWEBAUTHN_ASSERTION) -> HRESULT;
+        extern fn WebAuthNAuthenticatorGetAssertion(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] pwszRpId: LPCWSTR, #[in] #[read_only] pWebAuthNClientData: PCWEBAUTHN_CLIENT_DATA, #[in] #[opt] #[read_only] pWebAuthNGetAssertionOptions: PCWEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS, #[out] ppWebAuthNAssertion: *mut PWEBAUTHN_ASSERTION) -> HRESULT;
         #[library("webauthn.dll")]
-        extern fn WebAuthNAuthenticatorMakeCredential(#[in] hWnd: HWND, #[in] pRpInformation: PCWEBAUTHN_RP_ENTITY_INFORMATION, #[in] pUserInformation: PCWEBAUTHN_USER_ENTITY_INFORMATION, #[in] pPubKeyCredParams: PCWEBAUTHN_COSE_CREDENTIAL_PARAMETERS, #[in] pWebAuthNClientData: PCWEBAUTHN_CLIENT_DATA, #[in] #[opt] pWebAuthNMakeCredentialOptions: PCWEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS, #[out] ppWebAuthNCredentialAttestation: *mut PWEBAUTHN_CREDENTIAL_ATTESTATION) -> HRESULT;
+        extern fn WebAuthNAuthenticatorMakeCredential(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] pRpInformation: PCWEBAUTHN_RP_ENTITY_INFORMATION, #[in] #[read_only] pUserInformation: PCWEBAUTHN_USER_ENTITY_INFORMATION, #[in] #[read_only] pPubKeyCredParams: PCWEBAUTHN_COSE_CREDENTIAL_PARAMETERS, #[in] #[read_only] pWebAuthNClientData: PCWEBAUTHN_CLIENT_DATA, #[in] #[opt] #[read_only] pWebAuthNMakeCredentialOptions: PCWEBAUTHN_AUTHENTICATOR_MAKE_CREDENTIAL_OPTIONS, #[out] ppWebAuthNCredentialAttestation: *mut PWEBAUTHN_CREDENTIAL_ATTESTATION) -> HRESULT;
         #[library("webauthn.dll")]
-        extern fn WebAuthNCancelCurrentOperation(#[in] pCancellationId: *const GUID) -> HRESULT;
+        extern fn WebAuthNCancelCurrentOperation(#[in] #[read_only] pCancellationId: *const GUID) -> HRESULT;
         #[library("webauthn.dll")]
-        extern fn WebAuthNDeletePlatformCredential(#[in] cbCredentialId: DWORD, #[buffer(bytes(cbCredentialId))] #[in] pbCredentialId: *const BYTE) -> HRESULT;
+        extern fn WebAuthNDeletePlatformCredential(#[in] cbCredentialId: DWORD, #[buffer(bytes(cbCredentialId))] #[in] #[read_only] pbCredentialId: *const BYTE) -> HRESULT;
         #[library("webauthn.dll")]
-        extern fn WebAuthNFreeAssertion(#[in] pWebAuthNAssertion: PWEBAUTHN_ASSERTION);
+        extern fn WebAuthNFreeAssertion(#[in] #[read_only] pWebAuthNAssertion: PWEBAUTHN_ASSERTION);
         #[library("webauthn.dll")]
-        extern fn WebAuthNFreeAuthenticatorList(#[in] pAuthenticatorDetailsList: PWEBAUTHN_AUTHENTICATOR_DETAILS_LIST);
+        extern fn WebAuthNFreeAuthenticatorList(#[in] #[read_only] pAuthenticatorDetailsList: PWEBAUTHN_AUTHENTICATOR_DETAILS_LIST);
         #[library("webauthn.dll")]
-        extern fn WebAuthNFreeCredentialAttestation(#[in] #[opt] pWebAuthNCredentialAttestation: PWEBAUTHN_CREDENTIAL_ATTESTATION);
+        extern fn WebAuthNFreeCredentialAttestation(#[in] #[opt] #[read_only] pWebAuthNCredentialAttestation: PWEBAUTHN_CREDENTIAL_ATTESTATION);
         #[library("webauthn.dll")]
-        extern fn WebAuthNFreePlatformCredentialList(#[in] pCredentialDetailsList: PWEBAUTHN_CREDENTIAL_DETAILS_LIST);
+        extern fn WebAuthNFreePlatformCredentialList(#[in] #[read_only] pCredentialDetailsList: PWEBAUTHN_CREDENTIAL_DETAILS_LIST);
         #[library("webauthn.dll")]
         extern fn WebAuthNGetApiVersionNumber() -> DWORD;
         #[library("webauthn.dll")]
-        extern fn WebAuthNGetAuthenticatorList(#[in] #[opt] pWebAuthNGetAuthenticatorListOptions: PCWEBAUTHN_AUTHENTICATOR_DETAILS_OPTIONS, #[out] ppAuthenticatorDetailsList: *mut PWEBAUTHN_AUTHENTICATOR_DETAILS_LIST) -> HRESULT;
+        extern fn WebAuthNGetAuthenticatorList(#[in] #[opt] #[read_only] pWebAuthNGetAuthenticatorListOptions: PCWEBAUTHN_AUTHENTICATOR_DETAILS_OPTIONS, #[out] ppAuthenticatorDetailsList: *mut PWEBAUTHN_AUTHENTICATOR_DETAILS_LIST) -> HRESULT;
         #[library("webauthn.dll")]
         extern fn WebAuthNGetCancellationId(#[out] pCancellationId: *mut GUID) -> HRESULT;
         #[library("webauthn.dll")]
         extern fn WebAuthNGetErrorName(#[in] hr: HRESULT) -> PCWSTR;
         #[library("webauthn.dll")]
-        extern fn WebAuthNGetPlatformCredentialList(#[in] pGetCredentialsOptions: PCWEBAUTHN_GET_CREDENTIALS_OPTIONS, #[out] ppCredentialDetailsList: *mut PWEBAUTHN_CREDENTIAL_DETAILS_LIST) -> HRESULT;
+        extern fn WebAuthNGetPlatformCredentialList(#[in] #[read_only] pGetCredentialsOptions: PCWEBAUTHN_GET_CREDENTIALS_OPTIONS, #[out] ppCredentialDetailsList: *mut PWEBAUTHN_CREDENTIAL_DETAILS_LIST) -> HRESULT;
         #[library("webauthn.dll")]
         extern fn WebAuthNGetW3CExceptionDOMError(#[in] hr: HRESULT) -> HRESULT;
         #[library("webauthn.dll")]

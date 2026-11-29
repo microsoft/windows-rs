@@ -5,14 +5,14 @@ mod Windows {
         extern fn CreateOleAdviseHolder(#[out] ppOAHolder: *mut LPOLEADVISEHOLDER) -> HRESULT;
         const DATA_E_FORMATETC: HRESULT = -2147221404;
         #[library("ole32.dll")]
-        extern fn DoDragDrop(pDataObj: LPDATAOBJECT, pDropSource: LPDROPSOURCE, dwOKEffects: DWORD, pdwEffect: LPDWORD) -> HRESULT;
+        extern fn DoDragDrop(#[in] pDataObj: LPDATAOBJECT, #[in] pDropSource: LPDROPSOURCE, #[in] dwOKEffects: DWORD, #[out] pdwEffect: LPDWORD) -> HRESULT;
         const EMBDHLP_CREATENOW: i32 = 0;
         const EMBDHLP_DELAYCREATE: i32 = 65536;
         const EMBDHLP_INPROC_HANDLER: i32 = 0;
         const EMBDHLP_INPROC_SERVER: i32 = 1;
         const E_DRAW: HRESULT = -2147221184;
         #[library("ole32.dll")]
-        extern fn IsAccelerator(hAccel: HACCEL, cAccelEntries: i32, lpMsg: LPMSG, lpwCmd: *mut WORD) -> BOOL;
+        extern fn IsAccelerator(#[in] hAccel: HACCEL, #[in] cAccelEntries: i32, #[in] lpMsg: LPMSG, #[out] lpwCmd: *mut WORD) -> BOOL;
         type LPOLESTREAM = *mut OLESTREAM;
         type LPOLESTREAMVTBL = *mut OLESTREAMVTBL;
         const OLECREATE_LEAVERUNNING: i32 = 1;
@@ -27,7 +27,7 @@ mod Windows {
         struct OLESTREAM {
             lpstbl: LPOLESTREAMVTBL,
         }
-        extern fn OLESTREAMQUERYCONVERTOLELINKCALLBACK(#[in] pClsid: LPCLSID, #[in] szClass: LPOLESTR, #[in] #[opt] szTopicName: LPOLESTR, #[in] #[opt] szItemName: LPOLESTR, #[in] #[opt] szUNCName: LPOLESTR, #[in] #[opt] linkUpdatingOption: ULONG, #[in] #[opt] pvContext: PVOID) -> HRESULT;
+        extern fn OLESTREAMQUERYCONVERTOLELINKCALLBACK(#[in] #[read_only] pClsid: LPCLSID, #[in] #[read_only] szClass: LPOLESTR, #[in] #[opt] #[read_only] szTopicName: LPOLESTR, #[in] #[opt] #[read_only] szItemName: LPOLESTR, #[in] #[opt] #[read_only] szUNCName: LPOLESTR, #[in] #[opt] linkUpdatingOption: ULONG, #[in] #[opt] #[read_only] pvContext: PVOID) -> HRESULT;
         #[packed(8)]
         struct OLESTREAMVTBL {
             Get: extern fn(LPOLESTREAM, *mut void, DWORD) -> DWORD,
@@ -38,134 +38,134 @@ mod Windows {
         #[library("ole32.dll")]
         extern fn OleBuildVersion() -> DWORD;
         #[library("ole32.dll")]
-        extern fn OleConvertIStorageToOLESTREAM(pstg: LPSTORAGE, lpolestream: LPOLESTREAM) -> HRESULT;
+        extern fn OleConvertIStorageToOLESTREAM(#[in] pstg: LPSTORAGE, #[out] lpolestream: LPOLESTREAM) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleConvertIStorageToOLESTREAMEx(pstg: LPSTORAGE, cfFormat: CLIPFORMAT, lWidth: LONG, lHeight: LONG, dwSize: DWORD, pmedium: LPSTGMEDIUM, polestm: LPOLESTREAM) -> HRESULT;
+        extern fn OleConvertIStorageToOLESTREAMEx(#[in] pstg: LPSTORAGE, #[in] cfFormat: CLIPFORMAT, #[in] lWidth: LONG, #[in] lHeight: LONG, #[in] dwSize: DWORD, #[in] pmedium: LPSTGMEDIUM, #[out] polestm: LPOLESTREAM) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleConvertOLESTREAMToIStorage(lpolestream: LPOLESTREAM, pstg: LPSTORAGE, ptd: *const DVTARGETDEVICE) -> HRESULT;
+        extern fn OleConvertOLESTREAMToIStorage(#[in] lpolestream: LPOLESTREAM, #[in] pstg: LPSTORAGE, #[in] ptd: *const DVTARGETDEVICE) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleConvertOLESTREAMToIStorage2(#[in] lpolestream: LPOLESTREAM, #[in] #[incomplete] pstg: LPSTORAGE, #[in] #[opt] ptd: *const DVTARGETDEVICE, #[in] #[opt] opt: DWORD, #[in] #[opt] pvCallbackContext: PVOID, #[in] #[opt] pQueryConvertOLELinkCallback: OLESTREAMQUERYCONVERTOLELINKCALLBACK) -> HRESULT;
+        extern fn OleConvertOLESTREAMToIStorage2(#[in] #[read_only] lpolestream: LPOLESTREAM, #[in] #[incomplete] pstg: LPSTORAGE, #[in] #[opt] #[read_only] ptd: *const DVTARGETDEVICE, #[in] #[opt] opt: DWORD, #[in] #[opt] #[read_only] pvCallbackContext: PVOID, #[in] #[opt] pQueryConvertOLELinkCallback: OLESTREAMQUERYCONVERTOLELINKCALLBACK) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleConvertOLESTREAMToIStorageEx(polestm: LPOLESTREAM, pstg: LPSTORAGE, pcfFormat: *mut CLIPFORMAT, plwWidth: *mut LONG, plHeight: *mut LONG, pdwSize: *mut DWORD, pmedium: LPSTGMEDIUM) -> HRESULT;
+        extern fn OleConvertOLESTREAMToIStorageEx(#[in] polestm: LPOLESTREAM, #[in] pstg: LPSTORAGE, #[out] pcfFormat: *mut CLIPFORMAT, #[out] plwWidth: *mut LONG, #[out] plHeight: *mut LONG, #[out] pdwSize: *mut DWORD, #[out] pmedium: LPSTGMEDIUM) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleConvertOLESTREAMToIStorageEx2(#[in] polestm: LPOLESTREAM, #[in] #[incomplete] pstg: LPSTORAGE, #[out] pcfFormat: *mut CLIPFORMAT, #[out] plwWidth: *mut LONG, #[out] plHeight: *mut LONG, #[out] pdwSize: *mut DWORD, #[out] pmedium: LPSTGMEDIUM, #[in] #[opt] opt: DWORD, #[in] #[opt] pvCallbackContext: PVOID, #[in] #[opt] pQueryConvertOLELinkCallback: OLESTREAMQUERYCONVERTOLELINKCALLBACK) -> HRESULT;
+        extern fn OleConvertOLESTREAMToIStorageEx2(#[in] #[read_only] polestm: LPOLESTREAM, #[in] #[incomplete] pstg: LPSTORAGE, #[out] pcfFormat: *mut CLIPFORMAT, #[out] plwWidth: *mut LONG, #[out] plHeight: *mut LONG, #[out] pdwSize: *mut DWORD, #[out] pmedium: LPSTGMEDIUM, #[in] #[opt] opt: DWORD, #[in] #[opt] #[read_only] pvCallbackContext: PVOID, #[in] #[opt] pQueryConvertOLELinkCallback: OLESTREAMQUERYCONVERTOLELINKCALLBACK) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreate(rclsid: &IID, riid: &IID, renderopt: DWORD, pFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreate(#[in] rclsid: &IID, #[in] riid: &IID, #[in] renderopt: DWORD, #[in] pFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateDefaultHandler(clsid: &IID, pUnkOuter: LPUNKNOWN, riid: &IID, lplpObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateDefaultHandler(#[in] clsid: &IID, #[in] pUnkOuter: LPUNKNOWN, #[in] riid: &IID, #[out] lplpObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateEmbeddingHelper(clsid: &IID, pUnkOuter: LPUNKNOWN, flags: DWORD, pCF: LPCLASSFACTORY, riid: &IID, lplpObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        #[must_use]
-        extern fn OleCreateEx(rclsid: &IID, riid: &IID, dwFlags: DWORD, renderopt: DWORD, cFormats: ULONG, rgAdvf: *mut DWORD, rgFormatEtc: LPFORMATETC, lpAdviseSink: IAdviseSink, rgdwConnection: *mut DWORD, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleCreateFromData(pSrcDataObj: LPDATAOBJECT, riid: &IID, renderopt: DWORD, pFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateEmbeddingHelper(#[in] clsid: &IID, #[in] pUnkOuter: LPUNKNOWN, #[in] flags: DWORD, #[in] pCF: LPCLASSFACTORY, #[in] riid: &IID, #[out] lplpObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn OleCreateFromDataEx(pSrcDataObj: LPDATAOBJECT, riid: &IID, dwFlags: DWORD, renderopt: DWORD, cFormats: ULONG, rgAdvf: *mut DWORD, rgFormatEtc: LPFORMATETC, lpAdviseSink: IAdviseSink, rgdwConnection: *mut DWORD, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateEx(#[in] rclsid: &IID, #[in] riid: &IID, #[in] dwFlags: DWORD, #[in] renderopt: DWORD, #[in] cFormats: ULONG, #[in] rgAdvf: *mut DWORD, #[in] rgFormatEtc: LPFORMATETC, #[in] lpAdviseSink: IAdviseSink, #[out] rgdwConnection: *mut DWORD, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateFromFile(rclsid: &IID, lpszFileName: LPCOLESTR, riid: &IID, renderopt: DWORD, lpFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        #[must_use]
-        extern fn OleCreateFromFileEx(rclsid: &IID, lpszFileName: LPCOLESTR, riid: &IID, dwFlags: DWORD, renderopt: DWORD, cFormats: ULONG, rgAdvf: *mut DWORD, rgFormatEtc: LPFORMATETC, lpAdviseSink: IAdviseSink, rgdwConnection: *mut DWORD, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleCreateLink(pmkLinkSrc: LPMONIKER, riid: &IID, renderopt: DWORD, lpFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleCreateLinkEx(pmkLinkSrc: LPMONIKER, riid: &IID, dwFlags: DWORD, renderopt: DWORD, cFormats: ULONG, rgAdvf: *mut DWORD, rgFormatEtc: LPFORMATETC, lpAdviseSink: IAdviseSink, rgdwConnection: *mut DWORD, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleCreateLinkFromData(pSrcDataObj: LPDATAOBJECT, riid: &IID, renderopt: DWORD, pFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateFromData(#[in] pSrcDataObj: LPDATAOBJECT, #[in] riid: &IID, #[in] renderopt: DWORD, #[in] pFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn OleCreateLinkFromDataEx(pSrcDataObj: LPDATAOBJECT, riid: &IID, dwFlags: DWORD, renderopt: DWORD, cFormats: ULONG, rgAdvf: *mut DWORD, rgFormatEtc: LPFORMATETC, lpAdviseSink: IAdviseSink, rgdwConnection: *mut DWORD, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateFromDataEx(#[in] pSrcDataObj: LPDATAOBJECT, #[in] riid: &IID, #[in] dwFlags: DWORD, #[in] renderopt: DWORD, #[in] cFormats: ULONG, #[in] rgAdvf: *mut DWORD, #[in] rgFormatEtc: LPFORMATETC, #[in] lpAdviseSink: IAdviseSink, #[out] rgdwConnection: *mut DWORD, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateLinkToFile(lpszFileName: LPCOLESTR, riid: &IID, renderopt: DWORD, lpFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateFromFile(#[in] rclsid: &IID, #[in] lpszFileName: LPCOLESTR, #[in] riid: &IID, #[in] renderopt: DWORD, #[in] lpFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateLinkToFileEx(lpszFileName: LPCOLESTR, riid: &IID, dwFlags: DWORD, renderopt: DWORD, cFormats: ULONG, rgAdvf: *mut DWORD, rgFormatEtc: LPFORMATETC, lpAdviseSink: IAdviseSink, rgdwConnection: *mut DWORD, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        #[must_use]
+        extern fn OleCreateFromFileEx(#[in] rclsid: &IID, #[in] lpszFileName: LPCOLESTR, #[in] riid: &IID, #[in] dwFlags: DWORD, #[in] renderopt: DWORD, #[in] cFormats: ULONG, #[in] rgAdvf: *mut DWORD, #[in] rgFormatEtc: LPFORMATETC, #[in] lpAdviseSink: IAdviseSink, #[out] rgdwConnection: *mut DWORD, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateMenuDescriptor(hmenuCombined: HMENU, lpMenuWidths: LPOLEMENUGROUPWIDTHS) -> HOLEMENU;
+        extern fn OleCreateLink(#[in] pmkLinkSrc: LPMONIKER, #[in] riid: &IID, #[in] renderopt: DWORD, #[in] lpFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleCreateStaticFromData(pSrcDataObj: LPDATAOBJECT, iid: &IID, renderopt: DWORD, pFormatEtc: LPFORMATETC, pClientSite: LPOLECLIENTSITE, pStg: LPSTORAGE, ppvObj: *mut LPVOID) -> HRESULT;
+        extern fn OleCreateLinkEx(#[in] pmkLinkSrc: LPMONIKER, #[in] riid: &IID, #[in] dwFlags: DWORD, #[in] renderopt: DWORD, #[in] cFormats: ULONG, #[in] rgAdvf: *mut DWORD, #[in] rgFormatEtc: LPFORMATETC, #[in] lpAdviseSink: IAdviseSink, #[out] rgdwConnection: *mut DWORD, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleDestroyMenuDescriptor(holemenu: HOLEMENU) -> HRESULT;
+        extern fn OleCreateLinkFromData(#[in] pSrcDataObj: LPDATAOBJECT, #[in] riid: &IID, #[in] renderopt: DWORD, #[in] pFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleDoAutoConvert(pStg: LPSTORAGE, pClsidNew: LPCLSID) -> HRESULT;
+        #[must_use]
+        extern fn OleCreateLinkFromDataEx(#[in] pSrcDataObj: LPDATAOBJECT, #[in] riid: &IID, #[in] dwFlags: DWORD, #[in] renderopt: DWORD, #[in] cFormats: ULONG, #[in] rgAdvf: *mut DWORD, #[in] rgFormatEtc: LPFORMATETC, #[in] lpAdviseSink: IAdviseSink, #[in] #[out] rgdwConnection: *mut DWORD, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleDraw(pUnknown: LPUNKNOWN, dwAspect: DWORD, hdcDraw: HDC, lprcBounds: LPCRECT) -> HRESULT;
+        extern fn OleCreateLinkToFile(#[in] lpszFileName: LPCOLESTR, #[in] riid: &IID, #[in] renderopt: DWORD, #[in] lpFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleDuplicateData(hSrc: HANDLE, cfFormat: CLIPFORMAT, uiFlags: UINT) -> HANDLE;
+        extern fn OleCreateLinkToFileEx(#[in] lpszFileName: LPCOLESTR, #[in] riid: &IID, #[in] dwFlags: DWORD, #[in] renderopt: DWORD, #[in] cFormats: ULONG, #[in] rgAdvf: *mut DWORD, #[in] rgFormatEtc: LPFORMATETC, #[in] lpAdviseSink: IAdviseSink, #[out] rgdwConnection: *mut DWORD, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleCreateMenuDescriptor(#[in] hmenuCombined: HMENU, #[in] lpMenuWidths: LPOLEMENUGROUPWIDTHS) -> HOLEMENU;
+        #[library("ole32.dll")]
+        extern fn OleCreateStaticFromData(#[in] pSrcDataObj: LPDATAOBJECT, #[in] iid: &IID, #[in] renderopt: DWORD, #[in] pFormatEtc: LPFORMATETC, #[in] pClientSite: LPOLECLIENTSITE, #[in] pStg: LPSTORAGE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleDestroyMenuDescriptor(#[in] holemenu: HOLEMENU) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleDoAutoConvert(#[in] pStg: LPSTORAGE, #[out] pClsidNew: LPCLSID) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleDraw(#[in] pUnknown: LPUNKNOWN, #[in] dwAspect: DWORD, #[in] hdcDraw: HDC, #[in] lprcBounds: LPCRECT) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleDuplicateData(#[in] hSrc: HANDLE, #[in] cfFormat: CLIPFORMAT, #[in] uiFlags: UINT) -> HANDLE;
         #[library("ole32.dll")]
         extern fn OleFlushClipboard() -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleGetAutoConvert(clsidOld: &IID, pClsidNew: LPCLSID) -> HRESULT;
+        extern fn OleGetAutoConvert(#[in] clsidOld: &IID, #[out] pClsidNew: LPCLSID) -> HRESULT;
         #[library("ole32.dll")]
         extern fn OleGetClipboard(#[out] #[retval] ppDataObj: *mut LPDATAOBJECT) -> HRESULT;
         #[library("ole32.dll")]
         extern fn OleGetClipboardWithEnterpriseInfo(#[out] dataObject: *mut IDataObject, #[out] dataEnterpriseId: *mut PWSTR, #[out] sourceDescription: *mut PWSTR, #[out] targetDescription: *mut PWSTR, #[out] dataDescription: *mut PWSTR) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleGetIconOfClass(rclsid: &IID, #[in] #[opt] lpszLabel: LPOLESTR, fUseTypeAsLabel: BOOL) -> HGLOBAL;
+        extern fn OleGetIconOfClass(#[in] rclsid: &IID, #[in] #[opt] #[read_only] lpszLabel: LPOLESTR, #[in] fUseTypeAsLabel: BOOL) -> HGLOBAL;
         #[library("ole32.dll")]
-        extern fn OleGetIconOfFile(#[in] lpszPath: LPOLESTR, fUseFileAsLabel: BOOL) -> HGLOBAL;
-        #[library("ole32.dll")]
-        #[must_use]
-        extern fn OleInitialize(pvReserved: LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleIsCurrentClipboard(pDataObj: LPDATAOBJECT) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleIsRunning(pObject: LPOLEOBJECT) -> BOOL;
-        #[library("ole32.dll")]
-        extern fn OleLoad(pStg: LPSTORAGE, riid: &IID, pClientSite: LPOLECLIENTSITE, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleLoadFromStream(pStm: LPSTREAM, iidInterface: &IID, ppvObj: *mut LPVOID) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleLockRunning(pUnknown: LPUNKNOWN, fLock: BOOL, fLastUnlockCloses: BOOL) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleMetafilePictFromIconAndLabel(hIcon: HICON, #[in] lpszLabel: LPOLESTR, #[in] lpszSourceFile: LPOLESTR, iIconIndex: UINT) -> HGLOBAL;
-        #[library("ole32.dll")]
-        extern fn OleNoteObjectVisible(pUnknown: LPUNKNOWN, fVisible: BOOL) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleQueryCreateFromData(pSrcDataObject: LPDATAOBJECT) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleQueryLinkFromData(pSrcDataObject: LPDATAOBJECT) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleRegEnumFormatEtc(clsid: &IID, dwDirection: DWORD, #[out] #[retval] ppenum: *mut LPENUMFORMATETC) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleRegEnumVerbs(clsid: &IID, #[out] #[retval] ppenum: *mut LPENUMOLEVERB) -> HRESULT;
-        #[library("ole32.dll")]
-        extern fn OleRegGetMiscStatus(clsid: &IID, dwAspect: DWORD, pdwStatus: *mut DWORD) -> HRESULT;
+        extern fn OleGetIconOfFile(#[in] #[read_only] lpszPath: LPOLESTR, #[in] fUseFileAsLabel: BOOL) -> HGLOBAL;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn OleRegGetUserType(clsid: &IID, dwFormOfType: DWORD, #[out] pszUserType: *mut LPOLESTR) -> HRESULT;
+        extern fn OleInitialize(#[in] pvReserved: LPVOID) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleIsCurrentClipboard(#[in] pDataObj: LPDATAOBJECT) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleIsRunning(#[in] pObject: LPOLEOBJECT) -> BOOL;
+        #[library("ole32.dll")]
+        extern fn OleLoad(#[in] pStg: LPSTORAGE, #[in] riid: &IID, #[in] pClientSite: LPOLECLIENTSITE, #[out] ppvObj: *mut LPVOID) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleLoadFromStream(#[in] pStm: LPSTREAM, #[in] iidInterface: &IID, #[out] ppvObj: *mut LPVOID) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleLockRunning(#[in] pUnknown: LPUNKNOWN, #[in] fLock: BOOL, #[in] fLastUnlockCloses: BOOL) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleMetafilePictFromIconAndLabel(#[in] hIcon: HICON, #[in] #[read_only] lpszLabel: LPOLESTR, #[in] #[read_only] lpszSourceFile: LPOLESTR, #[in] iIconIndex: UINT) -> HGLOBAL;
+        #[library("ole32.dll")]
+        extern fn OleNoteObjectVisible(#[in] pUnknown: LPUNKNOWN, #[in] fVisible: BOOL) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleQueryCreateFromData(#[in] pSrcDataObject: LPDATAOBJECT) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleQueryLinkFromData(#[in] pSrcDataObject: LPDATAOBJECT) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleRegEnumFormatEtc(#[in] clsid: &IID, #[in] dwDirection: DWORD, #[out] #[retval] ppenum: *mut LPENUMFORMATETC) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleRegEnumVerbs(#[in] clsid: &IID, #[out] #[retval] ppenum: *mut LPENUMOLEVERB) -> HRESULT;
+        #[library("ole32.dll")]
+        extern fn OleRegGetMiscStatus(#[in] clsid: &IID, #[in] dwAspect: DWORD, #[out] pdwStatus: *mut DWORD) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn OleRun(pUnknown: LPUNKNOWN) -> HRESULT;
+        extern fn OleRegGetUserType(#[in] clsid: &IID, #[in] dwFormOfType: DWORD, #[out] pszUserType: *mut LPOLESTR) -> HRESULT;
+        #[library("ole32.dll")]
+        #[must_use]
+        extern fn OleRun(#[in] pUnknown: LPUNKNOWN) -> HRESULT;
         #[library("ole32.dll")]
         extern fn OleSave(#[in] pPS: LPPERSISTSTORAGE, #[in] pStg: LPSTORAGE, #[in] fSameAsLoad: BOOL) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleSaveToStream(pPStm: LPPERSISTSTREAM, pStm: LPSTREAM) -> HRESULT;
+        extern fn OleSaveToStream(#[in] pPStm: LPPERSISTSTREAM, #[in] pStm: LPSTREAM) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleSetAutoConvert(clsidOld: &IID, clsidNew: &IID) -> HRESULT;
+        extern fn OleSetAutoConvert(#[in] clsidOld: &IID, #[in] clsidNew: &IID) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleSetClipboard(pDataObj: LPDATAOBJECT) -> HRESULT;
+        extern fn OleSetClipboard(#[in] pDataObj: LPDATAOBJECT) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleSetContainedObject(pUnknown: LPUNKNOWN, fContained: BOOL) -> HRESULT;
+        extern fn OleSetContainedObject(#[in] pUnknown: LPUNKNOWN, #[in] fContained: BOOL) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleSetMenuDescriptor(holemenu: HOLEMENU, hwndFrame: HWND, hwndActiveObject: HWND, lpFrame: LPOLEINPLACEFRAME, lpActiveObj: LPOLEINPLACEACTIVEOBJECT) -> HRESULT;
+        extern fn OleSetMenuDescriptor(#[in] holemenu: HOLEMENU, #[in] hwndFrame: HWND, #[in] hwndActiveObject: HWND, #[in] lpFrame: LPOLEINPLACEFRAME, #[in] lpActiveObj: LPOLEINPLACEACTIVEOBJECT) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn OleTranslateAccelerator(lpFrame: LPOLEINPLACEFRAME, lpFrameInfo: LPOLEINPLACEFRAMEINFO, lpmsg: LPMSG) -> HRESULT;
+        extern fn OleTranslateAccelerator(#[in] lpFrame: LPOLEINPLACEFRAME, #[in] lpFrameInfo: LPOLEINPLACEFRAMEINFO, #[in] lpmsg: LPMSG) -> HRESULT;
         #[library("ole32.dll")]
         extern fn OleUninitialize();
         #[library("ole32.dll")]
-        extern fn ReadFmtUserTypeStg(pstg: LPSTORAGE, pcf: *mut CLIPFORMAT, #[incomplete] #[opt] #[out] lplpszUserType: *mut LPOLESTR) -> HRESULT;
+        extern fn ReadFmtUserTypeStg(#[in] pstg: LPSTORAGE, #[out] pcf: *mut CLIPFORMAT, #[incomplete] #[opt] #[out] lplpszUserType: *mut LPOLESTR) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn RegisterDragDrop(hwnd: HWND, pDropTarget: LPDROPTARGET) -> HRESULT;
+        extern fn RegisterDragDrop(#[in] hwnd: HWND, #[in] pDropTarget: LPDROPTARGET) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn ReleaseStgMedium(param0: LPSTGMEDIUM);
+        extern fn ReleaseStgMedium(#[in] param0: LPSTGMEDIUM);
         #[library("ole32.dll")]
-        extern fn RevokeDragDrop(hwnd: HWND) -> HRESULT;
+        extern fn RevokeDragDrop(#[in] hwnd: HWND) -> HRESULT;
         #[library("ole32.dll")]
-        extern fn SetConvertStg(pStg: LPSTORAGE, fConvert: BOOL) -> HRESULT;
+        extern fn SetConvertStg(#[in] pStg: LPSTORAGE, #[in] fConvert: BOOL) -> HRESULT;
         #[library("ole32.dll")]
         #[must_use]
-        extern fn WriteFmtUserTypeStg(pstg: LPSTORAGE, cf: CLIPFORMAT, #[in] #[null_terminated] lpszUserType: LPOLESTR) -> HRESULT;
+        extern fn WriteFmtUserTypeStg(#[in] pstg: LPSTORAGE, #[in] cf: CLIPFORMAT, #[in] #[null_terminated] #[read_only] lpszUserType: LPOLESTR) -> HRESULT;
     }
 }

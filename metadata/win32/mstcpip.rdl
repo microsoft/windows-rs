@@ -98,37 +98,37 @@ mod Windows {
             RssEnabled: BOOLEAN,
         }
         #[library("ntdll.dll")]
-        extern fn RtlIpv4AddressToStringA(#[in] Addr: *const IN_ADDR, #[buffer(16)] #[out] S: PSTR) -> PSTR;
+        extern fn RtlIpv4AddressToStringA(#[in] #[read_only] Addr: *const IN_ADDR, #[buffer(16)] #[out] S: PSTR) -> PSTR;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4AddressToStringExA(#[in] Address: *const IN_ADDR, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
+        extern fn RtlIpv4AddressToStringExA(#[in] #[read_only] Address: *const IN_ADDR, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4AddressToStringExW(#[in] Address: *const IN_ADDR, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PWSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
+        extern fn RtlIpv4AddressToStringExW(#[in] #[read_only] Address: *const IN_ADDR, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PWSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4AddressToStringW(#[in] Addr: *const IN_ADDR, #[buffer(16)] #[out] S: PWSTR) -> PWSTR;
+        extern fn RtlIpv4AddressToStringW(#[in] #[read_only] Addr: *const IN_ADDR, #[buffer(16)] #[out] S: PWSTR) -> PWSTR;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4StringToAddressA(#[in] S: PCSTR, #[in] Strict: BOOLEAN, #[out] Terminator: *mut PCSTR, #[out] Addr: *mut IN_ADDR) -> LONG;
+        extern fn RtlIpv4StringToAddressA(#[in] #[read_only] S: PCSTR, #[in] Strict: BOOLEAN, #[out] Terminator: *mut PCSTR, #[out] Addr: *mut IN_ADDR) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4StringToAddressExA(#[in] AddressString: PCSTR, #[in] Strict: BOOLEAN, #[out] Address: *mut IN_ADDR, #[out] Port: PUSHORT) -> LONG;
+        extern fn RtlIpv4StringToAddressExA(#[in] #[read_only] AddressString: PCSTR, #[in] Strict: BOOLEAN, #[out] Address: *mut IN_ADDR, #[out] Port: PUSHORT) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4StringToAddressExW(#[in] AddressString: PCWSTR, #[in] Strict: BOOLEAN, #[out] Address: *mut IN_ADDR, #[out] Port: PUSHORT) -> LONG;
+        extern fn RtlIpv4StringToAddressExW(#[in] #[read_only] AddressString: PCWSTR, #[in] Strict: BOOLEAN, #[out] Address: *mut IN_ADDR, #[out] Port: PUSHORT) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv4StringToAddressW(#[in] S: PCWSTR, #[in] Strict: BOOLEAN, #[out] Terminator: *mut LPCWSTR, #[out] Addr: *mut IN_ADDR) -> LONG;
+        extern fn RtlIpv4StringToAddressW(#[in] #[read_only] S: PCWSTR, #[in] Strict: BOOLEAN, #[out] Terminator: *mut LPCWSTR, #[out] Addr: *mut IN_ADDR) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6AddressToStringA(#[in] Addr: *const IN6_ADDR, #[buffer(46)] #[out] S: PSTR) -> PSTR;
+        extern fn RtlIpv6AddressToStringA(#[in] #[read_only] Addr: *const IN6_ADDR, #[buffer(46)] #[out] S: PSTR) -> PSTR;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6AddressToStringExA(#[in] Address: *const IN6_ADDR, #[in] ScopeId: ULONG, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
+        extern fn RtlIpv6AddressToStringExA(#[in] #[read_only] Address: *const IN6_ADDR, #[in] ScopeId: ULONG, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6AddressToStringExW(#[in] Address: *const IN6_ADDR, #[in] ScopeId: ULONG, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PWSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
+        extern fn RtlIpv6AddressToStringExW(#[in] #[read_only] Address: *const IN6_ADDR, #[in] ScopeId: ULONG, #[in] Port: USHORT, #[buffer(*AddressStringLength)] #[out] AddressString: PWSTR, #[in] #[out] AddressStringLength: PULONG) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6AddressToStringW(#[in] Addr: *const IN6_ADDR, #[buffer(46)] #[out] S: PWSTR) -> PWSTR;
+        extern fn RtlIpv6AddressToStringW(#[in] #[read_only] Addr: *const IN6_ADDR, #[buffer(46)] #[out] S: PWSTR) -> PWSTR;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6StringToAddressA(#[in] S: PCSTR, #[out] Terminator: *mut PCSTR, #[out] Addr: *mut IN6_ADDR) -> LONG;
+        extern fn RtlIpv6StringToAddressA(#[in] #[read_only] S: PCSTR, #[out] Terminator: *mut PCSTR, #[out] Addr: *mut IN6_ADDR) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6StringToAddressExA(#[in] AddressString: PCSTR, #[out] Address: *mut IN6_ADDR, #[out] ScopeId: PULONG, #[out] Port: PUSHORT) -> LONG;
+        extern fn RtlIpv6StringToAddressExA(#[in] #[read_only] AddressString: PCSTR, #[out] Address: *mut IN6_ADDR, #[out] ScopeId: PULONG, #[out] Port: PUSHORT) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6StringToAddressExW(#[in] AddressString: PCWSTR, #[out] Address: *mut IN6_ADDR, #[out] ScopeId: PULONG, #[out] Port: PUSHORT) -> LONG;
+        extern fn RtlIpv6StringToAddressExW(#[in] #[read_only] AddressString: PCWSTR, #[out] Address: *mut IN6_ADDR, #[out] ScopeId: PULONG, #[out] Port: PUSHORT) -> LONG;
         #[library("ntdll.dll")]
-        extern fn RtlIpv6StringToAddressW(#[in] S: PCWSTR, #[out] Terminator: *mut PCWSTR, #[out] Addr: *mut IN6_ADDR) -> LONG;
+        extern fn RtlIpv6StringToAddressW(#[in] #[read_only] S: PCWSTR, #[out] Terminator: *mut PCWSTR, #[out] Addr: *mut IN6_ADDR) -> LONG;
         const SIO_ABSORB_RTRALERT: u32 = 2550136837;
         const SIO_ACQUIRE_PORT_RESERVATION: u32 = 2550136932;
         const SIO_APPLY_TRANSPORT_SETTING: u32 = 2550136851;

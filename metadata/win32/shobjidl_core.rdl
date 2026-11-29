@@ -780,7 +780,7 @@ mod Windows {
             fn GetUIName(&self, #[out] ppsz: *mut LPWSTR) -> HRESULT;
             fn GetIconLocation(&self, #[out] ppszPath: *mut LPWSTR, #[out] pIndex: *mut i32) -> HRESULT;
             fn IsRecommended(&self) -> HRESULT;
-            fn MakeDefault(&self, #[in] pszDescription: LPCWSTR) -> HRESULT;
+            fn MakeDefault(&self, #[in] #[read_only] pszDescription: LPCWSTR) -> HRESULT;
             fn Invoke(&self, #[in] pdo: IDataObject) -> HRESULT;
             fn CreateInvoker(&self, #[in] pdo: IDataObject, #[out] #[retval] ppInvoker: *mut IAssocHandlerInvoker) -> HRESULT;
         }
@@ -791,23 +791,23 @@ mod Windows {
         }
         #[guid(0x73db1241_1e85_4581_8e4f_a81e1d0f8c57)]
         interface IAttachmentExecute: IUnknown {
-            fn SetClientTitle(&self, #[in] pszTitle: LPCWSTR) -> HRESULT;
+            fn SetClientTitle(&self, #[in] #[read_only] pszTitle: LPCWSTR) -> HRESULT;
             fn SetClientGuid(&self, #[in] guid: &GUID) -> HRESULT;
-            fn SetLocalPath(&self, #[in] pszLocalPath: LPCWSTR) -> HRESULT;
-            fn SetFileName(&self, #[in] pszFileName: LPCWSTR) -> HRESULT;
-            fn SetSource(&self, #[in] pszSource: LPCWSTR) -> HRESULT;
-            fn SetReferrer(&self, #[in] pszReferrer: LPCWSTR) -> HRESULT;
+            fn SetLocalPath(&self, #[in] #[read_only] pszLocalPath: LPCWSTR) -> HRESULT;
+            fn SetFileName(&self, #[in] #[read_only] pszFileName: LPCWSTR) -> HRESULT;
+            fn SetSource(&self, #[in] #[read_only] pszSource: LPCWSTR) -> HRESULT;
+            fn SetReferrer(&self, #[in] #[read_only] pszReferrer: LPCWSTR) -> HRESULT;
             fn CheckPolicy(&self) -> HRESULT;
-            fn Prompt(&self, #[in] hwnd: HWND, #[in] prompt: ATTACHMENT_PROMPT, #[out] paction: *mut ATTACHMENT_ACTION) -> HRESULT;
+            fn Prompt(&self, #[in] #[read_only] hwnd: HWND, #[in] prompt: ATTACHMENT_PROMPT, #[out] paction: *mut ATTACHMENT_ACTION) -> HRESULT;
             fn Save(&self) -> HRESULT;
-            fn Execute(&self, #[in] hwnd: HWND, #[in] #[opt] pszVerb: LPCWSTR, #[opt] #[out] phProcess: *mut HANDLE) -> HRESULT;
-            fn SaveWithUI(&self, #[in] hwnd: HWND) -> HRESULT;
+            fn Execute(&self, #[in] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] pszVerb: LPCWSTR, #[opt] #[out] phProcess: *mut HANDLE) -> HRESULT;
+            fn SaveWithUI(&self, #[in] #[read_only] hwnd: HWND) -> HRESULT;
             fn ClearClientState(&self) -> HRESULT;
         }
         #[guid(0x4f2b781f_a608_4543_abf0_49c246ebbba9)]
         interface IAttachmentExecute2: IAttachmentExecute {
             fn SaveNoVirusCheck(&self) -> HRESULT;
-            fn SaveWithUINoVirusCheck(&self, #[in] hwnd: HWND) -> HRESULT;
+            fn SaveWithUINoVirusCheck(&self, #[in] #[read_only] hwnd: HWND) -> HRESULT;
         }
         #[guid(0x4cf504b0_de96_11d0_8b3f_00a0c911e8e5)]
         interface IBandSite: IUnknown {
@@ -870,8 +870,8 @@ mod Windows {
         }
         #[guid(0x000214e4_0000_0000_c000_000000000046)]
         interface IContextMenu: IUnknown {
-            fn QueryContextMenu(&self, #[in] hmenu: HMENU, #[in] indexMenu: UINT, #[in] idCmdFirst: UINT, #[in] idCmdLast: UINT, #[in] uFlags: UINT) -> HRESULT;
-            fn InvokeCommand(&self, #[in] pici: *mut CMINVOKECOMMANDINFO) -> HRESULT;
+            fn QueryContextMenu(&self, #[in] #[read_only] hmenu: HMENU, #[in] indexMenu: UINT, #[in] idCmdFirst: UINT, #[in] idCmdLast: UINT, #[in] uFlags: UINT) -> HRESULT;
+            fn InvokeCommand(&self, #[in] #[read_only] pici: *mut CMINVOKECOMMANDINFO) -> HRESULT;
             fn GetCommandString(&self, #[in] idCmd: UINT_PTR, #[in] uType: UINT, #[in] #[reserved] pReserved: *mut UINT, #[incomplete] #[out] pszName: *mut CHAR, #[in] cchMax: UINT) -> HRESULT;
         }
         #[guid(0x000214f4_0000_0000_c000_000000000046)]
@@ -884,7 +884,7 @@ mod Windows {
         }
         #[guid(0x3409e930_5a39_11d1_83fa_00a0c90dc849)]
         interface IContextMenuCB: IUnknown {
-            fn CallBack(&self, #[in] #[opt] psf: IShellFolder, #[in] #[opt] hwndOwner: HWND, #[in] #[opt] pdtobj: IDataObject, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> HRESULT;
+            fn CallBack(&self, #[in] #[opt] psf: IShellFolder, #[in] #[opt] #[read_only] hwndOwner: HWND, #[in] #[opt] pdtobj: IDataObject, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> HRESULT;
         }
         #[guid(0x0811aebe_0b87_4c54_9e72_548cf649016b)]
         interface IContextMenuSite: IUnknown {
@@ -897,8 +897,8 @@ mod Windows {
             fn AddCreateFlags(&self, #[in] dwCreationFlags: DWORD) -> HRESULT;
             fn SetHotKey(&self, #[in] wHotKey: WORD) -> HRESULT;
             fn AddStartupFlags(&self, #[in] dwStartupInfoFlags: DWORD) -> HRESULT;
-            fn SetTitle(&self, #[in] pszTitle: LPCWSTR) -> HRESULT;
-            fn SetEnvironmentVariable(&self, #[in] pszName: LPCWSTR, #[in] pszValue: LPCWSTR) -> HRESULT;
+            fn SetTitle(&self, #[in] #[read_only] pszTitle: LPCWSTR) -> HRESULT;
+            fn SetEnvironmentVariable(&self, #[in] #[read_only] pszName: LPCWSTR, #[in] #[read_only] pszValue: LPCWSTR) -> HRESULT;
         }
         #[guid(0xc2b937a9_3110_4398_8a56_f34c6342d244)]
         interface ICreatingProcess: IUnknown {
@@ -931,15 +931,15 @@ mod Windows {
         #[guid(0x41ded17d_d6b3_4261_997d_88c60e4b1d58)]
         interface IDefaultExtractIconInit: IUnknown {
             fn SetFlags(&self, #[in] uFlags: UINT) -> HRESULT;
-            fn SetKey(&self, #[in] hkey: HKEY) -> HRESULT;
-            fn SetNormalIcon(&self, #[in] #[opt] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
-            fn SetOpenIcon(&self, #[in] #[opt] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
-            fn SetShortcutIcon(&self, #[in] #[opt] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
-            fn SetDefaultIcon(&self, #[in] #[opt] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
+            fn SetKey(&self, #[in] #[read_only] hkey: HKEY) -> HRESULT;
+            fn SetNormalIcon(&self, #[in] #[opt] #[read_only] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
+            fn SetOpenIcon(&self, #[in] #[opt] #[read_only] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
+            fn SetShortcutIcon(&self, #[in] #[opt] #[read_only] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
+            fn SetDefaultIcon(&self, #[in] #[opt] #[read_only] pszFile: LPCWSTR, #[in] iIcon: i32) -> HRESULT;
         }
         #[guid(0x7690aa79_f8fc_4615_a327_36f7d18f5d91)]
         interface IDefaultFolderMenuInitialize: IUnknown {
-            fn Initialize(&self, #[in] hwnd: HWND, #[in] #[opt] pcmcb: IContextMenuCB, #[in] #[opt] pidlFolder: LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] cidl: UINT, #[in] apidl: *mut LPCITEMIDLIST, #[in] #[opt] punkAssociation: IUnknown, #[in] cKeys: UINT, #[in] #[opt] aKeys: *const HKEY) -> HRESULT;
+            fn Initialize(&self, #[in] hwnd: HWND, #[in] #[opt] pcmcb: IContextMenuCB, #[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] cidl: UINT, #[in] apidl: *mut LPCITEMIDLIST, #[in] #[opt] punkAssociation: IUnknown, #[in] cKeys: UINT, #[in] #[opt] #[read_only] aKeys: *const HKEY) -> HRESULT;
             fn SetMenuRestrictions(&self, #[in] dfmrValues: DEFAULT_FOLDER_MENU_RESTRICTIONS) -> HRESULT;
             fn GetMenuRestrictions(&self, #[in] dfmrMask: DEFAULT_FOLDER_MENU_RESTRICTIONS, #[out] pdfmrValues: *mut DEFAULT_FOLDER_MENU_RESTRICTIONS) -> HRESULT;
             fn SetHandlerClsid(&self, #[in] rclsid: &IID) -> HRESULT;
@@ -962,7 +962,7 @@ mod Windows {
         interface IDeskBar: IOleWindow {
             fn SetClient(&self, #[in] #[opt] punkClient: IUnknown) -> HRESULT;
             fn GetClient(&self, #[out] #[retval] ppunkClient: *mut IUnknown) -> HRESULT;
-            fn OnPosRectChangeDB(&self, #[in] prc: *mut RECT) -> HRESULT;
+            fn OnPosRectChangeDB(&self, #[in] #[read_only] prc: *mut RECT) -> HRESULT;
         }
         #[guid(0xb92b56a9_8b55_4e14_9a89_0199bbb6f93b)]
         interface IDesktopWallpaper: IUnknown {
@@ -997,15 +997,15 @@ mod Windows {
         }
         #[guid(0xde5bf786_477a_11d2_839d_00c04fd918d0)]
         interface IDragSourceHelper: IUnknown {
-            fn InitializeFromBitmap(&self, #[in] pshdi: LPSHDRAGIMAGE, #[in] pDataObject: IDataObject) -> HRESULT;
-            fn InitializeFromWindow(&self, #[in] #[opt] hwnd: HWND, #[in] #[opt] ppt: *mut POINT, #[in] pDataObject: IDataObject) -> HRESULT;
+            fn InitializeFromBitmap(&self, #[in] #[read_only] pshdi: LPSHDRAGIMAGE, #[in] pDataObject: IDataObject) -> HRESULT;
+            fn InitializeFromWindow(&self, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[opt] #[read_only] ppt: *mut POINT, #[in] pDataObject: IDataObject) -> HRESULT;
         }
         #[guid(0x4657278b_411b_11d2_839a_00c04fd918d0)]
         interface IDropTargetHelper: IUnknown {
-            fn DragEnter(&self, #[in] hwndTarget: HWND, #[in] pDataObject: IDataObject, #[in] ppt: *mut POINT, #[in] dwEffect: DWORD) -> HRESULT;
+            fn DragEnter(&self, #[in] #[read_only] hwndTarget: HWND, #[in] pDataObject: IDataObject, #[in] #[read_only] ppt: *mut POINT, #[in] dwEffect: DWORD) -> HRESULT;
             fn DragLeave(&self) -> HRESULT;
-            fn DragOver(&self, #[in] ppt: *mut POINT, #[in] dwEffect: DWORD) -> HRESULT;
-            fn Drop(&self, #[in] pDataObject: IDataObject, #[in] ppt: *mut POINT, #[in] dwEffect: DWORD) -> HRESULT;
+            fn DragOver(&self, #[in] #[read_only] ppt: *mut POINT, #[in] dwEffect: DWORD) -> HRESULT;
+            fn Drop(&self, #[in] pDataObject: IDataObject, #[in] #[read_only] ppt: *mut POINT, #[in] dwEffect: DWORD) -> HRESULT;
             fn Show(&self, #[in] fShow: BOOL) -> HRESULT;
         }
         const IEIFLAG_ASPECT: i32 = 4;
@@ -1095,7 +1095,7 @@ mod Windows {
         }
         #[guid(0xdfd3b6b5_c10c_4be9_85f6_a66969f402f6)]
         interface IExplorerBrowser: IUnknown {
-            fn Initialize(&self, #[in] hwndParent: HWND, #[in] prc: *const RECT, #[in] #[opt] pfs: *const FOLDERSETTINGS) -> HRESULT;
+            fn Initialize(&self, #[in] #[read_only] hwndParent: HWND, #[in] #[read_only] prc: *const RECT, #[in] #[opt] #[read_only] pfs: *const FOLDERSETTINGS) -> HRESULT;
             fn Destroy(&self) -> HRESULT;
             fn SetRect(&self, #[in] #[opt] #[out] phdwp: *mut HDWP, #[in] rcBrowser: RECT) -> HRESULT;
             fn SetPropertyBag(&self, #[in] #[null_terminated] pszPropertyBag: LPCWSTR) -> HRESULT;
@@ -1444,7 +1444,7 @@ mod Windows {
         }
         #[guid(0x6915c085_510b_44cd_94af_28dfa56cf92b)]
         interface IInputObject2: IInputObject {
-            fn TranslateAcceleratorGlobal(&self, #[in] pMsg: *mut MSG) -> HRESULT;
+            fn TranslateAcceleratorGlobal(&self, #[in] #[read_only] pMsg: *mut MSG) -> HRESULT;
         }
         #[guid(0xf1db8392_7331_11d0_8c99_00a0c92dbfe8)]
         interface IInputObjectSite: IUnknown {
@@ -1478,7 +1478,7 @@ mod Windows {
             fn UnregisterFolder(&self, #[in] rfid: &KNOWNFOLDERID) -> HRESULT;
             fn FindFolderFromPath(&self, #[in] #[null_terminated] pszPath: LPCWSTR, #[in] mode: FFFP_MODE, #[out] #[retval] ppkf: *mut IKnownFolder) -> HRESULT;
             fn FindFolderFromIDList(&self, #[in] pidl: LPCITEMIDLIST, #[out] #[retval] ppkf: *mut IKnownFolder) -> HRESULT;
-            fn Redirect(&self, #[in] rfid: &KNOWNFOLDERID, #[in] #[opt] hwnd: HWND, #[in] flags: KF_REDIRECT_FLAGS, #[in] #[opt] pszTargetPath: LPCWSTR, #[in] cFolders: UINT, #[buffer(cFolders)] #[in] #[opt] pExclusion: *const KNOWNFOLDERID, #[opt] #[out] ppszError: *mut LPWSTR) -> HRESULT;
+            fn Redirect(&self, #[in] rfid: &KNOWNFOLDERID, #[in] #[opt] #[read_only] hwnd: HWND, #[in] flags: KF_REDIRECT_FLAGS, #[in] #[opt] #[read_only] pszTargetPath: LPCWSTR, #[in] cFolders: UINT, #[buffer(cFolders)] #[in] #[opt] #[read_only] pExclusion: *const KNOWNFOLDERID, #[opt] #[out] ppszError: *mut LPWSTR) -> HRESULT;
         }
         #[guid(0x989191ac_28ff_4cf0_9584_e0d078bc2396)]
         interface ILaunchSourceAppUserModelId: IUnknown {
@@ -1508,18 +1508,18 @@ mod Windows {
         }
         #[guid(0x568804cd_cbd7_11d0_9816_00c04fd91972)]
         interface IMenuBand: IUnknown {
-            fn IsMenuMessage(&self, #[in] pmsg: *mut MSG) -> HRESULT;
+            fn IsMenuMessage(&self, #[in] #[read_only] pmsg: *mut MSG) -> HRESULT;
             fn TranslateMenuMessage(&self, #[in] #[out] pmsg: *mut MSG, #[out] plRet: *mut LRESULT) -> HRESULT;
         }
         #[guid(0xd1e7afeb_6a2e_11d0_8c78_00c04fd918b4)]
         interface IMenuPopup: IDeskBar {
-            fn Popup(&self, #[in] ppt: *mut POINTL, #[in] #[opt] prcExclude: *mut RECTL, #[in] dwFlags: MP_POPUPFLAGS) -> HRESULT;
+            fn Popup(&self, #[in] #[read_only] ppt: *mut POINTL, #[in] #[opt] #[read_only] prcExclude: *mut RECTL, #[in] dwFlags: MP_POPUPFLAGS) -> HRESULT;
             fn OnSelect(&self, #[in] dwSelectType: DWORD) -> HRESULT;
             fn SetSubMenu(&self, #[in] pmp: IMenuPopup, #[in] fSet: BOOL) -> HRESULT;
         }
         #[guid(0xb4db1657_70d7_485e_8e3e_6fcb5a5c1802)]
         interface IModalWindow: IUnknown {
-            fn Show(&self, #[in] #[opt] hwndOwner: HWND) -> HRESULT;
+            fn Show(&self, #[in] #[opt] #[read_only] hwndOwner: HWND) -> HRESULT;
         }
         #[guid(0x028212a3_b627_47e9_8856_c14265554e4f)]
         interface INameSpaceTreeControl: IUnknown {
@@ -1640,25 +1640,25 @@ mod Windows {
         }
         #[guid(0xf27c3930_8029_4ad1_94e3_3dba417810c1)]
         interface IPackageDebugSettings: IUnknown {
-            fn EnableDebugging(&self, #[in] packageFullName: LPCWSTR, #[in] #[opt] debuggerCommandLine: LPCWSTR, #[in] #[opt] environment: PZZWSTR) -> HRESULT;
-            fn DisableDebugging(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
-            fn Suspend(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
-            fn Resume(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
-            fn TerminateAllProcesses(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
+            fn EnableDebugging(&self, #[in] #[read_only] packageFullName: LPCWSTR, #[in] #[opt] #[read_only] debuggerCommandLine: LPCWSTR, #[in] #[opt] #[read_only] environment: PZZWSTR) -> HRESULT;
+            fn DisableDebugging(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
+            fn Suspend(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
+            fn Resume(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
+            fn TerminateAllProcesses(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
             fn SetTargetSessionId(&self, #[in] sessionId: ULONG) -> HRESULT;
-            fn EnumerateBackgroundTasks(&self, #[in] packageFullName: LPCWSTR, #[out] taskCount: *mut ULONG, #[incomplete] #[out] taskIds: *mut LPCGUID, #[incomplete] #[out] taskNames: *mut *mut LPCWSTR) -> HRESULT;
-            fn ActivateBackgroundTask(&self, #[in] taskId: LPCGUID) -> HRESULT;
-            fn StartServicing(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
-            fn StopServicing(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
-            fn StartSessionRedirection(&self, #[in] packageFullName: LPCWSTR, #[in] sessionId: ULONG) -> HRESULT;
-            fn StopSessionRedirection(&self, #[in] packageFullName: LPCWSTR) -> HRESULT;
-            fn GetPackageExecutionState(&self, #[in] packageFullName: LPCWSTR, #[out] packageExecutionState: *mut PACKAGE_EXECUTION_STATE) -> HRESULT;
-            fn RegisterForPackageStateChanges(&self, #[in] packageFullName: LPCWSTR, #[in] pPackageExecutionStateChangeNotification: IPackageExecutionStateChangeNotification, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn EnumerateBackgroundTasks(&self, #[in] #[read_only] packageFullName: LPCWSTR, #[out] taskCount: *mut ULONG, #[incomplete] #[out] taskIds: *mut LPCGUID, #[incomplete] #[out] taskNames: *mut *mut LPCWSTR) -> HRESULT;
+            fn ActivateBackgroundTask(&self, #[in] #[read_only] taskId: LPCGUID) -> HRESULT;
+            fn StartServicing(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
+            fn StopServicing(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
+            fn StartSessionRedirection(&self, #[in] #[read_only] packageFullName: LPCWSTR, #[in] sessionId: ULONG) -> HRESULT;
+            fn StopSessionRedirection(&self, #[in] #[read_only] packageFullName: LPCWSTR) -> HRESULT;
+            fn GetPackageExecutionState(&self, #[in] #[read_only] packageFullName: LPCWSTR, #[out] packageExecutionState: *mut PACKAGE_EXECUTION_STATE) -> HRESULT;
+            fn RegisterForPackageStateChanges(&self, #[in] #[read_only] packageFullName: LPCWSTR, #[in] pPackageExecutionStateChangeNotification: IPackageExecutionStateChangeNotification, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn UnregisterForPackageStateChanges(&self, #[in] dwCookie: DWORD) -> HRESULT;
         }
         #[guid(0x6e3194bb_ab82_4d22_93f5_fabda40e7b16)]
         interface IPackageDebugSettings2: IPackageDebugSettings {
-            fn EnumerateApps(&self, #[in] packageFullName: LPCWSTR, #[out] appCount: *mut ULONG, #[incomplete] #[out] appUserModelIds: *mut *mut LPWSTR, #[incomplete] #[out] appDisplayNames: *mut *mut LPWSTR) -> HRESULT;
+            fn EnumerateApps(&self, #[in] #[read_only] packageFullName: LPCWSTR, #[out] appCount: *mut ULONG, #[incomplete] #[out] appUserModelIds: *mut *mut LPWSTR, #[incomplete] #[out] appDisplayNames: *mut *mut LPWSTR) -> HRESULT;
         }
         #[guid(0x1bb12a62_2ad8_432b_8ccf_0c2c52afcd5b)]
         interface IPackageExecutionStateChangeNotification: IUnknown {
@@ -1816,11 +1816,11 @@ mod Windows {
             fn SendControlMsg(&self, #[in] id: UINT, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM, #[opt] #[out] pret: *mut LRESULT) -> HRESULT;
             fn QueryActiveShellView(&self, #[out] #[retval] ppshv: *mut IShellView) -> HRESULT;
             fn OnViewWindowActive(&self, #[in] #[opt] pshv: IShellView) -> HRESULT;
-            fn SetToolbarItems(&self, #[buffer(nButtons)] #[in] #[opt] lpButtons: LPTBBUTTONSB, #[in] nButtons: UINT, #[in] uFlags: UINT) -> HRESULT;
+            fn SetToolbarItems(&self, #[buffer(nButtons)] #[in] #[opt] #[read_only] lpButtons: LPTBBUTTONSB, #[in] nButtons: UINT, #[in] uFlags: UINT) -> HRESULT;
         }
         #[guid(0x000214e8_0000_0000_c000_000000000046)]
         interface IShellExtInit: IUnknown {
-            fn Initialize(&self, #[in] #[opt] pidlFolder: LPCITEMIDLIST, #[in] #[opt] pdtobj: IDataObject, #[in] #[opt] hkeyProgID: HKEY) -> HRESULT;
+            fn Initialize(&self, #[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] #[opt] pdtobj: IDataObject, #[in] #[opt] #[read_only] hkeyProgID: HKEY) -> HRESULT;
         }
         #[guid(0x000214e6_0000_0000_c000_000000000046)]
         interface IShellFolder: IUnknown {
@@ -1833,7 +1833,7 @@ mod Windows {
             fn GetAttributesOf(&self, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] apidl: *mut LPCITEMIDLIST, #[in] #[out] rgfInOut: *mut SFGAOF) -> HRESULT;
             fn GetUIObjectOf(&self, #[in] #[opt] hwndOwner: HWND, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] apidl: *mut LPCITEMIDLIST, #[in] riid: &IID, #[in] #[out] #[reserved] rgfReserved: *mut UINT, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn GetDisplayNameOf(&self, #[in] #[opt] pidl: LPCITEMIDLIST, #[in] uFlags: SHGDNF, #[out] pName: *mut STRRET) -> HRESULT;
-            fn SetNameOf(&self, #[in] #[opt] hwnd: HWND, #[in] pidl: LPCITEMIDLIST, #[in] pszName: LPCWSTR, #[in] uFlags: SHGDNF, #[opt] #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
+            fn SetNameOf(&self, #[in] #[opt] #[read_only] hwnd: HWND, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] #[read_only] pszName: LPCWSTR, #[in] uFlags: SHGDNF, #[opt] #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
         }
         #[guid(0x93f2f68c_1d1b_11d3_a30e_00c04f79abd1)]
         interface IShellFolder2: IShellFolder {
@@ -1954,7 +1954,7 @@ mod Windows {
         }
         #[guid(0x45e2b4ae_b1c3_11d0_b92f_00a0c90312e1)]
         interface IShellLinkDataList: IUnknown {
-            fn AddDataBlock(&self, #[in] pDataBlock: *mut void) -> HRESULT;
+            fn AddDataBlock(&self, #[in] #[read_only] pDataBlock: *mut void) -> HRESULT;
             fn CopyDataBlock(&self, #[in] dwSig: DWORD, #[out] ppDataBlock: *mut *mut void) -> HRESULT;
             fn RemoveDataBlock(&self, #[in] dwSig: DWORD) -> HRESULT;
             fn GetFlags(&self, #[out] pdwFlags: *mut DWORD) -> HRESULT;
@@ -1985,11 +1985,11 @@ mod Windows {
         interface IShellMenu: IUnknown {
             fn Initialize(&self, #[in] #[opt] psmc: IShellMenuCallback, #[in] uId: UINT, #[in] uIdAncestor: UINT, #[in] dwFlags: DWORD) -> HRESULT;
             fn GetMenuInfo(&self, #[opt] #[out] ppsmc: *mut IShellMenuCallback, #[opt] #[out] puId: *mut UINT, #[opt] #[out] puIdAncestor: *mut UINT, #[opt] #[out] pdwFlags: *mut DWORD) -> HRESULT;
-            fn SetShellFolder(&self, #[in] #[opt] psf: IShellFolder, #[in] #[opt] pidlFolder: LPCITEMIDLIST, #[in] #[opt] hKey: HKEY, #[in] dwFlags: DWORD) -> HRESULT;
+            fn SetShellFolder(&self, #[in] #[opt] psf: IShellFolder, #[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] #[opt] #[read_only] hKey: HKEY, #[in] dwFlags: DWORD) -> HRESULT;
             fn GetShellFolder(&self, #[out] pdwFlags: *mut DWORD, #[out] ppidl: *mut LPITEMIDLIST, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn SetMenu(&self, #[in] #[opt] hmenu: HMENU, #[in] #[opt] hwnd: HWND, #[in] dwFlags: DWORD) -> HRESULT;
+            fn SetMenu(&self, #[in] #[opt] #[read_only] hmenu: HMENU, #[in] #[opt] #[read_only] hwnd: HWND, #[in] dwFlags: DWORD) -> HRESULT;
             fn GetMenu(&self, #[opt] #[out] phmenu: *mut HMENU, #[opt] #[out] phwnd: *mut HWND, #[opt] #[out] pdwFlags: *mut DWORD) -> HRESULT;
-            fn InvalidateItem(&self, #[in] #[opt] psmd: LPSMDATA, #[in] dwFlags: DWORD) -> HRESULT;
+            fn InvalidateItem(&self, #[in] #[opt] #[read_only] psmd: LPSMDATA, #[in] dwFlags: DWORD) -> HRESULT;
             fn GetState(&self, #[out] psmd: LPSMDATA) -> HRESULT;
             fn SetMenuToolbar(&self, #[in] punk: IUnknown, #[in] dwFlags: DWORD) -> HRESULT;
         }
@@ -2042,9 +2042,9 @@ mod Windows {
         }
         #[guid(0x52b83a42_2543_416a_81d9_c0de7969c8b3)]
         interface ISuspensionDependencyManager: IUnknown {
-            fn RegisterAsChild(&self, #[in] processHandle: HANDLE) -> HRESULT;
-            fn GroupChildWithParent(&self, #[in] childProcessHandle: HANDLE) -> HRESULT;
-            fn UngroupChildFromParent(&self, #[in] childProcessHandle: HANDLE) -> HRESULT;
+            fn RegisterAsChild(&self, #[in] #[read_only] processHandle: HANDLE) -> HRESULT;
+            fn GroupChildWithParent(&self, #[in] #[read_only] childProcessHandle: HANDLE) -> HRESULT;
+            fn UngroupChildFromParent(&self, #[in] #[read_only] childProcessHandle: HANDLE) -> HRESULT;
         }
         #[arch(X64 | Arm64)]
         const ITSAT_DEFAULT_LPARAM: DWORD_PTR = 18446744073709551615;
@@ -2108,7 +2108,7 @@ mod Windows {
         interface ITransferDestination: IUnknown {
             fn Advise(&self, #[in] psink: ITransferAdviseSink, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn Unadvise(&self, #[in] dwCookie: DWORD) -> HRESULT;
-            fn CreateItem(&self, #[in] pszName: LPCWSTR, #[in] dwAttributes: DWORD, #[in] ullSize: ULONGLONG, #[in] flags: TRANSFER_SOURCE_FLAGS, #[in] riidItem: &IID, #[iid_is] #[out] ppvItem: *mut *mut void, #[in] riidResources: &IID, #[iid_is] #[out] ppvResources: *mut *mut void) -> HRESULT;
+            fn CreateItem(&self, #[in] #[read_only] pszName: LPCWSTR, #[in] dwAttributes: DWORD, #[in] ullSize: ULONGLONG, #[in] flags: TRANSFER_SOURCE_FLAGS, #[in] riidItem: &IID, #[iid_is] #[out] ppvItem: *mut *mut void, #[in] riidResources: &IID, #[iid_is] #[out] ppvResources: *mut *mut void) -> HRESULT;
         }
         #[guid(0x77f295d5_2d6f_4e19_b8ae_322f3e721ab5)]
         interface ITransferMediumItem: IRelatedItem {}
@@ -2118,11 +2118,11 @@ mod Windows {
             fn Unadvise(&self, #[in] dwCookie: DWORD) -> HRESULT;
             fn SetProperties(&self, #[in] pproparray: IPropertyChangeArray) -> HRESULT;
             fn OpenItem(&self, #[in] psi: IShellItem, #[in] flags: TRANSFER_SOURCE_FLAGS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
-            fn MoveItem(&self, #[in] psi: IShellItem, #[in] psiParentDst: IShellItem, #[in] pszNameDst: LPCWSTR, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNew: *mut IShellItem) -> HRESULT;
+            fn MoveItem(&self, #[in] psi: IShellItem, #[in] psiParentDst: IShellItem, #[in] #[read_only] pszNameDst: LPCWSTR, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNew: *mut IShellItem) -> HRESULT;
             fn RecycleItem(&self, #[in] psiSource: IShellItem, #[in] psiParentDest: IShellItem, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNewDest: *mut IShellItem) -> HRESULT;
             fn RemoveItem(&self, #[in] psiSource: IShellItem, #[in] flags: TRANSFER_SOURCE_FLAGS) -> HRESULT;
-            fn RenameItem(&self, #[in] psiSource: IShellItem, #[in] pszNewName: LPCWSTR, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNewDest: *mut IShellItem) -> HRESULT;
-            fn LinkItem(&self, #[in] psiSource: IShellItem, #[in] psiParentDest: IShellItem, #[in] #[opt] pszNewName: LPCWSTR, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNewDest: *mut IShellItem) -> HRESULT;
+            fn RenameItem(&self, #[in] psiSource: IShellItem, #[in] #[read_only] pszNewName: LPCWSTR, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNewDest: *mut IShellItem) -> HRESULT;
+            fn LinkItem(&self, #[in] psiSource: IShellItem, #[in] psiParentDest: IShellItem, #[in] #[opt] #[read_only] pszNewName: LPCWSTR, #[in] flags: TRANSFER_SOURCE_FLAGS, #[out] #[retval] ppsiNewDest: *mut IShellItem) -> HRESULT;
             fn ApplyPropertiesToItem(&self, #[in] psiSource: IShellItem, #[out] #[retval] ppsiNew: *mut IShellItem) -> HRESULT;
             fn GetDefaultDestinationName(&self, #[in] psiSource: IShellItem, #[in] psiParentDest: IShellItem, #[out] ppszDestinationName: *mut LPWSTR) -> HRESULT;
             fn EnterFolder(&self, #[in] psiChildFolderDest: IShellItem) -> HRESULT;
@@ -2130,7 +2130,7 @@ mod Windows {
         }
         #[guid(0x6589b6d2_5f8d_4b9e_b7e0_23cdd9717d8c)]
         interface IUpdateIDList: IUnknown {
-            fn Update(&self, #[in] #[opt] pbc: IBindCtx, #[in] pidlIn: LPCITEMIDLIST, #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
+            fn Update(&self, #[in] #[opt] pbc: IBindCtx, #[in] #[read_only] pidlIn: LPCITEMIDLIST, #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
         }
         #[guid(0xba9711ba_5893_4787_a7e1_41277151550b)]
         interface IUserNotification: IUnknown {
@@ -2451,9 +2451,9 @@ mod Windows {
             SHARE_ROLE_MIXED = 5,
         }
         #[library("SHELL32.dll")]
-        extern fn SHAssocEnumHandlers(#[in] pszExtra: PCWSTR, #[in] afFilter: ASSOC_FILTER, #[out] #[retval] ppEnumHandler: *mut IEnumAssocHandlers) -> HRESULT;
+        extern fn SHAssocEnumHandlers(#[in] #[read_only] pszExtra: PCWSTR, #[in] afFilter: ASSOC_FILTER, #[out] #[retval] ppEnumHandler: *mut IEnumAssocHandlers) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHAssocEnumHandlersForProtocolByApplication(#[in] protocol: PCWSTR, #[in] riid: &IID, #[out] enumHandlers: *mut *mut void) -> HRESULT;
+        extern fn SHAssocEnumHandlersForProtocolByApplication(#[in] #[read_only] protocol: PCWSTR, #[in] riid: &IID, #[out] enumHandlers: *mut *mut void) -> HRESULT;
         const SHCIDS_ALLFIELDS: u32 = 2147483648;
         const SHCIDS_BITMASK: u32 = 4294901760;
         const SHCIDS_CANONICALONLY: i32 = 268435456;
@@ -2464,21 +2464,21 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHCreateDefaultExtractIcon(#[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateItemFromIDList(#[in] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateItemFromIDList(#[in] #[read_only] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateItemFromParsingName(#[in] pszPath: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateItemFromParsingName(#[in] #[read_only] pszPath: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateItemFromRelativeName(#[in] psiParent: IShellItem, #[in] pszName: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateItemFromRelativeName(#[in] psiParent: IShellItem, #[in] #[read_only] pszName: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateItemInKnownFolder(#[in] kfid: &KNOWNFOLDERID, dwKFFlags: DWORD, #[in] #[opt] pszItem: PCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHCreateItemInKnownFolder(#[in] kfid: &KNOWNFOLDERID, dwKFFlags: DWORD, #[in] #[opt] #[read_only] pszItem: PCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateItemWithParent(#[in] #[opt] pidlParent: LPCITEMIDLIST, #[in] #[opt] psfParent: IShellFolder, #[in] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppvItem: *mut *mut void) -> HRESULT;
+        extern fn SHCreateItemWithParent(#[in] #[opt] #[read_only] pidlParent: LPCITEMIDLIST, #[in] #[opt] psfParent: IShellFolder, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] riid: &IID, #[out] ppvItem: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateShellItemArray(#[in] #[opt] pidlParent: LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] ppidl: *mut LPCITEMIDLIST, #[out] #[retval] ppsiItemArray: *mut IShellItemArray) -> HRESULT;
+        extern fn SHCreateShellItemArray(#[in] #[opt] #[read_only] pidlParent: LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] cidl: UINT, #[buffer(cidl)] #[in] #[opt] #[read_only] ppidl: *mut LPCITEMIDLIST, #[out] #[retval] ppsiItemArray: *mut IShellItemArray) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHCreateShellItemArrayFromDataObject(#[in] pdo: IDataObject, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHCreateShellItemArrayFromIDLists(#[in] cidl: UINT, #[buffer(cidl)] #[in] rgpidl: *mut LPCITEMIDLIST, #[out] #[retval] ppsiItemArray: *mut IShellItemArray) -> HRESULT;
+        extern fn SHCreateShellItemArrayFromIDLists(#[in] cidl: UINT, #[buffer(cidl)] #[in] #[read_only] rgpidl: *mut LPCITEMIDLIST, #[out] #[retval] ppsiItemArray: *mut IShellItemArray) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHCreateShellItemArrayFromShellItem(#[in] psi: IShellItem, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[packed(8)]
@@ -2501,11 +2501,11 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHGetItemFromObject(#[in] punk: IUnknown, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetNameFromIDList(#[in] pidl: LPCITEMIDLIST, #[in] sigdnName: SIGDN, #[out] ppszName: *mut PWSTR) -> HRESULT;
+        extern fn SHGetNameFromIDList(#[in] #[read_only] pidl: LPCITEMIDLIST, #[in] sigdnName: SIGDN, #[out] ppszName: *mut PWSTR) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetPropertyStoreFromIDList(#[in] pidl: LPCITEMIDLIST, #[in] flags: GETPROPERTYSTOREFLAGS, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHGetPropertyStoreFromIDList(#[in] #[read_only] pidl: LPCITEMIDLIST, #[in] flags: GETPROPERTYSTOREFLAGS, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetPropertyStoreFromParsingName(#[in] pszPath: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[in] flags: GETPROPERTYSTOREFLAGS, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn SHGetPropertyStoreFromParsingName(#[in] #[read_only] pszPath: PCWSTR, #[in] #[opt] pbc: IBindCtx, #[in] flags: GETPROPERTYSTOREFLAGS, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHGetTemporaryPropertyForItem(#[in] psi: IShellItem, #[in] propkey: &PROPERTYKEY, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("SHELL32.dll")]
@@ -2513,9 +2513,9 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHSetTemporaryPropertyForItem(#[in] psi: IShellItem, #[in] propkey: &PROPERTYKEY, #[in] propvar: &PROPVARIANT) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHShowManageLibraryUI(#[in] psiLibrary: IShellItem, #[in] hwndOwner: HWND, #[in] #[opt] pszTitle: LPCWSTR, #[in] #[opt] pszInstruction: LPCWSTR, #[in] lmdOptions: LIBRARYMANAGEDIALOGOPTIONS) -> HRESULT;
+        extern fn SHShowManageLibraryUI(#[in] psiLibrary: IShellItem, #[in] #[read_only] hwndOwner: HWND, #[in] #[opt] #[read_only] pszTitle: LPCWSTR, #[in] #[opt] #[read_only] pszInstruction: LPCWSTR, #[in] lmdOptions: LIBRARYMANAGEDIALOGOPTIONS) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHSimpleIDListFromPath(#[in] pszPath: PCWSTR) -> LPITEMIDLIST;
+        extern fn SHSimpleIDListFromPath(#[in] #[read_only] pszPath: PCWSTR) -> LPITEMIDLIST;
         #[flags]
         #[repr(i32)]
         enum SIATTRIBFLAGS {
@@ -2832,7 +2832,7 @@ mod Windows {
         const ScheduledTasks: GUID = 0xd6277990_4c6a_11cf_8d87_00aa0060f5bf;
         const SearchFolderItemFactory: GUID = 0x14010e02_bbbd_41f0_88e3_eda371216584;
         #[library("SHELL32.dll")]
-        extern fn SetCurrentProcessExplicitAppUserModelID(#[in] AppID: PCWSTR) -> HRESULT;
+        extern fn SetCurrentProcessExplicitAppUserModelID(#[in] #[read_only] AppID: PCWSTR) -> HRESULT;
         const SharingConfigurationManager: GUID = 0x49f371e1_8c5c_4d9c_9a3b_54a6827f513c;
         const ShellDesktop: GUID = 0x00021400_0000_0000_c000_000000000046;
         const ShellFSFolder: GUID = 0xf3364ba0_65b9_11ce_a9ba_00aa004ae837;

@@ -2,9 +2,9 @@
 mod Windows {
     mod Win32 {
         #[library("ADVAPI32.dll")]
-        extern fn AddUsersToEncryptedFile(#[in] lpFileName: LPCWSTR, #[in] pEncryptionCertificates: PENCRYPTION_CERTIFICATE_LIST) -> DWORD;
+        extern fn AddUsersToEncryptedFile(#[in] #[read_only] lpFileName: LPCWSTR, #[in] #[read_only] pEncryptionCertificates: PENCRYPTION_CERTIFICATE_LIST) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn DuplicateEncryptionInfoFile(#[in] SrcFileName: LPCWSTR, #[in] DstFileName: LPCWSTR, dwCreationDistribution: DWORD, dwAttributes: DWORD, #[in] #[opt] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> DWORD;
+        extern fn DuplicateEncryptionInfoFile(#[in] #[read_only] SrcFileName: LPCWSTR, #[in] #[read_only] DstFileName: LPCWSTR, dwCreationDistribution: DWORD, dwAttributes: DWORD, #[in] #[opt] #[read_only] lpSecurityAttributes: LPSECURITY_ATTRIBUTES) -> DWORD;
         struct EFS_CERTIFICATE_BLOB {
             dwCertEncodingType: DWORD,
             cbData: DWORD,
@@ -90,15 +90,15 @@ mod Windows {
             pProtectors: *mut PENCRYPTION_PROTECTOR,
         }
         #[library("ADVAPI32.dll")]
-        extern fn EncryptionDisable(#[in] DirPath: LPCWSTR, Disable: BOOL) -> BOOL;
+        extern fn EncryptionDisable(#[in] #[read_only] DirPath: LPCWSTR, Disable: BOOL) -> BOOL;
         #[deprecated]
         #[library("ADVAPI32.dll")]
-        extern fn FreeEncryptedFileMetadata(#[in] pbMetadata: PBYTE);
+        extern fn FreeEncryptedFileMetadata(#[in] #[read_only] pbMetadata: PBYTE);
         #[library("ADVAPI32.dll")]
-        extern fn FreeEncryptionCertificateHashList(#[in] pUsers: PENCRYPTION_CERTIFICATE_HASH_LIST);
+        extern fn FreeEncryptionCertificateHashList(#[in] #[read_only] pUsers: PENCRYPTION_CERTIFICATE_HASH_LIST);
         #[deprecated]
         #[library("ADVAPI32.dll")]
-        extern fn GetEncryptedFileMetadata(#[in] lpFileName: LPCWSTR, #[out] pcbMetadata: PDWORD, #[incomplete] #[out] ppbMetadata: *mut PBYTE) -> DWORD;
+        extern fn GetEncryptedFileMetadata(#[in] #[read_only] lpFileName: LPCWSTR, #[out] pcbMetadata: PDWORD, #[incomplete] #[out] ppbMetadata: *mut PBYTE) -> DWORD;
         const MAX_SID_SIZE: i32 = 256;
         type PEFS_CERTIFICATE_BLOB = *mut EFS_CERTIFICATE_BLOB;
         type PEFS_COMPATIBILITY_INFO = *mut EFS_COMPATIBILITY_INFO;
@@ -117,18 +117,18 @@ mod Windows {
         type PENCRYPTION_PROTECTOR = *mut ENCRYPTION_PROTECTOR;
         type PENCRYPTION_PROTECTOR_LIST = *mut ENCRYPTION_PROTECTOR_LIST;
         #[library("ADVAPI32.dll")]
-        extern fn QueryRecoveryAgentsOnEncryptedFile(#[in] lpFileName: LPCWSTR, #[out] pRecoveryAgents: *mut PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
+        extern fn QueryRecoveryAgentsOnEncryptedFile(#[in] #[read_only] lpFileName: LPCWSTR, #[out] pRecoveryAgents: *mut PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn QueryUsersOnEncryptedFile(#[in] lpFileName: LPCWSTR, #[out] pUsers: *mut PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
+        extern fn QueryUsersOnEncryptedFile(#[in] #[read_only] lpFileName: LPCWSTR, #[out] pUsers: *mut PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn RemoveUsersFromEncryptedFile(#[in] lpFileName: LPCWSTR, #[in] pHashes: PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
+        extern fn RemoveUsersFromEncryptedFile(#[in] #[read_only] lpFileName: LPCWSTR, #[in] #[read_only] pHashes: PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
         #[deprecated]
         #[library("ADVAPI32.dll")]
-        extern fn SetEncryptedFileMetadata(#[in] lpFileName: LPCWSTR, #[in] #[opt] pbOldMetadata: PBYTE, #[in] pbNewMetadata: PBYTE, #[in] pOwnerHash: PENCRYPTION_CERTIFICATE_HASH, dwOperation: DWORD, #[in] #[opt] pCertificatesAdded: PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
+        extern fn SetEncryptedFileMetadata(#[in] #[read_only] lpFileName: LPCWSTR, #[in] #[opt] #[read_only] pbOldMetadata: PBYTE, #[in] #[read_only] pbNewMetadata: PBYTE, #[in] #[read_only] pOwnerHash: PENCRYPTION_CERTIFICATE_HASH, dwOperation: DWORD, #[in] #[opt] #[read_only] pCertificatesAdded: PENCRYPTION_CERTIFICATE_HASH_LIST) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetUserFileEncryptionKey(#[in] #[opt] pEncryptionCertificate: PENCRYPTION_CERTIFICATE) -> DWORD;
+        extern fn SetUserFileEncryptionKey(#[in] #[opt] #[read_only] pEncryptionCertificate: PENCRYPTION_CERTIFICATE) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetUserFileEncryptionKeyEx(#[in] #[opt] pEncryptionCertificate: PENCRYPTION_CERTIFICATE, dwCapabilities: DWORD, dwFlags: DWORD, #[reserved] pvReserved: LPVOID) -> DWORD;
+        extern fn SetUserFileEncryptionKeyEx(#[in] #[opt] #[read_only] pEncryptionCertificate: PENCRYPTION_CERTIFICATE, dwCapabilities: DWORD, dwFlags: DWORD, #[reserved] pvReserved: LPVOID) -> DWORD;
         const WINEFS_SETUSERKEY_SET_CAPABILITIES: i32 = 1;
     }
 }

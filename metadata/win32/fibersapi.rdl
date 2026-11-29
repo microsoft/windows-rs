@@ -11,7 +11,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn FlsGetValue2(#[in] dwTlsIndex: DWORD) -> PVOID;
         #[library("KERNEL32.dll")]
-        extern fn FlsSetValue(#[in] dwFlsIndex: DWORD, #[in] #[opt] lpFlsData: PVOID) -> BOOL;
+        extern fn FlsSetValue(#[in] dwFlsIndex: DWORD, #[in] #[opt] #[read_only] lpFlsData: PVOID) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn IsThreadAFiber() -> BOOL;
     }

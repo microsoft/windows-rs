@@ -76,13 +76,13 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdipBitmapApplyEffect(bitmap: *mut GpBitmap, effect: *mut CGpEffect, roi: *mut RECT, useAuxData: BOOL, auxData: *mut *mut void, auxDataSize: *mut INT) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipBitmapConvertFormat(pInputBitmap: *mut GpBitmap, format: PixelFormat, dithertype: DitherType, palettetype: PaletteType, palette: *mut ColorPalette, alphaThresholdPercent: REAL) -> GpStatus;
+        extern fn GdipBitmapConvertFormat(#[in] pInputBitmap: *mut GpBitmap, format: PixelFormat, dithertype: DitherType, palettetype: PaletteType, palette: *mut ColorPalette, alphaThresholdPercent: REAL) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdipBitmapCreateApplyEffect(inputBitmaps: *mut *mut GpBitmap, numInputs: INT, effect: *mut CGpEffect, roi: *mut RECT, outputRect: *mut RECT, outputBitmap: *mut *mut GpBitmap, useAuxData: BOOL, auxData: *mut *mut void, auxDataSize: *mut INT) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipBitmapGetHistogram(bitmap: *mut GpBitmap, format: HistogramFormat, NumberOfEntries: UINT, #[incomplete] #[out] channel0: *mut UINT, #[incomplete] #[out] channel1: *mut UINT, #[incomplete] #[out] channel2: *mut UINT, #[incomplete] #[out] channel3: *mut UINT) -> GpStatus;
+        extern fn GdipBitmapGetHistogram(bitmap: *mut GpBitmap, #[in] format: HistogramFormat, #[in] NumberOfEntries: UINT, #[incomplete] #[out] channel0: *mut UINT, #[incomplete] #[out] channel1: *mut UINT, #[incomplete] #[out] channel2: *mut UINT, #[incomplete] #[out] channel3: *mut UINT) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipBitmapGetHistogramSize(format: HistogramFormat, NumberOfEntries: *mut UINT) -> GpStatus;
+        extern fn GdipBitmapGetHistogramSize(#[in] format: HistogramFormat, #[out] NumberOfEntries: *mut UINT) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdipBitmapGetPixel(bitmap: *mut GpBitmap, x: INT, y: INT, color: *mut ARGB) -> GpStatus;
         #[library("gdiplus.dll")]
@@ -526,7 +526,7 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdipGetFontCollectionFamilyCount(fontCollection: *mut GpFontCollection, numFound: *mut INT) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipGetFontCollectionFamilyList(#[in] fontCollection: *mut GpFontCollection, #[in] numSought: INT, #[buffer(numSought)] #[out] gpfamilies: *mut *mut GpFontFamily, #[out] numFound: *mut INT) -> GpStatus;
+        extern fn GdipGetFontCollectionFamilyList(#[in] #[read_only] fontCollection: *mut GpFontCollection, #[in] numSought: INT, #[buffer(numSought)] #[out] gpfamilies: *mut *mut GpFontFamily, #[out] numFound: *mut INT) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdipGetFontHeight(font: *const GpFont, graphics: *const GpGraphics, height: *mut REAL) -> GpStatus;
         #[library("gdiplus.dll")]
@@ -672,7 +672,7 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdipGetPathGradientSurroundColorCount(brush: *mut GpPathGradient, count: *mut INT) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipGetPathGradientSurroundColorsWithCount(#[in] brush: *mut GpPathGradient, #[buffer(*count)] #[out] color: *mut ARGB, #[in] #[out] count: *mut INT) -> GpStatus;
+        extern fn GdipGetPathGradientSurroundColorsWithCount(#[in] #[read_only] brush: *mut GpPathGradient, #[buffer(*count)] #[out] color: *mut ARGB, #[in] #[out] count: *mut INT) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdipGetPathGradientTransform(brush: *mut GpPathGradient, matrix: *mut GpMatrix) -> GpStatus;
         #[library("gdiplus.dll")]
@@ -684,7 +684,7 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdipGetPathPointsI(param0: *mut GpPath, points: *mut GpPoint, count: INT) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipGetPathTypes(#[in] path: *mut GpPath, #[buffer(bytes(count))] #[out] types: *mut BYTE, count: INT) -> GpStatus;
+        extern fn GdipGetPathTypes(#[in] #[read_only] path: *mut GpPath, #[buffer(bytes(count))] #[out] types: *mut BYTE, count: INT) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdipGetPathWorldBounds(path: *mut GpPath, bounds: *mut GpRectF, matrix: *const GpMatrix, pen: *const GpPen) -> GpStatus;
         #[library("gdiplus.dll")]
@@ -818,7 +818,7 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdipImageSetAbort(pImage: *mut GpImage, pIAbort: GdiplusAbort) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdipInitializePalette(palette: *mut ColorPalette, palettetype: PaletteType, optimalColors: INT, useTransparentColor: BOOL, bitmap: *mut GpBitmap) -> GpStatus;
+        extern fn GdipInitializePalette(#[out] palette: *mut ColorPalette, palettetype: PaletteType, optimalColors: INT, useTransparentColor: BOOL, bitmap: *mut GpBitmap) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdipInvertMatrix(matrix: *mut GpMatrix) -> GpStatus;
         #[library("gdiplus.dll")]
@@ -1236,7 +1236,7 @@ mod Windows {
         #[library("gdiplus.dll")]
         extern fn GdipWindingModeOutline(path: *mut GpPath, matrix: *mut GpMatrix, flatness: REAL) -> GpStatus;
         #[library("gdiplus.dll")]
-        extern fn GdiplusNotificationHook(token: *mut ULONG_PTR) -> GpStatus;
+        extern fn GdiplusNotificationHook(#[out] token: *mut ULONG_PTR) -> GpStatus;
         #[library("gdiplus.dll")]
         extern fn GdiplusNotificationUnhook(token: ULONG_PTR);
     }

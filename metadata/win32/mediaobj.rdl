@@ -51,8 +51,8 @@ mod Windows {
             fn GetOutputStreamInfo(&self, dwOutputStreamIndex: DWORD, #[out] pdwFlags: *mut DWORD) -> HRESULT;
             fn GetInputType(&self, dwInputStreamIndex: DWORD, dwTypeIndex: DWORD, #[opt] #[out] pmt: *mut DMO_MEDIA_TYPE) -> HRESULT;
             fn GetOutputType(&self, dwOutputStreamIndex: DWORD, dwTypeIndex: DWORD, #[opt] #[out] pmt: *mut DMO_MEDIA_TYPE) -> HRESULT;
-            fn SetInputType(&self, dwInputStreamIndex: DWORD, #[in] #[opt] pmt: *const DMO_MEDIA_TYPE, dwFlags: DWORD) -> HRESULT;
-            fn SetOutputType(&self, dwOutputStreamIndex: DWORD, #[in] #[opt] pmt: *const DMO_MEDIA_TYPE, dwFlags: DWORD) -> HRESULT;
+            fn SetInputType(&self, dwInputStreamIndex: DWORD, #[in] #[opt] #[read_only] pmt: *const DMO_MEDIA_TYPE, dwFlags: DWORD) -> HRESULT;
+            fn SetOutputType(&self, dwOutputStreamIndex: DWORD, #[in] #[opt] #[read_only] pmt: *const DMO_MEDIA_TYPE, dwFlags: DWORD) -> HRESULT;
             fn GetInputCurrentType(&self, dwInputStreamIndex: DWORD, #[out] pmt: *mut DMO_MEDIA_TYPE) -> HRESULT;
             fn GetOutputCurrentType(&self, dwOutputStreamIndex: DWORD, #[out] pmt: *mut DMO_MEDIA_TYPE) -> HRESULT;
             fn GetInputSizeInfo(&self, dwInputStreamIndex: DWORD, #[out] pcbSize: *mut DWORD, #[out] pcbMaxLookahead: *mut DWORD, #[out] pcbAlignment: *mut DWORD) -> HRESULT;

@@ -180,8 +180,8 @@ mod Windows {
         const PERF_TYPE_TEXT: i32 = 2048;
         const PERF_TYPE_ZERO: i32 = 3072;
         extern fn PM_CLOSE_PROC() -> DWORD;
-        extern fn PM_COLLECT_PROC(#[in] #[opt] pValueName: LPWSTR, #[in] #[incomplete] #[out] ppData: *mut *mut void, #[in] #[out] pcbTotalBytes: *mut DWORD, #[out] pNumObjectTypes: *mut DWORD) -> DWORD;
-        extern fn PM_OPEN_PROC(#[in] #[opt] pContext: LPWSTR) -> DWORD;
+        extern fn PM_COLLECT_PROC(#[in] #[opt] #[read_only] pValueName: LPWSTR, #[in] #[incomplete] #[out] ppData: *mut *mut void, #[in] #[out] pcbTotalBytes: *mut DWORD, #[out] pNumObjectTypes: *mut DWORD) -> DWORD;
+        extern fn PM_OPEN_PROC(#[in] #[opt] #[read_only] pContext: LPWSTR) -> DWORD;
         type PPERF_COUNTER_BLOCK = *mut PERF_COUNTER_BLOCK;
         type PPERF_COUNTER_DEFINITION = *mut PERF_COUNTER_DEFINITION;
         type PPERF_DATA_BLOCK = *mut PERF_DATA_BLOCK;

@@ -4,14 +4,14 @@ mod Windows {
         #[guid(0xb9574c6c_12a6_4f74_93a1_3318ff605759)]
         interface IWSDAddress: IUnknown {
             fn Serialize(&self, #[buffer(cchLength)] #[out] pszBuffer: LPWSTR, #[in] cchLength: DWORD, #[in] fSafe: BOOL) -> HRESULT;
-            fn Deserialize(&self, #[in] pszBuffer: LPCWSTR) -> HRESULT;
+            fn Deserialize(&self, #[in] #[read_only] pszBuffer: LPCWSTR) -> HRESULT;
         }
         #[guid(0xd09ac7bd_2a3e_4b85_8605_2737ff3e4ea0)]
         interface IWSDHttpAddress: IWSDTransportAddress {
             fn GetSecure(&self) -> HRESULT;
             fn SetSecure(&self, #[in] fSecure: BOOL) -> HRESULT;
             fn GetPath(&self, #[out] ppszPath: *mut LPCWSTR) -> HRESULT;
-            fn SetPath(&self, #[in] pszPath: LPCWSTR) -> HRESULT;
+            fn SetPath(&self, #[in] #[read_only] pszPath: LPCWSTR) -> HRESULT;
         }
         #[guid(0x0b476df0_8dac_480d_b05c_99781a5884aa)]
         interface IWSDHttpAuthParameters: IUnknown {
@@ -20,11 +20,11 @@ mod Windows {
         }
         #[guid(0x540bd122_5c83_4dec_b396_ea62a2697fdf)]
         interface IWSDHttpMessageParameters: IWSDMessageParameters {
-            fn SetInboundHttpHeaders(&self, #[in] #[opt] pszHeaders: LPCWSTR) -> HRESULT;
+            fn SetInboundHttpHeaders(&self, #[in] #[opt] #[read_only] pszHeaders: LPCWSTR) -> HRESULT;
             fn GetInboundHttpHeaders(&self, #[out] ppszHeaders: *mut LPCWSTR) -> HRESULT;
-            fn SetOutboundHttpHeaders(&self, #[in] #[opt] pszHeaders: LPCWSTR) -> HRESULT;
+            fn SetOutboundHttpHeaders(&self, #[in] #[opt] #[read_only] pszHeaders: LPCWSTR) -> HRESULT;
             fn GetOutboundHttpHeaders(&self, #[out] ppszHeaders: *mut LPCWSTR) -> HRESULT;
-            fn SetID(&self, #[in] #[opt] pszId: LPCWSTR) -> HRESULT;
+            fn SetID(&self, #[in] #[opt] #[read_only] pszId: LPCWSTR) -> HRESULT;
             fn GetID(&self, #[out] ppszId: *mut LPCWSTR) -> HRESULT;
             fn SetContext(&self, #[in] pContext: IUnknown) -> HRESULT;
             fn GetContext(&self, #[out] #[retval] ppContext: *mut IUnknown) -> HRESULT;
@@ -57,7 +57,7 @@ mod Windows {
             fn SetPort(&self, #[in] wPort: WORD) -> HRESULT;
             fn GetTransportAddress(&self, #[out] ppszAddress: *mut LPCWSTR) -> HRESULT;
             fn GetTransportAddressEx(&self, #[in] fSafe: BOOL, #[out] ppszAddress: *mut LPCWSTR) -> HRESULT;
-            fn SetTransportAddress(&self, #[in] #[opt] pszAddress: LPCWSTR) -> HRESULT;
+            fn SetTransportAddress(&self, #[in] #[opt] #[read_only] pszAddress: LPCWSTR) -> HRESULT;
         }
         #[guid(0x74d6124a_a441_4f78_a1eb_97a8d1996893)]
         interface IWSDUdpAddress: IWSDTransportAddress {

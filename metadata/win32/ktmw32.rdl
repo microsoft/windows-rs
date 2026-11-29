@@ -2,82 +2,82 @@
 mod Windows {
     mod Win32 {
         #[library("ktmw32.dll")]
-        extern fn CommitComplete(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn CommitComplete(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn CommitEnlistment(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn CommitEnlistment(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn CommitTransaction(TransactionHandle: HANDLE) -> BOOL;
+        extern fn CommitTransaction(#[in] TransactionHandle: HANDLE) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn CommitTransactionAsync(TransactionHandle: HANDLE) -> BOOL;
+        extern fn CommitTransactionAsync(#[in] TransactionHandle: HANDLE) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn CreateEnlistment(lpEnlistmentAttributes: LPSECURITY_ATTRIBUTES, ResourceManagerHandle: HANDLE, TransactionHandle: HANDLE, NotificationMask: NOTIFICATION_MASK, CreateOptions: DWORD, EnlistmentKey: PVOID) -> HANDLE;
+        extern fn CreateEnlistment(#[in] #[opt] lpEnlistmentAttributes: LPSECURITY_ATTRIBUTES, #[in] ResourceManagerHandle: HANDLE, #[in] TransactionHandle: HANDLE, #[in] NotificationMask: NOTIFICATION_MASK, #[in] #[opt] CreateOptions: DWORD, #[in] #[opt] EnlistmentKey: PVOID) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn CreateResourceManager(lpResourceManagerAttributes: LPSECURITY_ATTRIBUTES, ResourceManagerId: LPGUID, CreateOptions: DWORD, TmHandle: HANDLE, #[in] #[opt] Description: LPWSTR) -> HANDLE;
+        extern fn CreateResourceManager(#[in] #[opt] lpResourceManagerAttributes: LPSECURITY_ATTRIBUTES, #[in] ResourceManagerId: LPGUID, #[in] #[opt] CreateOptions: DWORD, #[in] TmHandle: HANDLE, #[in] #[opt] #[read_only] Description: LPWSTR) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn CreateTransaction(lpTransactionAttributes: LPSECURITY_ATTRIBUTES, UOW: LPGUID, CreateOptions: DWORD, IsolationLevel: DWORD, IsolationFlags: DWORD, Timeout: DWORD, #[in] #[opt] Description: LPWSTR) -> HANDLE;
+        extern fn CreateTransaction(#[in] #[opt] lpTransactionAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] UOW: LPGUID, #[in] #[opt] CreateOptions: DWORD, #[in] #[opt] IsolationLevel: DWORD, #[in] #[opt] IsolationFlags: DWORD, #[in] #[opt] Timeout: DWORD, #[in] #[opt] #[read_only] Description: LPWSTR) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn CreateTransactionManager(lpTransactionAttributes: LPSECURITY_ATTRIBUTES, #[in] LogFileName: LPWSTR, CreateOptions: ULONG, CommitStrength: ULONG) -> HANDLE;
+        extern fn CreateTransactionManager(#[in] #[opt] lpTransactionAttributes: LPSECURITY_ATTRIBUTES, #[in] #[read_only] LogFileName: LPWSTR, #[in] #[opt] CreateOptions: ULONG, #[in] #[opt] CommitStrength: ULONG) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn GetCurrentClockTransactionManager(TransactionManagerHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn GetCurrentClockTransactionManager(#[in] TransactionManagerHandle: HANDLE, #[out] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetEnlistmentId(EnlistmentHandle: HANDLE, EnlistmentId: LPGUID) -> BOOL;
+        extern fn GetEnlistmentId(#[in] EnlistmentHandle: HANDLE, #[out] EnlistmentId: LPGUID) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetEnlistmentRecoveryInformation(EnlistmentHandle: HANDLE, BufferSize: ULONG, Buffer: PVOID, BufferUsed: PULONG) -> BOOL;
+        extern fn GetEnlistmentRecoveryInformation(#[in] EnlistmentHandle: HANDLE, #[in] BufferSize: ULONG, #[out] Buffer: PVOID, #[opt] #[out] BufferUsed: PULONG) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetNotificationResourceManager(ResourceManagerHandle: HANDLE, TransactionNotification: PTRANSACTION_NOTIFICATION, NotificationLength: ULONG, dwMilliseconds: DWORD, ReturnLength: PULONG) -> BOOL;
+        extern fn GetNotificationResourceManager(#[in] ResourceManagerHandle: HANDLE, #[out] TransactionNotification: PTRANSACTION_NOTIFICATION, #[in] NotificationLength: ULONG, #[in] #[opt] dwMilliseconds: DWORD, #[opt] #[out] ReturnLength: PULONG) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetNotificationResourceManagerAsync(ResourceManagerHandle: HANDLE, TransactionNotification: PTRANSACTION_NOTIFICATION, TransactionNotificationLength: ULONG, ReturnLength: PULONG, lpOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn GetNotificationResourceManagerAsync(#[in] ResourceManagerHandle: HANDLE, #[out] TransactionNotification: PTRANSACTION_NOTIFICATION, #[in] TransactionNotificationLength: ULONG, #[out] ReturnLength: PULONG, #[in] lpOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetTransactionId(TransactionHandle: HANDLE, TransactionId: LPGUID) -> BOOL;
+        extern fn GetTransactionId(#[in] TransactionHandle: HANDLE, #[out] TransactionId: LPGUID) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetTransactionInformation(TransactionHandle: HANDLE, Outcome: PDWORD, IsolationLevel: PDWORD, IsolationFlags: PDWORD, Timeout: PDWORD, #[in] BufferLength: DWORD, #[buffer(BufferLength)] #[incomplete] #[opt] #[out] Description: LPWSTR) -> BOOL;
+        extern fn GetTransactionInformation(#[in] TransactionHandle: HANDLE, #[opt] #[out] Outcome: PDWORD, #[opt] #[out] IsolationLevel: PDWORD, #[opt] #[out] IsolationFlags: PDWORD, #[opt] #[out] Timeout: PDWORD, #[in] BufferLength: DWORD, #[buffer(BufferLength)] #[incomplete] #[opt] #[out] Description: LPWSTR) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn GetTransactionManagerId(TransactionManagerHandle: HANDLE, TransactionManagerId: LPGUID) -> BOOL;
+        extern fn GetTransactionManagerId(#[in] TransactionManagerHandle: HANDLE, #[out] TransactionManagerId: LPGUID) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn OpenEnlistment(dwDesiredAccess: DWORD, ResourceManagerHandle: HANDLE, EnlistmentId: LPGUID) -> HANDLE;
+        extern fn OpenEnlistment(#[in] dwDesiredAccess: DWORD, #[in] ResourceManagerHandle: HANDLE, #[in] EnlistmentId: LPGUID) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn OpenResourceManager(dwDesiredAccess: DWORD, TmHandle: HANDLE, ResourceManagerId: LPGUID) -> HANDLE;
+        extern fn OpenResourceManager(#[in] dwDesiredAccess: DWORD, #[in] TmHandle: HANDLE, #[in] ResourceManagerId: LPGUID) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn OpenTransaction(dwDesiredAccess: DWORD, TransactionId: LPGUID) -> HANDLE;
+        extern fn OpenTransaction(#[in] dwDesiredAccess: DWORD, #[in] TransactionId: LPGUID) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn OpenTransactionManager(#[in] LogFileName: LPWSTR, DesiredAccess: ACCESS_MASK, OpenOptions: ULONG) -> HANDLE;
+        extern fn OpenTransactionManager(#[in] #[read_only] LogFileName: LPWSTR, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] OpenOptions: ULONG) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn OpenTransactionManagerById(#[in] TransactionManagerId: LPGUID, DesiredAccess: ACCESS_MASK, OpenOptions: ULONG) -> HANDLE;
+        extern fn OpenTransactionManagerById(#[in] #[read_only] TransactionManagerId: LPGUID, #[in] DesiredAccess: ACCESS_MASK, #[in] #[opt] OpenOptions: ULONG) -> HANDLE;
         #[library("ktmw32.dll")]
-        extern fn PrePrepareComplete(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn PrePrepareComplete(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn PrePrepareEnlistment(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn PrePrepareEnlistment(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn PrepareComplete(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn PrepareComplete(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn PrepareEnlistment(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn PrepareEnlistment(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn ReadOnlyEnlistment(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn ReadOnlyEnlistment(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RecoverEnlistment(EnlistmentHandle: HANDLE, EnlistmentKey: PVOID) -> BOOL;
+        extern fn RecoverEnlistment(#[in] EnlistmentHandle: HANDLE, #[in] #[opt] EnlistmentKey: PVOID) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RecoverResourceManager(ResourceManagerHandle: HANDLE) -> BOOL;
+        extern fn RecoverResourceManager(#[in] ResourceManagerHandle: HANDLE) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RecoverTransactionManager(TransactionManagerHandle: HANDLE) -> BOOL;
+        extern fn RecoverTransactionManager(#[in] TransactionManagerHandle: HANDLE) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RenameTransactionManager(#[in] LogFileName: LPWSTR, ExistingTransactionManagerGuid: LPGUID) -> BOOL;
+        extern fn RenameTransactionManager(#[in] #[read_only] LogFileName: LPWSTR, #[in] ExistingTransactionManagerGuid: LPGUID) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RollbackComplete(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn RollbackComplete(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RollbackEnlistment(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn RollbackEnlistment(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RollbackTransaction(TransactionHandle: HANDLE) -> BOOL;
+        extern fn RollbackTransaction(#[in] TransactionHandle: HANDLE) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RollbackTransactionAsync(TransactionHandle: HANDLE) -> BOOL;
+        extern fn RollbackTransactionAsync(#[in] TransactionHandle: HANDLE) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn RollforwardTransactionManager(TransactionManagerHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn RollforwardTransactionManager(#[in] TransactionManagerHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn SetEnlistmentRecoveryInformation(EnlistmentHandle: HANDLE, BufferSize: ULONG, Buffer: PVOID) -> BOOL;
+        extern fn SetEnlistmentRecoveryInformation(#[in] EnlistmentHandle: HANDLE, #[in] BufferSize: ULONG, #[in] Buffer: PVOID) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn SetResourceManagerCompletionPort(ResourceManagerHandle: HANDLE, IoCompletionPortHandle: HANDLE, CompletionKey: ULONG_PTR) -> BOOL;
+        extern fn SetResourceManagerCompletionPort(#[in] ResourceManagerHandle: HANDLE, #[in] IoCompletionPortHandle: HANDLE, #[in] CompletionKey: ULONG_PTR) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn SetTransactionInformation(TransactionHandle: HANDLE, IsolationLevel: DWORD, IsolationFlags: DWORD, Timeout: DWORD, #[in] #[opt] Description: LPWSTR) -> BOOL;
+        extern fn SetTransactionInformation(#[in] TransactionHandle: HANDLE, #[in] #[opt] IsolationLevel: DWORD, #[in] #[opt] IsolationFlags: DWORD, #[in] #[opt] Timeout: DWORD, #[in] #[opt] #[read_only] Description: LPWSTR) -> BOOL;
         #[library("ktmw32.dll")]
-        extern fn SinglePhaseReject(EnlistmentHandle: HANDLE, TmVirtualClock: PLARGE_INTEGER) -> BOOL;
+        extern fn SinglePhaseReject(#[in] EnlistmentHandle: HANDLE, #[in] TmVirtualClock: PLARGE_INTEGER) -> BOOL;
     }
 }

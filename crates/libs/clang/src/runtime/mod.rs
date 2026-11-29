@@ -309,11 +309,7 @@ fn parse(
     let parse = || {
         let flags = CXTranslationUnit_IncludeAttributedTypes
             | CXTranslationUnit_VisitImplicitAttributes
-            | if input.macros.is_empty() && input.macro_headers.is_empty() {
-                0
-            } else {
-                CXTranslationUnit_DetailedPreprocessingRecord
-            };
+            | CXTranslationUnit_DetailedPreprocessingRecord;
         let (mut unit, mut diagnostics) = parse_unit(index, source, &arguments, flags)?;
         let mut issues = partial::Issues::default();
         let mut functions = macros::function_probes(&unit, source)?;

@@ -2,103 +2,103 @@
 mod Windows {
     mod Win32 {
         #[library("ADVAPI32.dll")]
-        extern fn BuildExplicitAccessWithNameA(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_A, #[in] #[opt] pTrusteeName: LPSTR, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
+        extern fn BuildExplicitAccessWithNameA(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_A, #[in] #[opt] #[read_only] pTrusteeName: LPSTR, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
         #[library("ADVAPI32.dll")]
-        extern fn BuildExplicitAccessWithNameW(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_W, #[in] #[opt] pTrusteeName: LPWSTR, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
+        extern fn BuildExplicitAccessWithNameW(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_W, #[in] #[opt] #[read_only] pTrusteeName: LPWSTR, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
         #[library("ADVAPI32.dll")]
-        extern fn BuildImpersonateExplicitAccessWithNameA(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_A, #[in] #[opt] pTrusteeName: LPSTR, #[in] #[opt] pTrustee: PTRUSTEE_A, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
+        extern fn BuildImpersonateExplicitAccessWithNameA(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_A, #[in] #[opt] #[read_only] pTrusteeName: LPSTR, #[in] #[opt] #[read_only] pTrustee: PTRUSTEE_A, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
         #[library("ADVAPI32.dll")]
-        extern fn BuildImpersonateExplicitAccessWithNameW(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_W, #[in] #[opt] pTrusteeName: LPWSTR, #[in] #[opt] pTrustee: PTRUSTEE_W, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
+        extern fn BuildImpersonateExplicitAccessWithNameW(#[in] #[out] pExplicitAccess: PEXPLICIT_ACCESS_W, #[in] #[opt] #[read_only] pTrusteeName: LPWSTR, #[in] #[opt] #[read_only] pTrustee: PTRUSTEE_W, #[in] AccessPermissions: DWORD, #[in] AccessMode: ACCESS_MODE, #[in] Inheritance: DWORD);
         #[library("ADVAPI32.dll")]
-        extern fn BuildImpersonateTrusteeA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] pImpersonateTrustee: PTRUSTEE_A);
+        extern fn BuildImpersonateTrusteeA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] #[read_only] pImpersonateTrustee: PTRUSTEE_A);
         #[library("ADVAPI32.dll")]
-        extern fn BuildImpersonateTrusteeW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] pImpersonateTrustee: PTRUSTEE_W);
+        extern fn BuildImpersonateTrusteeW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] #[read_only] pImpersonateTrustee: PTRUSTEE_W);
         #[library("ADVAPI32.dll")]
-        extern fn BuildSecurityDescriptorA(#[in] #[opt] pOwner: PTRUSTEE_A, #[in] #[opt] pGroup: PTRUSTEE_A, #[in] cCountOfAccessEntries: ULONG, #[buffer(cCountOfAccessEntries)] #[in] #[opt] pListOfAccessEntries: PEXPLICIT_ACCESS_A, #[in] cCountOfAuditEntries: ULONG, #[buffer(cCountOfAuditEntries)] #[in] #[opt] pListOfAuditEntries: PEXPLICIT_ACCESS_A, #[in] #[opt] pOldSD: PSECURITY_DESCRIPTOR, #[out] pSizeNewSD: PULONG, #[incomplete] #[out] pNewSD: *mut PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn BuildSecurityDescriptorA(#[in] #[opt] #[read_only] pOwner: PTRUSTEE_A, #[in] #[opt] #[read_only] pGroup: PTRUSTEE_A, #[in] cCountOfAccessEntries: ULONG, #[buffer(cCountOfAccessEntries)] #[in] #[opt] #[read_only] pListOfAccessEntries: PEXPLICIT_ACCESS_A, #[in] cCountOfAuditEntries: ULONG, #[buffer(cCountOfAuditEntries)] #[in] #[opt] #[read_only] pListOfAuditEntries: PEXPLICIT_ACCESS_A, #[in] #[opt] #[read_only] pOldSD: PSECURITY_DESCRIPTOR, #[out] pSizeNewSD: PULONG, #[incomplete] #[out] pNewSD: *mut PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn BuildSecurityDescriptorW(#[in] #[opt] pOwner: PTRUSTEE_W, #[in] #[opt] pGroup: PTRUSTEE_W, #[in] cCountOfAccessEntries: ULONG, #[buffer(cCountOfAccessEntries)] #[in] #[opt] pListOfAccessEntries: PEXPLICIT_ACCESS_W, #[in] cCountOfAuditEntries: ULONG, #[buffer(cCountOfAuditEntries)] #[in] #[opt] pListOfAuditEntries: PEXPLICIT_ACCESS_W, #[in] #[opt] pOldSD: PSECURITY_DESCRIPTOR, #[out] pSizeNewSD: PULONG, #[incomplete] #[out] pNewSD: *mut PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn BuildSecurityDescriptorW(#[in] #[opt] #[read_only] pOwner: PTRUSTEE_W, #[in] #[opt] #[read_only] pGroup: PTRUSTEE_W, #[in] cCountOfAccessEntries: ULONG, #[buffer(cCountOfAccessEntries)] #[in] #[opt] #[read_only] pListOfAccessEntries: PEXPLICIT_ACCESS_W, #[in] cCountOfAuditEntries: ULONG, #[buffer(cCountOfAuditEntries)] #[in] #[opt] #[read_only] pListOfAuditEntries: PEXPLICIT_ACCESS_W, #[in] #[opt] #[read_only] pOldSD: PSECURITY_DESCRIPTOR, #[out] pSizeNewSD: PULONG, #[incomplete] #[out] pNewSD: *mut PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithNameA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] pName: LPSTR);
+        extern fn BuildTrusteeWithNameA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] #[read_only] pName: LPSTR);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithNameW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] pName: LPWSTR);
+        extern fn BuildTrusteeWithNameW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] #[read_only] pName: LPWSTR);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithObjectsAndNameA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] pObjName: POBJECTS_AND_NAME_A, #[in] #[opt] ObjectType: SE_OBJECT_TYPE, #[in] #[opt] ObjectTypeName: LPSTR, #[in] #[opt] InheritedObjectTypeName: LPSTR, #[in] #[opt] Name: LPSTR);
+        extern fn BuildTrusteeWithObjectsAndNameA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] #[read_only] pObjName: POBJECTS_AND_NAME_A, #[in] #[opt] ObjectType: SE_OBJECT_TYPE, #[in] #[opt] #[read_only] ObjectTypeName: LPSTR, #[in] #[opt] #[read_only] InheritedObjectTypeName: LPSTR, #[in] #[opt] #[read_only] Name: LPSTR);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithObjectsAndNameW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] pObjName: POBJECTS_AND_NAME_W, #[in] #[opt] ObjectType: SE_OBJECT_TYPE, #[in] #[opt] ObjectTypeName: LPWSTR, #[in] #[opt] InheritedObjectTypeName: LPWSTR, #[in] #[opt] Name: LPWSTR);
+        extern fn BuildTrusteeWithObjectsAndNameW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] #[read_only] pObjName: POBJECTS_AND_NAME_W, #[in] #[opt] ObjectType: SE_OBJECT_TYPE, #[in] #[opt] #[read_only] ObjectTypeName: LPWSTR, #[in] #[opt] #[read_only] InheritedObjectTypeName: LPWSTR, #[in] #[opt] #[read_only] Name: LPWSTR);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithObjectsAndSidA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] pObjSid: POBJECTS_AND_SID, #[in] #[opt] pObjectGuid: *mut GUID, #[in] #[opt] pInheritedObjectGuid: *mut GUID, #[in] #[opt] pSid: PSID);
+        extern fn BuildTrusteeWithObjectsAndSidA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] #[read_only] pObjSid: POBJECTS_AND_SID, #[in] #[opt] #[read_only] pObjectGuid: *mut GUID, #[in] #[opt] #[read_only] pInheritedObjectGuid: *mut GUID, #[in] #[opt] #[read_only] pSid: PSID);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithObjectsAndSidW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] pObjSid: POBJECTS_AND_SID, #[in] #[opt] pObjectGuid: *mut GUID, #[in] #[opt] pInheritedObjectGuid: *mut GUID, #[in] #[opt] pSid: PSID);
+        extern fn BuildTrusteeWithObjectsAndSidW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] #[read_only] pObjSid: POBJECTS_AND_SID, #[in] #[opt] #[read_only] pObjectGuid: *mut GUID, #[in] #[opt] #[read_only] pInheritedObjectGuid: *mut GUID, #[in] #[opt] #[read_only] pSid: PSID);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithSidA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] pSid: PSID);
+        extern fn BuildTrusteeWithSidA(#[in] #[out] pTrustee: PTRUSTEE_A, #[in] #[opt] #[read_only] pSid: PSID);
         #[library("ADVAPI32.dll")]
-        extern fn BuildTrusteeWithSidW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] pSid: PSID);
-        extern fn FN_PROGRESS(#[in] pObjectName: LPWSTR, #[in] Status: DWORD, #[in] #[out] pInvokeSetting: PPROG_INVOKE_SETTING, #[in] Args: PVOID, #[in] SecuritySet: BOOL);
+        extern fn BuildTrusteeWithSidW(#[in] #[out] pTrustee: PTRUSTEE_W, #[in] #[opt] #[read_only] pSid: PSID);
+        extern fn FN_PROGRESS(#[in] #[read_only] pObjectName: LPWSTR, #[in] Status: DWORD, #[in] #[out] pInvokeSetting: PPROG_INVOKE_SETTING, #[in] #[read_only] Args: PVOID, #[in] SecuritySet: BOOL);
         #[library("ADVAPI32.dll")]
-        extern fn FreeInheritedFromArray(#[buffer(AceCnt)] #[in] pInheritArray: PINHERITED_FROMW, #[in] AceCnt: USHORT, #[in] #[opt] pfnArray: PFN_OBJECT_MGR_FUNCTS) -> DWORD;
+        extern fn FreeInheritedFromArray(#[buffer(AceCnt)] #[in] #[read_only] pInheritArray: PINHERITED_FROMW, #[in] AceCnt: USHORT, #[in] #[opt] #[read_only] pfnArray: PFN_OBJECT_MGR_FUNCTS) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetAuditedPermissionsFromAclA(#[in] pacl: PACL, #[in] pTrustee: PTRUSTEE_A, #[out] pSuccessfulAuditedRights: PACCESS_MASK, #[out] pFailedAuditRights: PACCESS_MASK) -> DWORD;
+        extern fn GetAuditedPermissionsFromAclA(#[in] #[read_only] pacl: PACL, #[in] #[read_only] pTrustee: PTRUSTEE_A, #[out] pSuccessfulAuditedRights: PACCESS_MASK, #[out] pFailedAuditRights: PACCESS_MASK) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetAuditedPermissionsFromAclW(#[in] pacl: PACL, #[in] pTrustee: PTRUSTEE_W, #[out] pSuccessfulAuditedRights: PACCESS_MASK, #[out] pFailedAuditRights: PACCESS_MASK) -> DWORD;
+        extern fn GetAuditedPermissionsFromAclW(#[in] #[read_only] pacl: PACL, #[in] #[read_only] pTrustee: PTRUSTEE_W, #[out] pSuccessfulAuditedRights: PACCESS_MASK, #[out] pFailedAuditRights: PACCESS_MASK) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetEffectiveRightsFromAclA(#[in] pacl: PACL, #[in] pTrustee: PTRUSTEE_A, #[out] pAccessRights: PACCESS_MASK) -> DWORD;
+        extern fn GetEffectiveRightsFromAclA(#[in] #[read_only] pacl: PACL, #[in] #[read_only] pTrustee: PTRUSTEE_A, #[out] pAccessRights: PACCESS_MASK) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetEffectiveRightsFromAclW(#[in] pacl: PACL, #[in] pTrustee: PTRUSTEE_W, #[out] pAccessRights: PACCESS_MASK) -> DWORD;
+        extern fn GetEffectiveRightsFromAclW(#[in] #[read_only] pacl: PACL, #[in] #[read_only] pTrustee: PTRUSTEE_W, #[out] pAccessRights: PACCESS_MASK) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetExplicitEntriesFromAclA(#[in] pacl: PACL, #[out] pcCountOfExplicitEntries: PULONG, #[incomplete] #[out] pListOfExplicitEntries: *mut PEXPLICIT_ACCESS_A) -> DWORD;
+        extern fn GetExplicitEntriesFromAclA(#[in] #[read_only] pacl: PACL, #[out] pcCountOfExplicitEntries: PULONG, #[incomplete] #[out] pListOfExplicitEntries: *mut PEXPLICIT_ACCESS_A) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetExplicitEntriesFromAclW(#[in] pacl: PACL, #[out] pcCountOfExplicitEntries: PULONG, #[incomplete] #[out] pListOfExplicitEntries: *mut PEXPLICIT_ACCESS_W) -> DWORD;
+        extern fn GetExplicitEntriesFromAclW(#[in] #[read_only] pacl: PACL, #[out] pcCountOfExplicitEntries: PULONG, #[incomplete] #[out] pListOfExplicitEntries: *mut PEXPLICIT_ACCESS_W) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetInheritanceSourceA(#[in] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] Container: BOOL, #[buffer(GuidCount)] #[in] #[opt] pObjectClassGuids: *mut *mut GUID, #[in] GuidCount: DWORD, #[in] pAcl: PACL, #[in] #[opt] pfnArray: PFN_OBJECT_MGR_FUNCTS, #[in] pGenericMapping: PGENERIC_MAPPING, #[out] pInheritArray: PINHERITED_FROMA) -> DWORD;
+        extern fn GetInheritanceSourceA(#[in] #[read_only] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] Container: BOOL, #[buffer(GuidCount)] #[in] #[opt] #[read_only] pObjectClassGuids: *mut *mut GUID, #[in] GuidCount: DWORD, #[in] #[read_only] pAcl: PACL, #[in] #[opt] #[read_only] pfnArray: PFN_OBJECT_MGR_FUNCTS, #[in] #[read_only] pGenericMapping: PGENERIC_MAPPING, #[out] pInheritArray: PINHERITED_FROMA) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetInheritanceSourceW(#[in] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] Container: BOOL, #[buffer(GuidCount)] #[in] #[opt] pObjectClassGuids: *mut *mut GUID, #[in] GuidCount: DWORD, #[in] pAcl: PACL, #[in] #[opt] pfnArray: PFN_OBJECT_MGR_FUNCTS, #[in] pGenericMapping: PGENERIC_MAPPING, #[out] pInheritArray: PINHERITED_FROMW) -> DWORD;
+        extern fn GetInheritanceSourceW(#[in] #[read_only] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] Container: BOOL, #[buffer(GuidCount)] #[in] #[opt] #[read_only] pObjectClassGuids: *mut *mut GUID, #[in] GuidCount: DWORD, #[in] #[read_only] pAcl: PACL, #[in] #[opt] #[read_only] pfnArray: PFN_OBJECT_MGR_FUNCTS, #[in] #[read_only] pGenericMapping: PGENERIC_MAPPING, #[out] pInheritArray: PINHERITED_FROMW) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetMultipleTrusteeA(#[in] #[opt] pTrustee: PTRUSTEE_A) -> PTRUSTEE_A;
+        extern fn GetMultipleTrusteeA(#[in] #[opt] #[read_only] pTrustee: PTRUSTEE_A) -> PTRUSTEE_A;
         #[library("ADVAPI32.dll")]
-        extern fn GetMultipleTrusteeOperationA(#[in] #[opt] pTrustee: PTRUSTEE_A) -> MULTIPLE_TRUSTEE_OPERATION;
+        extern fn GetMultipleTrusteeOperationA(#[in] #[opt] #[read_only] pTrustee: PTRUSTEE_A) -> MULTIPLE_TRUSTEE_OPERATION;
         #[library("ADVAPI32.dll")]
-        extern fn GetMultipleTrusteeOperationW(#[in] #[opt] pTrustee: PTRUSTEE_W) -> MULTIPLE_TRUSTEE_OPERATION;
+        extern fn GetMultipleTrusteeOperationW(#[in] #[opt] #[read_only] pTrustee: PTRUSTEE_W) -> MULTIPLE_TRUSTEE_OPERATION;
         #[library("ADVAPI32.dll")]
-        extern fn GetMultipleTrusteeW(#[in] #[opt] pTrustee: PTRUSTEE_W) -> PTRUSTEE_W;
+        extern fn GetMultipleTrusteeW(#[in] #[opt] #[read_only] pTrustee: PTRUSTEE_W) -> PTRUSTEE_W;
         #[library("ADVAPI32.dll")]
-        extern fn GetNamedSecurityInfoA(#[in] pObjectName: LPCSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[opt] #[out] ppsidOwner: *mut PSID, #[opt] #[out] ppsidGroup: *mut PSID, #[opt] #[out] ppDacl: *mut PACL, #[opt] #[out] ppSacl: *mut PACL, #[out] ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn GetNamedSecurityInfoA(#[in] #[read_only] pObjectName: LPCSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[opt] #[out] ppsidOwner: *mut PSID, #[opt] #[out] ppsidGroup: *mut PSID, #[opt] #[out] ppDacl: *mut PACL, #[opt] #[out] ppSacl: *mut PACL, #[out] ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetNamedSecurityInfoW(#[in] pObjectName: LPCWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[opt] #[out] ppsidOwner: *mut PSID, #[opt] #[out] ppsidGroup: *mut PSID, #[opt] #[out] ppDacl: *mut PACL, #[opt] #[out] ppSacl: *mut PACL, #[out] ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn GetNamedSecurityInfoW(#[in] #[read_only] pObjectName: LPCWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[opt] #[out] ppsidOwner: *mut PSID, #[opt] #[out] ppsidGroup: *mut PSID, #[opt] #[out] ppDacl: *mut PACL, #[opt] #[out] ppSacl: *mut PACL, #[out] ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetSecurityInfo(#[in] handle: HANDLE, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[opt] #[out] ppsidOwner: *mut PSID, #[opt] #[out] ppsidGroup: *mut PSID, #[opt] #[out] ppDacl: *mut PACL, #[opt] #[out] ppSacl: *mut PACL, #[opt] #[out] ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn GetSecurityInfo(#[in] #[read_only] handle: HANDLE, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[opt] #[out] ppsidOwner: *mut PSID, #[opt] #[out] ppsidGroup: *mut PSID, #[opt] #[out] ppDacl: *mut PACL, #[opt] #[out] ppSacl: *mut PACL, #[opt] #[out] ppSecurityDescriptor: *mut PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn GetTrusteeFormA(#[in] pTrustee: PTRUSTEE_A) -> TRUSTEE_FORM;
+        extern fn GetTrusteeFormA(#[in] #[read_only] pTrustee: PTRUSTEE_A) -> TRUSTEE_FORM;
         #[library("ADVAPI32.dll")]
-        extern fn GetTrusteeFormW(#[in] pTrustee: PTRUSTEE_W) -> TRUSTEE_FORM;
+        extern fn GetTrusteeFormW(#[in] #[read_only] pTrustee: PTRUSTEE_W) -> TRUSTEE_FORM;
         #[library("ADVAPI32.dll")]
-        extern fn GetTrusteeNameA(#[in] pTrustee: PTRUSTEE_A) -> LPSTR;
+        extern fn GetTrusteeNameA(#[in] #[read_only] pTrustee: PTRUSTEE_A) -> LPSTR;
         #[library("ADVAPI32.dll")]
-        extern fn GetTrusteeNameW(#[in] pTrustee: PTRUSTEE_W) -> LPWSTR;
+        extern fn GetTrusteeNameW(#[in] #[read_only] pTrustee: PTRUSTEE_W) -> LPWSTR;
         #[library("ADVAPI32.dll")]
-        extern fn GetTrusteeTypeA(#[in] #[opt] pTrustee: PTRUSTEE_A) -> TRUSTEE_TYPE;
+        extern fn GetTrusteeTypeA(#[in] #[opt] #[read_only] pTrustee: PTRUSTEE_A) -> TRUSTEE_TYPE;
         #[library("ADVAPI32.dll")]
-        extern fn GetTrusteeTypeW(#[in] #[opt] pTrustee: PTRUSTEE_W) -> TRUSTEE_TYPE;
+        extern fn GetTrusteeTypeW(#[in] #[opt] #[read_only] pTrustee: PTRUSTEE_W) -> TRUSTEE_TYPE;
         #[library("ADVAPI32.dll")]
-        extern fn LookupSecurityDescriptorPartsA(#[opt] #[out] ppOwner: *mut PTRUSTEE_A, #[opt] #[out] ppGroup: *mut PTRUSTEE_A, #[opt] #[out] pcCountOfAccessEntries: PULONG, #[incomplete] #[out] ppListOfAccessEntries: *mut PEXPLICIT_ACCESS_A, #[opt] #[out] pcCountOfAuditEntries: PULONG, #[incomplete] #[out] ppListOfAuditEntries: *mut PEXPLICIT_ACCESS_A, #[in] pSD: PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn LookupSecurityDescriptorPartsA(#[opt] #[out] ppOwner: *mut PTRUSTEE_A, #[opt] #[out] ppGroup: *mut PTRUSTEE_A, #[opt] #[out] pcCountOfAccessEntries: PULONG, #[incomplete] #[out] ppListOfAccessEntries: *mut PEXPLICIT_ACCESS_A, #[opt] #[out] pcCountOfAuditEntries: PULONG, #[incomplete] #[out] ppListOfAuditEntries: *mut PEXPLICIT_ACCESS_A, #[in] #[read_only] pSD: PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn LookupSecurityDescriptorPartsW(#[opt] #[out] ppOwner: *mut PTRUSTEE_W, #[opt] #[out] ppGroup: *mut PTRUSTEE_W, #[opt] #[out] pcCountOfAccessEntries: PULONG, #[incomplete] #[out] ppListOfAccessEntries: *mut PEXPLICIT_ACCESS_W, #[opt] #[out] pcCountOfAuditEntries: PULONG, #[incomplete] #[out] ppListOfAuditEntries: *mut PEXPLICIT_ACCESS_W, #[in] pSD: PSECURITY_DESCRIPTOR) -> DWORD;
+        extern fn LookupSecurityDescriptorPartsW(#[opt] #[out] ppOwner: *mut PTRUSTEE_W, #[opt] #[out] ppGroup: *mut PTRUSTEE_W, #[opt] #[out] pcCountOfAccessEntries: PULONG, #[incomplete] #[out] ppListOfAccessEntries: *mut PEXPLICIT_ACCESS_W, #[opt] #[out] pcCountOfAuditEntries: PULONG, #[incomplete] #[out] ppListOfAuditEntries: *mut PEXPLICIT_ACCESS_W, #[in] #[read_only] pSD: PSECURITY_DESCRIPTOR) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetEntriesInAclA(#[in] cCountOfExplicitEntries: ULONG, #[buffer(cCountOfExplicitEntries)] #[in] #[opt] pListOfExplicitEntries: PEXPLICIT_ACCESS_A, #[in] #[opt] OldAcl: PACL, #[out] NewAcl: *mut PACL) -> DWORD;
+        extern fn SetEntriesInAclA(#[in] cCountOfExplicitEntries: ULONG, #[buffer(cCountOfExplicitEntries)] #[in] #[opt] #[read_only] pListOfExplicitEntries: PEXPLICIT_ACCESS_A, #[in] #[opt] #[read_only] OldAcl: PACL, #[out] NewAcl: *mut PACL) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetEntriesInAclW(#[in] cCountOfExplicitEntries: ULONG, #[buffer(cCountOfExplicitEntries)] #[in] #[opt] pListOfExplicitEntries: PEXPLICIT_ACCESS_W, #[in] #[opt] OldAcl: PACL, #[out] NewAcl: *mut PACL) -> DWORD;
+        extern fn SetEntriesInAclW(#[in] cCountOfExplicitEntries: ULONG, #[buffer(cCountOfExplicitEntries)] #[in] #[opt] #[read_only] pListOfExplicitEntries: PEXPLICIT_ACCESS_W, #[in] #[opt] #[read_only] OldAcl: PACL, #[out] NewAcl: *mut PACL) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetNamedSecurityInfoA(#[in] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] psidOwner: PSID, #[in] #[opt] psidGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL) -> DWORD;
+        extern fn SetNamedSecurityInfoA(#[in] #[read_only] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] psidOwner: PSID, #[in] #[opt] #[read_only] psidGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetNamedSecurityInfoW(#[in] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] psidOwner: PSID, #[in] #[opt] psidGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL) -> DWORD;
+        extern fn SetNamedSecurityInfoW(#[in] #[read_only] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] psidOwner: PSID, #[in] #[opt] #[read_only] psidGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn SetSecurityInfo(#[in] handle: HANDLE, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] psidOwner: PSID, #[in] #[opt] psidGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL) -> DWORD;
+        extern fn SetSecurityInfo(#[in] #[read_only] handle: HANDLE, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] psidOwner: PSID, #[in] #[opt] #[read_only] psidGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn TreeResetNamedSecurityInfoA(#[in] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] pOwner: PSID, #[in] #[opt] pGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL, #[in] KeepExplicit: BOOL, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] Args: PVOID) -> DWORD;
+        extern fn TreeResetNamedSecurityInfoA(#[in] #[read_only] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] pOwner: PSID, #[in] #[opt] #[read_only] pGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL, #[in] KeepExplicit: BOOL, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] #[read_only] Args: PVOID) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn TreeResetNamedSecurityInfoW(#[in] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] pOwner: PSID, #[in] #[opt] pGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL, #[in] KeepExplicit: BOOL, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] Args: PVOID) -> DWORD;
+        extern fn TreeResetNamedSecurityInfoW(#[in] #[read_only] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] pOwner: PSID, #[in] #[opt] #[read_only] pGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL, #[in] KeepExplicit: BOOL, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] #[read_only] Args: PVOID) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn TreeSetNamedSecurityInfoA(#[in] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] pOwner: PSID, #[in] #[opt] pGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL, #[in] dwAction: DWORD, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] Args: PVOID) -> DWORD;
+        extern fn TreeSetNamedSecurityInfoA(#[in] #[read_only] pObjectName: LPSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] pOwner: PSID, #[in] #[opt] #[read_only] pGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL, #[in] dwAction: DWORD, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] #[read_only] Args: PVOID) -> DWORD;
         #[library("ADVAPI32.dll")]
-        extern fn TreeSetNamedSecurityInfoW(#[in] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] pOwner: PSID, #[in] #[opt] pGroup: PSID, #[in] #[opt] pDacl: PACL, #[in] #[opt] pSacl: PACL, #[in] dwAction: DWORD, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] Args: PVOID) -> DWORD;
+        extern fn TreeSetNamedSecurityInfoW(#[in] #[read_only] pObjectName: LPWSTR, #[in] ObjectType: SE_OBJECT_TYPE, #[in] SecurityInfo: SECURITY_INFORMATION, #[in] #[opt] #[read_only] pOwner: PSID, #[in] #[opt] #[read_only] pGroup: PSID, #[in] #[opt] #[read_only] pDacl: PACL, #[in] #[opt] #[read_only] pSacl: PACL, #[in] dwAction: DWORD, #[in] #[opt] fnProgress: FN_PROGRESS, #[in] ProgressInvokeSetting: PROG_INVOKE_SETTING, #[in] #[opt] #[read_only] Args: PVOID) -> DWORD;
     }
 }

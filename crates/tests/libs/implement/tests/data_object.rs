@@ -36,12 +36,12 @@ impl IDataObject_Impl for Test_Impl {
         S_OK
     }
 
-    fn QueryGetData(&self, _: *const FORMATETC) -> HRESULT {
+    fn QueryGetData(&self, _: *mut FORMATETC) -> HRESULT {
         self.0.QueryGetData.store(true, Ordering::Relaxed);
         S_OK
     }
 
-    fn GetCanonicalFormatEtc(&self, _: *const FORMATETC, _: *mut FORMATETC) -> HRESULT {
+    fn GetCanonicalFormatEtc(&self, _: *mut FORMATETC, _: *mut FORMATETC) -> HRESULT {
         self.0.GetCanonicalFormatEtc.store(true, Ordering::Relaxed);
         S_OK
     }
@@ -58,7 +58,7 @@ impl IDataObject_Impl for Test_Impl {
 
     fn DAdvise(
         &self,
-        _: *const FORMATETC,
+        _: *mut FORMATETC,
         _: u32,
         _: Ref<IAdviseSink>,
         connection: *mut u32,
@@ -89,8 +89,8 @@ fn test() -> Result<()> {
             .ok()?;
         d.GetDataHere(&Default::default(), &mut Default::default())
             .ok()?;
-        d.QueryGetData(Some(&Default::default())).ok()?;
-        d.GetCanonicalFormatEtc(Some(&Default::default()), &mut Default::default())
+        d.QueryGetData(Some(&mut Default::default())).ok()?;
+        d.GetCanonicalFormatEtc(Some(&mut Default::default()), &mut Default::default())
             .ok()?;
         d.SetData(&Default::default(), &Default::default(), false)
             .ok()?;
@@ -103,7 +103,7 @@ fn test() -> Result<()> {
         assert!(e.as_ptr().is_null());
 
         let mut connection = 0;
-        d.DAdvise(&Default::default(), 0, None, &mut connection)
+        d.DAdvise(&mut Default::default(), 0, None, &mut connection)
             .ok()?;
 
         let i = &d.as_impl().0;

@@ -108,7 +108,7 @@ mod Windows {
         #[guid(0x8c8bf236_1aec_495f_9894_91d57c3c686f)]
         interface IEnumerableView: IUnknown {
             fn SetEnumReadyCallback(&self, #[in] percb: IEnumReadyCallback) -> HRESULT;
-            fn CreateEnumIDListFromContents(&self, #[in] pidlFolder: LPCITEMIDLIST, #[in] dwEnumFlags: DWORD, #[out] #[retval] ppEnumIDList: *mut IEnumIDList) -> HRESULT;
+            fn CreateEnumIDListFromContents(&self, #[in] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] dwEnumFlags: DWORD, #[out] #[retval] ppEnumIDList: *mut IEnumIDList) -> HRESULT;
         }
         #[guid(0x61744fc7_85b5_4791_a9b0_272276309b13)]
         interface IFileDialog2: IFileDialog {
@@ -131,7 +131,7 @@ mod Windows {
         }
         #[guid(0x1ea58f02_d55a_411d_b09e_9e65ac21605b)]
         interface IFolderViewHost: IUnknown {
-            fn Initialize(&self, #[in] hwndParent: HWND, #[in] pdo: IDataObject, #[in] prc: *mut RECT) -> HRESULT;
+            fn Initialize(&self, #[in] #[read_only] hwndParent: HWND, #[in] pdo: IDataObject, #[in] #[read_only] prc: *mut RECT) -> HRESULT;
         }
         #[guid(0x3cc974d2_b302_4d36_ad3e_06d93f695d3f)]
         interface IFolderViewOptions: IUnknown {
@@ -154,7 +154,7 @@ mod Windows {
         }
         #[guid(0xd2b57227_3d23_4b95_93c0_492bd454c356)]
         interface IInsertItem: IUnknown {
-            fn InsertItem(&self, #[in] pidl: LPCITEMIDLIST) -> HRESULT;
+            fn InsertItem(&self, #[in] #[read_only] pidl: LPCITEMIDLIST) -> HRESULT;
         }
         struct IMarkupCallback {}
         #[guid(0x71f312de_43ed_4190_8477_e9536b82350b)]
@@ -172,10 +172,10 @@ mod Windows {
         }
         #[guid(0x2d3ba758_33ee_42d5_bb7b_5f3431d86c78)]
         interface INameSpaceTreeControlCustomDraw: IUnknown {
-            fn PrePaint(&self, #[in] hdc: HDC, #[in] prc: *mut RECT, #[out] plres: *mut LRESULT) -> HRESULT;
-            fn PostPaint(&self, #[in] hdc: HDC, #[in] prc: *mut RECT) -> HRESULT;
-            fn ItemPrePaint(&self, #[in] hdc: HDC, #[in] prc: *mut RECT, #[in] pnstccdItem: *mut NSTCCUSTOMDRAW, #[in] #[out] pclrText: *mut COLORREF, #[in] #[out] pclrTextBk: *mut COLORREF, #[out] plres: *mut LRESULT) -> HRESULT;
-            fn ItemPostPaint(&self, #[in] hdc: HDC, #[in] prc: *mut RECT, #[in] pnstccdItem: *mut NSTCCUSTOMDRAW) -> HRESULT;
+            fn PrePaint(&self, #[in] #[read_only] hdc: HDC, #[in] #[read_only] prc: *mut RECT, #[out] plres: *mut LRESULT) -> HRESULT;
+            fn PostPaint(&self, #[in] #[read_only] hdc: HDC, #[in] #[read_only] prc: *mut RECT) -> HRESULT;
+            fn ItemPrePaint(&self, #[in] #[read_only] hdc: HDC, #[in] #[read_only] prc: *mut RECT, #[in] #[read_only] pnstccdItem: *mut NSTCCUSTOMDRAW, #[in] #[out] pclrText: *mut COLORREF, #[in] #[out] pclrTextBk: *mut COLORREF, #[out] plres: *mut LRESULT) -> HRESULT;
+            fn ItemPostPaint(&self, #[in] #[read_only] hdc: HDC, #[in] #[read_only] prc: *mut RECT, #[in] #[read_only] pnstccdItem: *mut NSTCCUSTOMDRAW) -> HRESULT;
         }
         #[guid(0xf9c665d6_c2f2_4c19_bf33_8322d7352f51)]
         interface INameSpaceTreeControlDropHandler: IUnknown {
@@ -209,11 +209,11 @@ mod Windows {
         }
         #[guid(0x76e54780_ad74_48e3_a695_3ba9a0aff10d)]
         interface IPreviousVersionsInfo: IUnknown {
-            fn AreSnapshotsAvailable(&self, #[in] pszPath: LPCWSTR, #[in] fOkToBeSlow: BOOL, #[out] pfAvailable: *mut BOOL) -> HRESULT;
+            fn AreSnapshotsAvailable(&self, #[in] #[read_only] pszPath: LPCWSTR, #[in] fOkToBeSlow: BOOL, #[out] pfAvailable: *mut BOOL) -> HRESULT;
         }
         #[guid(0xaa9198bb_ccec_472d_beed_19a4f6733f7a)]
         interface IPublishingWizard: IWizardExtension {
-            fn Initialize(&self, #[in] #[opt] pdo: IDataObject, #[in] dwOptions: DWORD, #[in] pszServiceScope: LPCWSTR) -> HRESULT;
+            fn Initialize(&self, #[in] #[opt] pdo: IDataObject, #[in] dwOptions: DWORD, #[in] #[read_only] pszServiceScope: LPCWSTR) -> HRESULT;
             fn GetTransferManifest(&self, #[opt] #[out] phrFromTransfer: *mut HRESULT, #[opt] #[out] pdocManifest: *mut IXMLDOMDocument) -> HRESULT;
         }
         #[guid(0xddefe873_6997_4e68_be26_39b633adbe12)]
@@ -228,7 +228,7 @@ mod Windows {
         #[guid(0x96e5ae6d_6ae1_4b1c_900c_c6480eaa8828)]
         interface IResultsFolder: IUnknown {
             fn AddItem(&self, #[in] #[opt] psi: IShellItem) -> HRESULT;
-            fn AddIDList(&self, #[in] pidl: LPCITEMIDLIST, #[opt] #[out] ppidlAdded: *mut LPITEMIDLIST) -> HRESULT;
+            fn AddIDList(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, #[opt] #[out] ppidlAdded: *mut LPITEMIDLIST) -> HRESULT;
             fn RemoveItem(&self, #[in] #[opt] psi: IShellItem) -> HRESULT;
             fn RemoveIDList(&self, #[in] pidl: LPCITEMIDLIST) -> HRESULT;
             fn RemoveAll(&self) -> HRESULT;
@@ -240,7 +240,7 @@ mod Windows {
         }
         #[guid(0xfce4bde0_4b68_4b80_8e9c_7426315a7388)]
         interface IShellRunDll: IUnknown {
-            fn Run(&self, #[in] pszArgs: LPCWSTR) -> HRESULT;
+            fn Run(&self, #[in] #[read_only] pszArgs: LPCWSTR) -> HRESULT;
         }
         #[guid(0xec39fa88_f8af_41c5_8421_38bed28f4673)]
         interface IShellView3: IShellView2 {
@@ -263,9 +263,9 @@ mod Windows {
         }
         #[guid(0xfe0b6665_e0ca_49b9_a178_2b5cb48d92a5)]
         interface IStreamAsync: IStream {
-            fn ReadAsync(&self, #[buffer(bytes(cb))] #[out] pv: *mut void, #[in] cb: DWORD, #[opt] #[out] pcbRead: LPDWORD, #[in] lpOverlapped: LPOVERLAPPED) -> HRESULT;
-            fn WriteAsync(&self, #[buffer(bytes(cb))] #[in] lpBuffer: *const void, #[in] cb: DWORD, #[opt] #[out] pcbWritten: LPDWORD, #[in] lpOverlapped: LPOVERLAPPED) -> HRESULT;
-            fn OverlappedResult(&self, #[in] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] bWait: BOOL) -> HRESULT;
+            fn ReadAsync(&self, #[buffer(bytes(cb))] #[out] pv: *mut void, #[in] cb: DWORD, #[opt] #[out] pcbRead: LPDWORD, #[in] #[read_only] lpOverlapped: LPOVERLAPPED) -> HRESULT;
+            fn WriteAsync(&self, #[buffer(bytes(cb))] #[in] #[read_only] lpBuffer: *const void, #[in] cb: DWORD, #[opt] #[out] pcbWritten: LPDWORD, #[in] #[read_only] lpOverlapped: LPOVERLAPPED) -> HRESULT;
+            fn OverlappedResult(&self, #[in] #[read_only] lpOverlapped: LPOVERLAPPED, #[out] lpNumberOfBytesTransferred: LPDWORD, #[in] bWait: BOOL) -> HRESULT;
             fn CancelIo(&self) -> HRESULT;
         }
         #[guid(0x8a68fdda_1fdc_4c20_8ceb_416643b5a625)]
@@ -312,8 +312,8 @@ mod Windows {
         }
         #[guid(0x0e6b3f66_98d1_48c0_a222_fbde74e2fbc5)]
         interface IWebWizardExtension: IWizardExtension {
-            fn SetInitialURL(&self, #[in] pszURL: LPCWSTR) -> HRESULT;
-            fn SetErrorURL(&self, #[in] pszErrorURL: LPCWSTR) -> HRESULT;
+            fn SetInitialURL(&self, #[in] #[read_only] pszURL: LPCWSTR) -> HRESULT;
+            fn SetErrorURL(&self, #[in] #[read_only] pszErrorURL: LPCWSTR) -> HRESULT;
         }
         #[guid(0xc02ea696_86cc_491e_9b23_74394a0444a8)]
         interface IWizardExtension: IUnknown {
@@ -365,7 +365,7 @@ mod Windows {
         const PublishingWizard: GUID = 0x6b33163c_76a5_4b6c_bf21_45de9cd503a1;
         const QueryCancelAutoPlay: GUID = 0x331f1768_05a9_4ddd_b86e_dae34ddc998a;
         #[library("SHELL32.dll")]
-        extern fn SHAddDefaultPropertiesByExt(#[in] pszExt: PCWSTR, #[in] pPropStore: IPropertyStore) -> HRESULT;
+        extern fn SHAddDefaultPropertiesByExt(#[in] #[read_only] pszExt: PCWSTR, #[in] pPropStore: IPropertyStore) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHCreateDefaultPropertiesOp(#[in] psi: IShellItem, #[out] #[retval] ppFileOp: *mut IFileOperation) -> HRESULT;
         const SHPWHF_ANYLOCATION: i32 = 256;
@@ -375,7 +375,7 @@ mod Windows {
         const SHPWHF_USEMRU: i32 = 8;
         const SHPWHF_VALIDATEVIAWEBFOLDERS: i32 = 65536;
         #[library("SHELL32.dll")]
-        extern fn SHSetDefaultProperties(#[in] #[opt] hwnd: HWND, #[in] psi: IShellItem, dwFileOpFlags: DWORD, #[in] #[opt] pfops: IFileOperationProgressSink) -> HRESULT;
+        extern fn SHSetDefaultProperties(#[in] #[opt] #[read_only] hwnd: HWND, #[in] psi: IShellItem, dwFileOpFlags: DWORD, #[in] #[opt] pfops: IFileOperationProgressSink) -> HRESULT;
         const SID_SCommandBarState: GUID = 0xb99eaa5c_3850_4400_bc33_2ce534048bf8;
         type SV3CVW3_FLAGS = u32;
         #[flags]

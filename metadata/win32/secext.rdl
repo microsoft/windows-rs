@@ -26,8 +26,8 @@ mod Windows {
         extern fn GetUserNameExW(#[in] NameFormat: EXTENDED_NAME_FORMAT, #[buffer(*nSize)] #[opt] #[out] lpNameBuffer: LPWSTR, #[in] #[out] nSize: PULONG) -> BOOLEAN;
         type PEXTENDED_NAME_FORMAT = *mut EXTENDED_NAME_FORMAT;
         #[library("Secur32.dll")]
-        extern fn TranslateNameA(#[in] lpAccountName: LPCSTR, #[in] AccountNameFormat: EXTENDED_NAME_FORMAT, #[in] DesiredNameFormat: EXTENDED_NAME_FORMAT, #[buffer(*nSize)] #[opt] #[out] lpTranslatedName: LPSTR, #[in] #[out] nSize: PULONG) -> BOOLEAN;
+        extern fn TranslateNameA(#[in] #[read_only] lpAccountName: LPCSTR, #[in] AccountNameFormat: EXTENDED_NAME_FORMAT, #[in] DesiredNameFormat: EXTENDED_NAME_FORMAT, #[buffer(*nSize)] #[opt] #[out] lpTranslatedName: LPSTR, #[in] #[out] nSize: PULONG) -> BOOLEAN;
         #[library("Secur32.dll")]
-        extern fn TranslateNameW(#[in] lpAccountName: LPCWSTR, #[in] AccountNameFormat: EXTENDED_NAME_FORMAT, #[in] DesiredNameFormat: EXTENDED_NAME_FORMAT, #[buffer(*nSize)] #[opt] #[out] lpTranslatedName: LPWSTR, #[in] #[out] nSize: PULONG) -> BOOLEAN;
+        extern fn TranslateNameW(#[in] #[read_only] lpAccountName: LPCWSTR, #[in] AccountNameFormat: EXTENDED_NAME_FORMAT, #[in] DesiredNameFormat: EXTENDED_NAME_FORMAT, #[buffer(*nSize)] #[opt] #[out] lpTranslatedName: LPWSTR, #[in] #[out] nSize: PULONG) -> BOOLEAN;
     }
 }

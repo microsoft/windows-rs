@@ -39,21 +39,21 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Add_Empty_Log_Conf(#[out] plcLogConf: PLOG_CONF, #[in] dnDevInst: DEVINST, #[in] Priority: PRIORITY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_Empty_Log_Conf_Ex(#[out] plcLogConf: PLOG_CONF, #[in] dnDevInst: DEVINST, #[in] Priority: PRIORITY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Add_Empty_Log_Conf_Ex(#[out] plcLogConf: PLOG_CONF, #[in] dnDevInst: DEVINST, #[in] Priority: PRIORITY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_IDA(#[in] dnDevInst: DEVINST, #[in] pszID: PSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Add_IDA(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszID: PSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_IDW(#[in] dnDevInst: DEVINST, #[in] pszID: PWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Add_IDW(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszID: PWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_ID_ExA(#[in] dnDevInst: DEVINST, #[in] pszID: PSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Add_ID_ExA(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszID: PSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_ID_ExW(#[in] dnDevInst: DEVINST, #[in] pszID: PWSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Add_ID_ExW(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszID: PWSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Add_Range(#[in] ullStartValue: DWORDLONG, #[in] ullEndValue: DWORDLONG, #[in] rlh: RANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_Res_Des(#[opt] #[out] prdResDes: PRES_DES, #[in] lcLogConf: LOG_CONF, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Add_Res_Des(#[opt] #[out] prdResDes: PRES_DES, #[in] lcLogConf: LOG_CONF, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Add_Res_Des_Ex(#[opt] #[out] prdResDes: PRES_DES, #[in] lcLogConf: LOG_CONF, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Add_Res_Des_Ex(#[opt] #[out] prdResDes: PRES_DES, #[in] lcLogConf: LOG_CONF, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         const CM_CDFLAGS_DRIVER: i32 = 1;
         const CM_CDFLAGS_RESERVED: i32 = 4;
         const CM_CDFLAGS_ROOT_OWNED: i32 = 2;
@@ -89,25 +89,25 @@ mod Windows {
         const CM_CUSTOMDEVPROP_BITS: i32 = 1;
         const CM_CUSTOMDEVPROP_MERGE_MULTISZ: i32 = 1;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Connect_MachineA(#[in] #[opt] UNCServerName: PCSTR, #[out] phMachine: PHMACHINE) -> CONFIGRET;
+        extern fn CM_Connect_MachineA(#[in] #[opt] #[read_only] UNCServerName: PCSTR, #[out] phMachine: PHMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Connect_MachineW(#[in] #[opt] UNCServerName: PCWSTR, #[out] phMachine: PHMACHINE) -> CONFIGRET;
+        extern fn CM_Connect_MachineW(#[in] #[opt] #[read_only] UNCServerName: PCWSTR, #[out] phMachine: PHMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Create_DevNodeA")]
-        extern fn CM_Create_DevInstA(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Create_DevInstA(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Create_DevNodeW")]
-        extern fn CM_Create_DevInstW(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Create_DevInstW(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Create_DevNode_ExA")]
-        extern fn CM_Create_DevInst_ExA(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Create_DevInst_ExA(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Create_DevNode_ExW")]
-        extern fn CM_Create_DevInst_ExW(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Create_DevInst_ExW(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Create_DevNodeA(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Create_DevNodeA(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Create_DevNodeW(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Create_DevNodeW(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Create_DevNode_ExA(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Create_DevNode_ExA(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Create_DevNode_ExW(#[out] pdnDevInst: PDEVINST, #[in] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Create_DevNode_ExW(#[out] pdnDevInst: PDEVINST, #[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] dnParent: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Create_Range_List(#[out] prlh: PRANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         const CM_DELETE_CLASS_BITS: i32 = 3;
@@ -176,41 +176,41 @@ mod Windows {
         const CM_DRP_UNUSED2: i32 = 7;
         const CM_DRP_UPPERFILTERS: i32 = 18;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_Class_Key(#[in] ClassGuid: LPGUID, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Delete_Class_Key(#[in] #[read_only] ClassGuid: LPGUID, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_Class_Key_Ex(#[in] ClassGuid: LPGUID, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Delete_Class_Key_Ex(#[in] #[read_only] ClassGuid: LPGUID, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Delete_DevNode_Key")]
         extern fn CM_Delete_DevInst_Key(#[in] dnDevNode: DEVNODE, #[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Delete_DevNode_Key_Ex")]
-        extern fn CM_Delete_DevInst_Key_Ex(#[in] dnDevNode: DEVNODE, #[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Delete_DevInst_Key_Ex(#[in] dnDevNode: DEVNODE, #[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Delete_DevNode_Key(#[in] dnDevNode: DEVNODE, #[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_DevNode_Key_Ex(#[in] dnDevNode: DEVNODE, #[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Delete_DevNode_Key_Ex(#[in] dnDevNode: DEVNODE, #[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_Device_Interface_KeyA(#[in] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Delete_Device_Interface_KeyA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_Device_Interface_KeyW(#[in] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Delete_Device_Interface_KeyW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_Device_Interface_Key_ExA(#[in] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Delete_Device_Interface_Key_ExA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Delete_Device_Interface_Key_ExW(#[in] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Delete_Device_Interface_Key_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Delete_Range(#[in] ullStartValue: DWORDLONG, #[in] ullEndValue: DWORDLONG, #[in] rlh: RANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Detect_Resource_Conflict(#[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[out] pbConflictDetected: PBOOL, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Detect_Resource_Conflict(#[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[out] pbConflictDetected: PBOOL, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Detect_Resource_Conflict_Ex(#[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[out] pbConflictDetected: PBOOL, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Detect_Resource_Conflict_Ex(#[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[out] pbConflictDetected: PBOOL, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Disable_DevNode")]
         extern fn CM_Disable_DevInst(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Disable_DevNode_Ex")]
-        extern fn CM_Disable_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Disable_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Disable_DevNode(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Disable_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Disable_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Disconnect_Machine(#[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Disconnect_Machine(#[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Dup_Range_List(#[in] rlhOld: RANGE_LIST, #[in] rlhNew: RANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         const CM_ENUMERATE_CLASSES_BITS: i32 = 1;
@@ -219,23 +219,23 @@ mod Windows {
         #[library("SETUPAPI.dll", import = "CM_Enable_DevNode")]
         extern fn CM_Enable_DevInst(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Enable_DevNode_Ex")]
-        extern fn CM_Enable_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Enable_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Enable_DevNode(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Enable_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Enable_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Enumerate_Classes(#[in] ulClassIndex: ULONG, #[out] ClassGuid: LPGUID, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Enumerate_Classes_Ex(#[in] ulClassIndex: ULONG, #[out] ClassGuid: LPGUID, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Enumerate_Classes_Ex(#[in] ulClassIndex: ULONG, #[out] ClassGuid: LPGUID, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Enumerate_EnumeratorsA(#[in] ulEnumIndex: ULONG, #[buffer(*pulLength)] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Enumerate_EnumeratorsW(#[in] ulEnumIndex: ULONG, #[buffer(*pulLength)] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Enumerate_Enumerators_ExA(#[in] ulEnumIndex: ULONG, #[buffer(*pulLength)] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Enumerate_Enumerators_ExA(#[in] ulEnumIndex: ULONG, #[buffer(*pulLength)] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Enumerate_Enumerators_ExW(#[in] ulEnumIndex: ULONG, #[buffer(*pulLength)] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Enumerate_Enumerators_ExW(#[in] ulEnumIndex: ULONG, #[buffer(*pulLength)] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Find_Range(#[out] pullStart: PDWORDLONG, #[in] ullStart: DWORDLONG, #[in] ulLength: ULONG, #[in] ullAlignment: DWORDLONG, #[in] ullEnd: DWORDLONG, #[in] rlh: RANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
@@ -243,7 +243,7 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Free_Log_Conf(#[in] lcLogConfToBeFreed: LOG_CONF, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Free_Log_Conf_Ex(#[in] lcLogConfToBeFreed: LOG_CONF, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Free_Log_Conf_Ex(#[in] lcLogConfToBeFreed: LOG_CONF, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Free_Log_Conf_Handle(#[in] lcLogConf: LOG_CONF) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
@@ -251,7 +251,7 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Free_Res_Des(#[opt] #[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Free_Res_Des_Ex(#[opt] #[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Free_Res_Des_Ex(#[opt] #[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Free_Res_Des_Handle(#[in] rdResDes: RES_DES) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
@@ -280,195 +280,195 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Child(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Child_Ex(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Child_Ex(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Key_NameA(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Class_Key_NameA(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Key_NameW(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Class_Key_NameW(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Key_Name_ExA(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Key_Name_ExA(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Key_Name_ExW(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Key_Name_ExW(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] pszKeyName: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_NameA(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Class_NameA(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_NameW(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Class_NameW(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Name_ExA(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Name_ExA(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Name_ExW(#[in] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Name_ExW(#[in] #[read_only] ClassGuid: LPGUID, #[buffer(*pulLength)] #[opt] #[out] Buffer: PWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Class_PropertyW(#[in] ClassGUID: LPCGUID, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Class_PropertyW(#[in] #[read_only] ClassGUID: LPCGUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Class_Property_ExW(#[in] ClassGUID: LPCGUID, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Property_ExW(#[in] #[read_only] ClassGUID: LPCGUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Class_Property_Keys(#[in] ClassGUID: LPCGUID, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Class_Property_Keys(#[in] #[read_only] ClassGUID: LPCGUID, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Class_Property_Keys_Ex(#[in] ClassGUID: LPCGUID, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Property_Keys_Ex(#[in] #[read_only] ClassGUID: LPCGUID, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Registry_PropertyA(#[in] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Registry_PropertyA(#[in] #[read_only] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Class_Registry_PropertyW(#[in] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Class_Registry_PropertyW(#[in] #[read_only] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Depth(#[out] pulDepth: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Depth_Ex(#[out] pulDepth: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Depth_Ex(#[out] pulDepth: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Custom_PropertyA")]
-        extern fn CM_Get_DevInst_Custom_PropertyA(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Custom_PropertyA(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Custom_PropertyW")]
-        extern fn CM_Get_DevInst_Custom_PropertyW(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Custom_PropertyW(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Custom_Property_ExA")]
-        extern fn CM_Get_DevInst_Custom_Property_ExA(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Custom_Property_ExA(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Custom_Property_ExW")]
-        extern fn CM_Get_DevInst_Custom_Property_ExW(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Custom_Property_ExW(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Registry_PropertyA")]
         extern fn CM_Get_DevInst_Registry_PropertyA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Registry_PropertyW")]
         extern fn CM_Get_DevInst_Registry_PropertyW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Registry_Property_ExA")]
-        extern fn CM_Get_DevInst_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Registry_Property_ExW")]
-        extern fn CM_Get_DevInst_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Status")]
         extern fn CM_Get_DevInst_Status(#[out] pulStatus: PULONG, #[out] pulProblemNumber: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Get_DevNode_Status_Ex")]
-        extern fn CM_Get_DevInst_Status_Ex(#[out] pulStatus: PULONG, #[out] pulProblemNumber: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevInst_Status_Ex(#[out] pulStatus: PULONG, #[out] pulProblemNumber: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Custom_PropertyA(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Custom_PropertyA(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Custom_PropertyW(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Custom_PropertyW(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Custom_Property_ExA(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Custom_Property_ExA(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Custom_Property_ExW(#[in] dnDevInst: DEVINST, #[in] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Custom_Property_ExW(#[in] dnDevInst: DEVINST, #[in] #[read_only] pszCustomPropertyName: PCWSTR, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_DevNode_PropertyW(#[in] dnDevInst: DEVINST, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_DevNode_PropertyW(#[in] dnDevInst: DEVINST, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_DevNode_Property_ExW(#[in] dnDevInst: DEVINST, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Property_ExW(#[in] dnDevInst: DEVINST, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
         extern fn CM_Get_DevNode_Property_Keys(#[in] dnDevInst: DEVINST, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_DevNode_Property_Keys_Ex(#[in] dnDevInst: DEVINST, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Property_Keys_Ex(#[in] dnDevInst: DEVINST, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_DevNode_Registry_PropertyA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_DevNode_Registry_PropertyW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[opt] #[out] pulRegDataType: PULONG, #[buffer(bytes(*pulLength))] #[opt] #[out] Buffer: PVOID, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_DevNode_Status(#[out] pulStatus: PULONG, #[out] pulProblemNumber: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_DevNode_Status_Ex(#[out] pulStatus: PULONG, #[out] pulProblemNumber: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_DevNode_Status_Ex(#[out] pulStatus: PULONG, #[out] pulProblemNumber: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Device_IDA(#[in] dnDevInst: DEVINST, #[buffer(BufferLen)] #[out] Buffer: PSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Device_IDW(#[in] dnDevInst: DEVINST, #[buffer(BufferLen)] #[out] Buffer: PWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_ExA(#[in] dnDevInst: DEVINST, #[buffer(BufferLen)] #[out] Buffer: PSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_ExA(#[in] dnDevInst: DEVINST, #[buffer(BufferLen)] #[out] Buffer: PSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_ExW(#[in] dnDevInst: DEVINST, #[buffer(BufferLen)] #[out] Buffer: PWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_ExW(#[in] dnDevInst: DEVINST, #[buffer(BufferLen)] #[out] Buffer: PWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_ListA(#[in] #[opt] pszFilter: PCSTR, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_ListA(#[in] #[opt] #[read_only] pszFilter: PCSTR, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_ListW(#[in] #[opt] pszFilter: PCWSTR, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_ListW(#[in] #[opt] #[read_only] pszFilter: PCWSTR, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_List_ExA(#[in] #[opt] pszFilter: PCSTR, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_List_ExA(#[in] #[opt] #[read_only] pszFilter: PCSTR, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_List_ExW(#[in] #[opt] pszFilter: PCWSTR, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_List_ExW(#[in] #[opt] #[read_only] pszFilter: PCWSTR, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_List_SizeA(#[out] pulLen: PULONG, #[in] #[opt] pszFilter: PCSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_List_SizeA(#[out] pulLen: PULONG, #[in] #[opt] #[read_only] pszFilter: PCSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_List_SizeW(#[out] pulLen: PULONG, #[in] #[opt] pszFilter: PCWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_List_SizeW(#[out] pulLen: PULONG, #[in] #[opt] #[read_only] pszFilter: PCWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_List_Size_ExA(#[out] pulLen: PULONG, #[in] #[opt] pszFilter: PCSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_List_Size_ExA(#[out] pulLen: PULONG, #[in] #[opt] #[read_only] pszFilter: PCSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_List_Size_ExW(#[out] pulLen: PULONG, #[in] #[opt] pszFilter: PCWSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_List_Size_ExW(#[out] pulLen: PULONG, #[in] #[opt] #[read_only] pszFilter: PCWSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Device_ID_Size(#[out] pulLen: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_ID_Size_Ex(#[out] pulLen: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_ID_Size_Ex(#[out] pulLen: PULONG, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_AliasA(#[in] pszDeviceInterface: LPCSTR, #[in] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_AliasA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] #[read_only] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_AliasW(#[in] pszDeviceInterface: LPCWSTR, #[in] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_AliasW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] #[read_only] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_Alias_ExA(#[in] pszDeviceInterface: LPCSTR, #[in] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_Alias_ExA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] #[read_only] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_Alias_ExW(#[in] pszDeviceInterface: LPCWSTR, #[in] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_Alias_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] #[read_only] AliasInterfaceGuid: LPGUID, #[buffer(*pulLength)] #[out] pszAliasDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_ListA(#[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_A, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_ListA(#[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_ListW(#[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_W, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_ListW(#[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_List_ExA(#[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_A, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_List_ExA(#[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[buffer(BufferLen)] #[out] Buffer: PZZSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_List_ExW(#[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_W, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_List_ExW(#[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[buffer(BufferLen)] #[out] Buffer: PZZWSTR, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_List_SizeA(#[out] pulLen: PULONG, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_List_SizeA(#[out] pulLen: PULONG, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_List_SizeW(#[out] pulLen: PULONG, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_List_SizeW(#[out] pulLen: PULONG, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_List_Size_ExA(#[out] pulLen: PULONG, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_List_Size_ExA(#[out] pulLen: PULONG, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Device_Interface_List_Size_ExW(#[out] pulLen: PULONG, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_List_Size_ExW(#[out] pulLen: PULONG, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Device_Interface_PropertyW(#[in] pszDeviceInterface: LPCWSTR, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_PropertyW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Device_Interface_Property_ExW(#[in] pszDeviceInterface: LPCWSTR, #[in] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_Property_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[out] PropertyType: *mut DEVPROPTYPE, #[buffer(bytes(*PropertyBufferSize))] #[opt] #[out] PropertyBuffer: PBYTE, #[in] #[out] PropertyBufferSize: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Device_Interface_Property_KeysW(#[in] pszDeviceInterface: LPCWSTR, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_Property_KeysW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Get_Device_Interface_Property_Keys_ExW(#[in] pszDeviceInterface: LPCWSTR, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Device_Interface_Property_Keys_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[buffer(*PropertyKeyCount)] #[opt] #[out] PropertyKeyArray: *mut DEVPROPKEY, #[in] #[out] PropertyKeyCount: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_First_Log_Conf(#[opt] #[out] plcLogConf: PLOG_CONF, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_First_Log_Conf_Ex(#[opt] #[out] plcLogConf: PLOG_CONF, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_First_Log_Conf_Ex(#[opt] #[out] plcLogConf: PLOG_CONF, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Global_State(#[out] pulState: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Global_State_Ex(#[out] pulState: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Global_State_Ex(#[out] pulState: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_HW_Prof_FlagsA(#[in] pDeviceID: DEVINSTID_A, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_HW_Prof_FlagsA(#[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_HW_Prof_FlagsW(#[in] pDeviceID: DEVINSTID_W, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Get_HW_Prof_FlagsW(#[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_HW_Prof_Flags_ExA(#[in] pDeviceID: DEVINSTID_A, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_HW_Prof_Flags_ExA(#[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_HW_Prof_Flags_ExW(#[in] pDeviceID: DEVINSTID_W, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_HW_Prof_Flags_ExW(#[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulHardwareProfile: ULONG, #[out] pulValue: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Hardware_Profile_InfoA(#[in] ulIndex: ULONG, #[out] pHWProfileInfo: PHWPROFILEINFO_A, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Hardware_Profile_InfoW(#[in] ulIndex: ULONG, #[out] pHWProfileInfo: PHWPROFILEINFO_W, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Hardware_Profile_Info_ExA(#[in] ulIndex: ULONG, #[out] pHWProfileInfo: PHWPROFILEINFO_A, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Hardware_Profile_Info_ExA(#[in] ulIndex: ULONG, #[out] pHWProfileInfo: PHWPROFILEINFO_A, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Hardware_Profile_Info_ExW(#[in] ulIndex: ULONG, #[out] pHWProfileInfo: PHWPROFILEINFO_W, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Hardware_Profile_Info_ExW(#[in] ulIndex: ULONG, #[out] pHWProfileInfo: PHWPROFILEINFO_W, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Log_Conf_Priority(#[in] lcLogConf: LOG_CONF, #[out] pPriority: PPRIORITY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Log_Conf_Priority_Ex(#[in] lcLogConf: LOG_CONF, #[out] pPriority: PPRIORITY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Log_Conf_Priority_Ex(#[in] lcLogConf: LOG_CONF, #[out] pPriority: PPRIORITY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Next_Log_Conf(#[opt] #[out] plcLogConf: PLOG_CONF, #[in] lcLogConf: LOG_CONF, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Next_Log_Conf_Ex(#[opt] #[out] plcLogConf: PLOG_CONF, #[in] lcLogConf: LOG_CONF, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Next_Log_Conf_Ex(#[opt] #[out] plcLogConf: PLOG_CONF, #[in] lcLogConf: LOG_CONF, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Next_Res_Des(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ForResource: RESOURCEID, #[opt] #[out] pResourceID: PRESOURCEID, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Next_Res_Des_Ex(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ForResource: RESOURCEID, #[opt] #[out] pResourceID: PRESOURCEID, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Next_Res_Des_Ex(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ForResource: RESOURCEID, #[opt] #[out] pResourceID: PRESOURCEID, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Parent(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Parent_Ex(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Parent_Ex(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Res_Des_Data(#[in] rdResDes: RES_DES, #[buffer(bytes(BufferLen))] #[out] Buffer: PVOID, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Res_Des_Data_Ex(#[in] rdResDes: RES_DES, #[buffer(bytes(BufferLen))] #[out] Buffer: PVOID, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Res_Des_Data_Ex(#[in] rdResDes: RES_DES, #[buffer(bytes(BufferLen))] #[out] Buffer: PVOID, #[in] BufferLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Res_Des_Data_Size(#[out] pulSize: PULONG, #[in] rdResDes: RES_DES, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Res_Des_Data_Size_Ex(#[out] pulSize: PULONG, #[in] rdResDes: RES_DES, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Res_Des_Data_Size_Ex(#[out] pulSize: PULONG, #[in] rdResDes: RES_DES, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Resource_Conflict_Count(#[in] clConflictList: CONFLICT_LIST, #[out] pulCount: PULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
@@ -478,11 +478,11 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Sibling(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Sibling_Ex(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Get_Sibling_Ex(#[out] pdnDevInst: PDEVINST, #[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Get_Version() -> WORD;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Get_Version_Ex(#[in] #[opt] hMachine: HMACHINE) -> WORD;
+        extern fn CM_Get_Version_Ex(#[in] #[opt] #[read_only] hMachine: HMACHINE) -> WORD;
         const CM_HWPI_DOCKED: i32 = 2;
         const CM_HWPI_NOT_DOCKABLE: i32 = 0;
         const CM_HWPI_UNDOCKED: i32 = 1;
@@ -497,11 +497,11 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Is_Dock_Station_Present(#[out] pbPresent: PBOOL) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Is_Dock_Station_Present_Ex(#[out] pbPresent: PBOOL, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Is_Dock_Station_Present_Ex(#[out] pbPresent: PBOOL, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Is_Version_Available(#[in] wVersion: WORD) -> BOOL;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Is_Version_Available_Ex(#[in] wVersion: WORD, #[in] #[opt] hMachine: HMACHINE) -> BOOL;
+        extern fn CM_Is_Version_Available_Ex(#[in] wVersion: WORD, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> BOOL;
         const CM_LOCATE_DEVINST_BITS: i32 = 7;
         const CM_LOCATE_DEVINST_CANCELREMOVE: i32 = 2;
         const CM_LOCATE_DEVINST_NORMAL: i32 = 0;
@@ -513,37 +513,37 @@ mod Windows {
         const CM_LOCATE_DEVNODE_NOVALIDATION: i32 = 4;
         const CM_LOCATE_DEVNODE_PHANTOM: i32 = 1;
         #[library("SETUPAPI.dll", import = "CM_Locate_DevNodeA")]
-        extern fn CM_Locate_DevInstA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Locate_DevInstA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Locate_DevNodeW")]
-        extern fn CM_Locate_DevInstW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Locate_DevInstW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Locate_DevNode_ExA")]
-        extern fn CM_Locate_DevInst_ExA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Locate_DevInst_ExA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Locate_DevNode_ExW")]
-        extern fn CM_Locate_DevInst_ExW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Locate_DevInst_ExW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Locate_DevNodeA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Locate_DevNodeA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Locate_DevNodeW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Locate_DevNodeW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Locate_DevNode_ExA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Locate_DevNode_ExA(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Locate_DevNode_ExW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Locate_DevNode_ExW(#[out] pdnDevInst: PDEVINST, #[in] #[opt] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
         extern fn CM_MapCrToWin32Err(#[in] CmReturnCode: CONFIGRET, #[in] DefaultErr: DWORD) -> DWORD;
         #[library("SETUPAPI.dll")]
         extern fn CM_Merge_Range_List(#[in] rlhOld1: RANGE_LIST, #[in] rlhOld2: RANGE_LIST, #[in] rlhNew: RANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Modify_Res_Des(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Modify_Res_Des(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Modify_Res_Des_Ex(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Modify_Res_Des_Ex(#[out] prdResDes: PRES_DES, #[in] rdResDes: RES_DES, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Move_DevNode")]
         extern fn CM_Move_DevInst(#[in] dnFromDevInst: DEVINST, #[in] dnToDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Move_DevNode_Ex")]
-        extern fn CM_Move_DevInst_Ex(#[in] dnFromDevInst: DEVINST, #[in] dnToDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Move_DevInst_Ex(#[in] dnFromDevInst: DEVINST, #[in] dnToDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Move_DevNode(#[in] dnFromDevInst: DEVINST, #[in] dnToDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Move_DevNode_Ex(#[in] dnFromDevInst: DEVINST, #[in] dnToDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Move_DevNode_Ex(#[in] dnFromDevInst: DEVINST, #[in] dnToDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         const CM_NAME_ATTRIBUTE_NAME_RETRIEVED_FROM_DEVICE: i32 = 1;
         const CM_NAME_ATTRIBUTE_USER_ASSIGNED_NAME: i32 = 2;
         #[repr(i32)]
@@ -612,29 +612,29 @@ mod Windows {
         const CM_OPEN_CLASS_KEY_INSTALLER: i32 = 0;
         const CM_OPEN_CLASS_KEY_INTERFACE: i32 = 1;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Class_KeyA(#[in] #[opt] ClassGuid: LPGUID, #[in] #[opt] pszClassName: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Open_Class_KeyA(#[in] #[opt] #[read_only] ClassGuid: LPGUID, #[in] #[opt] #[read_only] pszClassName: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Class_KeyW(#[in] #[opt] ClassGuid: LPGUID, #[in] #[opt] pszClassName: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Open_Class_KeyW(#[in] #[opt] #[read_only] ClassGuid: LPGUID, #[in] #[opt] #[read_only] pszClassName: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Class_Key_ExA(#[in] #[opt] ClassGuid: LPGUID, #[in] #[opt] pszClassName: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Open_Class_Key_ExA(#[in] #[opt] #[read_only] ClassGuid: LPGUID, #[in] #[opt] #[read_only] pszClassName: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Class_Key_ExW(#[in] #[opt] ClassGuid: LPGUID, #[in] #[opt] pszClassName: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Open_Class_Key_ExW(#[in] #[opt] #[read_only] ClassGuid: LPGUID, #[in] #[opt] #[read_only] pszClassName: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkClass: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Open_DevNode_Key")]
         extern fn CM_Open_DevInst_Key(#[in] dnDevNode: DEVINST, #[in] samDesired: REGSAM, #[in] ulHardwareProfile: ULONG, #[in] Disposition: REGDISPOSITION, #[out] phkDevice: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Open_DevNode_Key_Ex")]
-        extern fn CM_Open_DevInst_Key_Ex(#[in] dnDevNode: DEVINST, #[in] samDesired: REGSAM, #[in] ulHardwareProfile: ULONG, #[in] Disposition: REGDISPOSITION, #[out] phkDevice: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Open_DevInst_Key_Ex(#[in] dnDevNode: DEVINST, #[in] samDesired: REGSAM, #[in] ulHardwareProfile: ULONG, #[in] Disposition: REGDISPOSITION, #[out] phkDevice: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Open_DevNode_Key(#[in] dnDevNode: DEVINST, #[in] samDesired: REGSAM, #[in] ulHardwareProfile: ULONG, #[in] Disposition: REGDISPOSITION, #[out] phkDevice: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_DevNode_Key_Ex(#[in] dnDevNode: DEVINST, #[in] samDesired: REGSAM, #[in] ulHardwareProfile: ULONG, #[in] Disposition: REGDISPOSITION, #[out] phkDevice: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Open_DevNode_Key_Ex(#[in] dnDevNode: DEVINST, #[in] samDesired: REGSAM, #[in] ulHardwareProfile: ULONG, #[in] Disposition: REGDISPOSITION, #[out] phkDevice: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Device_Interface_KeyA(#[in] pszDeviceInterface: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Open_Device_Interface_KeyA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Device_Interface_KeyW(#[in] pszDeviceInterface: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Open_Device_Interface_KeyW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Device_Interface_Key_ExA(#[in] pszDeviceInterface: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Open_Device_Interface_Key_ExA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Open_Device_Interface_Key_ExW(#[in] pszDeviceInterface: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Open_Device_Interface_Key_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] samDesired: REGSAM, #[in] Disposition: REGDISPOSITION, #[out] phkDeviceInterface: PHKEY, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         const CM_QUERY_ARBITRATOR_BITS: i32 = 1;
         const CM_QUERY_ARBITRATOR_RAW: i32 = 0;
         const CM_QUERY_ARBITRATOR_TRANSLATED: i32 = 1;
@@ -646,23 +646,23 @@ mod Windows {
         #[library("SETUPAPI.dll")]
         extern fn CM_Query_And_Remove_SubTreeW(#[in] dnAncestor: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPWSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Query_And_Remove_SubTree_ExA(#[in] dnAncestor: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Query_And_Remove_SubTree_ExA(#[in] dnAncestor: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Query_And_Remove_SubTree_ExW(#[in] dnAncestor: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPWSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Query_And_Remove_SubTree_ExW(#[in] dnAncestor: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPWSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Query_Arbitrator_Free_Data(#[buffer(bytes(DataLen))] #[out] pData: PVOID, #[in] DataLen: ULONG, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Query_Arbitrator_Free_Data_Ex(#[buffer(bytes(DataLen))] #[out] pData: PVOID, #[in] DataLen: ULONG, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Query_Arbitrator_Free_Data_Ex(#[buffer(bytes(DataLen))] #[out] pData: PVOID, #[in] DataLen: ULONG, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Query_Arbitrator_Free_Size(#[out] pulSize: PULONG, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Query_Arbitrator_Free_Size_Ex(#[out] pulSize: PULONG, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Query_Arbitrator_Free_Size_Ex(#[out] pulSize: PULONG, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Query_Remove_SubTree(#[in] dnAncestor: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Query_Remove_SubTree_Ex(#[in] dnAncestor: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Query_Remove_SubTree_Ex(#[in] dnAncestor: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Query_Resource_Conflict_List(#[out] pclConflictList: PCONFLICT_LIST, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Query_Resource_Conflict_List(#[out] pclConflictList: PCONFLICT_LIST, #[in] dnDevInst: DEVINST, #[in] ResourceID: RESOURCEID, #[buffer(bytes(ResourceLen))] #[in] #[read_only] ResourceData: PCVOID, #[in] ResourceLen: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         const CM_REENUMERATE_ASYNCHRONOUS: i32 = 4;
         const CM_REENUMERATE_BITS: i32 = 7;
         const CM_REENUMERATE_NORMAL: i32 = 0;
@@ -692,45 +692,45 @@ mod Windows {
         #[library("SETUPAPI.dll", import = "CM_Reenumerate_DevNode")]
         extern fn CM_Reenumerate_DevInst(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Reenumerate_DevNode_Ex")]
-        extern fn CM_Reenumerate_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Reenumerate_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Reenumerate_DevNode(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Reenumerate_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Reenumerate_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Register_Device_Driver(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Register_Device_Driver_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Register_Device_Driver_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Register_Device_InterfaceA(#[in] dnDevInst: DEVINST, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pszReference: LPCSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Register_Device_InterfaceA(#[in] dnDevInst: DEVINST, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pszReference: LPCSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Register_Device_InterfaceW(#[in] dnDevInst: DEVINST, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pszReference: LPCWSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Register_Device_InterfaceW(#[in] dnDevInst: DEVINST, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pszReference: LPCWSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Register_Device_Interface_ExA(#[in] dnDevInst: DEVINST, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pszReference: LPCSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Register_Device_Interface_ExA(#[in] dnDevInst: DEVINST, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pszReference: LPCSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Register_Device_Interface_ExW(#[in] dnDevInst: DEVINST, #[in] InterfaceClassGuid: LPGUID, #[in] #[opt] pszReference: LPCWSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Register_Device_Interface_ExW(#[in] dnDevInst: DEVINST, #[in] #[read_only] InterfaceClassGuid: LPGUID, #[in] #[opt] #[read_only] pszReference: LPCWSTR, #[buffer(*pulLength)] #[out] pszDeviceInterface: LPWSTR, #[in] #[out] pulLength: PULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Register_Notification(#[in] pFilter: PCM_NOTIFY_FILTER, #[in] #[opt] pContext: PVOID, #[in] pCallback: PCM_NOTIFY_CALLBACK, #[out] pNotifyContext: PHCMNOTIFICATION) -> CONFIGRET;
+        extern fn CM_Register_Notification(#[in] #[read_only] pFilter: PCM_NOTIFY_FILTER, #[in] #[opt] #[read_only] pContext: PVOID, #[in] pCallback: PCM_NOTIFY_CALLBACK, #[out] pNotifyContext: PHCMNOTIFICATION) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Remove_SubTree(#[in] dnAncestor: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Remove_SubTree_Ex(#[in] dnAncestor: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Remove_SubTree_Ex(#[in] dnAncestor: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Request_Device_EjectA(#[in] dnDevInst: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Request_Device_EjectW(#[in] dnDevInst: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPWSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Request_Device_Eject_ExA(#[in] dnDevInst: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Request_Device_Eject_ExA(#[in] dnDevInst: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Request_Device_Eject_ExW(#[in] dnDevInst: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPWSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Request_Device_Eject_ExW(#[in] dnDevInst: DEVINST, #[opt] #[out] pVetoType: PPNP_VETO_TYPE, #[buffer(ulNameLength)] #[opt] #[out] pszVetoName: LPWSTR, #[in] ulNameLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Request_Eject_PC() -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Request_Eject_PC_Ex(#[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Request_Eject_PC_Ex(#[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Run_Detection(#[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Run_Detection_Ex(#[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Run_Detection_Ex(#[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         const CM_SETUP_BITS: i32 = 15;
         const CM_SETUP_DEVINST_CONFIG: i32 = 5;
         const CM_SETUP_DEVINST_CONFIG_CLASS: i32 = 6;
@@ -756,85 +756,85 @@ mod Windows {
         const CM_SET_HW_PROF_FLAGS_BITS: i32 = 1;
         const CM_SET_HW_PROF_FLAGS_UI_NOT_OK: i32 = 1;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Set_Class_PropertyW(#[in] ClassGUID: LPCGUID, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_Class_PropertyW(#[in] #[read_only] ClassGUID: LPCGUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Set_Class_Property_ExW(#[in] ClassGUID: LPCGUID, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_Class_Property_ExW(#[in] #[read_only] ClassGUID: LPCGUID, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_Class_Registry_PropertyA(#[in] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_Class_Registry_PropertyA(#[in] #[read_only] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_Class_Registry_PropertyW(#[in] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_Class_Registry_PropertyW(#[in] #[read_only] ClassGuid: LPGUID, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Set_DevNode_Problem")]
         extern fn CM_Set_DevInst_Problem(#[in] dnDevInst: DEVINST, #[in] ulProblem: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Set_DevNode_Problem_Ex")]
-        extern fn CM_Set_DevInst_Problem_Ex(#[in] dnDevInst: DEVINST, #[in] ulProblem: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevInst_Problem_Ex(#[in] dnDevInst: DEVINST, #[in] ulProblem: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Set_DevNode_Registry_PropertyA")]
-        extern fn CM_Set_DevInst_Registry_PropertyA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_DevInst_Registry_PropertyA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Set_DevNode_Registry_PropertyW")]
-        extern fn CM_Set_DevInst_Registry_PropertyW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_DevInst_Registry_PropertyW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Set_DevNode_Registry_Property_ExA")]
-        extern fn CM_Set_DevInst_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevInst_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Set_DevNode_Registry_Property_ExW")]
-        extern fn CM_Set_DevInst_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevInst_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Set_DevNode_Problem(#[in] dnDevInst: DEVINST, #[in] ulProblem: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_DevNode_Problem_Ex(#[in] dnDevInst: DEVINST, #[in] ulProblem: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevNode_Problem_Ex(#[in] dnDevInst: DEVINST, #[in] ulProblem: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Set_DevNode_PropertyW(#[in] dnDevInst: DEVINST, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_DevNode_PropertyW(#[in] dnDevInst: DEVINST, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Set_DevNode_Property_ExW(#[in] dnDevInst: DEVINST, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevNode_Property_ExW(#[in] dnDevInst: DEVINST, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_DevNode_Registry_PropertyA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_DevNode_Registry_PropertyA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_DevNode_Registry_PropertyW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_DevNode_Registry_PropertyW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_DevNode_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevNode_Registry_Property_ExA(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_DevNode_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_DevNode_Registry_Property_ExW(#[in] dnDevInst: DEVINST, #[in] ulProperty: ULONG, #[buffer(bytes(ulLength))] #[in] #[opt] #[read_only] Buffer: PCVOID, #[in] ulLength: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Set_Device_Interface_PropertyW(#[in] pszDeviceInterface: LPCWSTR, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_Device_Interface_PropertyW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Set_Device_Interface_Property_ExW(#[in] pszDeviceInterface: LPCWSTR, #[in] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_Device_Interface_Property_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] #[read_only] PropertyKey: *const DEVPROPKEY, #[in] PropertyType: DEVPROPTYPE, #[buffer(bytes(PropertyBufferSize))] #[in] #[opt] #[read_only] PropertyBuffer: PBYTE, #[in] PropertyBufferSize: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Set_HW_Prof(#[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_HW_Prof_Ex(#[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_HW_Prof_Ex(#[in] ulHardwareProfile: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_HW_Prof_FlagsA(#[in] pDeviceID: DEVINSTID_A, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_HW_Prof_FlagsA(#[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_HW_Prof_FlagsW(#[in] pDeviceID: DEVINSTID_W, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Set_HW_Prof_FlagsW(#[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_HW_Prof_Flags_ExA(#[in] pDeviceID: DEVINSTID_A, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_HW_Prof_Flags_ExA(#[in] #[read_only] pDeviceID: DEVINSTID_A, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Set_HW_Prof_Flags_ExW(#[in] pDeviceID: DEVINSTID_W, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Set_HW_Prof_Flags_ExW(#[in] #[read_only] pDeviceID: DEVINSTID_W, #[in] ulConfig: ULONG, #[in] ulValue: ULONG, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Setup_DevNode")]
         extern fn CM_Setup_DevInst(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Setup_DevNode_Ex")]
-        extern fn CM_Setup_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Setup_DevInst_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Setup_DevNode(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Setup_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Setup_DevNode_Ex(#[in] dnDevInst: DEVINST, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Test_Range_Available(#[in] ullStartValue: DWORDLONG, #[in] ullEndValue: DWORDLONG, #[in] rlh: RANGE_LIST, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Uninstall_DevNode")]
         extern fn CM_Uninstall_DevInst(#[in] dnDevInst: DEVNODE, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CM_Uninstall_DevNode_Ex")]
-        extern fn CM_Uninstall_DevInst_Ex(#[in] dnDevInst: DEVNODE, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Uninstall_DevInst_Ex(#[in] dnDevInst: DEVNODE, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
         extern fn CM_Uninstall_DevNode(#[in] dnDevInst: DEVNODE, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Uninstall_DevNode_Ex(#[in] dnDevInst: DEVNODE, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Uninstall_DevNode_Ex(#[in] dnDevInst: DEVNODE, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Unregister_Device_InterfaceA(#[in] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Unregister_Device_InterfaceA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Unregister_Device_InterfaceW(#[in] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
+        extern fn CM_Unregister_Device_InterfaceW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Unregister_Device_Interface_ExA(#[in] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Unregister_Device_Interface_ExA(#[in] #[read_only] pszDeviceInterface: LPCSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("SETUPAPI.dll")]
-        extern fn CM_Unregister_Device_Interface_ExW(#[in] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG, #[in] #[opt] hMachine: HMACHINE) -> CONFIGRET;
+        extern fn CM_Unregister_Device_Interface_ExW(#[in] #[read_only] pszDeviceInterface: LPCWSTR, #[in] ulFlags: ULONG, #[in] #[opt] #[read_only] hMachine: HMACHINE) -> CONFIGRET;
         #[library("CFGMGR32.dll")]
-        extern fn CM_Unregister_Notification(#[in] NotifyContext: HCMNOTIFICATION) -> CONFIGRET;
+        extern fn CM_Unregister_Notification(#[in] #[read_only] NotifyContext: HCMNOTIFICATION) -> CONFIGRET;
         #[library("SETUPAPI.dll", import = "CMP_WaitNoPendingInstallEvents")]
         extern fn CM_WaitNoPendingInstallEvents(#[in] dwTimeout: DWORD) -> DWORD;
         const CONFIGMG_VERSION: i32 = 1024;
@@ -1199,7 +1199,7 @@ mod Windows {
         const PCD_MAX_IO: i32 = 2;
         const PCD_MAX_MEMORY: i32 = 2;
         type PCM_NOTIFY_ACTION = *mut CM_NOTIFY_ACTION;
-        extern fn PCM_NOTIFY_CALLBACK(#[in] hNotify: HCMNOTIFICATION, #[in] #[opt] Context: PVOID, #[in] Action: CM_NOTIFY_ACTION, #[buffer(bytes(EventDataSize))] #[in] EventData: PCM_NOTIFY_EVENT_DATA, #[in] EventDataSize: DWORD) -> DWORD;
+        extern fn PCM_NOTIFY_CALLBACK(#[in] #[read_only] hNotify: HCMNOTIFICATION, #[in] #[opt] #[read_only] Context: PVOID, #[in] Action: CM_NOTIFY_ACTION, #[buffer(bytes(EventDataSize))] #[in] #[read_only] EventData: PCM_NOTIFY_EVENT_DATA, #[in] EventDataSize: DWORD) -> DWORD;
         type PCM_NOTIFY_EVENT_DATA = *mut CM_NOTIFY_EVENT_DATA;
         type PCM_NOTIFY_FILTER = *mut CM_NOTIFY_FILTER;
         type PCM_NOTIFY_FILTER_TYPE = *mut CM_NOTIFY_FILTER_TYPE;

@@ -21,36 +21,36 @@ mod Windows {
         #[guid(0x85401fd4_6de4_4b9d_9869_2d6753a82f3c)]
         interface IAudioAutoGainControl: IUnknown {
             fn GetEnabled(&self, #[out] pbEnabled: *mut BOOL) -> HRESULT;
-            fn SetEnabled(&self, #[in] bEnable: BOOL, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetEnabled(&self, #[in] bEnable: BOOL, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
         }
         #[guid(0xa2b1a1d9_4db3_425d_a2b2_bd335cb3e2e5)]
         interface IAudioBass: IPerChannelDbLevel {}
         #[guid(0xbb11c46f_ec28_493c_b88a_5db88062ce98)]
         interface IAudioChannelConfig: IUnknown {
-            fn SetChannelConfig(&self, #[in] dwConfig: DWORD, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetChannelConfig(&self, #[in] dwConfig: DWORD, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
             fn GetChannelConfig(&self, #[out] #[retval] pdwConfig: *mut DWORD) -> HRESULT;
         }
         #[guid(0x4f03dc02_5e6e_4653_8f72_a030c123d598)]
         interface IAudioInputSelector: IUnknown {
             fn GetSelection(&self, #[out] pnIdSelected: *mut UINT) -> HRESULT;
-            fn SetSelection(&self, #[in] nIdSelect: UINT, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetSelection(&self, #[in] nIdSelect: UINT, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
         }
         #[guid(0x7d8b1437_dd53_4350_9c1b_1ee2890bd938)]
         interface IAudioLoudness: IUnknown {
             fn GetEnabled(&self, #[out] pbEnabled: *mut BOOL) -> HRESULT;
-            fn SetEnabled(&self, #[in] bEnable: BOOL, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetEnabled(&self, #[in] bEnable: BOOL, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
         }
         #[guid(0x5e54b6d7_b44b_40d9_9a9e_e691d9ce6edf)]
         interface IAudioMidrange: IPerChannelDbLevel {}
         #[guid(0xdf45aeea_b74a_4b6b_afad_2366b6aa012e)]
         interface IAudioMute: IUnknown {
-            fn SetMute(&self, #[in] bMuted: BOOL, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetMute(&self, #[in] bMuted: BOOL, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
             fn GetMute(&self, #[out] pbMuted: *mut BOOL) -> HRESULT;
         }
         #[guid(0xbb515f69_94a7_429e_8b9c_271b3f11a3ab)]
         interface IAudioOutputSelector: IUnknown {
             fn GetSelection(&self, #[out] pnIdSelected: *mut UINT) -> HRESULT;
-            fn SetSelection(&self, #[in] nIdSelect: UINT, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetSelection(&self, #[in] nIdSelect: UINT, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
         }
         #[guid(0xdd79923c_0599_45e0_b8b6_c8df7db6e796)]
         interface IAudioPeakMeter: IUnknown {
@@ -74,7 +74,7 @@ mod Windows {
         }
         #[guid(0xa09513ed_c709_4d21_bd7b_5f34c47f3947)]
         interface IControlChangeNotify: IUnknown {
-            fn OnNotify(&self, #[in] dwSenderProcessId: DWORD, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn OnNotify(&self, #[in] dwSenderProcessId: DWORD, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
         }
         #[guid(0x45d37c3f_5140_444a_ae24_400789f3cbf3)]
         interface IControlInterface: IUnknown {
@@ -85,7 +85,7 @@ mod Windows {
         interface IDeviceSpecificProperty: IUnknown {
             fn GetType(&self, #[out] pVType: *mut VARTYPE) -> HRESULT;
             fn GetValue(&self, #[out] pvValue: *mut void, #[in] #[out] pcbValue: *mut DWORD) -> HRESULT;
-            fn SetValue(&self, #[in] pvValue: *mut void, #[in] cbValue: DWORD, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetValue(&self, #[in] #[read_only] pvValue: *mut void, #[in] cbValue: DWORD, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
             fn Get4BRange(&self, #[out] plMin: *mut LONG, #[out] plMax: *mut LONG, #[out] plStepping: *mut LONG) -> HRESULT;
         }
         #[guid(0x2a07407e_6497_4a18_9787_32f79bd0d98f)]
@@ -158,9 +158,9 @@ mod Windows {
             fn GetChannelCount(&self, #[out] pcChannels: *mut UINT) -> HRESULT;
             fn GetLevelRange(&self, #[in] nChannel: UINT, #[out] pfMinLevelDB: *mut f32, #[out] pfMaxLevelDB: *mut f32, #[out] pfStepping: *mut f32) -> HRESULT;
             fn GetLevel(&self, #[in] nChannel: UINT, #[out] pfLevelDB: *mut f32) -> HRESULT;
-            fn SetLevel(&self, #[in] nChannel: UINT, #[in] fLevelDB: f32, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
-            fn SetLevelUniform(&self, #[in] fLevelDB: f32, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
-            fn SetLevelAllChannels(&self, #[buffer(cChannels)] #[in] aLevelsDB: *mut f32, #[in] cChannels: ULONG, #[in] #[opt] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetLevel(&self, #[in] nChannel: UINT, #[in] fLevelDB: f32, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetLevelUniform(&self, #[in] fLevelDB: f32, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
+            fn SetLevelAllChannels(&self, #[buffer(cChannels)] #[in] #[read_only] aLevelsDB: *mut f32, #[in] cChannels: ULONG, #[in] #[opt] #[read_only] pguidEventContext: LPCGUID) -> HRESULT;
         }
         #[guid(0x82149a85_dba6_4487_86bb_ea8f7fefcc71)]
         interface ISubunit: IUnknown {}

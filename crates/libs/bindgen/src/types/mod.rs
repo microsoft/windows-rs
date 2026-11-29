@@ -489,6 +489,28 @@ impl Type {
         }
     }
 
+    /// Qualifies an outer pointer or built-in string pointer, retaining other named typedefs.
+    pub fn read_only_pointer(&self, reader: &Reader) -> Option<Self> {
+        match self {
+            Self::CppStruct(ty) if ty.is_native_typedef(reader) => {
+                let underlying = ty.def.fields().next().unwrap().field_type(Some(ty), reader);
+                underlying.read_only_pointer(reader)?;
+                Some(self.clone())
+            }
+            Self::PtrMut(inner, 1) => Some(Self::PtrConst(inner.clone(), 1)),
+            Self::PtrMut(inner, pointers) if *pointers > 1 => Some(Self::PtrConst(
+                Box::new(Self::PtrMut(inner.clone(), pointers - 1)),
+                1,
+            )),
+            Self::PtrConst(..) => Some(self.clone()),
+            Self::Ptr64(inner, _) => Some(Self::Ptr64(inner.clone(), true)),
+            Self::PSTR => Some(Self::PCSTR),
+            Self::PWSTR => Some(Self::PCWSTR),
+            Self::PCSTR | Self::PCWSTR | Self::String | Self::BSTR => Some(self.clone()),
+            _ => None,
+        }
+    }
+
     pub fn deref(&self) -> Self {
         match self {
             Self::PtrConst(ty, 1) | Self::PtrMut(ty, 1) => {

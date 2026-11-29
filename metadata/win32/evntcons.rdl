@@ -142,11 +142,11 @@ mod Windows {
             UserContext: PVOID,
         }
         #[library("ADVAPI32.dll")]
-        extern fn EventAccessControl(#[in] Guid: LPGUID, #[in] Operation: ULONG, #[in] Sid: PSID, #[in] Rights: ULONG, #[in] AllowOrDeny: BOOLEAN) -> ULONG;
+        extern fn EventAccessControl(#[in] #[read_only] Guid: LPGUID, #[in] Operation: ULONG, #[in] #[read_only] Sid: PSID, #[in] Rights: ULONG, #[in] AllowOrDeny: BOOLEAN) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventAccessQuery(#[in] Guid: LPGUID, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PSECURITY_DESCRIPTOR, #[in] #[out] BufferSize: PULONG) -> ULONG;
+        extern fn EventAccessQuery(#[in] #[read_only] Guid: LPGUID, #[buffer(bytes(*BufferSize))] #[opt] #[out] Buffer: PSECURITY_DESCRIPTOR, #[in] #[out] BufferSize: PULONG) -> ULONG;
         #[library("ADVAPI32.dll")]
-        extern fn EventAccessRemove(#[in] Guid: LPGUID) -> ULONG;
+        extern fn EventAccessRemove(#[in] #[read_only] Guid: LPGUID) -> ULONG;
         type PCEVENT_RECORD = *const EVENT_RECORD;
         type PEVENT_EXTENDED_ITEM_EVENT_KEY = *mut EVENT_EXTENDED_ITEM_EVENT_KEY;
         type PEVENT_EXTENDED_ITEM_INSTANCE = *mut EVENT_EXTENDED_ITEM_INSTANCE;

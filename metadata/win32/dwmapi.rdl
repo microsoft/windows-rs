@@ -186,19 +186,19 @@ mod Windows {
             DWMWCP_ROUNDSMALL = 3,
         }
         #[library("dwmapi.dll")]
-        extern fn DwmAttachMilContent(#[in] hwnd: HWND) -> HRESULT;
+        extern fn DwmAttachMilContent(#[in] #[read_only] hwnd: HWND) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmDefWindowProc(#[in] hWnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM, #[out] plResult: *mut LRESULT) -> BOOL;
+        extern fn DwmDefWindowProc(#[in] #[read_only] hWnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM, #[out] plResult: *mut LRESULT) -> BOOL;
         #[library("dwmapi.dll")]
-        extern fn DwmDetachMilContent(#[in] hwnd: HWND) -> HRESULT;
+        extern fn DwmDetachMilContent(#[in] #[read_only] hwnd: HWND) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmEnableBlurBehindWindow(hWnd: HWND, #[in] pBlurBehind: *const DWM_BLURBEHIND) -> HRESULT;
+        extern fn DwmEnableBlurBehindWindow(hWnd: HWND, #[in] #[read_only] pBlurBehind: *const DWM_BLURBEHIND) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmEnableComposition(uCompositionAction: UINT) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmEnableMMCSS(fEnableMMCSS: BOOL) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmExtendFrameIntoClientArea(hWnd: HWND, #[in] pMarInset: *const MARGINS) -> HRESULT;
+        extern fn DwmExtendFrameIntoClientArea(hWnd: HWND, #[in] #[read_only] pMarInset: *const MARGINS) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmFlush() -> HRESULT;
         #[library("dwmapi.dll")]
@@ -212,7 +212,7 @@ mod Windows {
         #[library("dwmapi.dll")]
         extern fn DwmGetTransportAttributes(#[buffer(1)] #[out] pfIsRemoting: *mut BOOL, #[buffer(1)] #[out] pfIsConnected: *mut BOOL, #[buffer(1)] #[out] pDwGeneration: *mut DWORD) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmGetUnmetTabRequirements(#[in] #[opt] appWindow: HWND, #[out] value: *mut DWM_TAB_WINDOW_REQUIREMENTS) -> HRESULT;
+        extern fn DwmGetUnmetTabRequirements(#[in] #[opt] #[read_only] appWindow: HWND, #[out] value: *mut DWM_TAB_WINDOW_REQUIREMENTS) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmGetWindowAttribute(hwnd: HWND, dwAttribute: DWORD, #[buffer(bytes(cbAttribute))] #[out] pvAttribute: PVOID, cbAttribute: DWORD) -> HRESULT;
         #[library("dwmapi.dll")]
@@ -226,17 +226,17 @@ mod Windows {
         #[library("dwmapi.dll")]
         extern fn DwmRegisterThumbnail(hwndDestination: HWND, hwndSource: HWND, #[out] phThumbnailId: PHTHUMBNAIL) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmRenderGesture(#[in] gt: GESTURE_TYPE, #[in] cContacts: UINT, #[buffer(cContacts)] #[in] pdwPointerID: *const DWORD, #[buffer(cContacts)] #[in] pPoints: *const POINT) -> HRESULT;
+        extern fn DwmRenderGesture(#[in] gt: GESTURE_TYPE, #[in] cContacts: UINT, #[buffer(cContacts)] #[in] #[read_only] pdwPointerID: *const DWORD, #[buffer(cContacts)] #[in] #[read_only] pPoints: *const POINT) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmSetDxFrameDuration(hwnd: HWND, cRefreshes: INT) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmSetIconicLivePreviewBitmap(hwnd: HWND, hbmp: HBITMAP, #[in] #[opt] pptClient: *mut POINT, dwSITFlags: DWORD) -> HRESULT;
+        extern fn DwmSetIconicLivePreviewBitmap(hwnd: HWND, hbmp: HBITMAP, #[in] #[opt] #[read_only] pptClient: *mut POINT, dwSITFlags: DWORD) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmSetIconicThumbnail(hwnd: HWND, hbmp: HBITMAP, dwSITFlags: DWORD) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmSetPresentParameters(hwnd: HWND, #[in] #[out] pPresentParams: *mut DWM_PRESENT_PARAMETERS) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmSetWindowAttribute(hwnd: HWND, dwAttribute: DWORD, #[buffer(bytes(cbAttribute))] #[in] pvAttribute: LPCVOID, cbAttribute: DWORD) -> HRESULT;
+        extern fn DwmSetWindowAttribute(hwnd: HWND, dwAttribute: DWORD, #[buffer(bytes(cbAttribute))] #[in] #[read_only] pvAttribute: LPCVOID, cbAttribute: DWORD) -> HRESULT;
         #[library("dwmapi.dll")]
         extern fn DwmShowContact(dwPointerID: DWORD, eShowContact: DWM_SHOWCONTACT) -> HRESULT;
         #[library("dwmapi.dll")]
@@ -246,7 +246,7 @@ mod Windows {
         #[library("dwmapi.dll")]
         extern fn DwmUnregisterThumbnail(hThumbnailId: HTHUMBNAIL) -> HRESULT;
         #[library("dwmapi.dll")]
-        extern fn DwmUpdateThumbnailProperties(hThumbnailId: HTHUMBNAIL, #[in] ptnProperties: *const DWM_THUMBNAIL_PROPERTIES) -> HRESULT;
+        extern fn DwmUpdateThumbnailProperties(hThumbnailId: HTHUMBNAIL, #[in] #[read_only] ptnProperties: *const DWM_THUMBNAIL_PROPERTIES) -> HRESULT;
         #[repr(i32)]
         enum GESTURE_TYPE {
             GT_PEN_TAP = 0,

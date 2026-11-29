@@ -17,21 +17,21 @@ mod Windows {
         }
         #[guid(0xeee0c031_c578_4c0e_9a3b_973c35f409db)]
         interface IWSDDeviceProxy: IUnknown {
-            fn Init(&self, #[in] pszDeviceId: LPCWSTR, #[in] pDeviceAddress: IWSDAddress, #[in] pszLocalId: LPCWSTR, #[in] #[opt] pContext: IWSDXMLContext, #[in] #[opt] pSponsor: IWSDDeviceProxy) -> HRESULT;
+            fn Init(&self, #[in] #[read_only] pszDeviceId: LPCWSTR, #[in] pDeviceAddress: IWSDAddress, #[in] #[read_only] pszLocalId: LPCWSTR, #[in] #[opt] pContext: IWSDXMLContext, #[in] #[opt] pSponsor: IWSDDeviceProxy) -> HRESULT;
             fn BeginGetMetadata(&self, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
             fn EndGetMetadata(&self, #[in] pResult: IWSDAsyncResult) -> HRESULT;
             fn GetHostMetadata(&self, #[out] ppHostMetadata: *mut *mut WSD_HOST_METADATA) -> HRESULT;
             fn GetThisModelMetadata(&self, #[out] ppManufacturerMetadata: *mut *mut WSD_THIS_MODEL_METADATA) -> HRESULT;
             fn GetThisDeviceMetadata(&self, #[out] ppThisDeviceMetadata: *mut *mut WSD_THIS_DEVICE_METADATA) -> HRESULT;
             fn GetAllMetadata(&self, #[out] ppMetadata: *mut *mut WSD_METADATA_SECTION_LIST) -> HRESULT;
-            fn GetServiceProxyById(&self, #[in] pszServiceId: LPCWSTR, #[out] #[retval] ppServiceProxy: *mut IWSDServiceProxy) -> HRESULT;
+            fn GetServiceProxyById(&self, #[in] #[read_only] pszServiceId: LPCWSTR, #[out] #[retval] ppServiceProxy: *mut IWSDServiceProxy) -> HRESULT;
             fn GetServiceProxyByType(&self, #[in] pType: *const WSDXML_NAME, #[out] #[retval] ppServiceProxy: *mut IWSDServiceProxy) -> HRESULT;
             fn GetEndpointProxy(&self, #[out] #[retval] ppProxy: *mut IWSDEndpointProxy) -> HRESULT;
         }
         #[guid(0x1860d430_b24c_4975_9f90_dbb39baa24ec)]
         interface IWSDEndpointProxy: IUnknown {
             fn SendOneWayRequest(&self, #[in] pBody: *const void, #[in] pOperation: *const WSD_OPERATION) -> HRESULT;
-            fn SendTwoWayRequest(&self, #[in] pBody: *const void, #[in] pOperation: *const WSD_OPERATION, #[in] #[opt] pResponseContext: *const WSD_SYNCHRONOUS_RESPONSE_CONTEXT) -> HRESULT;
+            fn SendTwoWayRequest(&self, #[in] pBody: *const void, #[in] pOperation: *const WSD_OPERATION, #[in] #[opt] #[read_only] pResponseContext: *const WSD_SYNCHRONOUS_RESPONSE_CONTEXT) -> HRESULT;
             fn SendTwoWayRequestAsync(&self, #[in] pBody: *const void, #[in] pOperation: *const WSD_OPERATION, #[in] pAsyncState: IUnknown, #[in] pCallback: IWSDAsyncCallback, #[out] #[retval] pResult: *mut IWSDAsyncResult) -> HRESULT;
             fn AbortAsyncOperation(&self, #[in] pAsyncResult: IWSDAsyncResult) -> HRESULT;
             fn ProcessFault(&self, #[in] pFault: *const WSD_SOAP_FAULT) -> HRESULT;
@@ -40,9 +40,9 @@ mod Windows {
         }
         #[guid(0x49b17f52_637a_407a_ae99_fbe82a4d38c0)]
         interface IWSDEventingStatus: IUnknown {
-            fn SubscriptionRenewed(&self, #[in] pszSubscriptionAction: LPCWSTR);
-            fn SubscriptionRenewalFailed(&self, #[in] pszSubscriptionAction: LPCWSTR, #[in] hr: HRESULT);
-            fn SubscriptionEnded(&self, #[in] pszSubscriptionAction: LPCWSTR);
+            fn SubscriptionRenewed(&self, #[in] #[read_only] pszSubscriptionAction: LPCWSTR);
+            fn SubscriptionRenewalFailed(&self, #[in] #[read_only] pszSubscriptionAction: LPCWSTR, #[in] hr: HRESULT);
+            fn SubscriptionEnded(&self, #[in] #[read_only] pszSubscriptionAction: LPCWSTR);
         }
         #[guid(0x06996d57_1d67_4928_9307_3d7833fdb846)]
         interface IWSDMetadataExchange: IUnknown {
@@ -60,24 +60,24 @@ mod Windows {
         }
         #[guid(0xf9279d6d_1012_4a94_b8cc_fd35d2202bfe)]
         interface IWSDServiceProxyEventing: IWSDServiceProxy {
-            fn SubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pUnknown: IUnknown, #[in] #[opt] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
-            fn BeginSubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pUnknown: IUnknown, #[in] #[opt] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
-            fn EndSubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
-            fn UnsubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pAny: *const WSDXML_ELEMENT) -> HRESULT;
-            fn BeginUnsubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
-            fn EndUnsubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult) -> HRESULT;
-            fn RenewMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
-            fn BeginRenewMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
-            fn EndRenewMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
-            fn GetStatusForMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
-            fn BeginGetStatusForMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
-            fn EndGetStatusForMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
+            fn SubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pUnknown: IUnknown, #[in] #[opt] #[read_only] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
+            fn BeginSubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] pUnknown: IUnknown, #[in] #[opt] #[read_only] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
+            fn EndSubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
+            fn UnsubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pAny: *const WSDXML_ELEMENT) -> HRESULT;
+            fn BeginUnsubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
+            fn EndUnsubscribeToMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult) -> HRESULT;
+            fn RenewMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] #[read_only] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
+            fn BeginRenewMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] #[read_only] pExpires: *const WSD_EVENTING_EXPIRES, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
+            fn EndRenewMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
+            fn GetStatusForMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
+            fn BeginGetStatusForMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT, #[in] #[opt] pAsyncState: IUnknown, #[in] #[opt] pAsyncCallback: IWSDAsyncCallback, #[out] #[retval] ppResult: *mut IWSDAsyncResult) -> HRESULT;
+            fn EndGetStatusForMultipleOperations(&self, #[buffer(dwOperationCount)] #[in] #[read_only] pOperations: *const WSD_OPERATION, #[in] dwOperationCount: DWORD, #[in] pResult: IWSDAsyncResult, #[opt] #[out] ppExpires: *mut *mut WSD_EVENTING_EXPIRES, #[opt] #[out] ppAny: *mut *mut WSDXML_ELEMENT) -> HRESULT;
         }
         #[library("wsdapi.dll")]
-        extern fn WSDCreateDeviceProxy(#[in] pszDeviceId: LPCWSTR, #[in] pszLocalId: LPCWSTR, pContext: IWSDXMLContext, #[out] #[retval] ppDeviceProxy: *mut IWSDDeviceProxy) -> HRESULT;
+        extern fn WSDCreateDeviceProxy(#[in] #[read_only] pszDeviceId: LPCWSTR, #[in] #[read_only] pszLocalId: LPCWSTR, pContext: IWSDXMLContext, #[out] #[retval] ppDeviceProxy: *mut IWSDDeviceProxy) -> HRESULT;
         #[library("wsdapi.dll")]
-        extern fn WSDCreateDeviceProxy2(#[in] pszDeviceId: LPCWSTR, #[in] pszLocalId: LPCWSTR, pContext: IWSDXMLContext, #[buffer(dwConfigParamCount)] #[in] #[opt] pConfigParams: *mut WSD_CONFIG_PARAM, dwConfigParamCount: DWORD, #[out] #[retval] ppDeviceProxy: *mut IWSDDeviceProxy) -> HRESULT;
+        extern fn WSDCreateDeviceProxy2(#[in] #[read_only] pszDeviceId: LPCWSTR, #[in] #[read_only] pszLocalId: LPCWSTR, pContext: IWSDXMLContext, #[buffer(dwConfigParamCount)] #[in] #[opt] #[read_only] pConfigParams: *mut WSD_CONFIG_PARAM, dwConfigParamCount: DWORD, #[out] #[retval] ppDeviceProxy: *mut IWSDDeviceProxy) -> HRESULT;
         #[library("wsdapi.dll")]
-        extern fn WSDCreateDeviceProxyAdvanced(#[in] pszDeviceId: LPCWSTR, pDeviceAddress: IWSDAddress, #[in] pszLocalId: LPCWSTR, pContext: IWSDXMLContext, #[out] #[retval] ppDeviceProxy: *mut IWSDDeviceProxy) -> HRESULT;
+        extern fn WSDCreateDeviceProxyAdvanced(#[in] #[read_only] pszDeviceId: LPCWSTR, pDeviceAddress: IWSDAddress, #[in] #[read_only] pszLocalId: LPCWSTR, pContext: IWSDXMLContext, #[out] #[retval] ppDeviceProxy: *mut IWSDDeviceProxy) -> HRESULT;
     }
 }

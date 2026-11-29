@@ -313,8 +313,8 @@ mod Windows {
         }
         #[guid(0xc7b67079_8255_42c6_9ec0_6994a3548780)]
         interface IAppDomainHelper: IDispatch {
-            fn Initialize(&self, #[in] pUnkAD: IUnknown, #[in] __MIDL__IAppDomainHelper0000: extern fn(*mut void) -> HRESULT, pPool: *mut void) -> HRESULT;
-            fn DoCallback(&self, #[in] pUnkAD: IUnknown, #[in] __MIDL__IAppDomainHelper0001: extern fn(*mut void) -> HRESULT, pPool: *mut void) -> HRESULT;
+            fn Initialize(&self, #[in] pUnkAD: IUnknown, #[in] __MIDL__IAppDomainHelper0000: extern fn(*mut void) -> HRESULT, #[in] pPool: *mut void) -> HRESULT;
+            fn DoCallback(&self, #[in] pUnkAD: IUnknown, #[in] __MIDL__IAppDomainHelper0001: extern fn(*mut void) -> HRESULT, #[in] pPool: *mut void) -> HRESULT;
         }
         #[guid(0x391ffbb9_a8ee_432a_abc8_baa238dab90f)]
         interface IAssemblyLocator: IDispatch {
@@ -329,7 +329,7 @@ mod Windows {
             fn GetCLSID(&self, #[out] pCLSID: *mut CLSID) -> HRESULT;
             fn SetCLSID(&self, #[in] pCLSID: *mut CLSID) -> HRESULT;
             fn GetMachineName(&self, #[in] cchSvr: ULONG, #[buffer(cchSvr)] #[out] szServerName: *mut WCHAR) -> HRESULT;
-            fn SetMachineName(&self, #[in] cchSvr: ULONG, #[buffer(cchSvr)] #[in] szServerName: *mut WCHAR) -> HRESULT;
+            fn SetMachineName(&self, #[in] cchSvr: ULONG, #[buffer(cchSvr)] #[in] #[read_only] szServerName: *mut WCHAR) -> HRESULT;
         }
         #[guid(0x0ff5a96f_11fc_47d1_baa6_25dd347e7242)]
         interface ICheckSxsConfig: IUnknown {

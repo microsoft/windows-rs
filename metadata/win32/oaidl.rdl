@@ -181,7 +181,7 @@ mod Windows {
             fn SetVarDocString(&self, #[in] index: UINT, #[in] szDocString: LPOLESTR) -> HRESULT;
             fn SetFuncHelpContext(&self, #[in] index: UINT, #[in] dwHelpContext: DWORD) -> HRESULT;
             fn SetVarHelpContext(&self, #[in] index: UINT, #[in] dwHelpContext: DWORD) -> HRESULT;
-            fn SetMops(&self, #[in] index: UINT, #[in] bstrMops: BSTR) -> HRESULT;
+            fn SetMops(&self, #[in] index: UINT, #[in] #[read_only] bstrMops: BSTR) -> HRESULT;
             fn SetTypeIdldesc(&self, #[in] pIdlDesc: *mut IDLDESC) -> HRESULT;
             fn LayOut(&self) -> HRESULT;
         }
@@ -391,7 +391,7 @@ mod Windows {
         interface ITypeMarshal: IUnknown {
             fn Size(&self, #[in] pvType: PVOID, #[in] dwDestContext: DWORD, #[in] pvDestContext: PVOID, #[out] pSize: *mut ULONG) -> HRESULT;
             fn Marshal(&self, #[in] pvType: PVOID, #[in] dwDestContext: DWORD, #[in] pvDestContext: PVOID, #[in] cbBufferLength: ULONG, #[buffer(bytes(cbBufferLength))] #[out] pBuffer: *mut BYTE, #[out] pcbWritten: *mut ULONG) -> HRESULT;
-            fn Unmarshal(&self, #[out] pvType: PVOID, #[in] dwFlags: DWORD, #[in] cbBufferLength: ULONG, #[buffer(cbBufferLength)] #[in] pBuffer: *mut BYTE, #[out] pcbRead: *mut ULONG) -> HRESULT;
+            fn Unmarshal(&self, #[out] pvType: PVOID, #[in] dwFlags: DWORD, #[in] cbBufferLength: ULONG, #[buffer(cbBufferLength)] #[in] #[read_only] pBuffer: *mut BYTE, #[out] pcbRead: *mut ULONG) -> HRESULT;
             fn Free(&self, #[in] pvType: PVOID) -> HRESULT;
         }
         #[repr(i32)]

@@ -131,9 +131,9 @@ mod Windows {
         }
         #[guid(0x05008617_fbfd_4051_a790_144884b4f6a9)]
         interface IDXGIDevice2: IDXGIDevice1 {
-            fn OfferResources(&self, #[in] NumResources: UINT, #[buffer(NumResources)] #[in] ppResources: *const IDXGIResource, #[in] Priority: DXGI_OFFER_RESOURCE_PRIORITY) -> HRESULT;
-            fn ReclaimResources(&self, #[in] NumResources: UINT, #[buffer(NumResources)] #[in] ppResources: *const IDXGIResource, #[buffer(NumResources)] #[opt] #[out] pDiscarded: *mut BOOL) -> HRESULT;
-            fn EnqueueSetEvent(&self, #[in] hEvent: HANDLE) -> HRESULT;
+            fn OfferResources(&self, #[in] NumResources: UINT, #[buffer(NumResources)] #[in] #[read_only] ppResources: *const IDXGIResource, #[in] Priority: DXGI_OFFER_RESOURCE_PRIORITY) -> HRESULT;
+            fn ReclaimResources(&self, #[in] NumResources: UINT, #[buffer(NumResources)] #[in] #[read_only] ppResources: *const IDXGIResource, #[buffer(NumResources)] #[opt] #[out] pDiscarded: *mut BOOL) -> HRESULT;
+            fn EnqueueSetEvent(&self, #[in] #[read_only] hEvent: HANDLE) -> HRESULT;
         }
         #[guid(0xea9dbf1a_c88e_4486_854a_98aa0138f30c)]
         interface IDXGIDisplayControl: IUnknown {
@@ -143,21 +143,21 @@ mod Windows {
         #[guid(0x50c83a1c_e072_4c48_87b0_3630fa36a6d0)]
         interface IDXGIFactory2: IDXGIFactory1 {
             fn IsWindowedStereoEnabled(&self) -> BOOL;
-            fn CreateSwapChainForHwnd(&self, #[in] pDevice: IUnknown, #[in] hWnd: HWND, #[in] pDesc: *const DXGI_SWAP_CHAIN_DESC1, #[in] #[opt] pFullscreenDesc: *const DXGI_SWAP_CHAIN_FULLSCREEN_DESC, #[in] #[opt] pRestrictToOutput: IDXGIOutput, #[out] #[retval] ppSwapChain: *mut IDXGISwapChain1) -> HRESULT;
-            fn CreateSwapChainForCoreWindow(&self, #[in] pDevice: IUnknown, #[in] pWindow: IUnknown, #[in] pDesc: *const DXGI_SWAP_CHAIN_DESC1, #[in] #[opt] pRestrictToOutput: IDXGIOutput, #[out] #[retval] ppSwapChain: *mut IDXGISwapChain1) -> HRESULT;
-            fn GetSharedResourceAdapterLuid(&self, #[in] hResource: HANDLE, #[out] pLuid: *mut LUID) -> HRESULT;
-            fn RegisterStereoStatusWindow(&self, #[in] WindowHandle: HWND, #[in] wMsg: UINT, #[out] pdwCookie: *mut DWORD) -> HRESULT;
-            fn RegisterStereoStatusEvent(&self, #[in] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn CreateSwapChainForHwnd(&self, #[in] pDevice: IUnknown, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pDesc: *const DXGI_SWAP_CHAIN_DESC1, #[in] #[opt] #[read_only] pFullscreenDesc: *const DXGI_SWAP_CHAIN_FULLSCREEN_DESC, #[in] #[opt] pRestrictToOutput: IDXGIOutput, #[out] #[retval] ppSwapChain: *mut IDXGISwapChain1) -> HRESULT;
+            fn CreateSwapChainForCoreWindow(&self, #[in] pDevice: IUnknown, #[in] pWindow: IUnknown, #[in] #[read_only] pDesc: *const DXGI_SWAP_CHAIN_DESC1, #[in] #[opt] pRestrictToOutput: IDXGIOutput, #[out] #[retval] ppSwapChain: *mut IDXGISwapChain1) -> HRESULT;
+            fn GetSharedResourceAdapterLuid(&self, #[in] #[read_only] hResource: HANDLE, #[out] pLuid: *mut LUID) -> HRESULT;
+            fn RegisterStereoStatusWindow(&self, #[in] #[read_only] WindowHandle: HWND, #[in] wMsg: UINT, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn RegisterStereoStatusEvent(&self, #[in] #[read_only] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn UnregisterStereoStatus(&self, #[in] dwCookie: DWORD);
-            fn RegisterOcclusionStatusWindow(&self, #[in] WindowHandle: HWND, #[in] wMsg: UINT, #[out] pdwCookie: *mut DWORD) -> HRESULT;
-            fn RegisterOcclusionStatusEvent(&self, #[in] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn RegisterOcclusionStatusWindow(&self, #[in] #[read_only] WindowHandle: HWND, #[in] wMsg: UINT, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn RegisterOcclusionStatusEvent(&self, #[in] #[read_only] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn UnregisterOcclusionStatus(&self, #[in] dwCookie: DWORD);
-            fn CreateSwapChainForComposition(&self, #[in] pDevice: IUnknown, #[in] pDesc: *const DXGI_SWAP_CHAIN_DESC1, #[in] #[opt] pRestrictToOutput: IDXGIOutput, #[out] #[retval] ppSwapChain: *mut IDXGISwapChain1) -> HRESULT;
+            fn CreateSwapChainForComposition(&self, #[in] pDevice: IUnknown, #[in] #[read_only] pDesc: *const DXGI_SWAP_CHAIN_DESC1, #[in] #[opt] pRestrictToOutput: IDXGIOutput, #[out] #[retval] ppSwapChain: *mut IDXGISwapChain1) -> HRESULT;
         }
         #[guid(0x00cddea8_939b_4b83_a340_a685226666cc)]
         interface IDXGIOutput1: IDXGIOutput {
             fn GetDisplayModeList1(&self, #[in] EnumFormat: DXGI_FORMAT, #[in] Flags: UINT, #[in] #[out] pNumModes: *mut UINT, #[buffer(*pNumModes)] #[opt] #[out] pDesc: *mut DXGI_MODE_DESC1) -> HRESULT;
-            fn FindClosestMatchingMode1(&self, #[in] pModeToMatch: *const DXGI_MODE_DESC1, #[out] pClosestMatch: *mut DXGI_MODE_DESC1, #[in] #[opt] pConcernedDevice: IUnknown) -> HRESULT;
+            fn FindClosestMatchingMode1(&self, #[in] #[read_only] pModeToMatch: *const DXGI_MODE_DESC1, #[out] pClosestMatch: *mut DXGI_MODE_DESC1, #[in] #[opt] pConcernedDevice: IUnknown) -> HRESULT;
             fn GetDisplaySurfaceData1(&self, #[in] pDestination: IDXGIResource) -> HRESULT;
             fn DuplicateOutput(&self, #[in] pDevice: IUnknown, #[out] #[retval] ppOutputDuplication: *mut IDXGIOutputDuplication) -> HRESULT;
         }
@@ -175,7 +175,7 @@ mod Windows {
         #[guid(0x30961379_4609_4a41_998e_54fe567ee0c1)]
         interface IDXGIResource1: IDXGIResource {
             fn CreateSubresourceSurface(&self, index: UINT, #[out] #[retval] ppSurface: *mut IDXGISurface2) -> HRESULT;
-            fn CreateSharedHandle(&self, #[in] #[opt] pAttributes: *const SECURITY_ATTRIBUTES, #[in] dwAccess: DWORD, #[in] #[opt] lpName: LPCWSTR, #[out] pHandle: *mut HANDLE) -> HRESULT;
+            fn CreateSharedHandle(&self, #[in] #[opt] #[read_only] pAttributes: *const SECURITY_ATTRIBUTES, #[in] dwAccess: DWORD, #[in] #[opt] #[read_only] lpName: LPCWSTR, #[out] pHandle: *mut HANDLE) -> HRESULT;
         }
         #[guid(0xaba496dd_b617_4cb8_a866_bc44d7eb1fa2)]
         interface IDXGISurface2: IDXGISurface1 {
@@ -187,10 +187,10 @@ mod Windows {
             fn GetFullscreenDesc(&self, #[out] pDesc: *mut DXGI_SWAP_CHAIN_FULLSCREEN_DESC) -> HRESULT;
             fn GetHwnd(&self, #[out] pHwnd: *mut HWND) -> HRESULT;
             fn GetCoreWindow(&self, #[in] refiid: &IID, #[iid_is] #[out] ppUnk: *mut *mut void) -> HRESULT;
-            fn Present1(&self, #[in] SyncInterval: UINT, #[in] PresentFlags: UINT, #[in] pPresentParameters: *const DXGI_PRESENT_PARAMETERS) -> HRESULT;
+            fn Present1(&self, #[in] SyncInterval: UINT, #[in] PresentFlags: UINT, #[in] #[read_only] pPresentParameters: *const DXGI_PRESENT_PARAMETERS) -> HRESULT;
             fn IsTemporaryMonoSupported(&self) -> BOOL;
             fn GetRestrictToOutput(&self, #[out] ppRestrictToOutput: *mut IDXGIOutput) -> HRESULT;
-            fn SetBackgroundColor(&self, #[in] pColor: *const DXGI_RGBA) -> HRESULT;
+            fn SetBackgroundColor(&self, #[in] #[read_only] pColor: *const DXGI_RGBA) -> HRESULT;
             fn GetBackgroundColor(&self, #[out] pColor: *mut DXGI_RGBA) -> HRESULT;
             fn SetRotation(&self, #[in] Rotation: DXGI_MODE_ROTATION) -> HRESULT;
             fn GetRotation(&self, #[out] pRotation: *mut DXGI_MODE_ROTATION) -> HRESULT;

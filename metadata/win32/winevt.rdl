@@ -198,7 +198,7 @@ mod Windows {
             EvtSeekOriginMask = 7,
             EvtSeekStrict = 65536,
         }
-        extern fn EVT_SUBSCRIBE_CALLBACK(Action: EVT_SUBSCRIBE_NOTIFY_ACTION, #[incomplete] UserContext: PVOID, #[in] Event: EVT_HANDLE) -> DWORD;
+        extern fn EVT_SUBSCRIBE_CALLBACK(Action: EVT_SUBSCRIBE_NOTIFY_ACTION, #[incomplete] UserContext: PVOID, #[in] #[read_only] Event: EVT_HANDLE) -> DWORD;
         #[repr(i32)]
         enum EVT_SUBSCRIBE_FLAGS {
             EvtSubscribeToFutureEvents = 1,
@@ -312,75 +312,75 @@ mod Windows {
         const EVT_VARIANT_TYPE_MASK: i32 = 127;
         const EVT_WRITE_ACCESS: i32 = 2;
         #[library("wevtapi.dll")]
-        extern fn EvtArchiveExportedLog(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] LogFilePath: LPCWSTR, Locale: LCID, Flags: DWORD) -> BOOL;
+        extern fn EvtArchiveExportedLog(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[read_only] LogFilePath: LPCWSTR, Locale: LCID, Flags: DWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtCancel(#[in] #[opt] Object: EVT_HANDLE) -> BOOL;
+        extern fn EvtCancel(#[in] #[opt] #[read_only] Object: EVT_HANDLE) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtClearLog(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] ChannelPath: LPCWSTR, #[in] #[null_terminated] #[opt] TargetFilePath: LPCWSTR, Flags: DWORD) -> BOOL;
+        extern fn EvtClearLog(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[read_only] ChannelPath: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] TargetFilePath: LPCWSTR, Flags: DWORD) -> BOOL;
         #[library("wevtapi.dll")]
         extern fn EvtClose(#[in] #[incomplete] Object: EVT_HANDLE) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtCreateBookmark(#[in] #[null_terminated] #[opt] BookmarkXml: LPCWSTR) -> EVT_HANDLE;
+        extern fn EvtCreateBookmark(#[in] #[null_terminated] #[opt] #[read_only] BookmarkXml: LPCWSTR) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtCreateRenderContext(ValuePathsCount: DWORD, #[buffer(ValuePathsCount)] #[in] #[opt] ValuePaths: *mut LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtCreateRenderContext(ValuePathsCount: DWORD, #[buffer(ValuePathsCount)] #[in] #[opt] #[read_only] ValuePaths: *mut LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtExportLog(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] #[opt] Path: LPCWSTR, #[in] #[null_terminated] #[opt] Query: LPCWSTR, #[in] #[null_terminated] TargetFilePath: LPCWSTR, Flags: DWORD) -> BOOL;
+        extern fn EvtExportLog(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[opt] #[read_only] Path: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] Query: LPCWSTR, #[in] #[null_terminated] #[read_only] TargetFilePath: LPCWSTR, Flags: DWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtFormatMessage(#[in] #[opt] PublisherMetadata: EVT_HANDLE, #[in] #[opt] Event: EVT_HANDLE, MessageId: DWORD, ValueCount: DWORD, #[buffer(ValueCount)] #[in] #[opt] Values: PEVT_VARIANT, Flags: DWORD, BufferSize: DWORD, #[buffer(BufferSize)] #[opt] #[out] Buffer: LPWSTR, #[out] BufferUsed: PDWORD) -> BOOL;
+        extern fn EvtFormatMessage(#[in] #[opt] #[read_only] PublisherMetadata: EVT_HANDLE, #[in] #[opt] #[read_only] Event: EVT_HANDLE, MessageId: DWORD, ValueCount: DWORD, #[buffer(ValueCount)] #[in] #[opt] #[read_only] Values: PEVT_VARIANT, Flags: DWORD, BufferSize: DWORD, #[buffer(BufferSize)] #[opt] #[out] Buffer: LPWSTR, #[out] BufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetChannelConfigProperty(#[in] ChannelConfig: EVT_HANDLE, PropertyId: EVT_CHANNEL_CONFIG_PROPERTY_ID, Flags: DWORD, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetChannelConfigProperty(#[in] #[read_only] ChannelConfig: EVT_HANDLE, PropertyId: EVT_CHANNEL_CONFIG_PROPERTY_ID, Flags: DWORD, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetEventInfo(#[in] Event: EVT_HANDLE, PropertyId: EVT_EVENT_PROPERTY_ID, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetEventInfo(#[in] #[read_only] Event: EVT_HANDLE, PropertyId: EVT_EVENT_PROPERTY_ID, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetEventMetadataProperty(#[in] EventMetadata: EVT_HANDLE, PropertyId: EVT_EVENT_METADATA_PROPERTY_ID, Flags: DWORD, EventMetadataPropertyBufferSize: DWORD, #[buffer(bytes(EventMetadataPropertyBufferSize))] #[opt] #[out] EventMetadataPropertyBuffer: PEVT_VARIANT, #[out] EventMetadataPropertyBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetEventMetadataProperty(#[in] #[read_only] EventMetadata: EVT_HANDLE, PropertyId: EVT_EVENT_METADATA_PROPERTY_ID, Flags: DWORD, EventMetadataPropertyBufferSize: DWORD, #[buffer(bytes(EventMetadataPropertyBufferSize))] #[opt] #[out] EventMetadataPropertyBuffer: PEVT_VARIANT, #[out] EventMetadataPropertyBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
         extern fn EvtGetExtendedStatus(BufferSize: DWORD, #[buffer(BufferSize)] #[opt] #[out] Buffer: LPWSTR, #[out] BufferUsed: PDWORD) -> DWORD;
         #[library("wevtapi.dll")]
-        extern fn EvtGetLogInfo(#[in] Log: EVT_HANDLE, PropertyId: EVT_LOG_PROPERTY_ID, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetLogInfo(#[in] #[read_only] Log: EVT_HANDLE, PropertyId: EVT_LOG_PROPERTY_ID, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetObjectArrayProperty(#[in] ObjectArray: EVT_OBJECT_ARRAY_PROPERTY_HANDLE, PropertyId: DWORD, ArrayIndex: DWORD, Flags: DWORD, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetObjectArrayProperty(#[in] #[read_only] ObjectArray: EVT_OBJECT_ARRAY_PROPERTY_HANDLE, PropertyId: DWORD, ArrayIndex: DWORD, Flags: DWORD, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetObjectArraySize(#[in] ObjectArray: EVT_OBJECT_ARRAY_PROPERTY_HANDLE, #[out] ObjectArraySize: PDWORD) -> BOOL;
+        extern fn EvtGetObjectArraySize(#[in] #[read_only] ObjectArray: EVT_OBJECT_ARRAY_PROPERTY_HANDLE, #[out] ObjectArraySize: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetPublisherMetadataProperty(#[in] PublisherMetadata: EVT_HANDLE, PropertyId: EVT_PUBLISHER_METADATA_PROPERTY_ID, Flags: DWORD, PublisherMetadataPropertyBufferSize: DWORD, #[buffer(bytes(PublisherMetadataPropertyBufferSize))] #[opt] #[out] PublisherMetadataPropertyBuffer: PEVT_VARIANT, #[out] PublisherMetadataPropertyBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetPublisherMetadataProperty(#[in] #[read_only] PublisherMetadata: EVT_HANDLE, PropertyId: EVT_PUBLISHER_METADATA_PROPERTY_ID, Flags: DWORD, PublisherMetadataPropertyBufferSize: DWORD, #[buffer(bytes(PublisherMetadataPropertyBufferSize))] #[opt] #[out] PublisherMetadataPropertyBuffer: PEVT_VARIANT, #[out] PublisherMetadataPropertyBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtGetQueryInfo(#[in] QueryOrSubscription: EVT_HANDLE, PropertyId: EVT_QUERY_PROPERTY_ID, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtGetQueryInfo(#[in] #[read_only] QueryOrSubscription: EVT_HANDLE, PropertyId: EVT_QUERY_PROPERTY_ID, PropertyValueBufferSize: DWORD, #[buffer(bytes(PropertyValueBufferSize))] #[opt] #[out] PropertyValueBuffer: PEVT_VARIANT, #[out] PropertyValueBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtNext(#[in] ResultSet: EVT_HANDLE, EventsSize: DWORD, #[buffer(EventsSize)] #[out] Events: PEVT_HANDLE, Timeout: DWORD, Flags: DWORD, #[incomplete] Returned: PDWORD) -> BOOL;
+        extern fn EvtNext(#[in] #[read_only] ResultSet: EVT_HANDLE, EventsSize: DWORD, #[buffer(EventsSize)] #[out] Events: PEVT_HANDLE, Timeout: DWORD, Flags: DWORD, #[incomplete] Returned: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtNextChannelPath(#[in] ChannelEnum: EVT_HANDLE, ChannelPathBufferSize: DWORD, #[buffer(ChannelPathBufferSize)] #[opt] #[out] ChannelPathBuffer: LPWSTR, #[out] ChannelPathBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtNextChannelPath(#[in] #[read_only] ChannelEnum: EVT_HANDLE, ChannelPathBufferSize: DWORD, #[buffer(ChannelPathBufferSize)] #[opt] #[out] ChannelPathBuffer: LPWSTR, #[out] ChannelPathBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtNextEventMetadata(#[in] EventMetadataEnum: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtNextEventMetadata(#[in] #[read_only] EventMetadataEnum: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtNextPublisherId(#[in] PublisherEnum: EVT_HANDLE, PublisherIdBufferSize: DWORD, #[buffer(PublisherIdBufferSize)] #[opt] #[out] PublisherIdBuffer: LPWSTR, #[out] PublisherIdBufferUsed: PDWORD) -> BOOL;
+        extern fn EvtNextPublisherId(#[in] #[read_only] PublisherEnum: EVT_HANDLE, PublisherIdBufferSize: DWORD, #[buffer(PublisherIdBufferSize)] #[opt] #[out] PublisherIdBuffer: LPWSTR, #[out] PublisherIdBufferUsed: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtOpenChannelConfig(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] ChannelPath: LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtOpenChannelConfig(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[read_only] ChannelPath: LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtOpenChannelEnum(#[in] #[opt] Session: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtOpenChannelEnum(#[in] #[opt] #[read_only] Session: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtOpenEventMetadataEnum(#[in] PublisherMetadata: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtOpenEventMetadataEnum(#[in] #[read_only] PublisherMetadata: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtOpenLog(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] Path: LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtOpenLog(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[read_only] Path: LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtOpenPublisherEnum(#[in] #[opt] Session: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtOpenPublisherEnum(#[in] #[opt] #[read_only] Session: EVT_HANDLE, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtOpenPublisherMetadata(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] PublisherId: LPCWSTR, #[in] #[null_terminated] #[opt] LogFilePath: LPCWSTR, Locale: LCID, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtOpenPublisherMetadata(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[read_only] PublisherId: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] LogFilePath: LPCWSTR, Locale: LCID, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
         extern fn EvtOpenSession(LoginClass: EVT_LOGIN_CLASS, #[incomplete] Login: PVOID, #[reserved] Timeout: DWORD, #[reserved] Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtQuery(#[in] #[opt] Session: EVT_HANDLE, #[in] #[null_terminated] #[opt] Path: LPCWSTR, #[in] #[null_terminated] #[opt] Query: LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtQuery(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[null_terminated] #[opt] #[read_only] Path: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] Query: LPCWSTR, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtRender(#[in] #[opt] Context: EVT_HANDLE, #[in] Fragment: EVT_HANDLE, Flags: DWORD, BufferSize: DWORD, #[buffer(bytes(BufferSize))] #[opt] #[out] Buffer: PVOID, #[out] BufferUsed: PDWORD, #[out] PropertyCount: PDWORD) -> BOOL;
+        extern fn EvtRender(#[in] #[opt] #[read_only] Context: EVT_HANDLE, #[in] #[read_only] Fragment: EVT_HANDLE, Flags: DWORD, BufferSize: DWORD, #[buffer(bytes(BufferSize))] #[opt] #[out] Buffer: PVOID, #[out] BufferUsed: PDWORD, #[out] PropertyCount: PDWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtSaveChannelConfig(#[in] ChannelConfig: EVT_HANDLE, Flags: DWORD) -> BOOL;
+        extern fn EvtSaveChannelConfig(#[in] #[read_only] ChannelConfig: EVT_HANDLE, Flags: DWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtSeek(#[in] ResultSet: EVT_HANDLE, Position: LONGLONG, #[in] #[opt] Bookmark: EVT_HANDLE, #[reserved] Timeout: DWORD, Flags: DWORD) -> BOOL;
+        extern fn EvtSeek(#[in] #[read_only] ResultSet: EVT_HANDLE, Position: LONGLONG, #[in] #[opt] #[read_only] Bookmark: EVT_HANDLE, #[reserved] Timeout: DWORD, Flags: DWORD) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtSetChannelConfigProperty(#[in] ChannelConfig: EVT_HANDLE, PropertyId: EVT_CHANNEL_CONFIG_PROPERTY_ID, Flags: DWORD, #[in] PropertyValue: PEVT_VARIANT) -> BOOL;
+        extern fn EvtSetChannelConfigProperty(#[in] #[read_only] ChannelConfig: EVT_HANDLE, PropertyId: EVT_CHANNEL_CONFIG_PROPERTY_ID, Flags: DWORD, #[in] #[read_only] PropertyValue: PEVT_VARIANT) -> BOOL;
         #[library("wevtapi.dll")]
-        extern fn EvtSubscribe(#[in] #[opt] Session: EVT_HANDLE, #[in] #[opt] SignalEvent: HANDLE, #[in] #[null_terminated] #[opt] ChannelPath: LPCWSTR, #[in] #[null_terminated] #[opt] Query: LPCWSTR, #[in] #[opt] Bookmark: EVT_HANDLE, #[incomplete] Context: PVOID, #[incomplete] Callback: EVT_SUBSCRIBE_CALLBACK, Flags: DWORD) -> EVT_HANDLE;
+        extern fn EvtSubscribe(#[in] #[opt] #[read_only] Session: EVT_HANDLE, #[in] #[opt] #[read_only] SignalEvent: HANDLE, #[in] #[null_terminated] #[opt] #[read_only] ChannelPath: LPCWSTR, #[in] #[null_terminated] #[opt] #[read_only] Query: LPCWSTR, #[in] #[opt] #[read_only] Bookmark: EVT_HANDLE, #[incomplete] Context: PVOID, #[incomplete] Callback: EVT_SUBSCRIBE_CALLBACK, Flags: DWORD) -> EVT_HANDLE;
         #[library("wevtapi.dll")]
-        extern fn EvtUpdateBookmark(#[in] Bookmark: EVT_HANDLE, #[in] Event: EVT_HANDLE) -> BOOL;
+        extern fn EvtUpdateBookmark(#[in] #[read_only] Bookmark: EVT_HANDLE, #[in] #[read_only] Event: EVT_HANDLE) -> BOOL;
         type PEVT_HANDLE = *mut *mut void;
         type PEVT_VARIANT = *mut EVT_VARIANT;
     }

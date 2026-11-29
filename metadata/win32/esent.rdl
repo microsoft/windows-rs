@@ -42,7 +42,7 @@ mod Windows {
             },
         }
         type JET_BYTE = u8;
-        extern fn JET_CALLBACK(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] tableid: JET_TABLEID, #[in] cbtyp: JET_CBTYP, #[in] #[opt] #[out] pvArg1: JET_PVOID, #[in] #[opt] #[out] pvArg2: JET_PVOID, #[in] #[opt] pvContext: JET_PVOID, #[in] ulUnused: JET_API_PTR) -> JET_ERR;
+        extern fn JET_CALLBACK(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] tableid: JET_TABLEID, #[in] cbtyp: JET_CBTYP, #[in] #[opt] #[out] pvArg1: JET_PVOID, #[in] #[opt] #[out] pvArg2: JET_PVOID, #[in] #[opt] #[read_only] pvContext: JET_PVOID, #[in] ulUnused: JET_API_PTR) -> JET_ERR;
         type JET_CBTYP = u32;
         type JET_CHAR = i8;
         type JET_COLTYP = u32;
@@ -1471,9 +1471,9 @@ mod Windows {
         type JET_PCSTR = *const i8;
         type JET_PCVOID = *const void;
         type JET_PCWSTR = *const u16;
-        extern fn JET_PFNDURABLECOMMITCALLBACK(#[in] instance: JET_INSTANCE, #[in] pCommitIdSeen: *mut JET_COMMIT_ID, #[in] grbit: JET_GRBIT) -> JET_ERR;
-        extern fn JET_PFNREALLOC(#[in] #[opt] pvContext: JET_PVOID, #[in] #[opt] pv: JET_PVOID, #[in] cb: JET_UINT32) -> JET_PVOID;
-        extern fn JET_PFNSTATUS(#[in] sesid: JET_SESID, #[in] snp: JET_SNP, #[in] snt: JET_SNT, #[in] #[opt] pv: JET_PVOID) -> JET_ERR;
+        extern fn JET_PFNDURABLECOMMITCALLBACK(#[in] instance: JET_INSTANCE, #[in] #[read_only] pCommitIdSeen: *mut JET_COMMIT_ID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JET_PFNREALLOC(#[in] #[opt] #[read_only] pvContext: JET_PVOID, #[in] #[opt] #[read_only] pv: JET_PVOID, #[in] cb: JET_UINT32) -> JET_PVOID;
+        extern fn JET_PFNSTATUS(#[in] sesid: JET_SESID, #[in] snp: JET_SNP, #[in] snt: JET_SNT, #[in] #[opt] #[read_only] pv: JET_PVOID) -> JET_ERR;
         type JET_PSTR = *mut i8;
         type JET_PVOID = *mut void;
         type JET_PWSTR = *mut u16;
@@ -3210,45 +3210,45 @@ mod Windows {
         #[encoding("utf-16")]
         const JET_wszConfigStoreRelPathSysParamOverride: String = "SysParamOverride";
         #[library("ESENT.dll", import = "JetAddColumnA")]
-        extern fn JetAddColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCSTR, #[in] pcolumndef: *const JET_COLUMNDEF, #[buffer(bytes(cbDefault))] #[in] #[opt] pvDefault: JET_PCVOID, #[in] cbDefault: JET_UINT32, #[opt] #[out] pcolumnid: *mut JET_COLUMNID) -> JET_ERR;
+        extern fn JetAddColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCSTR, #[in] #[read_only] pcolumndef: *const JET_COLUMNDEF, #[buffer(bytes(cbDefault))] #[in] #[opt] #[read_only] pvDefault: JET_PCVOID, #[in] cbDefault: JET_UINT32, #[opt] #[out] pcolumnid: *mut JET_COLUMNID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetAddColumnA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCSTR, #[in] pcolumndef: *const JET_COLUMNDEF, #[buffer(bytes(cbDefault))] #[in] #[opt] pvDefault: JET_PCVOID, #[in] cbDefault: JET_UINT32, #[opt] #[out] pcolumnid: *mut JET_COLUMNID) -> JET_ERR;
+        extern fn JetAddColumnA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCSTR, #[in] #[read_only] pcolumndef: *const JET_COLUMNDEF, #[buffer(bytes(cbDefault))] #[in] #[opt] #[read_only] pvDefault: JET_PCVOID, #[in] cbDefault: JET_UINT32, #[opt] #[out] pcolumnid: *mut JET_COLUMNID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetAddColumnW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCWSTR, #[in] pcolumndef: *const JET_COLUMNDEF, #[buffer(bytes(cbDefault))] #[in] #[opt] pvDefault: JET_PCVOID, #[in] cbDefault: JET_UINT32, #[opt] #[out] pcolumnid: *mut JET_COLUMNID) -> JET_ERR;
+        extern fn JetAddColumnW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCWSTR, #[in] #[read_only] pcolumndef: *const JET_COLUMNDEF, #[buffer(bytes(cbDefault))] #[in] #[opt] #[read_only] pvDefault: JET_PCVOID, #[in] cbDefault: JET_UINT32, #[opt] #[out] pcolumnid: *mut JET_COLUMNID) -> JET_ERR;
         #[library("ESENT.dll", import = "JetAttachDatabaseA")]
-        extern fn JetAttachDatabase(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetAttachDatabase(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetAttachDatabase2A")]
-        extern fn JetAttachDatabase2(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetAttachDatabase2(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetAttachDatabase2A(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetAttachDatabase2A(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetAttachDatabase2W(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCWSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetAttachDatabase2W(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCWSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetAttachDatabaseA(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetAttachDatabaseA(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetAttachDatabaseW(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetAttachDatabaseW(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetBackupA")]
-        extern fn JetBackup(#[in] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetBackup(#[in] #[read_only] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetBackupA(#[in] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetBackupA(#[in] #[read_only] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll", import = "JetBackupInstanceA")]
-        extern fn JetBackupInstance(#[in] instance: JET_INSTANCE, #[in] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetBackupInstance(#[in] instance: JET_INSTANCE, #[in] #[read_only] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetBackupInstanceA(#[in] instance: JET_INSTANCE, #[in] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetBackupInstanceA(#[in] instance: JET_INSTANCE, #[in] #[read_only] szBackupPath: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetBackupInstanceW(#[in] instance: JET_INSTANCE, #[in] szBackupPath: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetBackupInstanceW(#[in] instance: JET_INSTANCE, #[in] #[read_only] szBackupPath: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetBackupW(#[in] szBackupPath: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetBackupW(#[in] #[read_only] szBackupPath: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[in] #[opt] pfnStatus: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetBeginExternalBackup(#[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetBeginExternalBackupInstance(#[in] instance: JET_INSTANCE, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetBeginSessionA")]
-        extern fn JetBeginSession(#[in] instance: JET_INSTANCE, #[out] psesid: *mut JET_SESID, #[in] #[opt] szUserName: JET_PCSTR, #[in] #[opt] szPassword: JET_PCSTR) -> JET_ERR;
+        extern fn JetBeginSession(#[in] instance: JET_INSTANCE, #[out] psesid: *mut JET_SESID, #[in] #[opt] #[read_only] szUserName: JET_PCSTR, #[in] #[opt] #[read_only] szPassword: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetBeginSessionA(#[in] instance: JET_INSTANCE, #[out] psesid: *mut JET_SESID, #[in] #[opt] szUserName: JET_PCSTR, #[in] #[opt] szPassword: JET_PCSTR) -> JET_ERR;
+        extern fn JetBeginSessionA(#[in] instance: JET_INSTANCE, #[out] psesid: *mut JET_SESID, #[in] #[opt] #[read_only] szUserName: JET_PCSTR, #[in] #[opt] #[read_only] szPassword: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetBeginSessionW(#[in] instance: JET_INSTANCE, #[out] psesid: *mut JET_SESID, #[in] #[opt] szUserName: JET_PCWSTR, #[in] #[opt] szPassword: JET_PCWSTR) -> JET_ERR;
+        extern fn JetBeginSessionW(#[in] instance: JET_INSTANCE, #[out] psesid: *mut JET_SESID, #[in] #[opt] #[read_only] szUserName: JET_PCWSTR, #[in] #[opt] #[read_only] szPassword: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetBeginTransaction(#[in] sesid: JET_SESID) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3268,67 +3268,67 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetCommitTransaction2(#[in] sesid: JET_SESID, #[in] grbit: JET_GRBIT, #[in] cmsecDurableCommit: JET_UINT32, #[opt] #[out] pCommitId: *mut JET_COMMIT_ID) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCompactA")]
-        extern fn JetCompact(#[in] sesid: JET_SESID, #[in] szDatabaseSrc: JET_PCSTR, #[in] szDatabaseDest: JET_PCSTR, #[in] pfnStatus: JET_PFNSTATUS, #[in] #[opt] pconvert: *mut JET_CONVERT_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCompact(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseSrc: JET_PCSTR, #[in] #[read_only] szDatabaseDest: JET_PCSTR, #[in] pfnStatus: JET_PFNSTATUS, #[in] #[opt] #[read_only] pconvert: *mut JET_CONVERT_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCompactA(#[in] sesid: JET_SESID, #[in] szDatabaseSrc: JET_PCSTR, #[in] szDatabaseDest: JET_PCSTR, #[in] pfnStatus: JET_PFNSTATUS, #[in] #[opt] pconvert: *mut JET_CONVERT_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCompactA(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseSrc: JET_PCSTR, #[in] #[read_only] szDatabaseDest: JET_PCSTR, #[in] pfnStatus: JET_PFNSTATUS, #[in] #[opt] #[read_only] pconvert: *mut JET_CONVERT_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCompactW(#[in] sesid: JET_SESID, #[in] szDatabaseSrc: JET_PCWSTR, #[in] szDatabaseDest: JET_PCWSTR, #[in] pfnStatus: JET_PFNSTATUS, #[in] #[opt] pconvert: *mut JET_CONVERT_W, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCompactW(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseSrc: JET_PCWSTR, #[in] #[read_only] szDatabaseDest: JET_PCWSTR, #[in] pfnStatus: JET_PFNSTATUS, #[in] #[opt] #[read_only] pconvert: *mut JET_CONVERT_W, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetComputeStats(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetConfigureProcessForCrashDump(#[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateDatabaseA")]
-        extern fn JetCreateDatabase(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] #[opt] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateDatabase(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] #[opt] #[read_only] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateDatabase2A")]
-        extern fn JetCreateDatabase2(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateDatabase2(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateDatabase2A(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateDatabase2A(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateDatabase2W(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCWSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateDatabase2W(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCWSTR, #[in] cpgDatabaseSizeMax: JET_UINT32, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateDatabaseA(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] #[opt] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateDatabaseA(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] #[opt] #[read_only] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateDatabaseW(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCWSTR, #[in] #[opt] szConnect: JET_PCWSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateDatabaseW(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCWSTR, #[in] #[opt] #[read_only] szConnect: JET_PCWSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateIndexA")]
-        extern fn JetCreateIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[buffer(bytes(cbKey))] #[in] szKey: JET_PCSTR, #[in] cbKey: JET_UINT32, #[in] lDensity: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[buffer(bytes(cbKey))] #[in] #[read_only] szKey: JET_PCSTR, #[in] cbKey: JET_UINT32, #[in] lDensity: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateIndex2A")]
-        extern fn JetCreateIndex2(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex2(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndex2A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex2A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndex2W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE_W, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex2W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE_W, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateIndex3A")]
-        extern fn JetCreateIndex3(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE2_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex3(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE2_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndex3A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE2_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex3A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE2_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndex3W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE2_W, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex3W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE2_W, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateIndex4A")]
-        extern fn JetCreateIndex4(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE3_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex4(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE3_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndex4A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE3_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex4A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE3_A, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndex4W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] pindexcreate: *mut JET_INDEXCREATE3_W, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndex4W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexCreate)] #[in] #[read_only] pindexcreate: *mut JET_INDEXCREATE3_W, #[in] cIndexCreate: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndexA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[buffer(bytes(cbKey))] #[in] szKey: JET_PCSTR, #[in] cbKey: JET_UINT32, #[in] lDensity: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndexA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[buffer(bytes(cbKey))] #[in] #[read_only] szKey: JET_PCSTR, #[in] cbKey: JET_UINT32, #[in] lDensity: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateIndexW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szIndexName: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[buffer(bytes(cbKey))] #[in] szKey: JET_PCWSTR, #[in] cbKey: JET_UINT32, #[in] lDensity: JET_UINT32) -> JET_ERR;
+        extern fn JetCreateIndexW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szIndexName: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[buffer(bytes(cbKey))] #[in] #[read_only] szKey: JET_PCWSTR, #[in] cbKey: JET_UINT32, #[in] lDensity: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateInstanceA")]
-        extern fn JetCreateInstance(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] szInstanceName: JET_PCSTR) -> JET_ERR;
+        extern fn JetCreateInstance(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] szInstanceName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateInstance2A")]
-        extern fn JetCreateInstance2(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] szInstanceName: JET_PCSTR, #[in] #[opt] szDisplayName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateInstance2(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] szInstanceName: JET_PCSTR, #[in] #[opt] #[read_only] szDisplayName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateInstance2A(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] szInstanceName: JET_PCSTR, #[in] #[opt] szDisplayName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateInstance2A(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] szInstanceName: JET_PCSTR, #[in] #[opt] #[read_only] szDisplayName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateInstance2W(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] szInstanceName: JET_PCWSTR, #[in] #[opt] szDisplayName: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetCreateInstance2W(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] szInstanceName: JET_PCWSTR, #[in] #[opt] #[read_only] szDisplayName: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateInstanceA(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] szInstanceName: JET_PCSTR) -> JET_ERR;
+        extern fn JetCreateInstanceA(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] szInstanceName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateInstanceW(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] szInstanceName: JET_PCWSTR) -> JET_ERR;
+        extern fn JetCreateInstanceW(#[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] szInstanceName: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateTableA")]
-        extern fn JetCreateTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] lPages: JET_UINT32, #[in] lDensity: JET_UINT32, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
+        extern fn JetCreateTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] lPages: JET_UINT32, #[in] lDensity: JET_UINT32, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] lPages: JET_UINT32, #[in] lDensity: JET_UINT32, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
+        extern fn JetCreateTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] lPages: JET_UINT32, #[in] lDensity: JET_UINT32, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateTableColumnIndexA")]
         extern fn JetCreateTableColumnIndex(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[out] ptablecreate: *mut JET_TABLECREATE_A) -> JET_ERR;
         #[library("ESENT.dll", import = "JetCreateTableColumnIndex2A")]
@@ -3354,73 +3354,73 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetCreateTableColumnIndexW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[out] ptablecreate: *mut JET_TABLECREATE_W) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetCreateTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCWSTR, #[in] lPages: JET_UINT32, #[in] lDensity: JET_UINT32, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
+        extern fn JetCreateTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCWSTR, #[in] lPages: JET_UINT32, #[in] lDensity: JET_UINT32, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDefragmentA")]
-        extern fn JetDefragment(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDefragment2A")]
-        extern fn JetDefragment2(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment2(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDefragment2A(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment2A(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDefragment2W(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] szTableName: JET_PCWSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment2W(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] #[read_only] szTableName: JET_PCWSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDefragment3A")]
-        extern fn JetDefragment3(#[in] sesid: JET_SESID, #[in] szDatabaseName: JET_PCSTR, #[in] #[opt] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] pvContext: JET_PVOID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment3(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseName: JET_PCSTR, #[in] #[opt] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] #[read_only] pvContext: JET_PVOID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDefragment3A(#[in] sesid: JET_SESID, #[in] szDatabaseName: JET_PCSTR, #[in] #[opt] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] pvContext: JET_PVOID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment3A(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseName: JET_PCSTR, #[in] #[opt] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] #[read_only] pvContext: JET_PVOID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDefragment3W(#[in] sesid: JET_SESID, #[in] szDatabaseName: JET_PCWSTR, #[in] #[opt] szTableName: JET_PCWSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] pvContext: JET_PVOID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragment3W(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseName: JET_PCWSTR, #[in] #[opt] #[read_only] szTableName: JET_PCWSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] callback: JET_CALLBACK, #[in] #[read_only] pvContext: JET_PVOID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDefragmentA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragmentA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDefragmentW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] szTableName: JET_PCWSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDefragmentW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[opt] #[read_only] szTableName: JET_PCWSTR, #[in] #[opt] #[out] pcPasses: *mut JET_UINT32, #[in] #[opt] #[out] pcSeconds: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetDelete(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDeleteColumnA")]
-        extern fn JetDeleteColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCSTR) -> JET_ERR;
+        extern fn JetDeleteColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDeleteColumn2A")]
-        extern fn JetDeleteColumn2(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDeleteColumn2(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteColumn2A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDeleteColumn2A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteColumn2W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDeleteColumn2W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteColumnA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCSTR) -> JET_ERR;
+        extern fn JetDeleteColumnA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteColumnW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szColumnName: JET_PCWSTR) -> JET_ERR;
+        extern fn JetDeleteColumnW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szColumnName: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDeleteIndexA")]
-        extern fn JetDeleteIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szIndexName: JET_PCSTR) -> JET_ERR;
+        extern fn JetDeleteIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szIndexName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteIndexA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szIndexName: JET_PCSTR) -> JET_ERR;
+        extern fn JetDeleteIndexA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szIndexName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteIndexW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szIndexName: JET_PCWSTR) -> JET_ERR;
+        extern fn JetDeleteIndexW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szIndexName: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDeleteTableA")]
-        extern fn JetDeleteTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR) -> JET_ERR;
+        extern fn JetDeleteTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR) -> JET_ERR;
+        extern fn JetDeleteTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDeleteTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCWSTR) -> JET_ERR;
+        extern fn JetDeleteTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDetachDatabaseA")]
-        extern fn JetDetachDatabase(#[in] sesid: JET_SESID, #[in] #[opt] szFilename: JET_PCSTR) -> JET_ERR;
+        extern fn JetDetachDatabase(#[in] sesid: JET_SESID, #[in] #[opt] #[read_only] szFilename: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetDetachDatabase2A")]
-        extern fn JetDetachDatabase2(#[in] sesid: JET_SESID, #[in] #[opt] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDetachDatabase2(#[in] sesid: JET_SESID, #[in] #[opt] #[read_only] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDetachDatabase2A(#[in] sesid: JET_SESID, #[in] #[opt] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDetachDatabase2A(#[in] sesid: JET_SESID, #[in] #[opt] #[read_only] szFilename: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDetachDatabase2W(#[in] sesid: JET_SESID, #[in] #[opt] szFilename: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetDetachDatabase2W(#[in] sesid: JET_SESID, #[in] #[opt] #[read_only] szFilename: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDetachDatabaseA(#[in] sesid: JET_SESID, #[in] #[opt] szFilename: JET_PCSTR) -> JET_ERR;
+        extern fn JetDetachDatabaseA(#[in] sesid: JET_SESID, #[in] #[opt] #[read_only] szFilename: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetDetachDatabaseW(#[in] sesid: JET_SESID, #[in] #[opt] szFilename: JET_PCWSTR) -> JET_ERR;
+        extern fn JetDetachDatabaseW(#[in] sesid: JET_SESID, #[in] #[opt] #[read_only] szFilename: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetDupCursor(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[out] ptableid: *mut JET_TABLEID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetDupSession(#[in] sesid: JET_SESID, #[out] psesid: *mut JET_SESID) -> JET_ERR;
         #[library("ESENT.dll", import = "JetEnableMultiInstanceA")]
-        extern fn JetEnableMultiInstance(#[buffer(csetsysparam)] #[in] #[opt] psetsysparam: *mut JET_SETSYSPARAM_A, #[in] csetsysparam: JET_UINT32, #[opt] #[out] pcsetsucceed: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetEnableMultiInstance(#[buffer(csetsysparam)] #[in] #[opt] #[read_only] psetsysparam: *mut JET_SETSYSPARAM_A, #[in] csetsysparam: JET_UINT32, #[opt] #[out] pcsetsucceed: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetEnableMultiInstanceA(#[buffer(csetsysparam)] #[in] #[opt] psetsysparam: *mut JET_SETSYSPARAM_A, #[in] csetsysparam: JET_UINT32, #[opt] #[out] pcsetsucceed: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetEnableMultiInstanceA(#[buffer(csetsysparam)] #[in] #[opt] #[read_only] psetsysparam: *mut JET_SETSYSPARAM_A, #[in] csetsysparam: JET_UINT32, #[opt] #[out] pcsetsucceed: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetEnableMultiInstanceW(#[buffer(csetsysparam)] #[in] #[opt] psetsysparam: *mut JET_SETSYSPARAM_W, #[in] csetsysparam: JET_UINT32, #[opt] #[out] pcsetsucceed: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetEnableMultiInstanceW(#[buffer(csetsysparam)] #[in] #[opt] #[read_only] psetsysparam: *mut JET_SETSYSPARAM_W, #[in] csetsysparam: JET_UINT32, #[opt] #[out] pcsetsucceed: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetEndExternalBackup() -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3430,21 +3430,21 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetEndSession(#[in] sesid: JET_SESID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetEnumerateColumns(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] cEnumColumnId: JET_UINT32, #[buffer(cEnumColumnId)] #[in] #[opt] rgEnumColumnId: *mut JET_ENUMCOLUMNID, #[out] pcEnumColumn: *mut JET_UINT32, #[incomplete] #[out] prgEnumColumn: *mut *mut JET_ENUMCOLUMN, #[in] pfnRealloc: JET_PFNREALLOC, #[in] #[opt] pvReallocContext: JET_PVOID, #[in] cbDataMost: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetEnumerateColumns(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] cEnumColumnId: JET_UINT32, #[buffer(cEnumColumnId)] #[in] #[opt] #[read_only] rgEnumColumnId: *mut JET_ENUMCOLUMNID, #[out] pcEnumColumn: *mut JET_UINT32, #[incomplete] #[out] prgEnumColumn: *mut *mut JET_ENUMCOLUMN, #[in] pfnRealloc: JET_PFNREALLOC, #[in] #[opt] #[read_only] pvReallocContext: JET_PVOID, #[in] cbDataMost: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetEscrowUpdate(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] columnid: JET_COLUMNID, #[buffer(bytes(cbMax))] #[in] pv: JET_PVOID, #[in] cbMax: JET_UINT32, #[buffer(bytes(cbOldMax))] #[opt] #[out] pvOld: JET_PVOID, #[in] cbOldMax: JET_UINT32, #[opt] #[out] pcbOldActual: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetEscrowUpdate(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] columnid: JET_COLUMNID, #[buffer(bytes(cbMax))] #[in] #[read_only] pv: JET_PVOID, #[in] cbMax: JET_UINT32, #[buffer(bytes(cbOldMax))] #[opt] #[out] pvOld: JET_PVOID, #[in] cbOldMax: JET_UINT32, #[opt] #[out] pcbOldActual: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetExternalRestoreA")]
-        extern fn JetExternalRestore(#[in] szCheckpointFilePath: JET_PSTR, #[in] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] szBackupLogPath: JET_PSTR, #[in] genLow: JET_INT32, #[in] genHigh: JET_INT32, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetExternalRestore(#[in] #[read_only] szCheckpointFilePath: JET_PSTR, #[in] #[read_only] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] #[read_only] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] #[read_only] szBackupLogPath: JET_PSTR, #[in] genLow: JET_INT32, #[in] genHigh: JET_INT32, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll", import = "JetExternalRestore2A")]
-        extern fn JetExternalRestore2(#[in] szCheckpointFilePath: JET_PSTR, #[in] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] szBackupLogPath: JET_PSTR, #[in] #[out] pLogInfo: *mut JET_LOGINFO_A, #[in] #[opt] szTargetInstanceName: JET_PSTR, #[in] #[opt] szTargetInstanceLogPath: JET_PSTR, #[in] #[opt] szTargetInstanceCheckpointPath: JET_PSTR, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetExternalRestore2(#[in] #[read_only] szCheckpointFilePath: JET_PSTR, #[in] #[read_only] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] #[read_only] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] #[read_only] szBackupLogPath: JET_PSTR, #[in] #[out] pLogInfo: *mut JET_LOGINFO_A, #[in] #[opt] #[read_only] szTargetInstanceName: JET_PSTR, #[in] #[opt] #[read_only] szTargetInstanceLogPath: JET_PSTR, #[in] #[opt] #[read_only] szTargetInstanceCheckpointPath: JET_PSTR, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetExternalRestore2A(#[in] szCheckpointFilePath: JET_PSTR, #[in] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] szBackupLogPath: JET_PSTR, #[in] #[out] pLogInfo: *mut JET_LOGINFO_A, #[in] #[opt] szTargetInstanceName: JET_PSTR, #[in] #[opt] szTargetInstanceLogPath: JET_PSTR, #[in] #[opt] szTargetInstanceCheckpointPath: JET_PSTR, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetExternalRestore2A(#[in] #[read_only] szCheckpointFilePath: JET_PSTR, #[in] #[read_only] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] #[read_only] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] #[read_only] szBackupLogPath: JET_PSTR, #[in] #[out] pLogInfo: *mut JET_LOGINFO_A, #[in] #[opt] #[read_only] szTargetInstanceName: JET_PSTR, #[in] #[opt] #[read_only] szTargetInstanceLogPath: JET_PSTR, #[in] #[opt] #[read_only] szTargetInstanceCheckpointPath: JET_PSTR, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetExternalRestore2W(#[in] szCheckpointFilePath: JET_PWSTR, #[in] szLogPath: JET_PWSTR, #[buffer(crstfilemap)] #[in] #[opt] rgrstmap: *mut JET_RSTMAP_W, #[in] crstfilemap: JET_INT32, #[in] szBackupLogPath: JET_PWSTR, #[in] #[out] pLogInfo: *mut JET_LOGINFO_W, #[in] #[opt] szTargetInstanceName: JET_PWSTR, #[in] #[opt] szTargetInstanceLogPath: JET_PWSTR, #[in] #[opt] szTargetInstanceCheckpointPath: JET_PWSTR, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetExternalRestore2W(#[in] #[read_only] szCheckpointFilePath: JET_PWSTR, #[in] #[read_only] szLogPath: JET_PWSTR, #[buffer(crstfilemap)] #[in] #[opt] #[read_only] rgrstmap: *mut JET_RSTMAP_W, #[in] crstfilemap: JET_INT32, #[in] #[read_only] szBackupLogPath: JET_PWSTR, #[in] #[out] pLogInfo: *mut JET_LOGINFO_W, #[in] #[opt] #[read_only] szTargetInstanceName: JET_PWSTR, #[in] #[opt] #[read_only] szTargetInstanceLogPath: JET_PWSTR, #[in] #[opt] #[read_only] szTargetInstanceCheckpointPath: JET_PWSTR, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetExternalRestoreA(#[in] szCheckpointFilePath: JET_PSTR, #[in] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] szBackupLogPath: JET_PSTR, #[in] genLow: JET_INT32, #[in] genHigh: JET_INT32, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetExternalRestoreA(#[in] #[read_only] szCheckpointFilePath: JET_PSTR, #[in] #[read_only] szLogPath: JET_PSTR, #[buffer(crstfilemap)] #[in] #[opt] #[read_only] rgrstmap: *mut JET_RSTMAP_A, #[in] crstfilemap: JET_INT32, #[in] #[read_only] szBackupLogPath: JET_PSTR, #[in] genLow: JET_INT32, #[in] genHigh: JET_INT32, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetExternalRestoreW(#[in] szCheckpointFilePath: JET_PWSTR, #[in] szLogPath: JET_PWSTR, #[buffer(crstfilemap)] #[in] #[opt] rgrstmap: *mut JET_RSTMAP_W, #[in] crstfilemap: JET_INT32, #[in] szBackupLogPath: JET_PWSTR, #[in] genLow: JET_INT32, #[in] genHigh: JET_INT32, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetExternalRestoreW(#[in] #[read_only] szCheckpointFilePath: JET_PWSTR, #[in] #[read_only] szLogPath: JET_PWSTR, #[buffer(crstfilemap)] #[in] #[opt] #[read_only] rgrstmap: *mut JET_RSTMAP_W, #[in] crstfilemap: JET_INT32, #[in] #[read_only] szBackupLogPath: JET_PWSTR, #[in] genLow: JET_INT32, #[in] genHigh: JET_INT32, #[in] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetFreeBuffer(#[incomplete] pbBuf: *mut JET_CHAR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetAttachInfoA")]
@@ -3462,11 +3462,11 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetGetBookmark(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbMax))] #[opt] #[out] pvBookmark: JET_PVOID, #[in] cbMax: JET_UINT32, #[opt] #[out] pcbActual: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetColumnInfoA")]
-        extern fn JetGetColumnInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] #[opt] pColumnNameOrId: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetColumnInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[read_only] pColumnNameOrId: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetColumnInfoA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] #[opt] pColumnNameOrId: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetColumnInfoA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[read_only] pColumnNameOrId: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetColumnInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCWSTR, #[in] #[opt] pwColumnNameOrId: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetColumnInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCWSTR, #[in] #[opt] #[read_only] pwColumnNameOrId: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetCurrentIndexA")]
         extern fn JetGetCurrentIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbIndexName))] #[out] szIndexName: JET_PSTR, #[in] cbIndexName: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3476,11 +3476,11 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetGetCursorInfo(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetDatabaseFileInfoA")]
-        extern fn JetGetDatabaseFileInfo(#[in] szDatabaseName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetDatabaseFileInfo(#[in] #[read_only] szDatabaseName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetDatabaseFileInfoA(#[in] szDatabaseName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetDatabaseFileInfoA(#[in] #[read_only] szDatabaseName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetDatabaseFileInfoW(#[in] szDatabaseName: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetDatabaseFileInfoW(#[in] #[read_only] szDatabaseName: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetDatabaseInfoA")]
         extern fn JetGetDatabaseInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3488,13 +3488,13 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetGetDatabaseInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetErrorInfoW(#[in] #[opt] pvContext: JET_PVOID, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetGetErrorInfoW(#[in] #[opt] #[read_only] pvContext: JET_PVOID, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetIndexInfoA")]
-        extern fn JetGetIndexInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] #[opt] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetIndexInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetIndexInfoA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] #[opt] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetIndexInfoA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetIndexInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCWSTR, #[in] #[opt] szIndexName: JET_PCWSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetIndexInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCWSTR, #[in] #[opt] #[read_only] szIndexName: JET_PCWSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetInstanceInfoA")]
         extern fn JetGetInstanceInfo(#[out] pcInstanceInfo: *mut JET_UINT32, #[incomplete] #[out] paInstanceInfo: *mut *mut JET_INSTANCE_INFO_A) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3526,11 +3526,11 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetGetLogInfoW(#[buffer(bytes(cbMax))] #[opt] #[out] szzLogs: JET_PWSTR, #[in] cbMax: JET_UINT32, #[opt] #[out] pcbActual: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetObjectInfoA")]
-        extern fn JetGetObjectInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] objtyp: JET_OBJTYP, #[in] #[opt] szContainerName: JET_PCSTR, #[in] #[opt] szObjectName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetObjectInfo(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] objtyp: JET_OBJTYP, #[in] #[opt] #[read_only] szContainerName: JET_PCSTR, #[in] #[opt] #[read_only] szObjectName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetObjectInfoA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] objtyp: JET_OBJTYP, #[in] #[opt] szContainerName: JET_PCSTR, #[in] #[opt] szObjectName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetObjectInfoA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] objtyp: JET_OBJTYP, #[in] #[opt] #[read_only] szContainerName: JET_PCSTR, #[in] #[opt] #[read_only] szObjectName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetObjectInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] objtyp: JET_OBJTYP, #[in] #[opt] szContainerName: JET_PCWSTR, #[in] #[opt] szObjectName: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetObjectInfoW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] objtyp: JET_OBJTYP, #[in] #[opt] #[read_only] szContainerName: JET_PCWSTR, #[in] #[opt] #[read_only] szObjectName: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetGetRecordPosition(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbRecpos))] #[out] precpos: *mut JET_RECPOS, #[in] cbRecpos: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3548,17 +3548,17 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetGetSystemParameterW(#[in] instance: JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[opt] #[out] plParam: *mut JET_API_PTR, #[buffer(bytes(cbMax))] #[opt] #[out] szParam: JET_PWSTR, #[in] cbMax: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetTableColumnInfoA")]
-        extern fn JetGetTableColumnInfo(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szColumnName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetTableColumnInfo(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szColumnName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetTableColumnInfoA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szColumnName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetTableColumnInfoA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szColumnName: JET_PCSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetTableColumnInfoW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szColumnName: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetTableColumnInfoW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szColumnName: JET_PCWSTR, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetTableIndexInfoA")]
-        extern fn JetGetTableIndexInfo(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetTableIndexInfo(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetTableIndexInfoA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetTableIndexInfoA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGetTableIndexInfoW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCWSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
+        extern fn JetGetTableIndexInfoW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCWSTR, #[buffer(bytes(cbResult))] #[out] pvResult: JET_PVOID, #[in] cbResult: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetGetTableInfoA")]
         extern fn JetGetTableInfo(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbMax))] #[out] pvResult: JET_PVOID, #[in] cbMax: JET_UINT32, #[in] InfoLevel: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3576,13 +3576,13 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetGetVersion(#[in] sesid: JET_SESID, #[out] pwVersion: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGotoBookmark(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbBookmark))] #[in] pvBookmark: JET_PVOID, #[in] cbBookmark: JET_UINT32) -> JET_ERR;
+        extern fn JetGotoBookmark(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbBookmark))] #[in] #[read_only] pvBookmark: JET_PVOID, #[in] cbBookmark: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGotoPosition(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] precpos: *mut JET_RECPOS) -> JET_ERR;
+        extern fn JetGotoPosition(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] precpos: *mut JET_RECPOS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGotoSecondaryIndexBookmark(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbSecondaryKey))] #[in] pvSecondaryKey: JET_PVOID, #[in] cbSecondaryKey: JET_UINT32, #[buffer(bytes(cbPrimaryBookmark))] #[in] #[opt] pvPrimaryBookmark: JET_PVOID, #[in] cbPrimaryBookmark: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetGotoSecondaryIndexBookmark(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbSecondaryKey))] #[in] #[read_only] pvSecondaryKey: JET_PVOID, #[in] cbSecondaryKey: JET_UINT32, #[buffer(bytes(cbPrimaryBookmark))] #[in] #[opt] #[read_only] pvPrimaryBookmark: JET_PVOID, #[in] cbPrimaryBookmark: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetGrowDatabase(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] cpg: JET_UINT32, #[in] pcpgReal: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetGrowDatabase(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] cpg: JET_UINT32, #[in] #[read_only] pcpgReal: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetIdle(#[in] sesid: JET_SESID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3592,15 +3592,15 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetInit2(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetInit3A")]
-        extern fn JetInit3(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] prstInfo: *mut JET_RSTINFO_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetInit3(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] prstInfo: *mut JET_RSTINFO_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetInit3A(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] prstInfo: *mut JET_RSTINFO_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetInit3A(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] prstInfo: *mut JET_RSTINFO_A, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetInit3W(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] prstInfo: *mut JET_RSTINFO_W, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetInit3W(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] #[read_only] prstInfo: *mut JET_RSTINFO_W, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetIntersectIndexes(#[in] sesid: JET_SESID, #[buffer(cindexrange)] #[in] rgindexrange: *mut JET_INDEXRANGE, #[in] cindexrange: JET_UINT32, #[in] #[out] precordlist: *mut JET_RECORDLIST, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetIntersectIndexes(#[in] sesid: JET_SESID, #[buffer(cindexrange)] #[in] #[read_only] rgindexrange: *mut JET_INDEXRANGE, #[in] cindexrange: JET_UINT32, #[in] #[out] precordlist: *mut JET_RECORDLIST, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetMakeKey(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbData))] #[in] #[opt] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetMakeKey(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetMove(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] cRow: JET_INT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3630,63 +3630,63 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetOSSnapshotTruncateLogInstance(#[in] snapId: JET_OSSNAPID, #[in] instance: JET_INSTANCE, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetOpenDatabaseA")]
-        extern fn JetOpenDatabase(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] #[opt] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetOpenDatabase(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] #[opt] #[read_only] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenDatabaseA(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCSTR, #[in] #[opt] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetOpenDatabaseA(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCSTR, #[in] #[opt] #[read_only] szConnect: JET_PCSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenDatabaseW(#[in] sesid: JET_SESID, #[in] szFilename: JET_PCWSTR, #[in] #[opt] szConnect: JET_PCWSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetOpenDatabaseW(#[in] sesid: JET_SESID, #[in] #[read_only] szFilename: JET_PCWSTR, #[in] #[opt] #[read_only] szConnect: JET_PCWSTR, #[out] pdbid: *mut JET_DBID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetOpenFileA")]
-        extern fn JetOpenFile(#[in] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetOpenFile(#[in] #[read_only] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenFileA(#[in] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetOpenFileA(#[in] #[read_only] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetOpenFileInstanceA")]
-        extern fn JetOpenFileInstance(#[in] instance: JET_INSTANCE, #[in] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetOpenFileInstance(#[in] instance: JET_INSTANCE, #[in] #[read_only] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenFileInstanceA(#[in] instance: JET_INSTANCE, #[in] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetOpenFileInstanceA(#[in] instance: JET_INSTANCE, #[in] #[read_only] szFileName: JET_PCSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenFileInstanceW(#[in] instance: JET_INSTANCE, #[in] szFileName: JET_PCWSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetOpenFileInstanceW(#[in] instance: JET_INSTANCE, #[in] #[read_only] szFileName: JET_PCWSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenFileW(#[in] szFileName: JET_PCWSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetOpenFileW(#[in] #[read_only] szFileName: JET_PCWSTR, #[out] phfFile: *mut JET_HANDLE, #[out] pulFileSizeLow: *mut JET_UINT32, #[out] pulFileSizeHigh: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetOpenTableA")]
-        extern fn JetOpenTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[buffer(bytes(cbParameters))] #[in] #[opt] pvParameters: JET_PCVOID, #[in] cbParameters: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
+        extern fn JetOpenTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[buffer(bytes(cbParameters))] #[in] #[opt] #[read_only] pvParameters: JET_PCVOID, #[in] cbParameters: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[buffer(bytes(cbParameters))] #[in] #[opt] pvParameters: JET_PCVOID, #[in] cbParameters: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
+        extern fn JetOpenTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[buffer(bytes(cbParameters))] #[in] #[opt] #[read_only] pvParameters: JET_PCVOID, #[in] cbParameters: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCWSTR, #[buffer(bytes(cbParameters))] #[in] #[opt] pvParameters: JET_PCVOID, #[in] cbParameters: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
+        extern fn JetOpenTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCWSTR, #[buffer(bytes(cbParameters))] #[in] #[opt] #[read_only] pvParameters: JET_PCVOID, #[in] cbParameters: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTempTable(#[in] sesid: JET_SESID, #[buffer(ccolumn)] #[in] prgcolumndef: *const JET_COLUMNDEF, #[in] ccolumn: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID, #[buffer(ccolumn)] #[out] prgcolumnid: *mut JET_COLUMNID) -> JET_ERR;
+        extern fn JetOpenTempTable(#[in] sesid: JET_SESID, #[buffer(ccolumn)] #[in] #[read_only] prgcolumndef: *const JET_COLUMNDEF, #[in] ccolumn: JET_UINT32, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID, #[buffer(ccolumn)] #[out] prgcolumnid: *mut JET_COLUMNID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTempTable2(#[in] sesid: JET_SESID, #[buffer(ccolumn)] #[in] prgcolumndef: *const JET_COLUMNDEF, #[in] ccolumn: JET_UINT32, #[in] lcid: JET_LCID, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID, #[buffer(ccolumn)] #[out] prgcolumnid: *mut JET_COLUMNID) -> JET_ERR;
+        extern fn JetOpenTempTable2(#[in] sesid: JET_SESID, #[buffer(ccolumn)] #[in] #[read_only] prgcolumndef: *const JET_COLUMNDEF, #[in] ccolumn: JET_UINT32, #[in] lcid: JET_LCID, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID, #[buffer(ccolumn)] #[out] prgcolumnid: *mut JET_COLUMNID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTempTable3(#[in] sesid: JET_SESID, #[buffer(ccolumn)] #[in] prgcolumndef: *const JET_COLUMNDEF, #[in] ccolumn: JET_UINT32, #[in] #[opt] pidxunicode: *mut JET_UNICODEINDEX, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID, #[buffer(ccolumn)] #[out] prgcolumnid: *mut JET_COLUMNID) -> JET_ERR;
+        extern fn JetOpenTempTable3(#[in] sesid: JET_SESID, #[buffer(ccolumn)] #[in] #[read_only] prgcolumndef: *const JET_COLUMNDEF, #[in] ccolumn: JET_UINT32, #[in] #[opt] #[read_only] pidxunicode: *mut JET_UNICODEINDEX, #[in] grbit: JET_GRBIT, #[out] ptableid: *mut JET_TABLEID, #[buffer(ccolumn)] #[out] prgcolumnid: *mut JET_COLUMNID) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTemporaryTable(#[in] sesid: JET_SESID, #[in] popentemporarytable: *mut JET_OPENTEMPORARYTABLE) -> JET_ERR;
+        extern fn JetOpenTemporaryTable(#[in] sesid: JET_SESID, #[in] #[read_only] popentemporarytable: *mut JET_OPENTEMPORARYTABLE) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetOpenTemporaryTable2(#[in] sesid: JET_SESID, #[in] popentemporarytable: *mut JET_OPENTEMPORARYTABLE2) -> JET_ERR;
+        extern fn JetOpenTemporaryTable2(#[in] sesid: JET_SESID, #[in] #[read_only] popentemporarytable: *mut JET_OPENTEMPORARYTABLE2) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetPrepareUpdate(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] prep: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetPrereadIndexRanges(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexRanges)] #[in] rgIndexRanges: *const JET_INDEX_RANGE, #[in] cIndexRanges: JET_UINT32, #[opt] #[out] pcRangesPreread: *mut JET_UINT32, #[buffer(ccolumnidPreread)] #[in] rgcolumnidPreread: *const JET_COLUMNID, #[in] ccolumnidPreread: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetPrereadIndexRanges(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cIndexRanges)] #[in] #[read_only] rgIndexRanges: *const JET_INDEX_RANGE, #[in] cIndexRanges: JET_UINT32, #[opt] #[out] pcRangesPreread: *mut JET_UINT32, #[buffer(ccolumnidPreread)] #[in] #[read_only] rgcolumnidPreread: *const JET_COLUMNID, #[in] ccolumnidPreread: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetPrereadKeys(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(ckeys)] #[in] rgpvKeys: *mut JET_PCVOID, #[buffer(ckeys)] #[in] rgcbKeys: *const JET_UINT32, #[in] ckeys: JET_INT32, #[opt] #[out] pckeysPreread: *mut JET_INT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetPrereadKeys(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(ckeys)] #[in] #[read_only] rgpvKeys: *mut JET_PCVOID, #[buffer(ckeys)] #[in] #[read_only] rgcbKeys: *const JET_UINT32, #[in] ckeys: JET_INT32, #[opt] #[out] pckeysPreread: *mut JET_INT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetReadFile(#[in] hfFile: JET_HANDLE, #[buffer(bytes(cb))] #[out] pv: JET_PVOID, #[in] cb: JET_UINT32, #[opt] #[out] pcbActual: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetReadFileInstance(#[in] instance: JET_INSTANCE, #[in] hfFile: JET_HANDLE, #[buffer(bytes(cb))] #[out] pv: JET_PVOID, #[in] cb: JET_UINT32, #[opt] #[out] pcbActual: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRegisterCallback(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] cbtyp: JET_CBTYP, #[in] pCallback: JET_CALLBACK, #[in] #[opt] pvContext: JET_PVOID, #[in] phCallbackId: *mut JET_HANDLE) -> JET_ERR;
+        extern fn JetRegisterCallback(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] cbtyp: JET_CBTYP, #[in] pCallback: JET_CALLBACK, #[in] #[opt] #[read_only] pvContext: JET_PVOID, #[in] #[read_only] phCallbackId: *mut JET_HANDLE) -> JET_ERR;
         #[library("ESENT.dll", import = "JetRenameColumnA")]
-        extern fn JetRenameColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szName: JET_PCSTR, #[in] szNameNew: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetRenameColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szName: JET_PCSTR, #[in] #[read_only] szNameNew: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRenameColumnA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szName: JET_PCSTR, #[in] szNameNew: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetRenameColumnA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szName: JET_PCSTR, #[in] #[read_only] szNameNew: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRenameColumnW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] szName: JET_PCWSTR, #[in] szNameNew: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetRenameColumnW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[read_only] szName: JET_PCWSTR, #[in] #[read_only] szNameNew: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetRenameTableA")]
-        extern fn JetRenameTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szName: JET_PCSTR, #[in] szNameNew: JET_PCSTR) -> JET_ERR;
+        extern fn JetRenameTable(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szName: JET_PCSTR, #[in] #[read_only] szNameNew: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRenameTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szName: JET_PCSTR, #[in] szNameNew: JET_PCSTR) -> JET_ERR;
+        extern fn JetRenameTableA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szName: JET_PCSTR, #[in] #[read_only] szNameNew: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRenameTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szName: JET_PCWSTR, #[in] szNameNew: JET_PCWSTR) -> JET_ERR;
+        extern fn JetRenameTableW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szName: JET_PCWSTR, #[in] #[read_only] szNameNew: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetResetSessionContext(#[in] sesid: JET_SESID) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3694,23 +3694,23 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetResizeDatabase(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] cpgTarget: JET_UINT32, #[out] pcpgActual: *mut JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetRestoreA")]
-        extern fn JetRestore(#[in] szSource: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestore(#[in] #[read_only] szSource: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll", import = "JetRestore2A")]
-        extern fn JetRestore2(#[in] sz: JET_PCSTR, #[in] #[opt] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestore2(#[in] #[read_only] sz: JET_PCSTR, #[in] #[opt] #[read_only] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRestore2A(#[in] sz: JET_PCSTR, #[in] #[opt] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestore2A(#[in] #[read_only] sz: JET_PCSTR, #[in] #[opt] #[read_only] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRestore2W(#[in] sz: JET_PCWSTR, #[in] #[opt] szDest: JET_PCWSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestore2W(#[in] #[read_only] sz: JET_PCWSTR, #[in] #[opt] #[read_only] szDest: JET_PCWSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRestoreA(#[in] szSource: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestoreA(#[in] #[read_only] szSource: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll", import = "JetRestoreInstanceA")]
-        extern fn JetRestoreInstance(#[in] instance: JET_INSTANCE, #[in] sz: JET_PCSTR, #[in] #[opt] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestoreInstance(#[in] instance: JET_INSTANCE, #[in] #[read_only] sz: JET_PCSTR, #[in] #[opt] #[read_only] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRestoreInstanceA(#[in] instance: JET_INSTANCE, #[in] sz: JET_PCSTR, #[in] #[opt] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestoreInstanceA(#[in] instance: JET_INSTANCE, #[in] #[read_only] sz: JET_PCSTR, #[in] #[opt] #[read_only] szDest: JET_PCSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRestoreInstanceW(#[in] instance: JET_INSTANCE, #[in] sz: JET_PCWSTR, #[in] #[opt] szDest: JET_PCWSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestoreInstanceW(#[in] instance: JET_INSTANCE, #[in] #[read_only] sz: JET_PCWSTR, #[in] #[opt] #[read_only] szDest: JET_PCWSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetRestoreW(#[in] szSource: JET_PCWSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
+        extern fn JetRestoreW(#[in] #[read_only] szSource: JET_PCWSTR, #[in] #[opt] pfn: JET_PFNSTATUS) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetRetrieveColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] columnid: JET_COLUMNID, #[buffer(bytes(cbData))] #[incomplete] #[opt] #[out] pvData: JET_PVOID, #[in] cbData: JET_UINT32, #[opt] #[out] pcbActual: *mut JET_UINT32, #[in] grbit: JET_GRBIT, #[in] #[opt] #[out] pretinfo: *mut JET_RETINFO) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3722,47 +3722,47 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetSeek(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] columnid: JET_COLUMNID, #[buffer(bytes(cbData))] #[in] #[opt] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT, #[in] #[opt] psetinfo: *mut JET_SETINFO) -> JET_ERR;
+        extern fn JetSetColumn(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] columnid: JET_COLUMNID, #[buffer(bytes(cbData))] #[in] #[opt] #[read_only] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT, #[in] #[opt] #[read_only] psetinfo: *mut JET_SETINFO) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetColumnDefaultValueA")]
-        extern fn JetSetColumnDefaultValue(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] szColumnName: JET_PCSTR, #[buffer(bytes(cbData))] #[in] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetColumnDefaultValue(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] #[read_only] szColumnName: JET_PCSTR, #[buffer(bytes(cbData))] #[in] #[read_only] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetColumnDefaultValueA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCSTR, #[in] szColumnName: JET_PCSTR, #[buffer(bytes(cbData))] #[in] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetColumnDefaultValueA(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCSTR, #[in] #[read_only] szColumnName: JET_PCSTR, #[buffer(bytes(cbData))] #[in] #[read_only] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetColumnDefaultValueW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] szTableName: JET_PCWSTR, #[in] szColumnName: JET_PCWSTR, #[buffer(bytes(cbData))] #[in] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetColumnDefaultValueW(#[in] sesid: JET_SESID, #[in] dbid: JET_DBID, #[in] #[read_only] szTableName: JET_PCWSTR, #[in] #[read_only] szColumnName: JET_PCWSTR, #[buffer(bytes(cbData))] #[in] #[read_only] pvData: JET_PCVOID, #[in] cbData: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetColumns(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(csetcolumn)] #[in] #[opt] psetcolumn: *mut JET_SETCOLUMN, #[in] csetcolumn: JET_UINT32) -> JET_ERR;
+        extern fn JetSetColumns(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(csetcolumn)] #[in] #[opt] #[read_only] psetcolumn: *mut JET_SETCOLUMN, #[in] csetcolumn: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetCurrentIndexA")]
-        extern fn JetSetCurrentIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR) -> JET_ERR;
+        extern fn JetSetCurrentIndex(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetCurrentIndex2A")]
-        extern fn JetSetCurrentIndex2(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetCurrentIndex2(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndex2A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetCurrentIndex2A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndex2W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetCurrentIndex2W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCWSTR, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetCurrentIndex3A")]
-        extern fn JetSetCurrentIndex3(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
+        extern fn JetSetCurrentIndex3(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndex3A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
+        extern fn JetSetCurrentIndex3A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndex3W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
+        extern fn JetSetCurrentIndex3W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCWSTR, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetCurrentIndex4A")]
-        extern fn JetSetCurrentIndex4(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[in] #[opt] pindexid: *mut JET_INDEXID, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
+        extern fn JetSetCurrentIndex4(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[in] #[opt] #[read_only] pindexid: *mut JET_INDEXID, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndex4A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR, #[in] #[opt] pindexid: *mut JET_INDEXID, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
+        extern fn JetSetCurrentIndex4A(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR, #[in] #[opt] #[read_only] pindexid: *mut JET_INDEXID, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndex4W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCWSTR, #[in] #[opt] pindexid: *mut JET_INDEXID, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
+        extern fn JetSetCurrentIndex4W(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCWSTR, #[in] #[opt] #[read_only] pindexid: *mut JET_INDEXID, #[in] grbit: JET_GRBIT, #[in] itagSequence: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndexA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCSTR) -> JET_ERR;
+        extern fn JetSetCurrentIndexA(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCurrentIndexW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] szIndexName: JET_PCWSTR) -> JET_ERR;
+        extern fn JetSetCurrentIndexW(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] #[opt] #[read_only] szIndexName: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetCursorFilter(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cColumnFilters)] #[in] rgColumnFilters: *mut JET_INDEX_COLUMN, #[in] cColumnFilters: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
+        extern fn JetSetCursorFilter(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[buffer(cColumnFilters)] #[in] #[read_only] rgColumnFilters: *mut JET_INDEX_COLUMN, #[in] cColumnFilters: JET_UINT32, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetDatabaseSizeA")]
-        extern fn JetSetDatabaseSize(#[in] sesid: JET_SESID, #[in] szDatabaseName: JET_PCSTR, #[in] cpg: JET_UINT32, #[out] pcpgReal: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetSetDatabaseSize(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseName: JET_PCSTR, #[in] cpg: JET_UINT32, #[out] pcpgReal: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetDatabaseSizeA(#[in] sesid: JET_SESID, #[in] szDatabaseName: JET_PCSTR, #[in] cpg: JET_UINT32, #[out] pcpgReal: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetSetDatabaseSizeA(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseName: JET_PCSTR, #[in] cpg: JET_UINT32, #[out] pcpgReal: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetDatabaseSizeW(#[in] sesid: JET_SESID, #[in] szDatabaseName: JET_PCWSTR, #[in] cpg: JET_UINT32, #[out] pcpgReal: *mut JET_UINT32) -> JET_ERR;
+        extern fn JetSetDatabaseSizeW(#[in] sesid: JET_SESID, #[in] #[read_only] szDatabaseName: JET_PCWSTR, #[in] cpg: JET_UINT32, #[out] pcpgReal: *mut JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetSetIndexRange(#[in] sesid: JET_SESID, #[in] tableidSrc: JET_TABLEID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]
@@ -3770,13 +3770,13 @@ mod Windows {
         #[library("ESENT.dll")]
         extern fn JetSetSessionContext(#[in] sesid: JET_SESID, #[in] ulContext: JET_API_PTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetSessionParameter(#[in] #[opt] sesid: JET_SESID, #[in] sesparamid: JET_UINT32, #[buffer(bytes(cbParam))] #[in] #[opt] pvParam: JET_PVOID, #[in] cbParam: JET_UINT32) -> JET_ERR;
+        extern fn JetSetSessionParameter(#[in] #[opt] sesid: JET_SESID, #[in] sesparamid: JET_UINT32, #[buffer(bytes(cbParam))] #[in] #[opt] #[read_only] pvParam: JET_PVOID, #[in] cbParam: JET_UINT32) -> JET_ERR;
         #[library("ESENT.dll", import = "JetSetSystemParameterA")]
-        extern fn JetSetSystemParameter(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[in] #[opt] lParam: JET_API_PTR, #[in] #[opt] szParam: JET_PCSTR) -> JET_ERR;
+        extern fn JetSetSystemParameter(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[in] #[opt] lParam: JET_API_PTR, #[in] #[opt] #[read_only] szParam: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetSystemParameterA(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[in] #[opt] lParam: JET_API_PTR, #[in] #[opt] szParam: JET_PCSTR) -> JET_ERR;
+        extern fn JetSetSystemParameterA(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[in] #[opt] lParam: JET_API_PTR, #[in] #[opt] #[read_only] szParam: JET_PCSTR) -> JET_ERR;
         #[library("ESENT.dll")]
-        extern fn JetSetSystemParameterW(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[in] #[opt] lParam: JET_API_PTR, #[in] #[opt] szParam: JET_PCWSTR) -> JET_ERR;
+        extern fn JetSetSystemParameterW(#[in] #[opt] #[out] pinstance: *mut JET_INSTANCE, #[in] #[opt] sesid: JET_SESID, #[in] paramid: JET_UINT32, #[in] #[opt] lParam: JET_API_PTR, #[in] #[opt] #[read_only] szParam: JET_PCWSTR) -> JET_ERR;
         #[library("ESENT.dll")]
         extern fn JetSetTableSequential(#[in] sesid: JET_SESID, #[in] tableid: JET_TABLEID, #[in] grbit: JET_GRBIT) -> JET_ERR;
         #[library("ESENT.dll")]

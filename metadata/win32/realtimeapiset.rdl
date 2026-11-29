@@ -16,9 +16,9 @@ mod Windows {
         #[library("api-ms-win-core-realtime-l1-1-1.dll")]
         extern fn QueryInterruptTimePrecise(#[out] lpInterruptTimePrecise: PULONGLONG);
         #[library("KERNEL32.dll")]
-        extern fn QueryProcessCycleTime(#[in] ProcessHandle: HANDLE, #[out] CycleTime: PULONG64) -> BOOL;
+        extern fn QueryProcessCycleTime(#[in] #[read_only] ProcessHandle: HANDLE, #[out] CycleTime: PULONG64) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn QueryThreadCycleTime(#[in] ThreadHandle: HANDLE, #[out] CycleTime: PULONG64) -> BOOL;
+        extern fn QueryThreadCycleTime(#[in] #[read_only] ThreadHandle: HANDLE, #[out] CycleTime: PULONG64) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn QueryUnbiasedInterruptTime(#[out] UnbiasedTime: PULONGLONG) -> BOOL;
         #[library("api-ms-win-core-realtime-l1-1-1.dll")]

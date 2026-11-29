@@ -211,7 +211,7 @@ mod Windows {
         #[library("WindowsCodecs.dll")]
         extern fn WICGetMetadataContentSize(#[in] guidContainerFormat: &GUID, #[in] pIWriter: IWICMetadataWriter, #[out] pcbSize: *mut ULARGE_INTEGER) -> HRESULT;
         #[library("WindowsCodecs.dll")]
-        extern fn WICMatchMetadataContent(#[in] guidContainerFormat: &GUID, #[in] #[opt] pguidVendor: *const GUID, #[in] pIStream: IStream, #[out] pguidMetadataFormat: *mut GUID) -> HRESULT;
+        extern fn WICMatchMetadataContent(#[in] guidContainerFormat: &GUID, #[in] #[opt] #[read_only] pguidVendor: *const GUID, #[in] pIStream: IStream, #[out] pguidMetadataFormat: *mut GUID) -> HRESULT;
         #[repr(i32)]
         enum WICMetadataCreationOptions {
             WICMetadataCreationDefault = 0,

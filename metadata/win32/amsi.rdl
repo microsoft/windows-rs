@@ -98,19 +98,19 @@ mod Windows {
             AMSI_UAC_TRUST_STATE_MAX = 3,
         }
         #[library("Amsi.dll")]
-        extern fn AmsiCloseSession(#[in] amsiContext: HAMSICONTEXT, #[in] amsiSession: HAMSISESSION);
+        extern fn AmsiCloseSession(#[in] #[read_only] amsiContext: HAMSICONTEXT, #[in] #[read_only] amsiSession: HAMSISESSION);
         #[library("Amsi.dll")]
-        extern fn AmsiInitialize(#[in] appName: LPCWSTR, #[out] amsiContext: *mut HAMSICONTEXT) -> HRESULT;
+        extern fn AmsiInitialize(#[in] #[read_only] appName: LPCWSTR, #[out] amsiContext: *mut HAMSICONTEXT) -> HRESULT;
         #[library("Amsi.dll")]
-        extern fn AmsiNotifyOperation(#[in] amsiContext: HAMSICONTEXT, #[buffer(bytes(length))] #[in] buffer: PVOID, #[in] length: ULONG, #[in] #[opt] contentName: LPCWSTR, #[out] result: *mut AMSI_RESULT) -> HRESULT;
+        extern fn AmsiNotifyOperation(#[in] #[read_only] amsiContext: HAMSICONTEXT, #[buffer(bytes(length))] #[in] #[read_only] buffer: PVOID, #[in] length: ULONG, #[in] #[opt] #[read_only] contentName: LPCWSTR, #[out] result: *mut AMSI_RESULT) -> HRESULT;
         #[library("Amsi.dll")]
-        extern fn AmsiOpenSession(#[in] amsiContext: HAMSICONTEXT, #[out] amsiSession: *mut HAMSISESSION) -> HRESULT;
+        extern fn AmsiOpenSession(#[in] #[read_only] amsiContext: HAMSICONTEXT, #[out] amsiSession: *mut HAMSISESSION) -> HRESULT;
         #[library("Amsi.dll")]
-        extern fn AmsiScanBuffer(#[in] amsiContext: HAMSICONTEXT, #[buffer(bytes(length))] #[in] buffer: PVOID, #[in] length: ULONG, #[in] #[opt] contentName: LPCWSTR, #[in] #[opt] amsiSession: HAMSISESSION, #[out] result: *mut AMSI_RESULT) -> HRESULT;
+        extern fn AmsiScanBuffer(#[in] #[read_only] amsiContext: HAMSICONTEXT, #[buffer(bytes(length))] #[in] #[read_only] buffer: PVOID, #[in] length: ULONG, #[in] #[opt] #[read_only] contentName: LPCWSTR, #[in] #[opt] #[read_only] amsiSession: HAMSISESSION, #[out] result: *mut AMSI_RESULT) -> HRESULT;
         #[library("Amsi.dll")]
-        extern fn AmsiScanString(#[in] amsiContext: HAMSICONTEXT, #[in] string: LPCWSTR, #[in] #[opt] contentName: LPCWSTR, #[in] #[opt] amsiSession: HAMSISESSION, #[out] result: *mut AMSI_RESULT) -> HRESULT;
+        extern fn AmsiScanString(#[in] #[read_only] amsiContext: HAMSICONTEXT, #[in] #[read_only] string: LPCWSTR, #[in] #[opt] #[read_only] contentName: LPCWSTR, #[in] #[opt] #[read_only] amsiSession: HAMSISESSION, #[out] result: *mut AMSI_RESULT) -> HRESULT;
         #[library("Amsi.dll")]
-        extern fn AmsiUninitialize(#[in] amsiContext: HAMSICONTEXT);
+        extern fn AmsiUninitialize(#[in] #[read_only] amsiContext: HAMSICONTEXT);
         const CAntimalware: GUID = 0xfdb00e52_a214_4aa1_8fba_4357bb0072ec;
         type HAMSICONTEXT = *mut HAMSICONTEXT__;
         struct HAMSICONTEXT__ {

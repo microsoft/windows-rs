@@ -349,13 +349,13 @@ mod Windows {
         #[library("PROPSYS.dll")]
         extern fn PSCreateAdapterFromPropertyStore(#[in] pps: IPropertyStore, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSCreateDelayedMultiplexPropertyStore(#[in] flags: GETPROPERTYSTOREFLAGS, #[in] pdpsf: IDelayedPropertyStoreFactory, #[buffer(cStores)] #[in] rgStoreIds: *const DWORD, #[in] cStores: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn PSCreateDelayedMultiplexPropertyStore(#[in] flags: GETPROPERTYSTOREFLAGS, #[in] pdpsf: IDelayedPropertyStoreFactory, #[buffer(cStores)] #[in] #[read_only] rgStoreIds: *const DWORD, #[in] cStores: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSCreateMemoryPropertyStore(#[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSCreateMultiplexPropertyStore(#[buffer(cStores)] #[in] prgpunkStores: *mut IUnknown, #[in] cStores: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn PSCreateMultiplexPropertyStore(#[buffer(cStores)] #[in] #[read_only] prgpunkStores: *mut IUnknown, #[in] cStores: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSCreatePropertyChangeArray(#[buffer(cChanges)] #[in] #[opt] rgpropkey: *const PROPERTYKEY, #[buffer(cChanges)] #[in] #[opt] rgflags: *const PKA_FLAGS, #[buffer(cChanges)] #[in] #[opt] rgpropvar: *const PROPVARIANT, #[in] cChanges: UINT, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn PSCreatePropertyChangeArray(#[buffer(cChanges)] #[in] #[opt] #[read_only] rgpropkey: *const PROPERTYKEY, #[buffer(cChanges)] #[in] #[opt] #[read_only] rgflags: *const PKA_FLAGS, #[buffer(cChanges)] #[in] #[opt] #[read_only] rgpropvar: *const PROPVARIANT, #[in] cChanges: UINT, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSCreatePropertyStoreFromObject(#[in] punk: IUnknown, #[in] grfMode: DWORD, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
@@ -381,95 +381,95 @@ mod Windows {
         #[library("PROPSYS.dll")]
         extern fn PSGetPropertyDescription(#[in] propkey: &PROPERTYKEY, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSGetPropertyDescriptionByName(#[in] pszCanonicalName: LPCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn PSGetPropertyDescriptionByName(#[in] #[read_only] pszCanonicalName: LPCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSGetPropertyDescriptionListFromString(#[in] pszPropList: LPCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn PSGetPropertyDescriptionListFromString(#[in] #[read_only] pszPropList: LPCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSGetPropertyKeyFromName(#[in] pszName: PCWSTR, #[out] ppropkey: *mut PROPERTYKEY) -> HRESULT;
+        extern fn PSGetPropertyKeyFromName(#[in] #[read_only] pszName: PCWSTR, #[out] ppropkey: *mut PROPERTYKEY) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSGetPropertySystem(#[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSGetPropertyValue(#[in] pps: IPropertyStore, #[in] ppd: IPropertyDescription, #[out] ppropvar: *mut PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSLookupPropertyHandlerCLSID(#[in] pszFilePath: PCWSTR, #[out] pclsid: *mut CLSID) -> HRESULT;
+        extern fn PSLookupPropertyHandlerCLSID(#[in] #[read_only] pszFilePath: PCWSTR, #[out] pclsid: *mut CLSID) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_Delete(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR) -> HRESULT;
+        extern fn PSPropertyBag_Delete(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadBOOL(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut BOOL) -> HRESULT;
+        extern fn PSPropertyBag_ReadBOOL(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut BOOL) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadBSTR(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut BSTR) -> HRESULT;
+        extern fn PSPropertyBag_ReadBSTR(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut BSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadDWORD(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut DWORD) -> HRESULT;
+        extern fn PSPropertyBag_ReadDWORD(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut DWORD) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadGUID(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut GUID) -> HRESULT;
+        extern fn PSPropertyBag_ReadGUID(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut GUID) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadInt(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut INT) -> HRESULT;
+        extern fn PSPropertyBag_ReadInt(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut INT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadLONG(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut LONG) -> HRESULT;
+        extern fn PSPropertyBag_ReadLONG(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut LONG) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadPOINTL(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut POINTL) -> HRESULT;
+        extern fn PSPropertyBag_ReadPOINTL(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut POINTL) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadPOINTS(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut POINTS) -> HRESULT;
+        extern fn PSPropertyBag_ReadPOINTS(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut POINTS) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadPropertyKey(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut PROPERTYKEY) -> HRESULT;
+        extern fn PSPropertyBag_ReadPropertyKey(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut PROPERTYKEY) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadRECTL(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut RECTL) -> HRESULT;
+        extern fn PSPropertyBag_ReadRECTL(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut RECTL) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadSHORT(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut SHORT) -> HRESULT;
+        extern fn PSPropertyBag_ReadSHORT(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut SHORT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadStr(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[buffer(characterCount)] #[out] value: LPWSTR, characterCount: i32) -> HRESULT;
+        extern fn PSPropertyBag_ReadStr(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[buffer(characterCount)] #[out] value: LPWSTR, characterCount: i32) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadStrAlloc(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut PWSTR) -> HRESULT;
+        extern fn PSPropertyBag_ReadStrAlloc(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut PWSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadStream(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] #[retval] value: *mut IStream) -> HRESULT;
+        extern fn PSPropertyBag_ReadStream(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] #[retval] value: *mut IStream) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadType(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] var: *mut VARIANT, r#type: VARTYPE) -> HRESULT;
+        extern fn PSPropertyBag_ReadType(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] var: *mut VARIANT, r#type: VARTYPE) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadULONGLONG(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[out] value: *mut ULONGLONG) -> HRESULT;
+        extern fn PSPropertyBag_ReadULONGLONG(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[out] value: *mut ULONGLONG) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_ReadUnknown(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn PSPropertyBag_ReadUnknown(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] riid: &IID, #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteBOOL(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, value: BOOL) -> HRESULT;
+        extern fn PSPropertyBag_WriteBOOL(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, value: BOOL) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteBSTR(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: BSTR) -> HRESULT;
+        extern fn PSPropertyBag_WriteBSTR(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] #[read_only] value: BSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteDWORD(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, value: DWORD) -> HRESULT;
+        extern fn PSPropertyBag_WriteDWORD(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, value: DWORD) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteGUID(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: *const GUID) -> HRESULT;
+        extern fn PSPropertyBag_WriteGUID(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] #[read_only] value: *const GUID) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteInt(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, value: INT) -> HRESULT;
+        extern fn PSPropertyBag_WriteInt(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, value: INT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteLONG(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, value: LONG) -> HRESULT;
+        extern fn PSPropertyBag_WriteLONG(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, value: LONG) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WritePOINTL(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: *const POINTL) -> HRESULT;
+        extern fn PSPropertyBag_WritePOINTL(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] #[read_only] value: *const POINTL) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WritePOINTS(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: *const POINTS) -> HRESULT;
+        extern fn PSPropertyBag_WritePOINTS(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] #[read_only] value: *const POINTS) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WritePropertyKey(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: &PROPERTYKEY) -> HRESULT;
+        extern fn PSPropertyBag_WritePropertyKey(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] value: &PROPERTYKEY) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteRECTL(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: *const RECTL) -> HRESULT;
+        extern fn PSPropertyBag_WriteRECTL(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] #[read_only] value: *const RECTL) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteSHORT(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, value: SHORT) -> HRESULT;
+        extern fn PSPropertyBag_WriteSHORT(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, value: SHORT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteStr(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: LPCWSTR) -> HRESULT;
+        extern fn PSPropertyBag_WriteStr(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] #[read_only] value: LPCWSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteStream(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] value: IStream) -> HRESULT;
+        extern fn PSPropertyBag_WriteStream(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] value: IStream) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteULONGLONG(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, value: ULONGLONG) -> HRESULT;
+        extern fn PSPropertyBag_WriteULONGLONG(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, value: ULONGLONG) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyBag_WriteUnknown(#[in] propBag: IPropertyBag, #[in] propName: LPCWSTR, #[in] punk: IUnknown) -> HRESULT;
+        extern fn PSPropertyBag_WriteUnknown(#[in] propBag: IPropertyBag, #[in] #[read_only] propName: LPCWSTR, #[in] punk: IUnknown) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSPropertyKeyFromString(#[in] pszString: LPCWSTR, #[out] pkey: *mut PROPERTYKEY) -> HRESULT;
+        extern fn PSPropertyKeyFromString(#[in] #[read_only] pszString: LPCWSTR, #[out] pkey: *mut PROPERTYKEY) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSRefreshPropertySchema() -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSRegisterPropertySchema(#[in] pszPath: PCWSTR) -> HRESULT;
+        extern fn PSRegisterPropertySchema(#[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSSetPropertyValue(#[in] pps: IPropertyStore, #[in] ppd: IPropertyDescription, #[in] propvar: &PROPVARIANT) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PSStringFromPropertyKey(#[in] pkey: &PROPERTYKEY, #[buffer(cch)] #[out] psz: LPWSTR, #[in] cch: UINT) -> HRESULT;
         #[library("PROPSYS.dll")]
-        extern fn PSUnregisterPropertySchema(#[in] pszPath: PCWSTR) -> HRESULT;
+        extern fn PSUnregisterPropertySchema(#[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         #[library("PROPSYS.dll")]
         extern fn PropVariantToWinRTPropertyValue(#[in] propvar: &PROPVARIANT, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         const PropertySystem: GUID = 0xb8967f85_58ae_4f46_9fb2_5d7904798f4b;

@@ -9,7 +9,7 @@ mod Windows {
             fn GetUserData(&self, #[out] pdwUserData: *mut DWORD_PTR) -> HRESULT;
             fn SetUserData(&self, #[in] dwUserData: DWORD_PTR) -> HRESULT;
             fn GetStartStopPosition(&self, #[opt] #[out] pguidStartPositionType: *mut GUID, #[opt] #[out] pvStartValue: *mut PROPVARIANT, #[opt] #[out] pguidStopPositionType: *mut GUID, #[opt] #[out] pvStopValue: *mut PROPVARIANT) -> HRESULT;
-            fn SetStartStopPosition(&self, #[in] #[opt] pguidStartPositionType: *const GUID, #[in] #[opt] pvStartValue: *const PROPVARIANT, #[in] #[opt] pguidStopPositionType: *const GUID, #[in] #[opt] pvStopValue: *const PROPVARIANT) -> HRESULT;
+            fn SetStartStopPosition(&self, #[in] #[opt] #[read_only] pguidStartPositionType: *const GUID, #[in] #[opt] #[read_only] pvStartValue: *const PROPVARIANT, #[in] #[opt] #[read_only] pguidStopPositionType: *const GUID, #[in] #[opt] #[read_only] pvStopValue: *const PROPVARIANT) -> HRESULT;
             fn HasVideo(&self, #[opt] #[out] pfHasVideo: *mut BOOL, #[opt] #[out] pfSelected: *mut BOOL) -> HRESULT;
             fn HasAudio(&self, #[opt] #[out] pfHasAudio: *mut BOOL, #[opt] #[out] pfSelected: *mut BOOL) -> HRESULT;
             fn IsProtected(&self, #[out] pfProtected: *mut BOOL) -> HRESULT;
@@ -29,14 +29,14 @@ mod Windows {
             fn Pause(&self) -> HRESULT;
             fn Stop(&self) -> HRESULT;
             fn FrameStep(&self) -> HRESULT;
-            fn SetPosition(&self, #[in] guidPositionType: &GUID, #[in] pvPositionValue: *const PROPVARIANT) -> HRESULT;
+            fn SetPosition(&self, #[in] guidPositionType: &GUID, #[in] #[read_only] pvPositionValue: *const PROPVARIANT) -> HRESULT;
             fn GetPosition(&self, #[in] guidPositionType: &GUID, #[out] pvPositionValue: *mut PROPVARIANT) -> HRESULT;
             fn GetDuration(&self, #[in] guidPositionType: &GUID, #[out] pvDurationValue: *mut PROPVARIANT) -> HRESULT;
             fn SetRate(&self, #[in] flRate: f32) -> HRESULT;
             fn GetRate(&self, #[out] pflRate: *mut f32) -> HRESULT;
             fn GetSupportedRates(&self, #[in] fForwardDirection: BOOL, #[out] pflSlowestRate: *mut f32, #[out] pflFastestRate: *mut f32) -> HRESULT;
             fn GetState(&self, #[out] peState: *mut MFP_MEDIAPLAYER_STATE) -> HRESULT;
-            fn CreateMediaItemFromURL(&self, #[in] pwszURL: LPCWSTR, #[in] fSync: BOOL, #[in] dwUserData: DWORD_PTR, #[opt] #[out] ppMediaItem: *mut IMFPMediaItem) -> HRESULT;
+            fn CreateMediaItemFromURL(&self, #[in] #[read_only] pwszURL: LPCWSTR, #[in] fSync: BOOL, #[in] dwUserData: DWORD_PTR, #[opt] #[out] ppMediaItem: *mut IMFPMediaItem) -> HRESULT;
             fn CreateMediaItemFromObject(&self, #[in] pIUnknownObj: IUnknown, #[in] fSync: BOOL, #[in] dwUserData: DWORD_PTR, #[opt] #[out] ppMediaItem: *mut IMFPMediaItem) -> HRESULT;
             fn SetMediaItem(&self, #[in] pIMFPMediaItem: IMFPMediaItem) -> HRESULT;
             fn ClearMediaItem(&self) -> HRESULT;
@@ -49,7 +49,7 @@ mod Windows {
             fn SetMute(&self, #[in] fMute: BOOL) -> HRESULT;
             fn GetNativeVideoSize(&self, #[opt] #[out] pszVideo: *mut SIZE, #[opt] #[out] pszARVideo: *mut SIZE) -> HRESULT;
             fn GetIdealVideoSize(&self, #[opt] #[out] pszMin: *mut SIZE, #[opt] #[out] pszMax: *mut SIZE) -> HRESULT;
-            fn SetVideoSourceRect(&self, #[in] pnrcSource: *const MFVideoNormalizedRect) -> HRESULT;
+            fn SetVideoSourceRect(&self, #[in] #[read_only] pnrcSource: *const MFVideoNormalizedRect) -> HRESULT;
             fn GetVideoSourceRect(&self, #[out] pnrcSource: *mut MFVideoNormalizedRect) -> HRESULT;
             fn SetAspectRatioMode(&self, #[in] dwAspectRatioMode: DWORD) -> HRESULT;
             fn GetAspectRatioMode(&self, #[out] pdwAspectRatioMode: *mut DWORD) -> HRESULT;
@@ -64,10 +64,10 @@ mod Windows {
         }
         #[guid(0x766c8ffb_5fdb_4fea_a28d_b912996f51bd)]
         interface IMFPMediaPlayerCallback: IUnknown {
-            fn OnMediaPlayerEvent(&self, #[in] pEventHeader: *mut MFP_EVENT_HEADER);
+            fn OnMediaPlayerEvent(&self, #[in] #[read_only] pEventHeader: *mut MFP_EVENT_HEADER);
         }
         #[library("MFPlay.DLL")]
-        extern fn MFPCreateMediaPlayer(#[in] #[opt] pwszURL: LPCWSTR, #[in] fStartPlayback: BOOL, #[in] #[opt] creationOptions: MFP_CREATION_OPTIONS, #[in] #[opt] pCallback: IMFPMediaPlayerCallback, #[in] #[opt] hWnd: HWND, #[opt] #[out] ppMediaPlayer: *mut IMFPMediaPlayer) -> HRESULT;
+        extern fn MFPCreateMediaPlayer(#[in] #[opt] #[read_only] pwszURL: LPCWSTR, #[in] fStartPlayback: BOOL, #[in] #[opt] creationOptions: MFP_CREATION_OPTIONS, #[in] #[opt] pCallback: IMFPMediaPlayerCallback, #[in] #[opt] #[read_only] hWnd: HWND, #[opt] #[out] ppMediaPlayer: *mut IMFPMediaPlayer) -> HRESULT;
         struct MFP_ACQUIRE_USER_CREDENTIAL_EVENT {
             header: MFP_EVENT_HEADER,
             dwUserData: DWORD_PTR,

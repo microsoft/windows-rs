@@ -4,15 +4,15 @@ mod Windows {
         #[library("IPHLPAPI.DLL")]
         extern fn AddIPAddress(#[in] Address: IPAddr, #[in] IpMask: IPMask, #[in] IfIndex: DWORD, #[out] NTEContext: PULONG, #[out] NTEInstance: PULONG) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn CancelIPChangeNotify(#[in] notifyOverlapped: LPOVERLAPPED) -> BOOL;
+        extern fn CancelIPChangeNotify(#[in] #[read_only] notifyOverlapped: LPOVERLAPPED) -> BOOL;
         #[library("IPHLPAPI.DLL")]
-        extern fn CancelIfTimestampConfigChange(#[in] NotificationHandle: HIFTIMESTAMPCHANGE);
+        extern fn CancelIfTimestampConfigChange(#[in] #[read_only] NotificationHandle: HIFTIMESTAMPCHANGE);
         #[library("IPHLPAPI.DLL")]
-        extern fn CaptureInterfaceHardwareCrossTimestamp(#[in] InterfaceLuid: *const NET_LUID, #[in] #[out] CrossTimestamp: PINTERFACE_HARDWARE_CROSSTIMESTAMP) -> DWORD;
+        extern fn CaptureInterfaceHardwareCrossTimestamp(#[in] #[read_only] InterfaceLuid: *const NET_LUID, #[in] #[out] CrossTimestamp: PINTERFACE_HARDWARE_CROSSTIMESTAMP) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn CreateIpForwardEntry(#[in] pRoute: PMIB_IPFORWARDROW) -> DWORD;
+        extern fn CreateIpForwardEntry(#[in] #[read_only] pRoute: PMIB_IPFORWARDROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn CreateIpNetEntry(#[in] pArpEntry: PMIB_IPNETROW) -> DWORD;
+        extern fn CreateIpNetEntry(#[in] #[read_only] pArpEntry: PMIB_IPNETROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn CreatePersistentTcpPortReservation(#[in] StartPort: USHORT, #[in] NumberOfPorts: USHORT, #[out] Token: PULONG64) -> ULONG;
         #[library("IPHLPAPI.DLL")]
@@ -22,9 +22,9 @@ mod Windows {
         #[library("IPHLPAPI.DLL")]
         extern fn DeleteIPAddress(#[in] NTEContext: ULONG) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn DeleteIpForwardEntry(#[in] pRoute: PMIB_IPFORWARDROW) -> DWORD;
+        extern fn DeleteIpForwardEntry(#[in] #[read_only] pRoute: PMIB_IPFORWARDROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn DeleteIpNetEntry(#[in] pArpEntry: PMIB_IPNETROW) -> DWORD;
+        extern fn DeleteIpNetEntry(#[in] #[read_only] pArpEntry: PMIB_IPNETROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn DeletePersistentTcpPortReservation(#[in] StartPort: USHORT, #[in] NumberOfPorts: USHORT) -> ULONG;
         #[library("IPHLPAPI.DLL")]
@@ -32,13 +32,13 @@ mod Windows {
         #[library("IPHLPAPI.DLL")]
         extern fn DeleteProxyArpEntry(#[in] dwAddress: DWORD, #[in] dwMask: DWORD, #[in] dwIfIndex: DWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn DisableMediaSense(#[out] pHandle: *mut HANDLE, #[in] pOverLapped: *mut OVERLAPPED) -> DWORD;
+        extern fn DisableMediaSense(#[out] pHandle: *mut HANDLE, #[in] #[read_only] pOverLapped: *mut OVERLAPPED) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn EnableRouter(#[out] pHandle: *mut HANDLE, #[out] pOverlapped: *mut OVERLAPPED) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn FlushIpNetTable(#[in] dwIfIndex: DWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetAdapterIndex(#[in] AdapterName: LPWSTR, #[in] #[out] IfIndex: PULONG) -> DWORD;
+        extern fn GetAdapterIndex(#[in] #[read_only] AdapterName: LPWSTR, #[in] #[out] IfIndex: PULONG) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn GetAdapterOrderMap() -> PIP_ADAPTER_ORDER_MAP;
         #[library("IPHLPAPI.DLL")]
@@ -64,15 +64,15 @@ mod Windows {
         #[library("IPHLPAPI.DLL")]
         extern fn GetIfTable(#[buffer(bytes(*pdwSize))] #[opt] #[out] pIfTable: PMIB_IFTABLE, #[in] #[out] pdwSize: PULONG, #[in] bOrder: BOOL) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetInterfaceActiveTimestampCapabilities(#[in] InterfaceLuid: *const NET_LUID, #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
+        extern fn GetInterfaceActiveTimestampCapabilities(#[in] #[read_only] InterfaceLuid: *const NET_LUID, #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetInterfaceCurrentTimestampCapabilities(#[in] InterfaceLuid: *const NET_LUID, #[in] #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
+        extern fn GetInterfaceCurrentTimestampCapabilities(#[in] #[read_only] InterfaceLuid: *const NET_LUID, #[in] #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetInterfaceHardwareTimestampCapabilities(#[in] InterfaceLuid: *const NET_LUID, #[in] #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
+        extern fn GetInterfaceHardwareTimestampCapabilities(#[in] #[read_only] InterfaceLuid: *const NET_LUID, #[in] #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn GetInterfaceInfo(#[buffer(bytes(*dwOutBufLen))] #[opt] #[out] pIfTable: PIP_INTERFACE_INFO, #[in] #[out] dwOutBufLen: PULONG) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetInterfaceSupportedTimestampCapabilities(#[in] InterfaceLuid: *const NET_LUID, #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
+        extern fn GetInterfaceSupportedTimestampCapabilities(#[in] #[read_only] InterfaceLuid: *const NET_LUID, #[out] TimestampCapabilites: PINTERFACE_TIMESTAMP_CAPABILITIES) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn GetIpAddrTable(#[buffer(bytes(*pdwSize))] #[opt] #[out] pIpAddrTable: PMIB_IPADDRTABLE, #[in] #[out] pdwSize: PULONG, #[in] bOrder: BOOL) -> DWORD;
         #[library("IPHLPAPI.DLL")]
@@ -90,21 +90,21 @@ mod Windows {
         #[library("IPHLPAPI.DLL")]
         extern fn GetNumberOfInterfaces(#[out] pdwNumIf: PDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetOwnerModuleFromPidAndInfo(#[in] ulPid: ULONG, #[in] pInfo: *mut ULONGLONG, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
+        extern fn GetOwnerModuleFromPidAndInfo(#[in] ulPid: ULONG, #[in] #[read_only] pInfo: *mut ULONGLONG, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetOwnerModuleFromTcp6Entry(#[in] pTcpEntry: PMIB_TCP6ROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
+        extern fn GetOwnerModuleFromTcp6Entry(#[in] #[read_only] pTcpEntry: PMIB_TCP6ROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetOwnerModuleFromTcpEntry(#[in] pTcpEntry: PMIB_TCPROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
+        extern fn GetOwnerModuleFromTcpEntry(#[in] #[read_only] pTcpEntry: PMIB_TCPROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetOwnerModuleFromUdp6Entry(#[in] pUdpEntry: PMIB_UDP6ROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
+        extern fn GetOwnerModuleFromUdp6Entry(#[in] #[read_only] pUdpEntry: PMIB_UDP6ROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetOwnerModuleFromUdpEntry(#[in] pUdpEntry: PMIB_UDPROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
+        extern fn GetOwnerModuleFromUdpEntry(#[in] #[read_only] pUdpEntry: PMIB_UDPROW_OWNER_MODULE, #[in] Class: TCPIP_OWNER_MODULE_INFO_CLASS, #[buffer(bytes(*pdwSize))] #[out] pBuffer: PVOID, #[in] #[out] pdwSize: PDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn GetPerAdapterInfo(#[in] IfIndex: ULONG, #[buffer(bytes(*pOutBufLen))] #[opt] #[out] pPerAdapterInfo: PIP_PER_ADAPTER_INFO, #[in] #[out] pOutBufLen: PULONG) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetPerTcp6ConnectionEStats(#[in] Row: PMIB_TCP6ROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[opt] #[out] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[buffer(bytes(RosSize))] #[opt] #[out] Ros: PUCHAR, #[in] RosVersion: ULONG, #[in] RosSize: ULONG, #[buffer(bytes(RodSize))] #[opt] #[out] Rod: PUCHAR, #[in] RodVersion: ULONG, #[in] RodSize: ULONG) -> ULONG;
+        extern fn GetPerTcp6ConnectionEStats(#[in] #[read_only] Row: PMIB_TCP6ROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[opt] #[out] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[buffer(bytes(RosSize))] #[opt] #[out] Ros: PUCHAR, #[in] RosVersion: ULONG, #[in] RosSize: ULONG, #[buffer(bytes(RodSize))] #[opt] #[out] Rod: PUCHAR, #[in] RodVersion: ULONG, #[in] RodSize: ULONG) -> ULONG;
         #[library("IPHLPAPI.DLL")]
-        extern fn GetPerTcpConnectionEStats(#[in] Row: PMIB_TCPROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[opt] #[out] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[buffer(bytes(RosSize))] #[opt] #[out] Ros: PUCHAR, #[in] RosVersion: ULONG, #[in] RosSize: ULONG, #[buffer(bytes(RodSize))] #[opt] #[out] Rod: PUCHAR, #[in] RodVersion: ULONG, #[in] RodSize: ULONG) -> ULONG;
+        extern fn GetPerTcpConnectionEStats(#[in] #[read_only] Row: PMIB_TCPROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[opt] #[out] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[buffer(bytes(RosSize))] #[opt] #[out] Ros: PUCHAR, #[in] RosVersion: ULONG, #[in] RosSize: ULONG, #[buffer(bytes(RodSize))] #[opt] #[out] Rod: PUCHAR, #[in] RodVersion: ULONG, #[in] RodSize: ULONG) -> ULONG;
         #[library("IPHLPAPI.DLL")]
         extern fn GetRTTAndHopCount(#[in] DestIpAddress: IPAddr, #[out] HopCount: PULONG, #[in] MaxHops: ULONG, #[out] RTT: PULONG) -> BOOL;
         #[library("IPHLPAPI.DLL")]
@@ -166,11 +166,11 @@ mod Windows {
             HardwareCapabilities: INTERFACE_HARDWARE_TIMESTAMP_CAPABILITIES,
             SoftwareCapabilities: INTERFACE_SOFTWARE_TIMESTAMP_CAPABILITIES,
         }
-        extern fn INTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK(#[in] CallerContext: PVOID);
+        extern fn INTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK(#[in] #[read_only] CallerContext: PVOID);
         #[library("IPHLPAPI.DLL")]
-        extern fn IpReleaseAddress(#[in] AdapterInfo: PIP_ADAPTER_INDEX_MAP) -> DWORD;
+        extern fn IpReleaseAddress(#[in] #[read_only] AdapterInfo: PIP_ADAPTER_INDEX_MAP) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn IpRenewAddress(#[in] AdapterInfo: PIP_ADAPTER_INDEX_MAP) -> DWORD;
+        extern fn IpRenewAddress(#[in] #[read_only] AdapterInfo: PIP_ADAPTER_INDEX_MAP) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn LookupPersistentTcpPortReservation(#[in] StartPort: USHORT, #[in] NumberOfPorts: USHORT, #[out] Token: PULONG64) -> ULONG;
         #[library("IPHLPAPI.DLL")]
@@ -202,47 +202,47 @@ mod Windows {
         const NET_STRING_NAMED_ADDRESS: i32 = 256;
         const NET_STRING_NAMED_SERVICE: i32 = 512;
         #[library("IPHLPAPI.DLL")]
-        extern fn NhpAllocateAndGetInterfaceInfoFromStack(#[out] ppTable: *mut *mut IP_INTERFACE_NAME_INFO, #[out] pdwCount: PDWORD, #[in] bOrder: BOOL, #[in] hHeap: HANDLE, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn NhpAllocateAndGetInterfaceInfoFromStack(#[out] ppTable: *mut *mut IP_INTERFACE_NAME_INFO, #[out] pdwCount: PDWORD, #[in] bOrder: BOOL, #[in] #[read_only] hHeap: HANDLE, #[in] dwFlags: DWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn NotifyAddrChange(#[out] Handle: PHANDLE, #[in] overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn NotifyAddrChange(#[out] Handle: PHANDLE, #[in] #[read_only] overlapped: LPOVERLAPPED) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn NotifyIfTimestampConfigChange(#[in] #[opt] CallerContext: PVOID, #[in] Callback: PINTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK, #[out] NotificationHandle: *mut HIFTIMESTAMPCHANGE) -> DWORD;
+        extern fn NotifyIfTimestampConfigChange(#[in] #[opt] #[read_only] CallerContext: PVOID, #[in] Callback: PINTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK, #[out] NotificationHandle: *mut HIFTIMESTAMPCHANGE) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn NotifyRouteChange(#[out] Handle: PHANDLE, #[in] overlapped: LPOVERLAPPED) -> DWORD;
+        extern fn NotifyRouteChange(#[out] Handle: PHANDLE, #[in] #[read_only] overlapped: LPOVERLAPPED) -> DWORD;
         type PINTERFACE_HARDWARE_CROSSTIMESTAMP = *mut INTERFACE_HARDWARE_CROSSTIMESTAMP;
         type PINTERFACE_HARDWARE_TIMESTAMP_CAPABILITIES = *mut INTERFACE_HARDWARE_TIMESTAMP_CAPABILITIES;
         type PINTERFACE_SOFTWARE_TIMESTAMP_CAPABILITIES = *mut INTERFACE_SOFTWARE_TIMESTAMP_CAPABILITIES;
         type PINTERFACE_TIMESTAMP_CAPABILITIES = *mut INTERFACE_TIMESTAMP_CAPABILITIES;
-        extern fn PINTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK(#[in] CallerContext: PVOID);
+        extern fn PINTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK(#[in] #[read_only] CallerContext: PVOID);
         #[library("IPHLPAPI.DLL")]
-        extern fn RegisterInterfaceTimestampConfigChange(#[in] Callback: PINTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK, #[in] #[opt] CallerContext: PVOID, #[out] NotificationHandle: *mut HIFTIMESTAMPCHANGE) -> DWORD;
+        extern fn RegisterInterfaceTimestampConfigChange(#[in] Callback: PINTERFACE_TIMESTAMP_CONFIG_CHANGE_CALLBACK, #[in] #[opt] #[read_only] CallerContext: PVOID, #[out] NotificationHandle: *mut HIFTIMESTAMPCHANGE) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn ResolveNeighbor(#[in] NetworkAddress: *mut SOCKADDR, #[buffer(bytes(*PhysicalAddressLength))] #[out] PhysicalAddress: PVOID, #[in] #[out] PhysicalAddressLength: PULONG) -> ULONG;
+        extern fn ResolveNeighbor(#[in] #[read_only] NetworkAddress: *mut SOCKADDR, #[buffer(bytes(*PhysicalAddressLength))] #[out] PhysicalAddress: PVOID, #[in] #[out] PhysicalAddressLength: PULONG) -> ULONG;
         #[library("IPHLPAPI.DLL")]
-        extern fn RestoreMediaSense(#[in] pOverlapped: *mut OVERLAPPED, #[opt] #[out] lpdwEnableCount: LPDWORD) -> DWORD;
+        extern fn RestoreMediaSense(#[in] #[read_only] pOverlapped: *mut OVERLAPPED, #[opt] #[out] lpdwEnableCount: LPDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
         extern fn SendARP(#[in] DestIP: IPAddr, #[in] SrcIP: IPAddr, #[buffer(bytes(*PhyAddrLen))] #[out] pMacAddr: PVOID, #[in] #[out] PhyAddrLen: PULONG) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetIfEntry(#[in] pIfRow: PMIB_IFROW) -> DWORD;
+        extern fn SetIfEntry(#[in] #[read_only] pIfRow: PMIB_IFROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetIpForwardEntry(#[in] pRoute: PMIB_IPFORWARDROW) -> DWORD;
+        extern fn SetIpForwardEntry(#[in] #[read_only] pRoute: PMIB_IPFORWARDROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetIpNetEntry(#[in] pArpEntry: PMIB_IPNETROW) -> DWORD;
+        extern fn SetIpNetEntry(#[in] #[read_only] pArpEntry: PMIB_IPNETROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetIpStatistics(#[in] pIpStats: PMIB_IPSTATS) -> DWORD;
+        extern fn SetIpStatistics(#[in] #[read_only] pIpStats: PMIB_IPSTATS) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetIpStatisticsEx(#[in] Statistics: PMIB_IPSTATS, #[in] Family: ULONG) -> ULONG;
+        extern fn SetIpStatisticsEx(#[in] #[read_only] Statistics: PMIB_IPSTATS, #[in] Family: ULONG) -> ULONG;
         #[library("IPHLPAPI.DLL")]
         extern fn SetIpTTL(#[in] nTTL: UINT) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetPerTcp6ConnectionEStats(#[in] Row: PMIB_TCP6ROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[in] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[in] Offset: ULONG) -> ULONG;
+        extern fn SetPerTcp6ConnectionEStats(#[in] #[read_only] Row: PMIB_TCP6ROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[in] #[read_only] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[in] Offset: ULONG) -> ULONG;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetPerTcpConnectionEStats(#[in] Row: PMIB_TCPROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[in] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[in] Offset: ULONG) -> ULONG;
+        extern fn SetPerTcpConnectionEStats(#[in] #[read_only] Row: PMIB_TCPROW, #[in] EstatsType: TCP_ESTATS_TYPE, #[buffer(bytes(RwSize))] #[in] #[read_only] Rw: PUCHAR, #[in] RwVersion: ULONG, #[in] RwSize: ULONG, #[in] Offset: ULONG) -> ULONG;
         #[library("IPHLPAPI.DLL")]
-        extern fn SetTcpEntry(#[in] pTcpRow: PMIB_TCPROW) -> DWORD;
+        extern fn SetTcpEntry(#[in] #[read_only] pTcpRow: PMIB_TCPROW) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn UnenableRouter(#[in] pOverlapped: *mut OVERLAPPED, #[opt] #[out] lpdwEnableCount: LPDWORD) -> DWORD;
+        extern fn UnenableRouter(#[in] #[read_only] pOverlapped: *mut OVERLAPPED, #[opt] #[out] lpdwEnableCount: LPDWORD) -> DWORD;
         #[library("IPHLPAPI.DLL")]
-        extern fn UnregisterInterfaceTimestampConfigChange(#[in] NotificationHandle: HIFTIMESTAMPCHANGE);
+        extern fn UnregisterInterfaceTimestampConfigChange(#[in] #[read_only] NotificationHandle: HIFTIMESTAMPCHANGE);
     }
 }

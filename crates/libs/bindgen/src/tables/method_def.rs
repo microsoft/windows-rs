@@ -132,7 +132,26 @@ impl MethodDefExt for MethodDef {
                     meta_ty,
                     windows_metadata::Type::RefConst(_) | windows_metadata::Type::RefMut(_)
                 );
-            if param_is_input_only && !native_reference {
+            if native
+                && !legacy
+                && def.is_some_and(|param| {
+                    param.attributes().any(|attribute| {
+                        attribute.namespace() == "Windows.Win32.Metadata"
+                            && attribute.name() == "ReadOnlyAttribute"
+                    })
+                })
+            {
+                assert!(
+                    !native_reference,
+                    "ReadOnlyAttribute requires a data pointer"
+                );
+                ty = ty.read_only_pointer(reader).unwrap_or_else(|| {
+                    panic!(
+                        "ReadOnlyAttribute requires a data pointer: {}::{name}",
+                        self.name()
+                    )
+                });
+            } else if param_is_input_only && !native_reference && (!native || legacy) {
                 ty = ty.to_const_type();
                 ty = ty.to_const_ptr();
             }

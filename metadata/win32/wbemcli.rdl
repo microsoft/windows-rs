@@ -34,9 +34,9 @@ mod Windows {
         }
         #[guid(0x6daf974e_2e37_11d2_aec9_00c04fb68820)]
         interface IMofCompiler: IUnknown {
-            fn CompileFile(&self, #[in] FileName: LPWSTR, #[in] ServerAndNamespace: LPWSTR, #[in] User: LPWSTR, #[in] Authority: LPWSTR, #[in] Password: LPWSTR, #[in] lOptionFlags: LONG, #[in] lClassFlags: LONG, #[in] lInstanceFlags: LONG, #[in] #[out] pInfo: *mut WBEM_COMPILE_STATUS_INFO) -> HRESULT;
-            fn CompileBuffer(&self, #[in] BuffSize: i32, #[buffer(bytes(BuffSize))] #[in] pBuffer: *mut BYTE, #[in] ServerAndNamespace: LPWSTR, #[in] User: LPWSTR, #[in] Authority: LPWSTR, #[in] Password: LPWSTR, #[in] lOptionFlags: LONG, #[in] lClassFlags: LONG, #[in] lInstanceFlags: LONG, #[in] #[out] pInfo: *mut WBEM_COMPILE_STATUS_INFO) -> HRESULT;
-            fn CreateBMOF(&self, #[in] TextFileName: LPWSTR, #[in] BMOFFileName: LPWSTR, #[in] ServerAndNamespace: LPWSTR, #[in] lOptionFlags: LONG, #[in] lClassFlags: LONG, #[in] lInstanceFlags: LONG, #[in] #[out] pInfo: *mut WBEM_COMPILE_STATUS_INFO) -> HRESULT;
+            fn CompileFile(&self, #[in] #[read_only] FileName: LPWSTR, #[in] #[read_only] ServerAndNamespace: LPWSTR, #[in] #[read_only] User: LPWSTR, #[in] #[read_only] Authority: LPWSTR, #[in] #[read_only] Password: LPWSTR, #[in] lOptionFlags: LONG, #[in] lClassFlags: LONG, #[in] lInstanceFlags: LONG, #[in] #[out] pInfo: *mut WBEM_COMPILE_STATUS_INFO) -> HRESULT;
+            fn CompileBuffer(&self, #[in] BuffSize: i32, #[buffer(bytes(BuffSize))] #[in] #[read_only] pBuffer: *mut BYTE, #[in] #[read_only] ServerAndNamespace: LPWSTR, #[in] #[read_only] User: LPWSTR, #[in] #[read_only] Authority: LPWSTR, #[in] #[read_only] Password: LPWSTR, #[in] lOptionFlags: LONG, #[in] lClassFlags: LONG, #[in] lInstanceFlags: LONG, #[in] #[out] pInfo: *mut WBEM_COMPILE_STATUS_INFO) -> HRESULT;
+            fn CreateBMOF(&self, #[in] #[read_only] TextFileName: LPWSTR, #[in] #[read_only] BMOFFileName: LPWSTR, #[in] #[read_only] ServerAndNamespace: LPWSTR, #[in] lOptionFlags: LONG, #[in] lClassFlags: LONG, #[in] lInstanceFlags: LONG, #[in] #[out] pInfo: *mut WBEM_COMPILE_STATUS_INFO) -> HRESULT;
         }
         #[guid(0x1cfaba8c_1523_11d1_ad79_00c04fd8fdff)]
         interface IUnsecuredApartment: IUnknown {

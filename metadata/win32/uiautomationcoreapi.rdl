@@ -679,7 +679,7 @@ mod Windows {
         #[library("UIAutomationCore.DLL")]
         extern fn UiaRaiseChangesEvent(pProvider: IRawElementProviderSimple, eventIdCount: i32, pUiaChanges: *mut UiaChangeInfo) -> HRESULT;
         #[library("UIAutomationCore.DLL")]
-        extern fn UiaRaiseNotificationEvent(#[in] provider: IRawElementProviderSimple, notificationKind: NotificationKind, notificationProcessing: NotificationProcessing, #[in] #[opt] displayString: BSTR, #[in] activityId: BSTR) -> HRESULT;
+        extern fn UiaRaiseNotificationEvent(#[in] provider: IRawElementProviderSimple, notificationKind: NotificationKind, notificationProcessing: NotificationProcessing, #[in] #[opt] #[read_only] displayString: BSTR, #[in] #[read_only] activityId: BSTR) -> HRESULT;
         #[library("UIAutomationCore.DLL")]
         extern fn UiaRaiseStructureChangedEvent(pProvider: IRawElementProviderSimple, structureChangeType: StructureChangeType, pRuntimeId: *mut i32, cRuntimeIdLen: i32) -> HRESULT;
         #[library("UIAutomationCore.DLL")]

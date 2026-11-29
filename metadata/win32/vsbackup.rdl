@@ -4,7 +4,7 @@ mod Windows {
         #[library("VSSAPI.DLL")]
         extern fn CreateVssBackupComponentsInternal(#[out] ppBackup: *mut IVssBackupComponents) -> HRESULT;
         #[library("VSSAPI.DLL")]
-        extern fn CreateVssExamineWriterMetadataInternal(#[in] bstrXML: BSTR, #[out] ppMetadata: *mut IVssExamineWriterMetadata) -> HRESULT;
+        extern fn CreateVssExamineWriterMetadataInternal(#[in] #[read_only] bstrXML: BSTR, #[out] ppMetadata: *mut IVssExamineWriterMetadata) -> HRESULT;
         #[library("VSSAPI.DLL")]
         extern fn GetProviderMgmtInterfaceInternal(#[in] ProviderId: VSS_ID, #[in] InterfaceId: IID, #[out] ppItf: *mut IUnknown) -> HRESULT;
         const IID_IVssBackupComponents: GUID = 0x665c1d5f_c218_414d_a05d_7fef5f9d5c86;
@@ -19,64 +19,64 @@ mod Windows {
         interface IVssBackupComponents: IUnknown {
             fn GetWriterComponentsCount(&self, #[out] pcComponents: *mut UINT) -> HRESULT;
             fn GetWriterComponents(&self, #[in] iWriter: UINT, #[out] ppWriter: *mut *mut IVssWriterComponentsExt) -> HRESULT;
-            fn InitializeForBackup(&self, #[in] #[opt] bstrXML: BSTR) -> HRESULT;
+            fn InitializeForBackup(&self, #[in] #[opt] #[read_only] bstrXML: BSTR) -> HRESULT;
             fn SetBackupState(&self, #[in] bSelectComponents: bool, #[in] bBackupBootableSystemState: bool, #[in] backupType: VSS_BACKUP_TYPE, #[in] bPartialFileSupport: bool) -> HRESULT;
-            fn InitializeForRestore(&self, #[in] bstrXML: BSTR) -> HRESULT;
+            fn InitializeForRestore(&self, #[in] #[read_only] bstrXML: BSTR) -> HRESULT;
             fn SetRestoreState(&self, #[in] restoreType: VSS_RESTORE_TYPE) -> HRESULT;
             fn GatherWriterMetadata(&self, #[out] pAsync: *mut IVssAsync) -> HRESULT;
             fn GetWriterMetadataCount(&self, #[out] pcWriters: *mut UINT) -> HRESULT;
             fn GetWriterMetadata(&self, #[in] iWriter: UINT, #[out] pidInstance: *mut VSS_ID, #[out] ppMetadata: *mut IVssExamineWriterMetadata) -> HRESULT;
             fn FreeWriterMetadata(&self) -> HRESULT;
-            fn AddComponent(&self, #[in] instanceId: VSS_ID, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR) -> HRESULT;
+            fn AddComponent(&self, #[in] instanceId: VSS_ID, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR) -> HRESULT;
             fn PrepareForBackup(&self, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
             fn AbortBackup(&self) -> HRESULT;
             fn GatherWriterStatus(&self, #[out] pAsync: *mut IVssAsync) -> HRESULT;
             fn GetWriterStatusCount(&self, #[out] pcWriters: *mut UINT) -> HRESULT;
             fn FreeWriterStatus(&self) -> HRESULT;
             fn GetWriterStatus(&self, #[in] iWriter: UINT, #[out] pidInstance: *mut VSS_ID, #[out] pidWriter: *mut VSS_ID, #[out] pbstrWriter: *mut BSTR, #[out] pnStatus: *mut VSS_WRITER_STATE, #[out] phResultFailure: *mut HRESULT) -> HRESULT;
-            fn SetBackupSucceeded(&self, #[in] instanceId: VSS_ID, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] bSucceded: bool) -> HRESULT;
-            fn SetBackupOptions(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszBackupOptions: LPCWSTR) -> HRESULT;
-            fn SetSelectedForRestore(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] bSelectedForRestore: bool) -> HRESULT;
-            fn SetRestoreOptions(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszRestoreOptions: LPCWSTR) -> HRESULT;
-            fn SetAdditionalRestores(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] bAdditionalRestores: bool) -> HRESULT;
-            fn SetPreviousBackupStamp(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszPreviousBackupStamp: LPCWSTR) -> HRESULT;
-            fn SaveAsXML(&self, #[in] pbstrXML: *mut BSTR) -> HRESULT;
+            fn SetBackupSucceeded(&self, #[in] instanceId: VSS_ID, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] bSucceded: bool) -> HRESULT;
+            fn SetBackupOptions(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszBackupOptions: LPCWSTR) -> HRESULT;
+            fn SetSelectedForRestore(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] bSelectedForRestore: bool) -> HRESULT;
+            fn SetRestoreOptions(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszRestoreOptions: LPCWSTR) -> HRESULT;
+            fn SetAdditionalRestores(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] bAdditionalRestores: bool) -> HRESULT;
+            fn SetPreviousBackupStamp(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszPreviousBackupStamp: LPCWSTR) -> HRESULT;
+            fn SaveAsXML(&self, #[in] #[read_only] pbstrXML: *mut BSTR) -> HRESULT;
             fn BackupComplete(&self, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
-            fn AddAlternativeLocationMapping(&self, #[in] writerId: VSS_ID, #[in] componentType: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszPath: LPCWSTR, #[in] wszFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] wszDestination: LPCWSTR) -> HRESULT;
-            fn AddRestoreSubcomponent(&self, #[in] writerId: VSS_ID, #[in] componentType: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszSubComponentLogicalPath: LPCWSTR, #[in] wszSubComponentName: LPCWSTR, #[in] bRepair: bool) -> HRESULT;
-            fn SetFileRestoreStatus(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] status: VSS_FILE_RESTORE_STATUS) -> HRESULT;
-            fn AddNewTarget(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszPath: LPCWSTR, #[in] wszFileName: LPCWSTR, #[in] bRecursive: bool, #[in] wszAlternatePath: LPCWSTR) -> HRESULT;
-            fn SetRangesFilePath(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] iPartialFile: UINT, #[in] wszRangesFile: LPCWSTR) -> HRESULT;
+            fn AddAlternativeLocationMapping(&self, #[in] writerId: VSS_ID, #[in] componentType: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszPath: LPCWSTR, #[in] #[read_only] wszFilespec: LPCWSTR, #[in] bRecursive: bool, #[in] #[read_only] wszDestination: LPCWSTR) -> HRESULT;
+            fn AddRestoreSubcomponent(&self, #[in] writerId: VSS_ID, #[in] componentType: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszSubComponentLogicalPath: LPCWSTR, #[in] #[read_only] wszSubComponentName: LPCWSTR, #[in] bRepair: bool) -> HRESULT;
+            fn SetFileRestoreStatus(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] status: VSS_FILE_RESTORE_STATUS) -> HRESULT;
+            fn AddNewTarget(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszPath: LPCWSTR, #[in] #[read_only] wszFileName: LPCWSTR, #[in] bRecursive: bool, #[in] #[read_only] wszAlternatePath: LPCWSTR) -> HRESULT;
+            fn SetRangesFilePath(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] iPartialFile: UINT, #[in] #[read_only] wszRangesFile: LPCWSTR) -> HRESULT;
             fn PreRestore(&self, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
             fn PostRestore(&self, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
             fn SetContext(&self, #[in] lContext: LONG) -> HRESULT;
             fn StartSnapshotSet(&self, #[out] pSnapshotSetId: *mut VSS_ID) -> HRESULT;
-            fn AddToSnapshotSet(&self, #[in] #[null_terminated] pwszVolumeName: VSS_PWSZ, #[in] ProviderId: VSS_ID, #[out] pidSnapshot: *mut VSS_ID) -> HRESULT;
+            fn AddToSnapshotSet(&self, #[in] #[null_terminated] #[read_only] pwszVolumeName: VSS_PWSZ, #[in] ProviderId: VSS_ID, #[out] pidSnapshot: *mut VSS_ID) -> HRESULT;
             fn DoSnapshotSet(&self, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
-            fn DeleteSnapshots(&self, #[in] SourceObjectId: VSS_ID, #[in] eSourceObjectType: VSS_OBJECT_TYPE, #[in] bForceDelete: BOOL, #[in] plDeletedSnapshots: *mut LONG, #[in] pNondeletedSnapshotID: *mut VSS_ID) -> HRESULT;
+            fn DeleteSnapshots(&self, #[in] SourceObjectId: VSS_ID, #[in] eSourceObjectType: VSS_OBJECT_TYPE, #[in] bForceDelete: BOOL, #[in] #[read_only] plDeletedSnapshots: *mut LONG, #[in] #[read_only] pNondeletedSnapshotID: *mut VSS_ID) -> HRESULT;
             fn ImportSnapshots(&self, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
             fn BreakSnapshotSet(&self, #[in] SnapshotSetId: VSS_ID) -> HRESULT;
             fn GetSnapshotProperties(&self, #[in] SnapshotId: VSS_ID, #[out] pProp: *mut VSS_SNAPSHOT_PROP) -> HRESULT;
-            fn Query(&self, #[in] QueriedObjectId: VSS_ID, #[in] eQueriedObjectType: VSS_OBJECT_TYPE, #[in] eReturnedObjectsType: VSS_OBJECT_TYPE, #[in] ppEnum: *mut IVssEnumObject) -> HRESULT;
-            fn IsVolumeSupported(&self, #[in] ProviderId: VSS_ID, #[in] #[null_terminated] pwszVolumeName: VSS_PWSZ, #[in] pbSupportedByThisProvider: *mut BOOL) -> HRESULT;
-            fn DisableWriterClasses(&self, #[in] rgWriterClassId: *const VSS_ID, #[in] cClassId: UINT) -> HRESULT;
-            fn EnableWriterClasses(&self, #[in] rgWriterClassId: *const VSS_ID, #[in] cClassId: UINT) -> HRESULT;
-            fn DisableWriterInstances(&self, #[in] rgWriterInstanceId: *const VSS_ID, #[in] cInstanceId: UINT) -> HRESULT;
-            fn ExposeSnapshot(&self, #[in] SnapshotId: VSS_ID, #[in] #[null_terminated] wszPathFromRoot: VSS_PWSZ, #[in] lAttributes: LONG, #[in] #[null_terminated] wszExpose: VSS_PWSZ, #[incomplete] #[out] pwszExposed: *mut VSS_PWSZ) -> HRESULT;
+            fn Query(&self, #[in] QueriedObjectId: VSS_ID, #[in] eQueriedObjectType: VSS_OBJECT_TYPE, #[in] eReturnedObjectsType: VSS_OBJECT_TYPE, #[in] #[read_only] ppEnum: *mut IVssEnumObject) -> HRESULT;
+            fn IsVolumeSupported(&self, #[in] ProviderId: VSS_ID, #[in] #[null_terminated] #[read_only] pwszVolumeName: VSS_PWSZ, #[in] #[read_only] pbSupportedByThisProvider: *mut BOOL) -> HRESULT;
+            fn DisableWriterClasses(&self, #[in] #[read_only] rgWriterClassId: *const VSS_ID, #[in] cClassId: UINT) -> HRESULT;
+            fn EnableWriterClasses(&self, #[in] #[read_only] rgWriterClassId: *const VSS_ID, #[in] cClassId: UINT) -> HRESULT;
+            fn DisableWriterInstances(&self, #[in] #[read_only] rgWriterInstanceId: *const VSS_ID, #[in] cInstanceId: UINT) -> HRESULT;
+            fn ExposeSnapshot(&self, #[in] SnapshotId: VSS_ID, #[in] #[null_terminated] #[read_only] wszPathFromRoot: VSS_PWSZ, #[in] lAttributes: LONG, #[in] #[null_terminated] #[read_only] wszExpose: VSS_PWSZ, #[incomplete] #[out] pwszExposed: *mut VSS_PWSZ) -> HRESULT;
             fn RevertToSnapshot(&self, #[in] SnapshotId: VSS_ID, #[in] bForceDismount: BOOL) -> HRESULT;
-            fn QueryRevertStatus(&self, #[in] #[null_terminated] pwszVolume: VSS_PWSZ, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
+            fn QueryRevertStatus(&self, #[in] #[null_terminated] #[read_only] pwszVolume: VSS_PWSZ, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
         }
         #[guid(0x963f03ad_9e4c_4a34_ac15_e4b6174e5036)]
         interface IVssBackupComponentsEx: IVssBackupComponents {
             fn GetWriterMetadataEx(&self, #[in] iWriter: UINT, #[out] pidInstance: *mut VSS_ID, #[out] ppMetadata: *mut IVssExamineWriterMetadataEx) -> HRESULT;
-            fn SetSelectedForRestoreEx(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] bSelectedForRestore: bool, #[in] instanceId: VSS_ID) -> HRESULT;
+            fn SetSelectedForRestoreEx(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] bSelectedForRestore: bool, #[in] instanceId: VSS_ID) -> HRESULT;
         }
         #[guid(0xacfe2b3a_22c9_4ef8_bd03_2f9ca230084e)]
         interface IVssBackupComponentsEx2: IVssBackupComponentsEx {
             fn UnexposeSnapshot(&self, #[in] snapshotId: VSS_ID) -> HRESULT;
-            fn SetAuthoritativeRestore(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] bAuth: bool) -> HRESULT;
-            fn SetRollForward(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] rollType: VSS_ROLLFORWARD_TYPE, #[in] wszRollForwardPoint: LPCWSTR) -> HRESULT;
-            fn SetRestoreName(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] wszLogicalPath: LPCWSTR, #[in] wszComponentName: LPCWSTR, #[in] wszRestoreName: LPCWSTR) -> HRESULT;
+            fn SetAuthoritativeRestore(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] bAuth: bool) -> HRESULT;
+            fn SetRollForward(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] rollType: VSS_ROLLFORWARD_TYPE, #[in] #[read_only] wszRollForwardPoint: LPCWSTR) -> HRESULT;
+            fn SetRestoreName(&self, #[in] writerId: VSS_ID, #[in] ct: VSS_COMPONENT_TYPE, #[in] #[read_only] wszLogicalPath: LPCWSTR, #[in] #[read_only] wszComponentName: LPCWSTR, #[in] #[read_only] wszRestoreName: LPCWSTR) -> HRESULT;
             fn BreakSnapshotSetEx(&self, #[in] SnapshotSetID: VSS_ID, #[in] dwBreakFlags: DWORD, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
             fn PreFastRecovery(&self, #[in] SnapshotSetID: VSS_ID, #[in] dwPreFastRecoveryFlags: DWORD, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
             fn FastRecovery(&self, #[in] SnapshotSetID: VSS_ID, #[in] dwFastRecoveryFlags: DWORD, #[out] ppAsync: *mut IVssAsync) -> HRESULT;
@@ -84,13 +84,13 @@ mod Windows {
         #[guid(0xc191bfbc_b602_4675_8bd1_67d642f529d5)]
         interface IVssBackupComponentsEx3: IVssBackupComponentsEx2 {
             fn GetWriterStatusEx(&self, #[in] iWriter: UINT, #[out] pidInstance: *mut VSS_ID, #[out] pidWriter: *mut VSS_ID, #[out] pbstrWriter: *mut BSTR, #[out] pnStatus: *mut VSS_WRITER_STATE, #[out] phrFailureWriter: *mut HRESULT, #[opt] #[out] phrApplication: *mut HRESULT, #[opt] #[out] pbstrApplicationMessage: *mut BSTR) -> HRESULT;
-            fn AddSnapshotToRecoverySet(&self, #[in] snapshotId: VSS_ID, #[in] dwFlags: DWORD, #[in] #[opt] pwszDestinationVolume: VSS_PWSZ) -> HRESULT;
+            fn AddSnapshotToRecoverySet(&self, #[in] snapshotId: VSS_ID, #[in] dwFlags: DWORD, #[in] #[opt] #[read_only] pwszDestinationVolume: VSS_PWSZ) -> HRESULT;
             fn RecoverSet(&self, #[in] dwFlags: DWORD, #[out] #[retval] ppAsync: *mut IVssAsync) -> HRESULT;
             fn GetSessionId(&self, #[out] idSession: *mut VSS_ID) -> HRESULT;
         }
         #[guid(0xf434c2fd_b553_4961_a9f9_a8e90b673e53)]
         interface IVssBackupComponentsEx4: IVssBackupComponentsEx3 {
-            fn GetRootAndLogicalPrefixPaths(&self, #[in] pwszFilePath: VSS_PWSZ, #[out] ppwszRootPath: *mut VSS_PWSZ, #[out] ppwszLogicalPrefix: *mut VSS_PWSZ, #[in] #[opt] bNormalizeFQDNforRootPath: BOOL) -> HRESULT;
+            fn GetRootAndLogicalPrefixPaths(&self, #[in] #[read_only] pwszFilePath: VSS_PWSZ, #[out] ppwszRootPath: *mut VSS_PWSZ, #[out] ppwszLogicalPrefix: *mut VSS_PWSZ, #[in] #[opt] bNormalizeFQDNforRootPath: BOOL) -> HRESULT;
         }
         #[guid(0x902fcf7f_b7fd_42f8_81f1_b2e400b1e5bd)]
         interface IVssExamineWriterMetadata: IUnknown {
@@ -103,8 +103,8 @@ mod Windows {
             fn GetAlternateLocationMapping(&self, #[in] iMapping: UINT, #[out] ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
             fn GetBackupSchema(&self, #[out] pdwSchemaMask: *mut DWORD) -> HRESULT;
             fn GetDocument(&self, #[out] pDoc: *mut IXMLDOMDocument) -> HRESULT;
-            fn SaveAsXML(&self, #[in] pbstrXML: *mut BSTR) -> HRESULT;
-            fn LoadFromXML(&self, #[in] bstrXML: BSTR) -> HRESULT;
+            fn SaveAsXML(&self, #[in] #[read_only] pbstrXML: *mut BSTR) -> HRESULT;
+            fn LoadFromXML(&self, #[in] #[read_only] bstrXML: BSTR) -> HRESULT;
         }
         #[guid(0x0c0e5ec0_ca44_472b_b702_e652db1c0451)]
         interface IVssExamineWriterMetadataEx: IVssExamineWriterMetadata {
@@ -118,7 +118,7 @@ mod Windows {
         }
         interface IVssWMComponent: IUnknown {
             fn GetComponentInfo(&self, #[out] ppInfo: *mut PVSSCOMPONENTINFO) -> HRESULT;
-            fn FreeComponentInfo(&self, #[in] pInfo: PVSSCOMPONENTINFO) -> HRESULT;
+            fn FreeComponentInfo(&self, #[in] #[read_only] pInfo: PVSSCOMPONENTINFO) -> HRESULT;
             fn GetFile(&self, #[in] iFile: UINT, #[out] ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
             fn GetDatabaseFile(&self, #[in] iDBFile: UINT, #[out] ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
             fn GetDatabaseLogFile(&self, #[in] iDbLogFile: UINT, #[out] ppFiledesc: *mut IVssWMFiledesc) -> HRESULT;
@@ -131,10 +131,10 @@ mod Windows {
             base1: IUnknown,
         }
         #[library("VSSAPI.DLL")]
-        extern fn IsVolumeSnapshottedInternal(#[in] #[null_terminated] pwszVolumeName: VSS_PWSZ, #[out] pbSnapshotsPresent: *mut BOOL, #[out] plSnapshotCapability: *mut LONG) -> HRESULT;
+        extern fn IsVolumeSnapshottedInternal(#[in] #[null_terminated] #[read_only] pwszVolumeName: VSS_PWSZ, #[out] pbSnapshotsPresent: *mut BOOL, #[out] plSnapshotCapability: *mut LONG) -> HRESULT;
         type PVSSCOMPONENTINFO = *const VSS_COMPONENTINFO;
         #[library("VSSAPI.DLL")]
-        extern fn ShouldBlockRevertInternal(#[in] wszVolumeName: LPCWSTR, #[out] pbBlock: *mut bool) -> HRESULT;
+        extern fn ShouldBlockRevertInternal(#[in] #[read_only] wszVolumeName: LPCWSTR, #[out] pbBlock: *mut bool) -> HRESULT;
         struct VSS_COMPONENTINFO {
             r#type: VSS_COMPONENT_TYPE,
             bstrLogicalPath: BSTR,
@@ -154,6 +154,6 @@ mod Windows {
         }
         const VSS_SW_BOOTABLE_STATE: i32 = 1;
         #[library("VSSAPI.DLL")]
-        extern fn VssFreeSnapshotPropertiesInternal(#[in] pProp: *mut VSS_SNAPSHOT_PROP);
+        extern fn VssFreeSnapshotPropertiesInternal(#[in] #[read_only] pProp: *mut VSS_SNAPSHOT_PROP);
     }
 }

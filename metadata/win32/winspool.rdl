@@ -16,55 +16,55 @@ mod Windows {
         const APD_STRICT_DOWNGRADE: i32 = 2;
         const APD_STRICT_UPGRADE: i32 = 1;
         #[library("WINSPOOL.DRV")]
-        extern fn AbortPrinter(#[in] hPrinter: HANDLE) -> BOOL;
+        extern fn AbortPrinter(#[in] #[read_only] hPrinter: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddFormA(#[in] hPrinter: HANDLE, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
+        extern fn AddFormA(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddFormW(#[in] hPrinter: HANDLE, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
+        extern fn AddFormW(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddJobA(#[in] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pData: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn AddJobA(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pData: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddJobW(#[in] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pData: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn AddJobW(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pData: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddMonitorA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[in] #[incomplete] #[opt] pMonitors: LPBYTE) -> BOOL;
+        extern fn AddMonitorA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[in] #[incomplete] #[opt] pMonitors: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddMonitorW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[in] #[incomplete] #[opt] pMonitors: LPBYTE) -> BOOL;
+        extern fn AddMonitorW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[in] #[incomplete] #[opt] pMonitors: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPortA(#[in] #[opt] pName: LPSTR, #[in] hWnd: HWND, #[in] pMonitorName: LPSTR) -> BOOL;
+        extern fn AddPortA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pMonitorName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPortW(#[in] #[opt] pName: LPWSTR, #[in] hWnd: HWND, #[in] pMonitorName: LPWSTR) -> BOOL;
+        extern fn AddPortW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pMonitorName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrintProcessorA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, #[in] pPathName: LPSTR, #[in] pPrintProcessorName: LPSTR) -> BOOL;
+        extern fn AddPrintProcessorA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, #[in] #[read_only] pPathName: LPSTR, #[in] #[read_only] pPrintProcessorName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrintProcessorW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, #[in] pPathName: LPWSTR, #[in] pPrintProcessorName: LPWSTR) -> BOOL;
+        extern fn AddPrintProcessorW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, #[in] #[read_only] pPathName: LPWSTR, #[in] #[read_only] pPrintProcessorName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrintProvidorA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[in] #[incomplete] pProvidorInfo: LPBYTE) -> BOOL;
+        extern fn AddPrintProvidorA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[in] #[incomplete] pProvidorInfo: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrintProvidorW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[in] #[incomplete] pProvidorInfo: LPBYTE) -> BOOL;
+        extern fn AddPrintProvidorW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[in] #[incomplete] pProvidorInfo: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[incomplete] pPrinter: LPBYTE) -> HANDLE;
+        extern fn AddPrinterA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[incomplete] pPrinter: LPBYTE) -> HANDLE;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterConnection2A(#[in] #[opt] hWnd: HWND, #[in] pszName: LPCSTR, dwLevel: DWORD, #[in] pConnectionInfo: PVOID) -> BOOL;
+        extern fn AddPrinterConnection2A(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] pszName: LPCSTR, dwLevel: DWORD, #[in] #[read_only] pConnectionInfo: PVOID) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterConnection2W(#[in] #[opt] hWnd: HWND, #[in] pszName: LPCWSTR, dwLevel: DWORD, #[in] pConnectionInfo: PVOID) -> BOOL;
+        extern fn AddPrinterConnection2W(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] pszName: LPCWSTR, dwLevel: DWORD, #[in] #[read_only] pConnectionInfo: PVOID) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterConnectionA(#[in] pName: LPSTR) -> BOOL;
+        extern fn AddPrinterConnectionA(#[in] #[read_only] pName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterConnectionW(#[in] pName: LPWSTR) -> BOOL;
+        extern fn AddPrinterConnectionW(#[in] #[read_only] pName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterDriverA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[in] pDriverInfo: LPBYTE) -> BOOL;
+        extern fn AddPrinterDriverA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[in] #[read_only] pDriverInfo: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterDriverExA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[incomplete] lpbDriverInfo: PBYTE, #[in] dwFileCopyFlags: DWORD) -> BOOL;
+        extern fn AddPrinterDriverExA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[incomplete] lpbDriverInfo: PBYTE, #[in] dwFileCopyFlags: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterDriverExW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[incomplete] lpbDriverInfo: PBYTE, #[in] dwFileCopyFlags: DWORD) -> BOOL;
+        extern fn AddPrinterDriverExW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[incomplete] lpbDriverInfo: PBYTE, #[in] dwFileCopyFlags: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterDriverW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[in] pDriverInfo: LPBYTE) -> BOOL;
+        extern fn AddPrinterDriverW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[in] #[read_only] pDriverInfo: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn AddPrinterW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[incomplete] pPrinter: LPBYTE) -> HANDLE;
+        extern fn AddPrinterW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[incomplete] pPrinter: LPBYTE) -> HANDLE;
         #[library("WINSPOOL.DRV")]
-        extern fn AdvancedDocumentPropertiesA(#[in] hWnd: HWND, #[in] hPrinter: HANDLE, #[in] pDeviceName: LPSTR, #[in] #[opt] #[out] pDevModeOutput: PDEVMODEA, #[in] #[opt] pDevModeInput: PDEVMODEA) -> LONG;
+        extern fn AdvancedDocumentPropertiesA(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pDeviceName: LPSTR, #[in] #[opt] #[out] pDevModeOutput: PDEVMODEA, #[in] #[opt] #[read_only] pDevModeInput: PDEVMODEA) -> LONG;
         #[library("WINSPOOL.DRV")]
-        extern fn AdvancedDocumentPropertiesW(#[in] hWnd: HWND, #[in] hPrinter: HANDLE, #[in] pDeviceName: LPWSTR, #[in] #[opt] #[out] pDevModeOutput: PDEVMODEW, #[in] #[opt] pDevModeInput: PDEVMODEW) -> LONG;
+        extern fn AdvancedDocumentPropertiesW(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pDeviceName: LPWSTR, #[in] #[opt] #[out] pDevModeOutput: PDEVMODEW, #[in] #[opt] #[read_only] pDevModeInput: PDEVMODEW) -> LONG;
         const BIDI_ACCESS_ADMINISTRATOR: i32 = 1;
         const BIDI_ACCESS_USER: i32 = 2;
         #[encoding("utf-16")]
@@ -139,21 +139,21 @@ mod Windows {
             szPackageID: [WCHAR; 260],
         }
         #[library("WINSPOOL.DRV")]
-        extern fn ClosePrinter(#[in] hPrinter: HANDLE) -> BOOL;
+        extern fn ClosePrinter(#[in] #[read_only] hPrinter: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn CloseSpoolFileHandle(#[in] hPrinter: HANDLE, #[in] hSpoolFile: HANDLE) -> BOOL;
+        extern fn CloseSpoolFileHandle(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] hSpoolFile: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn CommitSpoolData(#[in] hPrinter: HANDLE, #[in] hSpoolFile: HANDLE, cbCommit: DWORD) -> HANDLE;
+        extern fn CommitSpoolData(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] hSpoolFile: HANDLE, cbCommit: DWORD) -> HANDLE;
         #[library("WINSPOOL.DRV")]
-        extern fn ConfigurePortA(#[in] #[opt] pName: LPSTR, #[in] hWnd: HWND, #[in] pPortName: LPSTR) -> BOOL;
+        extern fn ConfigurePortA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pPortName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn ConfigurePortW(#[in] #[opt] pName: LPWSTR, #[in] hWnd: HWND, #[in] pPortName: LPWSTR) -> BOOL;
+        extern fn ConfigurePortW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pPortName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn ConnectToPrinterDlg(#[in] hwnd: HWND, Flags: DWORD) -> HANDLE;
+        extern fn ConnectToPrinterDlg(#[in] #[read_only] hwnd: HWND, Flags: DWORD) -> HANDLE;
         #[library("WINSPOOL.DRV")]
-        extern fn CorePrinterDriverInstalledA(#[in] #[opt] pszServer: LPCSTR, #[in] #[opt] pszEnvironment: LPCSTR, #[in] CoreDriverGUID: GUID, #[in] ftDriverDate: FILETIME, #[in] dwlDriverVersion: DWORDLONG, #[out] pbDriverInstalled: *mut BOOL) -> HRESULT;
+        extern fn CorePrinterDriverInstalledA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR, #[in] CoreDriverGUID: GUID, #[in] ftDriverDate: FILETIME, #[in] dwlDriverVersion: DWORDLONG, #[out] pbDriverInstalled: *mut BOOL) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn CorePrinterDriverInstalledW(#[in] #[opt] pszServer: LPCWSTR, #[in] #[opt] pszEnvironment: LPCWSTR, #[in] CoreDriverGUID: GUID, #[in] ftDriverDate: FILETIME, #[in] dwlDriverVersion: DWORDLONG, #[out] pbDriverInstalled: *mut BOOL) -> HRESULT;
+        extern fn CorePrinterDriverInstalledW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR, #[in] CoreDriverGUID: GUID, #[in] ftDriverDate: FILETIME, #[in] dwlDriverVersion: DWORDLONG, #[out] pbDriverInstalled: *mut BOOL) -> HRESULT;
         type DATATYPES_INFO_1 = DATATYPES_INFO_1A;
         struct DATATYPES_INFO_1A {
             pName: LPSTR,
@@ -408,61 +408,61 @@ mod Windows {
         const DSPRINT_UNPUBLISH: i32 = 4;
         const DSPRINT_UPDATE: i32 = 2;
         #[library("WINSPOOL.DRV")]
-        extern fn DeleteFormA(#[in] hPrinter: HANDLE, #[in] pFormName: LPSTR) -> BOOL;
+        extern fn DeleteFormA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pFormName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeleteFormW(#[in] hPrinter: HANDLE, #[in] pFormName: LPWSTR) -> BOOL;
+        extern fn DeleteFormW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pFormName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeleteJobNamedProperty(#[in] hPrinter: HANDLE, #[in] JobId: DWORD, #[in] pszName: PCWSTR) -> DWORD;
+        extern fn DeleteJobNamedProperty(#[in] #[read_only] hPrinter: HANDLE, #[in] JobId: DWORD, #[in] #[read_only] pszName: PCWSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DeleteMonitorA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, #[in] pMonitorName: LPSTR) -> BOOL;
+        extern fn DeleteMonitorA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, #[in] #[read_only] pMonitorName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeleteMonitorW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, #[in] pMonitorName: LPWSTR) -> BOOL;
+        extern fn DeleteMonitorW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, #[in] #[read_only] pMonitorName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePortA(#[in] #[opt] pName: LPSTR, #[in] hWnd: HWND, #[in] pPortName: LPSTR) -> BOOL;
+        extern fn DeletePortA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pPortName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePortW(#[in] #[opt] pName: LPWSTR, #[in] hWnd: HWND, #[in] pPortName: LPWSTR) -> BOOL;
+        extern fn DeletePortW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pPortName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrintProcessorA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, #[in] pPrintProcessorName: LPSTR) -> BOOL;
+        extern fn DeletePrintProcessorA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, #[in] #[read_only] pPrintProcessorName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrintProcessorW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, #[in] pPrintProcessorName: LPWSTR) -> BOOL;
+        extern fn DeletePrintProcessorW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, #[in] #[read_only] pPrintProcessorName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrintProvidorA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, #[in] pPrintProvidorName: LPSTR) -> BOOL;
+        extern fn DeletePrintProvidorA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, #[in] #[read_only] pPrintProvidorName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrintProvidorW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, #[in] pPrintProvidorName: LPWSTR) -> BOOL;
+        extern fn DeletePrintProvidorW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, #[in] #[read_only] pPrintProvidorName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
         extern fn DeletePrinter(#[in] #[out] hPrinter: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterConnectionA(#[in] pName: LPSTR) -> BOOL;
+        extern fn DeletePrinterConnectionA(#[in] #[read_only] pName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterConnectionW(#[in] pName: LPWSTR) -> BOOL;
+        extern fn DeletePrinterConnectionW(#[in] #[read_only] pName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDataA(#[in] hPrinter: HANDLE, #[in] pValueName: LPSTR) -> DWORD;
+        extern fn DeletePrinterDataA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pValueName: LPSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDataExA(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCSTR, #[in] pValueName: LPCSTR) -> DWORD;
+        extern fn DeletePrinterDataExA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCSTR, #[in] #[read_only] pValueName: LPCSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDataExW(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCWSTR, #[in] pValueName: LPCWSTR) -> DWORD;
+        extern fn DeletePrinterDataExW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCWSTR, #[in] #[read_only] pValueName: LPCWSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDataW(#[in] hPrinter: HANDLE, #[in] pValueName: LPWSTR) -> DWORD;
+        extern fn DeletePrinterDataW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pValueName: LPWSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDriverA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, #[in] pDriverName: LPSTR) -> BOOL;
+        extern fn DeletePrinterDriverA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, #[in] #[read_only] pDriverName: LPSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDriverExA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, #[in] pDriverName: LPSTR, dwDeleteFlag: DWORD, dwVersionFlag: DWORD) -> BOOL;
+        extern fn DeletePrinterDriverExA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, #[in] #[read_only] pDriverName: LPSTR, dwDeleteFlag: DWORD, dwVersionFlag: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDriverExW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, #[in] pDriverName: LPWSTR, dwDeleteFlag: DWORD, dwVersionFlag: DWORD) -> BOOL;
+        extern fn DeletePrinterDriverExW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, #[in] #[read_only] pDriverName: LPWSTR, dwDeleteFlag: DWORD, dwVersionFlag: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDriverPackageA(#[in] #[opt] pszServer: LPCSTR, #[in] pszInfPath: LPCSTR, #[in] #[opt] pszEnvironment: LPCSTR) -> HRESULT;
+        extern fn DeletePrinterDriverPackageA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[read_only] pszInfPath: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDriverPackageW(#[in] #[opt] pszServer: LPCWSTR, #[in] pszInfPath: LPCWSTR, #[in] #[opt] pszEnvironment: LPCWSTR) -> HRESULT;
+        extern fn DeletePrinterDriverPackageW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[read_only] pszInfPath: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterDriverW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, #[in] pDriverName: LPWSTR) -> BOOL;
+        extern fn DeletePrinterDriverW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, #[in] #[read_only] pDriverName: LPWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterKeyA(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCSTR) -> DWORD;
+        extern fn DeletePrinterKeyA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DeletePrinterKeyW(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCWSTR) -> DWORD;
+        extern fn DeletePrinterKeyW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCWSTR) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn DocumentPropertiesA(#[in] #[opt] hWnd: HWND, #[in] hPrinter: HANDLE, #[in] pDeviceName: LPSTR, #[opt] #[out] pDevModeOutput: PDEVMODEA, #[in] #[opt] pDevModeInput: PDEVMODEA, fMode: DWORD) -> LONG;
+        extern fn DocumentPropertiesA(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pDeviceName: LPSTR, #[opt] #[out] pDevModeOutput: PDEVMODEA, #[in] #[opt] #[read_only] pDevModeInput: PDEVMODEA, fMode: DWORD) -> LONG;
         #[library("WINSPOOL.DRV")]
-        extern fn DocumentPropertiesW(#[in] #[opt] hWnd: HWND, #[in] hPrinter: HANDLE, #[in] pDeviceName: LPWSTR, #[opt] #[out] pDevModeOutput: PDEVMODEW, #[in] #[opt] pDevModeInput: PDEVMODEW, fMode: DWORD) -> LONG;
+        extern fn DocumentPropertiesW(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pDeviceName: LPWSTR, #[opt] #[out] pDevModeOutput: PDEVMODEW, #[in] #[opt] #[read_only] pDevModeInput: PDEVMODEW, fMode: DWORD) -> LONG;
         #[repr(i32)]
         enum EPrintPropertyType {
             kPropertyTypeString = 1,
@@ -516,57 +516,57 @@ mod Windows {
         const ERROR_BIDI_UNSUPPORTED_CLIENT_LANGUAGE: i32 = 13017;
         const ERROR_BIDI_UNSUPPORTED_RESOURCE_FORMAT: i32 = 13018;
         #[library("WINSPOOL.DRV")]
-        extern fn EndDocPrinter(#[in] hPrinter: HANDLE) -> BOOL;
+        extern fn EndDocPrinter(#[in] #[read_only] hPrinter: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EndPagePrinter(#[in] hPrinter: HANDLE) -> BOOL;
+        extern fn EndPagePrinter(#[in] #[read_only] hPrinter: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumFormsA(#[in] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumFormsA(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumFormsW(#[in] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumFormsW(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumJobNamedProperties(#[in] hPrinter: HANDLE, #[in] JobId: DWORD, #[out] pcProperties: *mut DWORD, #[incomplete] #[out] ppProperties: *mut *mut PrintNamedProperty) -> DWORD;
+        extern fn EnumJobNamedProperties(#[in] #[read_only] hPrinter: HANDLE, #[in] JobId: DWORD, #[out] pcProperties: *mut DWORD, #[incomplete] #[out] ppProperties: *mut *mut PrintNamedProperty) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumJobsA(#[in] hPrinter: HANDLE, FirstJob: DWORD, NoJobs: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumJobsA(#[in] #[read_only] hPrinter: HANDLE, FirstJob: DWORD, NoJobs: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumJobsW(#[in] hPrinter: HANDLE, FirstJob: DWORD, NoJobs: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumJobsW(#[in] #[read_only] hPrinter: HANDLE, FirstJob: DWORD, NoJobs: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumMonitorsA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pMonitor: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumMonitorsA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pMonitor: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumMonitorsW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pMonitor: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumMonitorsW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pMonitor: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPortsA(#[in] #[opt] pName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPort: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPortsA(#[in] #[opt] #[read_only] pName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPort: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPortsW(#[in] #[opt] pName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPort: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPortsW(#[in] #[opt] #[read_only] pName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPort: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrintProcessorDatatypesA(#[in] #[opt] pName: LPSTR, #[in] pPrintProcessorName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDatatypes: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrintProcessorDatatypesA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[read_only] pPrintProcessorName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDatatypes: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrintProcessorDatatypesW(#[in] #[opt] pName: LPWSTR, #[in] pPrintProcessorName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDatatypes: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrintProcessorDatatypesW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[read_only] pPrintProcessorName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDatatypes: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrintProcessorsA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrintProcessorsA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrintProcessorsW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrintProcessorsW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterDataA(#[in] hPrinter: HANDLE, dwIndex: DWORD, #[buffer(bytes(cbValueName))] #[out] pValueName: LPSTR, cbValueName: DWORD, #[out] pcbValueName: LPDWORD, #[opt] #[out] pType: LPDWORD, #[buffer(cbData)] #[opt] #[out] pData: LPBYTE, cbData: DWORD, #[incomplete] #[opt] #[out] pcbData: LPDWORD) -> DWORD;
+        extern fn EnumPrinterDataA(#[in] #[read_only] hPrinter: HANDLE, dwIndex: DWORD, #[buffer(bytes(cbValueName))] #[out] pValueName: LPSTR, cbValueName: DWORD, #[out] pcbValueName: LPDWORD, #[opt] #[out] pType: LPDWORD, #[buffer(cbData)] #[opt] #[out] pData: LPBYTE, cbData: DWORD, #[incomplete] #[opt] #[out] pcbData: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterDataExA(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCSTR, #[buffer(bytes(cbEnumValues))] #[opt] #[out] pEnumValues: LPBYTE, cbEnumValues: DWORD, #[out] pcbEnumValues: LPDWORD, #[out] pnEnumValues: LPDWORD) -> DWORD;
+        extern fn EnumPrinterDataExA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCSTR, #[buffer(bytes(cbEnumValues))] #[opt] #[out] pEnumValues: LPBYTE, cbEnumValues: DWORD, #[out] pcbEnumValues: LPDWORD, #[out] pnEnumValues: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterDataExW(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCWSTR, #[buffer(bytes(cbEnumValues))] #[opt] #[out] pEnumValues: LPBYTE, cbEnumValues: DWORD, #[out] pcbEnumValues: LPDWORD, #[out] pnEnumValues: LPDWORD) -> DWORD;
+        extern fn EnumPrinterDataExW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCWSTR, #[buffer(bytes(cbEnumValues))] #[opt] #[out] pEnumValues: LPBYTE, cbEnumValues: DWORD, #[out] pcbEnumValues: LPDWORD, #[out] pnEnumValues: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterDataW(#[in] hPrinter: HANDLE, dwIndex: DWORD, #[buffer(bytes(cbValueName))] #[out] pValueName: LPWSTR, cbValueName: DWORD, #[out] pcbValueName: LPDWORD, #[opt] #[out] pType: LPDWORD, #[buffer(cbData)] #[opt] #[out] pData: LPBYTE, cbData: DWORD, #[incomplete] #[opt] #[out] pcbData: LPDWORD) -> DWORD;
+        extern fn EnumPrinterDataW(#[in] #[read_only] hPrinter: HANDLE, dwIndex: DWORD, #[buffer(bytes(cbValueName))] #[out] pValueName: LPWSTR, cbValueName: DWORD, #[out] pcbValueName: LPDWORD, #[opt] #[out] pType: LPDWORD, #[buffer(cbData)] #[opt] #[out] pData: LPBYTE, cbData: DWORD, #[incomplete] #[opt] #[out] pcbData: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterDriversA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrinterDriversA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterDriversW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrinterDriversW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterKeyA(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCSTR, #[buffer(bytes(cbSubkey))] #[opt] #[out] pSubkey: LPSTR, cbSubkey: DWORD, #[out] pcbSubkey: LPDWORD) -> DWORD;
+        extern fn EnumPrinterKeyA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCSTR, #[buffer(bytes(cbSubkey))] #[opt] #[out] pSubkey: LPSTR, cbSubkey: DWORD, #[out] pcbSubkey: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrinterKeyW(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCWSTR, #[buffer(bytes(cbSubkey))] #[opt] #[out] pSubkey: LPWSTR, cbSubkey: DWORD, #[out] pcbSubkey: LPDWORD) -> DWORD;
+        extern fn EnumPrinterKeyW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCWSTR, #[buffer(bytes(cbSubkey))] #[opt] #[out] pSubkey: LPWSTR, cbSubkey: DWORD, #[out] pcbSubkey: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrintersA(#[in] Flags: DWORD, #[in] #[opt] Name: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinterEnum: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrintersA(#[in] Flags: DWORD, #[in] #[opt] #[read_only] Name: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinterEnum: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn EnumPrintersW(#[in] Flags: DWORD, #[in] #[opt] Name: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinterEnum: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
+        extern fn EnumPrintersW(#[in] Flags: DWORD, #[in] #[opt] #[read_only] Name: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinterEnum: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD, #[out] pcReturned: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn ExtDeviceMode(#[in] #[opt] hWnd: HWND, #[in] #[opt] hInst: HANDLE, #[in] #[opt] #[out] pDevModeOutput: LPDEVMODEA, #[in] #[opt] pDeviceName: LPSTR, #[in] #[opt] pPort: LPSTR, #[in] #[opt] pDevModeInput: LPDEVMODEA, #[in] #[opt] pProfile: LPSTR, fMode: DWORD) -> LONG;
+        extern fn ExtDeviceMode(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hInst: HANDLE, #[in] #[opt] #[out] pDevModeOutput: LPDEVMODEA, #[in] #[opt] #[read_only] pDeviceName: LPSTR, #[in] #[opt] #[read_only] pPort: LPSTR, #[in] #[opt] #[read_only] pDevModeInput: LPDEVMODEA, #[in] #[opt] #[read_only] pProfile: LPSTR, fMode: DWORD) -> LONG;
         const FORM_BUILTIN: i32 = 1;
         type FORM_INFO_1 = FORM_INFO_1A;
         struct FORM_INFO_1A {
@@ -609,84 +609,84 @@ mod Windows {
         const FORM_PRINTER: i32 = 2;
         const FORM_USER: i32 = 0;
         #[library("WINSPOOL.DRV")]
-        extern fn FindClosePrinterChangeNotification(#[in] hChange: HANDLE) -> BOOL;
+        extern fn FindClosePrinterChangeNotification(#[in] #[read_only] hChange: HANDLE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn FindFirstPrinterChangeNotification(#[in] hPrinter: HANDLE, fdwFilter: DWORD, fdwOptions: DWORD, #[in] #[opt] pPrinterNotifyOptions: PVOID) -> HANDLE;
+        extern fn FindFirstPrinterChangeNotification(#[in] #[read_only] hPrinter: HANDLE, fdwFilter: DWORD, fdwOptions: DWORD, #[in] #[opt] #[read_only] pPrinterNotifyOptions: PVOID) -> HANDLE;
         #[library("WINSPOOL.DRV")]
-        extern fn FindNextPrinterChangeNotification(#[in] hChange: HANDLE, #[opt] #[out] pdwChange: PDWORD, #[in] #[opt] pvReserved: LPVOID, #[opt] #[out] ppPrinterNotifyInfo: *mut LPVOID) -> BOOL;
+        extern fn FindNextPrinterChangeNotification(#[in] #[read_only] hChange: HANDLE, #[opt] #[out] pdwChange: PDWORD, #[in] #[opt] #[read_only] pvReserved: LPVOID, #[opt] #[out] ppPrinterNotifyInfo: *mut LPVOID) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn FlushPrinter(#[in] hPrinter: HANDLE, #[buffer(bytes(cbBuf))] #[in] #[opt] pBuf: LPVOID, cbBuf: DWORD, #[out] pcWritten: LPDWORD, cSleep: DWORD) -> BOOL;
+        extern fn FlushPrinter(#[in] #[read_only] hPrinter: HANDLE, #[buffer(bytes(cbBuf))] #[in] #[opt] #[read_only] pBuf: LPVOID, cbBuf: DWORD, #[out] pcWritten: LPDWORD, cSleep: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
         extern fn FreePrintNamedPropertyArray(#[in] cProperties: DWORD, #[in] #[incomplete] #[opt] #[out] ppProperties: *mut *mut PrintNamedProperty);
         #[library("WINSPOOL.DRV")]
         extern fn FreePrintPropertyValue(#[in] #[out] pValue: *mut PrintPropertyValue);
         #[library("WINSPOOL.DRV")]
-        extern fn FreePrinterNotifyInfo(#[in] pPrinterNotifyInfo: PPRINTER_NOTIFY_INFO) -> BOOL;
+        extern fn FreePrinterNotifyInfo(#[in] #[read_only] pPrinterNotifyInfo: PPRINTER_NOTIFY_INFO) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetCorePrinterDriversA(#[in] #[opt] pszServer: LPCSTR, #[in] #[opt] pszEnvironment: LPCSTR, #[in] pszzCoreDriverDependencies: LPCSTR, #[in] cCorePrinterDrivers: DWORD, #[buffer(cCorePrinterDrivers)] #[out] pCorePrinterDrivers: PCORE_PRINTER_DRIVERA) -> HRESULT;
+        extern fn GetCorePrinterDriversA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR, #[in] #[read_only] pszzCoreDriverDependencies: LPCSTR, #[in] cCorePrinterDrivers: DWORD, #[buffer(cCorePrinterDrivers)] #[out] pCorePrinterDrivers: PCORE_PRINTER_DRIVERA) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn GetCorePrinterDriversW(#[in] #[opt] pszServer: LPCWSTR, #[in] #[opt] pszEnvironment: LPCWSTR, #[in] pszzCoreDriverDependencies: LPCWSTR, #[in] cCorePrinterDrivers: DWORD, #[buffer(cCorePrinterDrivers)] #[out] pCorePrinterDrivers: PCORE_PRINTER_DRIVERW) -> HRESULT;
+        extern fn GetCorePrinterDriversW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR, #[in] #[read_only] pszzCoreDriverDependencies: LPCWSTR, #[in] cCorePrinterDrivers: DWORD, #[buffer(cCorePrinterDrivers)] #[out] pCorePrinterDrivers: PCORE_PRINTER_DRIVERW) -> HRESULT;
         #[library("WINSPOOL.DRV")]
         extern fn GetDefaultPrinterA(#[buffer(*pcchBuffer)] #[opt] #[out] pszBuffer: LPSTR, #[in] #[out] pcchBuffer: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
         extern fn GetDefaultPrinterW(#[buffer(*pcchBuffer)] #[opt] #[out] pszBuffer: LPWSTR, #[in] #[out] pcchBuffer: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetFormA(#[in] hPrinter: HANDLE, #[in] pFormName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetFormA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pFormName: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetFormW(#[in] hPrinter: HANDLE, #[in] pFormName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetFormW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pFormName: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pForm: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetJobA(#[in] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetJobA(#[in] #[read_only] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetJobNamedPropertyValue(#[in] hPrinter: HANDLE, #[in] JobId: DWORD, #[in] pszName: PCWSTR, #[out] pValue: *mut PrintPropertyValue) -> DWORD;
+        extern fn GetJobNamedPropertyValue(#[in] #[read_only] hPrinter: HANDLE, #[in] JobId: DWORD, #[in] #[read_only] pszName: PCWSTR, #[out] pValue: *mut PrintPropertyValue) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn GetJobW(#[in] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetJobW(#[in] #[read_only] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pJob: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
         extern fn GetPrintExecutionData(#[out] pData: *mut PRINT_EXECUTION_DATA) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrintOutputInfo(#[in] hWnd: HWND, #[in] pszPrinter: PCWSTR, #[out] phFile: *mut HANDLE, #[out] ppszOutputFile: *mut PWSTR) -> HRESULT;
+        extern fn GetPrintOutputInfo(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] pszPrinter: PCWSTR, #[out] phFile: *mut HANDLE, #[out] ppszOutputFile: *mut PWSTR) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrintProcessorDirectoryA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrintProcessorDirectoryA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrintProcessorDirectoryW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrintProcessorDirectoryW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrintProcessorInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterA(#[in] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinter: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterA(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinter: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDataA(#[in] hPrinter: HANDLE, #[in] pValueName: LPSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
+        extern fn GetPrinterDataA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pValueName: LPSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDataExA(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCSTR, #[in] pValueName: LPCSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
+        extern fn GetPrinterDataExA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCSTR, #[in] #[read_only] pValueName: LPCSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDataExW(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCWSTR, #[in] pValueName: LPCWSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
+        extern fn GetPrinterDataExW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCWSTR, #[in] #[read_only] pValueName: LPCWSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDataW(#[in] hPrinter: HANDLE, #[in] pValueName: LPWSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
+        extern fn GetPrinterDataW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pValueName: LPWSTR, #[opt] #[out] pType: LPDWORD, #[buffer(bytes(nSize))] #[opt] #[out] pData: LPBYTE, nSize: DWORD, #[out] pcbNeeded: LPDWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriver2A(#[in] #[opt] hWnd: HWND, #[in] hPrinter: HANDLE, #[in] #[opt] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterDriver2A(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE, #[in] #[opt] #[read_only] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriver2W(#[in] #[opt] hWnd: HWND, #[in] hPrinter: HANDLE, #[in] #[opt] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterDriver2W(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriverA(#[in] hPrinter: HANDLE, #[in] #[opt] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterDriverA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[opt] #[read_only] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriverDirectoryA(#[in] #[opt] pName: LPSTR, #[in] #[opt] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverDirectory: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterDriverDirectoryA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[opt] #[read_only] pEnvironment: LPSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverDirectory: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriverDirectoryW(#[in] #[opt] pName: LPWSTR, #[in] #[opt] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverDirectory: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterDriverDirectoryW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverDirectory: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriverPackagePathA(#[in] #[opt] pszServer: LPCSTR, #[in] #[opt] pszEnvironment: LPCSTR, #[in] #[opt] pszLanguage: LPCSTR, #[in] pszPackageID: LPCSTR, #[buffer(cchDriverPackageCab)] #[in] #[opt] #[out] pszDriverPackageCab: LPSTR, #[in] #[opt] cchDriverPackageCab: DWORD, #[out] pcchRequiredSize: LPDWORD) -> HRESULT;
+        extern fn GetPrinterDriverPackagePathA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR, #[in] #[opt] #[read_only] pszLanguage: LPCSTR, #[in] #[read_only] pszPackageID: LPCSTR, #[buffer(cchDriverPackageCab)] #[in] #[opt] #[out] pszDriverPackageCab: LPSTR, #[in] #[opt] cchDriverPackageCab: DWORD, #[out] pcchRequiredSize: LPDWORD) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriverPackagePathW(#[in] #[opt] pszServer: LPCWSTR, #[in] #[opt] pszEnvironment: LPCWSTR, #[in] #[opt] pszLanguage: LPCWSTR, #[in] pszPackageID: LPCWSTR, #[buffer(cchDriverPackageCab)] #[in] #[opt] #[out] pszDriverPackageCab: LPWSTR, #[in] #[opt] cchDriverPackageCab: DWORD, #[out] pcchRequiredSize: LPDWORD) -> HRESULT;
+        extern fn GetPrinterDriverPackagePathW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR, #[in] #[opt] #[read_only] pszLanguage: LPCWSTR, #[in] #[read_only] pszPackageID: LPCWSTR, #[buffer(cchDriverPackageCab)] #[in] #[opt] #[out] pszDriverPackageCab: LPWSTR, #[in] #[opt] cchDriverPackageCab: DWORD, #[out] pcchRequiredSize: LPDWORD) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterDriverW(#[in] hPrinter: HANDLE, #[in] #[opt] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterDriverW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[opt] #[read_only] pEnvironment: LPWSTR, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pDriverInfo: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetPrinterW(#[in] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinter: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
+        extern fn GetPrinterW(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[buffer(bytes(cbBuf))] #[opt] #[out] pPrinter: LPBYTE, cbBuf: DWORD, #[out] pcbNeeded: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn GetSpoolFileHandle(#[in] hPrinter: HANDLE) -> HANDLE;
+        extern fn GetSpoolFileHandle(#[in] #[read_only] hPrinter: HANDLE) -> HANDLE;
         const IPDFP_COPY_ALL_FILES: i32 = 1;
         #[library("WINSPOOL.DRV")]
-        extern fn InstallPrinterDriverFromPackageA(#[in] #[opt] pszServer: LPCSTR, #[in] #[opt] pszInfPath: LPCSTR, #[in] pszDriverName: LPCSTR, #[in] #[opt] pszEnvironment: LPCSTR, #[in] dwFlags: DWORD) -> HRESULT;
+        extern fn InstallPrinterDriverFromPackageA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[opt] #[read_only] pszInfPath: LPCSTR, #[in] #[read_only] pszDriverName: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR, #[in] dwFlags: DWORD) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn InstallPrinterDriverFromPackageW(#[in] #[opt] pszServer: LPCWSTR, #[in] #[opt] pszInfPath: LPCWSTR, #[in] pszDriverName: LPCWSTR, #[in] #[opt] pszEnvironment: LPCWSTR, #[in] dwFlags: DWORD) -> HRESULT;
+        extern fn InstallPrinterDriverFromPackageW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[opt] #[read_only] pszInfPath: LPCWSTR, #[in] #[read_only] pszDriverName: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR, #[in] dwFlags: DWORD) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn IsValidDevmodeA(#[in] #[opt] pDevmode: PDEVMODEA, DevmodeSize: size_t) -> BOOL;
+        extern fn IsValidDevmodeA(#[in] #[opt] #[read_only] pDevmode: PDEVMODEA, DevmodeSize: size_t) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn IsValidDevmodeW(#[in] #[opt] pDevmode: PDEVMODEW, DevmodeSize: size_t) -> BOOL;
+        extern fn IsValidDevmodeW(#[in] #[opt] #[read_only] pDevmode: PDEVMODEW, DevmodeSize: size_t) -> BOOL;
         const JOB_ACCESS_ADMINISTER: i32 = 16;
         const JOB_ACCESS_READ: i32 = 32;
         const JOB_ALL_ACCESS: i32 = 983088;
@@ -1029,13 +1029,13 @@ mod Windows {
         const NORMAL_PRINT: i32 = 0;
         const NO_PRIORITY: i32 = 0;
         #[library("WINSPOOL.DRV")]
-        extern fn OpenPrinter2A(#[in] #[opt] pPrinterName: LPCSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] pDefault: PPRINTER_DEFAULTSA, #[in] #[opt] pOptions: PPRINTER_OPTIONSA) -> BOOL;
+        extern fn OpenPrinter2A(#[in] #[opt] #[read_only] pPrinterName: LPCSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] #[read_only] pDefault: PPRINTER_DEFAULTSA, #[in] #[opt] #[read_only] pOptions: PPRINTER_OPTIONSA) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn OpenPrinter2W(#[in] #[opt] pPrinterName: LPCWSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] pDefault: PPRINTER_DEFAULTSW, #[in] #[opt] pOptions: PPRINTER_OPTIONSW) -> BOOL;
+        extern fn OpenPrinter2W(#[in] #[opt] #[read_only] pPrinterName: LPCWSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] #[read_only] pDefault: PPRINTER_DEFAULTSW, #[in] #[opt] #[read_only] pOptions: PPRINTER_OPTIONSW) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn OpenPrinterA(#[in] #[opt] pPrinterName: LPSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] pDefault: LPPRINTER_DEFAULTSA) -> BOOL;
+        extern fn OpenPrinterA(#[in] #[opt] #[read_only] pPrinterName: LPSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] #[read_only] pDefault: LPPRINTER_DEFAULTSA) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn OpenPrinterW(#[in] #[opt] pPrinterName: LPWSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] pDefault: LPPRINTER_DEFAULTSW) -> BOOL;
+        extern fn OpenPrinterW(#[in] #[opt] #[read_only] pPrinterName: LPWSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] #[read_only] pDefault: LPPRINTER_DEFAULTSW) -> BOOL;
         type PADDJOB_INFO_1 = *mut ADDJOB_INFO_1A;
         type PADDJOB_INFO_1A = *mut ADDJOB_INFO_1A;
         type PADDJOB_INFO_1W = *mut ADDJOB_INFO_1W;
@@ -1665,20 +1665,20 @@ mod Windows {
             },
         }
         #[library("WINSPOOL.DRV")]
-        extern fn PrinterMessageBoxA(#[in] hPrinter: HANDLE, Error: DWORD, #[in] hWnd: HWND, #[in] pText: LPSTR, #[in] pCaption: LPSTR, dwType: DWORD) -> DWORD;
+        extern fn PrinterMessageBoxA(#[in] #[read_only] hPrinter: HANDLE, Error: DWORD, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pText: LPSTR, #[in] #[read_only] pCaption: LPSTR, dwType: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn PrinterMessageBoxW(#[in] hPrinter: HANDLE, Error: DWORD, #[in] hWnd: HWND, #[in] pText: LPWSTR, #[in] pCaption: LPWSTR, dwType: DWORD) -> DWORD;
+        extern fn PrinterMessageBoxW(#[in] #[read_only] hPrinter: HANDLE, Error: DWORD, #[in] #[read_only] hWnd: HWND, #[in] #[read_only] pText: LPWSTR, #[in] #[read_only] pCaption: LPWSTR, dwType: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn PrinterProperties(#[in] hWnd: HWND, #[in] hPrinter: HANDLE) -> BOOL;
+        extern fn PrinterProperties(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] hPrinter: HANDLE) -> BOOL;
         const REVERSE_PRINT: i32 = 1;
         #[library("WINSPOOL.DRV")]
-        extern fn ReadPrinter(#[in] hPrinter: HANDLE, #[buffer(bytes(cbBuf))] #[out] pBuf: LPVOID, cbBuf: DWORD, #[out] pNoBytesRead: LPDWORD) -> BOOL;
+        extern fn ReadPrinter(#[in] #[read_only] hPrinter: HANDLE, #[buffer(bytes(cbBuf))] #[out] pBuf: LPVOID, cbBuf: DWORD, #[out] pNoBytesRead: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn ReportJobProcessingProgress(#[in] printerHandle: HANDLE, jobId: ULONG, jobOperation: EPrintXPSJobOperation, jobProgress: EPrintXPSJobProgress) -> HRESULT;
+        extern fn ReportJobProcessingProgress(#[in] #[read_only] printerHandle: HANDLE, jobId: ULONG, jobOperation: EPrintXPSJobOperation, jobProgress: EPrintXPSJobProgress) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn ResetPrinterA(#[in] hPrinter: HANDLE, #[in] #[opt] pDefault: LPPRINTER_DEFAULTSA) -> BOOL;
+        extern fn ResetPrinterA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[opt] #[read_only] pDefault: LPPRINTER_DEFAULTSA) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn ResetPrinterW(#[in] hPrinter: HANDLE, #[in] #[opt] pDefault: LPPRINTER_DEFAULTSW) -> BOOL;
+        extern fn ResetPrinterW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[opt] #[read_only] pDefault: LPPRINTER_DEFAULTSW) -> BOOL;
         const SERVER_ACCESS_ADMINISTER: i32 = 1;
         const SERVER_ACCESS_ENUMERATE: i32 = 2;
         const SERVER_ALL_ACCESS: i32 = 983043;
@@ -1862,57 +1862,57 @@ mod Windows {
         const STRING_MUIDLL: i32 = 2;
         const STRING_NONE: i32 = 1;
         #[library("WINSPOOL.DRV")]
-        extern fn ScheduleJob(#[in] hPrinter: HANDLE, JobId: DWORD) -> BOOL;
+        extern fn ScheduleJob(#[in] #[read_only] hPrinter: HANDLE, JobId: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetDefaultPrinterA(#[in] #[opt] pszPrinter: LPCSTR) -> BOOL;
+        extern fn SetDefaultPrinterA(#[in] #[opt] #[read_only] pszPrinter: LPCSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetDefaultPrinterW(#[in] #[opt] pszPrinter: LPCWSTR) -> BOOL;
+        extern fn SetDefaultPrinterW(#[in] #[opt] #[read_only] pszPrinter: LPCWSTR) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetFormA(#[in] hPrinter: HANDLE, #[in] pFormName: LPSTR, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
+        extern fn SetFormA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pFormName: LPSTR, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetFormW(#[in] hPrinter: HANDLE, #[in] pFormName: LPWSTR, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
+        extern fn SetFormW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pFormName: LPWSTR, Level: DWORD, #[incomplete] pForm: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetJobA(#[in] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[incomplete] pJob: LPBYTE, Command: DWORD) -> BOOL;
+        extern fn SetJobA(#[in] #[read_only] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[incomplete] pJob: LPBYTE, Command: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetJobNamedProperty(#[in] hPrinter: HANDLE, #[in] JobId: DWORD, #[in] pProperty: *const PrintNamedProperty) -> DWORD;
+        extern fn SetJobNamedProperty(#[in] #[read_only] hPrinter: HANDLE, #[in] JobId: DWORD, #[in] #[read_only] pProperty: *const PrintNamedProperty) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn SetJobW(#[in] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[incomplete] pJob: LPBYTE, Command: DWORD) -> BOOL;
+        extern fn SetJobW(#[in] #[read_only] hPrinter: HANDLE, JobId: DWORD, Level: DWORD, #[incomplete] pJob: LPBYTE, Command: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPortA(#[in] #[opt] pName: LPSTR, #[in] pPortName: LPSTR, dwLevel: DWORD, #[in] #[incomplete] pPortInfo: LPBYTE) -> BOOL;
+        extern fn SetPortA(#[in] #[opt] #[read_only] pName: LPSTR, #[in] #[read_only] pPortName: LPSTR, dwLevel: DWORD, #[in] #[incomplete] pPortInfo: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPortW(#[in] #[opt] pName: LPWSTR, #[in] pPortName: LPWSTR, dwLevel: DWORD, #[in] #[incomplete] pPortInfo: LPBYTE) -> BOOL;
+        extern fn SetPortW(#[in] #[opt] #[read_only] pName: LPWSTR, #[in] #[read_only] pPortName: LPWSTR, dwLevel: DWORD, #[in] #[incomplete] pPortInfo: LPBYTE) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPrinterA(#[in] hPrinter: HANDLE, Level: DWORD, #[incomplete] pPrinter: LPBYTE, #[in] Command: DWORD) -> BOOL;
+        extern fn SetPrinterA(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[incomplete] pPrinter: LPBYTE, #[in] Command: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPrinterDataA(#[in] hPrinter: HANDLE, #[in] pValueName: LPSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] pData: LPBYTE, cbData: DWORD) -> DWORD;
+        extern fn SetPrinterDataA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pValueName: LPSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] #[read_only] pData: LPBYTE, cbData: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPrinterDataExA(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCSTR, #[in] pValueName: LPCSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] pData: LPBYTE, cbData: DWORD) -> DWORD;
+        extern fn SetPrinterDataExA(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCSTR, #[in] #[read_only] pValueName: LPCSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] #[read_only] pData: LPBYTE, cbData: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPrinterDataExW(#[in] hPrinter: HANDLE, #[in] pKeyName: LPCWSTR, #[in] pValueName: LPCWSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] pData: LPBYTE, cbData: DWORD) -> DWORD;
+        extern fn SetPrinterDataExW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pKeyName: LPCWSTR, #[in] #[read_only] pValueName: LPCWSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] #[read_only] pData: LPBYTE, cbData: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPrinterDataW(#[in] hPrinter: HANDLE, #[in] pValueName: LPWSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] pData: LPBYTE, cbData: DWORD) -> DWORD;
+        extern fn SetPrinterDataW(#[in] #[read_only] hPrinter: HANDLE, #[in] #[read_only] pValueName: LPWSTR, Type: DWORD, #[buffer(bytes(cbData))] #[in] #[read_only] pData: LPBYTE, cbData: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn SetPrinterW(#[in] hPrinter: HANDLE, Level: DWORD, #[incomplete] pPrinter: LPBYTE, #[in] Command: DWORD) -> BOOL;
+        extern fn SetPrinterW(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[incomplete] pPrinter: LPBYTE, #[in] Command: DWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn StartDocPrinterA(#[in] hPrinter: HANDLE, Level: DWORD, #[incomplete] pDocInfo: LPBYTE) -> DWORD;
+        extern fn StartDocPrinterA(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[incomplete] pDocInfo: LPBYTE) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn StartDocPrinterW(#[in] hPrinter: HANDLE, Level: DWORD, #[incomplete] pDocInfo: LPBYTE) -> DWORD;
+        extern fn StartDocPrinterW(#[in] #[read_only] hPrinter: HANDLE, Level: DWORD, #[incomplete] pDocInfo: LPBYTE) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn StartPagePrinter(#[in] hPrinter: HANDLE) -> BOOL;
+        extern fn StartPagePrinter(#[in] #[read_only] hPrinter: HANDLE) -> BOOL;
         const UPDP_CHECK_DRIVERSTORE: i32 = 4;
         const UPDP_SILENT_UPLOAD: i32 = 1;
         const UPDP_UPLOAD_ALWAYS: i32 = 2;
         #[library("WINSPOOL.DRV")]
-        extern fn UploadPrinterDriverPackageA(#[in] #[opt] pszServer: LPCSTR, #[in] pszInfPath: LPCSTR, #[in] #[opt] pszEnvironment: LPCSTR, #[in] dwFlags: DWORD, #[in] hwnd: HWND, #[buffer(*pcchDestInfPath)] #[out] pszDestInfPath: LPSTR, #[in] #[out] pcchDestInfPath: PULONG) -> HRESULT;
+        extern fn UploadPrinterDriverPackageA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[read_only] pszInfPath: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR, #[in] dwFlags: DWORD, #[in] #[read_only] hwnd: HWND, #[buffer(*pcchDestInfPath)] #[out] pszDestInfPath: LPSTR, #[in] #[out] pcchDestInfPath: PULONG) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn UploadPrinterDriverPackageW(#[in] #[opt] pszServer: LPCWSTR, #[in] pszInfPath: LPCWSTR, #[in] #[opt] pszEnvironment: LPCWSTR, #[in] dwFlags: DWORD, #[in] hwnd: HWND, #[buffer(*pcchDestInfPath)] #[out] pszDestInfPath: LPWSTR, #[in] #[out] pcchDestInfPath: PULONG) -> HRESULT;
+        extern fn UploadPrinterDriverPackageW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[read_only] pszInfPath: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR, #[in] dwFlags: DWORD, #[in] #[read_only] hwnd: HWND, #[buffer(*pcchDestInfPath)] #[out] pszDestInfPath: LPWSTR, #[in] #[out] pcchDestInfPath: PULONG) -> HRESULT;
         #[library("WINSPOOL.DRV")]
-        extern fn WaitForPrinterChange(#[in] hPrinter: HANDLE, Flags: DWORD) -> DWORD;
+        extern fn WaitForPrinterChange(#[in] #[read_only] hPrinter: HANDLE, Flags: DWORD) -> DWORD;
         #[library("WINSPOOL.DRV")]
-        extern fn WritePrinter(#[in] hPrinter: HANDLE, #[buffer(bytes(cbBuf))] #[in] pBuf: LPVOID, cbBuf: DWORD, #[out] pcWritten: LPDWORD) -> BOOL;
+        extern fn WritePrinter(#[in] #[read_only] hPrinter: HANDLE, #[buffer(bytes(cbBuf))] #[in] #[read_only] pBuf: LPVOID, cbBuf: DWORD, #[out] pcWritten: LPDWORD) -> BOOL;
         #[library("WINSPOOL.DRV", import = "XcvDataW")]
-        extern fn XcvData(#[in] hXcv: HANDLE, #[in] pszDataName: PCWSTR, #[buffer(bytes(cbInputData))] #[in] #[opt] pInputData: PBYTE, cbInputData: DWORD, #[buffer(bytes(cbOutputData))] #[opt] #[out] pOutputData: PBYTE, cbOutputData: DWORD, #[out] pcbOutputNeeded: PDWORD, #[opt] #[out] pdwStatus: PDWORD) -> BOOL;
+        extern fn XcvData(#[in] #[read_only] hXcv: HANDLE, #[in] #[read_only] pszDataName: PCWSTR, #[buffer(bytes(cbInputData))] #[in] #[opt] #[read_only] pInputData: PBYTE, cbInputData: DWORD, #[buffer(bytes(cbOutputData))] #[opt] #[out] pOutputData: PBYTE, cbOutputData: DWORD, #[out] pcbOutputNeeded: PDWORD, #[opt] #[out] pdwStatus: PDWORD) -> BOOL;
         #[library("WINSPOOL.DRV")]
-        extern fn XcvDataW(#[in] hXcv: HANDLE, #[in] pszDataName: PCWSTR, #[buffer(bytes(cbInputData))] #[in] #[opt] pInputData: PBYTE, cbInputData: DWORD, #[buffer(bytes(cbOutputData))] #[opt] #[out] pOutputData: PBYTE, cbOutputData: DWORD, #[out] pcbOutputNeeded: PDWORD, #[opt] #[out] pdwStatus: PDWORD) -> BOOL;
+        extern fn XcvDataW(#[in] #[read_only] hXcv: HANDLE, #[in] #[read_only] pszDataName: PCWSTR, #[buffer(bytes(cbInputData))] #[in] #[opt] #[read_only] pInputData: PBYTE, cbInputData: DWORD, #[buffer(bytes(cbOutputData))] #[opt] #[out] pOutputData: PBYTE, cbOutputData: DWORD, #[out] pcbOutputNeeded: PDWORD, #[opt] #[out] pdwStatus: PDWORD) -> BOOL;
     }
 }

@@ -397,6 +397,8 @@ windows_link::link!("windows_clang.dll" "C" fn windows_clang_getTypedefImplicit(
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getUuid(cursor : CXCursor, uuid : *mut CXString) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getVirtualMethodSlot(cursor : CXCursor, slot : *mut u64) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getWrittenName(cursor : CXCursor, name : *mut CXString) -> WindowsClangStatus);
+windows_link::link!("windows_clang.dll" "C" fn windows_clang_isParameterDeclaratorParen(parameter : CXCursor, location : CXSourceLocation, result : *mut u32) -> WindowsClangStatus);
+windows_link::link!("windows_clang.dll" "C" fn windows_clang_macroHasParameterMarkers(cursor : CXCursor, result : *mut u32) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_probeMacros(source_filename : *const i8, command_line_args : *const *const i8, num_command_line_args : i32, unsaved_files : *mut CXUnsavedFile, num_unsaved_files : u32, names : *const *const i8, num_names : u32, probes : *mut WindowsClangMacroProbe, error : *mut CXString) -> WindowsClangStatus);
 pub const CINDEX_VERSION: i32 = 64;
 pub const CINDEX_VERSION_MAJOR: i32 = 0;
@@ -1860,6 +1862,7 @@ pub struct WindowsClangImportConvention {
     pub stdcall_type: CXType,
     pub stdcall_symbol: CXString,
 }
+pub const WindowsClangIndeterminate: WindowsClangStatus = 5;
 pub const WindowsClangInvalidArgument: WindowsClangStatus = 1;
 pub type WindowsClangLanguageLinkage = i32;
 pub const WindowsClangMacroEmpty: WindowsClangMacroKind = 2;

@@ -21,7 +21,7 @@ mod Windows {
             DeveloperDriveDisabledByGroupPolicy = 3,
         }
         #[library("KERNEL32.dll")]
-        extern fn DnsHostnameToComputerNameExW(#[in] Hostname: LPCWSTR, #[buffer(*nSize)] #[opt] #[out] ComputerName: LPWSTR, #[in] #[out] nSize: LPDWORD) -> BOOL;
+        extern fn DnsHostnameToComputerNameExW(#[in] #[read_only] Hostname: LPCWSTR, #[buffer(*nSize)] #[opt] #[out] ComputerName: LPWSTR, #[in] #[out] nSize: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn EnumSystemFirmwareTables(#[in] FirmwareTableProviderSignature: DWORD, #[buffer(bytes(BufferSize))] #[incomplete] #[opt] #[out] pFirmwareTableEnumBuffer: PVOID, #[in] BufferSize: DWORD) -> UINT;
         #[library("KERNEL32.dll")]
@@ -51,7 +51,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetProductInfo(#[in] dwOSMajorVersion: DWORD, #[in] dwOSMinorVersion: DWORD, #[in] dwSpMajorVersion: DWORD, #[in] dwSpMinorVersion: DWORD, #[out] pdwReturnedProductType: PDWORD) -> BOOL;
         #[library("api-ms-win-core-sysinfo-l1-2-8.dll")]
-        extern fn GetRuntimeAttestationReport(#[buffer(bytes(32))] #[in] #[opt] Nonce: *mut UCHAR, #[in] PackageVersion: UINT16, #[in] ReportTypesBitmap: UINT64, #[buffer(bytes(*ReportBufferSize))] #[opt] #[out] ReportBuffer: PVOID, #[in] #[out] ReportBufferSize: PUINT32) -> BOOL;
+        extern fn GetRuntimeAttestationReport(#[buffer(bytes(32))] #[in] #[opt] #[read_only] Nonce: *mut UCHAR, #[in] PackageVersion: UINT16, #[in] ReportTypesBitmap: UINT64, #[buffer(bytes(*ReportBufferSize))] #[opt] #[out] ReportBuffer: PVOID, #[in] #[out] ReportBufferSize: PUINT32) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetSystemDirectoryA(#[buffer(uSize)] #[incomplete] #[opt] #[out] lpBuffer: LPSTR, #[in] uSize: UINT) -> UINT;
         #[library("KERNEL32.dll")]
@@ -98,7 +98,7 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GlobalMemoryStatusEx(#[out] lpBuffer: LPMEMORYSTATUSEX) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn InstallELAMCertificateInfo(#[in] ELAMFile: HANDLE) -> BOOL;
+        extern fn InstallELAMCertificateInfo(#[in] #[read_only] ELAMFile: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn IsUserCetAvailableInEnvironment(#[in] UserCetEnvironment: DWORD) -> BOOL;
         type LPMEMORYSTATUSEX = *mut MEMORYSTATUSEX;
@@ -134,19 +134,19 @@ mod Windows {
             wProcessorRevision: WORD,
         }
         #[library("KERNEL32.dll")]
-        extern fn SetComputerNameA(#[in] lpComputerName: LPCSTR) -> BOOL;
+        extern fn SetComputerNameA(#[in] #[read_only] lpComputerName: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetComputerNameEx2W(#[in] NameType: COMPUTER_NAME_FORMAT, #[in] Flags: DWORD, #[in] lpBuffer: LPCWSTR) -> BOOL;
+        extern fn SetComputerNameEx2W(#[in] NameType: COMPUTER_NAME_FORMAT, #[in] Flags: DWORD, #[in] #[read_only] lpBuffer: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetComputerNameExA(#[in] NameType: COMPUTER_NAME_FORMAT, #[in] lpBuffer: LPCSTR) -> BOOL;
+        extern fn SetComputerNameExA(#[in] NameType: COMPUTER_NAME_FORMAT, #[in] #[read_only] lpBuffer: LPCSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetComputerNameExW(#[in] NameType: COMPUTER_NAME_FORMAT, #[in] lpBuffer: LPCWSTR) -> BOOL;
+        extern fn SetComputerNameExW(#[in] NameType: COMPUTER_NAME_FORMAT, #[in] #[read_only] lpBuffer: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetComputerNameW(#[in] lpComputerName: LPCWSTR) -> BOOL;
+        extern fn SetComputerNameW(#[in] #[read_only] lpComputerName: LPCWSTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetLocalTime(#[in] lpSystemTime: *const SYSTEMTIME) -> BOOL;
+        extern fn SetLocalTime(#[in] #[read_only] lpSystemTime: *const SYSTEMTIME) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetSystemTime(#[in] lpSystemTime: *const SYSTEMTIME) -> BOOL;
+        extern fn SetSystemTime(#[in] #[read_only] lpSystemTime: *const SYSTEMTIME) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetSystemTimeAdjustment(#[in] dwTimeAdjustment: DWORD, #[in] bTimeAdjustmentDisabled: BOOL) -> BOOL;
         #[library("api-ms-win-core-sysinfo-l1-2-4.dll")]

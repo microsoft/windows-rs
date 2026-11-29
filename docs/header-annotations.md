@@ -30,7 +30,7 @@ _Success_(return != 0) _Check_return_ BOOL WINAPI ReadPayload(
 #[library("example.dll")]
 #[must_use]
 extern fn ReadPayload(
-    #[buffer(count)] #[in] values: *const i32,
+    #[buffer(count)] #[in] #[read_only] values: *const i32,
     #[in] count: u32,
     #[buffer(bytes(*size))] #[opt] #[out] buffer: *mut void,
     #[in] #[out] size: *mut u32,
@@ -70,7 +70,8 @@ not SAL.
 | Fact | Header | RDL | Rust |
 | --- | --- | --- | --- |
 | Direction | `_In_ DWORD flags`; `_Out_`, `_Inout_` | `#[in] flags: u32`; `#[out]`, both | Input or output projection |
-| Optional | `_In_opt_ const RECT* bounds` | `#[in] #[opt] bounds: *const RECT` | `Option<*const RECT>` |
+| Read-only access | `_In_ int* value` | `#[in] #[read_only] value: *mut i32` | `*const i32` |
+| Optional | `_In_opt_ const RECT* bounds` | `#[in] #[opt] #[read_only] bounds: *const RECT` | `Option<*const RECT>` |
 | Reserved | `_Reserved_ void* reserved` | `#[reserved] reserved: *mut void` | Same as optional; the value is not enforced |
 | Result | MIDL `[out, retval] BSTR* name` | `#[out] #[retval] name: *mut BSTR` | Trailing result of an `HRESULT` method becomes `Result<BSTR>` |
 | Pointer result | `_Outptr_ void** data` | `#[out] data: *mut *mut void` | Raw pointer unless eligible as a result |
@@ -90,6 +91,25 @@ MIDL facts are read from generated bracket comments such as `/* [retval][out] */
 marker, not a named relationship: bindgen selects the last eligible `*const GUID` input. It cannot
 recover MIDL's original IID parameter name.
 
+Classic `IN`, `OUT`, and postfix `OPTIONAL` supply direction and optionality too. `IN OUT` supplies
+both directions; `OPTIONAL` alone leaves direction unspecified. Capture uses Clang's preprocessing
+record to identify empty object-like marker expansions on parameters, including alongside SAL and
+before default arguments. It does not redefine the macros or take parameter contracts from default
+expressions or struct-field suffixes. Annotated parameters of structural callbacks and macro-wrapped
+markers with unresolved ownership are unsupported. Token pasting in a parameter macro's replacement
+graph is also unsupported, even when a particular expansion would contain no marker.
+
+`read_only` records an unconditional SAL read-only contract on the outer data pointer. It does not
+change native qualifiers or typedef definitions. Bindgen projects read-only `PSTR`/`LPSTR` and
+`PWSTR`/`LPWSTR` parameters as `PCSTR` and `PCWSTR`. It qualifies only the outer pointer:
+`_In_ int**` becomes `*const *mut i32`, and `_In_ PWSTR*` becomes `*const PWSTR`, not `*const PCWSTR`.
+Other named typedefs retain their spelling: `_In_ HWND` stays `HWND`, `_In_ PPOINT` stays `PPOINT`,
+and `_In_ HWND*` becomes `*const HWND`. The access contract remains metadata even when the Rust type
+does not express it.
+It does not establish immutability through other aliases, a Rust shared reference, or a lifetime.
+Conditional and unmodeled contracts do not acquire this marker. Classic `IN`, MIDL `[in]`, and RPC
+input direction alone do not supply it.
+
 ## Buffers and strings
 
 ### `buffer`: caller-supplied extent
@@ -99,7 +119,7 @@ recover MIDL's original IID parameter name.
 
 | Header | RDL | Rust |
 | --- | --- | --- |
-| `_In_reads_(count) const int* values` | `#[buffer(count)] #[in] values: *const i32` | Raw pointer and separate count |
+| `_In_reads_(count) const int* values` | `#[buffer(count)] #[in] #[read_only] values: *const i32` | Raw pointer and separate count |
 | `_Inout_updates_(count) int* values` | `#[buffer(count)] #[in] #[out] values: *mut i32` | Raw pointer and separate count |
 | `_Out_writes_to_(capacity, *written) int* values` | `#[buffer(capacity)] #[out] values: *mut i32` | Raw pointer; the produced-length relationship is not published |
 | `_Out_writes_bytes_(*size) void* data` | `#[buffer(bytes(*size))] #[out] data: *mut void` | Raw pointer |

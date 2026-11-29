@@ -2,21 +2,21 @@
 mod Windows {
     mod Win32 {
         #[library("ADVAPI32.dll")]
-        extern fn ConvertSecurityDescriptorToStringSecurityDescriptorA(#[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] RequestedStringSDRevision: DWORD, #[in] SecurityInformation: SECURITY_INFORMATION, #[out] StringSecurityDescriptor: *mut LPSTR, #[opt] #[out] StringSecurityDescriptorLen: PULONG) -> BOOL;
+        extern fn ConvertSecurityDescriptorToStringSecurityDescriptorA(#[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] RequestedStringSDRevision: DWORD, #[in] SecurityInformation: SECURITY_INFORMATION, #[out] StringSecurityDescriptor: *mut LPSTR, #[opt] #[out] StringSecurityDescriptorLen: PULONG) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertSecurityDescriptorToStringSecurityDescriptorW(#[in] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] RequestedStringSDRevision: DWORD, #[in] SecurityInformation: SECURITY_INFORMATION, #[out] StringSecurityDescriptor: *mut LPWSTR, #[opt] #[out] StringSecurityDescriptorLen: PULONG) -> BOOL;
+        extern fn ConvertSecurityDescriptorToStringSecurityDescriptorW(#[in] #[read_only] SecurityDescriptor: PSECURITY_DESCRIPTOR, #[in] RequestedStringSDRevision: DWORD, #[in] SecurityInformation: SECURITY_INFORMATION, #[out] StringSecurityDescriptor: *mut LPWSTR, #[opt] #[out] StringSecurityDescriptorLen: PULONG) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertSidToStringSidA(#[in] Sid: PSID, #[out] StringSid: *mut LPSTR) -> BOOL;
+        extern fn ConvertSidToStringSidA(#[in] #[read_only] Sid: PSID, #[out] StringSid: *mut LPSTR) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertSidToStringSidW(#[in] Sid: PSID, #[out] StringSid: *mut LPWSTR) -> BOOL;
+        extern fn ConvertSidToStringSidW(#[in] #[read_only] Sid: PSID, #[out] StringSid: *mut LPWSTR) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertStringSecurityDescriptorToSecurityDescriptorA(#[in] StringSecurityDescriptor: LPCSTR, #[in] StringSDRevision: DWORD, #[out] SecurityDescriptor: *mut PSECURITY_DESCRIPTOR, #[opt] #[out] SecurityDescriptorSize: PULONG) -> BOOL;
+        extern fn ConvertStringSecurityDescriptorToSecurityDescriptorA(#[in] #[read_only] StringSecurityDescriptor: LPCSTR, #[in] StringSDRevision: DWORD, #[out] SecurityDescriptor: *mut PSECURITY_DESCRIPTOR, #[opt] #[out] SecurityDescriptorSize: PULONG) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertStringSecurityDescriptorToSecurityDescriptorW(#[in] StringSecurityDescriptor: LPCWSTR, #[in] StringSDRevision: DWORD, #[out] SecurityDescriptor: *mut PSECURITY_DESCRIPTOR, #[opt] #[out] SecurityDescriptorSize: PULONG) -> BOOL;
+        extern fn ConvertStringSecurityDescriptorToSecurityDescriptorW(#[in] #[read_only] StringSecurityDescriptor: LPCWSTR, #[in] StringSDRevision: DWORD, #[out] SecurityDescriptor: *mut PSECURITY_DESCRIPTOR, #[opt] #[out] SecurityDescriptorSize: PULONG) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertStringSidToSidA(#[in] StringSid: LPCSTR, #[out] Sid: *mut PSID) -> BOOL;
+        extern fn ConvertStringSidToSidA(#[in] #[read_only] StringSid: LPCSTR, #[out] Sid: *mut PSID) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn ConvertStringSidToSidW(#[in] StringSid: LPCWSTR, #[out] Sid: *mut PSID) -> BOOL;
+        extern fn ConvertStringSidToSidW(#[in] #[read_only] StringSid: LPCWSTR, #[out] Sid: *mut PSID) -> BOOL;
         #[encoding("ansi")]
         const SDDL_ACCESS_ALLOWED: String = "A";
         #[encoding("ansi")]

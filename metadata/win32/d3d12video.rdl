@@ -2565,31 +2565,31 @@ mod Windows {
             fn Close(&self) -> HRESULT;
             fn Reset(&self, #[in] pAllocator: ID3D12CommandAllocator) -> HRESULT;
             fn ClearState(&self);
-            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] pBarriers: *const D3D12_RESOURCE_BARRIER);
-            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] pRegion: *const D3D12_DISCARD_REGION);
+            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] #[read_only] pBarriers: *const D3D12_RESOURCE_BARRIER);
+            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pRegion: *const D3D12_DISCARD_REGION);
             fn BeginQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn EndQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn ResolveQueryData(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] StartIndex: UINT, #[in] NumQueries: UINT, #[in] pDestinationBuffer: ID3D12Resource, #[in] AlignedDestinationBufferOffset: UINT64);
             fn SetPredication(&self, #[in] #[opt] pBuffer: ID3D12Resource, #[in] AlignedBufferOffset: UINT64, #[in] Operation: D3D12_PREDICATION_OP);
-            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
-            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
+            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
+            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
             fn EndEvent(&self);
-            fn DecodeFrame(&self, #[in] pDecoder: ID3D12VideoDecoder, #[in] pOutputArguments: *const D3D12_VIDEO_DECODE_OUTPUT_STREAM_ARGUMENTS, #[in] pInputArguments: *const D3D12_VIDEO_DECODE_INPUT_STREAM_ARGUMENTS);
-            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
+            fn DecodeFrame(&self, #[in] pDecoder: ID3D12VideoDecoder, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_DECODE_OUTPUT_STREAM_ARGUMENTS, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_DECODE_INPUT_STREAM_ARGUMENTS);
+            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] #[read_only] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] #[read_only] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
         }
         #[guid(0xd52f011b_b56e_453c_a05a_a7f311c8f472)]
         interface ID3D12VideoDecodeCommandList1: ID3D12VideoDecodeCommandList {
-            fn DecodeFrame1(&self, #[in] pDecoder: ID3D12VideoDecoder, #[in] pOutputArguments: *const D3D12_VIDEO_DECODE_OUTPUT_STREAM_ARGUMENTS1, #[in] pInputArguments: *const D3D12_VIDEO_DECODE_INPUT_STREAM_ARGUMENTS);
+            fn DecodeFrame1(&self, #[in] pDecoder: ID3D12VideoDecoder, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_DECODE_OUTPUT_STREAM_ARGUMENTS1, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_DECODE_INPUT_STREAM_ARGUMENTS);
         }
         #[guid(0x6e120880_c114_4153_8036_d247051e1729)]
         interface ID3D12VideoDecodeCommandList2: ID3D12VideoDecodeCommandList1 {
             fn SetProtectedResourceSession(&self, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession);
-            fn InitializeExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(InitializationParametersSizeInBytes))] #[in] pInitializationParameters: *const void, InitializationParametersSizeInBytes: SIZE_T);
-            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T);
+            fn InitializeExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(InitializationParametersSizeInBytes))] #[in] #[read_only] pInitializationParameters: *const void, InitializationParametersSizeInBytes: SIZE_T);
+            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] #[read_only] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T);
         }
         #[guid(0x2aee8c37_9562_42da_8abf_61efeb2e4513)]
         interface ID3D12VideoDecodeCommandList3: ID3D12VideoDecodeCommandList2 {
-            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] pBarrierGroups: *const D3D12_BARRIER_GROUP);
+            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] #[read_only] pBarrierGroups: *const D3D12_BARRIER_GROUP);
         }
         #[guid(0xc59b6bdc_7720_4074_a136_17a156037470)]
         interface ID3D12VideoDecoder: ID3D12Pageable {
@@ -2610,70 +2610,70 @@ mod Windows {
         #[guid(0x1f052807_0b46_4acc_8a89_364f793718a4)]
         interface ID3D12VideoDevice: IUnknown {
             fn CheckFeatureSupport(&self, FeatureVideo: D3D12_FEATURE_VIDEO, #[buffer(bytes(FeatureSupportDataSize))] #[in] #[out] pFeatureSupportData: *mut void, FeatureSupportDataSize: UINT) -> HRESULT;
-            fn CreateVideoDecoder(&self, #[in] pDesc: *const D3D12_VIDEO_DECODER_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoder: *mut *mut void) -> HRESULT;
-            fn CreateVideoDecoderHeap(&self, #[in] pVideoDecoderHeapDesc: *const D3D12_VIDEO_DECODER_HEAP_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoderHeap: *mut *mut void) -> HRESULT;
-            fn CreateVideoProcessor(&self, NodeMask: UINT, #[in] pOutputStreamDesc: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC, NumInputStreamDescs: UINT, #[buffer(NumInputStreamDescs)] #[in] pInputStreamDescs: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoProcessor: *mut *mut void) -> HRESULT;
+            fn CreateVideoDecoder(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_DECODER_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoder: *mut *mut void) -> HRESULT;
+            fn CreateVideoDecoderHeap(&self, #[in] #[read_only] pVideoDecoderHeapDesc: *const D3D12_VIDEO_DECODER_HEAP_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoderHeap: *mut *mut void) -> HRESULT;
+            fn CreateVideoProcessor(&self, NodeMask: UINT, #[in] #[read_only] pOutputStreamDesc: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC, NumInputStreamDescs: UINT, #[buffer(NumInputStreamDescs)] #[in] #[read_only] pInputStreamDescs: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoProcessor: *mut *mut void) -> HRESULT;
         }
         #[guid(0x981611ad_a144_4c83_9890_f30e26d658ab)]
         interface ID3D12VideoDevice1: ID3D12VideoDevice {
-            fn CreateVideoMotionEstimator(&self, #[in] pDesc: *const D3D12_VIDEO_MOTION_ESTIMATOR_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoMotionEstimator: *mut *mut void) -> HRESULT;
-            fn CreateVideoMotionVectorHeap(&self, #[in] pDesc: *const D3D12_VIDEO_MOTION_VECTOR_HEAP_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoMotionVectorHeap: *mut *mut void) -> HRESULT;
+            fn CreateVideoMotionEstimator(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_MOTION_ESTIMATOR_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoMotionEstimator: *mut *mut void) -> HRESULT;
+            fn CreateVideoMotionVectorHeap(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_MOTION_VECTOR_HEAP_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoMotionVectorHeap: *mut *mut void) -> HRESULT;
         }
         #[guid(0xf019ac49_f838_4a95_9b17_579437c8f513)]
         interface ID3D12VideoDevice2: ID3D12VideoDevice1 {
-            fn CreateVideoDecoder1(&self, #[in] pDesc: *const D3D12_VIDEO_DECODER_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoder: *mut *mut void) -> HRESULT;
-            fn CreateVideoDecoderHeap1(&self, #[in] pVideoDecoderHeapDesc: *const D3D12_VIDEO_DECODER_HEAP_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoderHeap: *mut *mut void) -> HRESULT;
-            fn CreateVideoProcessor1(&self, NodeMask: UINT, #[in] pOutputStreamDesc: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC, NumInputStreamDescs: UINT, #[buffer(NumInputStreamDescs)] #[in] pInputStreamDescs: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoProcessor: *mut *mut void) -> HRESULT;
-            fn CreateVideoExtensionCommand(&self, #[in] pDesc: *const D3D12_VIDEO_EXTENSION_COMMAND_DESC, #[buffer(bytes(CreationParametersDataSizeInBytes))] #[in] pCreationParameters: *const void, CreationParametersDataSizeInBytes: SIZE_T, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoExtensionCommand: *mut *mut void) -> HRESULT;
-            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T, #[buffer(bytes(OutputDataSizeInBytes))] #[out] pOutputData: *mut void, OutputDataSizeInBytes: SIZE_T) -> HRESULT;
+            fn CreateVideoDecoder1(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_DECODER_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoder: *mut *mut void) -> HRESULT;
+            fn CreateVideoDecoderHeap1(&self, #[in] #[read_only] pVideoDecoderHeapDesc: *const D3D12_VIDEO_DECODER_HEAP_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoDecoderHeap: *mut *mut void) -> HRESULT;
+            fn CreateVideoProcessor1(&self, NodeMask: UINT, #[in] #[read_only] pOutputStreamDesc: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC, NumInputStreamDescs: UINT, #[buffer(NumInputStreamDescs)] #[in] #[read_only] pInputStreamDescs: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoProcessor: *mut *mut void) -> HRESULT;
+            fn CreateVideoExtensionCommand(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_EXTENSION_COMMAND_DESC, #[buffer(bytes(CreationParametersDataSizeInBytes))] #[in] #[read_only] pCreationParameters: *const void, CreationParametersDataSizeInBytes: SIZE_T, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession, #[in] riid: &IID, #[iid_is] #[out] ppVideoExtensionCommand: *mut *mut void) -> HRESULT;
+            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] #[read_only] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T, #[buffer(bytes(OutputDataSizeInBytes))] #[out] pOutputData: *mut void, OutputDataSizeInBytes: SIZE_T) -> HRESULT;
         }
         #[guid(0x4243adb4_3a32_4666_973c_0ccc5625dc44)]
         interface ID3D12VideoDevice3: ID3D12VideoDevice2 {
-            fn CreateVideoEncoder(&self, #[in] pDesc: *const D3D12_VIDEO_ENCODER_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoEncoder: *mut *mut void) -> HRESULT;
-            fn CreateVideoEncoderHeap(&self, #[in] pDesc: *const D3D12_VIDEO_ENCODER_HEAP_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoEncoderHeap: *mut *mut void) -> HRESULT;
+            fn CreateVideoEncoder(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_ENCODER_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoEncoder: *mut *mut void) -> HRESULT;
+            fn CreateVideoEncoderHeap(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_ENCODER_HEAP_DESC, #[in] riid: &IID, #[iid_is] #[out] ppVideoEncoderHeap: *mut *mut void) -> HRESULT;
         }
         #[guid(0xe59ad09e_f1ae_42bb_8983_9f6e5586c4eb)]
         interface ID3D12VideoDevice4: ID3D12VideoDevice3 {
-            fn CreateVideoEncoderHeap1(&self, #[in] pDesc: *const D3D12_VIDEO_ENCODER_HEAP_DESC1, #[in] riid: &IID, #[iid_is] #[out] ppVideoEncoderHeap: *mut *mut void) -> HRESULT;
+            fn CreateVideoEncoderHeap1(&self, #[in] #[read_only] pDesc: *const D3D12_VIDEO_ENCODER_HEAP_DESC1, #[in] riid: &IID, #[iid_is] #[out] ppVideoEncoderHeap: *mut *mut void) -> HRESULT;
         }
         #[guid(0x8455293a_0cbd_4831_9b39_fbdbab724723)]
         interface ID3D12VideoEncodeCommandList: ID3D12CommandList {
             fn Close(&self) -> HRESULT;
             fn Reset(&self, #[in] pAllocator: ID3D12CommandAllocator) -> HRESULT;
             fn ClearState(&self);
-            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] pBarriers: *const D3D12_RESOURCE_BARRIER);
-            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] pRegion: *const D3D12_DISCARD_REGION);
+            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] #[read_only] pBarriers: *const D3D12_RESOURCE_BARRIER);
+            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pRegion: *const D3D12_DISCARD_REGION);
             fn BeginQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn EndQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn ResolveQueryData(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] StartIndex: UINT, #[in] NumQueries: UINT, #[in] pDestinationBuffer: ID3D12Resource, #[in] AlignedDestinationBufferOffset: UINT64);
             fn SetPredication(&self, #[in] #[opt] pBuffer: ID3D12Resource, #[in] AlignedBufferOffset: UINT64, #[in] Operation: D3D12_PREDICATION_OP);
-            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
-            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
+            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
+            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
             fn EndEvent(&self);
-            fn EstimateMotion(&self, #[in] pMotionEstimator: ID3D12VideoMotionEstimator, #[in] pOutputArguments: *const D3D12_VIDEO_MOTION_ESTIMATOR_OUTPUT, #[in] pInputArguments: *const D3D12_VIDEO_MOTION_ESTIMATOR_INPUT);
+            fn EstimateMotion(&self, #[in] pMotionEstimator: ID3D12VideoMotionEstimator, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_MOTION_ESTIMATOR_OUTPUT, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_MOTION_ESTIMATOR_INPUT);
             fn ResolveMotionVectorHeap(&self, pOutputArguments: *const D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT, pInputArguments: *const D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_INPUT);
-            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
+            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] #[read_only] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] #[read_only] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
             fn SetProtectedResourceSession(&self, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession);
         }
         #[guid(0x94971eca_2bdb_4769_88cf_3675ea757ebc)]
         interface ID3D12VideoEncodeCommandList1: ID3D12VideoEncodeCommandList {
-            fn InitializeExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(InitializationParametersSizeInBytes))] #[in] pInitializationParameters: *const void, InitializationParametersSizeInBytes: SIZE_T);
-            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T);
+            fn InitializeExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(InitializationParametersSizeInBytes))] #[in] #[read_only] pInitializationParameters: *const void, InitializationParametersSizeInBytes: SIZE_T);
+            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] #[read_only] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T);
         }
         #[guid(0x895491e2_e701_46a9_9a1f_8d3480ed867a)]
         interface ID3D12VideoEncodeCommandList2: ID3D12VideoEncodeCommandList1 {
-            fn EncodeFrame(&self, #[in] pEncoder: ID3D12VideoEncoder, #[in] pHeap: ID3D12VideoEncoderHeap, #[in] pInputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS, #[in] pOutputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS);
-            fn ResolveEncoderOutputMetadata(&self, #[in] pInputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS, #[in] pOutputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS);
+            fn EncodeFrame(&self, #[in] pEncoder: ID3D12VideoEncoder, #[in] pHeap: ID3D12VideoEncoderHeap, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS);
+            fn ResolveEncoderOutputMetadata(&self, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS);
         }
         #[guid(0x7f027b22_1515_4e85_aa0d_026486580576)]
         interface ID3D12VideoEncodeCommandList3: ID3D12VideoEncodeCommandList2 {
-            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] pBarrierGroups: *const D3D12_BARRIER_GROUP);
+            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] #[read_only] pBarrierGroups: *const D3D12_BARRIER_GROUP);
         }
         #[guid(0x69aeb5b7_55f2_4012_8b73_3a88d65a204c)]
         interface ID3D12VideoEncodeCommandList4: ID3D12VideoEncodeCommandList3 {
-            fn EncodeFrame1(&self, #[in] pEncoder: ID3D12VideoEncoder, #[in] pHeap: ID3D12VideoEncoderHeap1, #[in] pInputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS1, #[in] pOutputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1);
-            fn ResolveEncoderOutputMetadata1(&self, #[in] pInputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS1, #[in] pOutputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1);
-            fn ResolveInputParamLayout(&self, #[in] pInputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_INPUT_ARGUMENTS, #[in] pOutputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS);
+            fn EncodeFrame1(&self, #[in] pEncoder: ID3D12VideoEncoder, #[in] pHeap: ID3D12VideoEncoderHeap1, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS1, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1);
+            fn ResolveEncoderOutputMetadata1(&self, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS1, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1);
+            fn ResolveInputParamLayout(&self, #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_INPUT_ARGUMENTS, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS);
         }
         #[guid(0x2e0d212d_8df9_44a6_a770_bb289b182737)]
         interface ID3D12VideoEncoder: ID3D12Pageable {
@@ -2719,31 +2719,31 @@ mod Windows {
             fn Close(&self) -> HRESULT;
             fn Reset(&self, #[in] pAllocator: ID3D12CommandAllocator) -> HRESULT;
             fn ClearState(&self);
-            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] pBarriers: *const D3D12_RESOURCE_BARRIER);
-            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] pRegion: *const D3D12_DISCARD_REGION);
+            fn ResourceBarrier(&self, #[in] NumBarriers: UINT, #[buffer(NumBarriers)] #[in] #[read_only] pBarriers: *const D3D12_RESOURCE_BARRIER);
+            fn DiscardResource(&self, #[in] pResource: ID3D12Resource, #[in] #[opt] #[read_only] pRegion: *const D3D12_DISCARD_REGION);
             fn BeginQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn EndQuery(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] Index: UINT);
             fn ResolveQueryData(&self, #[in] pQueryHeap: ID3D12QueryHeap, #[in] Type: D3D12_QUERY_TYPE, #[in] StartIndex: UINT, #[in] NumQueries: UINT, #[in] pDestinationBuffer: ID3D12Resource, #[in] AlignedDestinationBufferOffset: UINT64);
             fn SetPredication(&self, #[in] #[opt] pBuffer: ID3D12Resource, #[in] AlignedBufferOffset: UINT64, #[in] Operation: D3D12_PREDICATION_OP);
-            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
-            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] pData: *const void, Size: UINT);
+            fn SetMarker(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
+            fn BeginEvent(&self, Metadata: UINT, #[buffer(bytes(Size))] #[in] #[opt] #[read_only] pData: *const void, Size: UINT);
             fn EndEvent(&self);
-            fn ProcessFrames(&self, #[in] pVideoProcessor: ID3D12VideoProcessor, #[in] pOutputArguments: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS, NumInputStreams: UINT, #[buffer(NumInputStreams)] #[in] pInputArguments: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS);
-            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
+            fn ProcessFrames(&self, #[in] pVideoProcessor: ID3D12VideoProcessor, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS, NumInputStreams: UINT, #[buffer(NumInputStreams)] #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS);
+            fn WriteBufferImmediate(&self, Count: UINT, #[buffer(Count)] #[in] #[read_only] pParams: *const D3D12_WRITEBUFFERIMMEDIATE_PARAMETER, #[buffer(Count)] #[in] #[opt] #[read_only] pModes: *const D3D12_WRITEBUFFERIMMEDIATE_MODE);
         }
         #[guid(0x542c5c4d_7596_434f_8c93_4efa6766f267)]
         interface ID3D12VideoProcessCommandList1: ID3D12VideoProcessCommandList {
-            fn ProcessFrames1(&self, #[in] pVideoProcessor: ID3D12VideoProcessor, #[in] pOutputArguments: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS, NumInputStreams: UINT, #[buffer(NumInputStreams)] #[in] pInputArguments: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1);
+            fn ProcessFrames1(&self, #[in] pVideoProcessor: ID3D12VideoProcessor, #[in] #[read_only] pOutputArguments: *const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS, NumInputStreams: UINT, #[buffer(NumInputStreams)] #[in] #[read_only] pInputArguments: *const D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1);
         }
         #[guid(0xdb525ae4_6ad6_473c_baa7_59b2e37082e4)]
         interface ID3D12VideoProcessCommandList2: ID3D12VideoProcessCommandList1 {
             fn SetProtectedResourceSession(&self, #[in] #[opt] pProtectedResourceSession: ID3D12ProtectedResourceSession);
-            fn InitializeExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(InitializationParametersSizeInBytes))] #[in] pInitializationParameters: *const void, InitializationParametersSizeInBytes: SIZE_T);
-            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T);
+            fn InitializeExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(InitializationParametersSizeInBytes))] #[in] #[read_only] pInitializationParameters: *const void, InitializationParametersSizeInBytes: SIZE_T);
+            fn ExecuteExtensionCommand(&self, #[in] pExtensionCommand: ID3D12VideoExtensionCommand, #[buffer(bytes(ExecutionParametersSizeInBytes))] #[in] #[read_only] pExecutionParameters: *const void, ExecutionParametersSizeInBytes: SIZE_T);
         }
         #[guid(0x1a0a4ca4_9f08_40ce_9558_b411fd2666ff)]
         interface ID3D12VideoProcessCommandList3: ID3D12VideoProcessCommandList2 {
-            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] pBarrierGroups: *const D3D12_BARRIER_GROUP);
+            fn Barrier(&self, NumBarrierGroups: UINT32, #[buffer(NumBarrierGroups)] #[in] #[read_only] pBarrierGroups: *const D3D12_BARRIER_GROUP);
         }
         #[guid(0x304fdb32_bede_410a_8545_943ac6a46138)]
         interface ID3D12VideoProcessor: ID3D12Pageable {

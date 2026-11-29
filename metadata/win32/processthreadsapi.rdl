@@ -14,19 +14,19 @@ mod Windows {
             TotalCommitUsage: ULONG64,
         }
         #[library("KERNEL32.dll")]
-        extern fn CreateProcessA(#[in] #[opt] lpApplicationName: LPCSTR, #[in] #[opt] #[out] lpCommandLine: LPSTR, #[in] #[opt] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] lpEnvironment: LPVOID, #[in] #[opt] lpCurrentDirectory: LPCSTR, #[in] lpStartupInfo: LPSTARTUPINFOA, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
+        extern fn CreateProcessA(#[in] #[opt] #[read_only] lpApplicationName: LPCSTR, #[in] #[opt] #[out] lpCommandLine: LPSTR, #[in] #[opt] #[read_only] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] #[read_only] lpEnvironment: LPVOID, #[in] #[opt] #[read_only] lpCurrentDirectory: LPCSTR, #[in] #[read_only] lpStartupInfo: LPSTARTUPINFOA, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CreateProcessAsUserA(#[in] #[opt] hToken: HANDLE, #[in] #[opt] lpApplicationName: LPCSTR, #[in] #[opt] #[out] lpCommandLine: LPSTR, #[in] #[opt] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] lpEnvironment: LPVOID, #[in] #[opt] lpCurrentDirectory: LPCSTR, #[in] lpStartupInfo: LPSTARTUPINFOA, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
+        extern fn CreateProcessAsUserA(#[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[opt] #[read_only] lpApplicationName: LPCSTR, #[in] #[opt] #[out] lpCommandLine: LPSTR, #[in] #[opt] #[read_only] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] #[read_only] lpEnvironment: LPVOID, #[in] #[opt] #[read_only] lpCurrentDirectory: LPCSTR, #[in] #[read_only] lpStartupInfo: LPSTARTUPINFOA, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
         #[library("ADVAPI32.dll")]
-        extern fn CreateProcessAsUserW(#[in] #[opt] hToken: HANDLE, #[in] #[opt] lpApplicationName: LPCWSTR, #[in] #[opt] #[out] lpCommandLine: LPWSTR, #[in] #[opt] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] lpEnvironment: LPVOID, #[in] #[opt] lpCurrentDirectory: LPCWSTR, #[in] lpStartupInfo: LPSTARTUPINFOW, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
+        extern fn CreateProcessAsUserW(#[in] #[opt] #[read_only] hToken: HANDLE, #[in] #[opt] #[read_only] lpApplicationName: LPCWSTR, #[in] #[opt] #[out] lpCommandLine: LPWSTR, #[in] #[opt] #[read_only] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] #[read_only] lpEnvironment: LPVOID, #[in] #[opt] #[read_only] lpCurrentDirectory: LPCWSTR, #[in] #[read_only] lpStartupInfo: LPSTARTUPINFOW, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CreateProcessW(#[in] #[opt] lpApplicationName: LPCWSTR, #[in] #[opt] #[out] lpCommandLine: LPWSTR, #[in] #[opt] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] lpEnvironment: LPVOID, #[in] #[opt] lpCurrentDirectory: LPCWSTR, #[in] lpStartupInfo: LPSTARTUPINFOW, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
+        extern fn CreateProcessW(#[in] #[opt] #[read_only] lpApplicationName: LPCWSTR, #[in] #[opt] #[out] lpCommandLine: LPWSTR, #[in] #[opt] #[read_only] lpProcessAttributes: LPSECURITY_ATTRIBUTES, #[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] bInheritHandles: BOOL, #[in] dwCreationFlags: DWORD, #[in] #[opt] #[read_only] lpEnvironment: LPVOID, #[in] #[opt] #[read_only] lpCurrentDirectory: LPCWSTR, #[in] #[read_only] lpStartupInfo: LPSTARTUPINFOW, #[out] lpProcessInformation: LPPROCESS_INFORMATION) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn CreateRemoteThread(#[in] hProcess: HANDLE, #[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] dwStackSize: SIZE_T, #[in] lpStartAddress: LPTHREAD_START_ROUTINE, #[in] #[opt] lpParameter: LPVOID, #[in] dwCreationFlags: DWORD, #[opt] #[out] lpThreadId: LPDWORD) -> HANDLE;
+        extern fn CreateRemoteThread(#[in] #[read_only] hProcess: HANDLE, #[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] dwStackSize: SIZE_T, #[in] lpStartAddress: LPTHREAD_START_ROUTINE, #[in] #[opt] #[read_only] lpParameter: LPVOID, #[in] dwCreationFlags: DWORD, #[opt] #[out] lpThreadId: LPDWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateRemoteThreadEx(#[in] hProcess: HANDLE, #[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] dwStackSize: SIZE_T, #[in] lpStartAddress: LPTHREAD_START_ROUTINE, #[in] #[opt] lpParameter: LPVOID, #[in] dwCreationFlags: DWORD, #[in] #[opt] lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST, #[opt] #[out] lpThreadId: LPDWORD) -> HANDLE;
+        extern fn CreateRemoteThreadEx(#[in] #[read_only] hProcess: HANDLE, #[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] dwStackSize: SIZE_T, #[in] lpStartAddress: LPTHREAD_START_ROUTINE, #[in] #[opt] #[read_only] lpParameter: LPVOID, #[in] dwCreationFlags: DWORD, #[in] #[opt] #[read_only] lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST, #[opt] #[out] lpThreadId: LPDWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
-        extern fn CreateThread(#[in] #[opt] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] dwStackSize: SIZE_T, #[in] lpStartAddress: LPTHREAD_START_ROUTINE, #[in] #[incomplete] #[opt] lpParameter: LPVOID, #[in] dwCreationFlags: DWORD, #[opt] #[out] lpThreadId: LPDWORD) -> HANDLE;
+        extern fn CreateThread(#[in] #[opt] #[read_only] lpThreadAttributes: LPSECURITY_ATTRIBUTES, #[in] dwStackSize: SIZE_T, #[in] lpStartAddress: LPTHREAD_START_ROUTINE, #[in] #[incomplete] #[opt] lpParameter: LPVOID, #[in] dwCreationFlags: DWORD, #[opt] #[out] lpThreadId: LPDWORD) -> HANDLE;
         #[library("KERNEL32.dll")]
         extern fn DeleteProcThreadAttributeList(#[in] #[out] lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST);
         #[library("KERNEL32.dll")]
@@ -36,7 +36,7 @@ mod Windows {
         #[noreturn]
         extern fn ExitThread(#[in] dwExitCode: DWORD);
         #[library("KERNEL32.dll")]
-        extern fn FlushInstructionCache(#[in] hProcess: HANDLE, #[buffer(bytes(dwSize))] #[in] #[opt] lpBaseAddress: LPCVOID, #[in] dwSize: SIZE_T) -> BOOL;
+        extern fn FlushInstructionCache(#[in] #[read_only] hProcess: HANDLE, #[buffer(bytes(dwSize))] #[in] #[opt] #[read_only] lpBaseAddress: LPCVOID, #[in] dwSize: SIZE_T) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn FlushProcessWriteBuffers();
         #[library("KERNEL32.dll")]
@@ -54,67 +54,67 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetCurrentThreadStackLimits(#[out] LowLimit: PULONG_PTR, #[out] HighLimit: PULONG_PTR);
         #[library("KERNEL32.dll")]
-        extern fn GetExitCodeProcess(#[in] hProcess: HANDLE, #[out] lpExitCode: LPDWORD) -> BOOL;
+        extern fn GetExitCodeProcess(#[in] #[read_only] hProcess: HANDLE, #[out] lpExitCode: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetExitCodeThread(#[in] hThread: HANDLE, #[out] lpExitCode: LPDWORD) -> BOOL;
+        extern fn GetExitCodeThread(#[in] #[read_only] hThread: HANDLE, #[out] lpExitCode: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetMachineTypeAttributes(#[in] Machine: USHORT, #[out] MachineTypeAttributes: *mut MACHINE_ATTRIBUTES) -> HRESULT;
         #[library("KERNEL32.dll")]
-        extern fn GetPriorityClass(#[in] hProcess: HANDLE) -> DWORD;
+        extern fn GetPriorityClass(#[in] #[read_only] hProcess: HANDLE) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessDefaultCpuSetMasks(#[in] Process: HANDLE, #[buffer(CpuSetMaskCount)] #[opt] #[out] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT, #[out] RequiredMaskCount: PUSHORT) -> BOOL;
+        extern fn GetProcessDefaultCpuSetMasks(#[in] #[read_only] Process: HANDLE, #[buffer(CpuSetMaskCount)] #[opt] #[out] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT, #[out] RequiredMaskCount: PUSHORT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessDefaultCpuSets(#[in] Process: HANDLE, #[buffer(CpuSetIdCount)] #[opt] #[out] CpuSetIds: PULONG, #[in] CpuSetIdCount: ULONG, #[incomplete] RequiredIdCount: PULONG) -> BOOL;
+        extern fn GetProcessDefaultCpuSets(#[in] #[read_only] Process: HANDLE, #[buffer(CpuSetIdCount)] #[opt] #[out] CpuSetIds: PULONG, #[in] CpuSetIdCount: ULONG, #[incomplete] RequiredIdCount: PULONG) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessHandleCount(#[in] hProcess: HANDLE, #[out] pdwHandleCount: PDWORD) -> BOOL;
+        extern fn GetProcessHandleCount(#[in] #[read_only] hProcess: HANDLE, #[out] pdwHandleCount: PDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessId(#[in] Process: HANDLE) -> DWORD;
+        extern fn GetProcessId(#[in] #[read_only] Process: HANDLE) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessIdOfThread(#[in] Thread: HANDLE) -> DWORD;
+        extern fn GetProcessIdOfThread(#[in] #[read_only] Thread: HANDLE) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessInformation(#[in] hProcess: HANDLE, #[in] ProcessInformationClass: PROCESS_INFORMATION_CLASS, #[buffer(bytes(ProcessInformationSize))] #[out] ProcessInformation: LPVOID, #[in] ProcessInformationSize: DWORD) -> BOOL;
+        extern fn GetProcessInformation(#[in] #[read_only] hProcess: HANDLE, #[in] ProcessInformationClass: PROCESS_INFORMATION_CLASS, #[buffer(bytes(ProcessInformationSize))] #[out] ProcessInformation: LPVOID, #[in] ProcessInformationSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessMitigationPolicy(#[in] hProcess: HANDLE, #[in] MitigationPolicy: PROCESS_MITIGATION_POLICY, #[buffer(bytes(dwLength))] #[out] lpBuffer: PVOID, #[in] dwLength: SIZE_T) -> BOOL;
+        extern fn GetProcessMitigationPolicy(#[in] #[read_only] hProcess: HANDLE, #[in] MitigationPolicy: PROCESS_MITIGATION_POLICY, #[buffer(bytes(dwLength))] #[out] lpBuffer: PVOID, #[in] dwLength: SIZE_T) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessPriorityBoost(#[in] hProcess: HANDLE, #[out] pDisablePriorityBoost: PBOOL) -> BOOL;
+        extern fn GetProcessPriorityBoost(#[in] #[read_only] hProcess: HANDLE, #[out] pDisablePriorityBoost: PBOOL) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetProcessShutdownParameters(#[out] lpdwLevel: LPDWORD, #[out] lpdwFlags: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetProcessTimes(#[in] hProcess: HANDLE, #[out] lpCreationTime: LPFILETIME, #[out] lpExitTime: LPFILETIME, #[out] lpKernelTime: LPFILETIME, #[out] lpUserTime: LPFILETIME) -> BOOL;
+        extern fn GetProcessTimes(#[in] #[read_only] hProcess: HANDLE, #[out] lpCreationTime: LPFILETIME, #[out] lpExitTime: LPFILETIME, #[out] lpKernelTime: LPFILETIME, #[out] lpUserTime: LPFILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetProcessVersion(#[in] ProcessId: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn GetStartupInfoW(#[out] lpStartupInfo: LPSTARTUPINFOW);
         #[library("KERNEL32.dll")]
-        extern fn GetSystemCpuSetInformation(#[buffer(bytes(BufferLength))] #[opt] #[out] Information: PSYSTEM_CPU_SET_INFORMATION, #[in] BufferLength: ULONG, #[incomplete] ReturnedLength: PULONG, #[in] #[opt] Process: HANDLE, #[reserved] Flags: ULONG) -> BOOL;
+        extern fn GetSystemCpuSetInformation(#[buffer(bytes(BufferLength))] #[opt] #[out] Information: PSYSTEM_CPU_SET_INFORMATION, #[in] BufferLength: ULONG, #[incomplete] ReturnedLength: PULONG, #[in] #[opt] #[read_only] Process: HANDLE, #[reserved] Flags: ULONG) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetSystemTimes(#[opt] #[out] lpIdleTime: PFILETIME, #[opt] #[out] lpKernelTime: PFILETIME, #[opt] #[out] lpUserTime: PFILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadContext(#[in] hThread: HANDLE, #[in] #[out] lpContext: LPCONTEXT) -> BOOL;
+        extern fn GetThreadContext(#[in] #[read_only] hThread: HANDLE, #[in] #[out] lpContext: LPCONTEXT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadDescription(#[in] hThread: HANDLE, #[incomplete] #[out] ppszThreadDescription: *mut PWSTR) -> HRESULT;
+        extern fn GetThreadDescription(#[in] #[read_only] hThread: HANDLE, #[incomplete] #[out] ppszThreadDescription: *mut PWSTR) -> HRESULT;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadIOPendingFlag(#[in] hThread: HANDLE, #[out] lpIOIsPending: PBOOL) -> BOOL;
+        extern fn GetThreadIOPendingFlag(#[in] #[read_only] hThread: HANDLE, #[out] lpIOIsPending: PBOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadId(#[in] Thread: HANDLE) -> DWORD;
+        extern fn GetThreadId(#[in] #[read_only] Thread: HANDLE) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadIdealProcessorEx(#[in] hThread: HANDLE, #[out] lpIdealProcessor: PPROCESSOR_NUMBER) -> BOOL;
+        extern fn GetThreadIdealProcessorEx(#[in] #[read_only] hThread: HANDLE, #[out] lpIdealProcessor: PPROCESSOR_NUMBER) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadInformation(#[in] hThread: HANDLE, #[in] ThreadInformationClass: THREAD_INFORMATION_CLASS, #[buffer(bytes(ThreadInformationSize))] #[out] ThreadInformation: LPVOID, #[in] ThreadInformationSize: DWORD) -> BOOL;
+        extern fn GetThreadInformation(#[in] #[read_only] hThread: HANDLE, #[in] ThreadInformationClass: THREAD_INFORMATION_CLASS, #[buffer(bytes(ThreadInformationSize))] #[out] ThreadInformation: LPVOID, #[in] ThreadInformationSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadPriority(#[in] hThread: HANDLE) -> i32;
+        extern fn GetThreadPriority(#[in] #[read_only] hThread: HANDLE) -> i32;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadPriorityBoost(#[in] hThread: HANDLE, #[out] pDisablePriorityBoost: PBOOL) -> BOOL;
+        extern fn GetThreadPriorityBoost(#[in] #[read_only] hThread: HANDLE, #[out] pDisablePriorityBoost: PBOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadSelectedCpuSetMasks(#[in] Thread: HANDLE, #[buffer(CpuSetMaskCount)] #[opt] #[out] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT, #[out] RequiredMaskCount: PUSHORT) -> BOOL;
+        extern fn GetThreadSelectedCpuSetMasks(#[in] #[read_only] Thread: HANDLE, #[buffer(CpuSetMaskCount)] #[opt] #[out] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT, #[out] RequiredMaskCount: PUSHORT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadSelectedCpuSets(#[in] Thread: HANDLE, #[buffer(CpuSetIdCount)] #[opt] #[out] CpuSetIds: PULONG, #[in] CpuSetIdCount: ULONG, #[incomplete] RequiredIdCount: PULONG) -> BOOL;
+        extern fn GetThreadSelectedCpuSets(#[in] #[read_only] Thread: HANDLE, #[buffer(CpuSetIdCount)] #[opt] #[out] CpuSetIds: PULONG, #[in] CpuSetIdCount: ULONG, #[incomplete] RequiredIdCount: PULONG) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn GetThreadTimes(#[in] hThread: HANDLE, #[out] lpCreationTime: LPFILETIME, #[out] lpExitTime: LPFILETIME, #[out] lpKernelTime: LPFILETIME, #[out] lpUserTime: LPFILETIME) -> BOOL;
+        extern fn GetThreadTimes(#[in] #[read_only] hThread: HANDLE, #[out] lpCreationTime: LPFILETIME, #[out] lpExitTime: LPFILETIME, #[out] lpKernelTime: LPFILETIME, #[out] lpUserTime: LPFILETIME) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn InitializeProcThreadAttributeList(#[buffer(bytes(*lpSize))] #[opt] #[out] lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST, #[in] dwAttributeCount: DWORD, #[reserved] dwFlags: DWORD, #[incomplete] lpSize: PSIZE_T) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn IsProcessCritical(#[in] hProcess: HANDLE, #[out] Critical: PBOOL) -> BOOL;
+        extern fn IsProcessCritical(#[in] #[read_only] hProcess: HANDLE, #[out] Critical: PBOOL) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn IsProcessorFeaturePresent(#[in] ProcessorFeature: DWORD) -> BOOL;
         type LPPROCESS_INFORMATION = *mut PROCESS_INFORMATION;
@@ -138,11 +138,11 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn OpenProcess(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] dwProcessId: DWORD) -> HANDLE;
         #[library("ADVAPI32.dll")]
-        extern fn OpenProcessToken(#[in] ProcessHandle: HANDLE, #[in] DesiredAccess: DWORD, #[out] TokenHandle: PHANDLE) -> BOOL;
+        extern fn OpenProcessToken(#[in] #[read_only] ProcessHandle: HANDLE, #[in] DesiredAccess: DWORD, #[out] TokenHandle: PHANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn OpenThread(#[in] dwDesiredAccess: DWORD, #[in] bInheritHandle: BOOL, #[in] dwThreadId: DWORD) -> HANDLE;
         #[library("ADVAPI32.dll")]
-        extern fn OpenThreadToken(#[in] ThreadHandle: HANDLE, #[in] DesiredAccess: DWORD, #[in] OpenAsSelf: BOOL, #[out] TokenHandle: PHANDLE) -> BOOL;
+        extern fn OpenThreadToken(#[in] #[read_only] ThreadHandle: HANDLE, #[in] DesiredAccess: DWORD, #[in] OpenAsSelf: BOOL, #[out] TokenHandle: PHANDLE) -> BOOL;
         type PAPC_CALLBACK_DATA = *mut APC_CALLBACK_DATA;
         type PAPP_MEMORY_INFORMATION = *mut APP_MEMORY_INFORMATION;
         type PMEMORY_PRIORITY_INFORMATION = *mut MEMORY_PRIORITY_INFORMATION;
@@ -223,15 +223,15 @@ mod Windows {
             QUEUE_USER_APC_CALLBACK_DATA_CONTEXT = 65536,
         }
         #[library("KERNEL32.dll")]
-        extern fn QueryProcessAffinityUpdateMode(#[in] hProcess: HANDLE, #[opt] #[out] lpdwFlags: LPDWORD) -> BOOL;
+        extern fn QueryProcessAffinityUpdateMode(#[in] #[read_only] hProcess: HANDLE, #[opt] #[out] lpdwFlags: LPDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn QueryProtectedPolicy(#[in] PolicyGuid: LPCGUID, #[out] PolicyValue: PULONG_PTR) -> BOOL;
+        extern fn QueryProtectedPolicy(#[in] #[read_only] PolicyGuid: LPCGUID, #[out] PolicyValue: PULONG_PTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn QueueUserAPC(#[in] pfnAPC: PAPCFUNC, #[in] hThread: HANDLE, #[in] dwData: ULONG_PTR) -> DWORD;
+        extern fn QueueUserAPC(#[in] pfnAPC: PAPCFUNC, #[in] #[read_only] hThread: HANDLE, #[in] dwData: ULONG_PTR) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn QueueUserAPC2(#[in] ApcRoutine: PAPCFUNC, #[in] Thread: HANDLE, #[in] Data: ULONG_PTR, #[in] Flags: QUEUE_USER_APC_FLAGS) -> BOOL;
+        extern fn QueueUserAPC2(#[in] ApcRoutine: PAPCFUNC, #[in] #[read_only] Thread: HANDLE, #[in] Data: ULONG_PTR, #[in] Flags: QUEUE_USER_APC_FLAGS) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn ResumeThread(#[in] hThread: HANDLE) -> DWORD;
+        extern fn ResumeThread(#[in] #[read_only] hThread: HANDLE) -> DWORD;
         type STARTUPINFO = STARTUPINFOA;
         struct STARTUPINFOA {
             cb: DWORD,
@@ -274,52 +274,52 @@ mod Windows {
             hStdError: HANDLE,
         }
         #[library("KERNEL32.dll")]
-        extern fn SetPriorityClass(#[in] hProcess: HANDLE, #[in] dwPriorityClass: DWORD) -> BOOL;
+        extern fn SetPriorityClass(#[in] #[read_only] hProcess: HANDLE, #[in] dwPriorityClass: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessAffinityUpdateMode(#[in] hProcess: HANDLE, #[in] dwFlags: DWORD) -> BOOL;
+        extern fn SetProcessAffinityUpdateMode(#[in] #[read_only] hProcess: HANDLE, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessDefaultCpuSetMasks(#[in] Process: HANDLE, #[buffer(CpuSetMaskCount)] #[in] #[opt] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT) -> BOOL;
+        extern fn SetProcessDefaultCpuSetMasks(#[in] #[read_only] Process: HANDLE, #[buffer(CpuSetMaskCount)] #[in] #[opt] #[read_only] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessDefaultCpuSets(#[in] Process: HANDLE, #[buffer(CpuSetIdCount)] #[in] #[opt] CpuSetIds: *const ULONG, #[in] CpuSetIdCount: ULONG) -> BOOL;
+        extern fn SetProcessDefaultCpuSets(#[in] #[read_only] Process: HANDLE, #[buffer(CpuSetIdCount)] #[in] #[opt] #[read_only] CpuSetIds: *const ULONG, #[in] CpuSetIdCount: ULONG) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessDynamicEHContinuationTargets(#[in] Process: HANDLE, #[in] NumberOfTargets: USHORT, #[buffer(NumberOfTargets)] #[in] #[out] Targets: PPROCESS_DYNAMIC_EH_CONTINUATION_TARGET) -> BOOL;
+        extern fn SetProcessDynamicEHContinuationTargets(#[in] #[read_only] Process: HANDLE, #[in] NumberOfTargets: USHORT, #[buffer(NumberOfTargets)] #[in] #[out] Targets: PPROCESS_DYNAMIC_EH_CONTINUATION_TARGET) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessDynamicEnforcedCetCompatibleRanges(#[in] Process: HANDLE, #[in] NumberOfRanges: USHORT, #[buffer(NumberOfRanges)] #[in] #[out] Ranges: PPROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE) -> BOOL;
+        extern fn SetProcessDynamicEnforcedCetCompatibleRanges(#[in] #[read_only] Process: HANDLE, #[in] NumberOfRanges: USHORT, #[buffer(NumberOfRanges)] #[in] #[out] Ranges: PPROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessInformation(#[in] hProcess: HANDLE, #[in] ProcessInformationClass: PROCESS_INFORMATION_CLASS, #[buffer(bytes(ProcessInformationSize))] #[in] ProcessInformation: LPVOID, #[in] ProcessInformationSize: DWORD) -> BOOL;
+        extern fn SetProcessInformation(#[in] #[read_only] hProcess: HANDLE, #[in] ProcessInformationClass: PROCESS_INFORMATION_CLASS, #[buffer(bytes(ProcessInformationSize))] #[in] #[read_only] ProcessInformation: LPVOID, #[in] ProcessInformationSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessMitigationPolicy(#[in] MitigationPolicy: PROCESS_MITIGATION_POLICY, #[buffer(bytes(dwLength))] #[in] lpBuffer: PVOID, #[in] dwLength: SIZE_T) -> BOOL;
+        extern fn SetProcessMitigationPolicy(#[in] MitigationPolicy: PROCESS_MITIGATION_POLICY, #[buffer(bytes(dwLength))] #[in] #[read_only] lpBuffer: PVOID, #[in] dwLength: SIZE_T) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProcessPriorityBoost(#[in] hProcess: HANDLE, #[in] bDisablePriorityBoost: BOOL) -> BOOL;
+        extern fn SetProcessPriorityBoost(#[in] #[read_only] hProcess: HANDLE, #[in] bDisablePriorityBoost: BOOL) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetProcessShutdownParameters(#[in] dwLevel: DWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetProtectedPolicy(#[in] PolicyGuid: LPCGUID, #[in] PolicyValue: ULONG_PTR, #[opt] #[out] OldPolicyValue: PULONG_PTR) -> BOOL;
+        extern fn SetProtectedPolicy(#[in] #[read_only] PolicyGuid: LPCGUID, #[in] PolicyValue: ULONG_PTR, #[opt] #[out] OldPolicyValue: PULONG_PTR) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadContext(#[in] hThread: HANDLE, #[in] lpContext: *const CONTEXT) -> BOOL;
+        extern fn SetThreadContext(#[in] #[read_only] hThread: HANDLE, #[in] #[read_only] lpContext: *const CONTEXT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadDescription(#[in] hThread: HANDLE, #[in] lpThreadDescription: PCWSTR) -> HRESULT;
+        extern fn SetThreadDescription(#[in] #[read_only] hThread: HANDLE, #[in] #[read_only] lpThreadDescription: PCWSTR) -> HRESULT;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadIdealProcessor(#[in] hThread: HANDLE, #[in] dwIdealProcessor: DWORD) -> DWORD;
+        extern fn SetThreadIdealProcessor(#[in] #[read_only] hThread: HANDLE, #[in] dwIdealProcessor: DWORD) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadIdealProcessorEx(#[in] hThread: HANDLE, #[in] lpIdealProcessor: PPROCESSOR_NUMBER, #[opt] #[out] lpPreviousIdealProcessor: PPROCESSOR_NUMBER) -> BOOL;
+        extern fn SetThreadIdealProcessorEx(#[in] #[read_only] hThread: HANDLE, #[in] #[read_only] lpIdealProcessor: PPROCESSOR_NUMBER, #[opt] #[out] lpPreviousIdealProcessor: PPROCESSOR_NUMBER) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadInformation(#[in] hThread: HANDLE, #[in] ThreadInformationClass: THREAD_INFORMATION_CLASS, #[buffer(bytes(ThreadInformationSize))] #[in] ThreadInformation: LPVOID, #[in] ThreadInformationSize: DWORD) -> BOOL;
+        extern fn SetThreadInformation(#[in] #[read_only] hThread: HANDLE, #[in] ThreadInformationClass: THREAD_INFORMATION_CLASS, #[buffer(bytes(ThreadInformationSize))] #[in] #[read_only] ThreadInformation: LPVOID, #[in] ThreadInformationSize: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadPriority(#[in] hThread: HANDLE, #[in] nPriority: i32) -> BOOL;
+        extern fn SetThreadPriority(#[in] #[read_only] hThread: HANDLE, #[in] nPriority: i32) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadPriorityBoost(#[in] hThread: HANDLE, #[in] bDisablePriorityBoost: BOOL) -> BOOL;
+        extern fn SetThreadPriorityBoost(#[in] #[read_only] hThread: HANDLE, #[in] bDisablePriorityBoost: BOOL) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadSelectedCpuSetMasks(#[in] Thread: HANDLE, #[buffer(CpuSetMaskCount)] #[in] #[opt] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT) -> BOOL;
+        extern fn SetThreadSelectedCpuSetMasks(#[in] #[read_only] Thread: HANDLE, #[buffer(CpuSetMaskCount)] #[in] #[opt] #[read_only] CpuSetMasks: PGROUP_AFFINITY, #[in] CpuSetMaskCount: USHORT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SetThreadSelectedCpuSets(#[in] Thread: HANDLE, #[buffer(CpuSetIdCount)] #[in] CpuSetIds: *const ULONG, #[in] CpuSetIdCount: ULONG) -> BOOL;
+        extern fn SetThreadSelectedCpuSets(#[in] #[read_only] Thread: HANDLE, #[buffer(CpuSetIdCount)] #[in] #[read_only] CpuSetIds: *const ULONG, #[in] CpuSetIdCount: ULONG) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn SetThreadStackGuarantee(#[in] #[out] StackSizeInBytes: PULONG) -> BOOL;
         #[library("ADVAPI32.dll")]
         #[must_use]
-        extern fn SetThreadToken(#[in] #[opt] Thread: PHANDLE, #[in] #[opt] Token: HANDLE) -> BOOL;
+        extern fn SetThreadToken(#[in] #[opt] #[read_only] Thread: PHANDLE, #[in] #[opt] #[read_only] Token: HANDLE) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn SuspendThread(#[in] hThread: HANDLE) -> DWORD;
+        extern fn SuspendThread(#[in] #[read_only] hThread: HANDLE) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn SwitchToThread() -> BOOL;
         #[repr(i32)]
@@ -340,9 +340,9 @@ mod Windows {
         const THREAD_POWER_THROTTLING_VALID_FLAGS: i32 = 1;
         const TLS_OUT_OF_INDEXES: DWORD = 4294967295;
         #[library("KERNEL32.dll")]
-        extern fn TerminateProcess(#[in] hProcess: HANDLE, #[in] uExitCode: UINT) -> BOOL;
+        extern fn TerminateProcess(#[in] #[read_only] hProcess: HANDLE, #[in] uExitCode: UINT) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn TerminateThread(#[in] hThread: HANDLE, #[in] dwExitCode: DWORD) -> BOOL;
+        extern fn TerminateThread(#[in] #[read_only] hThread: HANDLE, #[in] dwExitCode: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         #[must_use]
         extern fn TlsAlloc() -> DWORD;
@@ -353,9 +353,9 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn TlsGetValue2(#[in] dwTlsIndex: DWORD) -> LPVOID;
         #[library("KERNEL32.dll")]
-        extern fn TlsSetValue(#[in] dwTlsIndex: DWORD, #[in] #[opt] lpTlsValue: LPVOID) -> BOOL;
+        extern fn TlsSetValue(#[in] dwTlsIndex: DWORD, #[in] #[opt] #[read_only] lpTlsValue: LPVOID) -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn UpdateProcThreadAttribute(#[in] #[out] lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST, #[in] dwFlags: DWORD, #[in] Attribute: DWORD_PTR, #[buffer(bytes(cbSize))] #[in] #[opt] lpValue: PVOID, #[in] cbSize: SIZE_T, #[buffer(bytes(cbSize))] #[opt] #[out] lpPreviousValue: PVOID, #[in] #[opt] lpReturnSize: PSIZE_T) -> BOOL;
+        extern fn UpdateProcThreadAttribute(#[in] #[out] lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST, #[in] dwFlags: DWORD, #[in] Attribute: DWORD_PTR, #[buffer(bytes(cbSize))] #[in] #[opt] #[read_only] lpValue: PVOID, #[in] cbSize: SIZE_T, #[buffer(bytes(cbSize))] #[opt] #[out] lpPreviousValue: PVOID, #[in] #[opt] #[read_only] lpReturnSize: PSIZE_T) -> BOOL;
         struct _PROC_THREAD_ATTRIBUTE_LIST {}
     }
 }

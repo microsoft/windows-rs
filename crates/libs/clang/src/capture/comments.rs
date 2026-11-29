@@ -6,7 +6,17 @@ type Token = (CXTokenKind, String, CXSourceLocation, u32);
 fn tokens(owner: CXCursor) -> Option<Vec<Token>> {
     let unit = unsafe { clang_Cursor_getTranslationUnit(owner) };
     let extent = unsafe { clang_getCursorExtent(owner) };
-    let source_file = expansion(unsafe { clang_getRangeStart(extent) }).0;
+    let (source_file, start) = expansion(unsafe { clang_getRangeStart(extent) });
+    let (end_file, end) = expansion(unsafe { clang_getRangeEnd(extent) });
+    if source_file.is_null() || source_file != end_file {
+        return None;
+    }
+    let extent = unsafe {
+        clang_getRange(
+            clang_getLocationForOffset(unit, source_file, start),
+            clang_getLocationForOffset(unit, source_file, end),
+        )
+    };
     let mut tokens = std::ptr::null_mut();
     let mut count = 0;
     unsafe {
@@ -22,7 +32,10 @@ fn tokens(owner: CXCursor) -> Option<Vec<Token>> {
         let kind = unsafe { clang_getTokenKind(token) };
         owned.push((
             kind,
-            if matches!(kind, CXToken_Punctuation | CXToken_Comment) {
+            if matches!(
+                kind,
+                CXToken_Punctuation | CXToken_Comment | CXToken_Identifier
+            ) {
                 text(unsafe { clang_getTokenSpelling(unit, token) })
             } else {
                 String::new()
@@ -38,6 +51,41 @@ fn tokens(owner: CXCursor) -> Option<Vec<Token>> {
 }
 
 impl Capture<'_> {
+    pub(super) fn parameter_macros(&mut self, parameter: CXCursor) -> Result<(), Error> {
+        let unit = unsafe { clang_Cursor_getTranslationUnit(parameter) };
+        let location = unsafe { clang_getCursorLocation(parameter) };
+        let (file, offset) = expansion(location);
+        let mut spelling_file = std::ptr::null_mut();
+        let mut spelling_offset = 0;
+        unsafe {
+            clang_getSpellingLocation(
+                location,
+                &raw mut spelling_file,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                &raw mut spelling_offset,
+            );
+        }
+        if (file, offset) == (spelling_file, spelling_offset) {
+            return Ok(());
+        }
+        let cursor =
+            unsafe { clang_getCursor(unit, clang_getLocationForOffset(unit, file, offset)) };
+        if cursor.kind != CXCursor_MacroExpansion {
+            return Err(unsupported(
+                parameter,
+                "parameter macro ownership is unavailable",
+            ));
+        }
+        if macro_parameter_markers(cursor)? {
+            return Err(unsupported(
+                parameter,
+                "macro-generated parameter annotations are unsupported",
+            ));
+        }
+        Ok(())
+    }
+
     /// Comments between the start of a method declaration and its name.
     pub(super) fn method_comments(&mut self, method: CXCursor) -> Vec<Comment> {
         let Some(owned) = tokens(method) else {
@@ -55,16 +103,23 @@ impl Capture<'_> {
             .collect()
     }
 
-    pub(super) fn parameter_comments(&mut self, owner: CXCursor, parameters: &mut [Parameter]) {
+    pub(super) fn parameter_contracts(
+        &mut self,
+        owner: CXCursor,
+        parameters: &mut [Parameter],
+    ) -> Result<(), Error> {
         if parameters.is_empty() {
-            return;
+            return Ok(());
         }
+        let Some(owned) = tokens(owner) else {
+            return Ok(());
+        };
         let cursors: Vec<_> = children(owner)
             .into_iter()
             .filter(|cursor| cursor.kind == CXCursor_ParmDecl)
             .collect();
         if cursors.len() != parameters.len() {
-            return;
+            return unresolved_parameter_contracts(owner, &owned);
         }
         let spans: Vec<_> = cursors
             .iter()
@@ -83,60 +138,205 @@ impl Capture<'_> {
                 .windows(2)
                 .any(|pair| pair[0].1.offset >= pair[1].0.offset)
         {
-            return;
+            return unresolved_parameter_contracts(owner, &owned);
         }
         let source_file =
             expansion(unsafe { clang_getRangeStart(clang_getCursorExtent(cursors[0])) }).0;
         if expansion(unsafe { clang_getRangeStart(clang_getCursorExtent(owner)) }).0 != source_file
         {
-            return;
+            return unresolved_parameter_contracts(owner, &owned);
         }
-        let Some(owned) = tokens(owner) else {
-            return;
-        };
         // Select the innermost parentheses enclosing every compiler-owned parameter span.
         let mut stack = Vec::new();
+        let mut ends = vec![None; owned.len()];
         let mut open = None;
         for (index, (kind, text, _, offset)) in owned.iter().enumerate() {
             if *kind != CXToken_Punctuation {
                 continue;
             }
-            if text == "(" {
+            if matches!(text.as_str(), "(" | "[" | "{") {
                 stack.push(index);
-            } else if text == ")"
+            } else if matches!(text.as_str(), ")" | "]" | "}")
                 && let Some(start) = stack.pop()
-                && owned[start].3 < spans[0].0.offset
-                && spans.last().unwrap().1.offset <= *offset
             {
-                open = Some(start);
-                break;
+                ends[start] = Some(index);
+                if text == ")"
+                    && open.is_none()
+                    && owned[start].3 < spans[0].0.offset
+                    && spans.last().unwrap().1.offset <= *offset
+                {
+                    open = Some((start, index));
+                }
             }
         }
-        let Some(mut boundary) = open else {
-            return;
+        let Some((open, close)) = open else {
+            return unresolved_parameter_contracts(owner, &owned);
         };
-        for (index, parameter) in parameters.iter_mut().enumerate() {
-            if index != 0 {
-                let previous = spans[index - 1].1.offset;
-                let Some(next) = owned.iter().position(|(kind, _, _, offset)| {
-                    *offset >= previous && *kind != CXToken_Comment
-                }) else {
-                    return;
-                };
-                if owned[next].1 != "," || owned[next].3 >= spans[index].0.offset {
-                    return;
+        let mut separators = Vec::new();
+        let mut token = open + 1;
+        while token < close {
+            if let Some(end) = ends[token] {
+                token = end + 1;
+            } else {
+                if owned[token].0 == CXToken_Punctuation && owned[token].1 == "," {
+                    separators.push(token);
                 }
-                boundary = next;
+                token += 1;
             }
-            for (kind, text, location, offset) in &owned[boundary + 1..] {
-                if *kind != CXToken_Comment || *offset >= spans[index].0.offset {
+        }
+        let mut boundaries = vec![open];
+        for pair in spans.windows(2) {
+            let mut commas = separators.iter().copied().filter(|index| {
+                let offset = owned[*index].3;
+                offset >= pair[0].1.offset && offset < pair[1].0.offset
+            });
+            let Some(boundary) = commas.next() else {
+                return unresolved_parameter_contracts(owner, &owned);
+            };
+            if commas.next().is_some() {
+                return unresolved_parameter_contracts(owner, &owned);
+            }
+            boundaries.push(boundary);
+        }
+        boundaries.push(close);
+        let unit = unsafe { clang_Cursor_getTranslationUnit(owner) };
+        for (index, parameter) in parameters.iter_mut().enumerate() {
+            let mut skip = 0;
+            for token in boundaries[index] + 1..boundaries[index + 1] {
+                if token <= skip {
+                    continue;
+                }
+                let (kind, text, location, offset) = &owned[token];
+                if parameter.default.as_ref().is_some_and(|value| {
+                    value.location.file == file && *offset >= value.location.offset
+                }) {
                     break;
                 }
-                parameter.comments.push(Comment {
-                    text: text.clone(),
-                    location: self.location_at(*location),
-                });
+                if *kind == CXToken_Comment && *offset < spans[index].0.offset {
+                    parameter.comments.push(Comment {
+                        text: text.clone(),
+                        location: self.location_at(*location),
+                    });
+                }
+                // Only the current declarator owns these markers, not nested callback
+                // parameters, annotation arguments, array bounds, or default expressions.
+                if *kind == CXToken_Punctuation {
+                    if text == "=" && parameter.default.is_some() {
+                        break;
+                    }
+                    if let Some(end) = ends[token] {
+                        let mut declarator = 0;
+                        if text == "(" {
+                            let status = unsafe {
+                                windows_clang_isParameterDeclaratorParen(
+                                    cursors[index],
+                                    *location,
+                                    &raw mut declarator,
+                                )
+                            };
+                            check(status, cursors[index], "parameter declarator query failed")?;
+                        }
+                        if declarator == 0 {
+                            skip = end;
+                        }
+                    }
+                }
+                if *kind == CXToken_Identifier {
+                    if let Some(marker) = parameter_marker(unit, *location) {
+                        parameter.attributes.push(Attribute {
+                            kind: AttributeKind::ParameterMarker(marker),
+                            location: Some(self.location_at(*location)),
+                        });
+                    } else {
+                        let cursor = unsafe { clang_getCursor(unit, *location) };
+                        if cursor.kind == CXCursor_MacroExpansion
+                            && macro_parameter_markers(cursor)?
+                        {
+                            return Err(unsupported(
+                                cursors[index],
+                                "macro-generated parameter annotations are unsupported",
+                            ));
+                        }
+                    }
+                }
             }
         }
+        Ok(())
+    }
+}
+
+fn unresolved_parameter_contracts(owner: CXCursor, owned: &[Token]) -> Result<(), Error> {
+    let unit = unsafe { clang_Cursor_getTranslationUnit(owner) };
+    for (kind, _, location, _) in owned {
+        if *kind == CXToken_Identifier {
+            let cursor = unsafe { clang_getCursor(unit, *location) };
+            if cursor.kind == CXCursor_MacroExpansion && macro_parameter_markers(cursor)? {
+                return Err(unsupported(
+                    owner,
+                    "parameter annotation ownership is unavailable",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
+    let has_markers = |cursor| {
+        let mut markers = 0;
+        let status = unsafe { windows_clang_macroHasParameterMarkers(cursor, &raw mut markers) };
+        if status == WindowsClangIndeterminate {
+            return Err(unsupported(
+                cursor,
+                "token-pasted parameter annotations are unsupported",
+            ));
+        }
+        check(status, cursor, "parameter macro query failed")?;
+        Ok::<_, Error>(markers != 0)
+    };
+    if has_markers(cursor)? {
+        return Ok(true);
+    }
+    let unit = unsafe { clang_Cursor_getTranslationUnit(cursor) };
+    let source = tokens(cursor)
+        .ok_or_else(|| unsupported(cursor, "parameter macro source is unavailable"))?;
+    for (kind, _, location, _) in source {
+        if kind == CXToken_Identifier {
+            let argument = unsafe { clang_getCursor(unit, location) };
+            if argument.kind == CXCursor_MacroExpansion
+                && Cursor(argument) != Cursor(cursor)
+                && has_markers(argument)?
+            {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn parameter_marker(
+    unit: CXTranslationUnit,
+    location: CXSourceLocation,
+) -> Option<ParameterMarker> {
+    let expansion = unsafe { clang_getCursor(unit, location) };
+    if expansion.kind != CXCursor_MacroExpansion {
+        return None;
+    }
+    let definition = unsafe { clang_getCursorReferenced(expansion) };
+    if definition.kind != CXCursor_MacroDefinition
+        || tokens(definition)?
+            .iter()
+            .filter(|(kind, ..)| *kind != CXToken_Comment)
+            .count()
+            != 1
+    {
+        return None;
+    }
+    let name = text(unsafe { clang_getCursorSpelling(expansion) });
+    match name.as_str() {
+        "IN" => Some(ParameterMarker::Input),
+        "OUT" => Some(ParameterMarker::Output),
+        "OPTIONAL" => Some(ParameterMarker::Optional),
+        _ => None,
     }
 }

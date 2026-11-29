@@ -25,34 +25,34 @@ mod Windows {
         }
         const COMPRESS_RAW: i32 = 536870912;
         #[library("Cabinet.dll")]
-        extern fn CloseCompressor(#[in] CompressorHandle: COMPRESSOR_HANDLE) -> BOOL;
+        extern fn CloseCompressor(#[in] #[read_only] CompressorHandle: COMPRESSOR_HANDLE) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn CloseDecompressor(#[in] DecompressorHandle: DECOMPRESSOR_HANDLE) -> BOOL;
+        extern fn CloseDecompressor(#[in] #[read_only] DecompressorHandle: DECOMPRESSOR_HANDLE) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn Compress(#[in] CompressorHandle: COMPRESSOR_HANDLE, #[buffer(bytes(UncompressedDataSize))] #[in] #[opt] UncompressedData: LPCVOID, #[in] UncompressedDataSize: SIZE_T, #[buffer(bytes(CompressedBufferSize))] #[opt] #[out] CompressedBuffer: PVOID, #[in] CompressedBufferSize: SIZE_T, #[out] CompressedDataSize: PSIZE_T) -> BOOL;
+        extern fn Compress(#[in] #[read_only] CompressorHandle: COMPRESSOR_HANDLE, #[buffer(bytes(UncompressedDataSize))] #[in] #[opt] #[read_only] UncompressedData: LPCVOID, #[in] UncompressedDataSize: SIZE_T, #[buffer(bytes(CompressedBufferSize))] #[opt] #[out] CompressedBuffer: PVOID, #[in] CompressedBufferSize: SIZE_T, #[out] CompressedDataSize: PSIZE_T) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn CreateCompressor(#[in] Algorithm: DWORD, #[in] #[opt] AllocationRoutines: PCOMPRESS_ALLOCATION_ROUTINES, #[out] CompressorHandle: PCOMPRESSOR_HANDLE) -> BOOL;
+        extern fn CreateCompressor(#[in] Algorithm: DWORD, #[in] #[opt] #[read_only] AllocationRoutines: PCOMPRESS_ALLOCATION_ROUTINES, #[out] CompressorHandle: PCOMPRESSOR_HANDLE) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn CreateDecompressor(#[in] Algorithm: DWORD, #[in] #[opt] AllocationRoutines: PCOMPRESS_ALLOCATION_ROUTINES, #[out] DecompressorHandle: PDECOMPRESSOR_HANDLE) -> BOOL;
+        extern fn CreateDecompressor(#[in] Algorithm: DWORD, #[in] #[opt] #[read_only] AllocationRoutines: PCOMPRESS_ALLOCATION_ROUTINES, #[out] DecompressorHandle: PDECOMPRESSOR_HANDLE) -> BOOL;
         type DECOMPRESSOR_HANDLE = *mut COMPRESSOR_HANDLE__;
         #[library("Cabinet.dll")]
-        extern fn Decompress(#[in] DecompressorHandle: DECOMPRESSOR_HANDLE, #[buffer(bytes(CompressedDataSize))] #[in] #[opt] CompressedData: LPCVOID, #[in] CompressedDataSize: SIZE_T, #[buffer(bytes(UncompressedBufferSize))] #[opt] #[out] UncompressedBuffer: PVOID, #[in] UncompressedBufferSize: SIZE_T, #[opt] #[out] UncompressedDataSize: PSIZE_T) -> BOOL;
+        extern fn Decompress(#[in] #[read_only] DecompressorHandle: DECOMPRESSOR_HANDLE, #[buffer(bytes(CompressedDataSize))] #[in] #[opt] #[read_only] CompressedData: LPCVOID, #[in] CompressedDataSize: SIZE_T, #[buffer(bytes(UncompressedBufferSize))] #[opt] #[out] UncompressedBuffer: PVOID, #[in] UncompressedBufferSize: SIZE_T, #[opt] #[out] UncompressedDataSize: PSIZE_T) -> BOOL;
         type PCOMPRESSOR_HANDLE = *mut *mut COMPRESSOR_HANDLE__;
         type PCOMPRESS_ALLOCATION_ROUTINES = *mut COMPRESS_ALLOCATION_ROUTINES;
         type PDECOMPRESSOR_HANDLE = *mut *mut COMPRESSOR_HANDLE__;
-        extern "C" fn PFN_COMPRESS_ALLOCATE(#[in] UserContext: PVOID, #[in] Size: SIZE_T) -> PVOID;
-        extern "C" fn PFN_COMPRESS_FREE(#[in] UserContext: PVOID, #[in] Memory: PVOID);
+        extern "C" fn PFN_COMPRESS_ALLOCATE(#[in] #[read_only] UserContext: PVOID, #[in] Size: SIZE_T) -> PVOID;
+        extern "C" fn PFN_COMPRESS_FREE(#[in] #[read_only] UserContext: PVOID, #[in] #[read_only] Memory: PVOID);
         #[library("Cabinet.dll")]
-        extern fn QueryCompressorInformation(#[in] CompressorHandle: COMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[out] CompressInformation: PVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
+        extern fn QueryCompressorInformation(#[in] #[read_only] CompressorHandle: COMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[out] CompressInformation: PVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn QueryDecompressorInformation(#[in] DecompressorHandle: DECOMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[out] CompressInformation: PVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
+        extern fn QueryDecompressorInformation(#[in] #[read_only] DecompressorHandle: DECOMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[out] CompressInformation: PVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn ResetCompressor(#[in] CompressorHandle: COMPRESSOR_HANDLE) -> BOOL;
+        extern fn ResetCompressor(#[in] #[read_only] CompressorHandle: COMPRESSOR_HANDLE) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn ResetDecompressor(#[in] DecompressorHandle: DECOMPRESSOR_HANDLE) -> BOOL;
+        extern fn ResetDecompressor(#[in] #[read_only] DecompressorHandle: DECOMPRESSOR_HANDLE) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn SetCompressorInformation(#[in] CompressorHandle: COMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[in] CompressInformation: LPCVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
+        extern fn SetCompressorInformation(#[in] #[read_only] CompressorHandle: COMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[in] #[read_only] CompressInformation: LPCVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
         #[library("Cabinet.dll")]
-        extern fn SetDecompressorInformation(#[in] DecompressorHandle: DECOMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[in] CompressInformation: LPCVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
+        extern fn SetDecompressorInformation(#[in] #[read_only] DecompressorHandle: DECOMPRESSOR_HANDLE, #[in] CompressInformationClass: COMPRESS_INFORMATION_CLASS, #[buffer(bytes(CompressInformationSize))] #[in] #[read_only] CompressInformation: LPCVOID, #[in] CompressInformationSize: SIZE_T) -> BOOL;
     }
 }

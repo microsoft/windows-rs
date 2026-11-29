@@ -6,7 +6,10 @@ const TARGETS: [Target; 3] = [Target::X86, Target::X64, Target::Arm64];
 #[test]
 fn native_input_parameter_kinds() {
     helpers::ensure_libclang();
-    assert_eq!(check_input(false), check_input(true));
+    assert_eq!(
+        check_input(false).replace("#[read_only] ", ""),
+        check_input(true),
+    );
 }
 
 fn check_input(rpc: bool) -> String {
@@ -115,6 +118,10 @@ fn check_input(rpc: bool) -> String {
                     assert_eq!(parameter.is_optional(), position == 13);
                     assert!(parameter.find_attribute("NativeInputAttribute").is_none());
                     assert!(parameter.find_attribute("IncompleteAttribute").is_none());
+                    assert_eq!(
+                        parameter.has_attribute("ReadOnlyAttribute"),
+                        !rpc && (12..=15).contains(&position),
+                    );
                 }
             }
             let method = index
@@ -140,6 +147,10 @@ fn check_input(rpc: bool) -> String {
                 );
                 assert_eq!(parameter.is_optional(), position == 2);
                 assert!(parameter.find_attribute("NativeInputAttribute").is_none());
+                assert_eq!(
+                    parameter.has_attribute("ReadOnlyAttribute"),
+                    !rpc && position != 1
+                );
             }
         }
     }

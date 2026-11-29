@@ -14,11 +14,11 @@ mod Windows {
         interface IAudioSessionControl: IUnknown {
             fn GetState(&self, #[out] pRetVal: *mut AudioSessionState) -> HRESULT;
             fn GetDisplayName(&self, #[out] pRetVal: *mut LPWSTR) -> HRESULT;
-            fn SetDisplayName(&self, #[in] Value: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn SetDisplayName(&self, #[in] #[read_only] Value: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
             fn GetIconPath(&self, #[out] pRetVal: *mut LPWSTR) -> HRESULT;
-            fn SetIconPath(&self, #[in] Value: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn SetIconPath(&self, #[in] #[read_only] Value: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
             fn GetGroupingParam(&self, #[out] pRetVal: *mut GUID) -> HRESULT;
-            fn SetGroupingParam(&self, #[in] Override: LPCGUID, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn SetGroupingParam(&self, #[in] #[read_only] Override: LPCGUID, #[in] EventContext: LPCGUID) -> HRESULT;
             fn RegisterAudioSessionNotification(&self, #[in] NewNotifications: IAudioSessionEvents) -> HRESULT;
             fn UnregisterAudioSessionNotification(&self, #[in] NewNotifications: IAudioSessionEvents) -> HRESULT;
         }
@@ -37,18 +37,18 @@ mod Windows {
         }
         #[guid(0x24918acc_64b3_37c1_8ca9_74a66e9957a8)]
         interface IAudioSessionEvents: IUnknown {
-            fn OnDisplayNameChanged(&self, #[in] NewDisplayName: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
-            fn OnIconPathChanged(&self, #[in] NewIconPath: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn OnDisplayNameChanged(&self, #[in] #[read_only] NewDisplayName: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn OnIconPathChanged(&self, #[in] #[read_only] NewIconPath: LPCWSTR, #[in] EventContext: LPCGUID) -> HRESULT;
             fn OnSimpleVolumeChanged(&self, #[in] NewVolume: f32, #[in] NewMute: BOOL, #[in] EventContext: LPCGUID) -> HRESULT;
-            fn OnChannelVolumeChanged(&self, #[in] ChannelCount: DWORD, #[buffer(ChannelCount)] #[in] NewChannelVolumeArray: *mut f32, #[in] ChangedChannel: DWORD, #[in] EventContext: LPCGUID) -> HRESULT;
-            fn OnGroupingParamChanged(&self, #[in] NewGroupingParam: LPCGUID, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn OnChannelVolumeChanged(&self, #[in] ChannelCount: DWORD, #[buffer(ChannelCount)] #[in] #[read_only] NewChannelVolumeArray: *mut f32, #[in] ChangedChannel: DWORD, #[in] EventContext: LPCGUID) -> HRESULT;
+            fn OnGroupingParamChanged(&self, #[in] #[read_only] NewGroupingParam: LPCGUID, #[in] EventContext: LPCGUID) -> HRESULT;
             fn OnStateChanged(&self, #[in] NewState: AudioSessionState) -> HRESULT;
             fn OnSessionDisconnected(&self, #[in] DisconnectReason: AudioSessionDisconnectReason) -> HRESULT;
         }
         #[guid(0xbfa971f1_4d5e_40bb_935e_967039bfbee4)]
         interface IAudioSessionManager: IUnknown {
-            fn GetAudioSessionControl(&self, #[in] #[opt] AudioSessionGuid: LPCGUID, #[in] StreamFlags: DWORD, #[out] #[retval] SessionControl: *mut IAudioSessionControl) -> HRESULT;
-            fn GetSimpleAudioVolume(&self, #[in] #[opt] AudioSessionGuid: LPCGUID, #[in] StreamFlags: DWORD, #[out] #[retval] AudioVolume: *mut ISimpleAudioVolume) -> HRESULT;
+            fn GetAudioSessionControl(&self, #[in] #[opt] #[read_only] AudioSessionGuid: LPCGUID, #[in] StreamFlags: DWORD, #[out] #[retval] SessionControl: *mut IAudioSessionControl) -> HRESULT;
+            fn GetSimpleAudioVolume(&self, #[in] #[opt] #[read_only] AudioSessionGuid: LPCGUID, #[in] StreamFlags: DWORD, #[out] #[retval] AudioVolume: *mut ISimpleAudioVolume) -> HRESULT;
         }
         #[guid(0x77aa99a0_1bd6_484f_8bc7_2c654c9a9b6f)]
         interface IAudioSessionManager2: IAudioSessionManager {

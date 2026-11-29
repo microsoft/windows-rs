@@ -2,7 +2,7 @@
 mod Windows {
     mod Win32 {
         #[library("KERNEL32.dll")]
-        extern fn CheckRemoteDebuggerPresent(#[in] hProcess: HANDLE, #[out] pbDebuggerPresent: PBOOL) -> BOOL;
+        extern fn CheckRemoteDebuggerPresent(#[in] #[read_only] hProcess: HANDLE, #[out] pbDebuggerPresent: PBOOL) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn ContinueDebugEvent(#[in] dwProcessId: DWORD, #[in] dwThreadId: DWORD, #[in] dwContinueStatus: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]
@@ -14,9 +14,9 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn IsDebuggerPresent() -> BOOL;
         #[library("KERNEL32.dll")]
-        extern fn OutputDebugStringA(#[in] #[opt] lpOutputString: LPCSTR);
+        extern fn OutputDebugStringA(#[in] #[opt] #[read_only] lpOutputString: LPCSTR);
         #[library("KERNEL32.dll")]
-        extern fn OutputDebugStringW(#[in] #[opt] lpOutputString: LPCWSTR);
+        extern fn OutputDebugStringW(#[in] #[opt] #[read_only] lpOutputString: LPCWSTR);
         #[library("KERNEL32.dll")]
         extern fn WaitForDebugEvent(#[out] lpDebugEvent: LPDEBUG_EVENT, #[in] dwMilliseconds: DWORD) -> BOOL;
         #[library("KERNEL32.dll")]

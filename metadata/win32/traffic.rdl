@@ -55,16 +55,16 @@ mod Windows {
         type PTC_GEN_FLOW = *mut TC_GEN_FLOW;
         type PTC_IFC_DESCRIPTOR = *mut TC_IFC_DESCRIPTOR;
         type PTC_SUPPORTED_INFO_BUFFER = *mut TC_SUPPORTED_INFO_BUFFER;
-        extern fn TCI_ADD_FLOW_COMPLETE_HANDLER(#[in] ClFlowCtx: HANDLE, #[in] Status: ULONG);
+        extern fn TCI_ADD_FLOW_COMPLETE_HANDLER(#[in] #[read_only] ClFlowCtx: HANDLE, #[in] Status: ULONG);
         struct TCI_CLIENT_FUNC_LIST {
             ClNotifyHandler: TCI_NOTIFY_HANDLER,
             ClAddFlowCompleteHandler: TCI_ADD_FLOW_COMPLETE_HANDLER,
             ClModifyFlowCompleteHandler: TCI_MOD_FLOW_COMPLETE_HANDLER,
             ClDeleteFlowCompleteHandler: TCI_DEL_FLOW_COMPLETE_HANDLER,
         }
-        extern fn TCI_DEL_FLOW_COMPLETE_HANDLER(#[in] ClFlowCtx: HANDLE, #[in] Status: ULONG);
-        extern fn TCI_MOD_FLOW_COMPLETE_HANDLER(#[in] ClFlowCtx: HANDLE, #[in] Status: ULONG);
-        extern fn TCI_NOTIFY_HANDLER(#[in] ClRegCtx: HANDLE, #[in] ClIfcCtx: HANDLE, #[in] Event: ULONG, #[in] SubCode: HANDLE, #[in] BufSize: ULONG, #[buffer(bytes(BufSize))] #[in] Buffer: PVOID);
+        extern fn TCI_DEL_FLOW_COMPLETE_HANDLER(#[in] #[read_only] ClFlowCtx: HANDLE, #[in] Status: ULONG);
+        extern fn TCI_MOD_FLOW_COMPLETE_HANDLER(#[in] #[read_only] ClFlowCtx: HANDLE, #[in] Status: ULONG);
+        extern fn TCI_NOTIFY_HANDLER(#[in] #[read_only] ClRegCtx: HANDLE, #[in] #[read_only] ClIfcCtx: HANDLE, #[in] Event: ULONG, #[in] #[read_only] SubCode: HANDLE, #[in] BufSize: ULONG, #[buffer(bytes(BufSize))] #[in] #[read_only] Buffer: PVOID);
         struct TC_GEN_FILTER {
             AddressType: USHORT,
             PatternSize: ULONG,
@@ -96,44 +96,44 @@ mod Windows {
             AddrListDesc: ADDRESS_LIST_DESCRIPTOR,
         }
         #[library("TRAFFIC.dll")]
-        extern fn TcAddFilter(#[in] FlowHandle: HANDLE, #[in] pGenericFilter: PTC_GEN_FILTER, #[out] pFilterHandle: PHANDLE) -> ULONG;
+        extern fn TcAddFilter(#[in] #[read_only] FlowHandle: HANDLE, #[in] #[read_only] pGenericFilter: PTC_GEN_FILTER, #[out] pFilterHandle: PHANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcAddFlow(#[in] IfcHandle: HANDLE, #[in] ClFlowCtx: HANDLE, #[in] Flags: ULONG, #[in] pGenericFlow: PTC_GEN_FLOW, #[out] pFlowHandle: PHANDLE) -> ULONG;
+        extern fn TcAddFlow(#[in] #[read_only] IfcHandle: HANDLE, #[in] #[read_only] ClFlowCtx: HANDLE, #[in] Flags: ULONG, #[in] #[read_only] pGenericFlow: PTC_GEN_FLOW, #[out] pFlowHandle: PHANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcCloseInterface(#[in] IfcHandle: HANDLE) -> ULONG;
+        extern fn TcCloseInterface(#[in] #[read_only] IfcHandle: HANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcDeleteFilter(#[in] FilterHandle: HANDLE) -> ULONG;
+        extern fn TcDeleteFilter(#[in] #[read_only] FilterHandle: HANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcDeleteFlow(#[in] FlowHandle: HANDLE) -> ULONG;
+        extern fn TcDeleteFlow(#[in] #[read_only] FlowHandle: HANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcDeregisterClient(#[in] ClientHandle: HANDLE) -> ULONG;
+        extern fn TcDeregisterClient(#[in] #[read_only] ClientHandle: HANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcEnumerateFlows(#[in] IfcHandle: HANDLE, #[in] #[out] pEnumHandle: PHANDLE, #[in] #[out] pFlowCount: PULONG, #[in] #[out] pBufSize: PULONG, #[out] Buffer: PENUMERATION_BUFFER) -> ULONG;
+        extern fn TcEnumerateFlows(#[in] #[read_only] IfcHandle: HANDLE, #[in] #[out] pEnumHandle: PHANDLE, #[in] #[out] pFlowCount: PULONG, #[in] #[out] pBufSize: PULONG, #[out] Buffer: PENUMERATION_BUFFER) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcEnumerateInterfaces(#[in] ClientHandle: HANDLE, #[in] #[out] pBufferSize: PULONG, #[out] InterfaceBuffer: PTC_IFC_DESCRIPTOR) -> ULONG;
+        extern fn TcEnumerateInterfaces(#[in] #[read_only] ClientHandle: HANDLE, #[in] #[out] pBufferSize: PULONG, #[out] InterfaceBuffer: PTC_IFC_DESCRIPTOR) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcGetFlowNameA(#[in] FlowHandle: HANDLE, #[in] StrSize: ULONG, #[buffer(StrSize)] #[out] pFlowName: LPSTR) -> ULONG;
+        extern fn TcGetFlowNameA(#[in] #[read_only] FlowHandle: HANDLE, #[in] StrSize: ULONG, #[buffer(StrSize)] #[out] pFlowName: LPSTR) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcGetFlowNameW(#[in] FlowHandle: HANDLE, #[in] StrSize: ULONG, #[buffer(StrSize)] #[out] pFlowName: LPWSTR) -> ULONG;
+        extern fn TcGetFlowNameW(#[in] #[read_only] FlowHandle: HANDLE, #[in] StrSize: ULONG, #[buffer(StrSize)] #[out] pFlowName: LPWSTR) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcModifyFlow(#[in] FlowHandle: HANDLE, #[in] pGenericFlow: PTC_GEN_FLOW) -> ULONG;
+        extern fn TcModifyFlow(#[in] #[read_only] FlowHandle: HANDLE, #[in] #[read_only] pGenericFlow: PTC_GEN_FLOW) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcOpenInterfaceA(#[in] pInterfaceName: LPSTR, #[in] ClientHandle: HANDLE, #[in] ClIfcCtx: HANDLE, #[out] pIfcHandle: PHANDLE) -> ULONG;
+        extern fn TcOpenInterfaceA(#[in] #[read_only] pInterfaceName: LPSTR, #[in] #[read_only] ClientHandle: HANDLE, #[in] #[read_only] ClIfcCtx: HANDLE, #[out] pIfcHandle: PHANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcOpenInterfaceW(#[in] pInterfaceName: LPWSTR, #[in] ClientHandle: HANDLE, #[in] ClIfcCtx: HANDLE, #[out] pIfcHandle: PHANDLE) -> ULONG;
+        extern fn TcOpenInterfaceW(#[in] #[read_only] pInterfaceName: LPWSTR, #[in] #[read_only] ClientHandle: HANDLE, #[in] #[read_only] ClIfcCtx: HANDLE, #[out] pIfcHandle: PHANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcQueryFlowA(#[in] pFlowName: LPSTR, #[in] pGuidParam: LPGUID, #[in] #[out] pBufferSize: PULONG, #[buffer(bytes(*pBufferSize))] #[out] Buffer: PVOID) -> ULONG;
+        extern fn TcQueryFlowA(#[in] #[read_only] pFlowName: LPSTR, #[in] #[read_only] pGuidParam: LPGUID, #[in] #[out] pBufferSize: PULONG, #[buffer(bytes(*pBufferSize))] #[out] Buffer: PVOID) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcQueryFlowW(#[in] pFlowName: LPWSTR, #[in] pGuidParam: LPGUID, #[in] #[out] pBufferSize: PULONG, #[buffer(bytes(*pBufferSize))] #[out] Buffer: PVOID) -> ULONG;
+        extern fn TcQueryFlowW(#[in] #[read_only] pFlowName: LPWSTR, #[in] #[read_only] pGuidParam: LPGUID, #[in] #[out] pBufferSize: PULONG, #[buffer(bytes(*pBufferSize))] #[out] Buffer: PVOID) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcQueryInterface(#[in] IfcHandle: HANDLE, #[in] pGuidParam: LPGUID, #[in] NotifyChange: BOOLEAN, #[in] #[out] pBufferSize: PULONG, #[buffer(bytes(*pBufferSize))] #[out] Buffer: PVOID) -> ULONG;
+        extern fn TcQueryInterface(#[in] #[read_only] IfcHandle: HANDLE, #[in] #[read_only] pGuidParam: LPGUID, #[in] NotifyChange: BOOLEAN, #[in] #[out] pBufferSize: PULONG, #[buffer(bytes(*pBufferSize))] #[out] Buffer: PVOID) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcRegisterClient(#[in] TciVersion: ULONG, #[in] ClRegCtx: HANDLE, #[in] ClientHandlerList: PTCI_CLIENT_FUNC_LIST, #[out] pClientHandle: PHANDLE) -> ULONG;
+        extern fn TcRegisterClient(#[in] TciVersion: ULONG, #[in] #[read_only] ClRegCtx: HANDLE, #[in] #[read_only] ClientHandlerList: PTCI_CLIENT_FUNC_LIST, #[out] pClientHandle: PHANDLE) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcSetFlowA(#[in] pFlowName: LPSTR, #[in] pGuidParam: LPGUID, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID) -> ULONG;
+        extern fn TcSetFlowA(#[in] #[read_only] pFlowName: LPSTR, #[in] #[read_only] pGuidParam: LPGUID, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcSetFlowW(#[in] pFlowName: LPWSTR, #[in] pGuidParam: LPGUID, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID) -> ULONG;
+        extern fn TcSetFlowW(#[in] #[read_only] pFlowName: LPWSTR, #[in] #[read_only] pGuidParam: LPGUID, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID) -> ULONG;
         #[library("TRAFFIC.dll")]
-        extern fn TcSetInterface(#[in] IfcHandle: HANDLE, #[in] pGuidParam: LPGUID, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[in] Buffer: PVOID) -> ULONG;
+        extern fn TcSetInterface(#[in] #[read_only] IfcHandle: HANDLE, #[in] #[read_only] pGuidParam: LPGUID, #[in] BufferSize: ULONG, #[buffer(bytes(BufferSize))] #[in] #[read_only] Buffer: PVOID) -> ULONG;
     }
 }

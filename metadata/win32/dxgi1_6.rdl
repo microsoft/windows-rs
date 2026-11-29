@@ -70,7 +70,7 @@ mod Windows {
         }
         #[guid(0xa4966eed_76db_44da_84c1_ee9a7afb20a8)]
         interface IDXGIFactory7: IDXGIFactory6 {
-            fn RegisterAdaptersChangedEvent(&self, #[in] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn RegisterAdaptersChangedEvent(&self, #[in] #[read_only] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn UnregisterAdaptersChangedEvent(&self, #[in] dwCookie: DWORD) -> HRESULT;
         }
         #[guid(0x068346e8_aaec_4b84_add7_137f513f77a1)]

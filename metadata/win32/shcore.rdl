@@ -7,7 +7,7 @@ mod Windows {
             BSOS_PREFERDESTINATIONSTREAM = 1,
         }
         #[library("api-ms-win-shcore-stream-winrt-l1-1-0.dll")]
-        extern fn CreateRandomAccessStreamOnFile(#[in] filePath: PCWSTR, #[in] accessMode: DWORD, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
+        extern fn CreateRandomAccessStreamOnFile(#[in] #[read_only] filePath: PCWSTR, #[in] accessMode: DWORD, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("api-ms-win-shcore-stream-winrt-l1-1-0.dll")]
         extern fn CreateRandomAccessStreamOverStream(#[in] stream: IStream, #[in] options: BSOS_OPTIONS, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("api-ms-win-shcore-stream-winrt-l1-1-0.dll")]

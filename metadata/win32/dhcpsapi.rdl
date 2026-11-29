@@ -1051,183 +1051,183 @@ mod Windows {
             DWord2: DWORD,
         }
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddFilterV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] AddFilterInfo: *mut DHCP_FILTER_ADD_INFO, #[in] ForceFlag: BOOL) -> DWORD;
+        extern fn DhcpAddFilterV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] AddFilterInfo: *mut DHCP_FILTER_ADD_INFO, #[in] ForceFlag: BOOL) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddSecurityGroup(#[in] #[opt] pServer: LPWSTR) -> DWORD;
+        extern fn DhcpAddSecurityGroup(#[in] #[opt] #[read_only] pServer: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddServer(Flags: DWORD, IdInfo: LPVOID, NewServer: LPDHCP_SERVER_INFO, CallbackFn: LPVOID, CallbackData: LPVOID) -> DWORD;
+        extern fn DhcpAddServer(#[in] Flags: DWORD, #[in] IdInfo: LPVOID, #[in] NewServer: LPDHCP_SERVER_INFO, #[in] CallbackFn: LPVOID, #[in] CallbackData: LPVOID) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddSubnetElement(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, AddElementInfo: *const DHCP_SUBNET_ELEMENT_DATA) -> DWORD;
+        extern fn DhcpAddSubnetElement(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, AddElementInfo: *const DHCP_SUBNET_ELEMENT_DATA) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddSubnetElementV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, AddElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V4) -> DWORD;
+        extern fn DhcpAddSubnetElementV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, AddElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V4) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddSubnetElementV5(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, AddElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V5) -> DWORD;
+        extern fn DhcpAddSubnetElementV5(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, AddElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V5) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAddSubnetElementV6(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, AddElementInfo: LPDHCP_SUBNET_ELEMENT_DATA_V6) -> DWORD;
+        extern fn DhcpAddSubnetElementV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, AddElementInfo: LPDHCP_SUBNET_ELEMENT_DATA_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAuditLogGetParams(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[out] AuditLogDir: *mut LPWSTR, DiskCheckInterval: *mut DWORD, MaxLogFilesSize: *mut DWORD, MinSpaceOnDisk: *mut DWORD) -> DWORD;
+        extern fn DhcpAuditLogGetParams(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[out] AuditLogDir: *mut LPWSTR, #[out] DiskCheckInterval: *mut DWORD, #[out] MaxLogFilesSize: *mut DWORD, #[out] MinSpaceOnDisk: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpAuditLogSetParams(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[in] #[opt] AuditLogDir: LPWSTR, DiskCheckInterval: DWORD, MaxLogFilesSize: DWORD, MinSpaceOnDisk: DWORD) -> DWORD;
+        extern fn DhcpAuditLogSetParams(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] AuditLogDir: LPWSTR, #[in] DiskCheckInterval: DWORD, #[in] MaxLogFilesSize: DWORD, #[in] MinSpaceOnDisk: DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateClass(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, ClassInfo: LPDHCP_CLASS_INFO) -> DWORD;
+        extern fn DhcpCreateClass(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] ClassInfo: LPDHCP_CLASS_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateClassV6(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, ClassInfo: LPDHCP_CLASS_INFO_V6) -> DWORD;
+        extern fn DhcpCreateClassV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] ClassInfo: LPDHCP_CLASS_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO) -> DWORD;
+        extern fn DhcpCreateClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateClientInfoV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_V4) -> DWORD;
+        extern fn DhcpCreateClientInfoV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_V4) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateClientInfoVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_VQ) -> DWORD;
+        extern fn DhcpCreateClientInfoVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateOption(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, OptionInfo: *const DHCP_OPTION) -> DWORD;
+        extern fn DhcpCreateOption(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, OptionInfo: *const DHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateOptionV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionId: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, OptionInfo: LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpCreateOptionV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionId: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] OptionInfo: LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateOptionV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionId: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, OptionInfo: LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpCreateOptionV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionId: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] OptionInfo: LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateSubnet(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, SubnetInfo: *const DHCP_SUBNET_INFO) -> DWORD;
+        extern fn DhcpCreateSubnet(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, SubnetInfo: *const DHCP_SUBNET_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateSubnetV6(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, SubnetInfo: LPDHCP_SUBNET_INFO_V6) -> DWORD;
+        extern fn DhcpCreateSubnetV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, SubnetInfo: LPDHCP_SUBNET_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpCreateSubnetVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[in] SubnetInfo: *const DHCP_SUBNET_INFO_VQ) -> DWORD;
+        extern fn DhcpCreateSubnetVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] SubnetInfo: *const DHCP_SUBNET_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteClass(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, #[in] ClassName: LPWSTR) -> DWORD;
+        extern fn DhcpDeleteClass(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] #[read_only] ClassName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteClassV6(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, #[in] ClassName: LPWSTR) -> DWORD;
+        extern fn DhcpDeleteClassV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] #[read_only] ClassName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_SEARCH_INFO) -> DWORD;
+        extern fn DhcpDeleteClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_SEARCH_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteClientInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_SEARCH_INFO_V6) -> DWORD;
+        extern fn DhcpDeleteClientInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_SEARCH_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteFilterV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] DeleteFilterInfo: *mut DHCP_ADDR_PATTERN) -> DWORD;
+        extern fn DhcpDeleteFilterV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] DeleteFilterInfo: *mut DHCP_ADDR_PATTERN) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteServer(Flags: DWORD, IdInfo: LPVOID, NewServer: LPDHCP_SERVER_INFO, CallbackFn: LPVOID, CallbackData: LPVOID) -> DWORD;
+        extern fn DhcpDeleteServer(#[in] Flags: DWORD, #[in] IdInfo: LPVOID, #[in] NewServer: LPDHCP_SERVER_INFO, #[in] CallbackFn: LPVOID, #[in] CallbackData: LPVOID) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteSubnet(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
+        extern fn DhcpDeleteSubnet(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteSubnetV6(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
+        extern fn DhcpDeleteSubnetV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpDeleteSuperScopeV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] SuperScopeName: LPWSTR) -> DWORD;
+        extern fn DhcpDeleteSuperScopeV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] SuperScopeName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpDsCleanup();
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpDsInit() -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumClasses(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClassInfoArray: *mut LPDHCP_CLASS_INFO_ARRAY, nRead: *mut DWORD, nTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumClasses(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] ClassInfoArray: *mut LPDHCP_CLASS_INFO_ARRAY, #[out] nRead: *mut DWORD, #[out] nTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumClassesV6(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClassInfoArray: *mut LPDHCP_CLASS_INFO_ARRAY_V6, nRead: *mut DWORD, nTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumClassesV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] ClassInfoArray: *mut LPDHCP_CLASS_INFO_ARRAY_V6, #[out] nRead: *mut DWORD, #[out] nTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumFilterV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] #[out] ResumeHandle: LPDHCP_ADDR_PATTERN, #[in] PreferredMaximum: DWORD, #[in] ListType: DHCP_FILTER_LIST_TYPE, #[out] EnumFilterInfo: *mut LPDHCP_FILTER_ENUM_INFO, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumFilterV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[out] ResumeHandle: LPDHCP_ADDR_PATTERN, #[in] PreferredMaximum: DWORD, #[in] ListType: DHCP_FILTER_LIST_TYPE, #[out] EnumFilterInfo: *mut LPDHCP_FILTER_ENUM_INFO, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumOptionValues(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, OptionValues: *mut LPDHCP_OPTION_VALUE_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumOptionValues(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, OptionValues: *mut LPDHCP_OPTION_VALUE_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumOptionValuesV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, OptionValues: *mut LPDHCP_OPTION_VALUE_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumOptionValuesV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[in] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] OptionValues: *mut LPDHCP_OPTION_VALUE_ARRAY, #[out] OptionsRead: *mut DWORD, #[out] OptionsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumOptionValuesV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, Flags: DWORD, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, OptionValues: *mut LPDHCP_OPTION_VALUE_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumOptionValuesV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, Flags: DWORD, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, OptionValues: *mut LPDHCP_OPTION_VALUE_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumOptions(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, Options: *mut LPDHCP_OPTION_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumOptions(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, Options: *mut LPDHCP_OPTION_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumOptionsV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, Options: *mut LPDHCP_OPTION_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumOptionsV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] Options: *mut LPDHCP_OPTION_ARRAY, #[out] OptionsRead: *mut DWORD, #[out] OptionsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumOptionsV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, Options: *mut LPDHCP_OPTION_ARRAY, OptionsRead: *mut DWORD, OptionsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumOptionsV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] Options: *mut LPDHCP_OPTION_ARRAY, #[out] OptionsRead: *mut DWORD, #[out] OptionsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumServers(Flags: DWORD, IdInfo: LPVOID, Servers: *mut LPDHCP_SERVER_INFO_ARRAY, CallbackFn: LPVOID, CallbackData: LPVOID) -> DWORD;
+        extern fn DhcpEnumServers(#[in] Flags: DWORD, #[in] IdInfo: LPVOID, #[out] Servers: *mut LPDHCP_SERVER_INFO_ARRAY, #[in] CallbackFn: LPVOID, #[in] CallbackData: LPVOID) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetClients(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetClients(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetClientsFilterStatusInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_FILTER_STATUS_INFO_ARRAY, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetClientsFilterStatusInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_FILTER_STATUS_INFO_ARRAY, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetClientsV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_V4, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetClientsV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_V4, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetClientsV5(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_V5, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetClientsV5(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_V5, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetClientsV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IPV6_ADDRESS, ResumeHandle: *mut DHCP_RESUME_IPV6_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_V6, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetClientsV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IPV6_ADDRESS, ResumeHandle: *mut DHCP_RESUME_IPV6_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_V6, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetClientsVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_VQ, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetClientsVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, ClientInfo: *mut LPDHCP_CLIENT_INFO_ARRAY_VQ, ClientsRead: *mut DWORD, ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetElements(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetElements(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetElementsV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY_V4, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetElementsV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY_V4, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetElementsV5(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY_V5, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetElementsV5(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY_V5, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetElementsV6(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE_V6, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY_V6, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetElementsV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, EnumElementType: DHCP_SUBNET_ELEMENT_TYPE_V6, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumElementInfo: *mut LPDHCP_SUBNET_ELEMENT_INFO_ARRAY_V6, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnets(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[in] #[out] EnumInfo: *mut LPDHCP_IP_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnets(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[in] #[out] EnumInfo: *mut LPDHCP_IP_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpEnumSubnetsV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumInfo: *mut LPDHCPV6_IP_ARRAY, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpEnumSubnetsV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ResumeHandle: *mut DHCP_RESUME_HANDLE, PreferredMaximum: DWORD, EnumInfo: *mut LPDHCPV6_IP_ARRAY, ElementsRead: *mut DWORD, ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetAllOptionValues(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, Values: *mut LPDHCP_ALL_OPTION_VALUES) -> DWORD;
+        extern fn DhcpGetAllOptionValues(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[out] Values: *mut LPDHCP_ALL_OPTION_VALUES) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetAllOptionValuesV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, Values: *mut LPDHCP_ALL_OPTION_VALUES) -> DWORD;
+        extern fn DhcpGetAllOptionValuesV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, #[out] Values: *mut LPDHCP_ALL_OPTION_VALUES) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetAllOptions(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionStruct: *mut LPDHCP_ALL_OPTIONS) -> DWORD;
+        extern fn DhcpGetAllOptions(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[out] OptionStruct: *mut LPDHCP_ALL_OPTIONS) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetAllOptionsV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionStruct: *mut LPDHCP_ALL_OPTIONS) -> DWORD;
+        extern fn DhcpGetAllOptionsV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[out] OptionStruct: *mut LPDHCP_ALL_OPTIONS) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetClassInfo(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, PartialClassInfo: LPDHCP_CLASS_INFO, FilledClassInfo: *mut LPDHCP_CLASS_INFO) -> DWORD;
+        extern fn DhcpGetClassInfo(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] PartialClassInfo: LPDHCP_CLASS_INFO, #[out] FilledClassInfo: *mut LPDHCP_CLASS_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO, ClientInfo: *mut LPDHCP_CLIENT_INFO) -> DWORD;
+        extern fn DhcpGetClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO, ClientInfo: *mut LPDHCP_CLIENT_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetClientInfoV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO, ClientInfo: *mut LPDHCP_CLIENT_INFO_V4) -> DWORD;
+        extern fn DhcpGetClientInfoV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO, ClientInfo: *mut LPDHCP_CLIENT_INFO_V4) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetClientInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO_V6, ClientInfo: *mut LPDHCP_CLIENT_INFO_V6) -> DWORD;
+        extern fn DhcpGetClientInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO_V6, ClientInfo: *mut LPDHCP_CLIENT_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetClientInfoVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO, ClientInfo: *mut LPDHCP_CLIENT_INFO_VQ) -> DWORD;
+        extern fn DhcpGetClientInfoVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SearchInfo: *const DHCP_SEARCH_INFO, ClientInfo: *mut LPDHCP_CLIENT_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetClientOptions(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientIpAddress: DHCP_IP_ADDRESS, ClientSubnetMask: DHCP_IP_MASK, ClientOptions: *mut LPDHCP_OPTION_LIST) -> DWORD;
+        extern fn DhcpGetClientOptions(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientIpAddress: DHCP_IP_ADDRESS, ClientSubnetMask: DHCP_IP_MASK, ClientOptions: *mut LPDHCP_OPTION_LIST) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetFilterV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[out] GlobalFilterInfo: *mut DHCP_FILTER_GLOBAL_INFO) -> DWORD;
+        extern fn DhcpGetFilterV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[out] GlobalFilterInfo: *mut DHCP_FILTER_GLOBAL_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetMibInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, MibInfo: *mut LPDHCP_MIB_INFO) -> DWORD;
+        extern fn DhcpGetMibInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, MibInfo: *mut LPDHCP_MIB_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetMibInfoV5(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, MibInfo: *mut LPDHCP_MIB_INFO_V5) -> DWORD;
+        extern fn DhcpGetMibInfoV5(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[out] MibInfo: *mut LPDHCP_MIB_INFO_V5) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetMibInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, MibInfo: *mut LPDHCP_MIB_INFO_V6) -> DWORD;
+        extern fn DhcpGetMibInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, MibInfo: *mut LPDHCP_MIB_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetOptionInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, OptionInfo: *mut LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpGetOptionInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, OptionInfo: *mut LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetOptionInfoV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, OptionInfo: *mut LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpGetOptionInfoV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[out] OptionInfo: *mut LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetOptionInfoV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, OptionInfo: *mut LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpGetOptionInfoV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[out] OptionInfo: *mut LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetOptionValue(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
+        extern fn DhcpGetOptionValue(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetOptionValueV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
+        extern fn DhcpGetOptionValueV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[out] OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetOptionValueV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
+        extern fn DhcpGetOptionValueV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, #[out] OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetServerBindingInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementsInfo: *mut LPDHCP_BIND_ELEMENT_ARRAY) -> DWORD;
+        extern fn DhcpGetServerBindingInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementsInfo: *mut LPDHCP_BIND_ELEMENT_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetServerBindingInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementsInfo: *mut LPDHCPV6_BIND_ELEMENT_ARRAY) -> DWORD;
+        extern fn DhcpGetServerBindingInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementsInfo: *mut LPDHCPV6_BIND_ELEMENT_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetServerSpecificStrings(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ServerSpecificStrings: *mut LPDHCP_SERVER_SPECIFIC_STRINGS) -> DWORD;
+        extern fn DhcpGetServerSpecificStrings(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ServerSpecificStrings: *mut LPDHCP_SERVER_SPECIFIC_STRINGS) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetSubnetDelayOffer(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IP_ADDRESS, TimeDelayInMilliseconds: *mut USHORT) -> DWORD;
+        extern fn DhcpGetSubnetDelayOffer(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] TimeDelayInMilliseconds: *mut USHORT) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetSubnetInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, SubnetInfo: *mut LPDHCP_SUBNET_INFO) -> DWORD;
+        extern fn DhcpGetSubnetInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, SubnetInfo: *mut LPDHCP_SUBNET_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetSubnetInfoV6(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, SubnetInfo: *mut LPDHCP_SUBNET_INFO_V6) -> DWORD;
+        extern fn DhcpGetSubnetInfoV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, SubnetInfo: *mut LPDHCP_SUBNET_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetSubnetInfoVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[out] SubnetInfo: *mut LPDHCP_SUBNET_INFO_VQ) -> DWORD;
+        extern fn DhcpGetSubnetInfoVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[out] SubnetInfo: *mut LPDHCP_SUBNET_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetSuperScopeInfoV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SuperScopeTable: *mut LPDHCP_SUPER_SCOPE_TABLE) -> DWORD;
+        extern fn DhcpGetSuperScopeInfoV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SuperScopeTable: *mut LPDHCP_SUPER_SCOPE_TABLE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetThreadOptions(pFlags: LPDWORD, Reserved: LPVOID) -> DWORD;
+        extern fn DhcpGetThreadOptions(#[out] pFlags: LPDWORD, #[in] #[out] Reserved: LPVOID) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpGetVersion(#[in] #[opt] ServerIpAddress: LPWSTR, MajorVersion: LPDWORD, MinorVersion: LPDWORD) -> DWORD;
+        extern fn DhcpGetVersion(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, MajorVersion: LPDWORD, MinorVersion: LPDWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprAddV4PolicyCondition(#[in] #[out] Policy: LPDHCP_POLICY, #[in] ParentExpr: DWORD, #[in] Type: DHCP_POL_ATTR_TYPE, #[in] OptionID: DWORD, #[in] SubOptionID: DWORD, #[in] #[opt] VendorName: LPWSTR, #[in] Operator: DHCP_POL_COMPARATOR, #[buffer(bytes(ValueLength))] #[in] Value: LPBYTE, #[in] ValueLength: DWORD, #[out] ConditionIndex: *mut DWORD) -> DWORD;
+        extern fn DhcpHlprAddV4PolicyCondition(#[in] #[out] Policy: LPDHCP_POLICY, #[in] ParentExpr: DWORD, #[in] Type: DHCP_POL_ATTR_TYPE, #[in] OptionID: DWORD, #[in] SubOptionID: DWORD, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] Operator: DHCP_POL_COMPARATOR, #[buffer(bytes(ValueLength))] #[in] #[read_only] Value: LPBYTE, #[in] ValueLength: DWORD, #[out] ConditionIndex: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpHlprAddV4PolicyExpr(#[in] #[out] Policy: LPDHCP_POLICY, #[in] ParentExpr: DWORD, #[in] Operator: DHCP_POL_LOGIC_OPER, #[out] ExprIndex: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprAddV4PolicyRange(#[in] #[out] Policy: LPDHCP_POLICY, #[in] Range: LPDHCP_IP_RANGE) -> DWORD;
+        extern fn DhcpHlprAddV4PolicyRange(#[in] #[out] Policy: LPDHCP_POLICY, #[in] #[read_only] Range: LPDHCP_IP_RANGE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprCreateV4Policy(#[in] PolicyName: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] Subnet: DHCP_IP_ADDRESS, #[in] ProcessingOrder: DWORD, #[in] RootOperator: DHCP_POL_LOGIC_OPER, #[in] Description: LPWSTR, #[in] Enabled: BOOL, #[out] Policy: *mut LPDHCP_POLICY) -> DWORD;
+        extern fn DhcpHlprCreateV4Policy(#[in] #[read_only] PolicyName: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] Subnet: DHCP_IP_ADDRESS, #[in] ProcessingOrder: DWORD, #[in] RootOperator: DHCP_POL_LOGIC_OPER, #[in] #[read_only] Description: LPWSTR, #[in] Enabled: BOOL, #[out] Policy: *mut LPDHCP_POLICY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprCreateV4PolicyEx(#[in] PolicyName: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] Subnet: DHCP_IP_ADDRESS, #[in] ProcessingOrder: DWORD, #[in] RootOperator: DHCP_POL_LOGIC_OPER, #[in] Description: LPWSTR, #[in] Enabled: BOOL, #[out] Policy: *mut LPDHCP_POLICY_EX) -> DWORD;
+        extern fn DhcpHlprCreateV4PolicyEx(#[in] #[read_only] PolicyName: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] Subnet: DHCP_IP_ADDRESS, #[in] ProcessingOrder: DWORD, #[in] RootOperator: DHCP_POL_LOGIC_OPER, #[in] #[read_only] Description: LPWSTR, #[in] Enabled: BOOL, #[out] Policy: *mut LPDHCP_POLICY_EX) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprFindV4DhcpProperty(#[in] PropertyArray: LPDHCP_PROPERTY_ARRAY, #[in] ID: DHCP_PROPERTY_ID, #[in] Type: DHCP_PROPERTY_TYPE) -> LPDHCP_PROPERTY;
+        extern fn DhcpHlprFindV4DhcpProperty(#[in] #[read_only] PropertyArray: LPDHCP_PROPERTY_ARRAY, #[in] ID: DHCP_PROPERTY_ID, #[in] Type: DHCP_PROPERTY_TYPE) -> LPDHCP_PROPERTY;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpHlprFreeV4DhcpProperty(#[in] #[out] Property: LPDHCP_PROPERTY);
         #[library("DHCPSAPI.DLL")]
@@ -1241,207 +1241,207 @@ mod Windows {
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpHlprFreeV4PolicyExArray(#[in] #[out] PolicyExArray: LPDHCP_POLICY_EX_ARRAY);
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprIsV4PolicySingleUC(#[in] Policy: LPDHCP_POLICY) -> BOOL;
+        extern fn DhcpHlprIsV4PolicySingleUC(#[in] #[read_only] Policy: LPDHCP_POLICY) -> BOOL;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprIsV4PolicyValid(#[in] pPolicy: LPDHCP_POLICY) -> DWORD;
+        extern fn DhcpHlprIsV4PolicyValid(#[in] #[read_only] pPolicy: LPDHCP_POLICY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpHlprIsV4PolicyWellFormed(#[in] pPolicy: LPDHCP_POLICY) -> BOOL;
+        extern fn DhcpHlprIsV4PolicyWellFormed(#[in] #[read_only] pPolicy: LPDHCP_POLICY) -> BOOL;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpHlprModifyV4PolicyExpr(#[in] #[out] Policy: LPDHCP_POLICY, #[in] Operator: DHCP_POL_LOGIC_OPER) -> DWORD;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpHlprResetV4PolicyExpr(#[in] #[out] Policy: LPDHCP_POLICY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpModifyClass(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, ClassInfo: LPDHCP_CLASS_INFO) -> DWORD;
+        extern fn DhcpModifyClass(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] ClassInfo: LPDHCP_CLASS_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpModifyClassV6(#[in] #[opt] ServerIpAddress: LPWSTR, ReservedMustBeZero: DWORD, ClassInfo: LPDHCP_CLASS_INFO_V6) -> DWORD;
+        extern fn DhcpModifyClassV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ReservedMustBeZero: DWORD, #[in] ClassInfo: LPDHCP_CLASS_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveOption(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID) -> DWORD;
+        extern fn DhcpRemoveOption(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveOptionV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR) -> DWORD;
+        extern fn DhcpRemoveOptionV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveOptionV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR) -> DWORD;
+        extern fn DhcpRemoveOptionV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveOptionValue(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO) -> DWORD;
+        extern fn DhcpRemoveOptionValue(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveOptionValueV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO) -> DWORD;
+        extern fn DhcpRemoveOptionValueV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveOptionValueV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6) -> DWORD;
+        extern fn DhcpRemoveOptionValueV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveSubnetElement(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, RemoveElementInfo: *const DHCP_SUBNET_ELEMENT_DATA, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
+        extern fn DhcpRemoveSubnetElement(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, RemoveElementInfo: *const DHCP_SUBNET_ELEMENT_DATA, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveSubnetElementV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, RemoveElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V4, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
+        extern fn DhcpRemoveSubnetElementV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, RemoveElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V4, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveSubnetElementV5(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, RemoveElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V5, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
+        extern fn DhcpRemoveSubnetElementV5(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, RemoveElementInfo: *const DHCP_SUBNET_ELEMENT_DATA_V5, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpRemoveSubnetElementV6(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, RemoveElementInfo: LPDHCP_SUBNET_ELEMENT_DATA_V6, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
+        extern fn DhcpRemoveSubnetElementV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IPV6_ADDRESS, RemoveElementInfo: LPDHCP_SUBNET_ELEMENT_DATA_V6, ForceFlag: DHCP_FORCE_FLAG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpRpcFreeMemory(BufferPointer: PVOID);
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpScanDatabase(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, FixFlag: DWORD, ScanList: *mut LPDHCP_SCAN_LIST) -> DWORD;
+        extern fn DhcpScanDatabase(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, FixFlag: DWORD, ScanList: *mut LPDHCP_SCAN_LIST) -> DWORD;
         #[library("DHCPSAPI.DLL")]
         extern fn DhcpServerAuditlogParamsFree(ConfigInfo: *mut DHCP_SERVER_CONFIG_INFO_VQ);
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerBackupDatabase(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] Path: LPWSTR) -> DWORD;
+        extern fn DhcpServerBackupDatabase(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] Path: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerGetConfig(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO) -> DWORD;
+        extern fn DhcpServerGetConfig(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerGetConfigV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO_V4) -> DWORD;
+        extern fn DhcpServerGetConfigV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO_V4) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerGetConfigV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO_V6) -> DWORD;
+        extern fn DhcpServerGetConfigV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerGetConfigVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO_VQ) -> DWORD;
+        extern fn DhcpServerGetConfigVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ConfigInfo: *mut LPDHCP_SERVER_CONFIG_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerQueryAttribute(#[in] #[opt] ServerIpAddr: LPWSTR, dwReserved: ULONG, DhcpAttribId: DHCP_ATTRIB_ID, pDhcpAttrib: *mut LPDHCP_ATTRIB) -> DWORD;
+        extern fn DhcpServerQueryAttribute(#[in] #[opt] #[read_only] ServerIpAddr: LPWSTR, #[in] dwReserved: ULONG, #[in] DhcpAttribId: DHCP_ATTRIB_ID, #[out] pDhcpAttrib: *mut LPDHCP_ATTRIB) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerQueryAttributes(#[in] #[opt] ServerIpAddr: LPWSTR, dwReserved: ULONG, dwAttribCount: ULONG, pDhcpAttribs: *mut DHCP_ATTRIB_ID, pDhcpAttribArr: *mut LPDHCP_ATTRIB_ARRAY) -> DWORD;
+        extern fn DhcpServerQueryAttributes(#[in] #[opt] #[read_only] ServerIpAddr: LPWSTR, #[in] dwReserved: ULONG, #[in] dwAttribCount: ULONG, #[in] pDhcpAttribs: *mut DHCP_ATTRIB_ID, #[out] pDhcpAttribArr: *mut LPDHCP_ATTRIB_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerQueryDnsRegCredentials(#[in] #[opt] ServerIpAddress: LPWSTR, UnameSize: ULONG, #[buffer(UnameSize)] #[out] Uname: LPWSTR, DomainSize: ULONG, #[buffer(DomainSize)] #[out] Domain: LPWSTR) -> DWORD;
+        extern fn DhcpServerQueryDnsRegCredentials(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] UnameSize: ULONG, #[buffer(UnameSize)] #[out] Uname: LPWSTR, #[in] DomainSize: ULONG, #[buffer(DomainSize)] #[out] Domain: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerRedoAuthorization(#[in] #[opt] ServerIpAddr: LPWSTR, dwReserved: ULONG) -> DWORD;
+        extern fn DhcpServerRedoAuthorization(#[in] #[opt] #[read_only] ServerIpAddr: LPWSTR, #[in] dwReserved: ULONG) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerRestoreDatabase(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] Path: LPWSTR) -> DWORD;
+        extern fn DhcpServerRestoreDatabase(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] Path: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerSetConfig(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO) -> DWORD;
+        extern fn DhcpServerSetConfig(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerSetConfigV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO_V4) -> DWORD;
+        extern fn DhcpServerSetConfigV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO_V4) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerSetConfigV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO_V6) -> DWORD;
+        extern fn DhcpServerSetConfigV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerSetConfigVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO_VQ) -> DWORD;
+        extern fn DhcpServerSetConfigVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, FieldsToSet: DWORD, ConfigInfo: LPDHCP_SERVER_CONFIG_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerSetDnsRegCredentials(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] #[opt] Uname: LPWSTR, #[in] #[opt] Domain: LPWSTR, #[in] #[opt] Passwd: LPWSTR) -> DWORD;
+        extern fn DhcpServerSetDnsRegCredentials(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[opt] #[read_only] Uname: LPWSTR, #[in] #[opt] #[read_only] Domain: LPWSTR, #[in] #[opt] #[read_only] Passwd: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpServerSetDnsRegCredentialsV5(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] #[opt] Uname: LPWSTR, #[in] #[opt] Domain: LPWSTR, #[in] #[opt] Passwd: LPWSTR) -> DWORD;
+        extern fn DhcpServerSetDnsRegCredentialsV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[opt] #[read_only] Uname: LPWSTR, #[in] #[opt] #[read_only] Domain: LPWSTR, #[in] #[opt] #[read_only] Passwd: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO) -> DWORD;
+        extern fn DhcpSetClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetClientInfoV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_V4) -> DWORD;
+        extern fn DhcpSetClientInfoV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_V4) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetClientInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_V6) -> DWORD;
+        extern fn DhcpSetClientInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetClientInfoVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_VQ) -> DWORD;
+        extern fn DhcpSetClientInfoVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ClientInfo: *const DHCP_CLIENT_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetFilterV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] GlobalFilterInfo: *mut DHCP_FILTER_GLOBAL_INFO) -> DWORD;
+        extern fn DhcpSetFilterV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] GlobalFilterInfo: *mut DHCP_FILTER_GLOBAL_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, OptionInfo: *const DHCP_OPTION) -> DWORD;
+        extern fn DhcpSetOptionInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, OptionInfo: *const DHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionInfoV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, OptionInfo: LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpSetOptionInfoV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] OptionInfo: LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionInfoV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, OptionInfo: LPDHCP_OPTION) -> DWORD;
+        extern fn DhcpSetOptionInfoV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] OptionInfo: LPDHCP_OPTION) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionValue(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, OptionValue: *const DHCP_OPTION_DATA) -> DWORD;
+        extern fn DhcpSetOptionValue(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, OptionID: DHCP_OPTION_ID, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, OptionValue: *const DHCP_OPTION_DATA) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionValueV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionId: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, OptionValue: LPDHCP_OPTION_DATA) -> DWORD;
+        extern fn DhcpSetOptionValueV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionId: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[in] OptionValue: LPDHCP_OPTION_DATA) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionValueV6(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionId: DHCP_OPTION_ID, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, OptionValue: LPDHCP_OPTION_DATA) -> DWORD;
+        extern fn DhcpSetOptionValueV6(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionId: DHCP_OPTION_ID, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO6, #[in] OptionValue: LPDHCP_OPTION_DATA) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionValues(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, OptionValues: *const DHCP_OPTION_VALUE_ARRAY) -> DWORD;
+        extern fn DhcpSetOptionValues(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, ScopeInfo: *const DHCP_OPTION_SCOPE_INFO, OptionValues: *const DHCP_OPTION_VALUE_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetOptionValuesV5(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[in] #[opt] ClassName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, OptionValues: LPDHCP_OPTION_VALUE_ARRAY) -> DWORD;
+        extern fn DhcpSetOptionValuesV5(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] ClassName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[in] OptionValues: LPDHCP_OPTION_VALUE_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetServerBindingInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementInfo: LPDHCP_BIND_ELEMENT_ARRAY) -> DWORD;
+        extern fn DhcpSetServerBindingInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementInfo: LPDHCP_BIND_ELEMENT_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetServerBindingInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementInfo: LPDHCPV6_BIND_ELEMENT_ARRAY) -> DWORD;
+        extern fn DhcpSetServerBindingInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, Flags: ULONG, BindElementInfo: LPDHCPV6_BIND_ELEMENT_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetSubnetDelayOffer(#[in] #[opt] ServerIpAddress: LPWSTR, SubnetAddress: DHCP_IP_ADDRESS, TimeDelayInMilliseconds: USHORT) -> DWORD;
+        extern fn DhcpSetSubnetDelayOffer(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] TimeDelayInMilliseconds: USHORT) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetSubnetInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, SubnetInfo: *const DHCP_SUBNET_INFO) -> DWORD;
+        extern fn DhcpSetSubnetInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, SubnetInfo: *const DHCP_SUBNET_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetSubnetInfoV6(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IPV6_ADDRESS, SubnetInfo: LPDHCP_SUBNET_INFO_V6) -> DWORD;
+        extern fn DhcpSetSubnetInfoV6(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IPV6_ADDRESS, SubnetInfo: LPDHCP_SUBNET_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetSubnetInfoVQ(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[in] SubnetInfo: *const DHCP_SUBNET_INFO_VQ) -> DWORD;
+        extern fn DhcpSetSubnetInfoVQ(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] SubnetInfo: *const DHCP_SUBNET_INFO_VQ) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetSuperScopeV4(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[in] #[opt] SuperScopeName: LPWSTR, ChangeExisting: BOOL) -> DWORD;
+        extern fn DhcpSetSuperScopeV4(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, SubnetAddress: DHCP_IP_ADDRESS, #[in] #[opt] #[read_only] SuperScopeName: LPWSTR, ChangeExisting: BOOL) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpSetThreadOptions(Flags: DWORD, Reserved: LPVOID) -> DWORD;
+        extern fn DhcpSetThreadOptions(#[in] Flags: DWORD, #[in] Reserved: LPVOID) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4AddPolicyRange(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR, #[in] Range: LPDHCP_IP_RANGE) -> DWORD;
+        extern fn DhcpV4AddPolicyRange(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR, #[in] #[read_only] Range: LPDHCP_IP_RANGE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4CreateClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] ClientInfo: LPDHCP_CLIENT_INFO_PB) -> DWORD;
+        extern fn DhcpV4CreateClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] ClientInfo: LPDHCP_CLIENT_INFO_PB) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4CreateClientInfoEx(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] ClientInfo: LPDHCP_CLIENT_INFO_EX) -> DWORD;
+        extern fn DhcpV4CreateClientInfoEx(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] ClientInfo: LPDHCP_CLIENT_INFO_EX) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4CreatePolicy(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pPolicy: LPDHCP_POLICY) -> DWORD;
+        extern fn DhcpV4CreatePolicy(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pPolicy: LPDHCP_POLICY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4CreatePolicyEx(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] PolicyEx: LPDHCP_POLICY_EX) -> DWORD;
+        extern fn DhcpV4CreatePolicyEx(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] PolicyEx: LPDHCP_POLICY_EX) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4DeletePolicy(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR) -> DWORD;
+        extern fn DhcpV4DeletePolicy(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4EnumPolicies(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] #[out] ResumeHandle: LPDWORD, #[in] PreferredMaximum: DWORD, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[out] EnumInfo: *mut LPDHCP_POLICY_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpV4EnumPolicies(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[out] ResumeHandle: LPDWORD, #[in] PreferredMaximum: DWORD, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[out] EnumInfo: *mut LPDHCP_POLICY_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4EnumPoliciesEx(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] #[out] ResumeHandle: LPDWORD, #[in] PreferredMaximum: DWORD, #[in] GlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[out] EnumInfo: *mut LPDHCP_POLICY_EX_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpV4EnumPoliciesEx(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[out] ResumeHandle: LPDWORD, #[in] PreferredMaximum: DWORD, #[in] GlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[out] EnumInfo: *mut LPDHCP_POLICY_EX_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4EnumSubnetClients(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_PB_ARRAY, #[out] ClientsRead: *mut DWORD, #[out] ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpV4EnumSubnetClients(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_PB_ARRAY, #[out] ClientsRead: *mut DWORD, #[out] ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4EnumSubnetClientsEx(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_EX_ARRAY, #[out] ClientsRead: *mut DWORD, #[out] ClientsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpV4EnumSubnetClientsEx(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_EX_ARRAY, #[out] ClientsRead: *mut DWORD, #[out] ClientsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4EnumSubnetReservations(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] EnumElementInfo: *mut LPDHCP_RESERVATION_INFO_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
+        extern fn DhcpV4EnumSubnetReservations(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] EnumElementInfo: *mut LPDHCP_RESERVATION_INFO_ARRAY, #[out] ElementsRead: *mut DWORD, #[out] ElementsTotal: *mut DWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverAddScopeToRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
+        extern fn DhcpV4FailoverAddScopeToRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverCreateRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
+        extern fn DhcpV4FailoverCreateRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverDeleteRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pRelationshipName: LPWSTR) -> DWORD;
+        extern fn DhcpV4FailoverDeleteRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pRelationshipName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverDeleteScopeFromRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
+        extern fn DhcpV4FailoverDeleteScopeFromRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverEnumRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] pRelationship: *mut LPDHCP_FAILOVER_RELATIONSHIP_ARRAY, #[out] RelationshipRead: LPDWORD, #[out] RelationshipTotal: LPDWORD) -> DWORD;
+        extern fn DhcpV4FailoverEnumRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[out] ResumeHandle: *mut DHCP_RESUME_HANDLE, #[in] PreferredMaximum: DWORD, #[out] pRelationship: *mut LPDHCP_FAILOVER_RELATIONSHIP_ARRAY, #[out] RelationshipRead: LPDWORD, #[out] RelationshipTotal: LPDWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverGetAddressStatus(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] pStatus: LPDWORD) -> DWORD;
+        extern fn DhcpV4FailoverGetAddressStatus(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[out] pStatus: LPDWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverGetClientInfo(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] SearchInfo: *const DHCP_SEARCH_INFO, #[out] ClientInfo: *mut LPDHCPV4_FAILOVER_CLIENT_INFO) -> DWORD;
+        extern fn DhcpV4FailoverGetClientInfo(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] SearchInfo: *const DHCP_SEARCH_INFO, #[out] ClientInfo: *mut LPDHCPV4_FAILOVER_CLIENT_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverGetRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pRelationshipName: LPWSTR, #[out] pRelationship: *mut LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
+        extern fn DhcpV4FailoverGetRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pRelationshipName: LPWSTR, #[out] pRelationship: *mut LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverGetScopeRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IP_ADDRESS, #[out] pRelationship: *mut LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
+        extern fn DhcpV4FailoverGetScopeRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IP_ADDRESS, #[out] pRelationship: *mut LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverGetScopeStatistics(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IP_ADDRESS, #[out] pStats: *mut LPDHCP_FAILOVER_STATISTICS) -> DWORD;
+        extern fn DhcpV4FailoverGetScopeStatistics(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IP_ADDRESS, #[out] pStats: *mut LPDHCP_FAILOVER_STATISTICS) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverGetSystemTime(#[in] #[opt] ServerIpAddress: LPWSTR, #[out] pTime: LPDWORD, #[out] pMaxAllowedDeltaTime: LPDWORD) -> DWORD;
+        extern fn DhcpV4FailoverGetSystemTime(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[out] pTime: LPDWORD, #[out] pMaxAllowedDeltaTime: LPDWORD) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverSetRelationship(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
+        extern fn DhcpV4FailoverSetRelationship(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[read_only] pRelationship: LPDHCP_FAILOVER_RELATIONSHIP) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4FailoverTriggerAddrAllocation(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] pFailRelName: LPWSTR) -> DWORD;
+        extern fn DhcpV4FailoverTriggerAddrAllocation(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] #[read_only] pFailRelName: LPWSTR) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetAllOptionValues(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, Values: *mut LPDHCP_ALL_OPTION_VALUES_PB) -> DWORD;
+        extern fn DhcpV4GetAllOptionValues(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[out] Values: *mut LPDHCP_ALL_OPTION_VALUES_PB) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] SearchInfo: *const DHCP_SEARCH_INFO, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_PB) -> DWORD;
+        extern fn DhcpV4GetClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] SearchInfo: *const DHCP_SEARCH_INFO, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_PB) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetClientInfoEx(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] SearchInfo: *const DHCP_SEARCH_INFO, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_EX) -> DWORD;
+        extern fn DhcpV4GetClientInfoEx(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] SearchInfo: *const DHCP_SEARCH_INFO, #[out] ClientInfo: *mut LPDHCP_CLIENT_INFO_EX) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetFreeIPAddress(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IP_ADDRESS, #[in] StartIP: DHCP_IP_ADDRESS, #[in] EndIP: DHCP_IP_ADDRESS, #[in] NumFreeAddrReq: DWORD, #[out] IPAddrList: *mut LPDHCP_IP_ARRAY) -> DWORD;
+        extern fn DhcpV4GetFreeIPAddress(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IP_ADDRESS, #[in] StartIP: DHCP_IP_ADDRESS, #[in] EndIP: DHCP_IP_ADDRESS, #[in] NumFreeAddrReq: DWORD, #[out] IPAddrList: *mut LPDHCP_IP_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetOptionValue(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] PolicyName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
+        extern fn DhcpV4GetOptionValue(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] PolicyName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[out] OptionValue: *mut LPDHCP_OPTION_VALUE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetPolicy(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR, #[out] Policy: *mut LPDHCP_POLICY) -> DWORD;
+        extern fn DhcpV4GetPolicy(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR, #[out] Policy: *mut LPDHCP_POLICY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4GetPolicyEx(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] GlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR, #[out] Policy: *mut LPDHCP_POLICY_EX) -> DWORD;
+        extern fn DhcpV4GetPolicyEx(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] GlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR, #[out] Policy: *mut LPDHCP_POLICY_EX) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4QueryPolicyEnforcement(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[out] Enabled: *mut BOOL) -> DWORD;
+        extern fn DhcpV4QueryPolicyEnforcement(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[out] Enabled: *mut BOOL) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4RemoveOptionValue(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionID: DHCP_OPTION_ID, #[in] #[opt] PolicyName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO) -> DWORD;
+        extern fn DhcpV4RemoveOptionValue(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionID: DHCP_OPTION_ID, #[in] #[opt] #[read_only] PolicyName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4RemovePolicyRange(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR, #[in] Range: LPDHCP_IP_RANGE) -> DWORD;
+        extern fn DhcpV4RemovePolicyRange(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR, #[in] #[read_only] Range: LPDHCP_IP_RANGE) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4SetOptionValue(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, OptionId: DHCP_OPTION_ID, #[in] #[opt] PolicyName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, OptionValue: LPDHCP_OPTION_DATA) -> DWORD;
+        extern fn DhcpV4SetOptionValue(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] OptionId: DHCP_OPTION_ID, #[in] #[opt] #[read_only] PolicyName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[in] OptionValue: LPDHCP_OPTION_DATA) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4SetOptionValues(#[in] #[opt] ServerIpAddress: LPWSTR, Flags: DWORD, #[in] #[opt] PolicyName: LPWSTR, #[in] #[opt] VendorName: LPWSTR, ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, OptionValues: LPDHCP_OPTION_VALUE_ARRAY) -> DWORD;
+        extern fn DhcpV4SetOptionValues(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] Flags: DWORD, #[in] #[opt] #[read_only] PolicyName: LPWSTR, #[in] #[opt] #[read_only] VendorName: LPWSTR, #[in] ScopeInfo: LPDHCP_OPTION_SCOPE_INFO, #[in] OptionValues: LPDHCP_OPTION_VALUE_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4SetPolicy(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] FieldsModified: DWORD, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR, #[in] Policy: LPDHCP_POLICY) -> DWORD;
+        extern fn DhcpV4SetPolicy(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] FieldsModified: DWORD, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR, #[in] #[read_only] Policy: LPDHCP_POLICY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4SetPolicyEnforcement(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] Enable: BOOL) -> DWORD;
+        extern fn DhcpV4SetPolicyEnforcement(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] fGlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] Enable: BOOL) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV4SetPolicyEx(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] FieldsModified: DWORD, #[in] GlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] PolicyName: LPWSTR, #[in] Policy: LPDHCP_POLICY_EX) -> DWORD;
+        extern fn DhcpV4SetPolicyEx(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] FieldsModified: DWORD, #[in] GlobalPolicy: BOOL, #[in] SubnetAddress: DHCP_IP_ADDRESS, #[in] #[read_only] PolicyName: LPWSTR, #[in] #[read_only] Policy: LPDHCP_POLICY_EX) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV6CreateClientInfo(#[in] #[null_terminated] #[opt] ServerIpAddress: *const WCHAR, #[in] ClientInfo: LPDHCP_CLIENT_INFO_V6) -> DWORD;
+        extern fn DhcpV6CreateClientInfo(#[in] #[null_terminated] #[opt] #[read_only] ServerIpAddress: *const WCHAR, #[in] #[read_only] ClientInfo: LPDHCP_CLIENT_INFO_V6) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV6GetFreeIPAddress(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IPV6_ADDRESS, #[in] StartIP: DHCP_IPV6_ADDRESS, #[in] EndIP: DHCP_IPV6_ADDRESS, #[in] NumFreeAddrReq: DWORD, #[out] IPAddrList: *mut LPDHCPV6_IP_ARRAY) -> DWORD;
+        extern fn DhcpV6GetFreeIPAddress(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] ScopeId: DHCP_IPV6_ADDRESS, #[in] StartIP: DHCP_IPV6_ADDRESS, #[in] EndIP: DHCP_IPV6_ADDRESS, #[in] NumFreeAddrReq: DWORD, #[out] IPAddrList: *mut LPDHCPV6_IP_ARRAY) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV6GetStatelessStatistics(#[in] #[opt] ServerIpAddress: LPWSTR, #[out] StatelessStats: *mut LPDHCPV6_STATELESS_STATS) -> DWORD;
+        extern fn DhcpV6GetStatelessStatistics(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[out] StatelessStats: *mut LPDHCPV6_STATELESS_STATS) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV6GetStatelessStoreParams(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] fServerLevel: BOOL, #[in] SubnetAddress: DHCP_IPV6_ADDRESS, #[out] Params: *mut LPDHCPV6_STATELESS_PARAMS) -> DWORD;
+        extern fn DhcpV6GetStatelessStoreParams(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] fServerLevel: BOOL, #[in] SubnetAddress: DHCP_IPV6_ADDRESS, #[out] Params: *mut LPDHCPV6_STATELESS_PARAMS) -> DWORD;
         #[library("DHCPSAPI.DLL")]
-        extern fn DhcpV6SetStatelessStoreParams(#[in] #[opt] ServerIpAddress: LPWSTR, #[in] fServerLevel: BOOL, #[in] SubnetAddress: DHCP_IPV6_ADDRESS, #[in] FieldModified: DWORD, #[in] Params: LPDHCPV6_STATELESS_PARAMS) -> DWORD;
+        extern fn DhcpV6SetStatelessStoreParams(#[in] #[opt] #[read_only] ServerIpAddress: LPWSTR, #[in] fServerLevel: BOOL, #[in] SubnetAddress: DHCP_IPV6_ADDRESS, #[in] FieldModified: DWORD, #[in] #[read_only] Params: LPDHCPV6_STATELESS_PARAMS) -> DWORD;
         const ERROR_DDS_CLASS_DOES_NOT_EXIST: i32 = 20078;
         const ERROR_DDS_CLASS_EXISTS: i32 = 20077;
         const ERROR_DDS_DHCP_SERVER_NOT_FOUND: i32 = 20074;

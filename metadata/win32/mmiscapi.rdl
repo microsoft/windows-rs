@@ -3,7 +3,7 @@ mod Windows {
     mod Win32 {
         const CFSEPCHAR: i8 = 43;
         #[library("WINMM.dll")]
-        extern fn CloseDriver(#[in] hDriver: HDRVR, #[in] lParam1: LPARAM, #[in] lParam2: LPARAM) -> LRESULT;
+        extern fn CloseDriver(#[in] #[read_only] hDriver: HDRVR, #[in] lParam1: LPARAM, #[in] lParam2: LPARAM) -> LRESULT;
         extern fn DRIVERMSGPROC(param0: DWORD, param1: DWORD, param2: DWORD_PTR, param3: DWORD_PTR, param4: DWORD_PTR) -> DWORD;
         extern fn DRIVERPROC(param0: DWORD_PTR, param1: HDRVR, param2: UINT, param3: LPARAM, param4: LPARAM) -> LRESULT;
         const DRVCNF_CANCEL: i32 = 0;
@@ -42,18 +42,18 @@ mod Windows {
         const DRV_RESTART: i32 = 2;
         const DRV_USER: i32 = 16384;
         #[library("WINMM.dll")]
-        extern fn DefDriverProc(#[in] dwDriverIdentifier: DWORD_PTR, #[in] hdrvr: HDRVR, #[in] uMsg: UINT, #[in] lParam1: LPARAM, #[in] lParam2: LPARAM) -> LRESULT;
+        extern fn DefDriverProc(#[in] dwDriverIdentifier: DWORD_PTR, #[in] #[read_only] hdrvr: HDRVR, #[in] uMsg: UINT, #[in] lParam1: LPARAM, #[in] lParam2: LPARAM) -> LRESULT;
         #[library("WINMM.dll")]
         extern fn DriverCallback(dwCallback: DWORD_PTR, dwFlags: DWORD, hDevice: HDRVR, dwMsg: DWORD, dwUser: DWORD_PTR, dwParam1: DWORD_PTR, dwParam2: DWORD_PTR) -> BOOL;
         #[library("WINMM.dll")]
-        extern fn DrvGetModuleHandle(#[in] hDriver: HDRVR) -> HMODULE;
+        extern fn DrvGetModuleHandle(#[in] #[read_only] hDriver: HDRVR) -> HMODULE;
         type FOURCC = u32;
         const FOURCC_DOS: DWORD = 542330692;
         const FOURCC_LIST: DWORD = 1414744396;
         const FOURCC_MEM: DWORD = 541934925;
         const FOURCC_RIFF: DWORD = 1179011410;
         #[library("WINMM.dll")]
-        extern fn GetDriverModuleHandle(#[in] hDriver: HDRVR) -> HMODULE;
+        extern fn GetDriverModuleHandle(#[in] #[read_only] hDriver: HDRVR) -> HMODULE;
         type HMMIO = *mut HMMIO__;
         #[packed(1)]
         struct HMMIO__ {
@@ -156,7 +156,7 @@ mod Windows {
         type NPMMCKINFO = *mut MMCKINFO;
         type NPMMIOINFO = *mut MMIOINFO;
         #[library("WINMM.dll")]
-        extern fn OpenDriver(#[in] szDriverName: LPCWSTR, #[in] szSectionName: LPCWSTR, #[in] lParam2: LPARAM) -> HDRVR;
+        extern fn OpenDriver(#[in] #[read_only] szDriverName: LPCWSTR, #[in] #[read_only] szSectionName: LPCWSTR, #[in] lParam2: LPARAM) -> HDRVR;
         type PDRVCONFIGINFO = *mut DRVCONFIGINFO;
         type PDRVCONFIGINFOEX = *mut DRVCONFIGINFOEX;
         type PMMCKINFO = *mut MMCKINFO;
@@ -165,23 +165,23 @@ mod Windows {
         const SEEK_END: i32 = 2;
         const SEEK_SET: i32 = 0;
         #[library("WINMM.dll")]
-        extern fn SendDriverMessage(#[in] hDriver: HDRVR, #[in] message: UINT, #[in] lParam1: LPARAM, #[in] lParam2: LPARAM) -> LRESULT;
+        extern fn SendDriverMessage(#[in] #[read_only] hDriver: HDRVR, #[in] message: UINT, #[in] lParam1: LPARAM, #[in] lParam2: LPARAM) -> LRESULT;
         #[library("WINMM.dll")]
         extern fn mmDrvInstall(hDriver: HDRVR, wszDrvEntry: LPCWSTR, drvMessage: DRIVERMSGPROC, wFlags: UINT) -> UINT;
         #[library("WINMM.dll")]
-        extern fn mmioAdvance(#[in] hmmio: HMMIO, #[in] #[opt] pmmioinfo: LPMMIOINFO, #[in] fuAdvance: UINT) -> MMRESULT;
+        extern fn mmioAdvance(#[in] #[read_only] hmmio: HMMIO, #[in] #[opt] #[read_only] pmmioinfo: LPMMIOINFO, #[in] fuAdvance: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioAscend(#[in] hmmio: HMMIO, #[in] pmmcki: LPMMCKINFO, #[in] fuAscend: UINT) -> MMRESULT;
+        extern fn mmioAscend(#[in] #[read_only] hmmio: HMMIO, #[in] #[read_only] pmmcki: LPMMCKINFO, #[in] fuAscend: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioClose(#[in] hmmio: HMMIO, #[in] fuClose: UINT) -> MMRESULT;
+        extern fn mmioClose(#[in] #[read_only] hmmio: HMMIO, #[in] fuClose: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioCreateChunk(#[in] hmmio: HMMIO, #[in] pmmcki: LPMMCKINFO, #[in] fuCreate: UINT) -> MMRESULT;
+        extern fn mmioCreateChunk(#[in] #[read_only] hmmio: HMMIO, #[in] #[read_only] pmmcki: LPMMCKINFO, #[in] fuCreate: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioDescend(#[in] hmmio: HMMIO, #[in] #[out] pmmcki: LPMMCKINFO, #[in] #[opt] pmmckiParent: *const MMCKINFO, #[in] fuDescend: UINT) -> MMRESULT;
+        extern fn mmioDescend(#[in] #[read_only] hmmio: HMMIO, #[in] #[out] pmmcki: LPMMCKINFO, #[in] #[opt] #[read_only] pmmckiParent: *const MMCKINFO, #[in] fuDescend: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioFlush(#[in] hmmio: HMMIO, #[in] fuFlush: UINT) -> MMRESULT;
+        extern fn mmioFlush(#[in] #[read_only] hmmio: HMMIO, #[in] fuFlush: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioGetInfo(#[in] hmmio: HMMIO, #[out] pmmioinfo: LPMMIOINFO, #[in] fuInfo: UINT) -> MMRESULT;
+        extern fn mmioGetInfo(#[in] #[read_only] hmmio: HMMIO, #[out] pmmioinfo: LPMMIOINFO, #[in] fuInfo: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
         extern fn mmioInstallIOProcA(#[in] fccIOProc: FOURCC, #[in] #[opt] pIOProc: LPMMIOPROC, #[in] dwFlags: DWORD) -> LPMMIOPROC;
         #[library("WINMM.dll")]
@@ -191,26 +191,26 @@ mod Windows {
         #[library("WINMM.dll")]
         extern fn mmioOpenW(#[buffer(bytes(128))] #[in] #[opt] #[out] pszFileName: LPWSTR, #[in] #[opt] #[out] pmmioinfo: LPMMIOINFO, #[in] fdwOpen: DWORD) -> HMMIO;
         #[library("WINMM.dll")]
-        extern fn mmioRead(#[in] hmmio: HMMIO, #[buffer(bytes(cch))] #[out] pch: HPSTR, #[in] cch: LONG) -> LONG;
+        extern fn mmioRead(#[in] #[read_only] hmmio: HMMIO, #[buffer(bytes(cch))] #[out] pch: HPSTR, #[in] cch: LONG) -> LONG;
         #[library("WINMM.dll")]
-        extern fn mmioRenameA(#[in] pszFileName: LPCSTR, #[in] pszNewFileName: LPCSTR, #[in] #[opt] pmmioinfo: LPCMMIOINFO, #[in] fdwRename: DWORD) -> MMRESULT;
+        extern fn mmioRenameA(#[in] #[read_only] pszFileName: LPCSTR, #[in] #[read_only] pszNewFileName: LPCSTR, #[in] #[opt] #[read_only] pmmioinfo: LPCMMIOINFO, #[in] fdwRename: DWORD) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioRenameW(#[in] pszFileName: LPCWSTR, #[in] pszNewFileName: LPCWSTR, #[in] #[opt] pmmioinfo: LPCMMIOINFO, #[in] fdwRename: DWORD) -> MMRESULT;
+        extern fn mmioRenameW(#[in] #[read_only] pszFileName: LPCWSTR, #[in] #[read_only] pszNewFileName: LPCWSTR, #[in] #[opt] #[read_only] pmmioinfo: LPCMMIOINFO, #[in] fdwRename: DWORD) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioSeek(#[in] hmmio: HMMIO, #[in] lOffset: LONG, #[in] iOrigin: i32) -> LONG;
+        extern fn mmioSeek(#[in] #[read_only] hmmio: HMMIO, #[in] lOffset: LONG, #[in] iOrigin: i32) -> LONG;
         #[library("WINMM.dll")]
-        extern fn mmioSendMessage(#[in] hmmio: HMMIO, #[in] uMsg: UINT, #[in] #[opt] lParam1: LPARAM, #[in] #[opt] lParam2: LPARAM) -> LRESULT;
+        extern fn mmioSendMessage(#[in] #[read_only] hmmio: HMMIO, #[in] uMsg: UINT, #[in] #[opt] lParam1: LPARAM, #[in] #[opt] lParam2: LPARAM) -> LRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioSetBuffer(#[in] hmmio: HMMIO, #[buffer(cchBuffer)] #[opt] #[out] pchBuffer: LPSTR, #[in] cchBuffer: LONG, #[in] fuBuffer: UINT) -> MMRESULT;
+        extern fn mmioSetBuffer(#[in] #[read_only] hmmio: HMMIO, #[buffer(cchBuffer)] #[opt] #[out] pchBuffer: LPSTR, #[in] cchBuffer: LONG, #[in] fuBuffer: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
-        extern fn mmioSetInfo(#[in] hmmio: HMMIO, #[in] pmmioinfo: LPCMMIOINFO, #[in] fuInfo: UINT) -> MMRESULT;
+        extern fn mmioSetInfo(#[in] #[read_only] hmmio: HMMIO, #[in] #[read_only] pmmioinfo: LPCMMIOINFO, #[in] fuInfo: UINT) -> MMRESULT;
         #[library("WINMM.dll")]
         extern fn mmioStringToFOURCCA(sz: LPCSTR, #[in] uFlags: UINT) -> FOURCC;
         #[library("WINMM.dll")]
         extern fn mmioStringToFOURCCW(sz: LPCWSTR, #[in] uFlags: UINT) -> FOURCC;
         #[library("WINMM.dll")]
-        extern fn mmioWrite(#[in] hmmio: HMMIO, #[buffer(bytes(cch))] #[in] pch: *const i8, #[in] cch: LONG) -> LONG;
+        extern fn mmioWrite(#[in] #[read_only] hmmio: HMMIO, #[buffer(bytes(cch))] #[in] #[read_only] pch: *const i8, #[in] cch: LONG) -> LONG;
         #[library("api-ms-win-mm-misc-l1-1-1.dll")]
-        extern fn sndOpenSound(#[in] EventName: LPCWSTR, #[in] AppName: LPCWSTR, #[in] Flags: INT32, #[out] FileHandle: PHANDLE) -> LONG;
+        extern fn sndOpenSound(#[in] #[read_only] EventName: LPCWSTR, #[in] #[read_only] AppName: LPCWSTR, #[in] Flags: INT32, #[out] FileHandle: PHANDLE) -> LONG;
     }
 }

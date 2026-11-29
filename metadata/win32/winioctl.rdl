@@ -2928,7 +2928,7 @@ mod Windows {
             Reserved: [BYTE; 2],
         }
         type PIDEREGS = *mut IDEREGS;
-        extern "C" fn PIO_IRP_EXT_PROCESS_TRACKED_OFFSET_CALLBACK(#[in] SourceContext: *mut IO_IRP_EXT_TRACK_OFFSET_HEADER, #[in] #[out] TargetContext: *mut IO_IRP_EXT_TRACK_OFFSET_HEADER, #[in] RelativeOffset: LONGLONG);
+        extern "C" fn PIO_IRP_EXT_PROCESS_TRACKED_OFFSET_CALLBACK(#[in] #[read_only] SourceContext: *mut IO_IRP_EXT_TRACK_OFFSET_HEADER, #[in] #[out] TargetContext: *mut IO_IRP_EXT_TRACK_OFFSET_HEADER, #[in] RelativeOffset: LONGLONG);
         type PIO_IRP_EXT_TRACK_OFFSET_HEADER = *mut IO_IRP_EXT_TRACK_OFFSET_HEADER;
         struct PLEX_READ_DATA_REQUEST {
             ByteOffset: LARGE_INTEGER,

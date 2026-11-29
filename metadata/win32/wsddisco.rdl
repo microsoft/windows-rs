@@ -4,7 +4,7 @@ mod Windows {
         #[guid(0xfcafe424_fef5_481a_bd9f_33ce0574256f)]
         interface IWSDScopeMatchingRule: IUnknown {
             fn GetScopeRule(&self, #[out] ppszScopeMatchingRule: *mut LPCWSTR) -> HRESULT;
-            fn MatchScopes(&self, #[in] pszScope1: LPCWSTR, #[in] pszScope2: LPCWSTR, #[out] pfMatch: *mut BOOL) -> HRESULT;
+            fn MatchScopes(&self, #[in] #[read_only] pszScope1: LPCWSTR, #[in] #[read_only] pszScope2: LPCWSTR, #[out] pfMatch: *mut BOOL) -> HRESULT;
         }
         #[guid(0x4bad8a3b_b374_4420_9632_aac945b374aa)]
         interface IWSDiscoveredService: IUnknown {
@@ -25,30 +25,30 @@ mod Windows {
             fn SetAddressFamily(&self, #[in] dwAddressFamily: DWORD) -> HRESULT;
             fn Attach(&self, #[in] pSink: IWSDiscoveryProviderNotify) -> HRESULT;
             fn Detach(&self) -> HRESULT;
-            fn SearchById(&self, #[in] pszId: LPCWSTR, #[in] #[opt] pszTag: LPCWSTR) -> HRESULT;
-            fn SearchByAddress(&self, #[in] pszAddress: LPCWSTR, #[in] #[opt] pszTag: LPCWSTR) -> HRESULT;
-            fn SearchByType(&self, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pszMatchBy: LPCWSTR, #[in] #[opt] pszTag: LPCWSTR) -> HRESULT;
+            fn SearchById(&self, #[in] #[read_only] pszId: LPCWSTR, #[in] #[opt] #[read_only] pszTag: LPCWSTR) -> HRESULT;
+            fn SearchByAddress(&self, #[in] #[read_only] pszAddress: LPCWSTR, #[in] #[opt] #[read_only] pszTag: LPCWSTR) -> HRESULT;
+            fn SearchByType(&self, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pszMatchBy: LPCWSTR, #[in] #[opt] #[read_only] pszTag: LPCWSTR) -> HRESULT;
             fn GetXMLContext(&self, #[out] #[retval] ppContext: *mut IWSDXMLContext) -> HRESULT;
         }
         #[guid(0x73ee3ced_b6e6_4329_a546_3e8ad46563d2)]
         interface IWSDiscoveryProviderNotify: IUnknown {
             fn Add(&self, #[in] pService: IWSDiscoveredService) -> HRESULT;
             fn Remove(&self, #[in] pService: IWSDiscoveredService) -> HRESULT;
-            fn SearchFailed(&self, #[in] hr: HRESULT, #[in] #[opt] pszTag: LPCWSTR) -> HRESULT;
-            fn SearchComplete(&self, #[in] #[opt] pszTag: LPCWSTR) -> HRESULT;
+            fn SearchFailed(&self, #[in] hr: HRESULT, #[in] #[opt] #[read_only] pszTag: LPCWSTR) -> HRESULT;
+            fn SearchComplete(&self, #[in] #[opt] #[read_only] pszTag: LPCWSTR) -> HRESULT;
         }
         #[guid(0xae01e1a8_3ff9_4148_8116_057cc616fe13)]
         interface IWSDiscoveryPublisher: IUnknown {
             fn SetAddressFamily(&self, #[in] dwAddressFamily: DWORD) -> HRESULT;
             fn RegisterNotificationSink(&self, #[in] pSink: IWSDiscoveryPublisherNotify) -> HRESULT;
             fn UnRegisterNotificationSink(&self, #[in] pSink: IWSDiscoveryPublisherNotify) -> HRESULT;
-            fn Publish(&self, #[in] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pXAddrsList: *const WSD_URI_LIST) -> HRESULT;
-            fn UnPublish(&self, #[in] pszId: LPCWSTR, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pAny: *const WSDXML_ELEMENT) -> HRESULT;
-            fn MatchProbe(&self, #[in] pProbeMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pXAddrsList: *const WSD_URI_LIST) -> HRESULT;
-            fn MatchResolve(&self, #[in] pResolveMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pXAddrsList: *const WSD_URI_LIST) -> HRESULT;
-            fn PublishEx(&self, #[in] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pXAddrsList: *const WSD_URI_LIST, #[in] #[opt] pHeaderAny: *const WSDXML_ELEMENT, #[in] #[opt] pReferenceParameterAny: *const WSDXML_ELEMENT, #[in] #[opt] pPolicyAny: *const WSDXML_ELEMENT, #[in] #[opt] pEndpointReferenceAny: *const WSDXML_ELEMENT, #[in] #[opt] pAny: *const WSDXML_ELEMENT) -> HRESULT;
-            fn MatchProbeEx(&self, #[in] pProbeMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pXAddrsList: *const WSD_URI_LIST, #[in] #[opt] pHeaderAny: *const WSDXML_ELEMENT, #[in] #[opt] pReferenceParameterAny: *const WSDXML_ELEMENT, #[in] #[opt] pPolicyAny: *const WSDXML_ELEMENT, #[in] #[opt] pEndpointReferenceAny: *const WSDXML_ELEMENT, #[in] #[opt] pAny: *const WSDXML_ELEMENT) -> HRESULT;
-            fn MatchResolveEx(&self, #[in] pResolveMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] pszSessionId: LPCWSTR, #[in] #[opt] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] pScopesList: *const WSD_URI_LIST, #[in] #[opt] pXAddrsList: *const WSD_URI_LIST, #[in] #[opt] pHeaderAny: *const WSDXML_ELEMENT, #[in] #[opt] pReferenceParameterAny: *const WSDXML_ELEMENT, #[in] #[opt] pPolicyAny: *const WSDXML_ELEMENT, #[in] #[opt] pEndpointReferenceAny: *const WSDXML_ELEMENT, #[in] #[opt] pAny: *const WSDXML_ELEMENT) -> HRESULT;
+            fn Publish(&self, #[in] #[read_only] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pXAddrsList: *const WSD_URI_LIST) -> HRESULT;
+            fn UnPublish(&self, #[in] #[read_only] pszId: LPCWSTR, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT) -> HRESULT;
+            fn MatchProbe(&self, #[in] pProbeMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] #[read_only] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pXAddrsList: *const WSD_URI_LIST) -> HRESULT;
+            fn MatchResolve(&self, #[in] pResolveMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] #[read_only] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pXAddrsList: *const WSD_URI_LIST) -> HRESULT;
+            fn PublishEx(&self, #[in] #[read_only] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pXAddrsList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pHeaderAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pReferenceParameterAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pPolicyAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pEndpointReferenceAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT) -> HRESULT;
+            fn MatchProbeEx(&self, #[in] pProbeMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] #[read_only] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pXAddrsList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pHeaderAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pReferenceParameterAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pPolicyAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pEndpointReferenceAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT) -> HRESULT;
+            fn MatchResolveEx(&self, #[in] pResolveMessage: *const WSD_SOAP_MESSAGE, #[in] pMessageParameters: IWSDMessageParameters, #[in] #[read_only] pszId: LPCWSTR, #[in] ullMetadataVersion: ULONGLONG, #[in] ullInstanceId: ULONGLONG, #[in] ullMessageNumber: ULONGLONG, #[in] #[opt] #[read_only] pszSessionId: LPCWSTR, #[in] #[opt] #[read_only] pTypesList: *const WSD_NAME_LIST, #[in] #[opt] #[read_only] pScopesList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pXAddrsList: *const WSD_URI_LIST, #[in] #[opt] #[read_only] pHeaderAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pReferenceParameterAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pPolicyAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pEndpointReferenceAny: *const WSDXML_ELEMENT, #[in] #[opt] #[read_only] pAny: *const WSDXML_ELEMENT) -> HRESULT;
             fn RegisterScopeMatchingRule(&self, #[in] pScopeMatchingRule: IWSDScopeMatchingRule) -> HRESULT;
             fn UnRegisterScopeMatchingRule(&self, #[in] pScopeMatchingRule: IWSDScopeMatchingRule) -> HRESULT;
             fn GetXMLContext(&self, #[out] #[retval] ppContext: *mut IWSDXMLContext) -> HRESULT;
@@ -61,10 +61,10 @@ mod Windows {
         #[library("wsdapi.dll")]
         extern fn WSDCreateDiscoveryProvider(pContext: IWSDXMLContext, #[out] #[retval] ppProvider: *mut IWSDiscoveryProvider) -> HRESULT;
         #[library("wsdapi.dll")]
-        extern fn WSDCreateDiscoveryProvider2(pContext: IWSDXMLContext, #[buffer(dwConfigParamCount)] #[in] #[opt] pConfigParams: *mut WSD_CONFIG_PARAM, dwConfigParamCount: DWORD, #[out] #[retval] ppProvider: *mut IWSDiscoveryProvider) -> HRESULT;
+        extern fn WSDCreateDiscoveryProvider2(pContext: IWSDXMLContext, #[buffer(dwConfigParamCount)] #[in] #[opt] #[read_only] pConfigParams: *mut WSD_CONFIG_PARAM, dwConfigParamCount: DWORD, #[out] #[retval] ppProvider: *mut IWSDiscoveryProvider) -> HRESULT;
         #[library("wsdapi.dll")]
         extern fn WSDCreateDiscoveryPublisher(pContext: IWSDXMLContext, #[out] #[retval] ppPublisher: *mut IWSDiscoveryPublisher) -> HRESULT;
         #[library("wsdapi.dll")]
-        extern fn WSDCreateDiscoveryPublisher2(pContext: IWSDXMLContext, #[buffer(dwConfigParamCount)] #[in] #[opt] pConfigParams: *mut WSD_CONFIG_PARAM, dwConfigParamCount: DWORD, #[out] #[retval] ppPublisher: *mut IWSDiscoveryPublisher) -> HRESULT;
+        extern fn WSDCreateDiscoveryPublisher2(pContext: IWSDXMLContext, #[buffer(dwConfigParamCount)] #[in] #[opt] #[read_only] pConfigParams: *mut WSD_CONFIG_PARAM, dwConfigParamCount: DWORD, #[out] #[retval] ppPublisher: *mut IWSDiscoveryPublisher) -> HRESULT;
     }
 }

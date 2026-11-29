@@ -42,13 +42,13 @@ mod Windows {
         #[library("MAGNIFICATION.dll")]
         extern fn MagSetColorEffect(hwnd: HWND, pEffect: PMAGCOLOREFFECT) -> BOOL;
         #[library("MAGNIFICATION.dll")]
-        extern fn MagSetFullscreenColorEffect(#[in] pEffect: PMAGCOLOREFFECT) -> BOOL;
+        extern fn MagSetFullscreenColorEffect(#[in] #[read_only] pEffect: PMAGCOLOREFFECT) -> BOOL;
         #[library("MAGNIFICATION.dll")]
         extern fn MagSetFullscreenTransform(#[in] magLevel: f32, #[in] xOffset: i32, #[in] yOffset: i32) -> BOOL;
         #[library("MAGNIFICATION.dll")]
         extern fn MagSetImageScalingCallback(hwnd: HWND, callback: MagImageScalingCallback) -> BOOL;
         #[library("MAGNIFICATION.dll")]
-        extern fn MagSetInputTransform(#[in] fEnabled: BOOL, #[in] pRectSource: LPRECT, #[in] pRectDest: LPRECT) -> BOOL;
+        extern fn MagSetInputTransform(#[in] fEnabled: BOOL, #[in] #[read_only] pRectSource: LPRECT, #[in] #[read_only] pRectDest: LPRECT) -> BOOL;
         #[library("MAGNIFICATION.dll")]
         extern fn MagSetWindowFilterList(hwnd: HWND, dwFilterMode: DWORD, count: i32, pHWND: *mut HWND) -> BOOL;
         #[library("MAGNIFICATION.dll")]

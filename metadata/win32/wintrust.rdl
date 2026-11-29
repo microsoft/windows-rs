@@ -223,9 +223,9 @@ mod Windows {
         type LPWIN_TRUST_SUBJECT_FILE = *mut WIN_TRUST_SUBJECT_FILE;
         type LPWIN_TRUST_SUBJECT_FILE_AND_DISPLAY = *mut WIN_TRUST_SUBJECT_FILE_AND_DISPLAY;
         #[library("WINTRUST.dll")]
-        extern fn OpenPersonalTrustDBDialog(#[in] #[opt] hwndParent: HWND) -> BOOL;
+        extern fn OpenPersonalTrustDBDialog(#[in] #[opt] #[read_only] hwndParent: HWND) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn OpenPersonalTrustDBDialogEx(#[in] #[opt] hwndParent: HWND, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvReserved: *mut PVOID) -> BOOL;
+        extern fn OpenPersonalTrustDBDialogEx(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] dwFlags: DWORD, #[in] #[opt] #[out] pvReserved: *mut PVOID) -> BOOL;
         type PCAT_MEMBERINFO = *mut CAT_MEMBERINFO;
         type PCAT_MEMBERINFO2 = *mut CAT_MEMBERINFO2;
         type PCAT_NAMEVALUE = *mut CAT_NAMEVALUE;
@@ -241,15 +241,15 @@ mod Windows {
         type PCRYPT_PROVUI_FUNCS = *mut CRYPT_PROVUI_FUNCS;
         type PCRYPT_REGISTER_ACTIONID = *mut CRYPT_REGISTER_ACTIONID;
         type PCRYPT_TRUST_REG_ENTRY = *mut CRYPT_TRUST_REG_ENTRY;
-        extern "C" fn PFN_ALLOCANDFILLDEFUSAGE(#[in] pszUsageOID: *const i8, #[in] psDefUsage: *mut CRYPT_PROVIDER_DEFUSAGE) -> BOOL;
-        extern "C" fn PFN_CPD_ADD_CERT(#[in] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] idxSigner: DWORD, #[in] fCounterSigner: BOOL, #[in] #[opt] idxCounterSigner: DWORD, #[in] pCert2Add: PCCERT_CONTEXT) -> BOOL;
-        extern "C" fn PFN_CPD_ADD_PRIVDATA(#[in] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] pPrivData2Add: *mut CRYPT_PROVIDER_PRIVDATA) -> BOOL;
-        extern "C" fn PFN_CPD_ADD_SGNR(#[in] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] fCounterSigner: BOOL, #[in] #[opt] idxSigner: DWORD, #[in] pSgnr2Add: *mut CRYPT_PROVIDER_SGNR) -> BOOL;
-        extern "C" fn PFN_CPD_ADD_STORE(#[in] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] hStore2Add: HCERTSTORE) -> BOOL;
+        extern "C" fn PFN_ALLOCANDFILLDEFUSAGE(#[in] #[read_only] pszUsageOID: *const i8, #[in] #[read_only] psDefUsage: *mut CRYPT_PROVIDER_DEFUSAGE) -> BOOL;
+        extern "C" fn PFN_CPD_ADD_CERT(#[in] #[read_only] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] idxSigner: DWORD, #[in] fCounterSigner: BOOL, #[in] #[opt] idxCounterSigner: DWORD, #[in] #[read_only] pCert2Add: PCCERT_CONTEXT) -> BOOL;
+        extern "C" fn PFN_CPD_ADD_PRIVDATA(#[in] #[read_only] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] #[read_only] pPrivData2Add: *mut CRYPT_PROVIDER_PRIVDATA) -> BOOL;
+        extern "C" fn PFN_CPD_ADD_SGNR(#[in] #[read_only] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] fCounterSigner: BOOL, #[in] #[opt] idxSigner: DWORD, #[in] #[read_only] pSgnr2Add: *mut CRYPT_PROVIDER_SGNR) -> BOOL;
+        extern "C" fn PFN_CPD_ADD_STORE(#[in] #[read_only] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] #[read_only] hStore2Add: HCERTSTORE) -> BOOL;
         extern "C" fn PFN_CPD_MEM_ALLOC(#[in] cbSize: DWORD) -> *mut void;
-        extern "C" fn PFN_CPD_MEM_FREE(#[in] pvMem2Free: *mut void);
-        extern "C" fn PFN_FREEDEFUSAGE(#[in] pszUsageOID: *const i8, #[in] psDefUsage: *mut CRYPT_PROVIDER_DEFUSAGE) -> BOOL;
-        extern "C" fn PFN_PROVIDER_CERTCHKPOLICY_CALL(#[in] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] idxSigner: DWORD, #[in] fCounterSignerChain: BOOL, #[in] #[opt] idxCounterSigner: DWORD) -> BOOL;
+        extern "C" fn PFN_CPD_MEM_FREE(#[in] #[read_only] pvMem2Free: *mut void);
+        extern "C" fn PFN_FREEDEFUSAGE(#[in] #[read_only] pszUsageOID: *const i8, #[in] #[read_only] psDefUsage: *mut CRYPT_PROVIDER_DEFUSAGE) -> BOOL;
+        extern "C" fn PFN_PROVIDER_CERTCHKPOLICY_CALL(#[in] #[read_only] pProvData: *mut CRYPT_PROVIDER_DATA, #[in] idxSigner: DWORD, #[in] fCounterSignerChain: BOOL, #[in] #[opt] idxCounterSigner: DWORD) -> BOOL;
         extern "C" fn PFN_PROVIDER_CERTTRUST_CALL(#[in] #[out] pProvData: *mut CRYPT_PROVIDER_DATA) -> HRESULT;
         extern "C" fn PFN_PROVIDER_CLEANUP_CALL(#[in] #[out] pProvData: *mut CRYPT_PROVIDER_DATA) -> HRESULT;
         extern "C" fn PFN_PROVIDER_FINALPOLICY_CALL(#[in] #[out] pProvData: *mut CRYPT_PROVIDER_DATA) -> HRESULT;
@@ -257,7 +257,7 @@ mod Windows {
         extern "C" fn PFN_PROVIDER_OBJTRUST_CALL(#[in] #[out] pProvData: *mut CRYPT_PROVIDER_DATA) -> HRESULT;
         extern "C" fn PFN_PROVIDER_SIGTRUST_CALL(#[in] #[out] pProvData: *mut CRYPT_PROVIDER_DATA) -> HRESULT;
         extern "C" fn PFN_PROVIDER_TESTFINALPOLICY_CALL(#[in] #[out] pProvData: *mut CRYPT_PROVIDER_DATA) -> HRESULT;
-        extern "C" fn PFN_PROVUI_CALL(#[in] hWndSecurityDialog: HWND, #[in] pProvData: *mut CRYPT_PROVIDER_DATA) -> BOOL;
+        extern "C" fn PFN_PROVUI_CALL(#[in] #[read_only] hWndSecurityDialog: HWND, #[in] #[read_only] pProvData: *mut CRYPT_PROVIDER_DATA) -> BOOL;
         type PINTENT_TO_SEAL_ATTRIBUTE = *mut INTENT_TO_SEAL_ATTRIBUTE;
         type PPROVDATA_SIP = *mut PROVDATA_SIP;
         #[packed(8)]
@@ -701,17 +701,17 @@ mod Windows {
         #[library("WINTRUST.dll")]
         extern fn WinVerifyTrustEx(hwnd: HWND, pgActionID: *mut GUID, pWinTrustData: *mut WINTRUST_DATA) -> i32;
         #[library("WINTRUST.dll")]
-        extern fn WintrustAddActionID(#[in] pgActionID: *mut GUID, #[in] fdwFlags: DWORD, #[in] psProvInfo: *mut CRYPT_REGISTER_ACTIONID) -> BOOL;
+        extern fn WintrustAddActionID(#[in] #[read_only] pgActionID: *mut GUID, #[in] fdwFlags: DWORD, #[in] #[read_only] psProvInfo: *mut CRYPT_REGISTER_ACTIONID) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn WintrustAddDefaultForUsage(#[in] pszUsageOID: *const i8, #[in] psDefUsage: *mut CRYPT_PROVIDER_REGDEFUSAGE) -> BOOL;
+        extern fn WintrustAddDefaultForUsage(#[in] #[read_only] pszUsageOID: *const i8, #[in] #[read_only] psDefUsage: *mut CRYPT_PROVIDER_REGDEFUSAGE) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn WintrustGetDefaultForUsage(#[in] dwAction: DWORD, #[in] pszUsageOID: *const i8, #[in] #[out] psUsage: *mut CRYPT_PROVIDER_DEFUSAGE) -> BOOL;
+        extern fn WintrustGetDefaultForUsage(#[in] dwAction: DWORD, #[in] #[read_only] pszUsageOID: *const i8, #[in] #[out] psUsage: *mut CRYPT_PROVIDER_DEFUSAGE) -> BOOL;
         #[library("WINTRUST.dll")]
         extern fn WintrustGetRegPolicyFlags(pdwPolicyFlags: *mut DWORD);
         #[library("WINTRUST.dll")]
         extern fn WintrustLoadFunctionPointers(pgActionID: *mut GUID, pPfns: *mut CRYPT_PROVIDER_FUNCTIONS) -> BOOL;
         #[library("WINTRUST.dll")]
-        extern fn WintrustRemoveActionID(#[in] pgActionID: *mut GUID) -> BOOL;
+        extern fn WintrustRemoveActionID(#[in] #[read_only] pgActionID: *mut GUID) -> BOOL;
         #[library("WINTRUST.dll")]
         extern fn WintrustSetDefaultIncludePEPageHashes(fIncludePEPageHashes: BOOL);
         #[library("WINTRUST.dll")]

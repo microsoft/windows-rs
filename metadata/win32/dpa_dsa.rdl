@@ -19,11 +19,11 @@ mod Windows {
         const DPAS_SORTED: i32 = 1;
         const DPA_APPEND: i32 = 2147483647;
         #[library("COMCTL32.dll")]
-        extern fn DPA_Clone(#[in] hdpa: HDPA, #[in] #[opt] #[out] hdpaNew: HDPA) -> HDPA;
+        extern fn DPA_Clone(#[in] #[read_only] hdpa: HDPA, #[in] #[opt] #[out] hdpaNew: HDPA) -> HDPA;
         #[library("COMCTL32.dll")]
         extern fn DPA_Create(cItemGrow: i32) -> HDPA;
         #[library("COMCTL32.dll")]
-        extern fn DPA_CreateEx(#[in] cpGrow: i32, #[in] #[opt] hheap: HANDLE) -> HDPA;
+        extern fn DPA_CreateEx(#[in] cpGrow: i32, #[in] #[opt] #[read_only] hheap: HANDLE) -> HDPA;
         #[library("COMCTL32.dll")]
         extern fn DPA_DeleteAllPtrs(#[in] #[out] hdpa: HDPA) -> BOOL;
         #[library("COMCTL32.dll")]
@@ -31,35 +31,35 @@ mod Windows {
         #[library("COMCTL32.dll")]
         extern fn DPA_Destroy(#[in] #[opt] #[out] hdpa: HDPA) -> BOOL;
         #[library("COMCTL32.dll")]
-        extern fn DPA_DestroyCallback(#[in] #[opt] #[out] hdpa: HDPA, #[in] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] pData: *mut void);
+        extern fn DPA_DestroyCallback(#[in] #[opt] #[out] hdpa: HDPA, #[in] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] #[read_only] pData: *mut void);
         const DPA_ERR: i32 = -1;
         #[library("COMCTL32.dll")]
-        extern fn DPA_EnumCallback(#[in] #[opt] hdpa: HDPA, #[in] #[opt] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] pData: *mut void);
+        extern fn DPA_EnumCallback(#[in] #[opt] #[read_only] hdpa: HDPA, #[in] #[opt] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] #[read_only] pData: *mut void);
         #[library("COMCTL32.dll")]
-        extern fn DPA_GetPtr(#[in] hdpa: HDPA, #[in] i: INT_PTR) -> PVOID;
+        extern fn DPA_GetPtr(#[in] #[read_only] hdpa: HDPA, #[in] i: INT_PTR) -> PVOID;
         #[library("COMCTL32.dll")]
-        extern fn DPA_GetPtrIndex(#[in] hdpa: HDPA, #[in] #[opt] p: *const void) -> i32;
+        extern fn DPA_GetPtrIndex(#[in] #[read_only] hdpa: HDPA, #[in] #[opt] #[read_only] p: *const void) -> i32;
         #[library("COMCTL32.dll")]
-        extern fn DPA_GetSize(#[in] #[opt] hdpa: HDPA) -> ULONGLONG;
+        extern fn DPA_GetSize(#[in] #[opt] #[read_only] hdpa: HDPA) -> ULONGLONG;
         #[library("COMCTL32.dll")]
         extern fn DPA_Grow(#[in] #[out] pdpa: HDPA, #[in] cp: i32) -> BOOL;
         #[library("COMCTL32.dll")]
-        extern fn DPA_InsertPtr(#[in] #[out] hdpa: HDPA, #[in] i: i32, #[in] #[opt] p: *mut void) -> i32;
+        extern fn DPA_InsertPtr(#[in] #[out] hdpa: HDPA, #[in] i: i32, #[in] #[opt] #[read_only] p: *mut void) -> i32;
         #[library("COMCTL32.dll")]
-        extern fn DPA_LoadStream(#[out] phdpa: *mut HDPA, #[in] pfn: PFNDPASTREAM, #[in] pstream: IStream, #[in] #[opt] pvInstData: *mut void) -> HRESULT;
+        extern fn DPA_LoadStream(#[out] phdpa: *mut HDPA, #[in] pfn: PFNDPASTREAM, #[in] pstream: IStream, #[in] #[opt] #[read_only] pvInstData: *mut void) -> HRESULT;
         #[library("COMCTL32.dll")]
-        extern fn DPA_Merge(#[in] #[out] hdpaDest: HDPA, #[in] hdpaSrc: HDPA, #[in] dwFlags: DWORD, #[in] pfnCompare: PFNDACOMPARE, #[in] pfnMerge: PFNDPAMERGE, #[in] lParam: LPARAM) -> BOOL;
+        extern fn DPA_Merge(#[in] #[out] hdpaDest: HDPA, #[in] #[read_only] hdpaSrc: HDPA, #[in] dwFlags: DWORD, #[in] pfnCompare: PFNDACOMPARE, #[in] pfnMerge: PFNDPAMERGE, #[in] lParam: LPARAM) -> BOOL;
         #[library("COMCTL32.dll")]
-        extern fn DPA_SaveStream(#[in] hdpa: HDPA, #[in] pfn: PFNDPASTREAM, #[in] pstream: IStream, #[in] #[opt] pvInstData: *mut void) -> HRESULT;
+        extern fn DPA_SaveStream(#[in] #[read_only] hdpa: HDPA, #[in] pfn: PFNDPASTREAM, #[in] pstream: IStream, #[in] #[opt] #[read_only] pvInstData: *mut void) -> HRESULT;
         #[library("COMCTL32.dll")]
-        extern fn DPA_Search(#[in] hdpa: HDPA, #[in] #[opt] pFind: *mut void, #[in] iStart: i32, #[in] pfnCompare: PFNDACOMPARE, #[in] lParam: LPARAM, #[in] options: UINT) -> i32;
+        extern fn DPA_Search(#[in] #[read_only] hdpa: HDPA, #[in] #[opt] #[read_only] pFind: *mut void, #[in] iStart: i32, #[in] pfnCompare: PFNDACOMPARE, #[in] lParam: LPARAM, #[in] options: UINT) -> i32;
         #[library("COMCTL32.dll")]
-        extern fn DPA_SetPtr(#[in] #[out] hdpa: HDPA, #[in] i: i32, #[in] #[opt] p: *mut void) -> BOOL;
+        extern fn DPA_SetPtr(#[in] #[out] hdpa: HDPA, #[in] i: i32, #[in] #[opt] #[read_only] p: *mut void) -> BOOL;
         #[library("COMCTL32.dll")]
         extern fn DPA_Sort(#[in] #[out] hdpa: HDPA, #[in] pfnCompare: PFNDACOMPARE, #[in] lParam: LPARAM) -> BOOL;
         const DSA_APPEND: i32 = 2147483647;
         #[library("COMCTL32.dll")]
-        extern fn DSA_Clone(#[in] hdsa: HDSA) -> HDSA;
+        extern fn DSA_Clone(#[in] #[read_only] hdsa: HDSA) -> HDSA;
         #[library("COMCTL32.dll")]
         extern fn DSA_Create(cbItem: i32, cItemGrow: i32) -> HDSA;
         #[library("COMCTL32.dll")]
@@ -69,33 +69,33 @@ mod Windows {
         #[library("COMCTL32.dll")]
         extern fn DSA_Destroy(#[in] #[opt] #[out] hdsa: HDSA) -> BOOL;
         #[library("COMCTL32.dll")]
-        extern fn DSA_DestroyCallback(#[in] #[opt] #[out] hdsa: HDSA, #[in] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] pData: *mut void);
+        extern fn DSA_DestroyCallback(#[in] #[opt] #[out] hdsa: HDSA, #[in] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] #[read_only] pData: *mut void);
         const DSA_ERR: i32 = -1;
         #[library("COMCTL32.dll")]
-        extern fn DSA_EnumCallback(#[in] hdsa: HDSA, #[in] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] pData: *mut void);
+        extern fn DSA_EnumCallback(#[in] #[read_only] hdsa: HDSA, #[in] pfnCB: PFNDAENUMCALLBACK, #[in] #[opt] #[read_only] pData: *mut void);
         #[library("COMCTL32.dll")]
-        extern fn DSA_GetItem(#[in] hdsa: HDSA, #[in] i: i32, #[incomplete] #[out] pitem: *mut void) -> BOOL;
+        extern fn DSA_GetItem(#[in] #[read_only] hdsa: HDSA, #[in] i: i32, #[incomplete] #[out] pitem: *mut void) -> BOOL;
         #[library("COMCTL32.dll")]
-        extern fn DSA_GetItemPtr(#[in] hdsa: HDSA, #[in] i: i32) -> PVOID;
+        extern fn DSA_GetItemPtr(#[in] #[read_only] hdsa: HDSA, #[in] i: i32) -> PVOID;
         #[library("COMCTL32.dll")]
-        extern fn DSA_GetSize(#[in] #[opt] hdsa: HDSA) -> ULONGLONG;
+        extern fn DSA_GetSize(#[in] #[opt] #[read_only] hdsa: HDSA) -> ULONGLONG;
         #[library("COMCTL32.dll")]
-        extern fn DSA_InsertItem(#[in] #[out] hdsa: HDSA, #[in] i: i32, #[in] pitem: *const void) -> i32;
+        extern fn DSA_InsertItem(#[in] #[out] hdsa: HDSA, #[in] i: i32, #[in] #[read_only] pitem: *const void) -> i32;
         #[library("COMCTL32.dll")]
-        extern fn DSA_SetItem(#[in] #[out] hdsa: HDSA, #[in] i: i32, #[in] pitem: *const void) -> BOOL;
+        extern fn DSA_SetItem(#[in] #[out] hdsa: HDSA, #[in] i: i32, #[in] #[read_only] pitem: *const void) -> BOOL;
         #[library("COMCTL32.dll")]
         extern fn DSA_Sort(#[in] #[out] pdsa: HDSA, #[in] pfnCompare: PFNDACOMPARE, #[in] lParam: LPARAM) -> BOOL;
         type HDPA = *mut _DPA;
         type HDSA = *mut _DSA;
-        extern fn PFNDACOMPARE(#[in] #[opt] p1: *mut void, #[in] #[opt] p2: *mut void, #[in] lParam: LPARAM) -> i32;
-        extern fn PFNDACOMPARECONST(#[in] #[opt] p1: *const void, #[in] #[opt] p2: *const void, #[in] lParam: LPARAM) -> i32;
-        extern fn PFNDAENUMCALLBACK(#[in] #[opt] p: *mut void, #[in] #[opt] pData: *mut void) -> i32;
-        extern fn PFNDAENUMCALLBACKCONST(#[in] #[opt] p: *const void, #[in] #[opt] pData: *mut void) -> i32;
-        extern fn PFNDPAMERGE(#[in] uMsg: UINT, #[in] pvDest: *mut void, #[in] pvSrc: *mut void, #[in] lParam: LPARAM) -> *mut void;
-        extern fn PFNDPAMERGECONST(#[in] uMsg: UINT, #[in] pvDest: *const void, #[in] pvSrc: *const void, #[in] lParam: LPARAM) -> *const void;
-        extern fn PFNDPASTREAM(#[in] pinfo: *mut DPASTREAMINFO, #[in] pstream: IStream, #[in] #[opt] pvInstData: *mut void) -> HRESULT;
+        extern fn PFNDACOMPARE(#[in] #[opt] #[read_only] p1: *mut void, #[in] #[opt] #[read_only] p2: *mut void, #[in] lParam: LPARAM) -> i32;
+        extern fn PFNDACOMPARECONST(#[in] #[opt] #[read_only] p1: *const void, #[in] #[opt] #[read_only] p2: *const void, #[in] lParam: LPARAM) -> i32;
+        extern fn PFNDAENUMCALLBACK(#[in] #[opt] #[read_only] p: *mut void, #[in] #[opt] #[read_only] pData: *mut void) -> i32;
+        extern fn PFNDAENUMCALLBACKCONST(#[in] #[opt] #[read_only] p: *const void, #[in] #[opt] #[read_only] pData: *mut void) -> i32;
+        extern fn PFNDPAMERGE(#[in] uMsg: UINT, #[in] #[read_only] pvDest: *mut void, #[in] #[read_only] pvSrc: *mut void, #[in] lParam: LPARAM) -> *mut void;
+        extern fn PFNDPAMERGECONST(#[in] uMsg: UINT, #[in] #[read_only] pvDest: *const void, #[in] #[read_only] pvSrc: *const void, #[in] lParam: LPARAM) -> *const void;
+        extern fn PFNDPASTREAM(#[in] #[read_only] pinfo: *mut DPASTREAMINFO, #[in] pstream: IStream, #[in] #[opt] #[read_only] pvInstData: *mut void) -> HRESULT;
         #[library("COMCTL32.dll")]
-        extern fn Str_SetPtrW(#[in] #[out] ppsz: *mut LPWSTR, #[in] #[opt] psz: LPCWSTR) -> BOOL;
+        extern fn Str_SetPtrW(#[in] #[out] ppsz: *mut LPWSTR, #[in] #[opt] #[read_only] psz: LPCWSTR) -> BOOL;
         struct _DPA {}
         struct _DSA {}
     }

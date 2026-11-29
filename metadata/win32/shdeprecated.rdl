@@ -73,51 +73,51 @@ mod Windows {
         #[guid(0x02ba3b52_0547_11d1_b833_00c04fc9b31f)]
         interface IBrowserService: IUnknown {
             fn GetParentSite(&self, #[out] #[retval] ppipsite: *mut IOleInPlaceSite) -> HRESULT;
-            fn SetTitle(&self, #[in] psv: IShellView, #[in] pszName: LPCWSTR) -> HRESULT;
+            fn SetTitle(&self, #[in] psv: IShellView, #[in] #[read_only] pszName: LPCWSTR) -> HRESULT;
             fn GetTitle(&self, #[in] psv: IShellView, #[buffer(cchName)] #[out] pszName: LPWSTR, cchName: DWORD) -> HRESULT;
             fn GetOleObject(&self, #[out] #[retval] ppobjv: *mut IOleObject) -> HRESULT;
             fn GetTravelLog(&self, #[out] #[retval] pptl: *mut ITravelLog) -> HRESULT;
             fn ShowControlWindow(&self, id: UINT, fShow: BOOL) -> HRESULT;
             fn IsControlWindowShown(&self, id: UINT, #[out] pfShown: *mut BOOL) -> HRESULT;
-            fn IEGetDisplayName(&self, #[in] pidl: LPCITEMIDLIST, #[incomplete] #[out] pwszName: LPWSTR, uFlags: UINT) -> HRESULT;
-            fn IEParseDisplayName(&self, uiCP: UINT, #[in] pwszPath: LPCWSTR, #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
-            fn DisplayParseError(&self, hres: HRESULT, #[in] pwszPath: LPCWSTR) -> HRESULT;
-            fn NavigateToPidl(&self, #[in] pidl: LPCITEMIDLIST, grfHLNF: DWORD) -> HRESULT;
+            fn IEGetDisplayName(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, #[incomplete] #[out] pwszName: LPWSTR, uFlags: UINT) -> HRESULT;
+            fn IEParseDisplayName(&self, uiCP: UINT, #[in] #[read_only] pwszPath: LPCWSTR, #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
+            fn DisplayParseError(&self, hres: HRESULT, #[in] #[read_only] pwszPath: LPCWSTR) -> HRESULT;
+            fn NavigateToPidl(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, grfHLNF: DWORD) -> HRESULT;
             fn SetNavigateState(&self, bnstate: BNSTATE) -> HRESULT;
             fn GetNavigateState(&self, #[out] pbnstate: *mut BNSTATE) -> HRESULT;
-            fn NotifyRedirect(&self, #[in] psv: IShellView, #[in] pidl: LPCITEMIDLIST, #[out] pfDidBrowse: *mut BOOL) -> HRESULT;
+            fn NotifyRedirect(&self, #[in] psv: IShellView, #[in] #[read_only] pidl: LPCITEMIDLIST, #[out] pfDidBrowse: *mut BOOL) -> HRESULT;
             fn UpdateWindowList(&self) -> HRESULT;
             fn UpdateBackForwardState(&self) -> HRESULT;
             fn SetFlags(&self, dwFlags: DWORD, dwFlagMask: DWORD) -> HRESULT;
             fn GetFlags(&self, #[out] pdwFlags: *mut DWORD) -> HRESULT;
             fn CanNavigateNow(&self) -> HRESULT;
             fn GetPidl(&self, #[out] ppidl: *mut LPITEMIDLIST) -> HRESULT;
-            fn SetReferrer(&self, #[in] pidl: LPCITEMIDLIST) -> HRESULT;
+            fn SetReferrer(&self, #[in] #[read_only] pidl: LPCITEMIDLIST) -> HRESULT;
             fn GetBrowserIndex(&self) -> DWORD;
             fn GetBrowserByIndex(&self, dwID: DWORD, #[out] #[retval] ppunk: *mut IUnknown) -> HRESULT;
             fn GetHistoryObject(&self, #[out] ppole: *mut IOleObject, #[out] pstm: *mut IStream, #[out] #[retval] ppbc: *mut IBindCtx) -> HRESULT;
             fn SetHistoryObject(&self, #[in] pole: IOleObject, fIsLocalAnchor: BOOL) -> HRESULT;
             fn CacheOLEServer(&self, #[in] pole: IOleObject) -> HRESULT;
-            fn GetSetCodePage(&self, #[in] pvarIn: *mut VARIANT, #[out] pvarOut: *mut VARIANT) -> HRESULT;
-            fn OnHttpEquiv(&self, #[in] psv: IShellView, fDone: BOOL, #[in] pvarargIn: *mut VARIANT, #[out] pvarargOut: *mut VARIANT) -> HRESULT;
+            fn GetSetCodePage(&self, #[in] #[read_only] pvarIn: *mut VARIANT, #[out] pvarOut: *mut VARIANT) -> HRESULT;
+            fn OnHttpEquiv(&self, #[in] psv: IShellView, fDone: BOOL, #[in] #[read_only] pvarargIn: *mut VARIANT, #[out] pvarargOut: *mut VARIANT) -> HRESULT;
             fn GetPalette(&self, #[out] hpal: *mut HPALETTE) -> HRESULT;
             fn RegisterWindow(&self, fForceRegister: BOOL, swc: i32) -> HRESULT;
         }
         #[guid(0x68bd21cc_438b_11d2_a560_00a0c92dbfe8)]
         interface IBrowserService2: IBrowserService {
-            fn WndProcBS(&self, #[in] hwnd: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
+            fn WndProcBS(&self, #[in] #[read_only] hwnd: HWND, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
             fn SetAsDefFolderSettings(&self) -> HRESULT;
             fn GetViewRect(&self, #[out] prc: *mut RECT) -> HRESULT;
             fn OnSize(&self, #[in] wParam: WPARAM) -> HRESULT;
-            fn OnCreate(&self, #[in] pcs: *mut CREATESTRUCTW) -> HRESULT;
+            fn OnCreate(&self, #[in] #[read_only] pcs: *mut CREATESTRUCTW) -> HRESULT;
             fn OnCommand(&self, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
             fn OnDestroy(&self) -> HRESULT;
-            fn OnNotify(&self, #[in] pnm: *mut NMHDR) -> LRESULT;
+            fn OnNotify(&self, #[in] #[read_only] pnm: *mut NMHDR) -> LRESULT;
             fn OnSetFocus(&self) -> HRESULT;
             fn OnFrameWindowActivateBS(&self, #[in] fActive: BOOL) -> HRESULT;
             fn ReleaseShellView(&self) -> HRESULT;
             fn ActivatePendingView(&self) -> HRESULT;
-            fn CreateViewWindow(&self, #[in] psvNew: IShellView, #[in] psvOld: IShellView, #[in] prcView: LPRECT, #[out] phwnd: *mut HWND) -> HRESULT;
+            fn CreateViewWindow(&self, #[in] psvNew: IShellView, #[in] psvOld: IShellView, #[in] #[read_only] prcView: LPRECT, #[out] phwnd: *mut HWND) -> HRESULT;
             fn CreateBrowserPropSheetExt(&self, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
             fn GetViewWindow(&self, #[out] phwndView: *mut HWND) -> HRESULT;
             fn GetBaseBrowserData(&self, #[out] pbbd: *mut LPCBASEBROWSERDATA) -> HRESULT;
@@ -130,17 +130,17 @@ mod Windows {
             fn UpdateSecureLockIcon(&self, #[in] eSecureLock: i32) -> HRESULT;
             fn InitializeDownloadManager(&self) -> HRESULT;
             fn InitializeTransitionSite(&self) -> HRESULT;
-            fn _Initialize(&self, #[in] hwnd: HWND, #[in] pauto: IUnknown) -> HRESULT;
+            fn _Initialize(&self, #[in] #[read_only] hwnd: HWND, #[in] pauto: IUnknown) -> HRESULT;
             fn _CancelPendingNavigationAsync(&self) -> HRESULT;
             fn _CancelPendingView(&self) -> HRESULT;
             fn _MaySaveChanges(&self) -> HRESULT;
             fn _PauseOrResumeView(&self, fPaused: BOOL) -> HRESULT;
             fn _DisableModeless(&self) -> HRESULT;
-            fn _NavigateToPidl(&self, #[in] pidl: LPCITEMIDLIST, #[in] grfHLNF: DWORD, #[in] dwFlags: DWORD) -> HRESULT;
-            fn _TryShell2Rename(&self, #[in] psv: IShellView, #[in] pidlNew: LPCITEMIDLIST) -> HRESULT;
+            fn _NavigateToPidl(&self, #[in] #[read_only] pidl: LPCITEMIDLIST, #[in] grfHLNF: DWORD, #[in] dwFlags: DWORD) -> HRESULT;
+            fn _TryShell2Rename(&self, #[in] psv: IShellView, #[in] #[read_only] pidlNew: LPCITEMIDLIST) -> HRESULT;
             fn _SwitchActivationNow(&self) -> HRESULT;
-            fn _ExecChildren(&self, #[in] punkBar: IUnknown, #[in] fBroadcast: BOOL, #[in] #[opt] pguidCmdGroup: *const GUID, #[in] nCmdID: DWORD, #[in] nCmdexecopt: DWORD, #[in] #[opt] pvarargIn: *mut VARIANTARG, #[in] #[opt] #[out] pvarargOut: *mut VARIANTARG) -> HRESULT;
-            fn _SendChildren(&self, #[in] hwndBar: HWND, #[in] fBroadcast: BOOL, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> HRESULT;
+            fn _ExecChildren(&self, #[in] punkBar: IUnknown, #[in] fBroadcast: BOOL, #[in] #[opt] #[read_only] pguidCmdGroup: *const GUID, #[in] nCmdID: DWORD, #[in] nCmdexecopt: DWORD, #[in] #[opt] #[read_only] pvarargIn: *mut VARIANTARG, #[in] #[opt] #[out] pvarargOut: *mut VARIANTARG) -> HRESULT;
+            fn _SendChildren(&self, #[in] #[read_only] hwndBar: HWND, #[in] fBroadcast: BOOL, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> HRESULT;
             fn GetFolderSetData(&self, #[out] pfsd: *mut FOLDERSETDATA) -> HRESULT;
             fn _OnFocusChange(&self, #[in] itb: UINT) -> HRESULT;
             fn v_ShowHideChildWindows(&self, #[in] fChildOnly: BOOL) -> HRESULT;
@@ -151,27 +151,27 @@ mod Windows {
             fn _UpdateViewRectSize(&self) -> HRESULT;
             fn _ResizeNextBorder(&self, #[in] itb: UINT) -> HRESULT;
             fn _ResizeView(&self) -> HRESULT;
-            fn _GetEffectiveClientArea(&self, #[out] lprectBorder: LPRECT, #[in] hmon: HMONITOR) -> HRESULT;
-            fn v_GetViewStream(&self, #[in] pidl: LPCITEMIDLIST, #[in] grfMode: DWORD, #[in] pwszName: LPCWSTR) -> IStream;
+            fn _GetEffectiveClientArea(&self, #[out] lprectBorder: LPRECT, #[in] #[read_only] hmon: HMONITOR) -> HRESULT;
+            fn v_GetViewStream(&self, #[in] pidl: LPCITEMIDLIST, #[in] grfMode: DWORD, #[in] #[read_only] pwszName: LPCWSTR) -> IStream;
             fn ForwardViewMsg(&self, #[in] uMsg: UINT, #[in] wParam: WPARAM, #[in] lParam: LPARAM) -> LRESULT;
-            fn SetAcceleratorMenu(&self, #[in] hacc: HACCEL) -> HRESULT;
+            fn SetAcceleratorMenu(&self, #[in] #[read_only] hacc: HACCEL) -> HRESULT;
             fn _GetToolbarCount(&self) -> i32;
             fn _GetToolbarItem(&self, #[in] itb: i32) -> LPTOOLBARITEM;
             fn _SaveToolbars(&self, #[in] pstm: IStream) -> HRESULT;
             fn _LoadToolbars(&self, #[in] pstm: IStream) -> HRESULT;
             fn _CloseAndReleaseToolbars(&self, fClose: BOOL) -> HRESULT;
-            fn v_MayGetNextToolbarFocus(&self, #[in] lpMsg: LPMSG, #[in] itbNext: UINT, #[in] citb: i32, #[out] pptbi: *mut LPTOOLBARITEM, #[out] phwnd: *mut HWND) -> HRESULT;
+            fn v_MayGetNextToolbarFocus(&self, #[in] #[read_only] lpMsg: LPMSG, #[in] itbNext: UINT, #[in] citb: i32, #[out] pptbi: *mut LPTOOLBARITEM, #[out] phwnd: *mut HWND) -> HRESULT;
             fn _ResizeNextBorderHelper(&self, itb: UINT, bUseHmonitor: BOOL) -> HRESULT;
             fn _FindTBar(&self, #[in] punkSrc: IUnknown) -> UINT;
-            fn _SetFocus(&self, #[in] ptbi: LPTOOLBARITEM, #[in] hwnd: HWND, #[in] lpMsg: LPMSG) -> HRESULT;
+            fn _SetFocus(&self, #[in] #[read_only] ptbi: LPTOOLBARITEM, #[in] #[read_only] hwnd: HWND, #[in] #[read_only] lpMsg: LPMSG) -> HRESULT;
             fn v_MayTranslateAccelerator(&self, #[in] pmsg: *mut MSG) -> HRESULT;
             fn _GetBorderDWHelper(&self, #[in] punkSrc: IUnknown, #[out] lprectBorder: LPRECT, #[in] bUseHmonitor: BOOL) -> HRESULT;
-            fn v_CheckZoneCrossing(&self, #[in] pidl: LPCITEMIDLIST) -> HRESULT;
+            fn v_CheckZoneCrossing(&self, #[in] #[read_only] pidl: LPCITEMIDLIST) -> HRESULT;
         }
         #[guid(0x27d7ce21_762d_48f3_86f3_40e2fd3749c4)]
         interface IBrowserService3: IBrowserService2 {
-            fn _PositionViewWindow(&self, #[in] hwnd: HWND, #[in] prc: LPRECT) -> HRESULT;
-            fn IEParseDisplayNameEx(&self, #[in] uiCP: UINT, #[in] pwszPath: LPCWSTR, #[in] dwFlags: DWORD, #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
+            fn _PositionViewWindow(&self, #[in] #[read_only] hwnd: HWND, #[in] #[read_only] prc: LPRECT) -> HRESULT;
+            fn IEParseDisplayNameEx(&self, #[in] uiCP: UINT, #[in] #[read_only] pwszPath: LPCWSTR, #[in] dwFlags: DWORD, #[out] ppidlOut: *mut LPITEMIDLIST) -> HRESULT;
         }
         #[guid(0x639f1bff_e135_4096_abd8_e0f504d649a4)]
         interface IBrowserService4: IBrowserService3 {
@@ -186,8 +186,8 @@ mod Windows {
         #[guid(0x0d7d1d00_6fc0_11d0_a974_00c04fd705a2)]
         interface IExpDispSupport: IUnknown {
             fn FindConnectionPoint(&self, #[in] riid: &IID, #[out] #[retval] ppccp: *mut IConnectionPoint) -> HRESULT;
-            fn OnTranslateAccelerator(&self, #[in] pMsg: *mut MSG, #[in] grfModifiers: DWORD) -> HRESULT;
-            fn OnInvoke(&self, #[in] dispidMember: DISPID, #[in] iid: &IID, #[in] lcid: LCID, #[in] wFlags: WORD, #[in] pdispparams: *mut DISPPARAMS, #[out] pVarResult: *mut VARIANT, #[out] pexcepinfo: *mut EXCEPINFO, #[out] puArgErr: *mut UINT) -> HRESULT;
+            fn OnTranslateAccelerator(&self, #[in] #[read_only] pMsg: *mut MSG, #[in] grfModifiers: DWORD) -> HRESULT;
+            fn OnInvoke(&self, #[in] dispidMember: DISPID, #[in] iid: &IID, #[in] lcid: LCID, #[in] wFlags: WORD, #[in] #[read_only] pdispparams: *mut DISPPARAMS, #[out] pVarResult: *mut VARIANT, #[out] pexcepinfo: *mut EXCEPINFO, #[out] puArgErr: *mut UINT) -> HRESULT;
         }
         #[guid(0x5836fb00_8187_11cf_a12b_00aa004ae837)]
         interface IShellService: IUnknown {

@@ -9,7 +9,7 @@ mod Windows {
             AUDIO_SYSTEMEFFECTS_PROPERTYSTORE_TYPE_ENUM_COUNT = 3,
         }
         #[library("MMDevAPI.DLL")]
-        extern fn ActivateAudioInterfaceAsync(#[in] deviceInterfacePath: LPCWSTR, #[in] riid: &IID, #[in] #[opt] activationParams: *mut PROPVARIANT, #[in] completionHandler: IActivateAudioInterfaceCompletionHandler, #[out] #[retval] activationOperation: *mut IActivateAudioInterfaceAsyncOperation) -> HRESULT;
+        extern fn ActivateAudioInterfaceAsync(#[in] #[read_only] deviceInterfacePath: LPCWSTR, #[in] riid: &IID, #[in] #[opt] #[read_only] activationParams: *mut PROPVARIANT, #[in] completionHandler: IActivateAudioInterfaceCompletionHandler, #[out] #[retval] activationOperation: *mut IActivateAudioInterfaceAsyncOperation) -> HRESULT;
         struct AudioExtensionParams {
             AddPageParam: LPARAM,
             pEndpoint: IMMDevice,
@@ -87,14 +87,14 @@ mod Windows {
         }
         #[guid(0xd666063f_1587_4e43_81f1_b948e807363f)]
         interface IMMDevice: IUnknown {
-            fn Activate(&self, #[in] iid: &IID, #[in] dwClsCtx: DWORD, #[in] #[opt] pActivationParams: *mut PROPVARIANT, #[iid_is] #[out] ppInterface: *mut *mut void) -> HRESULT;
+            fn Activate(&self, #[in] iid: &IID, #[in] dwClsCtx: DWORD, #[in] #[opt] #[read_only] pActivationParams: *mut PROPVARIANT, #[iid_is] #[out] ppInterface: *mut *mut void) -> HRESULT;
             fn OpenPropertyStore(&self, #[in] stgmAccess: DWORD, #[out] ppProperties: *mut IPropertyStore) -> HRESULT;
             fn GetId(&self, #[out] ppstrId: *mut LPWSTR) -> HRESULT;
             fn GetState(&self, #[out] pdwState: *mut DWORD) -> HRESULT;
         }
         #[guid(0x3b0d0ea4_d0a9_4b0e_935b_09516746fac0)]
         interface IMMDeviceActivator: IUnknown {
-            fn Activate(&self, #[in] iid: &IID, #[in] pDevice: IMMDevice, #[in] #[opt] pActivationParams: *mut PROPVARIANT, #[iid_is] #[out] ppInterface: *mut *mut void) -> HRESULT;
+            fn Activate(&self, #[in] iid: &IID, #[in] pDevice: IMMDevice, #[in] #[opt] #[read_only] pActivationParams: *mut PROPVARIANT, #[iid_is] #[out] ppInterface: *mut *mut void) -> HRESULT;
         }
         #[guid(0x0bd7a1be_7a1a_44db_8397_cc5392387b5e)]
         interface IMMDeviceCollection: IUnknown {
@@ -105,7 +105,7 @@ mod Windows {
         interface IMMDeviceEnumerator: IUnknown {
             fn EnumAudioEndpoints(&self, #[in] dataFlow: EDataFlow, #[in] dwStateMask: DWORD, #[out] ppDevices: *mut IMMDeviceCollection) -> HRESULT;
             fn GetDefaultAudioEndpoint(&self, #[in] dataFlow: EDataFlow, #[in] role: ERole, #[out] ppEndpoint: *mut IMMDevice) -> HRESULT;
-            fn GetDevice(&self, #[in] pwstrId: LPCWSTR, #[out] ppDevice: *mut IMMDevice) -> HRESULT;
+            fn GetDevice(&self, #[in] #[read_only] pwstrId: LPCWSTR, #[out] ppDevice: *mut IMMDevice) -> HRESULT;
             fn RegisterEndpointNotificationCallback(&self, #[in] pClient: IMMNotificationClient) -> HRESULT;
             fn UnregisterEndpointNotificationCallback(&self, #[in] pClient: IMMNotificationClient) -> HRESULT;
         }
@@ -115,11 +115,11 @@ mod Windows {
         }
         #[guid(0x7991eec9_7e89_4d85_8390_6c703cec60c0)]
         interface IMMNotificationClient: IUnknown {
-            fn OnDeviceStateChanged(&self, #[in] pwstrDeviceId: LPCWSTR, #[in] dwNewState: DWORD) -> HRESULT;
-            fn OnDeviceAdded(&self, #[in] pwstrDeviceId: LPCWSTR) -> HRESULT;
-            fn OnDeviceRemoved(&self, #[in] pwstrDeviceId: LPCWSTR) -> HRESULT;
-            fn OnDefaultDeviceChanged(&self, #[in] flow: EDataFlow, #[in] role: ERole, #[in] #[opt] pwstrDefaultDeviceId: LPCWSTR) -> HRESULT;
-            fn OnPropertyValueChanged(&self, #[in] pwstrDeviceId: LPCWSTR, #[in] key: PROPERTYKEY) -> HRESULT;
+            fn OnDeviceStateChanged(&self, #[in] #[read_only] pwstrDeviceId: LPCWSTR, #[in] dwNewState: DWORD) -> HRESULT;
+            fn OnDeviceAdded(&self, #[in] #[read_only] pwstrDeviceId: LPCWSTR) -> HRESULT;
+            fn OnDeviceRemoved(&self, #[in] #[read_only] pwstrDeviceId: LPCWSTR) -> HRESULT;
+            fn OnDefaultDeviceChanged(&self, #[in] flow: EDataFlow, #[in] role: ERole, #[in] #[opt] #[read_only] pwstrDefaultDeviceId: LPCWSTR) -> HRESULT;
+            fn OnPropertyValueChanged(&self, #[in] #[read_only] pwstrDeviceId: LPCWSTR, #[in] key: PROPERTYKEY) -> HRESULT;
         }
         const MMDeviceEnumerator: GUID = 0xbcde0395_e52f_467c_8e3d_c4579291692e;
         type PDIRECTX_AUDIO_ACTIVATION_PARAMS = *mut DIRECTX_AUDIO_ACTIVATION_PARAMS;

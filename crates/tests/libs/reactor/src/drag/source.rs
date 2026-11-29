@@ -233,10 +233,24 @@ fn format() -> FORMATETC {
     }
 }
 
+fn validate_format(requested: *const FORMATETC) -> HRESULT {
+    let Some(requested) = (unsafe { requested.as_ref() }) else {
+        return E_POINTER;
+    };
+    if requested.cfFormat != CF_UNICODETEXT as u16
+        || requested.dwAspect != DVASPECT_CONTENT as u32
+        || requested.lindex != -1
+        || requested.tymed & TYMED_HGLOBAL as u32 == 0
+    {
+        return DV_E_FORMATETC;
+    }
+    HRESULT(0)
+}
+
 #[allow(non_snake_case)]
 impl IDataObject_Impl for TextData_Impl {
     fn GetData(&self, requested: *const FORMATETC, output: *mut STGMEDIUM) -> HRESULT {
-        let status = self.QueryGetData(requested);
+        let status = validate_format(requested);
         if status.is_err() {
             return status;
         }
@@ -270,25 +284,15 @@ impl IDataObject_Impl for TextData_Impl {
         }
     }
 
-    fn QueryGetData(&self, requested: *const FORMATETC) -> HRESULT {
-        let Some(requested) = (unsafe { requested.as_ref() }) else {
-            return E_POINTER;
-        };
-        if requested.cfFormat != CF_UNICODETEXT as u16
-            || requested.dwAspect != DVASPECT_CONTENT as u32
-            || requested.lindex != -1
-            || requested.tymed & TYMED_HGLOBAL as u32 == 0
-        {
-            return DV_E_FORMATETC;
-        }
-        HRESULT(0)
+    fn QueryGetData(&self, requested: *mut FORMATETC) -> HRESULT {
+        validate_format(requested)
     }
 
     fn GetDataHere(&self, _: *const FORMATETC, _: *mut STGMEDIUM) -> HRESULT {
         E_NOTIMPL
     }
 
-    fn GetCanonicalFormatEtc(&self, _: *const FORMATETC, output: *mut FORMATETC) -> HRESULT {
+    fn GetCanonicalFormatEtc(&self, _: *mut FORMATETC, output: *mut FORMATETC) -> HRESULT {
         let Some(output) = (unsafe { output.as_mut() }) else {
             return E_POINTER;
         };
@@ -311,7 +315,7 @@ impl IDataObject_Impl for TextData_Impl {
         }
     }
 
-    fn DAdvise(&self, _: *const FORMATETC, _: u32, _: Ref<IAdviseSink>, _: *mut u32) -> HRESULT {
+    fn DAdvise(&self, _: *mut FORMATETC, _: u32, _: Ref<IAdviseSink>, _: *mut u32) -> HRESULT {
         OLE_E_ADVISENOTSUPPORTED
     }
 
@@ -350,7 +354,7 @@ fn text_data_transfers_owned_unicode_memory() -> Result<()> {
     .into();
     unsafe {
         assert_eq!(data.QueryGetData(None), E_POINTER);
-        for invalid in [
+        for mut invalid in [
             FORMATETC {
                 cfFormat: 0,
                 ..format()
@@ -368,12 +372,12 @@ fn text_data_transfers_owned_unicode_memory() -> Result<()> {
                 ..format()
             },
         ] {
-            assert_eq!(data.QueryGetData(Some(&invalid)), DV_E_FORMATETC);
+            assert_eq!(data.QueryGetData(Some(&mut invalid)), DV_E_FORMATETC);
             let mut medium = Medium(STGMEDIUM::default());
             assert_eq!(data.GetData(&invalid, &mut medium.0), DV_E_FORMATETC);
         }
         assert_eq!(reads.load(Ordering::Relaxed), 0);
-        data.QueryGetData(Some(&format())).ok()?;
+        data.QueryGetData(Some(&mut format())).ok()?;
         let mut first = Medium(STGMEDIUM::default());
         data.GetData(&format(), &mut first.0).ok()?;
         let mut second = Medium(STGMEDIUM::default());

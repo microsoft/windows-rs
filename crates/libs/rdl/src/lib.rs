@@ -59,6 +59,10 @@ pub(crate) const PSEUDO_ATTRS: &[PseudoAttr] = &[
         metadata: "ReservedAttribute",
     },
     PseudoAttr {
+        short: "read_only",
+        metadata: "ReadOnlyAttribute",
+    },
+    PseudoAttr {
         short: "noreturn",
         metadata: "DoesNotReturnAttribute",
     },

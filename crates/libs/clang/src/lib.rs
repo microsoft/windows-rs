@@ -266,6 +266,7 @@ pub enum AttributeKind {
     Cxx11NoReturn,
     SelectAny,
     Sal(Box<SalAnnotation>),
+    ParameterMarker(ParameterMarker),
     Deprecated(Box<Deprecation>),
     MaxFieldAlignment {
         bits: u32,
@@ -275,6 +276,13 @@ pub enum AttributeKind {
         kind: AlignmentKind,
     },
     Unresolved(String),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ParameterMarker {
+    Input,
+    Output,
+    Optional,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -726,7 +734,8 @@ impl Snapshot {
                 + values
                     .iter()
                     .map(|value| match &value.kind {
-                        AttributeKind::Packed
+                        AttributeKind::ParameterMarker(_)
+                        | AttributeKind::Packed
                         | AttributeKind::FlagEnum
                         | AttributeKind::DefaultTypeVisibility
                         | AttributeKind::NoTrivialAutoVarInit

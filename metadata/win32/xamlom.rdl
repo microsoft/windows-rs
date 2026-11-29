@@ -94,7 +94,7 @@ mod Windows {
         }
         #[library("Windows.UI.Xaml.dll")]
         #[must_use]
-        extern "C" fn InitializeXamlDiagnosticsEx(#[in] endPointName: LPCWSTR, #[in] pid: DWORD, #[in] wszDllXamlDiagnostics: LPCWSTR, #[in] wszTAPDllName: LPCWSTR, #[in] tapClsid: CLSID, #[in] wszInitializationData: LPCWSTR) -> HRESULT;
+        extern "C" fn InitializeXamlDiagnosticsEx(#[in] #[read_only] endPointName: LPCWSTR, #[in] pid: DWORD, #[in] #[read_only] wszDllXamlDiagnostics: LPCWSTR, #[in] #[read_only] wszTAPDllName: LPCWSTR, #[in] tapClsid: CLSID, #[in] #[read_only] wszInitializationData: LPCWSTR) -> HRESULT;
         type InstanceHandle = u64;
         #[repr(i32)]
         enum MetadataBit {

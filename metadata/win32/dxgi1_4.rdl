@@ -23,11 +23,11 @@ mod Windows {
         }
         #[guid(0x645967a4_1392_4310_a798_8053ce3e93fd)]
         interface IDXGIAdapter3: IDXGIAdapter2 {
-            fn RegisterHardwareContentProtectionTeardownStatusEvent(&self, #[in] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn RegisterHardwareContentProtectionTeardownStatusEvent(&self, #[in] #[read_only] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn UnregisterHardwareContentProtectionTeardownStatus(&self, #[in] dwCookie: DWORD);
             fn QueryVideoMemoryInfo(&self, #[in] NodeIndex: UINT, #[in] MemorySegmentGroup: DXGI_MEMORY_SEGMENT_GROUP, #[out] pVideoMemoryInfo: *mut DXGI_QUERY_VIDEO_MEMORY_INFO) -> HRESULT;
             fn SetVideoMemoryReservation(&self, #[in] NodeIndex: UINT, #[in] MemorySegmentGroup: DXGI_MEMORY_SEGMENT_GROUP, #[in] Reservation: UINT64) -> HRESULT;
-            fn RegisterVideoMemoryBudgetChangeNotificationEvent(&self, #[in] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
+            fn RegisterVideoMemoryBudgetChangeNotificationEvent(&self, #[in] #[read_only] hEvent: HANDLE, #[out] pdwCookie: *mut DWORD) -> HRESULT;
             fn UnregisterVideoMemoryBudgetChangeNotification(&self, #[in] dwCookie: DWORD);
         }
         #[guid(0x1bc6ea02_ef36_464f_bf0c_21ca39e5168a)]
@@ -44,7 +44,7 @@ mod Windows {
             fn GetCurrentBackBufferIndex(&self) -> UINT;
             fn CheckColorSpaceSupport(&self, #[in] ColorSpace: DXGI_COLOR_SPACE_TYPE, #[out] pColorSpaceSupport: *mut UINT) -> HRESULT;
             fn SetColorSpace1(&self, #[in] ColorSpace: DXGI_COLOR_SPACE_TYPE) -> HRESULT;
-            fn ResizeBuffers1(&self, #[in] BufferCount: UINT, #[in] Width: UINT, #[in] Height: UINT, #[in] Format: DXGI_FORMAT, #[in] SwapChainFlags: UINT, #[buffer(BufferCount)] #[in] pCreationNodeMask: *const UINT, #[buffer(BufferCount)] #[in] ppPresentQueue: *const IUnknown) -> HRESULT;
+            fn ResizeBuffers1(&self, #[in] BufferCount: UINT, #[in] Width: UINT, #[in] Height: UINT, #[in] Format: DXGI_FORMAT, #[in] SwapChainFlags: UINT, #[buffer(BufferCount)] #[in] #[read_only] pCreationNodeMask: *const UINT, #[buffer(BufferCount)] #[in] #[read_only] ppPresentQueue: *const IUnknown) -> HRESULT;
         }
         const IID_IDXGIAdapter3: GUID = 0x645967a4_1392_4310_a798_8053ce3e93fd;
         const IID_IDXGIFactory4: GUID = 0x1bc6ea02_ef36_464f_bf0c_21ca39e5168a;

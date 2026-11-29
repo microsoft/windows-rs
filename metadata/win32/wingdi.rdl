@@ -12,7 +12,7 @@ mod Windows {
             abcfC: FLOAT,
         }
         const ABORTDOC: i32 = 2;
-        extern fn ABORTPROC(#[in] param0: HDC, #[in] param1: i32) -> BOOL;
+        extern fn ABORTPROC(#[in] #[read_only] param0: HDC, #[in] param1: i32) -> BOOL;
         const ABSOLUTE: i32 = 1;
         const AC_SRC_ALPHA: i32 = 1;
         const AC_SRC_OVER: i32 = 0;
@@ -51,29 +51,29 @@ mod Windows {
             axAxisName: [WCHAR; 16],
         }
         #[library("GDI32.dll")]
-        extern fn AbortDoc(#[in] hdc: HDC) -> i32;
+        extern fn AbortDoc(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn AbortPath(#[in] hdc: HDC) -> BOOL;
+        extern fn AbortPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn AddFontMemResourceEx(#[buffer(bytes(cjSize))] #[in] pFileView: PVOID, #[in] cjSize: DWORD, #[reserved] pvResrved: PVOID, #[in] pNumFonts: *mut DWORD) -> HANDLE;
+        extern fn AddFontMemResourceEx(#[buffer(bytes(cjSize))] #[in] #[read_only] pFileView: PVOID, #[in] cjSize: DWORD, #[reserved] pvResrved: PVOID, #[in] #[read_only] pNumFonts: *mut DWORD) -> HANDLE;
         #[library("GDI32.dll")]
-        extern fn AddFontResourceA(#[in] param0: LPCSTR) -> i32;
+        extern fn AddFontResourceA(#[in] #[read_only] param0: LPCSTR) -> i32;
         #[library("GDI32.dll")]
-        extern fn AddFontResourceExA(#[in] name: LPCSTR, #[in] fl: DWORD, #[reserved] res: PVOID) -> i32;
+        extern fn AddFontResourceExA(#[in] #[read_only] name: LPCSTR, #[in] fl: DWORD, #[reserved] res: PVOID) -> i32;
         #[library("GDI32.dll")]
-        extern fn AddFontResourceExW(#[in] name: LPCWSTR, #[in] fl: DWORD, #[reserved] res: PVOID) -> i32;
+        extern fn AddFontResourceExW(#[in] #[read_only] name: LPCWSTR, #[in] fl: DWORD, #[reserved] res: PVOID) -> i32;
         #[library("GDI32.dll")]
-        extern fn AddFontResourceW(#[in] param0: LPCWSTR) -> i32;
+        extern fn AddFontResourceW(#[in] #[read_only] param0: LPCWSTR) -> i32;
         #[library("MSIMG32.dll")]
-        extern fn AlphaBlend(#[in] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] ftn: BLENDFUNCTION) -> BOOL;
+        extern fn AlphaBlend(#[in] #[read_only] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] #[read_only] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] ftn: BLENDFUNCTION) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn AngleArc(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] r: DWORD, #[in] StartAngle: FLOAT, #[in] SweepAngle: FLOAT) -> BOOL;
+        extern fn AngleArc(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] r: DWORD, #[in] StartAngle: FLOAT, #[in] SweepAngle: FLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn AnimatePalette(#[in] hPal: HPALETTE, #[in] iStartIndex: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[in] ppe: *const PALETTEENTRY) -> BOOL;
+        extern fn AnimatePalette(#[in] #[read_only] hPal: HPALETTE, #[in] iStartIndex: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[in] #[read_only] ppe: *const PALETTEENTRY) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn Arc(#[in] hdc: HDC, #[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32, #[in] x3: i32, #[in] y3: i32, #[in] x4: i32, #[in] y4: i32) -> BOOL;
+        extern fn Arc(#[in] #[read_only] hdc: HDC, #[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32, #[in] x3: i32, #[in] y3: i32, #[in] x4: i32, #[in] y4: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ArcTo(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] xr1: i32, #[in] yr1: i32, #[in] xr2: i32, #[in] yr2: i32) -> BOOL;
+        extern fn ArcTo(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] xr1: i32, #[in] yr1: i32, #[in] xr2: i32, #[in] yr2: i32) -> BOOL;
         const BALTIC_CHARSET: i32 = 186;
         const BANDINFO: i32 = 24;
         type BCHAR = u8;
@@ -202,9 +202,9 @@ mod Windows {
         const BS_PATTERN8X8: i32 = 7;
         const BS_SOLID: i32 = 0;
         #[library("GDI32.dll")]
-        extern fn BeginPath(#[in] hdc: HDC) -> BOOL;
+        extern fn BeginPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn BitBlt(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] #[opt] hdcSrc: HDC, #[in] x1: i32, #[in] y1: i32, #[in] rop: DWORD) -> BOOL;
+        extern fn BitBlt(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] cx: i32, #[in] cy: i32, #[in] #[opt] #[read_only] hdcSrc: HDC, #[in] x1: i32, #[in] y1: i32, #[in] rop: DWORD) -> BOOL;
         const CAPTUREBLT: DWORD = 1073741824;
         const CA_LOG_FILTER: i32 = 2;
         const CA_NEGATIVE: i32 = 1;
@@ -290,117 +290,117 @@ mod Windows {
         const CS_ENABLE: i32 = 1;
         const CURVECAPS: i32 = 28;
         #[library("GDI32.dll")]
-        extern fn CancelDC(#[in] hdc: HDC) -> BOOL;
+        extern fn CancelDC(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn CheckColorsInGamut(#[in] hdc: HDC, #[buffer(nCount)] #[in] lpRGBTriple: LPRGBTRIPLE, #[buffer(bytes(nCount))] #[out] dlpBuffer: LPVOID, #[in] nCount: DWORD) -> BOOL;
+        extern fn CheckColorsInGamut(#[in] #[read_only] hdc: HDC, #[buffer(nCount)] #[in] #[read_only] lpRGBTriple: LPRGBTRIPLE, #[buffer(bytes(nCount))] #[out] dlpBuffer: LPVOID, #[in] nCount: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ChoosePixelFormat(#[in] hdc: HDC, #[in] ppfd: *const PIXELFORMATDESCRIPTOR) -> i32;
+        extern fn ChoosePixelFormat(#[in] #[read_only] hdc: HDC, #[in] #[read_only] ppfd: *const PIXELFORMATDESCRIPTOR) -> i32;
         #[library("GDI32.dll")]
-        extern fn Chord(#[in] hdc: HDC, #[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32, #[in] x3: i32, #[in] y3: i32, #[in] x4: i32, #[in] y4: i32) -> BOOL;
+        extern fn Chord(#[in] #[read_only] hdc: HDC, #[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32, #[in] x3: i32, #[in] y3: i32, #[in] x4: i32, #[in] y4: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn CloseEnhMetaFile(#[in] hdc: HDC) -> HENHMETAFILE;
+        extern fn CloseEnhMetaFile(#[in] #[read_only] hdc: HDC) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn CloseFigure(#[in] hdc: HDC) -> BOOL;
+        extern fn CloseFigure(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn CloseMetaFile(#[in] hdc: HDC) -> HMETAFILE;
+        extern fn CloseMetaFile(#[in] #[read_only] hdc: HDC) -> HMETAFILE;
         #[library("GDI32.dll")]
-        extern fn ColorCorrectPalette(#[in] hdc: HDC, #[in] hPal: HPALETTE, #[in] deFirst: DWORD, #[in] num: DWORD) -> BOOL;
+        extern fn ColorCorrectPalette(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hPal: HPALETTE, #[in] deFirst: DWORD, #[in] num: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ColorMatchToTarget(#[in] hdc: HDC, #[in] hdcTarget: HDC, #[in] action: DWORD) -> BOOL;
+        extern fn ColorMatchToTarget(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hdcTarget: HDC, #[in] action: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn CombineRgn(#[in] #[opt] hrgnDst: HRGN, #[in] #[opt] hrgnSrc1: HRGN, #[in] #[opt] hrgnSrc2: HRGN, #[in] iMode: i32) -> i32;
+        extern fn CombineRgn(#[in] #[opt] #[read_only] hrgnDst: HRGN, #[in] #[opt] #[read_only] hrgnSrc1: HRGN, #[in] #[opt] #[read_only] hrgnSrc2: HRGN, #[in] iMode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn CombineTransform(#[out] lpxfOut: LPXFORM, #[in] lpxf1: *const XFORM, #[in] lpxf2: *const XFORM) -> BOOL;
+        extern fn CombineTransform(#[out] lpxfOut: LPXFORM, #[in] #[read_only] lpxf1: *const XFORM, #[in] #[read_only] lpxf2: *const XFORM) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn CopyEnhMetaFileA(#[in] hEnh: HENHMETAFILE, #[in] #[opt] lpFileName: LPCSTR) -> HENHMETAFILE;
+        extern fn CopyEnhMetaFileA(#[in] #[read_only] hEnh: HENHMETAFILE, #[in] #[opt] #[read_only] lpFileName: LPCSTR) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn CopyEnhMetaFileW(#[in] hEnh: HENHMETAFILE, #[in] #[opt] lpFileName: LPCWSTR) -> HENHMETAFILE;
+        extern fn CopyEnhMetaFileW(#[in] #[read_only] hEnh: HENHMETAFILE, #[in] #[opt] #[read_only] lpFileName: LPCWSTR) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn CopyMetaFileA(#[in] param0: HMETAFILE, #[in] #[opt] param1: LPCSTR) -> HMETAFILE;
+        extern fn CopyMetaFileA(#[in] #[read_only] param0: HMETAFILE, #[in] #[opt] #[read_only] param1: LPCSTR) -> HMETAFILE;
         #[library("GDI32.dll")]
-        extern fn CopyMetaFileW(#[in] param0: HMETAFILE, #[in] #[opt] param1: LPCWSTR) -> HMETAFILE;
+        extern fn CopyMetaFileW(#[in] #[read_only] param0: HMETAFILE, #[in] #[opt] #[read_only] param1: LPCWSTR) -> HMETAFILE;
         #[library("GDI32.dll")]
-        extern fn CreateBitmap(#[in] nWidth: i32, #[in] nHeight: i32, #[in] nPlanes: UINT, #[in] nBitCount: UINT, #[in] #[opt] lpBits: *const void) -> HBITMAP;
+        extern fn CreateBitmap(#[in] nWidth: i32, #[in] nHeight: i32, #[in] nPlanes: UINT, #[in] nBitCount: UINT, #[in] #[opt] #[read_only] lpBits: *const void) -> HBITMAP;
         #[library("GDI32.dll")]
-        extern fn CreateBitmapIndirect(#[in] pbm: *const BITMAP) -> HBITMAP;
+        extern fn CreateBitmapIndirect(#[in] #[read_only] pbm: *const BITMAP) -> HBITMAP;
         #[library("GDI32.dll")]
-        extern fn CreateBrushIndirect(#[in] plbrush: *const LOGBRUSH) -> HBRUSH;
+        extern fn CreateBrushIndirect(#[in] #[read_only] plbrush: *const LOGBRUSH) -> HBRUSH;
         #[library("GDI32.dll")]
-        extern fn CreateColorSpaceA(#[in] lplcs: LPLOGCOLORSPACEA) -> HCOLORSPACE;
+        extern fn CreateColorSpaceA(#[in] #[read_only] lplcs: LPLOGCOLORSPACEA) -> HCOLORSPACE;
         #[library("GDI32.dll")]
-        extern fn CreateColorSpaceW(#[in] lplcs: LPLOGCOLORSPACEW) -> HCOLORSPACE;
+        extern fn CreateColorSpaceW(#[in] #[read_only] lplcs: LPLOGCOLORSPACEW) -> HCOLORSPACE;
         #[library("GDI32.dll")]
-        extern fn CreateCompatibleBitmap(#[in] hdc: HDC, #[in] cx: i32, #[in] cy: i32) -> HBITMAP;
+        extern fn CreateCompatibleBitmap(#[in] #[read_only] hdc: HDC, #[in] cx: i32, #[in] cy: i32) -> HBITMAP;
         #[library("GDI32.dll")]
-        extern fn CreateCompatibleDC(#[in] #[opt] hdc: HDC) -> HDC;
+        extern fn CreateCompatibleDC(#[in] #[opt] #[read_only] hdc: HDC) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateDCA(#[in] #[opt] pwszDriver: LPCSTR, #[in] #[opt] pwszDevice: LPCSTR, #[in] #[opt] pszPort: LPCSTR, #[in] #[opt] pdm: *const DEVMODEA) -> HDC;
+        extern fn CreateDCA(#[in] #[opt] #[read_only] pwszDriver: LPCSTR, #[in] #[opt] #[read_only] pwszDevice: LPCSTR, #[in] #[opt] #[read_only] pszPort: LPCSTR, #[in] #[opt] #[read_only] pdm: *const DEVMODEA) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateDCW(#[in] #[opt] pwszDriver: LPCWSTR, #[in] #[opt] pwszDevice: LPCWSTR, #[in] #[opt] pszPort: LPCWSTR, #[in] #[opt] pdm: *const DEVMODEW) -> HDC;
+        extern fn CreateDCW(#[in] #[opt] #[read_only] pwszDriver: LPCWSTR, #[in] #[opt] #[read_only] pwszDevice: LPCWSTR, #[in] #[opt] #[read_only] pszPort: LPCWSTR, #[in] #[opt] #[read_only] pdm: *const DEVMODEW) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateDIBPatternBrush(#[in] h: HGLOBAL, #[in] iUsage: UINT) -> HBRUSH;
+        extern fn CreateDIBPatternBrush(#[in] #[read_only] h: HGLOBAL, #[in] iUsage: UINT) -> HBRUSH;
         #[library("GDI32.dll")]
-        extern fn CreateDIBPatternBrushPt(#[in] lpPackedDIB: *const void, #[in] iUsage: UINT) -> HBRUSH;
+        extern fn CreateDIBPatternBrushPt(#[in] #[read_only] lpPackedDIB: *const void, #[in] iUsage: UINT) -> HBRUSH;
         #[library("GDI32.dll")]
-        extern fn CreateDIBSection(#[in] #[opt] hdc: HDC, #[in] pbmi: *const BITMAPINFO, #[in] usage: UINT, #[incomplete] ppvBits: *mut *mut void, #[in] #[opt] hSection: HANDLE, #[in] offset: DWORD) -> HBITMAP;
+        extern fn CreateDIBSection(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[read_only] pbmi: *const BITMAPINFO, #[in] usage: UINT, #[incomplete] ppvBits: *mut *mut void, #[in] #[opt] #[read_only] hSection: HANDLE, #[in] offset: DWORD) -> HBITMAP;
         #[library("GDI32.dll")]
-        extern fn CreateDIBitmap(#[in] hdc: HDC, #[in] #[opt] pbmih: *const BITMAPINFOHEADER, #[in] flInit: DWORD, #[in] #[opt] pjBits: *const void, #[in] #[opt] pbmi: *const BITMAPINFO, #[in] iUsage: UINT) -> HBITMAP;
+        extern fn CreateDIBitmap(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] pbmih: *const BITMAPINFOHEADER, #[in] flInit: DWORD, #[in] #[opt] #[read_only] pjBits: *const void, #[in] #[opt] #[read_only] pbmi: *const BITMAPINFO, #[in] iUsage: UINT) -> HBITMAP;
         #[library("GDI32.dll")]
-        extern fn CreateDiscardableBitmap(#[in] hdc: HDC, #[in] cx: i32, #[in] cy: i32) -> HBITMAP;
+        extern fn CreateDiscardableBitmap(#[in] #[read_only] hdc: HDC, #[in] cx: i32, #[in] cy: i32) -> HBITMAP;
         #[library("GDI32.dll")]
         extern fn CreateEllipticRgn(#[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn CreateEllipticRgnIndirect(#[in] lprect: *const RECT) -> HRGN;
+        extern fn CreateEllipticRgnIndirect(#[in] #[read_only] lprect: *const RECT) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn CreateEnhMetaFileA(#[in] #[opt] hdc: HDC, #[in] #[opt] lpFilename: LPCSTR, #[in] #[opt] lprc: *const RECT, #[in] #[opt] lpDesc: LPCSTR) -> HDC;
+        extern fn CreateEnhMetaFileA(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpFilename: LPCSTR, #[in] #[opt] #[read_only] lprc: *const RECT, #[in] #[opt] #[read_only] lpDesc: LPCSTR) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateEnhMetaFileW(#[in] #[opt] hdc: HDC, #[in] #[opt] lpFilename: LPCWSTR, #[in] #[opt] lprc: *const RECT, #[in] #[opt] lpDesc: LPCWSTR) -> HDC;
+        extern fn CreateEnhMetaFileW(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpFilename: LPCWSTR, #[in] #[opt] #[read_only] lprc: *const RECT, #[in] #[opt] #[read_only] lpDesc: LPCWSTR) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateFontA(#[in] cHeight: i32, #[in] cWidth: i32, #[in] cEscapement: i32, #[in] cOrientation: i32, #[in] cWeight: i32, #[in] bItalic: DWORD, #[in] bUnderline: DWORD, #[in] bStrikeOut: DWORD, #[in] iCharSet: DWORD, #[in] iOutPrecision: DWORD, #[in] iClipPrecision: DWORD, #[in] iQuality: DWORD, #[in] iPitchAndFamily: DWORD, #[in] #[opt] pszFaceName: LPCSTR) -> HFONT;
+        extern fn CreateFontA(#[in] cHeight: i32, #[in] cWidth: i32, #[in] cEscapement: i32, #[in] cOrientation: i32, #[in] cWeight: i32, #[in] bItalic: DWORD, #[in] bUnderline: DWORD, #[in] bStrikeOut: DWORD, #[in] iCharSet: DWORD, #[in] iOutPrecision: DWORD, #[in] iClipPrecision: DWORD, #[in] iQuality: DWORD, #[in] iPitchAndFamily: DWORD, #[in] #[opt] #[read_only] pszFaceName: LPCSTR) -> HFONT;
         #[library("GDI32.dll")]
-        extern fn CreateFontIndirectA(#[in] lplf: *const LOGFONTA) -> HFONT;
+        extern fn CreateFontIndirectA(#[in] #[read_only] lplf: *const LOGFONTA) -> HFONT;
         #[library("GDI32.dll")]
-        extern fn CreateFontIndirectExA(#[in] param0: *const ENUMLOGFONTEXDVA) -> HFONT;
+        extern fn CreateFontIndirectExA(#[in] #[read_only] param0: *const ENUMLOGFONTEXDVA) -> HFONT;
         #[library("GDI32.dll")]
-        extern fn CreateFontIndirectExW(#[in] param0: *const ENUMLOGFONTEXDVW) -> HFONT;
+        extern fn CreateFontIndirectExW(#[in] #[read_only] param0: *const ENUMLOGFONTEXDVW) -> HFONT;
         #[library("GDI32.dll")]
-        extern fn CreateFontIndirectW(#[in] lplf: *const LOGFONTW) -> HFONT;
+        extern fn CreateFontIndirectW(#[in] #[read_only] lplf: *const LOGFONTW) -> HFONT;
         #[library("GDI32.dll")]
-        extern fn CreateFontW(#[in] cHeight: i32, #[in] cWidth: i32, #[in] cEscapement: i32, #[in] cOrientation: i32, #[in] cWeight: i32, #[in] bItalic: DWORD, #[in] bUnderline: DWORD, #[in] bStrikeOut: DWORD, #[in] iCharSet: DWORD, #[in] iOutPrecision: DWORD, #[in] iClipPrecision: DWORD, #[in] iQuality: DWORD, #[in] iPitchAndFamily: DWORD, #[in] #[opt] pszFaceName: LPCWSTR) -> HFONT;
+        extern fn CreateFontW(#[in] cHeight: i32, #[in] cWidth: i32, #[in] cEscapement: i32, #[in] cOrientation: i32, #[in] cWeight: i32, #[in] bItalic: DWORD, #[in] bUnderline: DWORD, #[in] bStrikeOut: DWORD, #[in] iCharSet: DWORD, #[in] iOutPrecision: DWORD, #[in] iClipPrecision: DWORD, #[in] iQuality: DWORD, #[in] iPitchAndFamily: DWORD, #[in] #[opt] #[read_only] pszFaceName: LPCWSTR) -> HFONT;
         #[library("GDI32.dll")]
-        extern fn CreateHalftonePalette(#[in] #[opt] hdc: HDC) -> HPALETTE;
+        extern fn CreateHalftonePalette(#[in] #[opt] #[read_only] hdc: HDC) -> HPALETTE;
         #[library("GDI32.dll")]
         extern fn CreateHatchBrush(#[in] iHatch: i32, #[in] color: COLORREF) -> HBRUSH;
         #[library("GDI32.dll")]
-        extern fn CreateICA(#[in] #[opt] pszDriver: LPCSTR, #[in] #[opt] pszDevice: LPCSTR, #[in] #[opt] pszPort: LPCSTR, #[in] #[opt] pdm: *const DEVMODEA) -> HDC;
+        extern fn CreateICA(#[in] #[opt] #[read_only] pszDriver: LPCSTR, #[in] #[opt] #[read_only] pszDevice: LPCSTR, #[in] #[opt] #[read_only] pszPort: LPCSTR, #[in] #[opt] #[read_only] pdm: *const DEVMODEA) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateICW(#[in] #[opt] pszDriver: LPCWSTR, #[in] #[opt] pszDevice: LPCWSTR, #[in] #[opt] pszPort: LPCWSTR, #[in] #[opt] pdm: *const DEVMODEW) -> HDC;
+        extern fn CreateICW(#[in] #[opt] #[read_only] pszDriver: LPCWSTR, #[in] #[opt] #[read_only] pszDevice: LPCWSTR, #[in] #[opt] #[read_only] pszPort: LPCWSTR, #[in] #[opt] #[read_only] pdm: *const DEVMODEW) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateMetaFileA(#[in] #[opt] pszFile: LPCSTR) -> HDC;
+        extern fn CreateMetaFileA(#[in] #[opt] #[read_only] pszFile: LPCSTR) -> HDC;
         #[library("GDI32.dll")]
-        extern fn CreateMetaFileW(#[in] #[opt] pszFile: LPCWSTR) -> HDC;
+        extern fn CreateMetaFileW(#[in] #[opt] #[read_only] pszFile: LPCWSTR) -> HDC;
         #[library("GDI32.dll")]
         extern fn CreatePalette(#[in] #[incomplete] plpal: *const LOGPALETTE) -> HPALETTE;
         #[library("GDI32.dll")]
-        extern fn CreatePatternBrush(#[in] hbm: HBITMAP) -> HBRUSH;
+        extern fn CreatePatternBrush(#[in] #[read_only] hbm: HBITMAP) -> HBRUSH;
         #[library("GDI32.dll")]
         extern fn CreatePen(#[in] iStyle: i32, #[in] cWidth: i32, #[in] color: COLORREF) -> HPEN;
         #[library("GDI32.dll")]
-        extern fn CreatePenIndirect(#[in] plpen: *const LOGPEN) -> HPEN;
+        extern fn CreatePenIndirect(#[in] #[read_only] plpen: *const LOGPEN) -> HPEN;
         #[library("GDI32.dll")]
-        extern fn CreatePolyPolygonRgn(#[in] pptl: *const POINT, #[buffer(cPoly)] #[in] pc: *const INT, #[in] cPoly: i32, #[in] iMode: i32) -> HRGN;
+        extern fn CreatePolyPolygonRgn(#[in] #[read_only] pptl: *const POINT, #[buffer(cPoly)] #[in] #[read_only] pc: *const INT, #[in] cPoly: i32, #[in] iMode: i32) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn CreatePolygonRgn(#[buffer(cPoint)] #[in] pptl: *const POINT, #[in] cPoint: i32, #[in] iMode: i32) -> HRGN;
+        extern fn CreatePolygonRgn(#[buffer(cPoint)] #[in] #[read_only] pptl: *const POINT, #[in] cPoint: i32, #[in] iMode: i32) -> HRGN;
         #[library("GDI32.dll")]
         extern fn CreateRectRgn(#[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn CreateRectRgnIndirect(#[in] lprect: *const RECT) -> HRGN;
+        extern fn CreateRectRgnIndirect(#[in] #[read_only] lprect: *const RECT) -> HRGN;
         #[library("GDI32.dll")]
         extern fn CreateRoundRectRgn(#[in] x1: i32, #[in] y1: i32, #[in] x2: i32, #[in] y2: i32, #[in] w: i32, #[in] h: i32) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn CreateScalableFontResourceA(#[in] fdwHidden: DWORD, #[in] lpszFont: LPCSTR, #[in] lpszFile: LPCSTR, #[in] #[opt] lpszPath: LPCSTR) -> BOOL;
+        extern fn CreateScalableFontResourceA(#[in] fdwHidden: DWORD, #[in] #[read_only] lpszFont: LPCSTR, #[in] #[read_only] lpszFile: LPCSTR, #[in] #[opt] #[read_only] lpszPath: LPCSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn CreateScalableFontResourceW(#[in] fdwHidden: DWORD, #[in] lpszFont: LPCWSTR, #[in] lpszFile: LPCWSTR, #[in] #[opt] lpszPath: LPCWSTR) -> BOOL;
+        extern fn CreateScalableFontResourceW(#[in] fdwHidden: DWORD, #[in] #[read_only] lpszFont: LPCWSTR, #[in] #[read_only] lpszFile: LPCWSTR, #[in] #[opt] #[read_only] lpszPath: LPCWSTR) -> BOOL;
         #[library("GDI32.dll")]
         extern fn CreateSolidBrush(#[in] color: COLORREF) -> HBRUSH;
         const DCBA_FACEDOWNCENTER: i32 = 257;
@@ -1259,7 +1259,7 @@ mod Windows {
         const DOWNLOADFACE: i32 = 514;
         const DOWNLOADHEADER: i32 = 4111;
         #[library("GDI32.dll")]
-        extern fn DPtoLP(#[in] hdc: HDC, #[buffer(c)] #[in] #[out] lppt: LPPOINT, #[in] c: i32) -> BOOL;
+        extern fn DPtoLP(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[out] lppt: LPPOINT, #[in] c: i32) -> BOOL;
         const DRAFTMODE: i32 = 7;
         const DRAFT_QUALITY: i32 = 1;
         struct DRAWPATRECT {
@@ -1279,23 +1279,23 @@ mod Windows {
         const DT_RASDISPLAY: i32 = 1;
         const DT_RASPRINTER: i32 = 2;
         #[library("GDI32.dll")]
-        extern fn DeleteColorSpace(#[in] hcs: HCOLORSPACE) -> BOOL;
+        extern fn DeleteColorSpace(#[in] #[read_only] hcs: HCOLORSPACE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn DeleteDC(#[in] hdc: HDC) -> BOOL;
+        extern fn DeleteDC(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn DeleteEnhMetaFile(#[in] #[opt] hmf: HENHMETAFILE) -> BOOL;
+        extern fn DeleteEnhMetaFile(#[in] #[opt] #[read_only] hmf: HENHMETAFILE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn DeleteMetaFile(#[in] hmf: HMETAFILE) -> BOOL;
+        extern fn DeleteMetaFile(#[in] #[read_only] hmf: HMETAFILE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn DeleteObject(#[in] ho: HGDIOBJ) -> BOOL;
+        extern fn DeleteObject(#[in] #[read_only] ho: HGDIOBJ) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn DescribePixelFormat(#[in] hdc: HDC, #[in] iPixelFormat: i32, #[in] nBytes: UINT, #[buffer(bytes(nBytes))] #[opt] #[out] ppfd: LPPIXELFORMATDESCRIPTOR) -> i32;
+        extern fn DescribePixelFormat(#[in] #[read_only] hdc: HDC, #[in] iPixelFormat: i32, #[in] nBytes: UINT, #[buffer(bytes(nBytes))] #[opt] #[out] ppfd: LPPIXELFORMATDESCRIPTOR) -> i32;
         #[library("WINSPOOL.DRV")]
-        extern fn DeviceCapabilitiesA(#[in] pDevice: LPCSTR, #[in] #[opt] pPort: LPCSTR, #[in] fwCapability: WORD, #[incomplete] #[opt] #[out] pOutput: LPSTR, #[in] #[opt] pDevMode: *const DEVMODEA) -> i32;
+        extern fn DeviceCapabilitiesA(#[in] #[read_only] pDevice: LPCSTR, #[in] #[opt] #[read_only] pPort: LPCSTR, #[in] fwCapability: WORD, #[incomplete] #[opt] #[out] pOutput: LPSTR, #[in] #[opt] #[read_only] pDevMode: *const DEVMODEA) -> i32;
         #[library("WINSPOOL.DRV")]
-        extern fn DeviceCapabilitiesW(#[in] pDevice: LPCWSTR, #[in] #[opt] pPort: LPCWSTR, #[in] fwCapability: WORD, #[incomplete] #[opt] #[out] pOutput: LPWSTR, #[in] #[opt] pDevMode: *const DEVMODEW) -> i32;
+        extern fn DeviceCapabilitiesW(#[in] #[read_only] pDevice: LPCWSTR, #[in] #[opt] #[read_only] pPort: LPCWSTR, #[in] fwCapability: WORD, #[incomplete] #[opt] #[out] pOutput: LPWSTR, #[in] #[opt] #[read_only] pDevMode: *const DEVMODEW) -> i32;
         #[library("GDI32.dll")]
-        extern fn DrawEscape(#[in] hdc: HDC, #[in] iEscape: i32, #[in] cjIn: i32, #[buffer(bytes(cjIn))] #[in] #[opt] lpIn: LPCSTR) -> i32;
+        extern fn DrawEscape(#[in] #[read_only] hdc: HDC, #[in] iEscape: i32, #[in] cjIn: i32, #[buffer(bytes(cjIn))] #[in] #[opt] #[read_only] lpIn: LPCSTR) -> i32;
         const EASTEUROPE_CHARSET: i32 = 238;
         const ELF_CULTURE_LATIN: i32 = 0;
         const ELF_VENDOR_SIZE: i32 = 4;
@@ -1929,7 +1929,7 @@ mod Windows {
         }
         const ENHMETA_SIGNATURE: i32 = 1179469088;
         const ENHMETA_STOCK_OBJECT: u32 = 2147483648;
-        extern fn ENHMFENUMPROC(#[in] hdc: HDC, #[buffer(nHandles)] #[in] lpht: *mut HANDLETABLE, #[in] lpmr: *const ENHMETARECORD, #[in] nHandles: i32, #[in] #[opt] data: LPARAM) -> i32;
+        extern fn ENHMFENUMPROC(#[in] #[read_only] hdc: HDC, #[buffer(nHandles)] #[in] #[read_only] lpht: *mut HANDLETABLE, #[in] #[read_only] lpmr: *const ENHMETARECORD, #[in] nHandles: i32, #[in] #[opt] data: LPARAM) -> i32;
         type ENUMLOGFONT = ENUMLOGFONTA;
         struct ENUMLOGFONTA {
             elfLogFont: LOGFONTA,
@@ -2032,55 +2032,55 @@ mod Windows {
         const EXTTEXTOUT: i32 = 512;
         const EXT_DEVICE_CAPS: i32 = 4099;
         #[library("GDI32.dll")]
-        extern fn Ellipse(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> BOOL;
+        extern fn Ellipse(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn EndDoc(#[in] hdc: HDC) -> i32;
+        extern fn EndDoc(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn EndPage(#[in] hdc: HDC) -> i32;
+        extern fn EndPage(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn EndPath(#[in] hdc: HDC) -> BOOL;
+        extern fn EndPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn EnumEnhMetaFile(#[in] #[opt] hdc: HDC, #[in] hmf: HENHMETAFILE, #[in] proc: ENHMFENUMPROC, #[in] #[opt] param: LPVOID, #[in] #[opt] lpRect: *const RECT) -> BOOL;
+        extern fn EnumEnhMetaFile(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[read_only] hmf: HENHMETAFILE, #[in] proc: ENHMFENUMPROC, #[in] #[opt] #[read_only] param: LPVOID, #[in] #[opt] #[read_only] lpRect: *const RECT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn EnumFontFamiliesA(#[in] hdc: HDC, #[in] #[opt] lpLogfont: LPCSTR, #[in] lpProc: FONTENUMPROCA, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumFontFamiliesA(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpLogfont: LPCSTR, #[in] lpProc: FONTENUMPROCA, #[in] lParam: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumFontFamiliesExA(#[in] hdc: HDC, #[in] lpLogfont: LPLOGFONTA, #[in] lpProc: FONTENUMPROCA, #[in] lParam: LPARAM, #[in] dwFlags: DWORD) -> i32;
+        extern fn EnumFontFamiliesExA(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpLogfont: LPLOGFONTA, #[in] lpProc: FONTENUMPROCA, #[in] lParam: LPARAM, #[in] dwFlags: DWORD) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumFontFamiliesExW(#[in] hdc: HDC, #[in] lpLogfont: LPLOGFONTW, #[in] lpProc: FONTENUMPROCW, #[in] lParam: LPARAM, #[in] dwFlags: DWORD) -> i32;
+        extern fn EnumFontFamiliesExW(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpLogfont: LPLOGFONTW, #[in] lpProc: FONTENUMPROCW, #[in] lParam: LPARAM, #[in] dwFlags: DWORD) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumFontFamiliesW(#[in] hdc: HDC, #[in] #[opt] lpLogfont: LPCWSTR, #[in] lpProc: FONTENUMPROCW, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumFontFamiliesW(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpLogfont: LPCWSTR, #[in] lpProc: FONTENUMPROCW, #[in] lParam: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumFontsA(#[in] hdc: HDC, #[in] #[opt] lpLogfont: LPCSTR, #[in] lpProc: FONTENUMPROCA, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumFontsA(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpLogfont: LPCSTR, #[in] lpProc: FONTENUMPROCA, #[in] lParam: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumFontsW(#[in] hdc: HDC, #[in] #[opt] lpLogfont: LPCWSTR, #[in] lpProc: FONTENUMPROCW, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumFontsW(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpLogfont: LPCWSTR, #[in] lpProc: FONTENUMPROCW, #[in] lParam: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumICMProfilesA(#[in] hdc: HDC, #[in] proc: ICMENUMPROCA, #[in] #[opt] param: LPARAM) -> i32;
+        extern fn EnumICMProfilesA(#[in] #[read_only] hdc: HDC, #[in] proc: ICMENUMPROCA, #[in] #[opt] param: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumICMProfilesW(#[in] hdc: HDC, #[in] proc: ICMENUMPROCW, #[in] #[opt] param: LPARAM) -> i32;
+        extern fn EnumICMProfilesW(#[in] #[read_only] hdc: HDC, #[in] proc: ICMENUMPROCW, #[in] #[opt] param: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EnumMetaFile(#[in] hdc: HDC, #[in] hmf: HMETAFILE, #[in] proc: MFENUMPROC, #[in] #[opt] param: LPARAM) -> BOOL;
+        extern fn EnumMetaFile(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hmf: HMETAFILE, #[in] proc: MFENUMPROC, #[in] #[opt] param: LPARAM) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn EnumObjects(#[in] hdc: HDC, #[in] nType: i32, #[in] lpFunc: GOBJENUMPROC, #[in] lParam: LPARAM) -> i32;
+        extern fn EnumObjects(#[in] #[read_only] hdc: HDC, #[in] nType: i32, #[in] lpFunc: GOBJENUMPROC, #[in] lParam: LPARAM) -> i32;
         #[library("GDI32.dll")]
-        extern fn EqualRgn(#[in] hrgn1: HRGN, #[in] hrgn2: HRGN) -> BOOL;
+        extern fn EqualRgn(#[in] #[read_only] hrgn1: HRGN, #[in] #[read_only] hrgn2: HRGN) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn Escape(#[in] hdc: HDC, #[in] iEscape: i32, #[in] cjIn: i32, #[buffer(bytes(cjIn))] #[in] #[opt] pvIn: LPCSTR, #[opt] #[out] pvOut: LPVOID) -> i32;
+        extern fn Escape(#[in] #[read_only] hdc: HDC, #[in] iEscape: i32, #[in] cjIn: i32, #[buffer(bytes(cjIn))] #[in] #[opt] #[read_only] pvIn: LPCSTR, #[opt] #[out] pvOut: LPVOID) -> i32;
         #[library("GDI32.dll")]
-        extern fn ExcludeClipRect(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> i32;
+        extern fn ExcludeClipRect(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn ExtCreatePen(#[in] iPenStyle: DWORD, #[in] cWidth: DWORD, #[in] plbrush: *const LOGBRUSH, #[in] cStyle: DWORD, #[buffer(cStyle)] #[in] #[opt] pstyle: *const DWORD) -> HPEN;
+        extern fn ExtCreatePen(#[in] iPenStyle: DWORD, #[in] cWidth: DWORD, #[in] #[read_only] plbrush: *const LOGBRUSH, #[in] cStyle: DWORD, #[buffer(cStyle)] #[in] #[opt] #[read_only] pstyle: *const DWORD) -> HPEN;
         #[library("GDI32.dll")]
-        extern fn ExtCreateRegion(#[in] #[opt] lpx: *const XFORM, #[in] nCount: DWORD, #[buffer(bytes(nCount))] #[in] lpData: *const RGNDATA) -> HRGN;
+        extern fn ExtCreateRegion(#[in] #[opt] #[read_only] lpx: *const XFORM, #[in] nCount: DWORD, #[buffer(bytes(nCount))] #[in] #[read_only] lpData: *const RGNDATA) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn ExtEscape(#[in] hdc: HDC, #[in] iEscape: i32, #[in] cjInput: i32, #[buffer(bytes(cjInput))] #[in] #[opt] lpInData: LPCSTR, #[in] cjOutput: i32, #[buffer(bytes(cjOutput))] #[opt] #[out] lpOutData: LPSTR) -> i32;
+        extern fn ExtEscape(#[in] #[read_only] hdc: HDC, #[in] iEscape: i32, #[in] cjInput: i32, #[buffer(bytes(cjInput))] #[in] #[opt] #[read_only] lpInData: LPCSTR, #[in] cjOutput: i32, #[buffer(bytes(cjOutput))] #[opt] #[out] lpOutData: LPSTR) -> i32;
         #[library("GDI32.dll")]
-        extern fn ExtFloodFill(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF, #[in] r#type: UINT) -> BOOL;
+        extern fn ExtFloodFill(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF, #[in] r#type: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ExtSelectClipRgn(#[in] hdc: HDC, #[in] #[opt] hrgn: HRGN, #[in] mode: i32) -> i32;
+        extern fn ExtSelectClipRgn(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] hrgn: HRGN, #[in] mode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn ExtTextOutA(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] options: UINT, #[in] #[opt] lprect: *const RECT, #[buffer(c)] #[in] #[opt] lpString: LPCSTR, #[in] c: UINT, #[buffer(c)] #[in] #[opt] lpDx: *const INT) -> BOOL;
+        extern fn ExtTextOutA(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] options: UINT, #[in] #[opt] #[read_only] lprect: *const RECT, #[buffer(c)] #[in] #[opt] #[read_only] lpString: LPCSTR, #[in] c: UINT, #[buffer(c)] #[in] #[opt] #[read_only] lpDx: *const INT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ExtTextOutW(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] options: UINT, #[in] #[opt] lprect: *const RECT, #[buffer(c)] #[in] #[opt] lpString: LPCWSTR, #[in] c: UINT, #[buffer(c)] #[in] #[opt] lpDx: *const INT) -> BOOL;
+        extern fn ExtTextOutW(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] options: UINT, #[in] #[opt] #[read_only] lprect: *const RECT, #[buffer(c)] #[in] #[opt] #[read_only] lpString: LPCWSTR, #[in] c: UINT, #[buffer(c)] #[in] #[opt] #[read_only] lpDx: *const INT) -> BOOL;
         const FEATURESETTING_CUSTPAPER: i32 = 3;
         const FEATURESETTING_MIRROR: i32 = 4;
         const FEATURESETTING_NEGATIVE: i32 = 5;
@@ -2150,17 +2150,17 @@ mod Windows {
         type FXPT16DOT16 = i32;
         type FXPT2DOT30 = i32;
         #[library("GDI32.dll")]
-        extern fn FillPath(#[in] hdc: HDC) -> BOOL;
+        extern fn FillPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn FillRgn(#[in] hdc: HDC, #[in] hrgn: HRGN, #[in] hbr: HBRUSH) -> BOOL;
+        extern fn FillRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN, #[in] #[read_only] hbr: HBRUSH) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn FixBrushOrgEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] #[opt] ptl: LPPOINT) -> BOOL;
+        extern fn FixBrushOrgEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] #[opt] #[read_only] ptl: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn FlattenPath(#[in] hdc: HDC) -> BOOL;
+        extern fn FlattenPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn FloodFill(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF) -> BOOL;
+        extern fn FloodFill(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn FrameRgn(#[in] hdc: HDC, #[in] hrgn: HRGN, #[in] hbr: HBRUSH, #[in] w: i32, #[in] h: i32) -> BOOL;
+        extern fn FrameRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN, #[in] #[read_only] hbr: HBRUSH, #[in] w: i32, #[in] h: i32) -> BOOL;
         const GB2312_CHARSET: i32 = 134;
         const GCPCLASS_ARABIC: i32 = 2;
         const GCPCLASS_HEBREW: i32 = 2;
@@ -2303,237 +2303,237 @@ mod Windows {
         const GREEK_CHARSET: i32 = 161;
         const GS_8BIT_INDICES: i32 = 1;
         #[library("GDI32.dll")]
-        extern fn GdiAlphaBlend(#[in] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] ftn: BLENDFUNCTION) -> BOOL;
+        extern fn GdiAlphaBlend(#[in] #[read_only] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] #[read_only] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] ftn: BLENDFUNCTION) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GdiComment(#[in] hdc: HDC, #[in] nSize: UINT, #[buffer(bytes(nSize))] #[in] lpData: *const BYTE) -> BOOL;
+        extern fn GdiComment(#[in] #[read_only] hdc: HDC, #[in] nSize: UINT, #[buffer(bytes(nSize))] #[in] #[read_only] lpData: *const BYTE) -> BOOL;
         #[library("GDI32.dll")]
         extern fn GdiFlush() -> BOOL;
         #[library("GDI32.dll")]
         extern fn GdiGetBatchLimit() -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GdiGradientFill(#[in] hdc: HDC, #[buffer(nVertex)] #[in] pVertex: PTRIVERTEX, #[in] nVertex: ULONG, #[in] pMesh: PVOID, #[in] nCount: ULONG, #[in] ulMode: ULONG) -> BOOL;
+        extern fn GdiGradientFill(#[in] #[read_only] hdc: HDC, #[buffer(nVertex)] #[in] #[read_only] pVertex: PTRIVERTEX, #[in] nVertex: ULONG, #[in] #[read_only] pMesh: PVOID, #[in] nCount: ULONG, #[in] ulMode: ULONG) -> BOOL;
         #[library("GDI32.dll")]
         extern fn GdiSetBatchLimit(#[in] dw: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GdiTransparentBlt(#[in] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] crTransparent: UINT) -> BOOL;
+        extern fn GdiTransparentBlt(#[in] #[read_only] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] #[read_only] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] crTransparent: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetArcDirection(#[in] hdc: HDC) -> i32;
+        extern fn GetArcDirection(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetAspectRatioFilterEx(#[in] hdc: HDC, #[out] lpsize: LPSIZE) -> BOOL;
+        extern fn GetAspectRatioFilterEx(#[in] #[read_only] hdc: HDC, #[out] lpsize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetBitmapBits(#[in] hbit: HBITMAP, #[in] cb: LONG, #[buffer(bytes(cb))] #[out] lpvBits: LPVOID) -> LONG;
+        extern fn GetBitmapBits(#[in] #[read_only] hbit: HBITMAP, #[in] cb: LONG, #[buffer(bytes(cb))] #[out] lpvBits: LPVOID) -> LONG;
         #[library("GDI32.dll")]
-        extern fn GetBitmapDimensionEx(#[in] hbit: HBITMAP, #[out] lpsize: LPSIZE) -> BOOL;
+        extern fn GetBitmapDimensionEx(#[in] #[read_only] hbit: HBITMAP, #[out] lpsize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetBkColor(#[in] hdc: HDC) -> COLORREF;
+        extern fn GetBkColor(#[in] #[read_only] hdc: HDC) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn GetBkMode(#[in] hdc: HDC) -> i32;
+        extern fn GetBkMode(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetBoundsRect(#[in] hdc: HDC, #[out] lprect: LPRECT, #[in] flags: UINT) -> UINT;
+        extern fn GetBoundsRect(#[in] #[read_only] hdc: HDC, #[out] lprect: LPRECT, #[in] flags: UINT) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetBrushOrgEx(#[in] hdc: HDC, #[out] lppt: LPPOINT) -> BOOL;
+        extern fn GetBrushOrgEx(#[in] #[read_only] hdc: HDC, #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharABCWidthsA(#[in] hdc: HDC, #[in] wFirst: UINT, #[in] wLast: UINT, #[incomplete] #[out] lpABC: LPABC) -> BOOL;
+        extern fn GetCharABCWidthsA(#[in] #[read_only] hdc: HDC, #[in] wFirst: UINT, #[in] wLast: UINT, #[incomplete] #[out] lpABC: LPABC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharABCWidthsFloatA(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpABC: LPABCFLOAT) -> BOOL;
+        extern fn GetCharABCWidthsFloatA(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpABC: LPABCFLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharABCWidthsFloatW(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpABC: LPABCFLOAT) -> BOOL;
+        extern fn GetCharABCWidthsFloatW(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpABC: LPABCFLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharABCWidthsI(#[in] hdc: HDC, #[in] giFirst: UINT, #[in] cgi: UINT, #[buffer(cgi)] #[in] #[opt] pgi: LPWORD, #[buffer(cgi)] #[out] pabc: LPABC) -> BOOL;
+        extern fn GetCharABCWidthsI(#[in] #[read_only] hdc: HDC, #[in] giFirst: UINT, #[in] cgi: UINT, #[buffer(cgi)] #[in] #[opt] #[read_only] pgi: LPWORD, #[buffer(cgi)] #[out] pabc: LPABC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharABCWidthsW(#[in] hdc: HDC, #[in] wFirst: UINT, #[in] wLast: UINT, #[incomplete] #[out] lpABC: LPABC) -> BOOL;
+        extern fn GetCharABCWidthsW(#[in] #[read_only] hdc: HDC, #[in] wFirst: UINT, #[in] wLast: UINT, #[incomplete] #[out] lpABC: LPABC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidth32A(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
+        extern fn GetCharWidth32A(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidth32W(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
+        extern fn GetCharWidth32W(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidthA(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
+        extern fn GetCharWidthA(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidthFloatA(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: PFLOAT) -> BOOL;
+        extern fn GetCharWidthFloatA(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: PFLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidthFloatW(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: PFLOAT) -> BOOL;
+        extern fn GetCharWidthFloatW(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: PFLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidthI(#[in] hdc: HDC, #[in] giFirst: UINT, #[in] cgi: UINT, #[buffer(cgi)] #[in] #[opt] pgi: LPWORD, #[buffer(cgi)] #[out] piWidths: LPINT) -> BOOL;
+        extern fn GetCharWidthI(#[in] #[read_only] hdc: HDC, #[in] giFirst: UINT, #[in] cgi: UINT, #[buffer(cgi)] #[in] #[opt] #[read_only] pgi: LPWORD, #[buffer(cgi)] #[out] piWidths: LPINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharWidthW(#[in] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
+        extern fn GetCharWidthW(#[in] #[read_only] hdc: HDC, #[in] iFirst: UINT, #[in] iLast: UINT, #[incomplete] #[out] lpBuffer: LPINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetCharacterPlacementA(#[in] hdc: HDC, #[buffer(nCount)] #[in] lpString: LPCSTR, #[in] nCount: i32, #[in] nMexExtent: i32, #[in] #[out] lpResults: LPGCP_RESULTSA, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn GetCharacterPlacementA(#[in] #[read_only] hdc: HDC, #[buffer(nCount)] #[in] #[read_only] lpString: LPCSTR, #[in] nCount: i32, #[in] nMexExtent: i32, #[in] #[out] lpResults: LPGCP_RESULTSA, #[in] dwFlags: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetCharacterPlacementW(#[in] hdc: HDC, #[buffer(nCount)] #[in] lpString: LPCWSTR, #[in] nCount: i32, #[in] nMexExtent: i32, #[in] #[out] lpResults: LPGCP_RESULTSW, #[in] dwFlags: DWORD) -> DWORD;
+        extern fn GetCharacterPlacementW(#[in] #[read_only] hdc: HDC, #[buffer(nCount)] #[in] #[read_only] lpString: LPCWSTR, #[in] nCount: i32, #[in] nMexExtent: i32, #[in] #[out] lpResults: LPGCP_RESULTSW, #[in] dwFlags: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetClipBox(#[in] hdc: HDC, #[out] lprect: LPRECT) -> i32;
+        extern fn GetClipBox(#[in] #[read_only] hdc: HDC, #[out] lprect: LPRECT) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetClipRgn(#[in] hdc: HDC, #[in] hrgn: HRGN) -> i32;
+        extern fn GetClipRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetColorAdjustment(#[in] hdc: HDC, #[out] lpca: LPCOLORADJUSTMENT) -> BOOL;
+        extern fn GetColorAdjustment(#[in] #[read_only] hdc: HDC, #[out] lpca: LPCOLORADJUSTMENT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetColorSpace(#[in] hdc: HDC) -> HCOLORSPACE;
+        extern fn GetColorSpace(#[in] #[read_only] hdc: HDC) -> HCOLORSPACE;
         #[library("GDI32.dll")]
-        extern fn GetCurrentObject(#[in] hdc: HDC, #[in] r#type: UINT) -> HGDIOBJ;
+        extern fn GetCurrentObject(#[in] #[read_only] hdc: HDC, #[in] r#type: UINT) -> HGDIOBJ;
         #[library("GDI32.dll")]
-        extern fn GetCurrentPositionEx(#[in] hdc: HDC, #[out] lppt: LPPOINT) -> BOOL;
+        extern fn GetCurrentPositionEx(#[in] #[read_only] hdc: HDC, #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetDCBrushColor(#[in] hdc: HDC) -> COLORREF;
+        extern fn GetDCBrushColor(#[in] #[read_only] hdc: HDC) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn GetDCOrgEx(#[in] hdc: HDC, #[out] lppt: LPPOINT) -> BOOL;
+        extern fn GetDCOrgEx(#[in] #[read_only] hdc: HDC, #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetDCPenColor(#[in] hdc: HDC) -> COLORREF;
+        extern fn GetDCPenColor(#[in] #[read_only] hdc: HDC) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn GetDIBColorTable(#[in] hdc: HDC, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[incomplete] #[out] prgbq: *mut RGBQUAD) -> UINT;
+        extern fn GetDIBColorTable(#[in] #[read_only] hdc: HDC, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[incomplete] #[out] prgbq: *mut RGBQUAD) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetDIBits(#[in] hdc: HDC, #[in] hbm: HBITMAP, #[in] start: UINT, #[in] cLines: UINT, #[opt] #[out] lpvBits: LPVOID, #[incomplete] lpbmi: LPBITMAPINFO, #[in] usage: UINT) -> i32;
+        extern fn GetDIBits(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hbm: HBITMAP, #[in] start: UINT, #[in] cLines: UINT, #[opt] #[out] lpvBits: LPVOID, #[incomplete] lpbmi: LPBITMAPINFO, #[in] usage: UINT) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetDeviceCaps(#[in] #[opt] hdc: HDC, #[in] index: i32) -> i32;
+        extern fn GetDeviceCaps(#[in] #[opt] #[read_only] hdc: HDC, #[in] index: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetDeviceGammaRamp(#[in] hdc: HDC, #[buffer(bytes(1536))] #[out] lpRamp: LPVOID) -> BOOL;
+        extern fn GetDeviceGammaRamp(#[in] #[read_only] hdc: HDC, #[buffer(bytes(1536))] #[out] lpRamp: LPVOID) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFileA(#[in] lpName: LPCSTR) -> HENHMETAFILE;
+        extern fn GetEnhMetaFileA(#[in] #[read_only] lpName: LPCSTR) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFileBits(#[in] hEMF: HENHMETAFILE, #[in] nSize: UINT, #[buffer(bytes(nSize))] #[opt] #[out] lpData: LPBYTE) -> UINT;
+        extern fn GetEnhMetaFileBits(#[in] #[read_only] hEMF: HENHMETAFILE, #[in] nSize: UINT, #[buffer(bytes(nSize))] #[opt] #[out] lpData: LPBYTE) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFileDescriptionA(#[in] hemf: HENHMETAFILE, #[in] cchBuffer: UINT, #[buffer(cchBuffer)] #[opt] #[out] lpDescription: LPSTR) -> UINT;
+        extern fn GetEnhMetaFileDescriptionA(#[in] #[read_only] hemf: HENHMETAFILE, #[in] cchBuffer: UINT, #[buffer(cchBuffer)] #[opt] #[out] lpDescription: LPSTR) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFileDescriptionW(#[in] hemf: HENHMETAFILE, #[in] cchBuffer: UINT, #[buffer(cchBuffer)] #[opt] #[out] lpDescription: LPWSTR) -> UINT;
+        extern fn GetEnhMetaFileDescriptionW(#[in] #[read_only] hemf: HENHMETAFILE, #[in] cchBuffer: UINT, #[buffer(cchBuffer)] #[opt] #[out] lpDescription: LPWSTR) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFileHeader(#[in] hemf: HENHMETAFILE, #[in] nSize: UINT, #[buffer(bytes(nSize))] #[opt] #[out] lpEnhMetaHeader: LPENHMETAHEADER) -> UINT;
+        extern fn GetEnhMetaFileHeader(#[in] #[read_only] hemf: HENHMETAFILE, #[in] nSize: UINT, #[buffer(bytes(nSize))] #[opt] #[out] lpEnhMetaHeader: LPENHMETAHEADER) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFilePaletteEntries(#[in] hemf: HENHMETAFILE, #[in] nNumEntries: UINT, #[buffer(nNumEntries)] #[opt] #[out] lpPaletteEntries: LPPALETTEENTRY) -> UINT;
+        extern fn GetEnhMetaFilePaletteEntries(#[in] #[read_only] hemf: HENHMETAFILE, #[in] nNumEntries: UINT, #[buffer(nNumEntries)] #[opt] #[out] lpPaletteEntries: LPPALETTEENTRY) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFilePixelFormat(#[in] hemf: HENHMETAFILE, #[in] cbBuffer: UINT, #[buffer(bytes(cbBuffer))] #[opt] #[out] ppfd: *mut PIXELFORMATDESCRIPTOR) -> UINT;
+        extern fn GetEnhMetaFilePixelFormat(#[in] #[read_only] hemf: HENHMETAFILE, #[in] cbBuffer: UINT, #[buffer(bytes(cbBuffer))] #[opt] #[out] ppfd: *mut PIXELFORMATDESCRIPTOR) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetEnhMetaFileW(#[in] lpName: LPCWSTR) -> HENHMETAFILE;
+        extern fn GetEnhMetaFileW(#[in] #[read_only] lpName: LPCWSTR) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn GetFontData(#[in] hdc: HDC, #[in] dwTable: DWORD, #[in] dwOffset: DWORD, #[buffer(bytes(cjBuffer))] #[incomplete] #[opt] #[out] pvBuffer: PVOID, #[in] cjBuffer: DWORD) -> DWORD;
+        extern fn GetFontData(#[in] #[read_only] hdc: HDC, #[in] dwTable: DWORD, #[in] dwOffset: DWORD, #[buffer(bytes(cjBuffer))] #[incomplete] #[opt] #[out] pvBuffer: PVOID, #[in] cjBuffer: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetFontLanguageInfo(#[in] hdc: HDC) -> DWORD;
+        extern fn GetFontLanguageInfo(#[in] #[read_only] hdc: HDC) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetFontUnicodeRanges(#[in] hdc: HDC, #[opt] #[out] lpgs: LPGLYPHSET) -> DWORD;
+        extern fn GetFontUnicodeRanges(#[in] #[read_only] hdc: HDC, #[opt] #[out] lpgs: LPGLYPHSET) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetGlyphIndicesA(#[in] hdc: HDC, #[buffer(c)] #[in] lpstr: LPCSTR, #[in] c: i32, #[buffer(c)] #[out] pgi: LPWORD, #[in] fl: DWORD) -> DWORD;
+        extern fn GetGlyphIndicesA(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[read_only] lpstr: LPCSTR, #[in] c: i32, #[buffer(c)] #[out] pgi: LPWORD, #[in] fl: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetGlyphIndicesW(#[in] hdc: HDC, #[buffer(c)] #[in] lpstr: LPCWSTR, #[in] c: i32, #[buffer(c)] #[out] pgi: LPWORD, #[in] fl: DWORD) -> DWORD;
+        extern fn GetGlyphIndicesW(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[read_only] lpstr: LPCWSTR, #[in] c: i32, #[buffer(c)] #[out] pgi: LPWORD, #[in] fl: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetGlyphOutlineA(#[in] hdc: HDC, #[in] uChar: UINT, #[in] fuFormat: UINT, #[out] lpgm: LPGLYPHMETRICS, #[in] cjBuffer: DWORD, #[buffer(bytes(cjBuffer))] #[opt] #[out] pvBuffer: LPVOID, #[in] lpmat2: *const MAT2) -> DWORD;
+        extern fn GetGlyphOutlineA(#[in] #[read_only] hdc: HDC, #[in] uChar: UINT, #[in] fuFormat: UINT, #[out] lpgm: LPGLYPHMETRICS, #[in] cjBuffer: DWORD, #[buffer(bytes(cjBuffer))] #[opt] #[out] pvBuffer: LPVOID, #[in] #[read_only] lpmat2: *const MAT2) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetGlyphOutlineW(#[in] hdc: HDC, #[in] uChar: UINT, #[in] fuFormat: UINT, #[out] lpgm: LPGLYPHMETRICS, #[in] cjBuffer: DWORD, #[buffer(bytes(cjBuffer))] #[opt] #[out] pvBuffer: LPVOID, #[in] lpmat2: *const MAT2) -> DWORD;
+        extern fn GetGlyphOutlineW(#[in] #[read_only] hdc: HDC, #[in] uChar: UINT, #[in] fuFormat: UINT, #[out] lpgm: LPGLYPHMETRICS, #[in] cjBuffer: DWORD, #[buffer(bytes(cjBuffer))] #[opt] #[out] pvBuffer: LPVOID, #[in] #[read_only] lpmat2: *const MAT2) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetGraphicsMode(#[in] hdc: HDC) -> i32;
+        extern fn GetGraphicsMode(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetICMProfileA(#[in] hdc: HDC, #[in] #[out] pBufSize: LPDWORD, #[buffer(*pBufSize)] #[opt] #[out] pszFilename: LPSTR) -> BOOL;
+        extern fn GetICMProfileA(#[in] #[read_only] hdc: HDC, #[in] #[out] pBufSize: LPDWORD, #[buffer(*pBufSize)] #[opt] #[out] pszFilename: LPSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetICMProfileW(#[in] hdc: HDC, #[in] #[out] pBufSize: LPDWORD, #[buffer(*pBufSize)] #[opt] #[out] pszFilename: LPWSTR) -> BOOL;
+        extern fn GetICMProfileW(#[in] #[read_only] hdc: HDC, #[in] #[out] pBufSize: LPDWORD, #[buffer(*pBufSize)] #[opt] #[out] pszFilename: LPWSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetKerningPairsA(#[in] hdc: HDC, #[in] nPairs: DWORD, #[buffer(nPairs)] #[incomplete] #[opt] #[out] lpKernPair: LPKERNINGPAIR) -> DWORD;
+        extern fn GetKerningPairsA(#[in] #[read_only] hdc: HDC, #[in] nPairs: DWORD, #[buffer(nPairs)] #[incomplete] #[opt] #[out] lpKernPair: LPKERNINGPAIR) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetKerningPairsW(#[in] hdc: HDC, #[in] nPairs: DWORD, #[buffer(nPairs)] #[incomplete] #[opt] #[out] lpKernPair: LPKERNINGPAIR) -> DWORD;
+        extern fn GetKerningPairsW(#[in] #[read_only] hdc: HDC, #[in] nPairs: DWORD, #[buffer(nPairs)] #[incomplete] #[opt] #[out] lpKernPair: LPKERNINGPAIR) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetLayout(#[in] hdc: HDC) -> DWORD;
+        extern fn GetLayout(#[in] #[read_only] hdc: HDC) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetLogColorSpaceA(#[in] hColorSpace: HCOLORSPACE, #[buffer(bytes(nSize))] #[out] lpBuffer: LPLOGCOLORSPACEA, #[in] nSize: DWORD) -> BOOL;
+        extern fn GetLogColorSpaceA(#[in] #[read_only] hColorSpace: HCOLORSPACE, #[buffer(bytes(nSize))] #[out] lpBuffer: LPLOGCOLORSPACEA, #[in] nSize: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetLogColorSpaceW(#[in] hColorSpace: HCOLORSPACE, #[buffer(bytes(nSize))] #[out] lpBuffer: LPLOGCOLORSPACEW, #[in] nSize: DWORD) -> BOOL;
+        extern fn GetLogColorSpaceW(#[in] #[read_only] hColorSpace: HCOLORSPACE, #[buffer(bytes(nSize))] #[out] lpBuffer: LPLOGCOLORSPACEW, #[in] nSize: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetMapMode(#[in] hdc: HDC) -> i32;
+        extern fn GetMapMode(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetMetaFileA(#[in] lpName: LPCSTR) -> HMETAFILE;
+        extern fn GetMetaFileA(#[in] #[read_only] lpName: LPCSTR) -> HMETAFILE;
         #[library("GDI32.dll")]
-        extern fn GetMetaFileBitsEx(#[in] hMF: HMETAFILE, #[in] cbBuffer: UINT, #[buffer(bytes(cbBuffer))] #[opt] #[out] lpData: LPVOID) -> UINT;
+        extern fn GetMetaFileBitsEx(#[in] #[read_only] hMF: HMETAFILE, #[in] cbBuffer: UINT, #[buffer(bytes(cbBuffer))] #[opt] #[out] lpData: LPVOID) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetMetaFileW(#[in] lpName: LPCWSTR) -> HMETAFILE;
+        extern fn GetMetaFileW(#[in] #[read_only] lpName: LPCWSTR) -> HMETAFILE;
         #[library("GDI32.dll")]
-        extern fn GetMetaRgn(#[in] hdc: HDC, #[in] hrgn: HRGN) -> i32;
+        extern fn GetMetaRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetMiterLimit(#[in] hdc: HDC, #[out] plimit: PFLOAT) -> BOOL;
+        extern fn GetMiterLimit(#[in] #[read_only] hdc: HDC, #[out] plimit: PFLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetNearestColor(#[in] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
+        extern fn GetNearestColor(#[in] #[read_only] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn GetNearestPaletteIndex(#[in] h: HPALETTE, #[in] color: COLORREF) -> UINT;
+        extern fn GetNearestPaletteIndex(#[in] #[read_only] h: HPALETTE, #[in] color: COLORREF) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetObjectA(#[in] h: HANDLE, #[in] c: i32, #[buffer(bytes(c))] #[opt] #[out] pv: LPVOID) -> i32;
+        extern fn GetObjectA(#[in] #[read_only] h: HANDLE, #[in] c: i32, #[buffer(bytes(c))] #[opt] #[out] pv: LPVOID) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetObjectType(#[in] h: HGDIOBJ) -> DWORD;
+        extern fn GetObjectType(#[in] #[read_only] h: HGDIOBJ) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetObjectW(#[in] h: HANDLE, #[in] c: i32, #[buffer(bytes(c))] #[opt] #[out] pv: LPVOID) -> i32;
+        extern fn GetObjectW(#[in] #[read_only] h: HANDLE, #[in] c: i32, #[buffer(bytes(c))] #[opt] #[out] pv: LPVOID) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetOutlineTextMetricsA(#[in] hdc: HDC, #[in] cjCopy: UINT, #[buffer(bytes(cjCopy))] #[opt] #[out] potm: LPOUTLINETEXTMETRICA) -> UINT;
+        extern fn GetOutlineTextMetricsA(#[in] #[read_only] hdc: HDC, #[in] cjCopy: UINT, #[buffer(bytes(cjCopy))] #[opt] #[out] potm: LPOUTLINETEXTMETRICA) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetOutlineTextMetricsW(#[in] hdc: HDC, #[in] cjCopy: UINT, #[buffer(bytes(cjCopy))] #[opt] #[out] potm: LPOUTLINETEXTMETRICW) -> UINT;
+        extern fn GetOutlineTextMetricsW(#[in] #[read_only] hdc: HDC, #[in] cjCopy: UINT, #[buffer(bytes(cjCopy))] #[opt] #[out] potm: LPOUTLINETEXTMETRICW) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetPaletteEntries(#[in] hpal: HPALETTE, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[incomplete] #[opt] #[out] pPalEntries: LPPALETTEENTRY) -> UINT;
+        extern fn GetPaletteEntries(#[in] #[read_only] hpal: HPALETTE, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[incomplete] #[opt] #[out] pPalEntries: LPPALETTEENTRY) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetPath(#[in] hdc: HDC, #[buffer(cpt)] #[opt] #[out] apt: LPPOINT, #[buffer(cpt)] #[opt] #[out] aj: LPBYTE, cpt: i32) -> i32;
+        extern fn GetPath(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[opt] #[out] apt: LPPOINT, #[buffer(cpt)] #[opt] #[out] aj: LPBYTE, cpt: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetPixel(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32) -> COLORREF;
+        extern fn GetPixel(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn GetPixelFormat(#[in] hdc: HDC) -> i32;
+        extern fn GetPixelFormat(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetPolyFillMode(#[in] hdc: HDC) -> i32;
+        extern fn GetPolyFillMode(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetROP2(#[in] hdc: HDC) -> i32;
+        extern fn GetROP2(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetRandomRgn(#[in] hdc: HDC, #[in] hrgn: HRGN, #[in] i: INT) -> i32;
+        extern fn GetRandomRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN, #[in] i: INT) -> i32;
         #[library("GDI32.dll")]
         extern fn GetRasterizerCaps(#[buffer(bytes(cjBytes))] #[out] lpraststat: LPRASTERIZER_STATUS, #[in] cjBytes: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetRegionData(#[in] hrgn: HRGN, #[in] nCount: DWORD, #[buffer(bytes(nCount))] #[incomplete] #[opt] #[out] lpRgnData: LPRGNDATA) -> DWORD;
+        extern fn GetRegionData(#[in] #[read_only] hrgn: HRGN, #[in] nCount: DWORD, #[buffer(bytes(nCount))] #[incomplete] #[opt] #[out] lpRgnData: LPRGNDATA) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn GetRgnBox(#[in] hrgn: HRGN, #[out] lprc: LPRECT) -> i32;
+        extern fn GetRgnBox(#[in] #[read_only] hrgn: HRGN, #[out] lprc: LPRECT) -> i32;
         #[library("GDI32.dll")]
         extern fn GetStockObject(#[in] i: i32) -> HGDIOBJ;
         #[library("GDI32.dll")]
-        extern fn GetStretchBltMode(#[in] hdc: HDC) -> i32;
+        extern fn GetStretchBltMode(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetSystemPaletteEntries(#[in] hdc: HDC, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[opt] #[out] pPalEntries: LPPALETTEENTRY) -> UINT;
+        extern fn GetSystemPaletteEntries(#[in] #[read_only] hdc: HDC, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[opt] #[out] pPalEntries: LPPALETTEENTRY) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetSystemPaletteUse(#[in] hdc: HDC) -> UINT;
+        extern fn GetSystemPaletteUse(#[in] #[read_only] hdc: HDC) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetTextAlign(#[in] hdc: HDC) -> UINT;
+        extern fn GetTextAlign(#[in] #[read_only] hdc: HDC) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetTextCharacterExtra(#[in] hdc: HDC) -> i32;
+        extern fn GetTextCharacterExtra(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetTextCharset(#[in] hdc: HDC) -> i32;
+        extern fn GetTextCharset(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetTextCharsetInfo(#[in] hdc: HDC, #[opt] #[out] lpSig: LPFONTSIGNATURE, #[in] dwFlags: DWORD) -> i32;
+        extern fn GetTextCharsetInfo(#[in] #[read_only] hdc: HDC, #[opt] #[out] lpSig: LPFONTSIGNATURE, #[in] dwFlags: DWORD) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetTextColor(#[in] hdc: HDC) -> COLORREF;
+        extern fn GetTextColor(#[in] #[read_only] hdc: HDC) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentExPointA(#[in] hdc: HDC, #[buffer(cchString)] #[in] lpszString: LPCSTR, #[in] cchString: i32, #[in] nMaxExtent: i32, #[opt] #[out] lpnFit: LPINT, #[buffer(cchString)] #[opt] #[out] lpnDx: LPINT, #[out] lpSize: LPSIZE) -> BOOL;
+        extern fn GetTextExtentExPointA(#[in] #[read_only] hdc: HDC, #[buffer(cchString)] #[in] #[read_only] lpszString: LPCSTR, #[in] cchString: i32, #[in] nMaxExtent: i32, #[opt] #[out] lpnFit: LPINT, #[buffer(cchString)] #[opt] #[out] lpnDx: LPINT, #[out] lpSize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentExPointI(#[in] hdc: HDC, #[buffer(cwchString)] #[in] lpwszString: LPWORD, #[in] cwchString: i32, #[in] nMaxExtent: i32, #[opt] #[out] lpnFit: LPINT, #[buffer(cwchString)] #[opt] #[out] lpnDx: LPINT, #[out] lpSize: LPSIZE) -> BOOL;
+        extern fn GetTextExtentExPointI(#[in] #[read_only] hdc: HDC, #[buffer(cwchString)] #[in] #[read_only] lpwszString: LPWORD, #[in] cwchString: i32, #[in] nMaxExtent: i32, #[opt] #[out] lpnFit: LPINT, #[buffer(cwchString)] #[opt] #[out] lpnDx: LPINT, #[out] lpSize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentExPointW(#[in] hdc: HDC, #[buffer(cchString)] #[in] lpszString: LPCWSTR, #[in] cchString: i32, #[in] nMaxExtent: i32, #[opt] #[out] lpnFit: LPINT, #[buffer(cchString)] #[opt] #[out] lpnDx: LPINT, #[out] lpSize: LPSIZE) -> BOOL;
+        extern fn GetTextExtentExPointW(#[in] #[read_only] hdc: HDC, #[buffer(cchString)] #[in] #[read_only] lpszString: LPCWSTR, #[in] cchString: i32, #[in] nMaxExtent: i32, #[opt] #[out] lpnFit: LPINT, #[buffer(cchString)] #[opt] #[out] lpnDx: LPINT, #[out] lpSize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentPoint32A(#[in] hdc: HDC, #[buffer(c)] #[in] lpString: LPCSTR, #[in] c: i32, #[out] psizl: LPSIZE) -> BOOL;
+        extern fn GetTextExtentPoint32A(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[read_only] lpString: LPCSTR, #[in] c: i32, #[out] psizl: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentPoint32W(#[in] hdc: HDC, #[buffer(c)] #[in] lpString: LPCWSTR, #[in] c: i32, #[out] psizl: LPSIZE) -> BOOL;
+        extern fn GetTextExtentPoint32W(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[read_only] lpString: LPCWSTR, #[in] c: i32, #[out] psizl: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentPointA(#[in] hdc: HDC, #[buffer(c)] #[in] lpString: LPCSTR, #[in] c: i32, #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn GetTextExtentPointA(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[read_only] lpString: LPCSTR, #[in] c: i32, #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentPointI(#[in] hdc: HDC, #[buffer(cgi)] #[in] pgiIn: LPWORD, #[in] cgi: i32, #[out] psize: LPSIZE) -> BOOL;
+        extern fn GetTextExtentPointI(#[in] #[read_only] hdc: HDC, #[buffer(cgi)] #[in] #[read_only] pgiIn: LPWORD, #[in] cgi: i32, #[out] psize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextExtentPointW(#[in] hdc: HDC, #[buffer(c)] #[in] lpString: LPCWSTR, #[in] c: i32, #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn GetTextExtentPointW(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[read_only] lpString: LPCWSTR, #[in] c: i32, #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextFaceA(#[in] hdc: HDC, #[in] c: i32, #[buffer(c)] #[incomplete] #[opt] #[out] lpName: LPSTR) -> i32;
+        extern fn GetTextFaceA(#[in] #[read_only] hdc: HDC, #[in] c: i32, #[buffer(c)] #[incomplete] #[opt] #[out] lpName: LPSTR) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetTextFaceW(#[in] hdc: HDC, #[in] c: i32, #[buffer(c)] #[incomplete] #[opt] #[out] lpName: LPWSTR) -> i32;
+        extern fn GetTextFaceW(#[in] #[read_only] hdc: HDC, #[in] c: i32, #[buffer(c)] #[incomplete] #[opt] #[out] lpName: LPWSTR) -> i32;
         #[library("GDI32.dll")]
-        extern fn GetTextMetricsA(#[in] hdc: HDC, #[out] lptm: LPTEXTMETRICA) -> BOOL;
+        extern fn GetTextMetricsA(#[in] #[read_only] hdc: HDC, #[out] lptm: LPTEXTMETRICA) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetTextMetricsW(#[in] hdc: HDC, #[out] lptm: LPTEXTMETRICW) -> BOOL;
+        extern fn GetTextMetricsW(#[in] #[read_only] hdc: HDC, #[out] lptm: LPTEXTMETRICW) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetViewportExtEx(#[in] hdc: HDC, #[out] lpsize: LPSIZE) -> BOOL;
+        extern fn GetViewportExtEx(#[in] #[read_only] hdc: HDC, #[out] lpsize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetViewportOrgEx(#[in] hdc: HDC, #[out] lppoint: LPPOINT) -> BOOL;
+        extern fn GetViewportOrgEx(#[in] #[read_only] hdc: HDC, #[out] lppoint: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetWinMetaFileBits(#[in] hemf: HENHMETAFILE, #[in] cbData16: UINT, #[buffer(bytes(cbData16))] #[opt] #[out] pData16: LPBYTE, #[in] iMapMode: INT, #[in] hdcRef: HDC) -> UINT;
+        extern fn GetWinMetaFileBits(#[in] #[read_only] hemf: HENHMETAFILE, #[in] cbData16: UINT, #[buffer(bytes(cbData16))] #[opt] #[out] pData16: LPBYTE, #[in] iMapMode: INT, #[in] #[read_only] hdcRef: HDC) -> UINT;
         #[library("GDI32.dll")]
-        extern fn GetWindowExtEx(#[in] hdc: HDC, #[out] lpsize: LPSIZE) -> BOOL;
+        extern fn GetWindowExtEx(#[in] #[read_only] hdc: HDC, #[out] lpsize: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetWindowOrgEx(#[in] hdc: HDC, #[out] lppoint: LPPOINT) -> BOOL;
+        extern fn GetWindowOrgEx(#[in] #[read_only] hdc: HDC, #[out] lppoint: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn GetWorldTransform(#[in] hdc: HDC, #[out] lpxf: LPXFORM) -> BOOL;
+        extern fn GetWorldTransform(#[in] #[read_only] hdc: HDC, #[out] lpxf: LPXFORM) -> BOOL;
         #[library("MSIMG32.dll")]
-        extern fn GradientFill(#[in] hdc: HDC, #[buffer(nVertex)] #[in] pVertex: PTRIVERTEX, #[in] nVertex: ULONG, #[in] pMesh: PVOID, #[in] nMesh: ULONG, #[in] ulMode: ULONG) -> BOOL;
+        extern fn GradientFill(#[in] #[read_only] hdc: HDC, #[buffer(nVertex)] #[in] #[read_only] pVertex: PTRIVERTEX, #[in] nVertex: ULONG, #[in] #[read_only] pMesh: PVOID, #[in] nMesh: ULONG, #[in] ulMode: ULONG) -> BOOL;
         const HALFTONE: i32 = 4;
         struct HANDLETABLE {
             objectHandle: [HGDIOBJ; 1],
@@ -2579,9 +2579,9 @@ mod Windows {
         const ILLUMINANT_NTSC: i32 = 3;
         const ILLUMINANT_TUNGSTEN: i32 = 1;
         #[library("GDI32.dll")]
-        extern fn IntersectClipRect(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> i32;
+        extern fn IntersectClipRect(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn InvertRgn(#[in] hdc: HDC, #[in] hrgn: HRGN) -> BOOL;
+        extern fn InvertRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN) -> BOOL;
         const JOHAB_CHARSET: i32 = 130;
         struct KERNINGPAIR {
             wFirst: WORD,
@@ -2846,12 +2846,12 @@ mod Windows {
         type LPWGLSWAP = *mut WGLSWAP;
         type LPXFORM = *mut XFORM;
         #[library("GDI32.dll")]
-        extern fn LPtoDP(#[in] hdc: HDC, #[buffer(c)] #[in] #[out] lppt: LPPOINT, #[in] c: i32) -> BOOL;
+        extern fn LPtoDP(#[in] #[read_only] hdc: HDC, #[buffer(c)] #[in] #[out] lppt: LPPOINT, #[in] c: i32) -> BOOL;
         const LTGRAY_BRUSH: i32 = 1;
         #[library("GDI32.dll")]
         extern fn LineDDA(#[in] xStart: i32, #[in] yStart: i32, #[in] xEnd: i32, #[in] yEnd: i32, #[in] lpProc: LINEDDAPROC, #[in] #[opt] data: LPARAM) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn LineTo(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32) -> BOOL;
+        extern fn LineTo(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32) -> BOOL;
         const MAC_CHARSET: i32 = 77;
         struct MAT2 {
             eM11: FIXED,
@@ -2954,7 +2954,7 @@ mod Windows {
         const META_STRETCHDIB: i32 = 3907;
         const META_TEXTOUT: i32 = 1313;
         const MFCOMMENT: i32 = 15;
-        extern fn MFENUMPROC(#[in] hdc: HDC, #[buffer(nObj)] #[in] lpht: *mut HANDLETABLE, #[in] lpMR: *mut METARECORD, #[in] nObj: i32, #[in] #[opt] param: LPARAM) -> i32;
+        extern fn MFENUMPROC(#[in] #[read_only] hdc: HDC, #[buffer(nObj)] #[in] #[read_only] lpht: *mut HANDLETABLE, #[in] #[read_only] lpMR: *mut METARECORD, #[in] nObj: i32, #[in] #[opt] param: LPARAM) -> i32;
         const MILCORE_TS_QUERYVER_RESULT_FALSE: i32 = 0;
         const MILCORE_TS_QUERYVER_RESULT_TRUE: i32 = 2147483647;
         const MM_ANISOTROPIC: i32 = 8;
@@ -2978,11 +2978,11 @@ mod Windows {
         const MWT_MIN: i32 = 1;
         const MWT_RIGHTMULTIPLY: i32 = 3;
         #[library("GDI32.dll")]
-        extern fn MaskBlt(#[in] hdcDest: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] width: i32, #[in] height: i32, #[in] hdcSrc: HDC, #[in] xSrc: i32, #[in] ySrc: i32, #[in] hbmMask: HBITMAP, #[in] xMask: i32, #[in] yMask: i32, #[in] rop: DWORD) -> BOOL;
+        extern fn MaskBlt(#[in] #[read_only] hdcDest: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] width: i32, #[in] height: i32, #[in] #[read_only] hdcSrc: HDC, #[in] xSrc: i32, #[in] ySrc: i32, #[in] #[read_only] hbmMask: HBITMAP, #[in] xMask: i32, #[in] yMask: i32, #[in] rop: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ModifyWorldTransform(#[in] hdc: HDC, #[in] #[opt] lpxf: *const XFORM, #[in] mode: DWORD) -> BOOL;
+        extern fn ModifyWorldTransform(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lpxf: *const XFORM, #[in] mode: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn MoveToEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
+        extern fn MoveToEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         const NEWFRAME: i32 = 1;
         type NEWTEXTMETRIC = NEWTEXTMETRICA;
         #[packed(4)]
@@ -3207,13 +3207,13 @@ mod Windows {
         const OUT_TT_ONLY_PRECIS: i32 = 7;
         const OUT_TT_PRECIS: i32 = 4;
         #[library("GDI32.dll")]
-        extern fn OffsetClipRgn(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32) -> i32;
+        extern fn OffsetClipRgn(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn OffsetRgn(#[in] hrgn: HRGN, #[in] x: i32, #[in] y: i32) -> i32;
+        extern fn OffsetRgn(#[in] #[read_only] hrgn: HRGN, #[in] x: i32, #[in] y: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn OffsetViewportOrgEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
+        extern fn OffsetViewportOrgEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn OffsetWindowOrgEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
+        extern fn OffsetWindowOrgEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         type PABC = *mut ABC;
         type PABCFLOAT = *mut ABCFLOAT;
         struct PALETTEENTRY {
@@ -3748,45 +3748,45 @@ mod Windows {
         type PWGLSWAP = *mut WGLSWAP;
         type PXFORM = *mut XFORM;
         #[library("GDI32.dll")]
-        extern fn PaintRgn(#[in] hdc: HDC, #[in] hrgn: HRGN) -> BOOL;
+        extern fn PaintRgn(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hrgn: HRGN) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PatBlt(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] w: i32, #[in] h: i32, #[in] rop: DWORD) -> BOOL;
+        extern fn PatBlt(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] w: i32, #[in] h: i32, #[in] rop: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PathToRegion(#[in] hdc: HDC) -> HRGN;
+        extern fn PathToRegion(#[in] #[read_only] hdc: HDC) -> HRGN;
         #[library("GDI32.dll")]
-        extern fn Pie(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] xr1: i32, #[in] yr1: i32, #[in] xr2: i32, #[in] yr2: i32) -> BOOL;
+        extern fn Pie(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] xr1: i32, #[in] yr1: i32, #[in] xr2: i32, #[in] yr2: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PlayEnhMetaFile(#[in] hdc: HDC, #[in] hmf: HENHMETAFILE, #[in] lprect: *const RECT) -> BOOL;
+        extern fn PlayEnhMetaFile(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hmf: HENHMETAFILE, #[in] #[read_only] lprect: *const RECT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PlayEnhMetaFileRecord(#[in] hdc: HDC, #[buffer(cht)] #[in] pht: LPHANDLETABLE, #[in] pmr: *const ENHMETARECORD, #[in] cht: UINT) -> BOOL;
+        extern fn PlayEnhMetaFileRecord(#[in] #[read_only] hdc: HDC, #[buffer(cht)] #[in] #[read_only] pht: LPHANDLETABLE, #[in] #[read_only] pmr: *const ENHMETARECORD, #[in] cht: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PlayMetaFile(#[in] hdc: HDC, #[in] hmf: HMETAFILE) -> BOOL;
+        extern fn PlayMetaFile(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hmf: HMETAFILE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PlgBlt(#[in] hdcDest: HDC, #[buffer(3)] #[in] lpPoint: *const POINT, #[in] hdcSrc: HDC, #[in] xSrc: i32, #[in] ySrc: i32, #[in] width: i32, #[in] height: i32, #[in] #[opt] hbmMask: HBITMAP, #[in] xMask: i32, #[in] yMask: i32) -> BOOL;
+        extern fn PlgBlt(#[in] #[read_only] hdcDest: HDC, #[buffer(3)] #[in] #[read_only] lpPoint: *const POINT, #[in] #[read_only] hdcSrc: HDC, #[in] xSrc: i32, #[in] ySrc: i32, #[in] width: i32, #[in] height: i32, #[in] #[opt] #[read_only] hbmMask: HBITMAP, #[in] xMask: i32, #[in] yMask: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyBezier(#[in] hdc: HDC, #[buffer(cpt)] #[in] apt: *const POINT, #[in] cpt: DWORD) -> BOOL;
+        extern fn PolyBezier(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[in] #[read_only] apt: *const POINT, #[in] cpt: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyBezierTo(#[in] hdc: HDC, #[buffer(cpt)] #[in] apt: *const POINT, #[in] cpt: DWORD) -> BOOL;
+        extern fn PolyBezierTo(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[in] #[read_only] apt: *const POINT, #[in] cpt: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyDraw(#[in] hdc: HDC, #[buffer(cpt)] #[in] apt: *const POINT, #[buffer(cpt)] #[in] aj: *const BYTE, #[in] cpt: i32) -> BOOL;
+        extern fn PolyDraw(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[in] #[read_only] apt: *const POINT, #[buffer(cpt)] #[in] #[read_only] aj: *const BYTE, #[in] cpt: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyPolygon(#[in] hdc: HDC, #[in] apt: *const POINT, #[buffer(csz)] #[in] asz: *const INT, #[in] csz: i32) -> BOOL;
+        extern fn PolyPolygon(#[in] #[read_only] hdc: HDC, #[in] #[read_only] apt: *const POINT, #[buffer(csz)] #[in] #[read_only] asz: *const INT, #[in] csz: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyPolyline(#[in] hdc: HDC, #[in] apt: *const POINT, #[buffer(csz)] #[in] asz: *const DWORD, #[in] csz: DWORD) -> BOOL;
+        extern fn PolyPolyline(#[in] #[read_only] hdc: HDC, #[in] #[read_only] apt: *const POINT, #[buffer(csz)] #[in] #[read_only] asz: *const DWORD, #[in] csz: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyTextOutA(#[in] hdc: HDC, #[buffer(nstrings)] #[in] ppt: *const POLYTEXTA, #[in] nstrings: i32) -> BOOL;
+        extern fn PolyTextOutA(#[in] #[read_only] hdc: HDC, #[buffer(nstrings)] #[in] #[read_only] ppt: *const POLYTEXTA, #[in] nstrings: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolyTextOutW(#[in] hdc: HDC, #[buffer(nstrings)] #[in] ppt: *const POLYTEXTW, #[in] nstrings: i32) -> BOOL;
+        extern fn PolyTextOutW(#[in] #[read_only] hdc: HDC, #[buffer(nstrings)] #[in] #[read_only] ppt: *const POLYTEXTW, #[in] nstrings: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn Polygon(#[in] hdc: HDC, #[buffer(cpt)] #[in] apt: *const POINT, #[in] cpt: i32) -> BOOL;
+        extern fn Polygon(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[in] #[read_only] apt: *const POINT, #[in] cpt: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn Polyline(#[in] hdc: HDC, #[buffer(cpt)] #[in] apt: *const POINT, #[in] cpt: i32) -> BOOL;
+        extern fn Polyline(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[in] #[read_only] apt: *const POINT, #[in] cpt: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PolylineTo(#[in] hdc: HDC, #[buffer(cpt)] #[in] apt: *const POINT, #[in] cpt: DWORD) -> BOOL;
+        extern fn PolylineTo(#[in] #[read_only] hdc: HDC, #[buffer(cpt)] #[in] #[read_only] apt: *const POINT, #[in] cpt: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PtInRegion(#[in] hrgn: HRGN, #[in] x: i32, #[in] y: i32) -> BOOL;
+        extern fn PtInRegion(#[in] #[read_only] hrgn: HRGN, #[in] x: i32, #[in] y: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn PtVisible(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32) -> BOOL;
+        extern fn PtVisible(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32) -> BOOL;
         const QDC_ALL_PATHS: i32 = 1;
         const QDC_DATABASE_CURRENT: i32 = 4;
         const QDC_INCLUDE_HMD: i32 = 32;
@@ -3881,33 +3881,33 @@ mod Windows {
         const RGN_XOR: i32 = 3;
         const RUSSIAN_CHARSET: i32 = 204;
         #[library("GDI32.dll")]
-        extern fn RealizePalette(#[in] hdc: HDC) -> UINT;
+        extern fn RealizePalette(#[in] #[read_only] hdc: HDC) -> UINT;
         #[library("GDI32.dll")]
-        extern fn RectInRegion(#[in] hrgn: HRGN, #[in] lprect: *const RECT) -> BOOL;
+        extern fn RectInRegion(#[in] #[read_only] hrgn: HRGN, #[in] #[read_only] lprect: *const RECT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RectVisible(#[in] hdc: HDC, #[in] lprect: *const RECT) -> BOOL;
+        extern fn RectVisible(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lprect: *const RECT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn Rectangle(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> BOOL;
+        extern fn Rectangle(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RemoveFontMemResourceEx(#[in] h: HANDLE) -> BOOL;
+        extern fn RemoveFontMemResourceEx(#[in] #[read_only] h: HANDLE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RemoveFontResourceA(#[in] lpFileName: LPCSTR) -> BOOL;
+        extern fn RemoveFontResourceA(#[in] #[read_only] lpFileName: LPCSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RemoveFontResourceExA(#[in] name: LPCSTR, #[in] fl: DWORD, #[reserved] pdv: PVOID) -> BOOL;
+        extern fn RemoveFontResourceExA(#[in] #[read_only] name: LPCSTR, #[in] fl: DWORD, #[reserved] pdv: PVOID) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RemoveFontResourceExW(#[in] name: LPCWSTR, #[in] fl: DWORD, #[reserved] pdv: PVOID) -> BOOL;
+        extern fn RemoveFontResourceExW(#[in] #[read_only] name: LPCWSTR, #[in] fl: DWORD, #[reserved] pdv: PVOID) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RemoveFontResourceW(#[in] lpFileName: LPCWSTR) -> BOOL;
+        extern fn RemoveFontResourceW(#[in] #[read_only] lpFileName: LPCWSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ResetDCA(#[in] hdc: HDC, #[in] lpdm: *const DEVMODEA) -> HDC;
+        extern fn ResetDCA(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpdm: *const DEVMODEA) -> HDC;
         #[library("GDI32.dll")]
-        extern fn ResetDCW(#[in] hdc: HDC, #[in] lpdm: *const DEVMODEW) -> HDC;
+        extern fn ResetDCW(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpdm: *const DEVMODEW) -> HDC;
         #[library("GDI32.dll")]
-        extern fn ResizePalette(#[in] hpal: HPALETTE, #[in] n: UINT) -> BOOL;
+        extern fn ResizePalette(#[in] #[read_only] hpal: HPALETTE, #[in] n: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RestoreDC(#[in] hdc: HDC, #[in] nSavedDC: i32) -> BOOL;
+        extern fn RestoreDC(#[in] #[read_only] hdc: HDC, #[in] nSavedDC: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn RoundRect(#[in] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] width: i32, #[in] height: i32) -> BOOL;
+        extern fn RoundRect(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] width: i32, #[in] height: i32) -> BOOL;
         const SAVE_CTM: i32 = 4101;
         const SB_CONST_ALPHA: i32 = 1;
         const SB_GRAD_RECT: i32 = 16;
@@ -3990,125 +3990,125 @@ mod Windows {
         const SYSTEM_FIXED_FONT: i32 = 16;
         const SYSTEM_FONT: i32 = 13;
         #[library("GDI32.dll")]
-        extern fn SaveDC(#[in] hdc: HDC) -> i32;
+        extern fn SaveDC(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn ScaleViewportExtEx(#[in] hdc: HDC, #[in] xn: i32, #[in] dx: i32, #[in] yn: i32, #[in] yd: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn ScaleViewportExtEx(#[in] #[read_only] hdc: HDC, #[in] xn: i32, #[in] dx: i32, #[in] yn: i32, #[in] yd: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn ScaleWindowExtEx(#[in] hdc: HDC, #[in] xn: i32, #[in] xd: i32, #[in] yn: i32, #[in] yd: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn ScaleWindowExtEx(#[in] #[read_only] hdc: HDC, #[in] xn: i32, #[in] xd: i32, #[in] yn: i32, #[in] yd: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SelectClipPath(#[in] hdc: HDC, #[in] mode: i32) -> BOOL;
+        extern fn SelectClipPath(#[in] #[read_only] hdc: HDC, #[in] mode: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SelectClipRgn(#[in] hdc: HDC, #[in] #[opt] hrgn: HRGN) -> i32;
+        extern fn SelectClipRgn(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] hrgn: HRGN) -> i32;
         #[library("GDI32.dll")]
-        extern fn SelectObject(#[in] hdc: HDC, #[in] h: HGDIOBJ) -> HGDIOBJ;
+        extern fn SelectObject(#[in] #[read_only] hdc: HDC, #[in] #[read_only] h: HGDIOBJ) -> HGDIOBJ;
         #[library("GDI32.dll")]
-        extern fn SelectPalette(#[in] hdc: HDC, #[in] hPal: HPALETTE, #[in] bForceBkgd: BOOL) -> HPALETTE;
+        extern fn SelectPalette(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hPal: HPALETTE, #[in] bForceBkgd: BOOL) -> HPALETTE;
         #[library("GDI32.dll")]
-        extern fn SetAbortProc(#[in] hdc: HDC, #[in] proc: ABORTPROC) -> i32;
+        extern fn SetAbortProc(#[in] #[read_only] hdc: HDC, #[in] proc: ABORTPROC) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetArcDirection(#[in] hdc: HDC, #[in] dir: i32) -> i32;
+        extern fn SetArcDirection(#[in] #[read_only] hdc: HDC, #[in] dir: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetBitmapBits(#[in] hbm: HBITMAP, #[in] cb: DWORD, #[buffer(bytes(cb))] #[in] pvBits: *const void) -> LONG;
+        extern fn SetBitmapBits(#[in] #[read_only] hbm: HBITMAP, #[in] cb: DWORD, #[buffer(bytes(cb))] #[in] #[read_only] pvBits: *const void) -> LONG;
         #[library("GDI32.dll")]
-        extern fn SetBitmapDimensionEx(#[in] hbm: HBITMAP, #[in] w: i32, #[in] h: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn SetBitmapDimensionEx(#[in] #[read_only] hbm: HBITMAP, #[in] w: i32, #[in] h: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetBkColor(#[in] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
+        extern fn SetBkColor(#[in] #[read_only] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn SetBkMode(#[in] hdc: HDC, #[in] mode: i32) -> i32;
+        extern fn SetBkMode(#[in] #[read_only] hdc: HDC, #[in] mode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetBoundsRect(#[in] hdc: HDC, #[in] #[opt] lprect: *const RECT, #[in] flags: UINT) -> UINT;
+        extern fn SetBoundsRect(#[in] #[read_only] hdc: HDC, #[in] #[opt] #[read_only] lprect: *const RECT, #[in] flags: UINT) -> UINT;
         #[library("GDI32.dll")]
-        extern fn SetBrushOrgEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
+        extern fn SetBrushOrgEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetColorAdjustment(#[in] hdc: HDC, #[in] lpca: *const COLORADJUSTMENT) -> BOOL;
+        extern fn SetColorAdjustment(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpca: *const COLORADJUSTMENT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetColorSpace(#[in] hdc: HDC, #[in] hcs: HCOLORSPACE) -> HCOLORSPACE;
+        extern fn SetColorSpace(#[in] #[read_only] hdc: HDC, #[in] #[read_only] hcs: HCOLORSPACE) -> HCOLORSPACE;
         #[library("GDI32.dll")]
-        extern fn SetDCBrushColor(#[in] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
+        extern fn SetDCBrushColor(#[in] #[read_only] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn SetDCPenColor(#[in] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
+        extern fn SetDCPenColor(#[in] #[read_only] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn SetDIBColorTable(#[in] hdc: HDC, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[in] prgbq: *const RGBQUAD) -> UINT;
+        extern fn SetDIBColorTable(#[in] #[read_only] hdc: HDC, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[in] #[read_only] prgbq: *const RGBQUAD) -> UINT;
         #[library("GDI32.dll")]
-        extern fn SetDIBits(#[in] #[opt] hdc: HDC, #[in] hbm: HBITMAP, #[in] start: UINT, #[in] cLines: UINT, #[in] lpBits: *const void, #[in] lpbmi: *const BITMAPINFO, #[in] ColorUse: UINT) -> i32;
+        extern fn SetDIBits(#[in] #[opt] #[read_only] hdc: HDC, #[in] #[read_only] hbm: HBITMAP, #[in] start: UINT, #[in] cLines: UINT, #[in] #[read_only] lpBits: *const void, #[in] #[read_only] lpbmi: *const BITMAPINFO, #[in] ColorUse: UINT) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetDIBitsToDevice(#[in] hdc: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] w: DWORD, #[in] h: DWORD, #[in] xSrc: i32, #[in] ySrc: i32, #[in] StartScan: UINT, #[in] cLines: UINT, #[in] lpvBits: *const void, #[in] lpbmi: *const BITMAPINFO, #[in] ColorUse: UINT) -> i32;
+        extern fn SetDIBitsToDevice(#[in] #[read_only] hdc: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] w: DWORD, #[in] h: DWORD, #[in] xSrc: i32, #[in] ySrc: i32, #[in] StartScan: UINT, #[in] cLines: UINT, #[in] #[read_only] lpvBits: *const void, #[in] #[read_only] lpbmi: *const BITMAPINFO, #[in] ColorUse: UINT) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetDeviceGammaRamp(#[in] hdc: HDC, #[buffer(bytes(1536))] #[in] lpRamp: LPVOID) -> BOOL;
+        extern fn SetDeviceGammaRamp(#[in] #[read_only] hdc: HDC, #[buffer(bytes(1536))] #[in] #[read_only] lpRamp: LPVOID) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetEnhMetaFileBits(#[in] nSize: UINT, #[buffer(bytes(nSize))] #[in] pb: *const BYTE) -> HENHMETAFILE;
+        extern fn SetEnhMetaFileBits(#[in] nSize: UINT, #[buffer(bytes(nSize))] #[in] #[read_only] pb: *const BYTE) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn SetGraphicsMode(#[in] hdc: HDC, #[in] iMode: i32) -> i32;
+        extern fn SetGraphicsMode(#[in] #[read_only] hdc: HDC, #[in] iMode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetICMMode(#[in] hdc: HDC, #[in] mode: i32) -> i32;
+        extern fn SetICMMode(#[in] #[read_only] hdc: HDC, #[in] mode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetICMProfileA(#[in] hdc: HDC, #[in] lpFileName: LPSTR) -> BOOL;
+        extern fn SetICMProfileA(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpFileName: LPSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetICMProfileW(#[in] hdc: HDC, #[in] lpFileName: LPWSTR) -> BOOL;
+        extern fn SetICMProfileW(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpFileName: LPWSTR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetLayout(#[in] hdc: HDC, #[in] l: DWORD) -> DWORD;
+        extern fn SetLayout(#[in] #[read_only] hdc: HDC, #[in] l: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn SetMapMode(#[in] hdc: HDC, #[in] iMode: i32) -> i32;
+        extern fn SetMapMode(#[in] #[read_only] hdc: HDC, #[in] iMode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetMapperFlags(#[in] hdc: HDC, #[in] flags: DWORD) -> DWORD;
+        extern fn SetMapperFlags(#[in] #[read_only] hdc: HDC, #[in] flags: DWORD) -> DWORD;
         #[library("GDI32.dll")]
-        extern fn SetMetaFileBitsEx(#[in] cbBuffer: UINT, #[buffer(bytes(cbBuffer))] #[in] lpData: *const BYTE) -> HMETAFILE;
+        extern fn SetMetaFileBitsEx(#[in] cbBuffer: UINT, #[buffer(bytes(cbBuffer))] #[in] #[read_only] lpData: *const BYTE) -> HMETAFILE;
         #[library("GDI32.dll")]
-        extern fn SetMetaRgn(#[in] hdc: HDC) -> i32;
+        extern fn SetMetaRgn(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetMiterLimit(#[in] hdc: HDC, #[in] limit: FLOAT, #[opt] #[out] old: PFLOAT) -> BOOL;
+        extern fn SetMiterLimit(#[in] #[read_only] hdc: HDC, #[in] limit: FLOAT, #[opt] #[out] old: PFLOAT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetPaletteEntries(#[in] hpal: HPALETTE, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[in] pPalEntries: *const PALETTEENTRY) -> UINT;
+        extern fn SetPaletteEntries(#[in] #[read_only] hpal: HPALETTE, #[in] iStart: UINT, #[in] cEntries: UINT, #[buffer(cEntries)] #[in] #[read_only] pPalEntries: *const PALETTEENTRY) -> UINT;
         #[library("GDI32.dll")]
-        extern fn SetPixel(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF) -> COLORREF;
+        extern fn SetPixel(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn SetPixelFormat(#[in] hdc: HDC, #[in] format: i32, #[in] ppfd: *const PIXELFORMATDESCRIPTOR) -> BOOL;
+        extern fn SetPixelFormat(#[in] #[read_only] hdc: HDC, #[in] format: i32, #[in] #[read_only] ppfd: *const PIXELFORMATDESCRIPTOR) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetPixelV(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF) -> BOOL;
+        extern fn SetPixelV(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[in] color: COLORREF) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetPolyFillMode(#[in] hdc: HDC, #[in] mode: i32) -> i32;
+        extern fn SetPolyFillMode(#[in] #[read_only] hdc: HDC, #[in] mode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetROP2(#[in] hdc: HDC, #[in] rop2: i32) -> i32;
+        extern fn SetROP2(#[in] #[read_only] hdc: HDC, #[in] rop2: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetRectRgn(#[in] hrgn: HRGN, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> BOOL;
+        extern fn SetRectRgn(#[in] #[read_only] hrgn: HRGN, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetStretchBltMode(#[in] hdc: HDC, #[in] mode: i32) -> i32;
+        extern fn SetStretchBltMode(#[in] #[read_only] hdc: HDC, #[in] mode: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetSystemPaletteUse(#[in] hdc: HDC, #[in] r#use: UINT) -> UINT;
+        extern fn SetSystemPaletteUse(#[in] #[read_only] hdc: HDC, #[in] r#use: UINT) -> UINT;
         #[library("GDI32.dll")]
-        extern fn SetTextAlign(#[in] hdc: HDC, #[in] align: UINT) -> UINT;
+        extern fn SetTextAlign(#[in] #[read_only] hdc: HDC, #[in] align: UINT) -> UINT;
         #[library("GDI32.dll")]
-        extern fn SetTextCharacterExtra(#[in] hdc: HDC, #[in] extra: i32) -> i32;
+        extern fn SetTextCharacterExtra(#[in] #[read_only] hdc: HDC, #[in] extra: i32) -> i32;
         #[library("GDI32.dll")]
-        extern fn SetTextColor(#[in] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
+        extern fn SetTextColor(#[in] #[read_only] hdc: HDC, #[in] color: COLORREF) -> COLORREF;
         #[library("GDI32.dll")]
-        extern fn SetTextJustification(#[in] hdc: HDC, #[in] extra: i32, #[in] count: i32) -> BOOL;
+        extern fn SetTextJustification(#[in] #[read_only] hdc: HDC, #[in] extra: i32, #[in] count: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetViewportExtEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn SetViewportExtEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetViewportOrgEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
+        extern fn SetViewportOrgEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetWinMetaFileBits(#[in] nSize: UINT, #[buffer(bytes(nSize))] #[in] lpMeta16Data: *const BYTE, #[in] #[opt] hdcRef: HDC, #[in] #[opt] lpMFP: *const METAFILEPICT) -> HENHMETAFILE;
+        extern fn SetWinMetaFileBits(#[in] nSize: UINT, #[buffer(bytes(nSize))] #[in] #[read_only] lpMeta16Data: *const BYTE, #[in] #[opt] #[read_only] hdcRef: HDC, #[in] #[opt] #[read_only] lpMFP: *const METAFILEPICT) -> HENHMETAFILE;
         #[library("GDI32.dll")]
-        extern fn SetWindowExtEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
+        extern fn SetWindowExtEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lpsz: LPSIZE) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetWindowOrgEx(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
+        extern fn SetWindowOrgEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn SetWorldTransform(#[in] hdc: HDC, #[in] lpxf: *const XFORM) -> BOOL;
+        extern fn SetWorldTransform(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpxf: *const XFORM) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn StartDocA(#[in] hdc: HDC, #[in] lpdi: *const DOCINFOA) -> i32;
+        extern fn StartDocA(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpdi: *const DOCINFOA) -> i32;
         #[library("GDI32.dll")]
-        extern fn StartDocW(#[in] hdc: HDC, #[in] lpdi: *const DOCINFOW) -> i32;
+        extern fn StartDocW(#[in] #[read_only] hdc: HDC, #[in] #[read_only] lpdi: *const DOCINFOW) -> i32;
         #[library("GDI32.dll")]
-        extern fn StartPage(#[in] hdc: HDC) -> i32;
+        extern fn StartPage(#[in] #[read_only] hdc: HDC) -> i32;
         #[library("GDI32.dll")]
-        extern fn StretchBlt(#[in] hdcDest: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] #[opt] hdcSrc: HDC, #[in] xSrc: i32, #[in] ySrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] rop: DWORD) -> BOOL;
+        extern fn StretchBlt(#[in] #[read_only] hdcDest: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] #[opt] #[read_only] hdcSrc: HDC, #[in] xSrc: i32, #[in] ySrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] rop: DWORD) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn StretchDIBits(#[in] hdc: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] DestWidth: i32, #[in] DestHeight: i32, #[in] xSrc: i32, #[in] ySrc: i32, #[in] SrcWidth: i32, #[in] SrcHeight: i32, #[in] #[opt] lpBits: *const void, #[in] lpbmi: *const BITMAPINFO, #[in] iUsage: UINT, #[in] rop: DWORD) -> i32;
+        extern fn StretchDIBits(#[in] #[read_only] hdc: HDC, #[in] xDest: i32, #[in] yDest: i32, #[in] DestWidth: i32, #[in] DestHeight: i32, #[in] xSrc: i32, #[in] ySrc: i32, #[in] SrcWidth: i32, #[in] SrcHeight: i32, #[in] #[opt] #[read_only] lpBits: *const void, #[in] #[read_only] lpbmi: *const BITMAPINFO, #[in] iUsage: UINT, #[in] rop: DWORD) -> i32;
         #[library("GDI32.dll")]
-        extern fn StrokeAndFillPath(#[in] hdc: HDC) -> BOOL;
+        extern fn StrokeAndFillPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn StrokePath(#[in] hdc: HDC) -> BOOL;
+        extern fn StrokePath(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
         extern fn SwapBuffers(param0: HDC) -> BOOL;
         const TA_BASELINE: i32 = 24;
@@ -4225,21 +4225,21 @@ mod Windows {
         const TT_PRIM_QSPLINE: i32 = 2;
         const TURKISH_CHARSET: i32 = 162;
         #[library("GDI32.dll")]
-        extern fn TextOutA(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(c)] #[in] lpString: LPCSTR, #[in] c: i32) -> BOOL;
+        extern fn TextOutA(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(c)] #[in] #[read_only] lpString: LPCSTR, #[in] c: i32) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn TextOutW(#[in] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(c)] #[in] lpString: LPCWSTR, #[in] c: i32) -> BOOL;
+        extern fn TextOutW(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[buffer(c)] #[in] #[read_only] lpString: LPCWSTR, #[in] c: i32) -> BOOL;
         #[library("GDI32.dll")]
         extern fn TranslateCharsetInfo(#[in] #[out] lpSrc: *mut DWORD, #[out] lpCs: LPCHARSETINFO, #[in] dwFlags: DWORD) -> BOOL;
         #[library("MSIMG32.dll")]
-        extern fn TransparentBlt(#[in] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] crTransparent: UINT) -> BOOL;
+        extern fn TransparentBlt(#[in] #[read_only] hdcDest: HDC, #[in] xoriginDest: i32, #[in] yoriginDest: i32, #[in] wDest: i32, #[in] hDest: i32, #[in] #[read_only] hdcSrc: HDC, #[in] xoriginSrc: i32, #[in] yoriginSrc: i32, #[in] wSrc: i32, #[in] hSrc: i32, #[in] crTransparent: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn UnrealizeObject(#[in] h: HGDIOBJ) -> BOOL;
+        extern fn UnrealizeObject(#[in] #[read_only] h: HGDIOBJ) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn UpdateColors(#[in] hdc: HDC) -> BOOL;
+        extern fn UpdateColors(#[in] #[read_only] hdc: HDC) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn UpdateICMRegKeyA(#[reserved] reserved: DWORD, #[in] lpszCMID: LPSTR, #[in] lpszFileName: LPSTR, #[in] command: UINT) -> BOOL;
+        extern fn UpdateICMRegKeyA(#[reserved] reserved: DWORD, #[in] #[read_only] lpszCMID: LPSTR, #[in] #[read_only] lpszFileName: LPSTR, #[in] command: UINT) -> BOOL;
         #[library("GDI32.dll")]
-        extern fn UpdateICMRegKeyW(#[reserved] reserved: DWORD, #[in] lpszCMID: LPWSTR, #[in] lpszFileName: LPWSTR, #[in] command: UINT) -> BOOL;
+        extern fn UpdateICMRegKeyW(#[reserved] reserved: DWORD, #[in] #[read_only] lpszCMID: LPWSTR, #[in] #[read_only] lpszFileName: LPWSTR, #[in] command: UINT) -> BOOL;
         const VARIABLE_PITCH: i32 = 2;
         const VERTRES: i32 = 10;
         const VERTSIZE: i32 = 6;
@@ -4299,7 +4299,7 @@ mod Windows {
         const WHITE_PEN: i32 = 6;
         const WINDING: i32 = 2;
         #[library("GDI32.dll")]
-        extern fn WidenPath(#[in] hdc: HDC) -> BOOL;
+        extern fn WidenPath(#[in] #[read_only] hdc: HDC) -> BOOL;
         struct XFORM {
             eM11: FLOAT,
             eM12: FLOAT,

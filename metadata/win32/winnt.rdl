@@ -1412,9 +1412,9 @@ mod Windows {
             Handler: PEXCEPTION_ROUTINE,
         }
         #[arch(Arm64)]
-        extern fn EXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut ARM64_NT_CONTEXT, #[in] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
+        extern fn EXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] #[read_only] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut ARM64_NT_CONTEXT, #[in] #[read_only] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
         #[arch(X86 | X64)]
-        extern fn EXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut CONTEXT, #[in] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
+        extern fn EXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] #[read_only] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut CONTEXT, #[in] #[read_only] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
         const EXCEPTION_SOFTWARE_ORIGINATE: i32 = 128;
         const EXCEPTION_STACK_INVALID: i32 = 8;
         const EXCEPTION_TARGET_UNWIND: i32 = 32;
@@ -1770,9 +1770,9 @@ mod Windows {
         const GENERIC_READ: u32 = 2147483648;
         const GENERIC_WRITE: i32 = 1073741824;
         #[arch(Arm64)]
-        extern "C" fn GET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] Context: PVOID) -> PARM64_RUNTIME_FUNCTION;
+        extern "C" fn GET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] #[read_only] Context: PVOID) -> PARM64_RUNTIME_FUNCTION;
         #[arch(X64)]
-        extern "C" fn GET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] Context: PVOID) -> PRUNTIME_FUNCTION;
+        extern "C" fn GET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] #[read_only] Context: PVOID) -> PRUNTIME_FUNCTION;
         struct GROUP_AFFINITY {
             Mask: KAFFINITY,
             Group: WORD,
@@ -5177,9 +5177,9 @@ mod Windows {
             OS_DEPLOYMENT_COMPACT = 2,
         }
         #[arch(Arm64)]
-        extern "C" fn OUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] Process: HANDLE, #[in] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PARM64_RUNTIME_FUNCTION) -> DWORD;
+        extern "C" fn OUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] #[read_only] Process: HANDLE, #[in] #[read_only] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PARM64_RUNTIME_FUNCTION) -> DWORD;
         #[arch(X64)]
-        extern "C" fn OUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] Process: HANDLE, #[in] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PRUNTIME_FUNCTION) -> DWORD;
+        extern "C" fn OUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] #[read_only] Process: HANDLE, #[in] #[read_only] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PRUNTIME_FUNCTION) -> DWORD;
         #[arch(X64 | Arm64)]
         #[encoding("ansi")]
         const OUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK_EXPORT_NAME: String = "OutOfProcessFunctionTableCallback";
@@ -5361,9 +5361,9 @@ mod Windows {
         type PEXCEPTION_RECORD64 = *mut EXCEPTION_RECORD64;
         type PEXCEPTION_REGISTRATION_RECORD = *mut EXCEPTION_REGISTRATION_RECORD;
         #[arch(Arm64)]
-        extern fn PEXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut ARM64_NT_CONTEXT, #[in] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
+        extern fn PEXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] #[read_only] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut ARM64_NT_CONTEXT, #[in] #[read_only] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
         #[arch(X86 | X64)]
-        extern fn PEXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut CONTEXT, #[in] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
+        extern fn PEXCEPTION_ROUTINE(#[in] #[out] ExceptionRecord: *mut EXCEPTION_RECORD, #[in] #[read_only] EstablisherFrame: PVOID, #[in] #[out] ContextRecord: *mut CONTEXT, #[in] #[read_only] DispatcherContext: PVOID) -> EXCEPTION_DISPOSITION;
         type PEXECUTION_STATE = *mut u32;
         type PFILE_CASE_SENSITIVE_INFORMATION = *mut FILE_CASE_SENSITIVE_INFORMATION;
         type PFILE_ID_128 = *mut FILE_ID_128;
@@ -5378,7 +5378,7 @@ mod Windows {
         type PFLOAT128 = *mut FLOAT128;
         #[arch(X86)]
         type PFLOATING_SAVE_AREA = *mut FLOATING_SAVE_AREA;
-        extern fn PFLS_CALLBACK_FUNCTION(#[in] lpFlsData: PVOID);
+        extern fn PFLS_CALLBACK_FUNCTION(#[in] #[read_only] lpFlsData: PVOID);
         type PFPO_DATA = *mut FPO_DATA;
         const PF_3DNOW_INSTRUCTIONS_AVAILABLE: i32 = 7;
         const PF_ALPHA_BYTE_INSTRUCTIONS: i32 = 5;
@@ -5491,9 +5491,9 @@ mod Windows {
         const PF_XSAVE_ENABLED: i32 = 17;
         type PGENERIC_MAPPING = *mut GENERIC_MAPPING;
         #[arch(Arm64)]
-        extern "C" fn PGET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] Context: PVOID) -> PARM64_RUNTIME_FUNCTION;
+        extern "C" fn PGET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] #[read_only] Context: PVOID) -> PARM64_RUNTIME_FUNCTION;
         #[arch(X64)]
-        extern "C" fn PGET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] Context: PVOID) -> PRUNTIME_FUNCTION;
+        extern "C" fn PGET_RUNTIME_FUNCTION_CALLBACK(#[in] ControlPc: DWORD64, #[in] #[opt] #[read_only] Context: PVOID) -> PRUNTIME_FUNCTION;
         type PGROUP_AFFINITY = *mut GROUP_AFFINITY;
         type PGROUP_AFFINITY32 = *mut GROUP_AFFINITY32;
         type PGROUP_AFFINITY64 = *mut GROUP_AFFINITY64;
@@ -5703,9 +5703,9 @@ mod Windows {
         type POSVERSIONINFOEXW = *mut _OSVERSIONINFOEXW;
         type POSVERSIONINFOW = *mut _OSVERSIONINFOW;
         #[arch(Arm64)]
-        extern "C" fn POUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] Process: HANDLE, #[in] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PARM64_RUNTIME_FUNCTION) -> DWORD;
+        extern "C" fn POUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] #[read_only] Process: HANDLE, #[in] #[read_only] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PARM64_RUNTIME_FUNCTION) -> DWORD;
         #[arch(X64)]
-        extern "C" fn POUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] Process: HANDLE, #[in] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PRUNTIME_FUNCTION) -> DWORD;
+        extern "C" fn POUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK(#[in] #[read_only] Process: HANDLE, #[in] #[read_only] TableAddress: PVOID, #[out] Entries: PDWORD, #[out] Functions: *mut PRUNTIME_FUNCTION) -> DWORD;
         const POWERBUTTON_ACTION_INDEX_HIBERNATE: i32 = 2;
         const POWERBUTTON_ACTION_INDEX_NOTHING: i32 = 0;
         const POWERBUTTON_ACTION_INDEX_SHUTDOWN: i32 = 3;
@@ -7017,7 +7017,7 @@ mod Windows {
         type PRTL_RUN_ONCE = *mut RTL_RUN_ONCE;
         type PRTL_SRWLOCK = *mut RTL_SRWLOCK;
         type PRTL_SYSTEM_GLOBAL_DATA_ID = *mut RTL_SYSTEM_GLOBAL_DATA_ID;
-        extern fn PRTL_UMS_SCHEDULER_ENTRY_POINT(#[in] Reason: RTL_UMS_SCHEDULER_REASON, #[in] ActivationPayload: ULONG_PTR, #[in] SchedulerParam: PVOID);
+        extern fn PRTL_UMS_SCHEDULER_ENTRY_POINT(#[in] Reason: RTL_UMS_SCHEDULER_REASON, #[in] ActivationPayload: ULONG_PTR, #[in] #[read_only] SchedulerParam: PVOID);
         type PRTL_UMS_SCHEDULER_REASON = *mut RTL_UMS_SCHEDULER_REASON;
         type PRTL_UMS_THREAD_INFO_CLASS = *mut RTL_UMS_THREAD_INFO_CLASS;
         #[arch(Arm64)]
@@ -7038,7 +7038,7 @@ mod Windows {
         type PSCRUB_DATA_OUTPUT = *mut SCRUB_DATA_OUTPUT;
         type PSCRUB_PARITY_EXTENT = *mut SCRUB_PARITY_EXTENT;
         type PSCRUB_PARITY_EXTENT_DATA = *mut SCRUB_PARITY_EXTENT_DATA;
-        extern fn PSECURE_MEMORY_CACHE_CALLBACK(#[buffer(bytes(Range))] #[in] Addr: PVOID, #[in] Range: SIZE_T) -> BOOLEAN;
+        extern fn PSECURE_MEMORY_CACHE_CALLBACK(#[buffer(bytes(Range))] #[in] #[read_only] Addr: PVOID, #[in] Range: SIZE_T) -> BOOLEAN;
         type PSECURITY_ANTITAMPER_ENTITLEMENT = *mut SECURITY_ANTITAMPER_ENTITLEMENT;
         type PSECURITY_ANTITAMPER_IDENTITY = *mut SECURITY_ANTITAMPER_IDENTITY;
         type PSECURITY_ANTITAMPER_MODULE_IDENTIFIER = *mut SECURITY_ANTITAMPER_MODULE_IDENTIFIER;
@@ -7463,7 +7463,7 @@ mod Windows {
             GlobalDataIdQpcData = 17,
             GlobalDataIdQpcBias = 18,
         }
-        extern fn RTL_UMS_SCHEDULER_ENTRY_POINT(#[in] Reason: RTL_UMS_SCHEDULER_REASON, #[in] ActivationPayload: ULONG_PTR, #[in] SchedulerParam: PVOID);
+        extern fn RTL_UMS_SCHEDULER_ENTRY_POINT(#[in] Reason: RTL_UMS_SCHEDULER_REASON, #[in] ActivationPayload: ULONG_PTR, #[in] #[read_only] SchedulerParam: PVOID);
         #[repr(i32)]
         enum RTL_UMS_SCHEDULER_REASON {
             UmsSchedulerStartup = 0,
@@ -7554,13 +7554,13 @@ mod Windows {
         }
         #[arch(Arm64)]
         #[library("KERNEL32.dll")]
-        extern "C" fn RtlAddFunctionTable(#[buffer(EntryCount)] #[in] FunctionTable: PRUNTIME_FUNCTION, #[in] EntryCount: DWORD, #[in] BaseAddress: ULONG_PTR) -> BOOLEAN;
+        extern "C" fn RtlAddFunctionTable(#[buffer(EntryCount)] #[in] #[read_only] FunctionTable: PRUNTIME_FUNCTION, #[in] EntryCount: DWORD, #[in] BaseAddress: ULONG_PTR) -> BOOLEAN;
         #[arch(X64)]
         #[library("KERNEL32.dll")]
-        extern "C" fn RtlAddFunctionTable(#[buffer(EntryCount)] #[in] FunctionTable: PRUNTIME_FUNCTION, #[in] EntryCount: DWORD, #[in] BaseAddress: DWORD64) -> BOOLEAN;
+        extern "C" fn RtlAddFunctionTable(#[buffer(EntryCount)] #[in] #[read_only] FunctionTable: PRUNTIME_FUNCTION, #[in] EntryCount: DWORD, #[in] BaseAddress: DWORD64) -> BOOLEAN;
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlAddGrowableFunctionTable(#[out] DynamicTable: *mut PVOID, #[buffer(MaximumEntryCount)] #[in] FunctionTable: PRUNTIME_FUNCTION, #[in] EntryCount: DWORD, #[in] MaximumEntryCount: DWORD, #[in] RangeBase: ULONG_PTR, #[in] RangeEnd: ULONG_PTR) -> DWORD;
+        extern fn RtlAddGrowableFunctionTable(#[out] DynamicTable: *mut PVOID, #[buffer(MaximumEntryCount)] #[in] #[read_only] FunctionTable: PRUNTIME_FUNCTION, #[in] EntryCount: DWORD, #[in] MaximumEntryCount: DWORD, #[in] RangeBase: ULONG_PTR, #[in] RangeEnd: ULONG_PTR) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn RtlCaptureContext(#[out] ContextRecord: PCONTEXT);
         #[arch(X64)]
@@ -7571,55 +7571,55 @@ mod Windows {
         #[arch(X64)]
         #[library("KERNEL32.dll", import = "RtlCompareMemory")]
         #[must_use]
-        extern fn RtlCompareDeviceMemory(#[in] Source1: *const void, #[in] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
+        extern fn RtlCompareDeviceMemory(#[in] #[read_only] Source1: *const void, #[in] #[read_only] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
         #[arch(X86)]
         #[library("ntdll.dll", import = "RtlCompareMemory")]
         #[must_use]
-        extern fn RtlCompareDeviceMemory(#[in] Source1: *const void, #[in] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
+        extern fn RtlCompareDeviceMemory(#[in] #[read_only] Source1: *const void, #[in] #[read_only] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
         #[arch(X64 | Arm64)]
         #[library("KERNEL32.dll")]
         #[must_use]
-        extern fn RtlCompareMemory(#[in] Source1: *const void, #[in] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
+        extern fn RtlCompareMemory(#[in] #[read_only] Source1: *const void, #[in] #[read_only] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
         #[arch(X86)]
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlCompareMemory(#[in] Source1: *const void, #[in] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
+        extern fn RtlCompareMemory(#[in] #[read_only] Source1: *const void, #[in] #[read_only] Source2: *const void, #[in] Length: SIZE_T) -> SIZE_T;
         #[library("ntdll.dll")]
         extern fn RtlConvertDeviceFamilyInfoToString(#[in] #[out] pulDeviceFamilyBufferSize: PDWORD, #[in] #[out] pulDeviceFormBufferSize: PDWORD, #[buffer(bytes(*pulDeviceFamilyBufferSize))] #[out] DeviceFamily: PWSTR, #[buffer(bytes(*pulDeviceFormBufferSize))] #[out] DeviceForm: PWSTR) -> DWORD;
         #[library("ntdll.dll")]
-        extern fn RtlCrc32(#[buffer(bytes(Size))] #[in] Buffer: *const void, #[in] Size: size_t, #[in] InitialCrc: DWORD) -> DWORD;
+        extern fn RtlCrc32(#[buffer(bytes(Size))] #[in] #[read_only] Buffer: *const void, #[in] Size: size_t, #[in] InitialCrc: DWORD) -> DWORD;
         #[library("ntdll.dll")]
-        extern fn RtlCrc64(#[buffer(bytes(Size))] #[in] Buffer: *const void, #[in] Size: size_t, #[in] InitialCrc: ULONGLONG) -> ULONGLONG;
+        extern fn RtlCrc64(#[buffer(bytes(Size))] #[in] #[read_only] Buffer: *const void, #[in] Size: size_t, #[in] InitialCrc: ULONGLONG) -> ULONGLONG;
         #[arch(X64 | Arm64)]
         #[library("KERNEL32.dll")]
-        extern "C" fn RtlDeleteFunctionTable(#[in] FunctionTable: PRUNTIME_FUNCTION) -> BOOLEAN;
+        extern "C" fn RtlDeleteFunctionTable(#[in] #[read_only] FunctionTable: PRUNTIME_FUNCTION) -> BOOLEAN;
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlDeleteGrowableFunctionTable(#[in] DynamicTable: PVOID);
+        extern fn RtlDeleteGrowableFunctionTable(#[in] #[read_only] DynamicTable: PVOID);
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlDrainNonVolatileFlush(#[in] NvToken: PVOID) -> DWORD;
+        extern fn RtlDrainNonVolatileFlush(#[in] #[read_only] NvToken: PVOID) -> DWORD;
         #[library("ntdll.dll")]
         extern fn RtlExtendCorrelationVector(#[in] #[out] CorrelationVector: PCORRELATION_VECTOR) -> DWORD;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlFirstEntrySList(#[in] ListHead: *const SLIST_HEADER) -> PSLIST_ENTRY;
+        extern fn RtlFirstEntrySList(#[in] #[read_only] ListHead: *const SLIST_HEADER) -> PSLIST_ENTRY;
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlFlushNonVolatileMemory(#[in] NvToken: PVOID, #[buffer(bytes(Size))] #[in] NvBuffer: PVOID, #[in] Size: SIZE_T, #[in] Flags: DWORD) -> DWORD;
+        extern fn RtlFlushNonVolatileMemory(#[in] #[read_only] NvToken: PVOID, #[buffer(bytes(Size))] #[in] #[read_only] NvBuffer: PVOID, #[in] Size: SIZE_T, #[in] Flags: DWORD) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlFlushNonVolatileMemoryRanges(#[in] NvToken: PVOID, #[buffer(NumRanges)] #[in] NvRanges: PNV_MEMORY_RANGE, #[in] NumRanges: SIZE_T, #[in] Flags: DWORD) -> DWORD;
+        extern fn RtlFlushNonVolatileMemoryRanges(#[in] #[read_only] NvToken: PVOID, #[buffer(NumRanges)] #[in] #[read_only] NvRanges: PNV_MEMORY_RANGE, #[in] NumRanges: SIZE_T, #[in] Flags: DWORD) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlFreeNonVolatileToken(#[in] NvToken: PVOID) -> DWORD;
+        extern fn RtlFreeNonVolatileToken(#[in] #[read_only] NvToken: PVOID) -> DWORD;
         #[library("ntdll.dll")]
         extern fn RtlGetDeviceFamilyInfoEnum(#[opt] #[out] pullUAPInfo: *mut ULONGLONG, #[opt] #[out] pulDeviceFamily: *mut DWORD, #[opt] #[out] pulDeviceForm: *mut DWORD);
         #[library("ntdll.dll")]
-        extern fn RtlGetImageFileMachines(#[in] DosFileName: PCWSTR, #[out] MachineTypeFlags: *mut IMAGE_FILE_MACHINES) -> DWORD;
+        extern fn RtlGetImageFileMachines(#[in] #[read_only] DosFileName: PCWSTR, #[out] MachineTypeFlags: *mut IMAGE_FILE_MACHINES) -> DWORD;
         #[arch(X64 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlGetNonVolatileToken(#[buffer(bytes(Size))] #[in] NvBuffer: PVOID, #[in] Size: SIZE_T, #[out] NvToken: *mut PVOID) -> DWORD;
+        extern fn RtlGetNonVolatileToken(#[buffer(bytes(Size))] #[in] #[read_only] NvBuffer: PVOID, #[in] Size: SIZE_T, #[out] NvToken: *mut PVOID) -> DWORD;
         #[library("ntdll.dll")]
         extern fn RtlGetProductInfo(#[in] OSMajorVersion: DWORD, #[in] OSMinorVersion: DWORD, #[in] SpMajorVersion: DWORD, #[in] SpMinorVersion: DWORD, #[out] ReturnedProductType: PDWORD) -> BOOLEAN;
         #[library("ntdll.dll")]
@@ -7632,15 +7632,15 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlIncrementCorrelationVector(#[in] #[out] CorrelationVector: PCORRELATION_VECTOR) -> DWORD;
         #[library("ntdll.dll")]
-        extern fn RtlInitializeCorrelationVector(#[out] CorrelationVector: PCORRELATION_VECTOR, #[in] Version: i32, #[in] #[opt] Guid: *const GUID) -> DWORD;
+        extern fn RtlInitializeCorrelationVector(#[out] CorrelationVector: PCORRELATION_VECTOR, #[in] Version: i32, #[in] #[opt] #[read_only] Guid: *const GUID) -> DWORD;
         #[library("ntdll.dll")]
         extern fn RtlInitializeSListHead(#[out] ListHead: PSLIST_HEADER);
         #[arch(Arm64)]
         #[library("KERNEL32.dll")]
-        extern "C" fn RtlInstallFunctionTableCallback(#[in] TableIdentifier: ULONG_PTR, #[in] BaseAddress: ULONG_PTR, #[in] Length: DWORD, #[in] Callback: PGET_RUNTIME_FUNCTION_CALLBACK, #[in] #[opt] Context: PVOID, #[in] #[opt] OutOfProcessCallbackDll: PCWSTR) -> BOOLEAN;
+        extern "C" fn RtlInstallFunctionTableCallback(#[in] TableIdentifier: ULONG_PTR, #[in] BaseAddress: ULONG_PTR, #[in] Length: DWORD, #[in] Callback: PGET_RUNTIME_FUNCTION_CALLBACK, #[in] #[opt] #[read_only] Context: PVOID, #[in] #[opt] #[read_only] OutOfProcessCallbackDll: PCWSTR) -> BOOLEAN;
         #[arch(X64)]
         #[library("KERNEL32.dll")]
-        extern "C" fn RtlInstallFunctionTableCallback(#[in] TableIdentifier: DWORD64, #[in] BaseAddress: DWORD64, #[in] Length: DWORD, #[in] Callback: PGET_RUNTIME_FUNCTION_CALLBACK, #[in] #[opt] Context: PVOID, #[in] #[opt] OutOfProcessCallbackDll: PCWSTR) -> BOOLEAN;
+        extern "C" fn RtlInstallFunctionTableCallback(#[in] TableIdentifier: DWORD64, #[in] BaseAddress: DWORD64, #[in] Length: DWORD, #[in] Callback: PGET_RUNTIME_FUNCTION_CALLBACK, #[in] #[opt] #[read_only] Context: PVOID, #[in] #[opt] #[read_only] OutOfProcessCallbackDll: PCWSTR) -> BOOLEAN;
         #[library("ntdll.dll")]
         extern fn RtlInterlockedFlushSList(#[in] #[out] ListHead: PSLIST_HEADER) -> PSLIST_ENTRY;
         #[library("ntdll.dll")]
@@ -7650,7 +7650,7 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlInterlockedPushListSListEx(#[in] #[out] ListHead: PSLIST_HEADER, #[in] #[incomplete] #[out] List: PSLIST_ENTRY, #[in] #[out] ListEnd: PSLIST_ENTRY, #[in] Count: DWORD) -> PSLIST_ENTRY;
         #[library("ntdll.dll")]
-        extern fn RtlIsZeroMemory(#[in] Buffer: PVOID, #[in] Length: SIZE_T) -> BOOLEAN;
+        extern fn RtlIsZeroMemory(#[in] #[read_only] Buffer: PVOID, #[in] Length: SIZE_T) -> BOOLEAN;
         #[arch(Arm64)]
         #[library("KERNEL32.dll")]
         extern fn RtlLookupFunctionEntry(#[in] ControlPc: ULONG_PTR, #[out] ImageBase: PULONG_PTR, #[in] #[opt] #[out] HistoryTable: PUNWIND_HISTORY_TABLE) -> PRUNTIME_FUNCTION;
@@ -7662,45 +7662,45 @@ mod Windows {
         #[library("ntdll.dll")]
         extern fn RtlOsDeploymentState(#[in] Flags: DWORD) -> OS_DEPLOYEMENT_STATE_VALUES;
         #[library("KERNEL32.dll")]
-        extern fn RtlPcToFileHeader(#[in] PcValue: PVOID, #[out] BaseOfImage: *mut PVOID) -> PVOID;
+        extern fn RtlPcToFileHeader(#[in] #[read_only] PcValue: PVOID, #[out] BaseOfImage: *mut PVOID) -> PVOID;
         #[library("ntdll.dll")]
-        extern fn RtlQueryDepthSList(#[in] ListHead: PSLIST_HEADER) -> WORD;
+        extern fn RtlQueryDepthSList(#[in] #[read_only] ListHead: PSLIST_HEADER) -> WORD;
         #[library("ntdll.dll")]
         #[must_use]
-        extern fn RtlRaiseCustomSystemEventTrigger(#[in] TriggerConfig: PCUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG) -> DWORD;
+        extern fn RtlRaiseCustomSystemEventTrigger(#[in] #[read_only] TriggerConfig: PCUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG) -> DWORD;
         #[arch(X64)]
         #[library("KERNEL32.dll")]
-        extern fn RtlRaiseException(#[in] ExceptionRecord: PEXCEPTION_RECORD);
+        extern fn RtlRaiseException(#[in] #[read_only] ExceptionRecord: PEXCEPTION_RECORD);
         #[arch(X86 | Arm64)]
         #[library("ntdll.dll")]
-        extern fn RtlRaiseException(#[in] ExceptionRecord: PEXCEPTION_RECORD);
+        extern fn RtlRaiseException(#[in] #[read_only] ExceptionRecord: PEXCEPTION_RECORD);
         #[arch(X64 | Arm64)]
         #[library("KERNEL32.dll")]
-        extern "C" fn RtlRestoreContext(#[in] ContextRecord: PCONTEXT, #[in] #[opt] ExceptionRecord: *mut EXCEPTION_RECORD);
+        extern "C" fn RtlRestoreContext(#[in] #[read_only] ContextRecord: PCONTEXT, #[in] #[opt] #[read_only] ExceptionRecord: *mut EXCEPTION_RECORD);
         #[arch(X86)]
         #[library("ntdll.dll")]
-        extern "C" fn RtlRestoreContext(#[in] ContextRecord: PCONTEXT, #[in] #[opt] ExceptionRecord: *mut EXCEPTION_RECORD);
+        extern "C" fn RtlRestoreContext(#[in] #[read_only] ContextRecord: PCONTEXT, #[in] #[opt] #[read_only] ExceptionRecord: *mut EXCEPTION_RECORD);
         #[library("ntdll.dll")]
-        extern fn RtlSwitchedVVI(#[in] VersionInfo: PRTL_OSVERSIONINFOEXW, #[in] TypeMask: DWORD, #[in] ConditionMask: ULONGLONG) -> DWORD;
+        extern fn RtlSwitchedVVI(#[in] #[read_only] VersionInfo: PRTL_OSVERSIONINFOEXW, #[in] TypeMask: DWORD, #[in] ConditionMask: ULONGLONG) -> DWORD;
         #[library("KERNEL32.dll")]
-        extern fn RtlUnwind(#[in] #[opt] TargetFrame: PVOID, #[in] #[opt] TargetIp: PVOID, #[in] #[opt] ExceptionRecord: PEXCEPTION_RECORD, #[in] ReturnValue: PVOID);
+        extern fn RtlUnwind(#[in] #[opt] #[read_only] TargetFrame: PVOID, #[in] #[opt] #[read_only] TargetIp: PVOID, #[in] #[opt] #[read_only] ExceptionRecord: PEXCEPTION_RECORD, #[in] #[read_only] ReturnValue: PVOID);
         #[arch(X64 | Arm64)]
         #[library("KERNEL32.dll")]
-        extern fn RtlUnwindEx(#[in] #[opt] TargetFrame: PVOID, #[in] #[opt] TargetIp: PVOID, #[in] #[opt] ExceptionRecord: PEXCEPTION_RECORD, #[in] ReturnValue: PVOID, #[in] ContextRecord: PCONTEXT, #[in] #[opt] HistoryTable: PUNWIND_HISTORY_TABLE);
+        extern fn RtlUnwindEx(#[in] #[opt] #[read_only] TargetFrame: PVOID, #[in] #[opt] #[read_only] TargetIp: PVOID, #[in] #[opt] #[read_only] ExceptionRecord: PEXCEPTION_RECORD, #[in] #[read_only] ReturnValue: PVOID, #[in] #[read_only] ContextRecord: PCONTEXT, #[in] #[opt] #[read_only] HistoryTable: PUNWIND_HISTORY_TABLE);
         #[library("ntdll.dll")]
-        extern fn RtlValidateCorrelationVector(#[in] Vector: PCORRELATION_VECTOR) -> DWORD;
+        extern fn RtlValidateCorrelationVector(#[in] #[read_only] Vector: PCORRELATION_VECTOR) -> DWORD;
         #[arch(Arm64)]
         #[library("KERNEL32.dll")]
-        extern fn RtlVirtualUnwind(#[in] HandlerType: DWORD, #[in] ImageBase: ULONG_PTR, #[in] ControlPc: ULONG_PTR, #[in] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PULONG_PTR, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS) -> PEXCEPTION_ROUTINE;
+        extern fn RtlVirtualUnwind(#[in] HandlerType: DWORD, #[in] ImageBase: ULONG_PTR, #[in] ControlPc: ULONG_PTR, #[in] #[read_only] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PULONG_PTR, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS) -> PEXCEPTION_ROUTINE;
         #[arch(X64)]
         #[library("KERNEL32.dll")]
-        extern fn RtlVirtualUnwind(#[in] HandlerType: DWORD, #[in] ImageBase: DWORD64, #[in] ControlPc: DWORD64, #[in] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PDWORD64, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS) -> PEXCEPTION_ROUTINE;
+        extern fn RtlVirtualUnwind(#[in] HandlerType: DWORD, #[in] ImageBase: DWORD64, #[in] ControlPc: DWORD64, #[in] #[read_only] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PDWORD64, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS) -> PEXCEPTION_ROUTINE;
         #[arch(Arm64)]
         #[library("KERNEL32.dll")]
-        extern fn RtlVirtualUnwind2(#[in] HandlerType: DWORD, #[in] ImageBase: ULONG_PTR, #[in] ControlPc: ULONG_PTR, #[in] #[opt] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[in] #[opt] #[out] MachineFrameUnwound: PBOOLEAN, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PULONG_PTR, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS, #[in] #[opt] LowLimit: PULONG_PTR, #[in] #[opt] HighLimit: PULONG_PTR, #[opt] #[out] HandlerRoutine: *mut PEXCEPTION_ROUTINE, #[in] UnwindFlags: DWORD) -> DWORD;
+        extern fn RtlVirtualUnwind2(#[in] HandlerType: DWORD, #[in] ImageBase: ULONG_PTR, #[in] ControlPc: ULONG_PTR, #[in] #[opt] #[read_only] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[in] #[opt] #[out] MachineFrameUnwound: PBOOLEAN, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PULONG_PTR, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS, #[in] #[opt] #[read_only] LowLimit: PULONG_PTR, #[in] #[opt] #[read_only] HighLimit: PULONG_PTR, #[opt] #[out] HandlerRoutine: *mut PEXCEPTION_ROUTINE, #[in] UnwindFlags: DWORD) -> DWORD;
         #[arch(X64)]
         #[library("KERNEL32.dll")]
-        extern fn RtlVirtualUnwind2(#[in] HandlerType: DWORD, #[in] ImageBase: DWORD64, #[in] ControlPc: DWORD64, #[in] #[opt] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[in] #[opt] #[out] MachineFrameUnwound: PBOOLEAN, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PDWORD64, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS, #[in] #[opt] LowLimit: PDWORD64, #[in] #[opt] HighLimit: PDWORD64, #[opt] #[out] HandlerRoutine: *mut PEXCEPTION_ROUTINE, #[in] UnwindFlags: DWORD) -> DWORD;
+        extern fn RtlVirtualUnwind2(#[in] HandlerType: DWORD, #[in] ImageBase: DWORD64, #[in] ControlPc: DWORD64, #[in] #[opt] #[read_only] FunctionEntry: PRUNTIME_FUNCTION, #[in] #[out] ContextRecord: PCONTEXT, #[in] #[opt] #[out] MachineFrameUnwound: PBOOLEAN, #[out] HandlerData: *mut PVOID, #[out] EstablisherFrame: PDWORD64, #[in] #[opt] #[out] ContextPointers: PKNONVOLATILE_CONTEXT_POINTERS, #[in] #[opt] #[read_only] LowLimit: PDWORD64, #[in] #[opt] #[read_only] HighLimit: PDWORD64, #[opt] #[out] HandlerRoutine: *mut PEXCEPTION_ROUTINE, #[in] UnwindFlags: DWORD) -> DWORD;
         const SACL_SECURITY_INFORMATION: i32 = 8;
         const SANDBOX_INERT: i32 = 2;
         const SCOPE_SECURITY_INFORMATION: i32 = 64;

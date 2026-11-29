@@ -18,6 +18,36 @@ const int HistoryAfter = 0;
 #define HISTORY_MACRO(x) (x)
 const int HistoryFunction = HISTORY_MACRO(1);
 
+#define IN
+#define OUT
+#define PARAM_MARKED(T) IN T
+#define PARAM_INDIRECT(T) PARAM_MARKED(T)
+#define PARAM_PLAIN(IN) IN
+#define PARAM_STRING(IN) #IN
+#define PARAM_PASTE(IN) Native##IN
+#define PARAM_PASTED_OUT O##UT int* first, int* second
+#define PARAM_INDIRECT_PASTE PARAM_PASTED_OUT
+#define PARAM_CYCLE PARAM_CYCLE
+typedef void (*MarkedParameter)(PARAM_MARKED(int* value));
+typedef void (*IndirectParameter)(PARAM_INDIRECT(int* value));
+typedef void (*PlainParameter)(PARAM_PLAIN(int* value));
+typedef void (*PastedParameter)(PARAM_PASTED_OUT);
+typedef void (*IndirectPastedParameter)(PARAM_INDIRECT_PASTE);
+const char* ParameterText = PARAM_STRING(IN);
+int PARAM_PASTE(IN);
+int PARAM_CYCLE;
+#undef IN
+#define IN const
+#define PARAM_AFTER(T) PARAM_MARKED(T)
+typedef void (*ConstParameter)(PARAM_AFTER(int* value));
+#undef IN
+
+void NativeGroupedParameter(int (*value));
+void NativeUnnamedGroupedParameter(int (*));
+void NativeNestedParameter(void (*callback)(int (*value)));
+void NativeParameterExpression(int value = (1));
+void NativeParameterAttribute(int* value __attribute__((annotate("value"))));
+
 __attribute__((annotate("first"))) int NativeRedeclared(int first);
 __attribute__((annotate("second"))) int NativeRedeclared(int second);
 int NativeRedeclared(int third);

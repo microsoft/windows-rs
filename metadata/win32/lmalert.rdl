@@ -27,9 +27,9 @@ mod Windows {
         type LPSTD_ALERT = *mut STD_ALERT;
         type LPUSER_OTHER_INFO = *mut USER_OTHER_INFO;
         #[library("NETAPI32.dll")]
-        extern fn NetAlertRaise(#[in] AlertType: LPCWSTR, #[in] Buffer: LPVOID, #[in] BufferSize: DWORD) -> DWORD;
+        extern fn NetAlertRaise(#[in] #[read_only] AlertType: LPCWSTR, #[in] #[read_only] Buffer: LPVOID, #[in] BufferSize: DWORD) -> DWORD;
         #[library("NETAPI32.dll")]
-        extern fn NetAlertRaiseEx(#[in] AlertType: LPCWSTR, #[in] VariableInfo: LPVOID, #[in] VariableInfoSize: DWORD, #[in] ServiceName: LPCWSTR) -> DWORD;
+        extern fn NetAlertRaiseEx(#[in] #[read_only] AlertType: LPCWSTR, #[in] #[read_only] VariableInfo: LPVOID, #[in] VariableInfoSize: DWORD, #[in] #[read_only] ServiceName: LPCWSTR) -> DWORD;
         type PADMIN_OTHER_INFO = *mut ADMIN_OTHER_INFO;
         type PERRLOG_OTHER_INFO = *mut ERRLOG_OTHER_INFO;
         type PPRINT_OTHER_INFO = *mut PRINT_OTHER_INFO;

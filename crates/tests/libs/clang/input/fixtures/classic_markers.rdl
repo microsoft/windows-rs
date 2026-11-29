@@ -1,0 +1,30 @@
+#[win32]
+mod Fixture {
+    extern "C" fn ClassicAfterSal(#[in] value: i32);
+    extern "C" fn ClassicArrayBound(value: *mut i32);
+    extern "C" fn ClassicComment(value: *mut i32);
+    extern "C" fn ClassicConditional(flag: i32, #[in] #[incomplete] value: *mut i32);
+    #[library("fixture.dll")]
+    extern "C" fn ClassicDefault(#[in] #[opt] value: *mut i32);
+    #[library("fixture.dll")]
+    extern "C" fn ClassicDefaultExpression(value: *mut i32);
+    struct ClassicFields {
+        first: *mut i32,
+        second: *mut i32,
+    }
+    extern "C" fn ClassicGrouped(#[in] value: *mut i32);
+    extern "C" fn ClassicGroupedTwice(#[in] value: *mut i32);
+    extern "C" fn ClassicGroupedUnnamed(#[in] param0: *mut i32);
+    extern "C" fn ClassicInput(#[in] value: *mut i32);
+    extern "C" fn ClassicInputOutput(#[in] #[opt] #[out] value: *mut i32);
+    #[library("fixture.dll")]
+    extern "C" fn ClassicKernel(#[in] value: *mut i32);
+    extern "C" fn ClassicMacroParameters(#[in] input: *mut i32, #[out] output: *mut i32);
+    extern "C" fn ClassicMixed(#[buffer(count)] #[in] #[opt] #[read_only] values: *mut i32, count: u32);
+    extern "C" fn ClassicNonempty(value: *const i32);
+    extern "C" fn ClassicOptional(#[opt] value: *mut i32);
+    extern "C" fn ClassicOutput(#[out] value: *mut i32);
+    extern "C" fn ClassicPlainMacro(value: *mut i32);
+    extern "C" fn ClassicRedefined(#[in] input: *mut i32, #[opt] #[out] output: *mut i32);
+    extern "C" fn ClassicUnspecified(value: *mut i32);
+}
