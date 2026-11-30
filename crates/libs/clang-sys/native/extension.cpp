@@ -161,7 +161,7 @@ static WindowsClangStatus functionInfo(clang::QualType value, WindowsClangFuncti
 }
 
 unsigned windows_clang_getABIVersion(void) {
-    return 26;
+    return 27;
 }
 
 WindowsClangStatus windows_clang_getRecordInfo(
@@ -781,6 +781,24 @@ WindowsClangStatus windows_clang_getWrittenName(CXCursor cursor, CXString* name)
     if (written != expected) {
         *name = makeString(written);
     }
+    return WindowsClangSuccess;
+}
+
+WindowsClangStatus windows_clang_getExpansionRange(
+    CXTranslationUnit unit, CXSourceRange range, CXSourceRange* result) {
+    auto ast = translationUnitAST(unit);
+    if (!ast || !result || range.ptr_data[0] != &ast->getSourceManager()) {
+        return WindowsClangInvalidArgument;
+    }
+    auto begin = clang::SourceLocation::getFromRawEncoding(range.begin_int_data);
+    auto end = clang::SourceLocation::getFromRawEncoding(range.end_int_data);
+    if (begin.isInvalid() || end.isInvalid()) {
+        return WindowsClangInvalidArgument;
+    }
+    auto& sources = ast->getSourceManager();
+    *result = range;
+    result->begin_int_data = sources.getExpansionLoc(begin).getRawEncoding();
+    result->end_int_data = sources.getExpansionLoc(end).getRawEncoding();
     return WindowsClangSuccess;
 }
 

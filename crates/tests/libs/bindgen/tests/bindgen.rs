@@ -2009,6 +2009,7 @@ fn default_metadata_output(name: &str, style: &str, filters: &[&str]) -> String 
     let mut builder = windows_bindgen::builder();
     builder.filters(filters).output(&output);
     match style {
+        "minimal" => {}
         "full" => {
             builder.full();
         }
@@ -2036,12 +2037,19 @@ fn real_read_only_handles_retain_typedefs() {
 }
 
 #[test]
-fn real_variadic_exports_are_raw_sys_only() {
+fn real_variadic_exports_are_raw_declarations() {
     let sys = default_metadata_output("variadic-sys", "sys", &["AuthzReportSecurityEvent"]);
     assert!(sys.contains(
         "windows_link::link!(\"authz.dll\" \"C\" fn AuthzReportSecurityEvent(dwflags : DWORD, \
          heventprovider : AUTHZ_SECURITY_EVENT_PROVIDER_HANDLE, dwauditid : DWORD, pusersid : PSID, \
          dwcount : DWORD, ...) -> BOOL);"
+    ));
+    let minimal =
+        default_metadata_output("variadic-minimal", "minimal", &["AuthzReportSecurityEvent"]);
+    assert!(minimal.contains(
+        "windows_core::link!(\"authz.dll\" \"C\" fn AuthzReportSecurityEvent(dwflags : DWORD, \
+         heventprovider : AUTHZ_SECURITY_EVENT_PROVIDER_HANDLE, dwauditid : DWORD, pusersid : PSID, \
+         dwcount : DWORD, ...) -> windows_core::BOOL);"
     ));
 }
 

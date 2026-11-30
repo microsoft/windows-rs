@@ -23,7 +23,7 @@ use super::*;
 /// - `--modules`: Nests items in one module per namespace.
 /// - `--package`: Generates a package with one file per namespace.
 /// - `--sys`: Generates raw bindings that depend only on `windows-link`.
-/// - `--extern`: Uses extern declarations; must follow `--sys`.
+/// - `--extern`: Uses extern declarations in any style; the caller supplies import libraries.
 /// - `--full`: Adds class wrappers, inherited forwarders, handle wrappers, and implementation traits
 ///   for interfaces not marked `ExclusiveTo`.
 /// - `--implement`: Implementation traits for dotted interface names or namespace prefixes.

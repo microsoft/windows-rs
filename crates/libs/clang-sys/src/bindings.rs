@@ -371,6 +371,7 @@ windows_link::link!("windows_clang.dll" "C" fn windows_clang_getConstantInitiali
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getConstantIntegerElement(cursor : CXCursor, indices : *const u32, count : u32, value : *mut u64) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getConstantPointerInitializer(cursor : CXCursor, value : *mut i64) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getDeprecation(cursor : CXCursor, message : *mut CXString, replacement : *mut CXString) -> WindowsClangStatus);
+windows_link::link!("windows_clang.dll" "C" fn windows_clang_getExpansionRange(unit : CXTranslationUnit, range : CXSourceRange, result : *mut CXSourceRange) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getFieldInitializer(cursor : CXCursor, has_initializer : *mut u32) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getFunctionInfo(r#type : CXType, info : *mut WindowsClangFunctionInfo) -> WindowsClangStatus);
 windows_link::link!("windows_clang.dll" "C" fn windows_clang_getImportConvention(cursor : CXCursor, info : *mut WindowsClangImportConvention) -> WindowsClangStatus);

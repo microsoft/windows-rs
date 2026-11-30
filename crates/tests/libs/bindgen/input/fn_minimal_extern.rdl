@@ -1,0 +1,15 @@
+//! --filter Test --extern
+#[win32]
+mod Test {
+    #[library("test.dll")]
+    extern "C" fn OnlyVariadic(...) -> u32;
+
+    #[library("test.dll")]
+    extern fn ExternStatusFunction(#[in] value: u32) -> HRESULT;
+
+    #[library("ordinal_fixture.dll", import = "#17")]
+    extern fn Ordinal(value: i32) -> i32;
+
+    #[library("msvcrt.dll")]
+    extern "C" fn sprintf(#[out] buffer: *mut i8, #[in] format: *const i8, ...) -> i32;
+}

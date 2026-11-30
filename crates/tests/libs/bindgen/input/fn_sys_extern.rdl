@@ -1,6 +1,9 @@
-//! --filter Test --sys --extern
+//! --filter Test --extern --sys
 #[win32]
 mod Test {
+    #[library("test.dll")]
+    extern "C" fn OnlyVariadic(...) -> u32;
+
     #[library("test.dll")]
     extern fn ExternFunction() -> u32;
 }

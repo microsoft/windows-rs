@@ -600,7 +600,7 @@ fn author_variadic(name: &str) -> (String, String) {
 #[test]
 #[should_panic(
     expected = "windows-bindgen: selected variadic function `Test.VariadicFunc` cannot be projected \
-                by full or minimal bindings; use `--sys` for its raw declaration"
+                by full bindings; use default or `--sys` for its raw declaration"
 )]
 fn exact_full_variadic_selection_panics() {
     let (winmd, output) = author_variadic("exact_full_variadic");
@@ -612,23 +612,6 @@ fn exact_full_variadic_selection_panics() {
         "--filter",
         "Test.VariadicFunc",
         "--full",
-    ]);
-}
-
-#[test]
-#[should_panic(
-    expected = "windows-bindgen: selected variadic function `Test.VariadicFunc` cannot be projected \
-                by full or minimal bindings; use `--sys` for its raw declaration"
-)]
-fn exact_minimal_variadic_selection_panics() {
-    let (winmd, output) = author_variadic("exact_minimal_variadic");
-    windows_bindgen::bindgen([
-        "--in",
-        &winmd,
-        "--out",
-        &output,
-        "--filter",
-        "Test.VariadicFunc",
     ]);
 }
 
@@ -652,8 +635,8 @@ fn exact_fastcall_variadic_selection_panics() {
 
 #[test]
 #[should_panic(expected = "windows-bindgen: selected variadic function \
-                `Windows.Win32.AuthzReportSecurityEvent` cannot be projected by full or minimal \
-                bindings; use `--sys` for its raw declaration")]
+                `Windows.Win32.AuthzReportSecurityEvent` cannot be projected by full \
+                bindings; use default or `--sys` for its raw declaration")]
 fn exact_real_variadic_selection_panics() {
     let output = std::path::Path::new(env!("OUT_DIR")).join("real_variadic.rs");
     windows_bindgen::bindgen([
@@ -663,5 +646,6 @@ fn exact_real_variadic_selection_panics() {
         output.to_str().unwrap(),
         "--filter",
         "Windows.Win32.AuthzReportSecurityEvent",
+        "--full",
     ]);
 }

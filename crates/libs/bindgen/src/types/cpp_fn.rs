@@ -43,7 +43,11 @@ impl CppFn {
         let return_sig = config.write_return_sig(self.method, &signature, underlying_types);
 
         let vararg = if signature.call_flags.contains(MethodCallAttributes::VARARG) {
-            quote! { , ... }
+            if signature.params.is_empty() {
+                quote! { ... }
+            } else {
+                quote! { , ... }
+            }
         } else {
             quote! {}
         };
@@ -124,7 +128,7 @@ impl CppFn {
         let signature = self.write_extern_signature(config, underlying_types);
         let link = to_ident(config.link);
 
-        if config.bindgen.style.sys_fn_extern() {
+        if config.bindgen.extern_fns {
             quote! {
                 unsafe extern #abi {
                     pub fn #name #signature;
@@ -153,10 +157,10 @@ impl CppFn {
 
         // Legacy packages keep the fixed-parameter wrapper, which calls the variadic declaration
         // without variadic arguments.
-        if variadic && !config.bindgen.style.is_sys() && !config.reader.legacy() {
+        if variadic && config.bindgen.style == Style::Full && !config.reader.legacy() {
             return self.reject_variadic(
                 config,
-                "cannot be projected by full or minimal bindings; use `--sys` for its raw \
+                "cannot be projected by full bindings; use default or `--sys` for its raw \
                  declaration",
             );
         }
@@ -175,9 +179,7 @@ impl CppFn {
 
         if config.bindgen.style.is_sys() || config.bindgen.style.is_minimal() {
             // `link!` already emits the function-pointer alias unless `--extern` bypasses it.
-            let link_emits_fn_ptr = !config.bindgen.style.sys_fn_extern();
-
-            let fn_ptr = if config.bindgen.style.is_sys() && !link_emits_fn_ptr {
+            let fn_ptr = if config.bindgen.extern_fns {
                 let fn_ptr = self.write_fn_ptr(config, false);
 
                 quote! {

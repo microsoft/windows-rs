@@ -48,6 +48,10 @@ void NativeNestedParameter(void (*callback)(int (*value)));
 void NativeParameterExpression(int value = (1));
 void NativeParameterAttribute(int* value __attribute__((annotate("value"))));
 
+#define NATIVE_LOCATION_PARAMETER int* value
+#define NATIVE_LOCATION_NESTED NATIVE_LOCATION_PARAMETER
+void NativeMacroLocation(NATIVE_LOCATION_NESTED);
+
 __attribute__((annotate("first"))) int NativeRedeclared(int first);
 __attribute__((annotate("second"))) int NativeRedeclared(int second);
 int NativeRedeclared(int third);

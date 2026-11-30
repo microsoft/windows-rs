@@ -130,6 +130,10 @@ enum WindowsClangLanguageLinkage {
 WINDOWS_CLANG_API unsigned windows_clang_getABIVersion(void);
 WINDOWS_CLANG_API const char* windows_clang_getLLVMVersion(void);
 WINDOWS_CLANG_API const void* windows_clang_getRuntimeIdentity(void);
+// Outermost expansion endpoints, retaining their file instances without a filename lookup.
+// The input range must belong to unit. Cross-file ranges remain cross-file.
+WINDOWS_CLANG_API enum WindowsClangStatus windows_clang_getExpansionRange(
+    CXTranslationUnit unit, CXSourceRange range, CXSourceRange* result);
 // Names are static strings owned by the library; non-attribute inputs return null.
 WINDOWS_CLANG_API const char* windows_clang_getAttributeKindName(CXCursor cursor);
 WINDOWS_CLANG_API const char* windows_clang_getTypeAttributeKindName(CXType type);

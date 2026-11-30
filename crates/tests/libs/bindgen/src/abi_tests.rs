@@ -1,6 +1,28 @@
 use super::abi::*;
 use core::{ffi::c_void, mem::MaybeUninit, ptr::null_mut};
 
+#[cfg(not(miri))]
+#[test]
+fn minimal_variadic_imports() {
+    #[cfg_attr(target_env = "msvc", link(name = "legacy_stdio_definitions"))]
+    #[cfg_attr(not(target_env = "msvc"), link(name = "msvcrt"))]
+    unsafe extern "C" {}
+
+    let linked: super::variadic_fn_minimal::sprintf = super::variadic_fn_minimal::sprintf;
+    let external: super::fn_minimal_extern::sprintf = super::fn_minimal_extern::sprintf;
+    for call in [linked, external] {
+        let mut buffer = [0; 32];
+        assert_eq!(
+            unsafe { call(buffer.as_mut_ptr(), c"%d %.1f".as_ptr(), 42i32, 3.5f64) },
+            6
+        );
+        assert_eq!(
+            unsafe { core::ffi::CStr::from_ptr(buffer.as_ptr()) },
+            c"42 3.5"
+        );
+    }
+}
+
 #[test]
 fn optional_output_buffer() {
     let mut values = [99; 4];

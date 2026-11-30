@@ -3,20 +3,16 @@ use super::*;
 type Token = (CXTokenKind, String, CXSourceLocation, u32);
 
 /// Tokens of `owner`'s extent, or `None` when the extent spans more than one expansion file.
-fn tokens(owner: CXCursor) -> Option<Vec<Token>> {
+fn tokens(owner: CXCursor) -> Result<Option<Vec<Token>>, Error> {
     let unit = unsafe { clang_Cursor_getTranslationUnit(owner) };
-    let extent = unsafe { clang_getCursorExtent(owner) };
-    let (source_file, start) = expansion(unsafe { clang_getRangeStart(extent) });
-    let (end_file, end) = expansion(unsafe { clang_getRangeEnd(extent) });
+    let mut extent = unsafe { clang_getCursorExtent(owner) };
+    let (source_file, _) = expansion(unsafe { clang_getRangeStart(extent) });
+    let (end_file, _) = expansion(unsafe { clang_getRangeEnd(extent) });
     if source_file.is_null() || source_file != end_file {
-        return None;
+        return Ok(None);
     }
-    let extent = unsafe {
-        clang_getRange(
-            clang_getLocationForOffset(unit, source_file, start),
-            clang_getLocationForOffset(unit, source_file, end),
-        )
-    };
+    let status = unsafe { windows_clang_getExpansionRange(unit, extent, &raw mut extent) };
+    check(status, owner, "source expansion range unavailable")?;
     let mut tokens = std::ptr::null_mut();
     let mut count = 0;
     unsafe {
@@ -47,7 +43,7 @@ fn tokens(owner: CXCursor) -> Option<Vec<Token>> {
     unsafe {
         clang_disposeTokens(unit, tokens, count);
     }
-    same_file.then_some(owned)
+    Ok(same_file.then_some(owned))
 }
 
 impl Capture<'_> {
@@ -87,12 +83,12 @@ impl Capture<'_> {
     }
 
     /// Comments between the start of a method declaration and its name.
-    pub(super) fn method_comments(&mut self, method: CXCursor) -> Vec<Comment> {
-        let Some(owned) = tokens(method) else {
-            return Vec::new();
+    pub(super) fn method_comments(&mut self, method: CXCursor) -> Result<Vec<Comment>, Error> {
+        let Some(owned) = tokens(method)? else {
+            return Ok(Vec::new());
         };
         let name = expansion(unsafe { clang_getCursorLocation(method) }).1;
-        owned
+        Ok(owned
             .iter()
             .take_while(|(_, _, _, offset)| *offset < name)
             .filter(|(kind, ..)| *kind == CXToken_Comment)
@@ -100,7 +96,7 @@ impl Capture<'_> {
                 text: text.clone(),
                 location: self.location_at(*location),
             })
-            .collect()
+            .collect())
     }
 
     pub(super) fn parameter_contracts(
@@ -111,7 +107,7 @@ impl Capture<'_> {
         if parameters.is_empty() {
             return Ok(());
         }
-        let Some(owned) = tokens(owner) else {
+        let Some(owned) = tokens(owner)? else {
             return Ok(());
         };
         let cursors: Vec<_> = children(owner)
@@ -242,7 +238,7 @@ impl Capture<'_> {
                     }
                 }
                 if *kind == CXToken_Identifier {
-                    if let Some(marker) = parameter_marker(unit, *location) {
+                    if let Some(marker) = parameter_marker(unit, *location)? {
                         parameter.attributes.push(Attribute {
                             kind: AttributeKind::ParameterMarker(marker),
                             location: Some(self.location_at(*location)),
@@ -298,7 +294,7 @@ fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
         return Ok(true);
     }
     let unit = unsafe { clang_Cursor_getTranslationUnit(cursor) };
-    let source = tokens(cursor)
+    let source = tokens(cursor)?
         .ok_or_else(|| unsupported(cursor, "parameter macro source is unavailable"))?;
     for (kind, _, location, _) in source {
         if kind == CXToken_Identifier {
@@ -317,26 +313,31 @@ fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
 fn parameter_marker(
     unit: CXTranslationUnit,
     location: CXSourceLocation,
-) -> Option<ParameterMarker> {
+) -> Result<Option<ParameterMarker>, Error> {
     let expansion = unsafe { clang_getCursor(unit, location) };
     if expansion.kind != CXCursor_MacroExpansion {
-        return None;
+        return Ok(None);
     }
     let definition = unsafe { clang_getCursorReferenced(expansion) };
-    if definition.kind != CXCursor_MacroDefinition
-        || tokens(definition)?
-            .iter()
-            .filter(|(kind, ..)| *kind != CXToken_Comment)
-            .count()
-            != 1
+    if definition.kind != CXCursor_MacroDefinition {
+        return Ok(None);
+    }
+    let Some(tokens) = tokens(definition)? else {
+        return Ok(None);
+    };
+    if tokens
+        .iter()
+        .filter(|(kind, ..)| *kind != CXToken_Comment)
+        .count()
+        != 1
     {
-        return None;
+        return Ok(None);
     }
     let name = text(unsafe { clang_getCursorSpelling(expansion) });
-    match name.as_str() {
+    Ok(match name.as_str() {
         "IN" => Some(ParameterMarker::Input),
         "OUT" => Some(ParameterMarker::Output),
         "OPTIONAL" => Some(ParameterMarker::Optional),
         _ => None,
-    }
+    })
 }

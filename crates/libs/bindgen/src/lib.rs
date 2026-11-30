@@ -87,6 +87,7 @@ pub struct Bindgen {
     rustfmt: Option<String>,
     layout: Layout,
     style: Style,
+    extern_fns: bool,
     dead_code: bool,
 }
 
@@ -126,23 +127,16 @@ enum Style {
     /// Full-fidelity bindings.
     Full,
     /// Raw / sys-style bindings.
-    Sys {
-        /// When `true`, emit `extern { fn ... }` instead of `link!` macros.
-        extern_fns: bool,
-    },
+    Sys,
 }
 
 impl Style {
     fn is_sys(self) -> bool {
-        matches!(self, Self::Sys { .. })
+        matches!(self, Self::Sys)
     }
     fn is_minimal(self) -> bool {
         matches!(self, Self::Minimal)
     }
-    fn sys_fn_extern(self) -> bool {
-        matches!(self, Self::Sys { extern_fns: true })
-    }
-
     /// Minimal bindings use the class's default interface directly.
     fn emit_class_methods(self) -> bool {
         !self.is_minimal()
@@ -467,11 +461,11 @@ impl Bindgen {
     /// Mutually exclusive with [`Bindgen::full`].
     #[track_caller]
     pub fn sys(&mut self) -> &mut Self {
-        let extern_fns = matches!(self.style, Style::Sys { extern_fns: true });
-        if matches!(self.style, Style::Full) {
-            panic!("cannot combine `--sys` and `--full`");
-        }
-        self.style = Style::Sys { extern_fns };
+        assert!(
+            self.style != Style::Full,
+            "cannot combine `--sys` and `--full`"
+        );
+        self.style = Style::Sys;
         self
     }
 
@@ -485,23 +479,16 @@ impl Bindgen {
     /// Mutually exclusive with [`Bindgen::sys`].
     #[track_caller]
     pub fn full(&mut self) -> &mut Self {
-        if matches!(self.style, Style::Sys { .. }) {
-            panic!("cannot combine `--sys` and `--full`");
-        }
+        assert!(!self.style.is_sys(), "cannot combine `--sys` and `--full`");
         self.style = Style::Full;
         self
     }
 
-    /// Generate `extern` declarations rather than `link!` macros for sys-style Rust bindings.
+    /// Generate `extern` declarations rather than `link!` macros in any binding style.
     ///
-    /// Call after [`Bindgen::sys`]; panics otherwise.
     /// DLL and entry-point selection are left to the caller's import libraries, including ordinals.
-    #[track_caller]
     pub fn extern_fns(&mut self) -> &mut Self {
-        match &mut self.style {
-            Style::Sys { extern_fns } => *extern_fns = true,
-            _ => panic!("`--extern` requires `--sys`"),
-        }
+        self.extern_fns = true;
         self
     }
 

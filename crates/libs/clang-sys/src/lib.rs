@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 pub const LIBCLANG_VERSION: &str = "22.1.8";
 
 // Matches `windows_clang_getABIVersion` in native/extension.cpp.
-const ABI_VERSION: u32 = 26;
+const ABI_VERSION: u32 = 27;
 const BASE: &str = "libclang.dll";
 const EXTENSION: &str = "windows_clang.dll";
 
