@@ -99,8 +99,10 @@ expressions or struct-field suffixes. Annotated parameters of structural callbac
 markers with unresolved ownership are unsupported. Token pasting in a parameter macro's replacement
 graph is also unsupported, even when a particular expansion would contain no marker.
 
-`read_only` records an unconditional SAL read-only contract on the outer data pointer. It does not
-change native qualifiers or typedef definitions. Bindgen projects read-only `PSTR`/`LPSTR` and
+`read_only` records one unconditional SAL input contract on the outer data pointer: `_In_`,
+`_In_opt_`, `_In_z_`, `_In_opt_z_`, supported `_In_reads_*` forms and their recognized legacy
+equivalents such as `__in` and `__in_ecount`. It does not change native qualifiers or typedef
+definitions. Bindgen projects read-only `PSTR`/`LPSTR` and
 `PWSTR`/`LPWSTR` parameters as `PCSTR` and `PCWSTR`. It qualifies only the outer pointer:
 `_In_ int**` becomes `*const *mut i32`, and `_In_ PWSTR*` becomes `*const PWSTR`, not `*const PCWSTR`.
 Other named typedefs retain their spelling: `_In_ HWND` stays `HWND`, `_In_ PPOINT` stays `PPOINT`,
@@ -153,7 +155,7 @@ optionality and success conditions.
 
 | Header | RDL |
 | --- | --- |
-| `_In_z_ const char* name` | `#[in] #[null_terminated] name: *const i8` |
+| `_In_z_ const char* name` | `#[in] #[null_terminated] #[read_only] name: *const i8` |
 | `_Pre_ _NullNull_terminated_ const unsigned short* names` | `#[null_null_terminated] names: *const u16` |
 
 The double-zero form stands alone. Both markers describe the parameter's direct buffer, not a pointer
@@ -408,13 +410,59 @@ metadata round trips are not a substitute for consumer and generated-code covera
 ## Metadata encoding
 
 Attributes are in `Windows.Win32.Metadata` unless qualified, written without the `Attribute`
-suffix. `Native` attributes preserve C/C++ declaration details; unprefixed attributes state
-language-neutral API facts.
+suffix. `Native` attributes preserve declaration identity and representation. Other attributes
+describe contracts, target availability or type properties such as scoped enums; the absence of
+the prefix does not imply a language-neutral origin.
+
+### Custom attribute inventory
+
+The [metadata seed](../metadata/metadata.rdl) defines these 22 types. Their definitions are
+hand-authored; header capture derives each application from the evidence below. Explicit RDL can
+also supply these facts. Consumer behavior describes modern native metadata, not legacy package
+projection.
+
+| Attribute | Header producer and owner | Rust consumer |
+| --- | --- | --- |
+| `AssociatedEnum` | Checked `_Win32_AssociatedEnum_` on integer parameters, results or fields | Retain the enum dependency without changing native storage |
+| `DoesNotReturn` | Compiler noreturn on a callable | `-> !` for a void result |
+| `MustUse` | Unconditional SAL result-inspection contract on a callable | `#[must_use]` on eligible wrappers, not raw imports |
+| `Encoding` | Compiler-observed narrow or wide string constant | Select the string constant representation |
+| `NativeTypedef` | Written native typedef identity, represented by an RDL `type` declaration | Retain the named alias |
+| `NativeAnonymous` | Unnamed nested record and its owning native field position | Preserve nested identity |
+| `NativePointer64` | Compiler-observed fixed 64-bit pointer storage | Decode the required pointer modifier and preserve storage width |
+| `RetVal` | MIDL `[retval]` or checked trailing COM returned-pointer inference | Lift eligible output storage into a result |
+| `SupportedArchitecture` | Declaration presence or shape across parsing targets | Select architecture variants and emit `cfg` |
+| `Alignment` | Native alignment requests and checked record layout | Preserve record and member alignment |
+| `Buffer` | Supported SAL entry extent on a parameter | Retain pointer/count arguments; block scalar-result and query lifting |
+| `NullTerminated` | Unambiguous direct-buffer SAL termination | No Rust transformation |
+| `NullNullTerminated` | Unambiguous direct-buffer SAL double-zero termination | No Rust transformation |
+| `Reserved` | SAL `_Reserved_` on a parameter | Optional pointer where supported; does not enforce zero |
+| `ReadOnly` | One unconditional SAL input-access contract on an outer data pointer | Read-only outer pointer projection; preserve other named typedefs |
+| `ComOutPtr` | SAL COM out-pointer or MIDL `[iid_is]` parameter | Eligible typed COM-query projection |
+| `ScopedEnum` | Compiler-observed C++ scoped enum | Newtype with scoped constants |
+| `NativeBitfield` | Compiler field types, widths and bit offsets | Typed accessors over backing storage |
+| `Incomplete` | Parameter contracts retained in capture but not expressible in publication | Block result/query transformations on the parameter |
+| `Deprecated` | Compiler deprecation and any relocated typedef owner | No Rust transformation |
+| `NativeOverrideSlot` | Compiler-observed inherited virtual slot | Validate and reuse the inherited vtable slot |
+| `NativeBase` | Compiler-observed C++ base-subobject layout | Preserve base fields and vptr storage |
+
+`NullTerminated`, `NullNullTerminated` and `Deprecated` remain metadata facts without a Rust
+transformation. Their presence is not evidence of end-to-end support in another consumer.
+`NativePointer64` is a required type modifier, not a custom-attribute application on a declaration.
+
+Capture and publication are implemented in [the clang projection](../crates/libs/clang/src/projection).
+[RDL short forms](../crates/libs/rdl/src/lib.rs) and
+[attribute encoding](../crates/libs/rdl/src/reader/attribute_ref.rs) map the vocabulary to metadata.
+The [metadata reader](../crates/libs/metadata/src/reader) and
+[bindgen types](../crates/libs/bindgen/src/types) implement the consumer side.
+
+### Encoding forms
 
 | RDL | Metadata |
 | --- | --- |
 | `in`, `out`, `opt` | Param flags `In`, `Out`, `Optional` |
 | `reserved`, `retval`, `incomplete` | `Reserved`, `RetVal`, `Incomplete` |
+| `read_only` | `ReadOnly`; separate from native `IsConst` type modifiers |
 | `iid_is` | `ComOutPtr` |
 | `buffer(count)`, `buffer(bytes(count))` | `Buffer`, with `CountConst` or `CountParamIndex`, plus `Dereference` and `Bytes` when needed |
 | `null_terminated`, `encoding` | `NullTerminated`, `Encoding` |
