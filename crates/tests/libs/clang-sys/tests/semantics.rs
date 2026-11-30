@@ -20,6 +20,7 @@ fn native_semantics() {
                 .find(|cursor| text(unsafe { clang_getCursorSpelling(**cursor) }) == name)
                 .unwrap()
         };
+        expansion_ranges(session.unit, &find);
         for (name, expected) in [
             ("NativeGroupedParameter", vec![0, 1]),
             ("NativeUnnamedGroupedParameter", vec![0, 1]),
@@ -1300,7 +1301,7 @@ fn native_semantics() {
     std::thread::scope(|scope| {
         for _ in 0..3 {
             scope.spawn(|| {
-                assert_eq!(unsafe { windows_clang_getABIVersion() }, 26);
+                assert_eq!(unsafe { windows_clang_getABIVersion() }, 27);
                 assert_eq!(
                     native_name(unsafe { windows_clang_getLLVMVersion() }),
                     LIBCLANG_VERSION
@@ -1308,6 +1309,83 @@ fn native_semantics() {
             });
         }
     });
+}
+
+fn expansion_ranges(unit: CXTranslationUnit, find: &impl Fn(&str) -> CXCursor) {
+    let plain = unsafe { clang_getCursorExtent(find("NativeGroupedParameter")) };
+    let macro_range = unsafe { clang_getCursorExtent(children(find("NativeMacroLocation"))[0]) };
+    let argument = unsafe { clang_getCursorExtent(children(find("PlainParameter"))[0]) };
+    let cross_file = unsafe {
+        clang_getRange(
+            clang_getCursorLocation(find("__clang__")),
+            clang_getCursorLocation(find("NativeGroupedParameter")),
+        )
+    };
+    for original in [plain, macro_range, argument, cross_file] {
+        let mut expanded = unsafe { clang_getNullRange() };
+        assert_eq!(
+            unsafe { windows_clang_getExpansionRange(unit, original, &raw mut expanded) },
+            WindowsClangSuccess,
+        );
+        // The built-in buffer has no CXFile for a filename round-trip.
+        if unsafe { clang_equalRanges(original, cross_file) } != 0 {
+            assert_ne!(unsafe { clang_equalRanges(expanded, original) }, 0);
+            continue;
+        }
+        for (before, after) in unsafe {
+            [
+                (clang_getRangeStart(original), clang_getRangeStart(expanded)),
+                (clang_getRangeEnd(original), clang_getRangeEnd(expanded)),
+            ]
+        } {
+            let mut file = std::ptr::null_mut();
+            let mut offset = 0;
+            unsafe {
+                clang_getExpansionLocation(
+                    before,
+                    &raw mut file,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    &raw mut offset,
+                );
+            }
+            let expected = unsafe { clang_getLocationForOffset(unit, file, offset) };
+            assert_ne!(
+                unsafe { clang_equalLocations(after, expected) },
+                0,
+                "file={file:p} offset={offset} before={} after={} expected={}",
+                before.int_data,
+                after.int_data,
+                expected.int_data,
+            );
+        }
+        if unsafe { clang_equalRanges(original, macro_range) } != 0 {
+            assert_eq!(unsafe { clang_equalRanges(original, expanded) }, 0);
+            let mut tokens = std::ptr::null_mut();
+            let mut count = 0;
+            unsafe { clang_tokenize(unit, expanded, &raw mut tokens, &raw mut count) };
+            let spelling: Vec<_> = (0..count as usize)
+                .map(|index| text(unsafe { clang_getTokenSpelling(unit, *tokens.add(index)) }))
+                .collect();
+            unsafe { clang_disposeTokens(unit, tokens, count) };
+            assert_eq!(spelling, ["NATIVE_LOCATION_NESTED"]);
+        }
+    }
+    for (unit, range) in [
+        (std::ptr::null_mut(), plain),
+        (unit, unsafe { clang_getNullRange() }),
+    ] {
+        let mut output = plain;
+        assert_eq!(
+            unsafe { windows_clang_getExpansionRange(unit, range, &raw mut output) },
+            WindowsClangInvalidArgument,
+        );
+        assert_ne!(unsafe { clang_equalRanges(output, plain) }, 0);
+    }
+    assert_eq!(
+        unsafe { windows_clang_getExpansionRange(unit, plain, std::ptr::null_mut()) },
+        WindowsClangInvalidArgument,
+    );
 }
 
 fn import_conventions(target: &str, find: &impl Fn(&str) -> CXCursor) {

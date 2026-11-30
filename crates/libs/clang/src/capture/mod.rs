@@ -946,7 +946,7 @@ impl Capture<'_> {
                         overrides: inherited.is_some(),
                         pure: unsafe { clang_CXXMethod_isPureVirtual(child) } != 0,
                         observation: self.function_observation(child)?,
-                        comments: self.method_comments(child),
+                        comments: self.method_comments(child)?,
                     });
                     continue;
                 }
