@@ -282,7 +282,6 @@ impl<T: ComObjectInner> From<T> for ComObject<T> {
     }
 }
 
-// Delegate hashing, if implemented.
 impl<T: ComObjectInner + core::hash::Hash> core::hash::Hash for ComObject<T> {
     fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
         self.get().hash(state);

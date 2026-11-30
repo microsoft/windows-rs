@@ -17,7 +17,7 @@ pub fn yml() {
 
         let names: Vec<_> = crates.iter().map(|c| c.package.name.as_str()).collect();
         let line = format!(
-            "      - name: Check\n        run: cargo doc --no-deps {}\n",
+            "      - name: Check\n        run: cargo doc --no-deps {} --features windows-clang/projection\n",
             names
                 .iter()
                 .map(|n| format!("-p {n}"))

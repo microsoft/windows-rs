@@ -191,12 +191,10 @@ impl FontFace {
         unsafe { localized(&self.0.GetFamilyNames().unwrap()) }
     }
 
-    /// Returns the weight.
     pub fn weight(&self) -> FontWeight {
         FontWeight(unsafe { self.0.GetWeight() }.try_into().unwrap())
     }
 
-    /// Returns the style.
     pub fn style(&self) -> FontStyle {
         FontStyle::from_abi(unsafe { self.0.GetStyle() })
     }
