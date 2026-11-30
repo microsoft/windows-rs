@@ -19,7 +19,6 @@ impl AlphaMode {
     }
 }
 
-/// Converts a [`Rect`] to its Direct2D representation.
 pub(crate) trait RectAbi {
     fn to_abi(self) -> D2D_RECT_F;
 }
@@ -44,7 +43,6 @@ pub struct Ellipse {
 }
 
 impl Ellipse {
-    /// Creates an ellipse from a center point and radii.
     pub const fn new(center: Vector2, radius_x: f32, radius_y: f32) -> Self {
         Self {
             center,
@@ -80,7 +78,6 @@ pub struct RoundedRect {
 }
 
 impl RoundedRect {
-    /// Creates a rounded rectangle from a rectangle and corner radii.
     pub const fn new(rect: Rect, radius_x: f32, radius_y: f32) -> Self {
         Self {
             rect,
@@ -123,7 +120,6 @@ pub trait Paint: sealed::Sealed {
 pub struct Brush(pub(crate) ID2D1SolidColorBrush);
 
 impl Brush {
-    /// Changes the brush color.
     pub fn set_color(&self, color: ColorF) {
         let c: D2D1_COLOR_F = color.into();
         unsafe { self.0.SetColor(&c) };
@@ -166,7 +162,6 @@ pub struct GradientStop {
 }
 
 impl GradientStop {
-    /// Creates a gradient stop at the given position and color.
     pub const fn new(position: f32, color: ColorF) -> Self {
         Self { position, color }
     }

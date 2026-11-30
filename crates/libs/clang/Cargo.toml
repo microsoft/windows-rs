@@ -25,3 +25,4 @@ projection = ["dep:windows-rdl", "dep:windows-metadata", "dep:proc-macro2", "dep
 [package.metadata.docs.rs]
 default-target = "x86_64-pc-windows-msvc"
 targets = []
+features = ["projection"]

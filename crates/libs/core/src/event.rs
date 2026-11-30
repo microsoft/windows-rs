@@ -84,7 +84,6 @@ impl<T: Interface> Event<T> {
             if let Some(delegates) = guard.as_ref() {
                 delegates.clone()
             } else {
-                // No delegates to call.
                 return;
             }
         };
