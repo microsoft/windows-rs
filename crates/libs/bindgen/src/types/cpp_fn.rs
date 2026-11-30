@@ -43,7 +43,11 @@ impl CppFn {
         let return_sig = config.write_return_sig(self.method, &signature, underlying_types);
 
         let vararg = if signature.call_flags.contains(MethodCallAttributes::VARARG) {
-            quote! { , ... }
+            if signature.params.is_empty() {
+                quote! { ... }
+            } else {
+                quote! { , ... }
+            }
         } else {
             quote! {}
         };

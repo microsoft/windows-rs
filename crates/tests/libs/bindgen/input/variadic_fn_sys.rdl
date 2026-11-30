@@ -2,6 +2,9 @@
 #[win32]
 mod Test {
     #[library("test.dll")]
+    extern "C" fn OnlyVariadic(...) -> u32;
+
+    #[library("test.dll")]
     extern "system" fn VariadicFunc(#[in] count: u32, ...) -> u32;
 
     #[library("test.dll")]
