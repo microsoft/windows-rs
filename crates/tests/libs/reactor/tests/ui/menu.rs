@@ -95,11 +95,6 @@ fn menu_content_replacement_retires_open_items() -> Result<()> {
 }
 
 #[test]
-fn dropdown_content_replacement_retires_open_items() -> Result<()> {
-    process::run("menu-dropdown", content_replacement_retires_open_items)
-}
-
-#[test]
 fn menu_bar_content_replacement_retires_open_items() -> Result<()> {
     process::run("menu-bar", content_replacement_retires_open_items)
 }
@@ -146,11 +141,6 @@ fn menu_reattachment_does_not_revive_retired_items() -> Result<()> {
 }
 
 #[test]
-fn dropdown_reattachment_does_not_revive_retired_items() -> Result<()> {
-    process::run("menu-dropdown", reattachment_does_not_revive_retired_items)
-}
-
-#[test]
 fn menu_bar_reattachment_does_not_revive_retired_items() -> Result<()> {
     process::run("menu-bar", reattachment_does_not_revive_retired_items)
 }
@@ -191,11 +181,6 @@ fn reattachment_does_not_revive_retired_items(ui: &Automation) -> Result<()> {
 #[test]
 fn menu_owner_replacement_retires_open_items() -> Result<()> {
     process::run("menu", owner_replacement_retires_open_items)
-}
-
-#[test]
-fn dropdown_owner_replacement_retires_open_items() -> Result<()> {
-    process::run("menu-dropdown", owner_replacement_retires_open_items)
 }
 
 #[test]

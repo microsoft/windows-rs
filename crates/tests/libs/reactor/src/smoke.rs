@@ -156,6 +156,16 @@ impl Component for SmokeFixture {
                 .content(id)
                 .on_click(context.message(message))
         };
+        let mut advance = button("advance", Message::Advance);
+        if self.generation.is_multiple_of(2) {
+            // Exercise resource boxing, clearing, and reapplication on a retained native button.
+            advance = advance.resource_overrides(
+                ResourceOverrides::new()
+                    .set("ButtonBackground", Color::rgb(178, 34, 34))
+                    .set("ButtonBorderThemeThickness", Thickness::uniform(2.0))
+                    .set("ControlCornerRadius", CornerRadius::uniform(8.0)),
+            );
+        }
         let event = |name| context.message(Message::Event(name));
         let actions = StackPanel::new()
             .orientation(Orientation::Horizontal)
@@ -212,7 +222,7 @@ impl Component for SmokeFixture {
                 .orientation(Orientation::Horizontal)
                 .spacing(8.0)
                 .children((
-                    button("advance", Message::Advance),
+                    advance,
                     button("hide", Message::Show(false)),
                     button("show", Message::Show(true)),
                 ))
