@@ -157,7 +157,7 @@ impl Component for SmokeFixture {
                 .on_click(context.message(message))
         };
         let mut advance = button("advance", Message::Advance);
-        if self.generation % 2 == 0 {
+        if self.generation.is_multiple_of(2) {
             // Exercise resource boxing, clearing, and reapplication on a retained native button.
             advance = advance.resource_overrides(
                 ResourceOverrides::new()
