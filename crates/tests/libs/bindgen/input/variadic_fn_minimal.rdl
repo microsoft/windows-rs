@@ -12,4 +12,7 @@ mod Test {
 
     #[library("test.dll")]
     extern "fastcall" fn VariadicFastcall(#[in] count: u32, ...) -> u32;
+
+    #[library("msvcrt.dll")]
+    extern "C" fn sprintf(#[out] buffer: *mut i8, #[in] format: *const i8, ...) -> i32;
 }

@@ -440,6 +440,12 @@ for reproducible bugs. Remove resolved entries rather than appending a history o
 
 ### Metadata and tooling
 
+- x86 raw import spelling: `link!` in `crates/libs/link/src/lib.rs` imports `scprintf` for
+  `extern "C" fn _scprintf(format: *const i8, ...) -> i32`, but `msvcrt.dll` exports `_scprintf`.
+  Reproduces without bindgen on Rust 1.100.0 for `i686-pc-windows-msvc`, using a plain
+  `#[link(name = "msvcrt.dll", kind = "raw-dylib", modifiers = "+verbatim",
+  import_name_type = "undecorated")]` declaration. A passing `sprintf` call tests argument
+  passing, not leading-underscore import spelling.
 - Metadata reader bounds: `File::new` in `crates/libs/metadata/src/reader/file.rs` and decoding in
   `blob.rs` need focused malformed-input coverage for container/table/heap bounds, compressed
   integers, signature depth, and relationship ordering.
