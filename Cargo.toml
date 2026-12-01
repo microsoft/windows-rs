@@ -70,7 +70,7 @@ windows-future = { version = "0.101.0", path = "crates/libs/future", default-fea
 windows-implement = { version = "0.101.0", path = "crates/libs/implement", default-features = false }
 windows-interface = { version = "0.101.0", path = "crates/libs/interface", default-features = false }
 windows-link = { version = "0.101.0", path = "crates/libs/link", default-features = false }
-windows-metadata = { version = "0.101.0", path = "crates/libs/metadata", default-features = false }
+windows-metadata = { version = "0.101.1", path = "crates/libs/metadata", default-features = false }
 windows-numerics = { version = "0.101.0", path = "crates/libs/numerics", default-features = false }
 windows-pickers = { version = "0.101.0", path = "crates/libs/pickers", default-features = false }
 windows-rdl = { version = "0.101.0", path = "crates/libs/rdl", default-features = false }
