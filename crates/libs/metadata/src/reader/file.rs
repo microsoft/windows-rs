@@ -24,10 +24,10 @@ impl File {
         };
 
         let dos = result.bytes.copy_as::<IMAGE_DOS_HEADER>(0)?;
-        let nt_offset = usize::try_from(dos.e_lfanew).ok()?;
+        let nt_offset = usize::try_from(i32::from_le(dos.e_lfanew)).ok()?;
 
-        if dos.e_magic != IMAGE_DOS_SIGNATURE as u16
-            || result.bytes.copy_as::<u32>(nt_offset)? != IMAGE_NT_SIGNATURE as u32
+        if u16::from_le(dos.e_magic) != IMAGE_DOS_SIGNATURE as u16
+            || u32::from_le(result.bytes.copy_as::<u32>(nt_offset)?) != IMAGE_NT_SIGNATURE as u32
         {
             return None;
         }
@@ -36,9 +36,11 @@ impl File {
         let file = result.bytes.copy_as::<IMAGE_FILE_HEADER>(file_offset)?;
 
         let optional_offset = file_offset + size_of::<IMAGE_FILE_HEADER>();
-        let sections_offset = optional_offset.checked_add(file.SizeOfOptionalHeader as usize)?;
+        let sections_offset =
+            optional_offset.checked_add(u16::from_le(file.SizeOfOptionalHeader) as usize)?;
         let optional = result.bytes.get(optional_offset..sections_offset)?;
-        let (directories, directory_count) = match optional.copy_as::<u16>(0)? as i32 {
+        let (directories, directory_count) = match u16::from_le(optional.copy_as::<u16>(0)?) as i32
+        {
             IMAGE_NT_OPTIONAL_HDR32_MAGIC => {
                 let optional = optional.copy_as::<IMAGE_OPTIONAL_HEADER32>(0)?;
                 (optional.DataDirectory, optional.NumberOfRvaAndSizes)
@@ -49,48 +51,53 @@ impl File {
             }
             _ => return None,
         };
-        if directory_count <= IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR as u32 {
+        if u32::from_le(directory_count) <= IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR as u32 {
             return None;
         }
         let com = directories[IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR as usize];
-        if com.Size < size_of::<IMAGE_COR20_HEADER>() as u32 {
+        if u32::from_le(com.Size) < size_of::<IMAGE_COR20_HEADER>() as u32 {
             return None;
         }
 
-        let sections_len = file.NumberOfSections as usize * size_of::<IMAGE_SECTION_HEADER>();
+        let sections_len =
+            u16::from_le(file.NumberOfSections) as usize * size_of::<IMAGE_SECTION_HEADER>();
         let sections = result
             .bytes
             .get(sections_offset..sections_offset.checked_add(sections_len)?)?;
 
-        let clr_range = range_from_rva(sections, com.VirtualAddress, com.Size as usize)?;
+        let clr_range = range_from_rva(
+            sections,
+            u32::from_le(com.VirtualAddress),
+            u32::from_le(com.Size) as usize,
+        )?;
         let clr = result
             .bytes
             .get(clr_range)?
             .copy_as::<IMAGE_COR20_HEADER>(0)?;
 
-        if clr.cb != size_of::<IMAGE_COR20_HEADER>() as u32 {
+        if u32::from_le(clr.cb) != size_of::<IMAGE_COR20_HEADER>() as u32 {
             return None;
         }
 
         let metadata_range = range_from_rva(
             sections,
-            clr.MetaData.VirtualAddress,
-            clr.MetaData.Size as usize,
+            u32::from_le(clr.MetaData.VirtualAddress),
+            u32::from_le(clr.MetaData.Size) as usize,
         )?;
         let metadata_offset = metadata_range.start;
         let metadata = result.bytes.get(metadata_range)?;
 
-        if metadata.copy_as::<u32>(0)? != METADATA_SIGNATURE {
+        if u32::from_le(metadata.copy_as::<u32>(0)?) != METADATA_SIGNATURE {
             return None;
         }
 
-        let version_len = metadata.copy_as::<u32>(12)? as usize;
+        let version_len = u32::from_le(metadata.copy_as::<u32>(12)?) as usize;
         let mut view = version_len.checked_add(20)?;
         let mut tables_data = None;
 
-        for _ in 0..metadata.copy_as::<u16>(view - 2)? {
-            let stream_offset = metadata.copy_as::<u32>(view)? as usize;
-            let stream_len = metadata.copy_as::<u32>(view + 4)? as usize;
+        for _ in 0..u16::from_le(metadata.copy_as::<u16>(view - 2)?) {
+            let stream_offset = u32::from_le(metadata.copy_as::<u32>(view)?) as usize;
+            let stream_len = u32::from_le(metadata.copy_as::<u32>(view + 4)?) as usize;
             let stream_end = stream_offset.checked_add(stream_len)?;
             metadata.get(stream_offset..stream_end)?;
             let range = metadata_offset + stream_offset..metadata_offset + stream_end;
@@ -114,7 +121,7 @@ impl File {
         let string_index_size = if (heap_sizes & 1) == 1 { 4 } else { 2 };
         let guid_index_size = if ((heap_sizes >> 1) & 1) == 1 { 4 } else { 2 };
         let blob_index_size = if ((heap_sizes >> 2) & 1) == 1 { 4 } else { 2 };
-        let valid_bits = table_bytes.copy_as::<u64>(8)?;
+        let valid_bits = u64::from_le(table_bytes.copy_as::<u64>(8)?);
         view = 24;
 
         // These tables determine sizes and offsets for later tables.
@@ -141,7 +148,7 @@ impl File {
                 continue;
             }
 
-            let len = table_bytes.copy_as::<u32>(view)? as usize;
+            let len = u32::from_le(table_bytes.copy_as::<u32>(view)?) as usize;
             view += 4;
 
             match i {
@@ -497,9 +504,9 @@ impl File {
         let offset = table.offset + row * table.width + column.offset;
         match column.width {
             1 => self.bytes.copy_as::<u8>(offset).unwrap() as usize,
-            2 => self.bytes.copy_as::<u16>(offset).unwrap() as usize,
-            4 => self.bytes.copy_as::<u32>(offset).unwrap() as usize,
-            8 => self.bytes.copy_as::<u64>(offset).unwrap() as usize,
+            2 => u16::from_le(self.bytes.copy_as::<u16>(offset).unwrap()) as usize,
+            4 => u32::from_le(self.bytes.copy_as::<u32>(offset).unwrap()) as usize,
+            8 => u64::from_le(self.bytes.copy_as::<u64>(offset).unwrap()) as usize,
             _ => unreachable!(),
         }
     }
@@ -669,20 +676,18 @@ fn range_from_rva(sections: &[u8], rva: u32, len: usize) -> Option<std::ops::Ran
         .iter()
         .find_map(|bytes| {
             let section = bytes.copy_as::<IMAGE_SECTION_HEADER>(0)?;
-            let virtual_end = section
-                .VirtualAddress
-                .checked_add(unsafe { section.Misc.VirtualSize })?;
-            if rva < section.VirtualAddress || rva >= virtual_end {
+            let virtual_address = u32::from_le(section.VirtualAddress);
+            let virtual_size = u32::from_le(unsafe { section.Misc.VirtualSize });
+            let virtual_end = virtual_address.checked_add(virtual_size)?;
+            if rva < virtual_address || rva >= virtual_end {
                 return None;
             }
-            let relative = (rva - section.VirtualAddress) as usize;
+            let relative = (rva - virtual_address) as usize;
             let end = relative.checked_add(len)?;
-            if end > unsafe { section.Misc.VirtualSize } as usize
-                || end > section.SizeOfRawData as usize
-            {
+            if end > virtual_size as usize || end > u32::from_le(section.SizeOfRawData) as usize {
                 return None;
             }
-            let start = (section.PointerToRawData as usize).checked_add(relative)?;
+            let start = (u32::from_le(section.PointerToRawData) as usize).checked_add(relative)?;
             Some(start..start.checked_add(len)?)
         })
 }

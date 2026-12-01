@@ -1,5 +1,39 @@
 use windows_metadata::*;
 
+mod endian {
+    use super::*;
+
+    #[test]
+    fn read_default_metadata() {
+        for (bytes, name) in [
+            (windows_default::WINRT, "Windows"),
+            (windows_default::WIN32, "Windows.Win32"),
+        ] {
+            let file = reader::File::new(bytes.to_vec()).unwrap();
+            assert_eq!(file.assembly_name(), Some(name));
+        }
+    }
+
+    #[test]
+    fn read_little_endian_fixture() {
+        let file = reader::File::new(include_bytes!("struct.winmd").to_vec()).unwrap();
+        assert_eq!(file.assembly_name(), Some("test"));
+        let index = reader::Index::new(vec![file]);
+        let fields: Vec<_> = index.expect("Namespace", "Name").fields().collect();
+        assert_eq!(fields.len(), 2);
+        assert_eq!(fields[0].name(), "SomeGuid");
+        assert_eq!(fields[0].ty(), Type::value_named("System", "Guid"));
+        assert_eq!(fields[1].name(), "SomeNum");
+        assert_eq!(fields[1].ty(), Type::I32);
+    }
+
+    #[test]
+    fn write_little_endian_fixture() {
+        let bytes = writer::File::new("test").into_stream();
+        assert_eq!(bytes, include_bytes!("empty.winmd"));
+    }
+}
+
 mod boundaries {
     use super::*;
 

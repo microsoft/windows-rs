@@ -38,9 +38,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Check reader-only dependencies
         run: cargo check -p windows-bindgen --lib
-      - name: Test bindgen
+      - name: Test metadata and bindgen
         # test_bindgen compiles Windows-only runtime projections in test.yml.
-        run: cargo test -p windows-bindgen
+        run: cargo test -p test_metadata -p windows-bindgen
       - name: Lint bindgen
         run: cargo clippy -p windows-bindgen --all-targets -- -D warnings
       - name: Generate library bindings
@@ -51,3 +51,36 @@ jobs:
         run: |
           git add -N .
           git diff --exit-code || (echo '::error::Linux generation changed committed bindings.'; exit 1)
+
+  s390x:
+    runs-on: ubuntu-24.04
+
+    env:
+      RUSTFLAGS: -D warnings
+      CARGO_TARGET_S390X_UNKNOWN_LINUX_GNU_LINKER: s390x-linux-gnu-gcc
+      CARGO_TARGET_S390X_UNKNOWN_LINUX_GNU_RUNNER: qemu-s390x -L /usr/s390x-linux-gnu
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Update toolchain
+        run: rustup update --no-self-update stable && rustup default stable
+      - name: Install target and rustfmt
+        run: |
+          rustup target add s390x-unknown-linux-gnu
+          rustup component add rustfmt
+      - name: Install cross compiler and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-s390x-linux-gnu libc6-dev-s390x-cross qemu-user
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: s390x
+      - name: Test metadata and bindgen
+        run: cargo test --target s390x-unknown-linux-gnu -p test_metadata -p windows-bindgen
+      - name: Generate library bindings
+        run: cargo run --target s390x-unknown-linux-gnu -p tool-bindings --release
+      - name: Check generated output
+        run: |
+          git add -N .
+          git diff --exit-code || (echo '::error::s390x generation changed committed bindings.'; exit 1)
