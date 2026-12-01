@@ -1,6 +1,7 @@
 use super::*;
 
 const SECTION_ALIGNMENT: u32 = 4096;
+const FILE_ALIGNMENT: u32 = 512;
 
 #[repr(C)]
 #[derive(Default)]
@@ -27,13 +28,13 @@ struct STREAM_HEADER<const LEN: usize> {
 impl<const LEN: usize> STREAM_HEADER<LEN> {
     fn new(offset: u32, size: u32, name: &[u8; LEN]) -> Self {
         Self {
-            offset,
-            size,
+            offset: offset.to_le(),
+            size: size.to_le(),
             name: *name,
         }
     }
     fn next_offset(&self) -> u32 {
-        self.offset + self.size
+        u32::from_le(self.offset) + u32::from_le(self.size)
     }
 }
 
@@ -134,67 +135,69 @@ impl File {
         let size_of_streams = records.len() + guids.len() + strings.len() + blobs.len();
 
         let dos = IMAGE_DOS_HEADER {
-            e_magic: IMAGE_DOS_SIGNATURE as u16,
-            e_lfarlc: 64,
-            e_lfanew: size_of::<IMAGE_DOS_HEADER>() as i32,
+            e_magic: (IMAGE_DOS_SIGNATURE as u16).to_le(),
+            e_lfarlc: 64u16.to_le(),
+            e_lfanew: (size_of::<IMAGE_DOS_HEADER>() as i32).to_le(),
             ..Default::default()
         };
 
         let file = IMAGE_FILE_HEADER {
-            Machine: IMAGE_FILE_MACHINE_I386 as u16,
-            NumberOfSections: 1,
-            SizeOfOptionalHeader: size_of::<IMAGE_OPTIONAL_HEADER32>() as u16,
-            Characteristics: (IMAGE_FILE_DLL
+            Machine: (IMAGE_FILE_MACHINE_I386 as u16).to_le(),
+            NumberOfSections: 1u16.to_le(),
+            SizeOfOptionalHeader: (size_of::<IMAGE_OPTIONAL_HEADER32>() as u16).to_le(),
+            Characteristics: ((IMAGE_FILE_DLL
                 | IMAGE_FILE_32BIT_MACHINE
-                | IMAGE_FILE_EXECUTABLE_IMAGE) as u16,
+                | IMAGE_FILE_EXECUTABLE_IMAGE) as u16)
+                .to_le(),
             ..Default::default()
         };
 
         let mut optional = IMAGE_OPTIONAL_HEADER32 {
-            Magic: IMAGE_NT_OPTIONAL_HDR32_MAGIC as u16,
+            Magic: (IMAGE_NT_OPTIONAL_HDR32_MAGIC as u16).to_le(),
             MajorLinkerVersion: 11,
-            SizeOfInitializedData: 1024,
-            ImageBase: 0x400000,
-            SectionAlignment: SECTION_ALIGNMENT,
-            FileAlignment: 512,
-            MajorOperatingSystemVersion: 6,
-            MinorOperatingSystemVersion: 2,
-            MajorSubsystemVersion: 6,
-            MinorSubsystemVersion: 2,
-            SizeOfHeaders: 512,
-            Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI as u16,
-            DllCharacteristics: (IMAGE_DLLCHARACTERISTICS_NX_COMPAT
+            SizeOfInitializedData: 1024u32.to_le(),
+            ImageBase: 0x400000u32.to_le(),
+            SectionAlignment: SECTION_ALIGNMENT.to_le(),
+            FileAlignment: FILE_ALIGNMENT.to_le(),
+            MajorOperatingSystemVersion: 6u16.to_le(),
+            MinorOperatingSystemVersion: 2u16.to_le(),
+            MajorSubsystemVersion: 6u16.to_le(),
+            MinorSubsystemVersion: 2u16.to_le(),
+            SizeOfHeaders: FILE_ALIGNMENT.to_le(),
+            Subsystem: (IMAGE_SUBSYSTEM_WINDOWS_CUI as u16).to_le(),
+            DllCharacteristics: ((IMAGE_DLLCHARACTERISTICS_NX_COMPAT
                 | IMAGE_DLLCHARACTERISTICS_NO_SEH
-                | IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) as u16,
-            SizeOfStackReserve: 0x100000,
-            SizeOfHeapReserve: 4096,
-            LoaderFlags: 0x100000,
-            NumberOfRvaAndSizes: 16,
+                | IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) as u16)
+                .to_le(),
+            SizeOfStackReserve: 0x100000u32.to_le(),
+            SizeOfHeapReserve: 4096u32.to_le(),
+            LoaderFlags: 0x100000u32.to_le(),
+            NumberOfRvaAndSizes: 16u32.to_le(),
             ..Default::default()
         };
 
         let mut section = IMAGE_SECTION_HEADER {
             Name: *b".text\0\0\0",
-            Characteristics: 0x4000_0020,
-            VirtualAddress: SECTION_ALIGNMENT,
+            Characteristics: 0x4000_0020u32.to_le(),
+            VirtualAddress: SECTION_ALIGNMENT.to_le(),
             ..Default::default()
         };
 
         let mut clr = IMAGE_COR20_HEADER {
-            cb: size_of::<IMAGE_COR20_HEADER>() as u32,
-            MajorRuntimeVersion: 2,
-            MinorRuntimeVersion: 5,
-            Flags: 1,
+            cb: (size_of::<IMAGE_COR20_HEADER>() as u32).to_le(),
+            MajorRuntimeVersion: 2u16.to_le(),
+            MinorRuntimeVersion: 5u16.to_le(),
+            Flags: 1u32.to_le(),
             ..Default::default()
         };
 
         let metadata = METADATA_HEADER {
-            signature: METADATA_SIGNATURE,
-            major_version: 1,
-            minor_version: 1,
-            length: 20,
+            signature: METADATA_SIGNATURE.to_le(),
+            major_version: 1u16.to_le(),
+            minor_version: 1u16.to_le(),
+            length: 20u32.to_le(),
             version: *b"WindowsRuntime 1.4\0\0",
-            streams: 4,
+            streams: 4u16.to_le(),
             ..Default::default()
         };
 
@@ -208,37 +211,40 @@ impl File {
             + size_of::<GuidsHeader>()
             + size_of::<BlobsHeader>();
 
-        let size_of_image = optional.FileAlignment as usize
+        let size_of_image = FILE_ALIGNMENT as usize
             + size_of::<IMAGE_COR20_HEADER>()
             + size_of::<METADATA_HEADER>()
             + size_of_stream_headers
             + size_of_streams;
 
-        let virtual_size = size_of_image as u32 - optional.FileAlignment;
+        let virtual_size = size_of_image as u32 - FILE_ALIGNMENT;
 
         // Writing a union field is safe; the union variants (VirtualSize and PhysicalAddress)
         // are both u32, so any bit pattern is valid for either variant.
-        section.Misc.VirtualSize = virtual_size;
+        section.Misc.VirtualSize = virtual_size.to_le();
 
-        section.SizeOfRawData =
-            round(virtual_size as usize, optional.FileAlignment as usize) as u32;
+        let raw_size = round(virtual_size as usize, FILE_ALIGNMENT as usize) as u32;
+        section.SizeOfRawData = raw_size.to_le();
 
-        optional.SizeOfImage = round(
-            SECTION_ALIGNMENT as usize + section.SizeOfRawData as usize,
-            optional.SectionAlignment as usize,
-        ) as u32;
+        optional.SizeOfImage = (round(
+            SECTION_ALIGNMENT as usize + raw_size as usize,
+            SECTION_ALIGNMENT as usize,
+        ) as u32)
+            .to_le();
 
         optional.DataDirectory[IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR as usize] =
             IMAGE_DATA_DIRECTORY {
-                VirtualAddress: SECTION_ALIGNMENT,
-                Size: size_of::<IMAGE_COR20_HEADER>() as u32,
+                VirtualAddress: SECTION_ALIGNMENT.to_le(),
+                Size: (size_of::<IMAGE_COR20_HEADER>() as u32).to_le(),
             };
 
-        section.PointerToRawData = optional.FileAlignment;
+        section.PointerToRawData = FILE_ALIGNMENT.to_le();
 
-        clr.MetaData.VirtualAddress = SECTION_ALIGNMENT + size_of::<IMAGE_COR20_HEADER>() as u32;
+        clr.MetaData.VirtualAddress =
+            (SECTION_ALIGNMENT + size_of::<IMAGE_COR20_HEADER>() as u32).to_le();
 
-        clr.MetaData.Size = virtual_size - size_of::<IMAGE_COR20_HEADER>() as u32;
+        let metadata_size = virtual_size - size_of::<IMAGE_COR20_HEADER>() as u32;
+        clr.MetaData.Size = metadata_size.to_le();
 
         let mut buffer = Vec::<u8>::new();
         buffer.write_header(&dos);
@@ -246,8 +252,8 @@ impl File {
         buffer.write_header(&file);
         buffer.write_header(&optional);
         buffer.write_header(&section);
-        debug_assert!(buffer.len() < optional.FileAlignment as usize);
-        buffer.resize(optional.FileAlignment as usize, 0);
+        debug_assert!(buffer.len() < FILE_ALIGNMENT as usize);
+        buffer.resize(FILE_ALIGNMENT as usize, 0);
         buffer.write_header(&clr);
         let metadata_offset = buffer.len();
         buffer.write_header(&metadata);
@@ -286,16 +292,10 @@ impl File {
         buffer.append(&mut blobs);
 
         let unpadded_size = buffer.len();
-        buffer.resize(
-            optional.FileAlignment as usize + section.SizeOfRawData as usize,
-            0,
-        );
+        buffer.resize(FILE_ALIGNMENT as usize + raw_size as usize, 0);
 
-        assert_eq!(clr.MetaData.Size as usize, unpadded_size - metadata_offset);
-        assert_eq!(
-            optional.FileAlignment as usize + section.SizeOfRawData as usize,
-            buffer.len()
-        );
+        assert_eq!(metadata_size as usize, unpadded_size - metadata_offset);
+        assert_eq!(FILE_ALIGNMENT as usize + raw_size as usize, buffer.len());
 
         buffer
     }
