@@ -1,7 +1,7 @@
 //! The Rust component that fixture clients activate. Each fixture's optional `component.rs` is a
 //! module of this crate that implements the fixture's API.
 
-#[allow(
+#[expect(
     non_snake_case,
     non_upper_case_globals,
     non_camel_case_types,

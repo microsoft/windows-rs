@@ -7,13 +7,13 @@ use std::{
 use windows_core::*;
 use windows_reactor::*;
 
-#[allow(dead_code, nonstandard_style, clippy::all)]
+#[expect(dead_code, nonstandard_style)]
 mod bindings {
     include!(concat!(env!("OUT_DIR"), "\\callback_bindings.rs"));
 }
 
 // Exercise the private adapter with a real dispatcher without exposing test APIs in the library.
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[path = "../../../../../libs/reactor/src/native/local.rs"]
 mod local;
 

@@ -61,7 +61,6 @@ pub unsafe fn from_abi<T: crate::Interface>(raw: *mut core::ffi::c_void) -> crat
 ///
 /// The pointer is treated as an opaque value and is never dereferenced.
 #[inline]
-#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub fn encode_pointer(ptr: *const core::ffi::c_void) -> i64 {
     #[cfg(windows)]
     unsafe {

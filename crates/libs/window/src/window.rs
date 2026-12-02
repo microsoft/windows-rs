@@ -41,7 +41,7 @@ pub struct Window {
 
 impl Window {
     /// Begins configuring a new window with the given title.
-    #[allow(clippy::new_ret_no_self)]
+    #[expect(clippy::new_ret_no_self)]
     pub fn new(title: &str) -> WindowBuilder {
         WindowBuilder {
             title: title.to_string(),

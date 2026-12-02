@@ -21,7 +21,7 @@ pub struct WebViewWindow {
 
 impl WebViewWindow {
     /// Begins configuring a system-hosted WebView2 window.
-    #[allow(clippy::new_ret_no_self)]
+    #[expect(clippy::new_ret_no_self)]
     pub fn new(title: &str) -> WebViewWindowBuilder {
         WebViewWindowBuilder {
             window: windows_window::Window::new(title),

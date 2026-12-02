@@ -1164,7 +1164,7 @@ fn self_contained_runtime_present() -> bool {
         .is_some_and(|parent| parent.join("Microsoft.WindowsAppRuntime.dll").is_file())
 }
 
-#[allow(clippy::manual_dangling_ptr)]
+#[expect(clippy::manual_dangling_ptr)]
 fn self_contained_manifest_present() -> bool {
     const SELF_CONTAINED_MARKER: &str = "windows-reactor-self-contained";
     let marker = SELF_CONTAINED_MARKER.as_bytes();

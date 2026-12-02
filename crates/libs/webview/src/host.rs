@@ -140,8 +140,6 @@ impl WebViewHostBuilder {
     /// `parent` must be a valid window owned by the calling UI STA. The caller owns window
     /// lifetime, layout, position notifications, and message-loop integration. `completed` runs at
     /// most once on the calling thread.
-    // HWND is an opaque handle; Rust does not dereference it.
-    #[allow(clippy::not_unsafe_ptr_arg_deref)]
     pub fn create_for_hwnd<F: FnOnce(Result<WebViewHost>) + 'static>(
         self,
         parent: *mut core::ffi::c_void,
