@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        linker: [msvc, turbolink]
+        linker: [msvc, turbolink, lld]
 
     defaults:
       run:
@@ -83,6 +83,10 @@ jobs:
           $linker = $env:MSVC_LINKER
           if ($env:LINKER -eq "turbolink") {
             $linker = (Resolve-Path "$env:RUNNER_TEMP\turbolink\bin\turbolink.exe").Path
+          } elseif ($env:LINKER -eq "lld") {
+            $sysroot = rustc --print sysroot
+            $linker = (Resolve-Path `
+              "$sysroot\lib\rustlib\x86_64-pc-windows-msvc\bin\rust-lld.exe").Path
           }
           "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$linker" >> $env:GITHUB_ENV
           $results = "$env:RUNNER_TEMP\linker-results"
