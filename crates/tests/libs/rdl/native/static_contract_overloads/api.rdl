@@ -1,0 +1,38 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[ApiContract]
+    #[ContractVersion(131072)]
+    struct TestContract {}
+    #[ContractVersion(TestContract, 65536)]
+    #[Static(IA, 65536, "Test.TestContract")]
+    #[Static(IB, 131072, "Test.TestContract")]
+    #[Activatable(131072, "Test.TestContract")]
+    #[Activatable(IFactory, 131072, "Test.TestContract")]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget {
+        IWidget,
+        #[ContractVersion("Test.TestContract", 131072)]
+        Windows::Foundation::Collections::IIterable<i32>,
+    }
+    #[guid(auto)]
+    #[ContractVersion(TestContract, 65536)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget { fn Ping(&self); }
+    #[guid(auto)]
+    #[ContractVersion(TestContract, 131072)]
+    #[ExclusiveTo(Widget)]
+    interface IFactory { fn Create(&self, #[in] value: i32) -> Widget; }
+    #[guid(auto)]
+    #[ContractVersion(TestContract, 65536)]
+    #[ExclusiveTo(Widget)]
+    interface IA { fn ShowShareUI(&self); }
+    #[guid(auto)]
+    #[ContractVersion(TestContract, 131072)]
+    #[ExclusiveTo(Widget)]
+    interface IB {
+        #[Overload("ShowShareUIWithOptions")]
+        fn ShowShareUI(&self, #[in] options: i32);
+    }
+}

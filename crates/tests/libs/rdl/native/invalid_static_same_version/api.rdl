@@ -1,0 +1,19 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[Static(IA, 65536)]
+    #[Static(IB, 65536)]
+    class Widget {}
+    #[guid(auto)]
+    #[Version(65536)]
+    #[ExclusiveTo(Widget)]
+    interface IA { fn ShowShareUI(&self); }
+    #[guid(auto)]
+    #[Version(65536)]
+    #[ExclusiveTo(Widget)]
+    interface IB {
+        #[Overload("ShowShareUIWithOptions")]
+        fn ShowShareUI(&self, #[in] options: i32);
+    }
+}

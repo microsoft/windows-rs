@@ -39,7 +39,10 @@ Fixtures cover activation, composition, statics, closed generic interface collis
 ambiguous methods/properties/events, overload families, and invalid factories and static names.
 Overload fixtures include same-interface and cross-version families, zero/one/two defaults, partial
 ambiguity, identical signatures, unannotated methods, and input/output arity including fill arrays.
-Static overloads preserve their annotations; mixed annotated and unannotated families are rejected.
+Static overloads preserve their annotations. A bare original method can gain annotated overloads
+in later versions of the same contract; same-version mixed declarations are rejected. The versioned
+fixtures cover legacy and API-contract versions, shared and distinct ABI names, and inherited method
+contract versions, including a default constructor introduced after its class.
 The portable tests retain this overload coverage without requiring the SDK. Constructor pass arrays
 are accepted; additional output parameters and fill arrays are rejected by both compilers.
 This is not a general WinRT validator or an XAML/runtime test. Compiler output, both WinMD files,

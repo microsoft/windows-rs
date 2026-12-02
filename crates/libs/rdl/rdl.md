@@ -480,8 +480,12 @@ parameters, including fill arrays, are not valid factory parameters.
 Constructor parameter counts must be distinct, after removing composition parameters.
 `DefaultOverload` and `Overload` on activation factory methods do not relax this rule and are not
 copied to constructors. Composable factory methods cannot have either attribute. Static overloads
-require `Overload` on every member of the family and one default for each repeated input count.
+require `Overload`, except for a bare original method introduced in an earlier version of the same
+contract or platform. Repeated input counts require one default.
 Ambiguous static members and names shared by static and instance members are errors.
+Synthesized methods inherit the contract version of their class interface implementation or factory
+declaration when they have none of their own. The default constructor uses the contract version from
+`Activatable`, not the class's version.
 
 #### Attributes
 

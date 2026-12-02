@@ -11,6 +11,24 @@ enum MemberKind {
     Constructor { composable: bool, protected: bool },
 }
 
+struct MemberVersion {
+    number: u32,
+    scope: Vec<Value>,
+}
+
+impl MemberVersion {
+    fn precedes(&self, other: &Self) -> bool {
+        self.scope == other.scope && self.number < other.number
+    }
+}
+
+struct ClassSource<'a> {
+    name: TypeName,
+    kind: MemberKind,
+    interface: metadata::reader::TypeDef<'a>,
+    version: Option<MemberVersion>,
+}
+
 #[derive(Default)]
 struct Members {
     constructor_arities: std::collections::BTreeSet<usize>,
@@ -31,7 +49,7 @@ impl Encoder<'_> {
     ) -> Result<(), Error> {
         let definition = metadata.local.expect(self.namespace, self.name);
         let mut sources = Vec::new();
-        let mut default_constructor = false;
+        let mut default_constructors = Vec::new();
 
         for attribute in definition.attributes() {
             if attribute.namespace() != "Windows.Foundation.Metadata" {
@@ -41,7 +59,7 @@ impl Encoder<'_> {
             let kind = match attribute.name() {
                 "ActivatableAttribute" => {
                     if !matches!(values.first(), Some((_, Value::TypeName(_)))) {
-                        default_constructor = true;
+                        default_constructors.push(attribute);
                         continue;
                     }
                     MemberKind::Constructor {
@@ -65,7 +83,32 @@ impl Encoder<'_> {
                     &format!("`{}` must name an interface", attribute.name()),
                 );
             };
-            sources.push((name.clone(), kind));
+            let version_index = if matches!(
+                kind,
+                MemberKind::Constructor {
+                    composable: true,
+                    ..
+                }
+            ) {
+                2
+            } else {
+                1
+            };
+            let Some((_, Value::U32(number))) = values.get(version_index) else {
+                return self.err(
+                    &item.name,
+                    &format!("`{}` requires an interface version", attribute.name()),
+                );
+            };
+            let version = MemberVersion {
+                number: *number,
+                scope: values
+                    .iter()
+                    .skip(version_index + 1)
+                    .map(|(_, value)| value.clone())
+                    .collect(),
+            };
+            sources.push((name.clone(), kind, Some(version)));
         }
 
         for implementation in definition.interface_impls() {
@@ -76,23 +119,29 @@ impl Encoder<'_> {
                 );
             };
             let overridable = implementation.has_attribute("OverridableAttribute");
+            let version = implementation
+                .find_attribute("ContractVersionAttribute")
+                .or_else(|| definition.find_attribute("ContractVersionAttribute"))
+                .map(|attribute| self.class_interface_version(item, attribute))
+                .transpose()?;
             sources.push((
                 name,
                 MemberKind::Instance {
                     protected: overridable || implementation.has_attribute("ProtectedAttribute"),
                     overridable,
                 },
+                version,
             ));
         }
 
         let mut members = Members::default();
 
-        if default_constructor {
+        if !default_constructors.is_empty() {
             let signature = Signature {
                 flags: MethodCallAttributes::HASTHIS,
                 ..Default::default()
             };
-            self.class_method(
+            let constructor = self.class_method(
                 item,
                 &mut members,
                 "Activatable",
@@ -100,11 +149,18 @@ impl Encoder<'_> {
                 &signature,
                 constructor_flags(false),
             )?;
+            for attribute in default_constructors {
+                if let [(_, Value::U32(version)), (_, Value::Utf8(contract))] =
+                    attribute.value().as_slice()
+                {
+                    self.class_contract_version(constructor, contract, *version);
+                }
+            }
         }
 
         let mut seen = std::collections::BTreeSet::new();
         let mut resolved = Vec::new();
-        for (name, kind) in sources {
+        for (name, kind, version) in sources {
             if !seen.insert((name.clone(), kind)) {
                 continue;
             }
@@ -128,7 +184,12 @@ impl Encoder<'_> {
                     &format!("`{}.{}` must be an interface", name.namespace, name.name),
                 );
             };
-            resolved.push((name, kind, interface));
+            resolved.push(ClassSource {
+                name,
+                kind,
+                interface,
+                version,
+            });
         }
 
         // Overload resolution uses projected input arity and DefaultOverload, not parameter types
@@ -136,7 +197,13 @@ impl Encoder<'_> {
         let mut names = BTreeMap::new();
         let mut static_names = BTreeMap::new();
         let mut overloads = BTreeMap::new();
-        for (name, kind, interface) in &resolved {
+        for ClassSource {
+            name,
+            kind,
+            interface,
+            version,
+        } in &resolved
+        {
             if matches!(kind, MemberKind::Constructor { .. }) {
                 continue;
             }
@@ -154,9 +221,13 @@ impl Encoder<'_> {
                     );
                 }
                 if is_static {
-                    let group = static_names.entry(method.name()).or_insert((0, true));
-                    group.0 += 1;
-                    group.1 &= method.has_attribute("OverloadAttribute");
+                    static_names
+                        .entry(method.name())
+                        .or_insert_with(Vec::new)
+                        .push((
+                            method.has_attribute("OverloadAttribute"),
+                            version.as_ref().unwrap(),
+                        ));
                 }
                 let group = overloads
                     .entry(class_overload_key(method, &name.generics))
@@ -165,8 +236,20 @@ impl Encoder<'_> {
                 group.2 += usize::from(method.has_attribute("DefaultOverloadAttribute"));
             }
         }
-        for (name, (count, all_overloads)) in static_names {
-            if count > 1 && !all_overloads {
+        for (name, group) in static_names {
+            if group.len() <= 1 {
+                continue;
+            }
+            let originals: Vec<_> = group.iter().filter(|(overload, _)| !overload).collect();
+            // A bare static method can gain overloads in later versions of the same contract.
+            // ABI names do not establish this ordering, nor do versions from unrelated contracts.
+            if !originals.is_empty()
+                && (originals.len() != 1
+                    || group
+                        .iter()
+                        .filter(|(overload, _)| *overload)
+                        .any(|(_, version)| !originals[0].1.precedes(version)))
+            {
                 return self.err(
                     &item.name,
                     &format!("static class member `{name}` conflicts with another member"),
@@ -196,8 +279,8 @@ impl Encoder<'_> {
                 members.collisions.insert(key);
             }
         }
-        for (name, kind, interface) in resolved {
-            self.encode_class_interface(item, class, interface, &name, kind, &mut members)?;
+        for source in resolved {
+            self.encode_class_interface(item, class, &source, &mut members)?;
         }
 
         if let Some(property) = members.first_property {
@@ -213,11 +296,17 @@ impl Encoder<'_> {
         &mut self,
         item: &Class,
         class: writer::TypeDef,
-        interface: metadata::reader::TypeDef,
-        name: &TypeName,
-        kind: MemberKind,
+        source: &ClassSource,
         members: &mut Members,
     ) -> Result<(), Error> {
+        let ClassSource {
+            name,
+            kind,
+            interface,
+            version,
+        } = source;
+        let kind = *kind;
+        let interface = *interface;
         let source = class_interface_name(name).ok_or_else(|| {
             self.error(&item.name, "unsupported runtime-class interface argument")
         })?;
@@ -376,6 +465,12 @@ impl Encoder<'_> {
             {
                 self.copy_attribute(writer::HasAttribute::MethodDef(body), attribute);
             }
+            if !method.has_attribute("ContractVersionAttribute")
+                && let Some(version) = version
+                && let [Value::Utf8(contract)] = version.scope.as_slice()
+            {
+                self.class_contract_version(body, contract, version.number);
+            }
 
             if matches!(kind, MemberKind::Instance { .. }) {
                 let parent = if name.generics.is_empty() {
@@ -514,6 +609,71 @@ impl Encoder<'_> {
             flags,
             metadata::MethodImplAttributes::Runtime,
         ))
+    }
+
+    fn class_interface_version(
+        &self,
+        item: &Class,
+        attribute: metadata::reader::Attribute,
+    ) -> Result<MemberVersion, Error> {
+        let values = attribute.value();
+        let contract = match values.first() {
+            Some((_, Value::TypeName(name))) => {
+                if name.namespace.is_empty() {
+                    name.name.clone()
+                } else {
+                    format!("{}.{}", name.namespace, name.name)
+                }
+            }
+            Some((_, Value::Utf8(name))) => name.clone(),
+            _ => {
+                return self.err(
+                    &item.name,
+                    "interface availability requires a contract name",
+                );
+            }
+        };
+        let Some((_, Value::U32(number))) = values.get(1) else {
+            return self.err(
+                &item.name,
+                "interface availability requires a contract version",
+            );
+        };
+        Ok(MemberVersion {
+            number: *number,
+            scope: vec![Value::Utf8(contract)],
+        })
+    }
+
+    fn class_contract_version(&mut self, method: writer::MethodDef, contract: &str, version: u32) {
+        let (namespace, name) = contract.rsplit_once('.').unwrap_or(("", contract));
+        let parent = self
+            .output
+            .TypeRef("Windows.Foundation.Metadata", "ContractVersionAttribute");
+        let constructor = self.output.MemberRef(
+            ".ctor",
+            &Signature {
+                flags: MethodCallAttributes::HASTHIS,
+                return_type: Type::Void,
+                types: vec![Type::class_named("System", "Type"), Type::U32],
+            },
+            writer::MemberRefParent::TypeRef(parent),
+        );
+        self.output.Attribute(
+            writer::HasAttribute::MethodDef(method),
+            writer::AttributeType::MemberRef(constructor),
+            &[
+                (
+                    String::new(),
+                    Value::TypeName(TypeName {
+                        namespace: namespace.to_string(),
+                        name: name.to_string(),
+                        generics: Vec::new(),
+                    }),
+                ),
+                (String::new(), Value::U32(version)),
+            ],
+        );
     }
 
     fn copy_attributes<'a>(

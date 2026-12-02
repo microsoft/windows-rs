@@ -600,6 +600,60 @@ fn overload_ambiguities() {
 }
 
 #[test]
+fn versioned_static_overloads() {
+    let source = include_str!("../native/static_mixed_overloads/api.rdl");
+    let reordered = source.replace(
+        "#[Static(IA, 65536)]\n    #[Static(IB, 131072)]",
+        "#[Static(IB, 131072)]\n    #[Static(IA, 65536)]",
+    );
+    assert_ne!(source, reordered);
+    for (name, source) in [("ordered", source), ("reordered", reordered.as_str())] {
+        let index = read(&format!("class_static_versions_{name}"), source);
+        let class = index.expect("Test", "Widget");
+        assert_eq!(class.methods().len(), 4);
+        for method in class.methods() {
+            assert_eq!(access(method), MethodAttributes::Public);
+            assert!(method.flags().contains(MethodAttributes::Static));
+            assert_eq!(
+                method.has_attribute("OverloadAttribute"),
+                !method.signature(&[]).types.is_empty()
+            );
+        }
+    }
+
+    let index = read(
+        "class_static_contract_versions",
+        include_str!("../native/static_contract_overloads/api.rdl"),
+    );
+    let class = index.expect("Test", "Widget");
+    assert_eq!(class.methods().len(), 6);
+    for method in class.methods() {
+        let version = if method.name() == "Ping"
+            || (method.name() == "ShowShareUI" && method.signature(&[]).types.is_empty())
+        {
+            65536
+        } else {
+            131072
+        };
+        let attribute = method.find_attribute("ContractVersionAttribute").unwrap();
+        assert_eq!(
+            attribute.value()[0].1,
+            Value::TypeName(TypeName {
+                namespace: "Test".to_string(),
+                name: "TestContract".to_string(),
+                generics: vec![],
+            }),
+        );
+        assert_eq!(
+            attribute.value()[1].1,
+            Value::U32(version),
+            "{}",
+            method.name()
+        );
+    }
+}
+
+#[test]
 fn invalid_class_sources() {
     for (name, source, expected) in [
         (
@@ -631,6 +685,11 @@ fn invalid_class_sources() {
             "static_mixed",
             include_str!("../native/invalid_static_mixed/api.rdl"),
             "static class member `Close` conflicts with another member",
+        ),
+        (
+            "static_same_version",
+            include_str!("../native/invalid_static_same_version/api.rdl"),
+            "static class member `ShowShareUI` conflicts with another member",
         ),
         (
             "method_defaults",
