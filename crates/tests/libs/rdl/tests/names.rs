@@ -1,6 +1,20 @@
 use windows_metadata::{HasAttributes, Value, reader::Index};
 
 #[test]
+fn module_name_includes_output_extension() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("XamlApp.Test.winmd");
+    windows_rdl::reader()
+        .input_text("#[winrt] mod XamlApp { mod Test { struct Value { value: i32, } } }")
+        .output(&path)
+        .write()
+        .unwrap();
+
+    let file = windows_metadata::reader::File::read(&path).unwrap();
+    assert_eq!(file.assembly_name(), Some("XamlApp.Test"));
+    assert_eq!(file.module_name(), Some("XamlApp.Test.winmd"));
+}
+
+#[test]
 fn enum_member_names_roundtrip_without_collisions() {
     let dir = std::path::Path::new(env!("OUT_DIR"));
     let names = ["Self", "Self_", "self", "self_", "_", "unused", "type"];

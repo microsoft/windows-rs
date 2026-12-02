@@ -157,6 +157,7 @@ fn explicit_assembly_name() {
 
     let file = reader::File::read(output).unwrap();
     assert_eq!(file.assembly_name(), Some("Test.Assembly"));
+    assert_eq!(file.module_name(), Some("temporary-name.winmd"));
 }
 
 #[test]
