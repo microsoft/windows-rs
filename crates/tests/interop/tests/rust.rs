@@ -4,14 +4,10 @@
 
 #![cfg(windows)]
 
-#[allow(
-    dead_code,
-    reason = "the C++ and C# consumers use the compiled winmd and harness"
-)]
 mod support;
 use support::*;
 
-#[allow(
+#[expect(
     non_snake_case,
     non_upper_case_globals,
     non_camel_case_types,

@@ -12,7 +12,7 @@ compile_error!(
 );
 
 #[cfg(all(feature = "system", not(feature = "reactor")))]
-#[allow(
+#[expect(
     non_snake_case,
     non_upper_case_globals,
     non_camel_case_types,
@@ -21,12 +21,7 @@ compile_error!(
 #[path = "bindings.rs"]
 mod bindings;
 #[cfg(feature = "reactor")]
-#[allow(
-    non_snake_case,
-    non_upper_case_globals,
-    non_camel_case_types,
-    clippy::upper_case_acronyms
-)]
+#[expect(non_snake_case, non_upper_case_globals, clippy::upper_case_acronyms)]
 #[path = "bindings_lifted.rs"]
 mod bindings;
 

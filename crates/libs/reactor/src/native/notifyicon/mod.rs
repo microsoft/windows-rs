@@ -1,4 +1,4 @@
-#[allow(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
+#[expect(non_snake_case, clippy::upper_case_acronyms)]
 mod bindings;
 use super::*;
 use bindings::*;
@@ -199,7 +199,7 @@ pub struct NotifyIcon {
 
 impl NotifyIcon {
     /// Begins configuring a notification-area icon loaded from an `.ico` file.
-    #[allow(clippy::new_ret_no_self)]
+    #[expect(clippy::new_ret_no_self)]
     pub fn new(path: impl Into<PathBuf>) -> NotifyIconBuilder {
         NotifyIconBuilder {
             handler: None,

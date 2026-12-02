@@ -28,8 +28,6 @@ impl Environment {
     ///
     /// `parent` must be a valid window handle owned by the calling thread. Keep it valid through
     /// completion and for the lifetime of the controller.
-    // HWND is an opaque handle; Rust does not dereference it.
-    #[allow(clippy::not_unsafe_ptr_arg_deref)]
     pub fn create_controller_for_hwnd<F: FnOnce(Result<Controller>) + 'static>(
         &self,
         parent: *mut core::ffi::c_void,

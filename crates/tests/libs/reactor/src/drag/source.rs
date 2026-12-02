@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicU32;
 use std::time::{Duration, Instant};
 use windows_core::{BOOL, Error, HRESULT, Interface, Ref, Result};
 
-#[allow(
+#[expect(
     dead_code,
     non_camel_case_types,
     non_snake_case,
@@ -135,7 +135,6 @@ struct Source {
     feedback: Mutex<Option<u32>>,
 }
 
-#[allow(non_snake_case)]
 impl IDropSource_Impl for Source_Impl {
     fn QueryContinueDrag(&self, escape: BOOL, keys: u32) -> HRESULT {
         if escape.as_bool()
@@ -247,7 +246,6 @@ fn validate_format(requested: *const FORMATETC) -> HRESULT {
     HRESULT(0)
 }
 
-#[allow(non_snake_case)]
 impl IDataObject_Impl for TextData_Impl {
     fn GetData(&self, requested: *const FORMATETC, output: *mut STGMEDIUM) -> HRESULT {
         let status = validate_format(requested);

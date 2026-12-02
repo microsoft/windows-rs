@@ -4,13 +4,7 @@
 //! They require a GPU (hardware or WARP) to run.
 
 #[cfg(test)]
-#[allow(
-    dead_code,
-    non_camel_case_types,
-    non_snake_case,
-    non_upper_case_globals,
-    clippy::all
-)]
+#[expect(non_camel_case_types, non_snake_case, clippy::all)]
 mod bindings {
     include!(concat!(env!("OUT_DIR"), "\\bindings.rs"));
 }
@@ -1186,7 +1180,7 @@ mod tests {
         // 4x4 BGRA, tightly packed.
         assert_eq!(pixels.len(), 4 * 4 * 4);
         // Opaque red, premultiplied BGRA => B=0, G=0, R=255, A=255.
-        #[allow(clippy::chunks_exact_to_as_chunks)]
+        #[expect(clippy::chunks_exact_to_as_chunks)]
         for pixel in pixels.chunks_exact(4) {
             assert_eq!(pixel, [0, 0, 255, 255]);
         }
@@ -1259,7 +1253,7 @@ mod tests {
                     Ok(())
                 })
                 .unwrap();
-            #[allow(clippy::chunks_exact_to_as_chunks)]
+            #[expect(clippy::chunks_exact_to_as_chunks)]
             let coverage = target
                 .read_pixels()
                 .unwrap()

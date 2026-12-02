@@ -3,7 +3,7 @@
 use bindings::*;
 use std::time::{Duration, Instant};
 
-#[allow(
+#[expect(
     dead_code,
     non_camel_case_types,
     non_snake_case,

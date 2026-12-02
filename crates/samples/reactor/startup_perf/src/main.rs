@@ -8,12 +8,7 @@ use tracelogging as tlg;
 use windows_core::Result;
 use windows_reactor::*;
 
-#[allow(
-    non_snake_case,
-    non_upper_case_globals,
-    non_camel_case_types,
-    clippy::upper_case_acronyms
-)]
+#[expect(non_snake_case, non_upper_case_globals)]
 mod bindings {
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
