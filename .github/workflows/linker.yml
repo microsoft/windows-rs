@@ -1,0 +1,234 @@
+name: linker comparison
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      use-cache:
+        description: Restore linker-specific Cargo caches (off for clean builds)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/linker.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: x64 ${{ matrix.linker }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        linker: [msvc, turbolink]
+
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      RUSTFLAGS: -D warnings
+      CARGO_TARGET_DIR: ${{ github.workspace }}\target\linker-comparison
+      TURBOLINK_REV: 6692e666249bd6fd5325c47532b83d9bce33568b
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update toolchain
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup update --no-self-update stable
+          rustup default stable-x86_64-pc-windows-msvc
+          rustup target add i686-pc-windows-msvc x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+          rustup component add rustfmt
+
+      - name: Fix environment
+        uses: ./.github/actions/fix-environment
+        with:
+          target: x86_64-pc-windows-msvc
+
+      - name: Locate MSVC linker
+        run: |
+          $linker = (Get-Command link.exe -ErrorAction Stop).Source
+          "MSVC_LINKER=$linker" >> $env:GITHUB_ENV
+
+      - name: Build pinned turbolink
+        if: matrix.linker == 'turbolink'
+        env:
+          RUSTFLAGS: ""
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER = $env:MSVC_LINKER
+          cargo install turbonop-turbolink --locked `
+            --git https://github.com/turbonop/turbonop-utilities `
+            --rev $env:TURBOLINK_REV --root "$env:RUNNER_TEMP\turbolink" `
+            --target-dir "$env:RUNNER_TEMP\turbolink-build"
+
+      - name: Select linker and record environment
+        env:
+          LINKER: ${{ matrix.linker }}
+          USE_CACHE: ${{ inputs.use-cache || false }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $linker = $env:MSVC_LINKER
+          if ($env:LINKER -eq "turbolink") {
+            $linker = (Resolve-Path "$env:RUNNER_TEMP\turbolink\bin\turbolink.exe").Path
+          }
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$linker" >> $env:GITHUB_ENV
+          $results = "$env:RUNNER_TEMP\linker-results"
+          New-Item -ItemType Directory -Path $results | Out-Null
+          "RESULTS_DIR=$results" >> $env:GITHUB_ENV
+          @(
+            "commit=$(git rev-parse HEAD)"
+            "linker=$linker"
+            "linker_sha256=$((Get-FileHash $linker -Algorithm SHA256).Hash)"
+            "msvc_version=$((Get-Item $env:MSVC_LINKER).VersionInfo.FileVersion)"
+            "turbolink_revision=$env:TURBOLINK_REV"
+            "image=$env:ImageOS $env:ImageVersion"
+            "processors=$env:NUMBER_OF_PROCESSORS"
+            "rustflags=$env:RUSTFLAGS"
+            "use_cache=$env:USE_CACHE"
+            (rustc -Vv)
+            (cargo -V)
+          ) | Set-Content "$results\environment.txt"
+
+      - name: Cargo cache
+        if: inputs.use-cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: linker-comparison-${{ matrix.linker }}
+          key: x64-${{ env.TURBOLINK_REV }}
+          workspaces: . -> target\linker-comparison
+
+      - uses: ./.github/actions/cache-clang
+
+      - name: Provision libclang
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}\linker-setup
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER = $env:MSVC_LINKER
+          $path = cargo run -q -p tool-clang -- path
+          "LIBCLANG_PATH=$path" >> $env:GITHUB_ENV
+
+      - name: Fetch dependencies
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo fetch --locked
+          "cargo_lock_sha256=$((Get-FileHash Cargo.lock -Algorithm SHA256).Hash)" `
+            >> "$env:RESULTS_DIR\environment.txt"
+
+      - uses: ./.github/actions/enable-animations
+
+      - name: Build and test
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $workspace = @(
+            "--all", "--target", "x86_64-pc-windows-msvc",
+            "--exclude", "windows-composition", "--exclude", "canvas-standalone",
+            "--exclude", "text-vertical", "--exclude", "test_composition",
+            "--exclude", "composition-standalone", "--exclude", "composition-minesweeper",
+            "--exclude", "composition-canvas", "--exclude", "test_interop",
+            "--exclude", "csharp-*"
+          )
+          $system = @(
+            "-p", "windows-canvas", "-p", "windows-composition", "-p", "canvas-standalone",
+            "-p", "text-vertical", "-p", "test_composition", "-p", "composition-standalone",
+            "-p", "composition-minesweeper", "-p", "composition-canvas",
+            "--features", "windows-canvas/system", "--target", "x86_64-pc-windows-msvc"
+          )
+          $timings = @()
+          foreach ($graph in @("workspace", "system")) {
+            $arguments = if ($graph -eq "workspace") { $workspace } else { $system }
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            $status = "failed"
+            try {
+              cargo test @arguments --no-run --locked --timings
+              $status = "passed"
+            } finally {
+              $watch.Stop()
+              $timings += [pscustomobject]@{
+                graph = $graph
+                build_status = $status
+                build_seconds = $watch.Elapsed.TotalSeconds
+              }
+              $timings | Export-Csv "$env:RESULTS_DIR\timings.csv" -NoTypeInformation
+            }
+            Copy-Item "$env:CARGO_TARGET_DIR\cargo-timings\cargo-timing.html" `
+              "$env:RESULTS_DIR\$graph-timing.html"
+            cargo test @arguments --locked
+          }
+          $env:RUSTFLAGS = "-D warnings --cfg windows_cast_diagnostics"
+          cargo test -p test_core --test live_objects --test cast_diagnostics `
+            --target x86_64-pc-windows-msvc --locked
+          cargo test -p test-reactor --quiet --target x86_64-pc-windows-msvc --locked
+
+      - name: Check diff
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          git add -N .
+          git diff --exit-code
+
+      - name: Record artifact sizes
+        if: always() && env.RESULTS_DIR != ''
+        env:
+          LINKER: ${{ matrix.linker }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $files = @()
+          if (Test-Path $env:CARGO_TARGET_DIR) {
+            $files = @(Get-ChildItem $env:CARGO_TARGET_DIR -Recurse -File)
+          }
+          $files | Select-Object @{
+            Name = "path"; Expression = { $_.FullName.Substring($env:CARGO_TARGET_DIR.Length + 1) }
+          }, Length | Export-Csv "$env:RESULTS_DIR\files.csv" -NoTypeInformation
+          $sizes = $files | Group-Object Extension | ForEach-Object {
+            [pscustomobject]@{
+              extension = $_.Name
+              files = $_.Count
+              bytes = ($_.Group | Measure-Object Length -Sum).Sum
+            }
+          }
+          $sizes | Export-Csv "$env:RESULTS_DIR\sizes.csv" -NoTypeInformation
+          @(
+            "### $env:LINKER"
+            ""
+            "Job status: $env:JOB_STATUS. Sizes from failed jobs describe partial builds."
+            'Build times include compilation and linking, not test execution or tool setup.'
+            'Separate matrix runners give indicative timings, not a controlled linker benchmark.'
+            'Only x64 target links use the selected linker; host tools remain on MSVC.'
+            'Archives are not compacted with turbolib.'
+            ""
+          ) >> $env:GITHUB_STEP_SUMMARY
+          if (Test-Path "$env:RESULTS_DIR\timings.csv") {
+            '```text' >> $env:GITHUB_STEP_SUMMARY
+            Get-Content "$env:RESULTS_DIR\timings.csv" >> $env:GITHUB_STEP_SUMMARY
+            '```' >> $env:GITHUB_STEP_SUMMARY
+          }
+          '```text' >> $env:GITHUB_STEP_SUMMARY
+          $sizes | Format-Table -AutoSize | Out-String >> $env:GITHUB_STEP_SUMMARY
+          "Total target bytes: $(($files | Measure-Object Length -Sum).Sum)" `
+            >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload comparison reports
+        if: always() && env.RESULTS_DIR != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: linker-${{ matrix.linker }}
+          path: ${{ env.RESULTS_DIR }}
