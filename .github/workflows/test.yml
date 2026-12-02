@@ -32,7 +32,6 @@ jobs:
             target: x86_64-pc-windows-msvc
             runner: windows-2025-vs2026
             clang-exclude: ""
-            reactor-exclude: "--exclude test-reactor"
           - name: stable i686
             host: x86_64-pc-windows-msvc
             target: i686-pc-windows-msvc
@@ -92,13 +91,13 @@ jobs:
         shell: bash
       - name: Test
         # The system Composition graph is excluded because Reactor consumers select the
-        # incompatible lifted Composition stack. Cross-language tests run in interop.yml, and x64
-        # Reactor tests run in reactor.yml.
+        # incompatible lifted Composition stack. Cross-language tests run in interop.yml and
+        # Reactor tests in reactor.yml.
         run: >-
-          cargo test --all --target ${{ matrix.target }} ${{ matrix.clang-exclude }} ${{ matrix.reactor-exclude }}
+          cargo test --all --target ${{ matrix.target }} ${{ matrix.clang-exclude }}
           --exclude windows-composition --exclude canvas-standalone --exclude text-vertical --exclude test_composition
           --exclude composition-standalone --exclude composition-minesweeper --exclude composition-canvas
-          --exclude test_interop --exclude 'csharp-*'
+          --exclude test_interop --exclude 'csharp-*' --exclude test-reactor
       - name: Test system Composition stack
         run: cargo test -p windows-canvas -p windows-composition -p canvas-standalone -p text-vertical -p test_composition -p composition-standalone -p composition-minesweeper -p composition-canvas --features windows-canvas/system --target ${{ matrix.target }}
       - name: Test COM diagnostics
