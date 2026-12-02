@@ -65,8 +65,19 @@ jobs:
         uses: ./.github/actions/fix-environment
         with:
           target: ${{ matrix.target }}
+      - name: Use bundled LLD
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $sysroot = rustc --print sysroot
+          $linker = (Resolve-Path `
+            "$sysroot\lib\rustlib\${{ matrix.host }}\bin\rust-lld.exe").Path
+          $target = "${{ matrix.target }}".ToUpperInvariant().Replace("-", "_")
+          "CARGO_TARGET_${target}_LINKER=$linker" >> $env:GITHUB_ENV
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          prefix-key: test-lld
           key: ${{ matrix.target }}
       - uses: ./.github/actions/cache-clang
         if: matrix.clang-exclude == ''
