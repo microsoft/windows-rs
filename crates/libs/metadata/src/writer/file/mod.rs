@@ -62,6 +62,11 @@ impl File {
         file
     }
 
+    /// Sets the file name recorded in the Module table without changing the assembly name.
+    pub fn set_module_name(&mut self, name: &str) {
+        self.records.Module[0].Name = self.strings.insert(name);
+    }
+
     /// Sets the reference index used to resolve external `TypeRef` scopes.
     pub fn set_reference(&mut self, reference: reader::Index) {
         self.reference = Some(reference);

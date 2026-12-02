@@ -82,7 +82,7 @@ impl Merger {
         self
     }
 
-    /// Sets the assembly and module name independently of the output file name.
+    /// Sets the assembly name independently of the output file name.
     pub fn assembly_name(&mut self, name: impl Into<String>) -> &mut Self {
         self.assembly_name = Some(name.into());
         self
@@ -112,6 +112,14 @@ impl Merger {
         let index = reader::Index::new(files);
 
         let mut file = writer::File::new(name);
+        let module_name = self
+            .output
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| {
+                Error::new(format!("invalid output path `{}`", self.output.display()))
+            })?;
+        file.set_module_name(module_name);
 
         if self.union_enums {
             let mut groups: BTreeMap<(String, String), Vec<reader::TypeDef<'_>>> = BTreeMap::new();

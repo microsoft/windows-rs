@@ -207,6 +207,12 @@ impl Reader {
             .ok_or_else(|| Error::new("invalid output", &self.output.to_string_lossy(), 0, 0))?;
 
         let mut output = metadata::writer::File::new(assembly_name);
+        let module_name = self
+            .output
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| Error::new("invalid output", &self.output.to_string_lossy(), 0, 0))?;
+        output.set_module_name(module_name);
         output.set_reference(reference);
 
         for (namespace, members) in &index.namespaces {

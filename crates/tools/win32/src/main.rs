@@ -380,7 +380,7 @@ fn compile_metadata(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let winrt = root.join("crates\\libs\\default\\Windows.winmd");
     let um = scratch.join("Windows.Win32.um.winmd");
     let km = scratch.join("Windows.Win32.km.winmd");
-    let merged = scratch.join("Windows.Win32.merged.winmd");
+    let merged = scratch.join("Windows.Win32.winmd");
     windows_rdl::reader()
         .input(root.join("metadata\\metadata.rdl"))
         .input(root.join("metadata\\win32"))
@@ -439,6 +439,9 @@ fn compile_existing_metadata() {
     compile_metadata(&root).unwrap();
     let destination = root.join("crates\\libs\\default\\Windows.Win32.winmd");
     let bytes = std::fs::read(&destination).unwrap();
+    let file = windows_metadata::reader::File::new(bytes.clone()).unwrap();
+    assert_eq!(file.assembly_name(), Some("Windows.Win32"));
+    assert_eq!(file.module_name(), Some("Windows.Win32.winmd"));
     let index = windows_metadata::reader::Index::read(&destination).unwrap();
     for name in ["User", "Kernel", "HRESULT"] {
         assert!(index.contains("Windows.Win32", name), "{name}");
