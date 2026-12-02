@@ -55,6 +55,8 @@ code! { HasAttribute(5)
     (Param, 4)
     (InterfaceImpl, 5)
     (MemberRef, 6)
+    (Property, 9)
+    (Event, 10)
     (TypeSpec, 13)
     (GenericParam, 19)
 }
@@ -65,6 +67,12 @@ code! { AttributeType(3)
 
 code! { MemberRefParent(3)
     (TypeRef, 1)
+    (TypeSpec, 4)
+}
+
+code! { MethodDefOrRef(1)
+    (MethodDef, 0)
+    (MemberRef, 1)
 }
 
 code! { HasConstant(2)

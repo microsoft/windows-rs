@@ -18,7 +18,7 @@ pub struct File {
     strings: Strings,
     blobs: Blobs,
     records: rec::Records,
-    reference: Option<reader::Index>,
+    reference: Option<std::sync::Arc<reader::Index>>,
 
     TypeRef: HashMap<String, HashMap<String, TypeRef>>,
     TypeSpec: HashMap<BlobId, TypeSpec>,
@@ -68,12 +68,12 @@ impl File {
     }
 
     /// Sets the reference index used to resolve external `TypeRef` scopes.
-    pub fn set_reference(&mut self, reference: reader::Index) {
-        self.reference = Some(reference);
+    pub fn set_reference(&mut self, reference: impl Into<std::sync::Arc<reader::Index>>) {
+        self.reference = Some(reference.into());
     }
 
     pub fn reference(&self) -> Option<&reader::Index> {
-        self.reference.as_ref()
+        self.reference.as_deref()
     }
 
     fn ModuleRef(&mut self, name: &str) -> ModuleRef {
@@ -285,6 +285,19 @@ impl File {
         pos
     }
 
+    pub fn MethodImpl(
+        &mut self,
+        class: TypeDef,
+        body: MethodDefOrRef,
+        declaration: MethodDefOrRef,
+    ) {
+        self.records.MethodImpl.push(rec::MethodImpl {
+            Class: class,
+            MethodBody: body,
+            MethodDeclaration: declaration,
+        });
+    }
+
     /// Adds a `Param` row to the file, returning the row offset.
     pub fn Param(&mut self, name: &str, sequence: u16, flags: ParamAttributes) -> Param {
         Param(self.records.Param.push_pos(rec::Param {
@@ -294,9 +307,22 @@ impl File {
         }))
     }
 
-    /// Adds a `Property` row to the file, returning the row offset.
+    /// Adds an instance `Property` row to the file, returning the row offset.
     pub fn Property(&mut self, name: &str, ty: &Type) -> Property {
-        let signature = self.PropertySig(ty);
+        self.PropertyRow(name, ty, MethodCallAttributes::HASTHIS)
+    }
+
+    /// Adds a static `Property` row to the file, returning the row offset.
+    pub fn StaticProperty(&mut self, name: &str, ty: &Type) -> Property {
+        self.PropertyRow(name, ty, MethodCallAttributes::default())
+    }
+
+    fn PropertyRow(&mut self, name: &str, ty: &Type, flags: MethodCallAttributes) -> Property {
+        let signature = self.MethodDefSig(&Signature {
+            flags: flags | MethodCallAttributes(0x08), // PROPERTY
+            return_type: ty.clone(),
+            ..Default::default()
+        });
 
         Property(self.records.Property.push_pos(rec::Property {
             Flags: 0,
@@ -603,13 +629,6 @@ impl File {
     /// offset.
     fn FieldSig(&mut self, ty: &Type) -> BlobId {
         let mut buffer = vec![0x6]; // FIELD
-        self.Type(ty, &mut buffer);
-        self.blobs.insert(&buffer)
-    }
-
-    fn PropertySig(&mut self, ty: &Type) -> BlobId {
-        let mut buffer = vec![0x28]; // HASTHIS | PROPERTY
-        buffer.write_compressed(0); // parameter count
         self.Type(ty, &mut buffer);
         self.blobs.insert(&buffer)
     }

@@ -1,0 +1,29 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget { IA, IB }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IA {
+        #[Overload("Number")]
+        fn SameArity(&self, #[in] value: i32);
+        #[Overload("Empty")]
+        fn SameArity(&self);
+        #[Overload("First")]
+        fn Identical(&self);
+        #[DefaultOverload]
+        #[Overload("DefaultFirst")]
+        fn IdenticalDefault(&self);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IB {
+        #[Overload("Text")]
+        fn SameArity(&self, #[in] value: String);
+        #[Overload("Second")]
+        fn Identical(&self);
+        #[Overload("DefaultSecond")]
+        fn IdenticalDefault(&self);
+    }
+}

@@ -12,6 +12,7 @@ mod impl_map;
 mod interface_impl;
 mod member_ref;
 mod method_def;
+mod method_impl;
 mod method_param;
 mod method_semantics;
 mod module;
@@ -69,4 +70,5 @@ tables! {
     (PropertyMap, 21)
     (MethodSemantics, 22)
     (FieldLayout, 23)
+    (MethodImpl, 24)
 }

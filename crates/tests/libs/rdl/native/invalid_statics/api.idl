@@ -1,0 +1,11 @@
+import "inspectable.idl";
+namespace Test
+{
+    runtimeclass Widget;
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0), exclusiveto(Widget)]
+    interface IA : IInspectable { HRESULT Close(); }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0), exclusiveto(Widget)]
+    interface IB : IInspectable { HRESULT Close([in] INT32 value); }
+    [version(1.0), static(IA, 1.0), static(IB, 1.0)]
+    runtimeclass Widget {};
+}

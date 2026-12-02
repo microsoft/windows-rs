@@ -1,0 +1,2 @@
+error: `Test.WidgetStatics` must be an interface
+ --> errors/input/class_factory_struct.rdl:4:11

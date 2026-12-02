@@ -1,0 +1,54 @@
+import "inspectable.idl";
+namespace Overloads
+{
+    runtimeclass Widget;
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0), exclusiveto(Widget)]
+    interface IWidget : IInspectable
+    {
+        [overload("Sum")]
+        HRESULT Sum([out, retval] INT32 *result);
+        [overload("Sum")]
+        HRESULT Sum2([in] INT32 a, [out, retval] INT32 *result);
+        [default_overload, overload("Format")]
+        HRESULT Format([in] INT32 value, [out, retval] HSTRING *result);
+        [overload("Format")]
+        HRESULT FormatText([in] HSTRING value, [out, retval] HSTRING *result);
+        [default_overload, overload("Pick")]
+        HRESULT PickNumber([in] INT32 value, [out, retval] INT32 *result);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0), exclusiveto(Widget)]
+    interface IWidget2 : IInspectable
+    {
+        [overload("Sum")]
+        HRESULT Sum([in] INT32 a, [in] INT32 b, [out, retval] INT32 *result);
+        [overload("Sum")]
+        HRESULT Sum2([in] INT32 a, [in] INT32 b, [in] INT32 c, [out, retval] INT32 *result);
+        [overload("Pick")]
+        HRESULT PickText([in] HSTRING value, [out, retval] INT32 *result);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac03), version(1.0), exclusiveto(Widget)]
+    interface IStatics : IInspectable
+    {
+        [overload("Count")]
+        HRESULT Count();
+        [overload("Count")]
+        HRESULT CountWithValue([in] INT32 value);
+        [default_overload, overload("StaticFormat")]
+        HRESULT FormatNumber([in] INT32 value);
+        [overload("StaticFormat")]
+        HRESULT FormatText([in] HSTRING value);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac04), version(1.0), exclusiveto(Widget)]
+    interface IStatics2 : IInspectable
+    {
+        [overload("Count")]
+        HRESULT Count([in] INT32 first, [in] INT32 second);
+    }
+    [version(1.0), activatable(1.0), static(IStatics, 1.0), static(IStatics2, 1.0),
+        threading(both), marshaling_behavior(agile)]
+    runtimeclass Widget
+    {
+        [default] interface IWidget;
+        interface IWidget2;
+    }
+}

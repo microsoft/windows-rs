@@ -101,6 +101,9 @@ jobs:
           --exclude test_interop --exclude 'csharp-*'
       - name: Test system Composition stack
         run: cargo test -p windows-canvas -p windows-composition -p canvas-standalone -p text-vertical -p test_composition -p composition-standalone -p composition-minesweeper -p composition-canvas --features windows-canvas/system --target ${{ matrix.target }}
+      - name: Compare RDL with native MIDL
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        run: cargo test -p test_rdl --features native-midl --test native --target ${{ matrix.target }}
       - name: Test COM diagnostics
         env:
           RUSTFLAGS: "-D warnings --cfg windows_cast_diagnostics"

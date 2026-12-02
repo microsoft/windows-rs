@@ -1,0 +1,24 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0)]
+    delegate HRESULT FirstHandler();
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0)]
+    delegate HRESULT SecondHandler();
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac03), version(1.0)]
+    interface IA : IInspectable
+    {
+        [eventadd] HRESULT Changed([in] FirstHandler *handler,
+            [out, retval] EventRegistrationToken *token);
+        [eventremove] HRESULT Changed([in] EventRegistrationToken token);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac04), version(1.0)]
+    interface IB : IInspectable
+    {
+        [eventadd] HRESULT Changed([in] SecondHandler *handler,
+            [out, retval] EventRegistrationToken *token);
+        [eventremove] HRESULT Changed([in] EventRegistrationToken token);
+    }
+    [version(1.0)]
+    runtimeclass Widget { [default] interface IA; interface IB; }
+}

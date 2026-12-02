@@ -1,0 +1,27 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [version(1.0)]
+    runtimeclass Widget
+    {
+        [default] interface Windows.Foundation.Collections.IIterable<INT32>;
+        interface Windows.Foundation.Collections.IIterable<HSTRING>;
+        interface Windows.Foundation.Collections.IIterable<Windows.Foundation.Collections.IIterable<INT32> *>;
+        interface Windows.Foundation.Collections.IIterable<Windows.Foundation.DateTime>;
+    }
+    [version(2.0)]
+    runtimeclass Map
+    {
+        [default] interface Windows.Foundation.Collections.IKeyValuePair<INT32, HSTRING>;
+        interface Windows.Foundation.Collections.IKeyValuePair<INT32, IInspectable *>;
+    }
+    [version(1.0)]
+    runtimeclass Primitives
+    {
+        [default] interface Windows.Foundation.Collections.IIterable<boolean>;
+        interface Windows.Foundation.Collections.IIterable<BYTE>;
+        interface Windows.Foundation.Collections.IIterable<WCHAR>;
+        interface Windows.Foundation.Collections.IIterable<FLOAT>;
+        interface Windows.Foundation.Collections.IIterable<GUID>;
+    }
+}

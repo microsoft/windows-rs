@@ -56,7 +56,10 @@ impl FieldAttributes {
 
 flags!(MethodAttributes, u16);
 impl MethodAttributes {
+    pub const Private: Self = Self(0x1);
     pub const Abstract: Self = Self(0x400);
+    pub const Family: Self = Self(0x4);
+    pub const Final: Self = Self(0x20);
     pub const HideBySig: Self = Self(0x80);
     pub const NewSlot: Self = Self(0x100);
     pub const Public: Self = Self(0x6);

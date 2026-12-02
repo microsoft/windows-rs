@@ -42,8 +42,25 @@ fn main() {
     println!("cargo:rerun-if-changed=errors/input");
 
     let out = Path::new(&std::env::var("OUT_DIR").unwrap()).to_path_buf();
-    std::fs::create_dir_all(out).unwrap();
+    std::fs::create_dir_all(&out).unwrap();
 
     generate("input", "generated_tests.rs");
     generate("errors/input", "generated_error_tests.rs");
+
+    println!("cargo:rerun-if-changed=native");
+    let mut fixtures: Vec<_> = std::fs::read_dir("native")
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.is_dir())
+        .collect();
+    fixtures.sort();
+    let mut tests = String::new();
+    for fixture in fixtures {
+        assert!(fixture.join("api.idl").is_file());
+        assert!(fixture.join("api.rdl").is_file());
+        let name = fixture.file_name().unwrap().to_str().unwrap();
+        let ident = rust_ident(name);
+        tests.push_str(&format!("#[test]\nfn {ident}() {{ run({name:?}); }}\n"));
+    }
+    std::fs::write(out.join("native_tests.rs"), tests).unwrap();
 }

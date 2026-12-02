@@ -859,6 +859,7 @@ impl Encoder<'_> {
                                 namespace: &name.namespace,
                                 name: &name.name,
                                 generics: Vec::new(),
+                                classes: self.classes,
                             }
                             .encode_type(&alias.ty)?;
                             pending.push((ty, seen.clone(), arch));

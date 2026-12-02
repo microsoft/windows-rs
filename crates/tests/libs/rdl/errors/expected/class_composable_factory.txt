@@ -1,0 +1,2 @@
+error: composable factory method `Test.IWidgetFactory.CreateInstance` requires outer and inner parameters
+ --> errors/input/class_composable_factory.rdl:5:11

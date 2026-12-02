@@ -55,12 +55,11 @@ impl File {
             .iter()
             .zip(&self.member_ref_signatures)
             .map(|(member, signature)| {
-                let MemberRefParent::TypeRef(parent) = member.Parent;
-                (
-                    type_names[&parent],
-                    self.strings.get(member.Name),
-                    signature,
-                )
+                let parent = match member.Parent {
+                    MemberRefParent::TypeRef(parent) => Some(type_names[&parent]),
+                    MemberRefParent::TypeSpec(_) => None,
+                };
+                (parent, self.strings.get(member.Name), signature)
             })
             .collect();
 

@@ -1,0 +1,28 @@
+#[winrt]
+mod Test {
+    #[Windows::Foundation::Metadata::Composable(IWidgetFactory, Public, 1)]
+    #[unsealed]
+    class Widget {
+        IWidget,
+    }
+    #[guid(auto)]
+    interface IWidget {}
+    #[guid(auto)]
+    interface IWidgetFactory {
+        fn CreateInstance(&self) -> Widget;
+    }
+}
+#[winrt]
+mod Windows {
+    mod Foundation {
+        mod Metadata {
+            enum CompositionType {
+                Protected = 1,
+                Public = 2,
+            }
+            attribute ComposableAttribute {
+                fn(#[in] r#type: Type, #[in] compositionType: CompositionType, #[in] version: u32);
+            }
+        }
+    }
+}

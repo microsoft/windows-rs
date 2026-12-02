@@ -2,6 +2,7 @@ mod attribute;
 mod attribute_ref;
 mod callback;
 mod class;
+mod class_members;
 mod r#const;
 mod delegate;
 mod r#enum;
@@ -197,8 +198,51 @@ impl Reader {
             );
         }
 
-        let reference = metadata::reader::Index::new(reference);
+        let reference = std::sync::Arc::new(metadata::reader::Index::new(reference));
         validate_use_declarations(&input, &index, &reference)?;
+
+        // Encode declarations first so classes can reuse interface signatures and accessor metadata.
+        let classes = if index.namespaces.values().any(|members| {
+            members
+                .types
+                .values()
+                .flatten()
+                .any(|(_, item)| matches!(item, Item::Class(_)))
+        }) {
+            let mut declarations = metadata::writer::File::new("Declarations");
+            declarations.set_reference(reference.clone());
+            for (namespace, members) in &index.namespaces {
+                for (file, item) in members.types.values().flatten() {
+                    if !matches!(item, Item::Class(_) | Item::Interface(_)) {
+                        continue;
+                    }
+                    let name = item.to_string();
+                    let mut encoder = Encoder {
+                        output: &mut declarations,
+                        index: &index,
+                        file,
+                        namespace,
+                        name: &name,
+                        generics: vec![],
+                        classes: None,
+                    };
+                    match item {
+                        Item::Class(item) => encoder.encode_class(item)?,
+                        Item::Interface(item) => encoder.encode_interface(item)?,
+                        _ => unreachable!(),
+                    }
+                }
+            }
+            Some(metadata::reader::Index::new(vec![
+                metadata::reader::File::new(declarations.into_stream()).unwrap(),
+            ]))
+        } else {
+            None
+        };
+        let classes = classes.as_ref().map(|local| ClassMetadata {
+            local,
+            reference: &reference,
+        });
 
         let assembly_name = self
             .output
@@ -213,7 +257,7 @@ impl Reader {
             .and_then(|name| name.to_str())
             .ok_or_else(|| Error::new("invalid output", &self.output.to_string_lossy(), 0, 0))?;
         output.set_module_name(module_name);
-        output.set_reference(reference);
+        output.set_reference(reference.clone());
 
         for (namespace, members) in &index.namespaces {
             for variants in members.types.values() {
@@ -226,6 +270,7 @@ impl Reader {
                         namespace,
                         name: &name,
                         generics: vec![],
+                        classes: classes.as_ref(),
                     };
                     match item {
                         Item::Attribute(ty) => encoder.encode_attribute(ty),
@@ -269,6 +314,7 @@ impl Reader {
                             namespace,
                             name,
                             generics: vec![],
+                            classes: classes.as_ref(),
                         }
                         .encode_fn(ty)?;
                     }
@@ -286,6 +332,7 @@ impl Reader {
                             namespace,
                             name,
                             generics: vec![],
+                            classes: classes.as_ref(),
                         }
                         .encode_const(ty)?;
                     }
@@ -556,6 +603,7 @@ struct Encoder<'a> {
     namespace: &'a str,
     name: &'a str,
     generics: Vec<String>,
+    classes: Option<&'a ClassMetadata<'a>>,
 }
 
 impl Encoder<'_> {

@@ -1,0 +1,18 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[Composable(IFactory, Public, 65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    #[unsealed]
+    class Widget { IWidget }
+    #[guid(auto)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget {}
+    #[guid(auto)]
+    #[ExclusiveTo(Widget)]
+    interface IFactory {
+        fn Create(&self, #[in] outer: Object, #[in] inner: &mut Object) -> Widget;
+    }
+}

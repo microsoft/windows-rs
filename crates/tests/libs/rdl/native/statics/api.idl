@@ -1,0 +1,14 @@
+import "inspectable.idl";
+namespace Test
+{
+    runtimeclass Widget;
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0), exclusiveto(Widget)]
+    interface IGet : IInspectable
+    {
+        [propget] HRESULT Name([out, retval] HSTRING *value);
+        [propput] HRESULT Name([in] HSTRING value);
+        HRESULT Close();
+    }
+    [version(1.0), static(IGet, 1.0)]
+    runtimeclass Widget {};
+}

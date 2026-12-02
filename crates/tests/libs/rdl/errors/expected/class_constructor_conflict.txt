@@ -1,0 +1,2 @@
+error: class constructor from `Test.IWidgetFactory` conflicts with another constructor of arity 0
+ --> errors/input/class_constructor_conflict.rdl:5:11

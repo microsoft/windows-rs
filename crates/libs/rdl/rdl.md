@@ -463,6 +463,26 @@ mod Contoso {
 `#[activatable(...)]` on a class enables default construction. `#[activatable(...)]` and
 `#[statics(...)]` on interfaces mark factory and statics interfaces.
 
+As with MIDL, the WinMD output also lists each class's members, which tools such as the XAML
+compiler require. Constructors come from the `Activatable` and `Composable` factory interfaces, or a
+default constructor when `Activatable` names no interface. Static members come from `Static`
+interfaces. Instance methods, properties, and events come from the implemented interfaces, and each
+method is linked to its interface method. Overloads with distinct input parameter counts retain their
+names. Equal counts require one `DefaultOverload` to remain public; without a default, both sides
+become private, interface-qualified members. Fill arrays count as inputs; output scalars do not.
+More than one default for the same name and input count is an error. Qualification includes all
+accessors of an ambiguous property or event.
+Closed generic interfaces retain their arguments in these qualified names.
+Non-overlapping getters and setters can contribute to one property. Factory methods must return the
+runtime class; composable factories must end with an input `Object` and an output `&mut Object`.
+The remaining constructor parameters must be inputs, including pass arrays. Additional output
+parameters, including fill arrays, are not valid factory parameters.
+Constructor parameter counts must be distinct, after removing composition parameters.
+`DefaultOverload` and `Overload` on activation factory methods do not relax this rule and are not
+copied to constructors. Composable factory methods cannot have either attribute. Static overloads
+require `Overload` on every member of the family and one default for each repeated input count.
+Ambiguous static members and names shared by static and instance members are errors.
+
 #### Attributes
 
 Attributes define metadata annotations. Each constructor uses `fn` and a parameter list.

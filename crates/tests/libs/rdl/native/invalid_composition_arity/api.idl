@@ -1,0 +1,17 @@
+import "inspectable.idl";
+namespace Test
+{
+    runtimeclass Widget;
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0), exclusiveto(Widget)]
+    interface IWidget : IInspectable {};
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0), exclusiveto(Widget)]
+    interface IFactory : IInspectable
+    {
+        HRESULT WithName([in] HSTRING name, [in] IInspectable *outer,
+            [out] IInspectable **inner, [out, retval] Widget **result);
+        HRESULT WithPass([in] UINT32 count, [in, size_is(count)] INT32 *values,
+            [in] IInspectable *outer, [out] IInspectable **inner, [out, retval] Widget **result);
+    }
+    [version(1.0), composable(IFactory, public, 1.0), threading(both), marshaling_behavior(agile)]
+    runtimeclass Widget { [default] interface IWidget; }
+}

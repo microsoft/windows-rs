@@ -2,6 +2,13 @@ use super::*;
 
 syn::custom_keyword!(class);
 
+/// Class and interface declarations encoded before the output, so classes can derive their
+/// members from local and referenced interfaces.
+pub(super) struct ClassMetadata<'a> {
+    pub local: &'a metadata::reader::Index,
+    pub reference: &'a metadata::reader::Index,
+}
+
 #[derive(Debug)]
 pub struct Class {
     pub attrs: Vec<syn::Attribute>,
@@ -102,6 +109,10 @@ impl Encoder<'_> {
 
         for (index, interface) in item.interfaces.iter().enumerate() {
             self.encode_implement(class, interface, index == 0)?;
+        }
+
+        if let Some(metadata) = self.classes {
+            self.encode_class_members(item, class, metadata)?;
         }
 
         Ok(())

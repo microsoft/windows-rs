@@ -1,0 +1,24 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget {
+        Windows::Foundation::Collections::IIterable<i32>,
+        Windows::Foundation::Collections::IIterable<String>,
+        Windows::Foundation::Collections::IIterable<Windows::Foundation::Collections::IIterable<i32>>,
+        Windows::Foundation::Collections::IIterable<Windows::Foundation::DateTime>,
+    }
+    #[Version(131072)]
+    class Map {
+        Windows::Foundation::Collections::IKeyValuePair<i32, String>,
+        Windows::Foundation::Collections::IKeyValuePair<i32, Object>,
+    }
+    #[Version(65536)]
+    class Primitives {
+        Windows::Foundation::Collections::IIterable<bool>,
+        Windows::Foundation::Collections::IIterable<u8>,
+        Windows::Foundation::Collections::IIterable<Char16>,
+        Windows::Foundation::Collections::IIterable<f32>,
+        Windows::Foundation::Collections::IIterable<GUID>,
+    }
+}

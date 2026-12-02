@@ -1,0 +1,20 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget { IA, IB }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IA {
+        #[DefaultOverload]
+        #[Overload("Number")]
+        fn Choose(&self, #[in] value: i32);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IB {
+        #[DefaultOverload]
+        #[Overload("Text")]
+        fn Choose(&self, #[in] value: String);
+    }
+}
