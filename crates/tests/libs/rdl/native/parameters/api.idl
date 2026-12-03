@@ -1,0 +1,45 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0)]
+    interface IParameters : IInspectable
+    {
+        HRESULT Scalars([in] INT32 input, [out] INT32 *output, [out] HSTRING *text,
+            [out, retval] IInspectable **result);
+        HRESULT Pass([in] UINT32 count, [in, size_is(count)] INT32 *values);
+        HRESULT Fill([in] UINT32 count, [out, size_is(count)] INT32 *values);
+        HRESULT FillCounted([in] UINT32 capacity,
+            [out, size_is(capacity), length_is(*actual)] INT32 *values,
+            [out, retval] UINT32 *actual);
+        HRESULT Receive([out] UINT32 *count, [out, size_is(, *count)] INT32 **values);
+        HRESULT Return([out] UINT32 *count, [out, retval, size_is(, *count)] HSTRING **values);
+        HRESULT Mixed([in] INT32 tag, [in] UINT32 inputCount,
+            [in, size_is(inputCount)] INT32 *input, [in] UINT32 capacity,
+            [out, size_is(capacity), length_is(*actual)] INT32 *output,
+            [out] UINT32 *receivedCount, [out, size_is(, *receivedCount)] INT32 **received,
+            [out] UINT32 *actual, [out, retval] HSTRING *result);
+    }
+
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0)]
+    delegate HRESULT ScalarsHandler([in] INT32 input, [out] INT32 *output, [out] HSTRING *text,
+        [out, retval] IInspectable **result);
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac03), version(1.0)]
+    delegate HRESULT PassHandler([in] UINT32 count, [in, size_is(count)] INT32 *values);
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac04), version(1.0)]
+    delegate HRESULT FillHandler([in] UINT32 count, [out, size_is(count)] INT32 *values);
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac05), version(1.0)]
+    delegate HRESULT FillCountedHandler([in] UINT32 capacity,
+        [out, size_is(capacity), length_is(*actual)] INT32 *values,
+        [out, retval] UINT32 *actual);
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac06), version(1.0)]
+    delegate HRESULT ReceiveHandler([out] UINT32 *count, [out, size_is(, *count)] INT32 **values);
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac07), version(1.0)]
+    delegate HRESULT ReturnHandler([out] UINT32 *count,
+        [out, retval, size_is(, *count)] HSTRING **values);
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac08), version(1.0)]
+    delegate HRESULT MixedHandler([in] INT32 tag, [in] UINT32 inputCount,
+        [in, size_is(inputCount)] INT32 *input, [in] UINT32 capacity,
+        [out, size_is(capacity), length_is(*actual)] INT32 *output,
+        [out] UINT32 *receivedCount, [out, size_is(, *receivedCount)] INT32 **received,
+        [out] UINT32 *actual, [out, retval] HSTRING *result);
+}

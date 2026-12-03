@@ -60,6 +60,11 @@ Value-type fixtures cover nested struct fields, strings and GUIDs, signed enum l
 and unsigned flags with combinations and high bits. These compare metadata, not native ABI layout
 or calls.
 
+Parameter fixtures cover scalar outputs and returns, pass/fill/receive arrays, and array returns on
+interfaces and delegates. Mixed signatures check parameter sequencing after array counts collapse
+into metadata array types. Counted fill arrays retain `LengthIsAttribute` references to either the
+return value or an output parameter.
+
 The portable `closed_generic_collisions` test preserves the reviewed `IVector<i32>` /
 `IVector<String>` naming case. It does not assert complete native collection-class equivalence:
 MIDL adds required `IIterable` implementations, while RDL requires them to be listed, and MIDL omits
