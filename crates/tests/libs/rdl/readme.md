@@ -21,22 +21,26 @@ Missing tools or SDK headers fail the selected suite. The existing x64 Windows t
 the default tests do not require MIDL and remain usable on other platforms.
 
 `build.rs` enumerates `native\<fixture>\api.idl` and `api.rdl` pairs. Both files describe the same
-runtime-class contract. Add a directory to add a test; no registration list is needed. A directory
+declarations. Add a directory to add a test; no registration list is needed. A directory
 whose name starts with `invalid_` must be rejected by both compilers. Native rejection must be a
 WinRT semantic diagnostic, not a preprocessor or tool-discovery failure.
 
-Successful pairs compare runtime classes, interfaces, and delegates: type flags, base types,
-implemented interfaces, methods, signatures, parameter flags and attributes, property/event flags
-and semantics, custom attributes, and `MethodImpl` body/declaration identities. Positive fixtures
-use matching explicit interface and delegate IIDs. Struct and enum declarations are not yet compared.
+Successful pairs compare runtime classes, interfaces, delegates, structs, and enums: type flags, base
+types, implemented interfaces, methods, signatures, parameter flags and attributes, property/event
+flags and semantics, custom attributes, and `MethodImpl` body/declaration identities. Fields retain
+their names, types, flags, offsets, attributes, and typed constant values, including enum backing
+fields. Class layout retains packing and size. Positive fixtures use matching explicit interface and
+delegate IIDs.
 
-Type and class-member ordering is ignored, but interface and delegate method order is preserved.
-Mapping bodies retain their full method descriptors, including attributes. Generic method
+Field order and interface/delegate method order are preserved; type and class-method ordering is
+ignored. Mapping bodies retain their full method descriptors, including attributes. Generic method
 references retain their parameter positions. Return parameters compare their flags and attributes;
 an absent unannotated return row and a named sequence-zero row carry the same return contract.
 Non-return parameter names and sequences are retained. The comparison does not roundtrip through
 RDL, whose writer omits class-member rows. Comparator regressions reject changed IIDs, reordered
-interface slots, changed delegate signatures, and swapped or duplicated `MethodImpl` bodies.
+interface slots, changed delegate signatures, and swapped or duplicated `MethodImpl` bodies. They
+also detect reordered or changed struct fields, changed packing, and enum value or backing-type
+changes.
 
 Fixtures cover activation, composition, statics, closed generic interface collisions, split properties,
 ambiguous methods/properties/events, overload families, and invalid factories and static names.
@@ -51,6 +55,10 @@ are accepted; additional output parameters and fill arrays are rejected by both 
 This is not a general WinRT validator or an XAML/runtime test. Compiler output, both WinMD files,
 and semantic snapshots remain under Cargo's `OUT_DIR\native\<fixture>` for diagnosis. `midlrt.txt`
 includes the compiler exit code and its unfiltered standard output and standard error.
+
+Value-type fixtures cover nested struct fields, strings and GUIDs, signed enum limits and aliases,
+and unsigned flags with combinations and high bits. These compare metadata, not native ABI layout
+or calls.
 
 The portable `closed_generic_collisions` test preserves the reviewed `IVector<i32>` /
 `IVector<String>` naming case. It does not assert complete native collection-class equivalence:
