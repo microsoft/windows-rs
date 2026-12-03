@@ -1,7 +1,7 @@
 windows_core::imp::define_interface!(
     CompletedCallback,
     CompletedCallback_Vtbl,
-    0xf1cd8bd1_dcc8_59e4_bcf4_ef29f644772c
+    0xc3fdfe71_2f3f_5360_9a54_c9e0e2b5b7a2
 );
 impl windows_core::RuntimeType for CompletedCallback {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -51,7 +51,7 @@ impl<F: Fn(i32) + Send + Sync + 'static> CompletedCallbackBox<F> {
 windows_core::imp::define_interface!(
     Handler,
     Handler_Vtbl,
-    0xd8ccb2eb_f4d4_55c6_977f_a23ed0a7d401
+    0x3d68b27f_066e_5c7d_92f5_ea90fee0eaf2
 );
 impl windows_core::RuntimeType for Handler {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -91,7 +91,7 @@ impl<F: Fn(windows_core::Ref<IFoo>, i32) + Send + Sync + 'static> HandlerBox<F> 
         }
     }
 }
-windows_core::imp::define_winrt_interface!(IFoo, IFoo_Vtbl, 0x822a1799_57f1_55f1_83d3_8c32e23dea74);
+windows_core::imp::define_winrt_interface!(IFoo, IFoo_Vtbl, 0x343b6608_445b_5514_b985_26516b3ed4ee);
 windows_core::imp::interface_hierarchy!(IFoo, windows_core::IUnknown, windows_core::IInspectable);
 impl IFoo {
     pub fn Bar(&self) -> windows_core::Result<i32> {

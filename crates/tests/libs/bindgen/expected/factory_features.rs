@@ -61,7 +61,7 @@ impl windows_core::RuntimeName for Always {
 windows_core::imp::define_winrt_interface!(
     IAlwaysStatics,
     IAlwaysStatics_Vtbl,
-    0xfca720c2_37a0_5cb0_a8b4_f904db7f6674
+    0xf6c7c16a_ce4d_5525_b4a2_3aa54229c9d3
 );
 windows_core::imp::interface_hierarchy!(
     IAlwaysStatics,
@@ -108,7 +108,7 @@ pub struct IAlwaysStatics_Vtbl {
 windows_core::imp::define_winrt_interface!(
     ILeftValue,
     ILeftValue_Vtbl,
-    0xbd390b4a_fc49_5cc7_80b4_83c3485d6fc1
+    0x27f37c90_a163_5b32_96af_0d6234248488
 );
 windows_core::imp::interface_hierarchy!(
     ILeftValue,
@@ -122,7 +122,7 @@ pub struct ILeftValue_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IRightValue,
     IRightValue_Vtbl,
-    0xc6b4a435_3dd1_5f8f_8a09_4d606a8ec6f3
+    0xa0effed1_e7bf_51fd_8193_8322756a2ab5
 );
 windows_core::imp::interface_hierarchy!(
     IRightValue,
@@ -136,7 +136,7 @@ pub struct IRightValue_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IStatics,
     IStatics_Vtbl,
-    0x69066fb2_3b38_5915_b136_024d03783ddc
+    0x0c2dd4b3_c22e_54b2_98bc_2393a59b45f8
 );
 windows_core::imp::interface_hierarchy!(
     IStatics,
@@ -190,7 +190,7 @@ pub struct IStatics_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWidget,
     IWidget_Vtbl,
-    0x79f06738_cc0e_5a6c_97a1_7b828a1616c8
+    0x19c2e678_0b76_52ca_aee1_0ae7c2d06ea8
 );
 windows_core::imp::interface_hierarchy!(
     IWidget,

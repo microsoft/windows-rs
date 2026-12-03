@@ -26,7 +26,7 @@ pub struct IItems_Vtbl {
 windows_core::imp::define_winrt_interface!(
     Item,
     Item_Vtbl,
-    0x767a02ee_2f01_5886_a631_40ddb9957f8d,
+    0xd3d6b784_65f5_555d_a6b2_3263d98ad6ad,
     b"Windows.Other.Item"
 );
 windows_core::imp::interface_hierarchy!(Item, windows_core::IUnknown, windows_core::IInspectable);

@@ -1,7 +1,7 @@
 windows_core::imp::define_interface!(
     Delegate,
     Delegate_Vtbl,
-    0x7b568e1d_7e8a_5208_9852_d3e3f1299a20
+    0x6aa55f7f_59ff_5838_b7a7_4dd7d2144dd9
 );
 impl windows_core::RuntimeType for Delegate {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -56,7 +56,7 @@ impl<F: Fn(i32) -> windows_core::Result<()> + Send + Sync + 'static> DelegateBox
 windows_core::imp::define_winrt_interface!(
     Interface,
     Interface_Vtbl,
-    0xca5a6b51_8bab_5a2e_af33_e182fa13377f,
+    0x7102691d_236f_5d74_b1ea_492e1fb1551d,
     b"Test.Interface"
 );
 windows_core::imp::interface_hierarchy!(

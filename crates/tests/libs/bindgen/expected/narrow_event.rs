@@ -1,7 +1,7 @@
 windows_core::imp::define_interface!(
     Handler,
     Handler_Vtbl,
-    0xeb295785_7560_583c_9290_2858ae1013bb
+    0x0135fb41_fb29_54ff_9cbe_e6c119777602
 );
 impl windows_core::RuntimeType for Handler {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -58,7 +58,7 @@ impl<F: Fn(&Value) -> windows_core::Result<()> + Send + Sync + 'static> HandlerB
 windows_core::imp::define_winrt_interface!(
     ISource,
     ISource_Vtbl,
-    0xfa047a8f_370f_5f8b_b61f_3d4bfca8faa8,
+    0xa8ad4652_9445_5050_9906_3cd7f2637832,
     b"Test.ISource"
 );
 windows_core::imp::interface_hierarchy!(

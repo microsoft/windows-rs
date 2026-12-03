@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     IWidget,
     IWidget_Vtbl,
-    0x05cda87c_844a_5686_8429_f335c8ee6276,
+    0x088619d1_0c90_57f9_b9b7_1d447ba8f963,
     b"Test.IWidget"
 );
 windows_core::imp::interface_hierarchy!(
@@ -65,7 +65,7 @@ pub struct IWidget_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWidgetFactory,
     IWidgetFactory_Vtbl,
-    0x700b4fee_2a77_5b8b_a9f0_0480f5faeb5d,
+    0xe3bc4b31_9a31_5514_b11b_35c02cfe9dd5,
     b"Test.IWidgetFactory"
 );
 windows_core::imp::interface_hierarchy!(

@@ -29,7 +29,7 @@ impl windows_core::RuntimeName for Explicit {
 windows_core::imp::define_winrt_interface!(
     IClose,
     IClose_Vtbl,
-    0x6640a4a8_5f60_5b12_a007_5df289b65a90
+    0x3a9af02a_ce4f_5d86_8cfa_f9e99c32a3f1
 );
 windows_core::imp::interface_hierarchy!(IClose, windows_core::IUnknown, windows_core::IInspectable);
 impl IClose {
@@ -94,7 +94,7 @@ where
 windows_core::imp::define_winrt_interface!(
     IProducer,
     IProducer_Vtbl,
-    0xf8305d4c_4562_571c_a8b5_b44cb4fe4dd9
+    0x96a9a28b_89f9_5d63_82b8_95329432538b
 );
 windows_core::imp::interface_hierarchy!(
     IProducer,
@@ -124,7 +124,7 @@ pub struct IProducer_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IStream,
     IStream_Vtbl,
-    0x5e60052b_a650_589f_a12b_8116ca318d97
+    0x0cef931b_45bc_51c6_830f_294e74ff96af
 );
 windows_core::imp::interface_hierarchy!(
     IStream,
@@ -151,7 +151,7 @@ pub struct IStream_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IUnrelated,
     IUnrelated_Vtbl,
-    0xbcfbf36a_f3ac_52b3_a5c5_6d2b554c04d3
+    0x8c0ee18f_3d14_5438_a83e_b4822d2710f6
 );
 windows_core::imp::interface_hierarchy!(
     IUnrelated,
@@ -178,7 +178,7 @@ pub struct IUnrelated_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWhole,
     IWhole_Vtbl,
-    0xa49fce2e_2175_5a27_9117_5eff983bb763
+    0xaeb89cf0_a90c_55ec_8eda_10569ecbf9df
 );
 windows_core::imp::interface_hierarchy!(IWhole, windows_core::IUnknown, windows_core::IInspectable);
 windows_core::imp::required_hierarchy!(IWhole, IWholeBase, IWholeMiddle);
@@ -198,7 +198,7 @@ pub struct IWhole_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWholeBase,
     IWholeBase_Vtbl,
-    0x06b44107_967f_543c_a642_b55c6856de98
+    0x12f85f05_20b4_51a6_8e5f_50ecb995cab3
 );
 windows_core::imp::interface_hierarchy!(
     IWholeBase,
@@ -212,7 +212,7 @@ pub struct IWholeBase_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWholeMiddle,
     IWholeMiddle_Vtbl,
-    0x1953dc42_9bf3_5505_9bce_2bc9fdd39e58
+    0x9f7940cd_6952_5d93_98fa_9cea98b7fdb8
 );
 windows_core::imp::interface_hierarchy!(
     IWholeMiddle,

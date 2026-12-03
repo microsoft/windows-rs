@@ -104,7 +104,7 @@ impl windows_core::RuntimeName for Derived {
 windows_core::imp::define_winrt_interface!(
     IBaseFactory,
     IBaseFactory_Vtbl,
-    0xb2b35536_fcb0_54c1_9424_0abe7fedee40
+    0x6550eb04_9c9a_58cf_a6ac_dabfd4cc0be8
 );
 windows_core::imp::interface_hierarchy!(
     IBaseFactory,
@@ -162,7 +162,7 @@ pub struct IDerived_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IDerivedFactory,
     IDerivedFactory_Vtbl,
-    0xa04ab497_ffe5_53d3_a6ad_1bfb9db8c9a1
+    0xd241b91f_abad_5499_9bdc_ecf7ae1ebe1b
 );
 windows_core::imp::interface_hierarchy!(
     IDerivedFactory,
@@ -206,7 +206,7 @@ pub struct IDerivedFactory_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IOverrides,
     IOverrides_Vtbl,
-    0x8952afe3_c320_51da_92db_224e61ab57d1,
+    0x858eb145_a276_59fb_b92d_145b1a35d22a,
     b"Test.IOverrides"
 );
 windows_core::imp::interface_hierarchy!(

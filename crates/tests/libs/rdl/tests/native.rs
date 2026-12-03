@@ -18,25 +18,11 @@ fn executable(name: &str) -> PathBuf {
         })
 }
 
-fn run(name: &str) {
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("native")
-        .join(name);
-    let out = Path::new(env!("OUT_DIR")).join("native").join(name);
-    std::fs::create_dir_all(&out).unwrap();
+fn compile_native(input: &Path, out: &Path, metadata: bool) -> (bool, String) {
+    std::fs::create_dir_all(out).unwrap();
     let native_path = out.join("native.winmd");
-    let rdl_path = out.join("rdl.winmd");
-    // A previous successful run must not supply metadata for a failed compiler invocation.
-    for path in [
-        native_path.clone(),
-        rdl_path.clone(),
-        out.join("native.txt"),
-        out.join("rdl.txt"),
-        out.join("midlrt.txt"),
-    ] {
-        if path.exists() {
-            std::fs::remove_file(path).unwrap();
-        }
+    if native_path.exists() {
+        std::fs::remove_file(&native_path).unwrap();
     }
     let midlrt = executable("midlrt.exe");
     executable("cl.exe");
@@ -58,6 +44,17 @@ fn run(name: &str) {
     for directory in ["winrt", "um", "shared"] {
         command.arg("/I").arg(include.join(directory));
     }
+    if metadata {
+        command.arg("/reference").arg(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("..")
+                .join("..")
+                .join("libs")
+                .join("default")
+                .join("Windows.winmd"),
+        );
+    }
     let result = command
         .arg("/metadata_dir")
         .arg(
@@ -69,10 +66,10 @@ fn run(name: &str) {
                 .join("default"),
         )
         .arg("/out")
-        .arg(&out)
+        .arg(out)
         .arg("/winmd")
         .arg(&native_path)
-        .arg(fixture.join("api.idl"))
+        .arg(input)
         .output()
         .unwrap();
     let diagnostics = format!(
@@ -82,16 +79,36 @@ fn run(name: &str) {
         String::from_utf8_lossy(&result.stderr)
     );
     std::fs::write(out.join("midlrt.txt"), &diagnostics).unwrap();
+    (result.status.success(), diagnostics)
+}
+
+fn run(name: &str) {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("native")
+        .join(name);
+    let out = Path::new(env!("OUT_DIR")).join("native").join(name);
+    let native_path = out.join("native.winmd");
+    let rdl_path = out.join("rdl.winmd");
+    // A previous successful run must not supply metadata for a failed compiler invocation.
+    for path in [
+        rdl_path.clone(),
+        out.join("native.txt"),
+        out.join("rdl.txt"),
+        out.join("midlrt.txt"),
+    ] {
+        if path.exists() {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+    let (success, diagnostics) =
+        compile_native(&fixture.join("api.idl"), &out, name.starts_with("midl3_"));
     let rdl = windows_rdl::reader()
         .reference_default()
         .input(fixture.join("api.rdl"))
         .output(&rdl_path)
         .write();
     if name.starts_with("invalid_") {
-        assert!(
-            !result.status.success(),
-            "MIDL accepted invalid fixture {name}"
-        );
+        assert!(!success, "MIDL accepted invalid fixture {name}");
         assert!(
             diagnostics.contains("error MIDL40") || diagnostics.contains("error MIDL5"),
             "MIDL did not report a WinRT semantic error: {diagnostics}"
@@ -102,7 +119,7 @@ fn run(name: &str) {
         );
         std::fs::write(out.join("rdl.txt"), rdl.unwrap_err().to_string()).unwrap();
     } else {
-        assert!(result.status.success(), "{diagnostics}");
+        assert!(success, "{diagnostics}");
         let native = snapshot(&native_path);
         std::fs::write(out.join("native.txt"), native.join("\n")).unwrap();
         rdl.unwrap();
@@ -110,6 +127,120 @@ fn run(name: &str) {
         std::fs::write(out.join("rdl.txt"), rdl.join("\n")).unwrap();
         assert_eq!(rdl, native, "{name}");
     }
+}
+
+#[test]
+fn automatic_guid_can_depend_on_native_filename() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("native")
+        .join("midl3_auto_guid")
+        .join("api.idl");
+    let mut identities = Vec::new();
+    let mut methods = Vec::new();
+    for name in ["original", "renamed"] {
+        let out = Path::new(env!("OUT_DIR"))
+            .join("native")
+            .join("auto_guid_filename")
+            .join(name);
+        std::fs::create_dir_all(&out).unwrap();
+        let input = out.join(format!("{name}.idl"));
+        std::fs::copy(&source, &input).unwrap();
+        let (success, diagnostics) = compile_native(&input, &out, true);
+        assert!(success, "{diagnostics}");
+        let index = Index::read(out.join("native.winmd")).unwrap();
+        let ty = index.expect("Test", "IGuid");
+        identities.push(ty.find_attribute("GuidAttribute").unwrap().value());
+        methods.push(ty.methods().map(method_snapshot).collect::<Vec<_>>());
+    }
+    assert_eq!(methods[0], methods[1]);
+    assert_ne!(identities[0], identities[1]);
+}
+
+#[test]
+fn automatic_guid_ignores_required_interfaces() {
+    let source = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("native")
+            .join("midl3_auto_requires")
+            .join("api.idl"),
+    )
+    .unwrap();
+    let requires = "requires IBase, Windows.Foundation.Collections.IVector<Int32>";
+    let mut identities = Vec::new();
+    for (name, replacement) in [
+        ("original", requires),
+        ("absent", ""),
+        (
+            "reordered",
+            "requires Windows.Foundation.Collections.IVector<Int32>, IBase",
+        ),
+        (
+            "different",
+            "requires Windows.Foundation.Collections.IVector<String>, IBase",
+        ),
+    ] {
+        let out = Path::new(env!("OUT_DIR"))
+            .join("native")
+            .join("auto_guid_requires")
+            .join(name);
+        std::fs::create_dir_all(&out).unwrap();
+        let input = out.join("api.idl");
+        std::fs::write(&input, source.replace(requires, replacement)).unwrap();
+        let (success, diagnostics) = compile_native(&input, &out, true);
+        assert!(success, "{diagnostics}");
+        let index = Index::read(out.join("native.winmd")).unwrap();
+        identities.push(
+            index
+                .expect("Test", "IRequired")
+                .find_attribute("GuidAttribute")
+                .unwrap()
+                .value(),
+        );
+    }
+    assert!(identities.windows(2).all(|pair| pair[0] == pair[1]));
+}
+
+#[test]
+fn automatic_guid_can_depend_on_import_representation() {
+    let source = r#"
+        namespace Test {
+            [version(1.0)]
+            interface IImported {
+                Windows.Foundation.AsyncStatus Status(Windows.Foundation.AsyncStatus input);
+                Windows.Foundation.EventRegistrationToken Token(
+                    Windows.Foundation.EventRegistrationToken input);
+            }
+        }
+    "#;
+    let mut identities = Vec::new();
+    let mut methods = Vec::new();
+    for metadata in [false, true] {
+        let out = Path::new(env!("OUT_DIR"))
+            .join("native")
+            .join("auto_guid_import")
+            .join(if metadata { "metadata" } else { "idl" });
+        std::fs::create_dir_all(&out).unwrap();
+        let input = out.join("api.idl");
+        let source = if metadata {
+            source.to_string()
+        } else {
+            format!("import \"windows.foundation.idl\";\n{source}")
+                .replace("Windows.Foundation.AsyncStatus", "AsyncStatus")
+                .replace(
+                    "Windows.Foundation.EventRegistrationToken",
+                    "EventRegistrationToken",
+                )
+        };
+        std::fs::write(&input, source).unwrap();
+        let (success, diagnostics) = compile_native(&input, &out, metadata);
+        assert!(success, "{diagnostics}");
+        let index = Index::read(out.join("native.winmd")).unwrap();
+        let ty = index.expect("Test", "IImported");
+        identities.push(ty.find_attribute("GuidAttribute").unwrap().value());
+        methods.push(ty.methods().map(method_snapshot).collect::<Vec<_>>());
+    }
+    assert_eq!(methods[0], methods[1]);
+    assert_ne!(identities[0], identities[1]);
 }
 
 fn sorted(items: impl Iterator<Item = String>) -> Vec<String> {

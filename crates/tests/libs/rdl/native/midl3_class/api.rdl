@@ -6,7 +6,7 @@ mod Test {
     #[Threading(Both)]
     #[MarshalingBehavior(Agile)]
     class Widget { IWidget }
-    #[guid(0x45653e91_a3c1_5276_a17c_777b2d57c021)]
+    #[guid(auto)]
     #[Version(1)]
     #[ExclusiveTo(Widget)]
     interface IWidget {

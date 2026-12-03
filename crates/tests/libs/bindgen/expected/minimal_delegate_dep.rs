@@ -1,7 +1,7 @@
 windows_core::imp::define_interface!(
     Handler,
     Handler_Vtbl,
-    0x9df939b9_b0e1_58dc_89ec_fc84175d6ef4
+    0xa9a695bd_7d89_5796_b57d_1c24fca53394
 );
 impl windows_core::RuntimeType for Handler {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -43,7 +43,7 @@ impl<F: Fn(i32) + Send + Sync + 'static> HandlerBox<F> {
         }
     }
 }
-windows_core::imp::define_winrt_interface!(Sink, Sink_Vtbl, 0xfbb9e298_5149_534a_843a_fce157f2a8f2);
+windows_core::imp::define_winrt_interface!(Sink, Sink_Vtbl, 0x1c29d636_34fb_5d73_9468_e0febb14805c);
 windows_core::imp::interface_hierarchy!(Sink, windows_core::IUnknown, windows_core::IInspectable);
 impl Sink {
     pub fn Subscribe<P0>(&self, handler: P0) -> windows_core::Result<i32>

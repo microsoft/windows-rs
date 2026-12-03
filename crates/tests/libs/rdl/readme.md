@@ -24,13 +24,16 @@ the default tests do not require MIDL and remain usable on other platforms.
 declarations. Add a directory to add a test; no registration list is needed. A directory
 whose name starts with `invalid_` must be rejected by both compilers. Native rejection must be a
 WinRT semantic diagnostic, not a preprocessor or tool-discovery failure.
+Fixtures named `midl3_*` use the bundled `Windows.winmd` through MIDL's `/reference` option and
+contain MIDL 3 declarations without SDK IDL imports. Other fixtures use classic IDL imports.
 
 Successful pairs compare runtime classes, interfaces, delegates, structs, and enums: type flags, base
 types, implemented interfaces, methods, signatures, parameter flags and attributes, property/event
 flags and semantics, custom attributes, and `MethodImpl` body/declaration identities. Fields retain
 their names, types, flags, offsets, attributes, and typed constant values, including enum backing
-fields. Class layout retains packing and size. Positive fixtures use matching explicit interface and
-delegate IIDs.
+fields. Class layout retains packing and size. Classic fixtures use matching explicit interface and
+delegate IIDs; MIDL 3 fixtures exercise automatic generation except where native source context is
+needed to reproduce an identity.
 
 Field order and interface/delegate method order are preserved; type and class-method ordering is
 ignored. Mapping bodies retain their full method descriptors, including attributes. Generic method
@@ -59,10 +62,21 @@ includes the compiler exit code and its unfiltered standard output and standard 
 MIDL 3 fixtures cover default and parameterized constructors, instance and static methods and
 properties, and an event, including synthesized default, factory, and static interfaces.
 Constructor factory methods keep distinct names; static overloads carry `OverloadAttribute`.
-Class-member mappings and attributes are compared along with the interfaces. The RDL declarations
-use explicit IIDs matching the native generated interfaces. Replacing these with `#[guid(auto)]`
-exposes a separate compatibility gap: RDL's deterministic IID recipe differs from MIDL 3's.
-Automatic IID compatibility is not established by these fixtures.
+Class-member mappings and attributes are compared along with the automatically generated IIDs.
+
+Automatic IID fixtures cover primitive and named values, reference types, scalar outputs and returns,
+all array directions, nested and multi-argument generic interfaces, generic delegates, runtime-class
+arguments, nullable values, overload ABI names, and event accessors. Required generic interfaces and
+their transitive requirements are listed explicitly in RDL. Native variants verify that adding,
+reordering, or changing requirements does not change the IID.
+
+Native regressions preserve two source-context limitations: renaming an otherwise identical file
+changes the IID for a by-value `Guid` parameter, and SDK IDL definitions of `AsyncStatus` and
+`EventRegistrationToken` hash differently from equivalent WinMD references. The by-value GUID
+fixture uses an explicit IID; portable tests check that automatic generation rejects it. Event
+removal uses MIDL's synthesized token spelling, distinct from an ordinary token parameter.
+Portable tests retain the native IID values, explicit-accessor equivalence, and open-generic
+identity behavior without requiring MIDL. This is signature coverage, not a general WinRT validator.
 
 The inheritance fixture compares an unsealed base with a protected composable factory and a sealed
 derived class with a public activation factory. It checks base-type identity, constructor access,

@@ -55,7 +55,7 @@ pub struct Payload {
 windows_core::imp::define_winrt_interface!(
     RuntimeBase,
     RuntimeBase_Vtbl,
-    0x199fe443_608d_5dbf_b51a_e0048262a562
+    0x4eb09787_31ff_55d8_8a8a_d762b4c7c3ef
 );
 windows_core::imp::interface_hierarchy!(
     RuntimeBase,
@@ -83,7 +83,7 @@ pub struct RuntimeBase_Vtbl {
 windows_core::imp::define_winrt_interface!(
     RuntimeDerived,
     RuntimeDerived_Vtbl,
-    0x7897d8ae_6efa_599e_ad44_eb32981dcc12
+    0x6f35e80f_f369_557d_82d2_db6e3a182f93
 );
 windows_core::imp::interface_hierarchy!(
     RuntimeDerived,

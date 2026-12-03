@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     Widget,
     Widget_Vtbl,
-    0x8c3b5163_963a_5d17_8c05_49c20f04efd9,
+    0x79caabb7_ca31_5367_9e10_61068f1ef008,
     b"Test.Widget"
 );
 windows_core::imp::interface_hierarchy!(Widget, windows_core::IUnknown, windows_core::IInspectable);

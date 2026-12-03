@@ -1,0 +1,26 @@
+namespace Test
+{
+    [version(1.0)]
+    struct Value { Guid Id; String Name; };
+    [version(1.0)]
+    runtimeclass Widget
+    {
+        Widget();
+        void Reset();
+    }
+    [version(1.0)]
+    interface IReferences
+    {
+        Widget Objects(Widget input, out Widget output);
+        Windows.Foundation.IAsyncOperationWithProgress<Widget, UInt32> Async();
+        void Nested(Windows.Foundation.Collections.IKeyValuePair<
+                    String, Windows.Foundation.Collections.IVector<Widget> > input);
+        Windows.Foundation.IReference<Value> Nullable(
+            Windows.Foundation.IReference<Value> input);
+        void Handler(Windows.Foundation.TypedEventHandler<Widget, Value> input);
+        Windows.Foundation.AsyncStatus Status(Windows.Foundation.AsyncStatus input);
+        Windows.Foundation.DateTime Date(Windows.Foundation.DateTime input);
+        Windows.Foundation.TimeSpan Duration(Windows.Foundation.TimeSpan input);
+        Value Copy(Value input);
+    }
+}

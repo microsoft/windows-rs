@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     IKept,
     IKept_Vtbl,
-    0x694faf18_5fa9_5673_9e69_deec743d0692,
+    0xeee5ee3f_35b6_56bc_96cb_eb0ad28720b1,
     b"Test.IKept"
 );
 windows_core::imp::interface_hierarchy!(IKept, windows_core::IUnknown, windows_core::IInspectable);

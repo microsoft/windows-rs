@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     Callable,
     Callable_Vtbl,
-    0xc6166a85_543a_5b5a_9324_0fd34a07698b
+    0xde9a88a9_8871_5e8b_821f_4083fa411109
 );
 windows_core::imp::interface_hierarchy!(
     Callable,
@@ -91,7 +91,7 @@ pub struct IConstructed_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IConstructedFactory,
     IConstructedFactory_Vtbl,
-    0x212e4b12_3d77_5712_8556_c828917a66a0
+    0xe89bea4f_2f29_5d61_9f2d_9eccaa80107b
 );
 windows_core::imp::interface_hierarchy!(
     IConstructedFactory,
@@ -135,7 +135,7 @@ pub struct IConstructedFactory_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IMemberOnly,
     IMemberOnly_Vtbl,
-    0x1b61d9b4_47b8_5fea_9b61_d77788fcb639
+    0x03dc232b_27a0_5187_b824_0951af62a536
 );
 windows_core::imp::interface_hierarchy!(
     IMemberOnly,
@@ -172,7 +172,7 @@ pub struct IMemberOnly_Vtbl {
 windows_core::imp::define_winrt_interface!(
     Implemented,
     Implemented_Vtbl,
-    0x6df5563f_dd6b_5b44_bf76_ca328373a0a3,
+    0x729c61ce_7ee1_5d13_9b24_86e636f7374d,
     b"Test.Implemented"
 );
 windows_core::imp::interface_hierarchy!(

@@ -34,7 +34,7 @@ pub unsafe fn GetOwnedNestedArray(
 windows_core::imp::define_interface!(
     ArrayRoundtrip,
     ArrayRoundtrip_Vtbl,
-    0xf993673f_d62b_5f56_a513_cf169550c52e
+    0xb8d87664_6b11_535d_8d0a_a68abbda10bb
 );
 impl windows_core::RuntimeType for ArrayRoundtrip {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -172,7 +172,7 @@ impl<
 windows_core::imp::define_interface!(
     EmptyArray,
     EmptyArray_Vtbl,
-    0x764888f4_0729_5edc_a35b_5f948bf43a06
+    0xd6e00be9_3c73_535a_b191_70ae09f2ac4e
 );
 impl windows_core::RuntimeType for EmptyArray {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -613,7 +613,7 @@ impl<
 windows_core::imp::define_interface!(
     InterfaceOutputs,
     InterfaceOutputs_Vtbl,
-    0x6b7b2966_3dec_5f46_995f_0350eb967c7d
+    0xa1554097_9536_5b3f_a88f_bbc7abc13587
 );
 impl windows_core::RuntimeType for InterfaceOutputs {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -824,7 +824,7 @@ impl windows_core::RuntimeName for NativeResult {}
 windows_core::imp::define_winrt_interface!(
     OwnedResult,
     OwnedResult_Vtbl,
-    0x3bf50ee9_dfbf_55af_9ba7_a3b94c787d3b,
+    0xe2ab5c01_285b_55e2_b22d_94f88b8b4250,
     b"Test.OwnedResult"
 );
 windows_core::imp::interface_hierarchy!(
@@ -998,7 +998,7 @@ pub struct OwnedResult_Vtbl {
 windows_core::imp::define_interface!(
     OwnedRoundtrip,
     OwnedRoundtrip_Vtbl,
-    0x95157be5_5f47_5813_81ee_d63666d4de8a
+    0xe120c164_22ad_521d_9333_93ab32d7c381
 );
 impl windows_core::RuntimeType for OwnedRoundtrip {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -1100,7 +1100,7 @@ impl windows_core::imp::TypeKind for OwnedValue {
 }
 impl windows_core::RuntimeType for OwnedValue {
     const SIGNATURE: windows_core::imp::ConstBuffer = windows_core::imp::ConstBuffer::from_slice(
-        b"struct(Test.OwnedValue;string;b1;f8;delegate({1cc94528-d335-506f-b2c7-3ec2a56e820c}))",
+        b"struct(Test.OwnedValue;string;b1;f8;delegate({e496a201-af17-541b-84d2-6409767d8533}))",
     );
     const NAME: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::from_slice(b"Test.OwnedValue");
@@ -1108,7 +1108,7 @@ impl windows_core::RuntimeType for OwnedValue {
 windows_core::imp::define_interface!(
     Tracked,
     Tracked_Vtbl,
-    0x1cc94528_d335_506f_b2c7_3ec2a56e820c
+    0xe496a201_af17_541b_84d2_6409767d8533
 );
 impl windows_core::RuntimeType for Tracked {
     const SIGNATURE: windows_core::imp::ConstBuffer =

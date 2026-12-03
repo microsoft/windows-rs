@@ -137,8 +137,15 @@ impl Encoder<'_> {
                 metadata::writer::HasAttribute::TypeDef(delegate),
                 self.namespace,
                 self.name,
-                &[("Invoke", types.as_slice(), &return_type)],
-            );
+                &[guid::Method {
+                    name: "Invoke".into(),
+                    params: types.clone(),
+                    return_type: return_type.clone(),
+                    event_remove: false,
+                }],
+                self.generics.is_empty(),
+            )
+            .map_err(|message| self.error(&item.sig.ident, message))?;
         }
 
         self.output.MethodDef(

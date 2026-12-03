@@ -1,0 +1,9 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[guid(0x7158cdf5_5b77_5ecd_acf6_b00568c6e939)]
+    #[Version(65536)]
+    interface IGuid {
+        fn Echo(&self, #[in] input: GUID) -> GUID;
+    }
+}

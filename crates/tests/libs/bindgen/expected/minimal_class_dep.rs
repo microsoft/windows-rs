@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     Factory,
     Factory_Vtbl,
-    0x8722b2b2_1d05_5551_87c8_d46311b7873d
+    0x08061bc5_d416_5b4b_83d1_bded566500fa
 );
 windows_core::imp::interface_hierarchy!(
     Factory,
@@ -31,7 +31,7 @@ pub struct Factory_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWidget,
     IWidget_Vtbl,
-    0x62d365dd_b506_534c_a235_93129deef881
+    0xb9865741_5e22_5373_914a_9b6f7e48f4d8
 );
 #[repr(C)]
 pub struct IWidget_Vtbl {

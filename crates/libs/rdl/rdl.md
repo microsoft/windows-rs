@@ -317,6 +317,17 @@ APIs. Its value can change when the declaration changes. Use an explicit GUID wh
 must remain fixed. WinMD stores only the resulting value; the writer emits that literal and never
 infers `guid(auto)` from it. A stored zero GUID remains an explicit zero, not an absent attribute.
 
+For non-generic WinRT interfaces and delegates, automatic generation follows MIDL 3 with WinMD
+references. It hashes the declared methods in ABI order, including overload names, lowered returns,
+and array count/data parameters. Required interfaces are not part of the hash. Native interfaces
+and open generic definitions use RDL's own deterministic scheme, without a MIDL compatibility claim.
+
+A by-value `GUID` parameter, including a property setter, requires an explicit GUID: MIDL's seed
+contains a native anonymous type name that depends on the IDL filename and import context. GUID
+outputs, returns, arrays, and generic arguments do not have this restriction. SDK IDL imports can
+also spell types differently from equivalent WinMD references and produce different identities.
+Use explicit GUIDs when matching those declarations.
+
 Syntax:
 
 ```rust

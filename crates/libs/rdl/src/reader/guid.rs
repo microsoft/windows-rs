@@ -5,6 +5,13 @@ const MIDLRT_NAMESPACE: [u8; 16] = [
     0xe7, 0x2a, 0x13, 0x4c, 0xba, 0xf7, 0x4d, 0xd3, 0xb5, 0x42, 0x77, 0x84, 0x8e, 0x87, 0xb1, 0x38,
 ];
 
+pub struct Method {
+    pub name: String,
+    pub params: Vec<Type>,
+    pub return_type: Type,
+    pub event_remove: bool,
+}
+
 pub fn guid_from_interface_string(interface_string: &str) -> (u32, u16, u16, [u8; 8]) {
     let hash = sha1(&MIDLRT_NAMESPACE, interface_string.as_bytes());
 
@@ -30,11 +37,126 @@ pub fn derive_and_emit_guid(
     target: writer::HasAttribute,
     namespace: &str,
     name: &str,
-    methods: &[(&str, &[Type], &Type)],
-) {
-    let interface_string = build_interface_string(namespace, name, methods);
+    methods: &[Method],
+    winrt: bool,
+) -> Result<(), &'static str> {
+    let interface_string = if winrt {
+        winrt_interface_string(namespace, name, methods)?
+    } else {
+        let methods: Vec<_> = methods
+            .iter()
+            .map(|method| {
+                (
+                    method.name.as_str(),
+                    method.params.as_slice(),
+                    &method.return_type,
+                )
+            })
+            .collect();
+        build_interface_string(namespace, name, &methods)
+    };
     let (data1, data2, data3, data4) = guid_from_interface_string(&interface_string);
     emit_guid_attribute(output, target, data1, data2, data3, data4);
+    Ok(())
+}
+
+fn winrt_interface_string(
+    namespace: &str,
+    name: &str,
+    methods: &[Method],
+) -> Result<String, &'static str> {
+    let mut result = format!("{namespace}.{name}:");
+    for method in methods {
+        let mut types = Vec::new();
+        if method.event_remove {
+            // MIDL synthesizes this parameter from its built-in IDL definition, not WinMD.
+            types.push("EventRegistrationToken".into());
+        } else {
+            for param in &method.params {
+                winrt_parameter(&mut types, param, false)?;
+            }
+        }
+        if method.return_type != Type::Void {
+            winrt_parameter(&mut types, &method.return_type, true)?;
+        }
+        result.push_str(&format!("HRESULT {}({});", method.name, types.join(",")));
+    }
+    Ok(result)
+}
+
+fn winrt_parameter(types: &mut Vec<String>, ty: &Type, output: bool) -> Result<(), &'static str> {
+    match ty {
+        Type::RefMut(inner) | Type::RefConst(inner) if !output => {
+            winrt_parameter(types, inner, true)?;
+        }
+        Type::Array(inner) => {
+            types.push(if output { "UInt32*" } else { "UInt32" }.into());
+            let element = winrt_abi_type(inner, true)?;
+            types.push(format!("{element}{}", if output { "**" } else { "*" }));
+        }
+        _ => {
+            let name = winrt_abi_type(ty, output)?;
+            types.push(format!("{name}{}", if output { "*" } else { "" }));
+        }
+    }
+    Ok(())
+}
+
+fn winrt_abi_type(ty: &Type, indirect: bool) -> Result<String, &'static str> {
+    if !indirect
+        && let Type::ValueName(name) = ty
+        && name == ("System", "Guid")
+    {
+        return Err(
+            "MIDL auto GUIDs for by-value GUID parameters depend on native source context; use an explicit GUID",
+        );
+    }
+    let name = winrt_type_name(ty)?;
+    Ok(if matches!(ty, Type::Object | Type::ClassName(_)) {
+        format!("{name}*")
+    } else {
+        name
+    })
+}
+
+fn winrt_type_name(ty: &Type) -> Result<String, &'static str> {
+    Ok(match ty {
+        Type::Bool => "Boolean".into(),
+        Type::Char => "Char16".into(),
+        Type::U8 => "UInt8".into(),
+        Type::I16 => "Int16".into(),
+        Type::U16 => "UInt16".into(),
+        Type::I32 => "Int32".into(),
+        Type::U32 => "UInt32".into(),
+        Type::I64 => "Int64".into(),
+        Type::U64 => "UInt64".into(),
+        Type::F32 => "Single".into(),
+        Type::F64 => "Double".into(),
+        Type::String => "String".into(),
+        Type::Object => "Object".into(),
+        Type::ValueName(name) if name == ("System", "Guid") => "Guid".into(),
+        Type::ClassName(name) | Type::ValueName(name) => {
+            let mut result = format!("{}.{}", name.namespace, name.name);
+            if !name.generics.is_empty() {
+                result = format!(
+                    "{}.{}`{}",
+                    name.namespace,
+                    windows_metadata::trim_tick(&name.name),
+                    name.generics.len()
+                );
+                let args = name
+                    .generics
+                    .iter()
+                    .map(winrt_type_name)
+                    .collect::<Result<Vec<_>, _>>()?;
+                result.push_str(&format!("<{}>", args.join(", ")));
+            }
+            result
+        }
+        _ => {
+            return Err("type has no supported MIDL automatic GUID encoding; use an explicit GUID");
+        }
+    })
 }
 
 pub fn emit_guid_attribute(
