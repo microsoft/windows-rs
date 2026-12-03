@@ -35,3 +35,28 @@ fn index() {
     );
     assert_eq!(index.assembly_name("Windows.Win32", "NotAttribute"), None);
 }
+
+#[test]
+fn shared_name_suffixes() {
+    let mut file = writer::File::new("Name");
+    file.set_module_name("LongName");
+    let base = file.TypeRef("System", "ValueType");
+    file.TypeDef(
+        "Name",
+        "OtherLongName",
+        writer::TypeDefOrRef::TypeRef(base),
+        TypeAttributes::Public | TypeAttributes::SequentialLayout,
+    );
+    file.Field("LongName", &Type::I32, FieldAttributes::Public);
+    file.Field("Name", &Type::I32, FieldAttributes::Public);
+
+    let file = reader::File::new(file.into_stream()).unwrap();
+    assert_eq!(file.assembly_name(), Some("Name"));
+    assert_eq!(file.module_name(), Some("LongName"));
+    let index = reader::Index::new(vec![file]);
+    let ty = index.expect("Name", "OtherLongName");
+    assert_eq!(
+        ty.fields().map(|field| field.name()).collect::<Vec<_>>(),
+        ["LongName", "Name"]
+    );
+}
