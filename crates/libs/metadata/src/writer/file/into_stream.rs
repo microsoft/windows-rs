@@ -119,9 +119,9 @@ impl File {
 
         // Serialize the heaps and tables.
 
-        let mut strings = self.strings.into_stream();
+        let (mut strings, string_offsets) = self.strings.into_stream();
         let mut blobs = self.blobs.into_stream();
-        let mut records = self.records.into_stream();
+        let mut records = self.records.into_stream(&string_offsets);
 
         if [records.len(), strings.len(), blobs.len()]
             .iter()

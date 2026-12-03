@@ -201,7 +201,7 @@ pub struct MemberRef {
 }
 
 impl Records {
-    pub fn into_stream(mut self) -> Vec<u8> {
+    pub fn into_stream(mut self, strings: &[u32]) -> Vec<u8> {
         // MethodSemantics is an ECMA-335 sorted table (II.22): rows must be ordered by
         // their `Association` coded index or strict readers (cswinrt, System.Reflection.
         // Metadata) reject the winmd.
@@ -362,7 +362,7 @@ impl Records {
 
         for r in &self.Module {
             buffer.write_u16(r.Generation);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Mvid);
             buffer.write_u32(r.EncId);
             buffer.write_u32(r.EncBaseId);
@@ -370,14 +370,14 @@ impl Records {
 
         for r in &self.TypeRef {
             buffer.write_code(r.ResolutionScope.encode(), resolution_scope);
-            buffer.write_u32(r.TypeName.0);
-            buffer.write_u32(r.TypeNamespace.0);
+            buffer.write_u32(strings[r.TypeName.0 as usize]);
+            buffer.write_u32(strings[r.TypeNamespace.0 as usize]);
         }
 
         for r in &self.TypeDef {
             buffer.write_u32(r.Flags.0);
-            buffer.write_u32(r.TypeName.0);
-            buffer.write_u32(r.TypeNamespace.0);
+            buffer.write_u32(strings[r.TypeName.0 as usize]);
+            buffer.write_u32(strings[r.TypeNamespace.0 as usize]);
             buffer.write_code(r.Extends.encode(), type_def_or_ref);
             buffer.write_index(r.FieldList, self.Field.len());
             buffer.write_index(r.MethodList, self.MethodDef.len());
@@ -385,7 +385,7 @@ impl Records {
 
         for r in &self.Field {
             buffer.write_u16(r.Flags.0);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Signature.0);
         }
 
@@ -393,7 +393,7 @@ impl Records {
             buffer.write_u32(r.RVA);
             buffer.write_u16(r.ImplFlags.0);
             buffer.write_u16(r.Flags.0);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Signature.0);
             buffer.write_index(r.ParamList, self.Param.len());
         }
@@ -401,7 +401,7 @@ impl Records {
         for r in &self.Param {
             buffer.write_u16(r.Flags.0);
             buffer.write_u16(r.Sequence);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
         }
 
         for r in &self.InterfaceImpl {
@@ -411,7 +411,7 @@ impl Records {
 
         for r in &self.MemberRef {
             buffer.write_code(r.Parent.encode(), member_ref_parent);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Signature.0);
         }
 
@@ -446,7 +446,7 @@ impl Records {
 
         for r in &self.Event {
             buffer.write_u16(r.Flags);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_code(r.EventType.encode(), type_def_or_ref);
         }
 
@@ -457,7 +457,7 @@ impl Records {
 
         for r in &self.Property {
             buffer.write_u16(r.Flags);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Type.0);
         }
 
@@ -474,7 +474,7 @@ impl Records {
         }
 
         for r in &self.ModuleRef {
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
         }
 
         for r in &self.TypeSpec {
@@ -484,7 +484,7 @@ impl Records {
         for r in &self.ImplMap {
             buffer.write_u16(r.MappingFlags.0);
             buffer.write_code(r.MemberForwarded.encode(), member_forwarded);
-            buffer.write_u32(r.ImportName.0);
+            buffer.write_u32(strings[r.ImportName.0 as usize]);
             buffer.write_index(r.ImportScope.0, self.ModuleRef.len());
         }
 
@@ -496,7 +496,7 @@ impl Records {
             buffer.write_u16(r.RevisionNumber);
             buffer.write_u32(r.Flags.0);
             buffer.write_u32(r.PublicKey);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Culture);
         }
 
@@ -507,7 +507,7 @@ impl Records {
             buffer.write_u16(r.RevisionNumber);
             buffer.write_u32(r.Flags.0);
             buffer.write_u32(r.PublicKeyOrToken.0);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
             buffer.write_u32(r.Culture);
             buffer.write_u32(r.HashValue);
         }
@@ -521,7 +521,7 @@ impl Records {
             buffer.write_u16(r.Number);
             buffer.write_u16(r.Flags.0);
             buffer.write_code(r.Owner.encode(), type_or_method_def);
-            buffer.write_u32(r.Name.0);
+            buffer.write_u32(strings[r.Name.0 as usize]);
         }
 
         buffer.into_stream()
