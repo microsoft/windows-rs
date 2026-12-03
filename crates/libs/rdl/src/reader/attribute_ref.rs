@@ -145,7 +145,7 @@ impl Encoder<'_> {
     }
 
     fn find_in_index(&self, namespace: &str, attr_name: &str) -> Option<AttributeInfo> {
-        let (_, item) = *self
+        let (file, item) = *self
             .index
             .namespaces
             .get(namespace)?
@@ -155,13 +155,18 @@ impl Encoder<'_> {
         let Item::Attribute(attr_item) = item else {
             return None;
         };
+        let scope = TypeScope {
+            namespace,
+            file,
+            generics: &[],
+        };
 
         let mut constructors = vec![];
         for method in &attr_item.methods {
             let types: Result<Vec<_>, _> = method
                 .inputs
                 .iter()
-                .map(|arg| self.encode_type_in_attr_ns(namespace, &arg.ty))
+                .map(|arg| self.encode_type_in(&arg.ty, scope))
                 .collect();
             if let Ok(types) = types {
                 constructors.push(types);
@@ -170,7 +175,7 @@ impl Encoder<'_> {
 
         let mut properties = vec![];
         for (prop_name, prop_ty) in &attr_item.properties {
-            if let Ok(ty) = self.encode_type_in_attr_ns(namespace, prop_ty) {
+            if let Ok(ty) = self.encode_type_in(prop_ty, scope) {
                 properties.push((prop_name.unraw_to_string(), ty));
             }
         }
@@ -832,15 +837,28 @@ impl Encoder<'_> {
             if !seen.insert((name.namespace.clone(), name.name.clone())) {
                 return None;
             }
-            if let Some(Item::Typedef(alias)) = self.index.get(&name.namespace, &name.name).next() {
+            if let Some((file, Item::Typedef(alias))) = self
+                .index
+                .namespaces
+                .get(&name.namespace)
+                .and_then(|namespace| namespace.types.get(&name.name))
+                .and_then(|items| items.first())
+            {
                 ty = self
-                    .encode_type_in_attr_ns(&name.namespace, &alias.ty)
+                    .encode_type_in(
+                        &alias.ty,
+                        TypeScope {
+                            namespace: &name.namespace,
+                            file,
+                            generics: &[],
+                        },
+                    )
                     .ok()?;
-            } else if let Some(def) = self
-                .output
-                .reference()
-                .and_then(|index| index.get(&name.namespace, &name.name).next())
-                && metadata::HasAttributes::has_attribute(&def, "NativeTypedefAttribute")
+            } else if let Some(def) = self.output.reference().and_then(|index| {
+                index
+                    .get(&name.namespace, &name.name)
+                    .find(|def| def.name() == name.name)
+            }) && metadata::HasAttributes::has_attribute(&def, "NativeTypedefAttribute")
             {
                 ty = def.underlying_type()?;
             } else {

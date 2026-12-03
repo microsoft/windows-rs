@@ -17,6 +17,15 @@ pub enum Item {
 }
 
 impl Item {
+    pub fn type_def_name(&self) -> String {
+        let arity = match self {
+            Self::Interface(item) => item.generics.params.len(),
+            Self::Delegate(item) => item.sig.generics.params.len(),
+            _ => 0,
+        };
+        type_def_name(&self.to_string(), arity)
+    }
+
     pub fn ident(&self) -> &syn::Ident {
         match self {
             Self::Attribute(item) => &item.name,

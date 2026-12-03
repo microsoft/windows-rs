@@ -1,6 +1,239 @@
 use windows_metadata::{HasAttributes, Value, reader::Index};
 
 #[test]
+fn generic_keyword_names_preserve_declarations_and_references() {
+    use windows_metadata::{Type, TypeName};
+
+    let path = std::path::Path::new(env!("OUT_DIR")).join("generic-keyword-names.winmd");
+    let rdl = path.with_extension("rdl");
+    windows_rdl::reader()
+        .input("input/generic_keyword_names.rdl")
+        .output(&path)
+        .write()
+        .unwrap();
+    for _ in 0..2 {
+        let index = Index::read(&path).unwrap();
+        let generics = [Type::Generic("T".into(), 0), Type::Generic("U".into(), 1)];
+        for (name, count) in [("type", 1), ("match", 2)] {
+            let definition = index.expect("Test", name);
+            assert_eq!(definition.name(), format!("{name}`{count}"));
+            let method = definition.methods().last().unwrap();
+            assert_eq!(method.signature(&generics).types, generics[..count]);
+        }
+        let expected = Type::ClassName(TypeName {
+            namespace: "Test".into(),
+            name: "type`1".into(),
+            generics: vec![Type::ClassName(TypeName {
+                namespace: "Test".into(),
+                name: "match`2".into(),
+                generics: vec![Type::I32, Type::String],
+            })],
+        });
+        for namespace in ["Test", "Test.Child"] {
+            let method = index.expect(namespace, "Use").methods().next().unwrap();
+            assert_eq!(method.signature(&[]).types, std::slice::from_ref(&expected));
+        }
+        windows_rdl::writer()
+            .input(&path)
+            .output(&rdl)
+            .write()
+            .unwrap();
+        windows_rdl::reader()
+            .input(&rdl)
+            .output(&path)
+            .write()
+            .unwrap();
+    }
+}
+
+#[test]
+fn type_arity_selects_the_correct_category() {
+    use windows_metadata::{Type, TypeName};
+
+    let root = std::path::Path::new(env!("OUT_DIR"));
+    let reference = root.join("type-arity-reference.winmd");
+    let source = "#[win32] mod Test { struct r#Value { data: u32 } }
+        #[winrt] mod Test {
+            #[guid(auto)] interface Value<T> { fn Get(&self, #[in] value: T); }
+        }";
+    windows_rdl::reader()
+        .input_text(source)
+        .output(&reference)
+        .write()
+        .unwrap();
+    for local in [true, false] {
+        let path = root.join(format!("type-arity-{local}.winmd"));
+        let mut reader = windows_rdl::reader();
+        if local {
+            reader.input_text(source);
+        } else {
+            reader.reference(&reference);
+        }
+        reader
+            .input_text(
+                "#[win32] mod Test { struct Holder { generic: Value<u32>, plain: Value } }
+                #[winrt] mod Test {
+                    #[guid(auto)] interface Consumer { fn Get(&self, #[in] value: Value<u32>); }
+                }",
+            )
+            .output(&path)
+            .write()
+            .unwrap();
+        for roundtrip in [false, true] {
+            if roundtrip {
+                let rdl = path.with_extension("rdl");
+                windows_rdl::writer()
+                    .input(&path)
+                    .reference(&reference)
+                    .output(&rdl)
+                    .write()
+                    .unwrap();
+                windows_rdl::reader()
+                    .input(&rdl)
+                    .reference(&reference)
+                    .output(&path)
+                    .write()
+                    .unwrap();
+            }
+            let index = Index::read(&path).unwrap();
+            assert_eq!(
+                index
+                    .expect("Test", "Holder")
+                    .fields()
+                    .map(|field| field.ty())
+                    .collect::<Vec<_>>(),
+                [
+                    Type::ClassName(TypeName {
+                        namespace: "Test".into(),
+                        name: "Value`1".into(),
+                        generics: vec![Type::U32],
+                    }),
+                    Type::value_named("Test", "Value"),
+                ],
+                "local={local}, roundtrip={roundtrip}"
+            );
+        }
+    }
+}
+
+#[test]
+fn class_and_generic_interface_can_share_a_name() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("class-generic-name.winmd");
+    windows_rdl::reader()
+        .input_text(
+            "#[winrt] mod Test {
+                class r#Value { Value<i32> }
+                #[guid(auto)] interface Value<T> { #[get] Current: T; }
+            }",
+        )
+        .output(&path)
+        .write()
+        .unwrap();
+    for roundtrip in [false, true] {
+        if roundtrip {
+            let rdl = path.with_extension("rdl");
+            windows_rdl::writer()
+                .input(&path)
+                .output(&rdl)
+                .write()
+                .unwrap();
+            windows_rdl::reader()
+                .input(&rdl)
+                .output(&path)
+                .write()
+                .unwrap();
+        }
+        let index = Index::read(&path).unwrap();
+        let class = index
+            .get("Test", "Value")
+            .find(|ty| ty.name() == "Value")
+            .unwrap();
+        assert_eq!(
+            class.methods().next().unwrap().signature(&[]).return_type,
+            windows_metadata::Type::I32
+        );
+    }
+}
+
+#[test]
+fn attribute_schema_does_not_capture_application_generics() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("attribute-generic-scope.winmd");
+    windows_rdl::reader()
+        .input_text(
+            "#[win32] mod Test {
+                #[repr(i32)] enum r#u32 { Value = 7 }
+                attribute TagAttribute { fn(value: r#u32); Named: r#u32, }
+                interface I<u32> {
+                    #[Tag(Value, Named = Value)]
+                    fn M(&self);
+                }
+            }",
+        )
+        .output(&path)
+        .write()
+        .unwrap();
+    let index = Index::read(path).unwrap();
+    let method = index.expect("Test", "I").methods().next().unwrap();
+    let expected = Value::EnumValue(
+        windows_metadata::TypeName::named("Test", "u32"),
+        Box::new(Value::I32(7)),
+    );
+    assert_eq!(
+        method.attributes().next().unwrap().value(),
+        [
+            (String::new(), expected.clone()),
+            ("Named".into(), expected)
+        ]
+    );
+}
+
+#[test]
+fn attribute_schema_and_arguments_use_their_own_files() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("attribute-file-scope.winmd");
+    windows_rdl::reader()
+        .input_text(
+            "use Declaration::*;
+            #[win32] mod Declaration {
+                #[repr(i32)] enum Choice { Only = 7 }
+                struct Target { value: u64 }
+            }
+            #[win32] mod Schema {
+                attribute TagAttribute { fn(value: Choice); Target: Type, }
+            }",
+        )
+        .input_text(
+            "#[win32] mod Application {
+                struct Target { value: u32 }
+                interface I<Choice> {
+                    #[Schema::Tag(Only, Target = Target)]
+                    fn M(&self);
+                }
+            }",
+        )
+        .output(&path)
+        .write()
+        .unwrap();
+    let index = Index::read(path).unwrap();
+    let method = index.expect("Application", "I").methods().next().unwrap();
+    assert_eq!(
+        method.attributes().next().unwrap().value(),
+        [
+            (
+                String::new(),
+                Value::EnumValue(
+                    windows_metadata::TypeName::named("Declaration", "Choice"),
+                    Box::new(Value::I32(7)),
+                ),
+            ),
+            (
+                "Target".into(),
+                Value::TypeName(windows_metadata::TypeName::named("Application", "Target")),
+            ),
+        ]
+    );
+}
+
+#[test]
 fn attribute_builtins_are_not_rebound_in_the_declaration_namespace() {
     let path = std::path::Path::new(env!("OUT_DIR")).join("attribute-builtin-name.winmd");
     windows_rdl::reader()

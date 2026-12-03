@@ -47,7 +47,11 @@ impl Encoder<'_> {
         class: writer::TypeDef,
         metadata: &ClassMetadata,
     ) -> Result<(), Error> {
-        let definition = metadata.local.expect(self.namespace, self.name);
+        let definition = metadata
+            .local
+            .get(self.namespace, self.name)
+            .find(|def| def.name() == self.name)
+            .unwrap();
         let mut sources = Vec::new();
         let mut default_constructors = Vec::new();
 
@@ -176,7 +180,7 @@ impl Encoder<'_> {
                         .reference
                         .get(&name.namespace, metadata::trim_tick(&name.name)),
                 )
-                .next();
+                .find(|interface| interface.name() == name.name);
             // Every local interface is in `metadata.local`, so a missing type is a local
             // non-interface type; earlier path resolution reports unknown types.
             let interface = interface.filter(|interface| {
@@ -577,8 +581,9 @@ impl Encoder<'_> {
                         .and_then(|metadata| {
                             metadata
                                 .local
-                                .expect(self.namespace, self.name)
-                                .find_attribute("VersionAttribute")
+                                .get(self.namespace, self.name)
+                                .find(|def| def.name() == self.name)
+                                .and_then(|def| def.find_attribute("VersionAttribute"))
                         })
                         .or_else(|| interface.find_attribute("VersionAttribute"))
                 {

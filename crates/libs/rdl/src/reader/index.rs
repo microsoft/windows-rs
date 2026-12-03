@@ -65,7 +65,7 @@ impl<'a> Index<'a> {
                 _ => {
                     namespace
                         .types
-                        .entry(item.to_string())
+                        .entry(item.type_def_name())
                         .or_default()
                         .push((file, item));
                 }
@@ -77,7 +77,7 @@ impl<'a> Index<'a> {
         for (namespace, members) in &self.namespaces {
             for table in [&members.types, &members.functions, &members.constants] {
                 for (name, variants) in table {
-                    let mut architectures = BTreeMap::<usize, i32>::new();
+                    let mut architectures = 0;
                     for (file, item) in variants {
                         let encoder = Encoder {
                             output,
@@ -88,13 +88,7 @@ impl<'a> Index<'a> {
                             generics: vec![],
                             classes: None,
                         };
-                        let arity = match item {
-                            Item::Interface(item) => item.generics.params.len(),
-                            Item::Delegate(item) => item.sig.generics.params.len(),
-                            _ => 0,
-                        };
                         if name == "Apis"
-                            && arity == 0
                             && !matches!(item, Item::Fn(_) | Item::Const(_))
                             && (!members.functions.is_empty() || !members.constants.is_empty())
                         {
@@ -108,12 +102,11 @@ impl<'a> Index<'a> {
                         } else {
                             encoder.declaration_arch(item.attrs())?
                         };
-                        let previous = architectures.entry(arity).or_default();
-                        if *previous & arch != 0 {
+                        if architectures & arch != 0 {
                             return encoder
                                 .err(item.ident(), &format!("duplicate declaration `{name}`"));
                         }
-                        *previous |= arch;
+                        architectures |= arch;
                     }
                 }
             }

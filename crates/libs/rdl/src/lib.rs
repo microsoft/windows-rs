@@ -53,6 +53,15 @@ fn builtin_type(name: &str) -> Option<metadata::Type> {
     })
 }
 
+fn type_def_name(name: &str, arity: usize) -> String {
+    let name = metadata::trim_tick(name);
+    if arity == 0 {
+        name.to_string()
+    } else {
+        format!("{name}`{arity}")
+    }
+}
+
 /// Short RDL attribute spelling and the metadata attribute it maps to.
 pub(crate) struct PseudoAttr {
     pub short: &'static str,
@@ -139,7 +148,11 @@ pub(crate) fn get_nested<'a>(
     name: &str,
 ) -> Vec<metadata::reader::TypeDef<'a>> {
     let mut names = name.split('/');
-    let mut candidates: Vec<_> = index.get(namespace, names.next().unwrap()).collect();
+    let outer = names.next().unwrap();
+    let mut candidates: Vec<_> = index
+        .get(namespace, metadata::trim_tick(outer))
+        .filter(|def| def.name() == outer)
+        .collect();
     for name in names {
         candidates = candidates
             .into_iter()

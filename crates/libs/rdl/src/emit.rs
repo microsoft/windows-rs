@@ -67,6 +67,7 @@ pub fn write_null_terminated(double: bool) -> TokenStream {
 /// Renders a name as an RDL identifier, escaping Rust keywords (`r#...`) and the
 /// special cases (`Self`/`self` -> `<name>_`, `_` -> `unused`).
 pub fn write_ident(name: &str) -> TokenStream {
+    let name = windows_metadata::trim_tick(name);
     // keywords list based on https://doc.rust-lang.org/reference/keywords.html
     let name = match name {
         "abstract" | "as" | "become" | "box" | "break" | "const" | "continue" | "crate" | "do"
@@ -77,7 +78,7 @@ pub fn write_ident(name: &str) -> TokenStream {
         | "try" | "async" | "await" | "dyn" => format_ident!("r#{name}"),
         "Self" | "self" => format_ident!("{name}_"),
         "_" => format_ident!("unused"),
-        _ => format_ident!("{}", windows_metadata::trim_tick(name)),
+        _ => format_ident!("{name}"),
     };
 
     quote! { #name }
