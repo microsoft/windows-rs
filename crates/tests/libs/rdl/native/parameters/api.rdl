@@ -1,0 +1,59 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
+    #[Version(65536)]
+    interface IParameters {
+        fn Scalars(
+            &self,
+            #[in] input: i32,
+            #[out] output: &mut i32,
+            #[out] text: &mut String,
+        ) -> Object;
+        fn Pass(&self, #[in] values: [i32]);
+        fn Fill(&self, #[out] values: [i32]);
+        fn FillCounted(&self, #[out] #[LengthIs(0)] values: [i32]) -> u32;
+        fn Receive(&self, #[out] values: &mut [i32]);
+        fn Return(&self) -> [String];
+        fn Mixed(
+            &self,
+            #[in] tag: i32,
+            #[in] input: [i32],
+            #[out] #[LengthIs(5)] output: [i32],
+            #[out] received: &mut [i32],
+            #[out] actual: &mut u32,
+        ) -> String;
+    }
+
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
+    #[Version(65536)]
+    delegate fn ScalarsHandler(
+        #[in] input: i32,
+        #[out] output: &mut i32,
+        #[out] text: &mut String,
+    ) -> Object;
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac03)]
+    #[Version(65536)]
+    delegate fn PassHandler(#[in] values: [i32]);
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac04)]
+    #[Version(65536)]
+    delegate fn FillHandler(#[out] values: [i32]);
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac05)]
+    #[Version(65536)]
+    delegate fn FillCountedHandler(#[out] #[LengthIs(0)] values: [i32]) -> u32;
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac06)]
+    #[Version(65536)]
+    delegate fn ReceiveHandler(#[out] values: &mut [i32]);
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac07)]
+    #[Version(65536)]
+    delegate fn ReturnHandler() -> [String];
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac08)]
+    #[Version(65536)]
+    delegate fn MixedHandler(
+        #[in] tag: i32,
+        #[in] input: [i32],
+        #[out] #[LengthIs(5)] output: [i32],
+        #[out] received: &mut [i32],
+        #[out] actual: &mut u32,
+    ) -> String;
+}
