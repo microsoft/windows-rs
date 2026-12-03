@@ -4,7 +4,7 @@ mod Test {
     #[Version(65536)]
     #[Static(IGet, 65536)]
     class Widget {}
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IGet {

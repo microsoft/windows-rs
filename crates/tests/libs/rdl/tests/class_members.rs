@@ -484,10 +484,14 @@ fn constructor_overload_annotations() {
         include_str!("../native/activation/api.rdl"),
     );
     let factory = index.expect("Test", "IFactory");
-    let with_name = method(factory, "WithName");
+    let mut methods = factory.methods();
+    let with_name = methods.next().unwrap();
+    assert_eq!(with_name.name(), "Create");
     assert!(with_name.has_attribute("DefaultOverloadAttribute"));
     assert!(with_name.has_attribute("OverloadAttribute"));
-    assert!(method(factory, "WithPass").has_attribute("OverloadAttribute"));
+    let with_pass = methods.next().unwrap();
+    assert_eq!(with_pass.name(), "Create");
+    assert!(with_pass.has_attribute("OverloadAttribute"));
     for constructor in index
         .expect("Test", "Widget")
         .methods()

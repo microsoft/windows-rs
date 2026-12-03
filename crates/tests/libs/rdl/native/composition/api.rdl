@@ -7,11 +7,11 @@ mod Test {
     #[MarshalingBehavior(Agile)]
     #[unsealed]
     class Widget { IWidget, #[Overridable] IOverrides, #[Protected] IProtected }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IWidget { fn Close(&self); }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IFactory {
@@ -19,11 +19,11 @@ mod Test {
         fn WithValue(&self, #[in] value: i32, #[in] outer: Object, #[out] inner: &mut Object) -> Widget;
         fn WithPass(&self, #[in] tag: i32, #[in] values: [i32], #[in] outer: Object, #[out] inner: &mut Object) -> Widget;
     }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac03)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IOverrides { fn Describe(&self) -> String; }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac04)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IProtected { fn Update(&self); }

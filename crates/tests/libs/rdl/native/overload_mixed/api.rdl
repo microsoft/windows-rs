@@ -3,7 +3,7 @@ use Windows::Foundation::Metadata::*;
 mod Test {
     #[Version(65536)]
     class Widget { IA, IB }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     interface IA {
         fn Mixed(&self);
@@ -11,7 +11,7 @@ mod Test {
         fn Output(&self);
         fn Fill(&self);
     }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[Version(65536)]
     interface IB {
         #[Overload("MixedWithValue")]

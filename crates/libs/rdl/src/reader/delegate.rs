@@ -141,6 +141,22 @@ impl Encoder<'_> {
             );
         }
 
+        self.output.MethodDef(
+            ".ctor",
+            &metadata::Signature {
+                flags: metadata::MethodCallAttributes::HASTHIS,
+                types: vec![metadata::Type::Object, metadata::Type::ISize],
+                ..Default::default()
+            },
+            metadata::MethodAttributes::Private
+                | metadata::MethodAttributes::HideBySig
+                | metadata::MethodAttributes::SpecialName
+                | metadata::MethodAttributes::RTSpecialName,
+            metadata::MethodImplAttributes::Runtime,
+        );
+        self.output.Param("object", 1, metadata::ParamAttributes(0));
+        self.output.Param("method", 2, metadata::ParamAttributes(0));
+
         let signature = metadata::Signature {
             flags: metadata::MethodCallAttributes::HASTHIS,
             return_type,

@@ -215,6 +215,43 @@ mod Native {
         let index = metadata::reader::Index::read(path).unwrap();
         for name in ["Handler", "GenericHandler"] {
             let def = index.expect("Test", name);
+            assert_eq!(
+                def.methods()
+                    .map(|method| method.name())
+                    .collect::<Vec<_>>(),
+                [".ctor", "Invoke"]
+            );
+            let constructor = def.methods().next().unwrap();
+            assert_eq!(
+                constructor.signature(&[]),
+                metadata::Signature {
+                    flags: metadata::MethodCallAttributes::HASTHIS,
+                    types: vec![metadata::Type::Object, metadata::Type::ISize],
+                    ..Default::default()
+                }
+            );
+            assert_eq!(
+                constructor.flags(),
+                metadata::MethodAttributes::Private
+                    | metadata::MethodAttributes::HideBySig
+                    | metadata::MethodAttributes::SpecialName
+                    | metadata::MethodAttributes::RTSpecialName
+            );
+            assert_eq!(
+                constructor.impl_flags(),
+                metadata::MethodImplAttributes::Runtime
+            );
+            let params: Vec<_> = constructor.params().collect();
+            assert_eq!(
+                params
+                    .iter()
+                    .map(|param| (param.sequence(), param.name(), param.flags()))
+                    .collect::<Vec<_>>(),
+                [
+                    (1, "object", metadata::ParamAttributes(0)),
+                    (2, "method", metadata::ParamAttributes(0))
+                ]
+            );
             let invoke = def
                 .methods()
                 .find(|method| method.name() == "Invoke")

@@ -222,17 +222,86 @@ fn mapping_body_identity() {
     assert_ne!(original, mappings(rows.iter().cloned()));
 }
 
-// Compare the runtime-class surface, not PE bytes or an RDL roundtrip, which omits these rows.
+const DECLARATIONS: &str = r#"
+#[winrt]
+mod Test {
+    class Widget { IWidget }
+    #[guid(1)]
+    interface IWidget {
+        fn First(&self);
+        fn Second(&self);
+    }
+    #[guid(2)]
+    delegate fn Handler(#[in] value: i32);
+}
+"#;
+
+fn declaration_snapshot(name: &str, source: &str) -> Vec<String> {
+    let path = Path::new(env!("OUT_DIR")).join(format!("{name}.winmd"));
+    windows_rdl::reader()
+        .reference_default()
+        .input_text(source)
+        .output(&path)
+        .write()
+        .unwrap();
+    snapshot(&path)
+}
+
+#[test]
+fn interface_iid_identity() {
+    assert_ne!(
+        declaration_snapshot("iid_original", DECLARATIONS),
+        declaration_snapshot(
+            "iid_changed",
+            &DECLARATIONS.replace("#[guid(1)]", "#[guid(3)]")
+        )
+    );
+}
+
+#[test]
+fn interface_method_order() {
+    assert_ne!(
+        declaration_snapshot("order_original", DECLARATIONS),
+        declaration_snapshot(
+            "order_changed",
+            &DECLARATIONS.replace(
+                "fn First(&self);\n        fn Second(&self);",
+                "fn Second(&self);\n        fn First(&self);"
+            )
+        )
+    );
+}
+
+#[test]
+fn delegate_signature_identity() {
+    assert_ne!(
+        declaration_snapshot("delegate_original", DECLARATIONS),
+        declaration_snapshot(
+            "delegate_changed",
+            &DECLARATIONS.replace("value: i32", "value: String")
+        )
+    );
+}
+
+// Compare declarations, not PE bytes or an RDL roundtrip, which omits class-member rows.
 // Identities retain signatures and declaring types. Return parameters compare flags and attributes:
 // their names and optional, unannotated sequence-zero rows do not change the callable contract.
 fn snapshot(path: &Path) -> Vec<String> {
     let index = Index::read(path).unwrap();
-    let classes: Vec<_> = index
+    let types: Vec<_> = index
         .iter()
-        .filter(|(_, _, ty)| ty.category() == TypeCategory::Class)
+        .filter(|(_, _, ty)| {
+            matches!(
+                ty.category(),
+                TypeCategory::Class | TypeCategory::Interface | TypeCategory::Delegate
+            )
+        })
         .collect();
-    assert!(!classes.is_empty(), "fixture contains no runtime classes");
-    sorted(classes.into_iter().map(|(_, _, ty)| class_snapshot(ty)))
+    assert!(
+        !types.is_empty(),
+        "fixture contains no compared declarations"
+    );
+    sorted(types.into_iter().map(|(_, _, ty)| type_snapshot(ty)))
 }
 
 fn method_snapshot(method: MethodDef) -> String {
@@ -265,8 +334,11 @@ fn method_snapshot(method: MethodDef) -> String {
     )
 }
 
-fn class_snapshot(ty: TypeDef) -> String {
-    let methods = sorted(ty.methods().map(method_snapshot));
+fn type_snapshot(ty: TypeDef) -> String {
+    let mut methods: Vec<_> = ty.methods().map(method_snapshot).collect();
+    if ty.category() == TypeCategory::Class {
+        methods.sort();
+    }
     let properties = sorted(ty.properties().map(|property| {
         format!(
             "{} {} {:?} {:?} {:?}",

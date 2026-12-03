@@ -7,18 +7,18 @@ mod Test {
     #[Threading(Both)]
     #[MarshalingBehavior(Agile)]
     class Widget { IWidget }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IWidget { Name: String; }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IFactory {
         #[DefaultOverload]
-        #[Overload("Create")]
-        fn WithName(&self, #[in] name: String) -> Widget;
-        #[Overload("Create")]
-        fn WithPass(&self, #[in] tag: i32, #[in] values: [i32]) -> Widget;
+        #[Overload("WithName")]
+        fn Create(&self, #[in] name: String) -> Widget;
+        #[Overload("WithPass")]
+        fn Create(&self, #[in] tag: i32, #[in] values: [i32]) -> Widget;
     }
 }

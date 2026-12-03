@@ -3,16 +3,16 @@ use Windows::Foundation::Metadata::*;
 mod Test {
     #[Version(65536)]
     class Widget { IA, IB }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     delegate fn FirstHandler();
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[Version(65536)]
     delegate fn SecondHandler();
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac03)]
     #[Version(65536)]
     interface IA { event Changed: FirstHandler; }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac04)]
     #[Version(65536)]
     interface IB { event Changed: SecondHandler; }
 }
