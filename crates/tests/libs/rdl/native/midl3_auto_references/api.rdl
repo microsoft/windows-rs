@@ -1,0 +1,30 @@
+use Windows::Foundation::*;
+use Windows::Foundation::Metadata::*;
+use Windows::Foundation::Collections::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    struct Value { Id: GUID, Name: String }
+    #[Version(65536)]
+    #[Activatable(65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget { IWidget }
+    #[guid(auto)]
+    #[Version(1)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget { fn Reset(&self); }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IReferences {
+        fn Objects(&self, #[in] input: Widget, #[out] output: &mut Widget) -> Widget;
+        fn Async(&self) -> IAsyncOperationWithProgress<Widget, u32>;
+        fn Nested(&self, #[in] input: IKeyValuePair<String, IVector<Widget>>);
+        fn Nullable(&self, #[in] input: IReference<Value>) -> IReference<Value>;
+        fn Handler(&self, #[in] input: TypedEventHandler<Widget, Value>);
+        fn Status(&self, #[in] input: AsyncStatus) -> AsyncStatus;
+        fn Date(&self, #[in] input: DateTime) -> DateTime;
+        fn Duration(&self, #[in] input: TimeSpan) -> TimeSpan;
+        fn Copy(&self, #[in] input: Value) -> Value;
+    }
+}

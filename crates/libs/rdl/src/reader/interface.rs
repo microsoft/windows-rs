@@ -203,7 +203,8 @@ impl Encoder<'_> {
             | metadata::MethodAttributes::NewSlot
             | metadata::MethodAttributes::Virtual;
 
-        let mut method_signatures: Vec<(String, Vec<metadata::Type>, metadata::Type)> = Vec::new();
+        let mut method_signatures = Vec::new();
+        let midl_guid = item.winrt && self.generics.is_empty();
         let mut accessors: Vec<Accessor> = Vec::new();
 
         for member in &item.members {
@@ -249,14 +250,6 @@ impl Encoder<'_> {
                         self.validate_type_is_winrt(return_syn_ty.as_ref(), &return_type)?;
                     }
 
-                    if guid_mode == GuidMode::Auto {
-                        method_signatures.push((
-                            method.sig.ident.to_string(),
-                            types.clone(),
-                            return_type.clone(),
-                        ));
-                    }
-
                     let signature = metadata::Signature {
                         flags: metadata::MethodCallAttributes::HASTHIS,
                         return_type,
@@ -293,6 +286,26 @@ impl Encoder<'_> {
                     }
 
                     let impl_flags = self.read_method_impl_flags(&method.attrs, item.winrt)?;
+                    if guid_mode == GuidMode::Auto {
+                        method_signatures.push(guid::Method {
+                            name: if midl_guid {
+                                self.guid_method_name(&method.sig.ident, &method.attrs)?
+                            } else {
+                                method.sig.ident.to_string()
+                            },
+                            params: signature.types.clone(),
+                            return_type: signature.return_type.clone(),
+                            event_remove: is_special
+                                && matches!(
+                                    accessor_kind(
+                                        &method.sig.ident.to_string(),
+                                        &signature.types,
+                                        &signature.return_type,
+                                    ),
+                                    Some((AccessorKind::Remove, _))
+                                ),
+                        });
+                    }
                     let method_def = self.output.MethodDef(
                         &method.sig.ident.to_string(),
                         &signature,
@@ -372,7 +385,12 @@ impl Encoder<'_> {
                             types: vec![],
                         };
                         if guid_mode == GuidMode::Auto {
-                            method_signatures.push((get_name.clone(), vec![], ty.clone()));
+                            method_signatures.push(guid::Method {
+                                name: get_name.clone(),
+                                params: vec![],
+                                return_type: ty.clone(),
+                                event_remove: false,
+                            });
                         }
                         let method = self.output.MethodDef(
                             &get_name,
@@ -397,11 +415,12 @@ impl Encoder<'_> {
                             types: vec![ty.clone()],
                         };
                         if guid_mode == GuidMode::Auto {
-                            method_signatures.push((
-                                put_name.clone(),
-                                vec![ty.clone()],
-                                metadata::Type::Void,
-                            ));
+                            method_signatures.push(guid::Method {
+                                name: put_name.clone(),
+                                params: vec![ty.clone()],
+                                return_type: metadata::Type::Void,
+                                event_remove: false,
+                            });
                         }
                         let method = self.output.MethodDef(
                             &put_name,
@@ -457,11 +476,12 @@ impl Encoder<'_> {
                         types: vec![handler_ty.clone()],
                     };
                     if guid_mode == GuidMode::Auto {
-                        method_signatures.push((
-                            add_name.clone(),
-                            vec![handler_ty.clone()],
-                            token_ty.clone(),
-                        ));
+                        method_signatures.push(guid::Method {
+                            name: add_name.clone(),
+                            params: vec![handler_ty.clone()],
+                            return_type: token_ty.clone(),
+                            event_remove: false,
+                        });
                     }
                     let add_method = self.output.MethodDef(
                         &add_name,
@@ -484,11 +504,12 @@ impl Encoder<'_> {
                         types: vec![token_ty.clone()],
                     };
                     if guid_mode == GuidMode::Auto {
-                        method_signatures.push((
-                            remove_name.clone(),
-                            vec![token_ty.clone()],
-                            metadata::Type::Void,
-                        ));
+                        method_signatures.push(guid::Method {
+                            name: remove_name.clone(),
+                            params: vec![token_ty.clone()],
+                            return_type: metadata::Type::Void,
+                            event_remove: true,
+                        });
                     }
                     let remove_method = self.output.MethodDef(
                         &remove_name,
@@ -524,18 +545,15 @@ impl Encoder<'_> {
         self.encode_accessors(interface, &accessors)?;
 
         if guid_mode == GuidMode::Auto {
-            let methods: Vec<(&str, &[metadata::Type], &metadata::Type)> = method_signatures
-                .iter()
-                .map(|(name, types, ret)| (name.as_str(), types.as_slice(), ret))
-                .collect();
-
             guid::derive_and_emit_guid(
                 self.output,
                 metadata::writer::HasAttribute::TypeDef(interface),
                 self.namespace,
                 self.name,
-                &methods,
-            );
+                &method_signatures,
+                midl_guid,
+            )
+            .map_err(|message| self.error(&item.name, message))?;
         }
 
         Ok(())

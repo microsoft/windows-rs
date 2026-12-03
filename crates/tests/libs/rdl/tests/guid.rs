@@ -10,31 +10,36 @@ fn guid(ty: reader::TypeDef<'_>) -> Option<Vec<(String, Value)>> {
 }
 
 #[test]
-fn automatic_guids_preserve_authored_identities() {
-    for (fixture, name, literal) in [
+fn automatic_guids_roundtrip_as_explicit_identities() {
+    for (fixture, name, authored, literal) in [
         (
             "interface",
             "IInterface",
             "0x4cac7376_063c_5868_a2a0_c4a63a058e81",
+            "0x9a30c5cb_0ca0_52df_b834_40d68bb7aa05",
         ),
         (
             "interface_generic",
             "IVector",
+            "0x85d1b6f2_043b_585c_b11d_7af01b1f0183",
             "0x85d1b6f2_043b_585c_b11d_7af01b1f0183",
         ),
         (
             "delegate",
             "Handler",
             "0x383d681f_3a02_577c_b363_1fa05a52f086",
+            "0xfc928781_81f1_538a_b767_69be84c5f33d",
         ),
         (
             "delegate_generic",
             "TypedHandler",
             "0x9da88cbe_f2e7_5cd4_ba2f_3a931a52632e",
+            "0x9da88cbe_f2e7_5cd4_ba2f_3a931a52632e",
         ),
     ] {
         let source = std::fs::read_to_string(format!("input/{fixture}.rdl")).unwrap();
-        assert!(source.contains(literal));
+        assert!(source.contains(authored));
+        let source = source.replace(authored, literal);
         let explicit = output(&format!("{fixture}-explicit.winmd"));
         let automatic = output(&format!("{fixture}-automatic.winmd"));
         for (source, path) in [
@@ -68,6 +73,154 @@ fn automatic_guids_preserve_authored_identities() {
             .unwrap();
         let index = reader::Index::read(roundtrip).unwrap();
         assert_eq!(guid(index.expect("Test", name)), Some(expected));
+    }
+}
+
+fn guid_value(ty: reader::TypeDef<'_>) -> u128 {
+    guid(ty).unwrap().into_iter().fold(0, |result, (_, value)| {
+        let (value, bits) = match value {
+            Value::U32(value) => (u128::from(value), 32),
+            Value::U16(value) => (u128::from(value), 16),
+            Value::U8(value) => (u128::from(value), 8),
+            _ => panic!("invalid GUID attribute"),
+        };
+        (result << bits) | value
+    })
+}
+
+#[test]
+fn automatic_guids_match_native_signatures() {
+    for (fixture, expected) in [
+        (
+            "midl3_auto",
+            &[
+                ("IScalars", 0xdfb3c990_8568_5b3b_bd03_1e64e9c5e2f0),
+                ("IArrays", 0xbdd0367c_b53c_51e3_aeb6_877a6398bd95),
+                ("IValues", 0x98fae100_0ebc_590a_bd08_8293fa6c0c1c),
+                ("IGenerics", 0xd8ca8ee9_35eb_5415_8f7c_cac964490473),
+                ("INames", 0xb9c8d45a_8d28_5d67_a51c_0554deaaa2c4),
+                ("Handler", 0xa524b71d_1fc5_530a_8c0f_31db0f4f106a),
+                ("ArrayHandler", 0x0a3c9090_bf34_56e5_9f4b_c12bf32ef9f7),
+            ][..],
+        ),
+        (
+            "midl3_auto_requires",
+            &[
+                ("IBase", 0x24234b99_7466_5b0b_b2b3_ef8a9d91c78f),
+                ("IRequired", 0xf16ab1e2_bf6b_5cd8_b963_f60d83092569),
+            ][..],
+        ),
+        (
+            "midl3_auto_references",
+            &[
+                ("IWidget", 0x268355f5_0e66_5841_bd56_98d0532fff04),
+                ("IReferences", 0x5c7cf84e_0584_51bf_bbc1_3ecd751aa37a),
+            ][..],
+        ),
+    ] {
+        let path = output(&format!("{fixture}.winmd"));
+        windows_rdl::reader()
+            .reference_default()
+            .input(format!("native/{fixture}/api.rdl"))
+            .output(&path)
+            .write()
+            .unwrap();
+        let index = reader::Index::read(&path).unwrap();
+        for &(name, expected) in expected {
+            assert_eq!(guid_value(index.expect("Test", name)), expected, "{name}");
+        }
+    }
+}
+
+#[test]
+fn automatic_guids_distinguish_event_accessors_from_ordinary_methods() {
+    let source = std::fs::read_to_string("native/midl3_class/api.rdl").unwrap();
+    let explicit = source.replace(
+        "event Changed: Windows::Foundation::EventHandler<i32>;",
+        r#"
+        #[special]
+        fn add_Changed(&self, #[in] handler: Windows::Foundation::EventHandler<i32>)
+            -> Windows::Foundation::EventRegistrationToken;
+        #[special]
+        fn remove_Changed(&self, #[in] token: Windows::Foundation::EventRegistrationToken);
+        "#,
+    );
+    for (name, source, expected) in [
+        ("shorthand", source, true),
+        ("explicit", explicit.clone(), true),
+        ("ordinary", explicit.replace("#[special]", ""), false),
+    ] {
+        let path = output(&format!("event-{name}.winmd"));
+        windows_rdl::reader()
+            .reference_default()
+            .input_text(&source)
+            .output(&path)
+            .write()
+            .unwrap();
+        let index = reader::Index::read(&path).unwrap();
+        assert_eq!(
+            guid_value(index.expect("Test", "IWidget")) == 0x45653e91_a3c1_5276_a17c_777b2d57c021,
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn automatic_guids_ignore_required_interfaces() {
+    let source = std::fs::read_to_string("native/midl3_auto_requires/api.rdl").unwrap();
+    for (name, source) in [
+        (
+            "without",
+            source.replace(
+                ": IBase + IVector<i32> + IIterable<i32> + IIterable<String>",
+                "",
+            ),
+        ),
+        (
+            "reordered",
+            source.replace(
+                ": IBase + IVector<i32> + IIterable<i32> + IIterable<String>",
+                ": IIterable<String> + IIterable<i32> + IVector<i32> + IBase",
+            ),
+        ),
+    ] {
+        let path = output(&format!("requires-{name}.winmd"));
+        windows_rdl::reader()
+            .reference_default()
+            .input_text(&source)
+            .output(&path)
+            .write()
+            .unwrap();
+        let index = reader::Index::read(&path).unwrap();
+        assert_eq!(
+            guid_value(index.expect("Test", "IRequired")),
+            0xf16ab1e2_bf6b_5cd8_b963_f60d83092569
+        );
+    }
+}
+
+#[test]
+fn automatic_guids_reject_source_dependent_and_unsupported_types() {
+    for declaration in [
+        "interface I { fn Accept(&self, #[in] input: GUID); }",
+        "interface I { Id: GUID; }",
+        "delegate fn Handler(#[in] input: GUID);",
+        "interface I { fn Accept(&self, #[in] input: *mut i32); }",
+        "interface I { fn Accept(&self, #[in] input: isize); }",
+    ] {
+        let source = format!("#[winrt] mod Test {{ #[guid(auto)] {declaration} }}");
+        let error = windows_rdl::reader()
+            .input_text(&source)
+            .output(output("unsupported.winmd"))
+            .write()
+            .unwrap_err();
+        assert!(error.message.contains("use an explicit GUID"), "{error}");
+        windows_rdl::reader()
+            .input_text(&source.replace("guid(auto)", "guid(1)"))
+            .output(output("explicit-unsupported.winmd"))
+            .write()
+            .unwrap();
     }
 }
 

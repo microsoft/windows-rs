@@ -1,7 +1,7 @@
 windows_core::imp::define_interface!(
     Delegate,
     Delegate_Vtbl,
-    0x153ec0b2_76da_51fe_92a4_066f19c17c4c
+    0x074ff79a_af29_5639_8a59_686dada48a8b
 );
 impl windows_core::RuntimeType for Delegate {
     const SIGNATURE: windows_core::imp::ConstBuffer =

@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     IBase,
     IBase_Vtbl,
-    0x4c195fa3_ba8e_5836_826e_7fde3bb2dad9,
+    0x5efff2c8_9240_5caf_bb8c_e979389332ae,
     b"Test.IBase"
 );
 windows_core::imp::interface_hierarchy!(IBase, windows_core::IUnknown, windows_core::IInspectable);
@@ -61,7 +61,7 @@ pub struct IBase_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IDerived,
     IDerived_Vtbl,
-    0xe55b3cfe_28ca_5296_a10d_b0d7cb570517,
+    0x907f3b33_ad40_5045_82b2_bece4617c970,
     b"Test.IDerived"
 );
 windows_core::imp::interface_hierarchy!(

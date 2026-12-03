@@ -38,7 +38,7 @@ pub struct INativeSource_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IResult,
     IResult_Vtbl,
-    0xe7219288_216a_5fcf_9abc_4a9875a85bb4
+    0x308016e3_ea7a_5c5f_ad77_64bd6fd7593c
 );
 windows_core::imp::interface_hierarchy!(
     IResult,
@@ -52,7 +52,7 @@ pub struct IResult_Vtbl {
 windows_core::imp::define_winrt_interface!(
     ISource,
     ISource_Vtbl,
-    0x153d776d_996c_5df3_b7d5_6bcbfe401014
+    0x604fca7f_a615_5b04_b2d4_c92ec90c61c2
 );
 windows_core::imp::interface_hierarchy!(
     ISource,
@@ -82,7 +82,7 @@ pub struct ISource_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IWidget,
     IWidget_Vtbl,
-    0x59530da3_0659_5d65_8fda_64bba4849f32
+    0x5661bde2_f64e_5bb6_8667_96d7d27197f1
 );
 windows_core::imp::interface_hierarchy!(
     IWidget,

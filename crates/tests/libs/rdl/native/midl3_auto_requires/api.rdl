@@ -1,0 +1,16 @@
+use Windows::Foundation::Metadata::*;
+use Windows::Foundation::Collections::*;
+#[winrt]
+mod Test {
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IBase: IIterable<String> {
+        fn BaseMethod(&self);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IRequired: IBase + IVector<i32> + IIterable<i32> + IIterable<String> {
+        fn Reset(&self);
+        fn Accept(&self, #[in] input: IVector<i32>);
+    }
+}

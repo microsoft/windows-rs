@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     IWidget,
     IWidget_Vtbl,
-    0x72d16693_e94d_57d0_a23e_43c0147c73f0,
+    0x389020b2_7ff0_5053_8cd0_476fcb95d2ca,
     b"Test.IWidget"
 );
 #[repr(C)]

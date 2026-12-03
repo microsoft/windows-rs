@@ -61,7 +61,7 @@ impl windows_core::RuntimeName for Class {
 windows_core::imp::define_winrt_interface!(
     IClass,
     IClass_Vtbl,
-    0x327dfd65_5684_57ee_85ab_168eff31a838,
+    0x94498407_d63a_520c_b6df_21a75d7ad9ed,
     b"Test.IClass"
 );
 #[repr(C)]

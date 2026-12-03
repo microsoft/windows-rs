@@ -1,0 +1,68 @@
+namespace Test
+{
+    [version(1.0)]
+    struct Value { Int32 Number; };
+    [version(1.0)]
+    enum Choice { First = 0, Second = 1 };
+    [version(1.0)]
+    interface IScalars
+    {
+        void Empty();
+        Int32 Scalars(UInt8 a, Int16 b, UInt16 c, Int32 d, UInt32 e,
+                      Int64 f, UInt64 g, Single h, Double i, Boolean j, Char k);
+        String Strings(String text, out String other);
+        Object Objects(Object input, out Object output);
+    }
+    [version(1.0)]
+    interface IArrays
+    {
+        void Pass(Int32[] items);
+        void Fill(ref Int32[] items);
+        void Receive(out Int32[] items);
+        Int32[] Return();
+        void Objects(Object[] items, ref Object[] fill, out Object[] receive);
+        String[] Strings(String[] items);
+        void Interfaces(IScalars[] input, out IScalars[] output);
+        Value[] Values(Value[] input);
+        void Guids(Guid[] input, out Guid[] output);
+    }
+    [version(1.0)]
+    interface IValues
+    {
+        Value Values(Value input, ref const Value reference, out Value output);
+        Choice Choices(Choice input, out Choice output);
+        Guid Guids(out Guid output);
+        Windows.Foundation.Point Points(Windows.Foundation.Point input,
+                                       ref const Windows.Foundation.Point reference);
+        Windows.Foundation.EventRegistrationToken Tokens(
+            Windows.Foundation.EventRegistrationToken input);
+        HRESULT Results(HRESULT input);
+    }
+    [version(1.0)]
+    interface IGenerics
+    {
+        Windows.Foundation.Collections.IMap<String, Int32> Map(
+            Windows.Foundation.Collections.IMap<String, Int32> input);
+        void Nested(Windows.Foundation.Collections.IVector<
+                    Windows.Foundation.Collections.IVector<Int32> > input);
+        void Interfaces(IScalars input, out IScalars output);
+        void Values(Windows.Foundation.Collections.IVector<Value> input,
+                    Windows.Foundation.Collections.IVector<Guid> guids,
+                    Windows.Foundation.Collections.IVector<Char> chars);
+        Windows.Foundation.Collections.IVector<IScalars>[] Arrays(
+            Windows.Foundation.Collections.IVector<IScalars>[] input);
+    }
+    [version(1.0)]
+    interface INames
+    {
+        void Method(Int32 first);
+        void Method(Int32 first, String second);
+        [method_name("Renamed")]
+        void Third();
+        Int32 Count;
+    }
+    [version(1.0)]
+    delegate String Handler(Int32 input, out Object output);
+    [version(1.0)]
+    delegate String[] ArrayHandler(Int32[] input, out Object[] output);
+}

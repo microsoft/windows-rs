@@ -1,0 +1,73 @@
+use Windows::Foundation::Metadata::*;
+use Windows::Foundation::Collections::*;
+use Windows::Foundation::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    struct Value { Number: i32 }
+    #[Version(65536)]
+    #[repr(i32)]
+    enum Choice { First = 0, Second = 1 }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IScalars {
+        fn Empty(&self);
+        fn Scalars(&self, #[in] a: u8, #[in] b: i16, #[in] c: u16, #[in] d: i32,
+            #[in] e: u32, #[in] f: i64, #[in] g: u64, #[in] h: f32, #[in] i: f64,
+            #[in] j: bool, #[in] k: Char16) -> i32;
+        fn Strings(&self, #[in] text: String, #[out] other: &mut String) -> String;
+        fn Objects(&self, #[in] input: Object, #[out] output: &mut Object) -> Object;
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IArrays {
+        fn Pass(&self, #[in] items: [i32]);
+        fn Fill(&self, #[out] items: [i32]);
+        fn Receive(&self, #[out] items: &mut [i32]);
+        fn Return(&self) -> [i32];
+        fn Objects(&self, #[in] items: [Object], #[out] fill: [Object],
+            #[out] receive: &mut [Object]);
+        fn Strings(&self, #[in] items: [String]) -> [String];
+        fn Interfaces(&self, #[in] input: [IScalars], #[out] output: &mut [IScalars]);
+        fn Values(&self, #[in] input: [Value]) -> [Value];
+        fn Guids(&self, #[in] input: [GUID], #[out] output: &mut [GUID]);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IValues {
+        fn Values(&self, #[in] input: Value, #[in] reference: &Value,
+            #[out] output: &mut Value) -> Value;
+        fn Choices(&self, #[in] input: Choice, #[out] output: &mut Choice) -> Choice;
+        fn Guids(&self, #[out] output: &mut GUID) -> GUID;
+        fn Points(&self, #[in] input: Point, #[in] reference: &Point) -> Point;
+        fn Tokens(&self, #[in] input: EventRegistrationToken) -> EventRegistrationToken;
+        fn Results(&self, #[in] input: HRESULT) -> HRESULT;
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IGenerics {
+        fn Map(&self, #[in] input: IMap<String, i32>) -> IMap<String, i32>;
+        fn Nested(&self, #[in] input: IVector<IVector<i32>>);
+        fn Interfaces(&self, #[in] input: IScalars, #[out] output: &mut IScalars);
+        fn Values(&self, #[in] input: IVector<Value>, #[in] guids: IVector<GUID>,
+            #[in] chars: IVector<Char16>);
+        fn Arrays(&self, #[in] input: [IVector<IScalars>]) -> [IVector<IScalars>];
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface INames {
+        #[Overload("Method")]
+        fn Method(&self, #[in] first: i32);
+        #[Overload("Method2")]
+        fn Method(&self, #[in] first: i32, #[in] second: String);
+        #[Overload("Renamed")]
+        fn Third(&self);
+        Count: i32;
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    delegate fn Handler(#[in] input: i32, #[out] output: &mut Object) -> String;
+    #[guid(auto)]
+    #[Version(65536)]
+    delegate fn ArrayHandler(#[in] input: [i32], #[out] output: &mut [Object]) -> [String];
+}

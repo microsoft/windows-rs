@@ -24,10 +24,10 @@ pub struct IUnknown_Vtbl {
     pub Release: unsafe extern "system" fn(this: *mut core::ffi::c_void) -> u32,
 }
 pub const IID_Interface: GUID = GUID {
-    data1: 0xb20ce735,
-    data2: 0x33d8,
-    data3: 0x5ac3,
-    data4: [190, 45, 75, 86, 34, 132, 4, 78],
+    data1: 0x0b826417,
+    data2: 0x24cf,
+    data3: 0x5fec,
+    data4: [167, 155, 184, 163, 71, 85, 72, 37],
 };
 #[repr(C)]
 pub struct Interface_Vtbl {

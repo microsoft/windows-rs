@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     References,
     References_Vtbl,
-    0x5bd5266b_b3f8_5ccb_8c91_3cb9f3fdde43,
+    0x971ab381_0504_5b41_8ee9_f3b40dc6d891,
     b"Test.References"
 );
 windows_core::imp::interface_hierarchy!(

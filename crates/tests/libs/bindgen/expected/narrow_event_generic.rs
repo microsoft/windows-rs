@@ -87,7 +87,7 @@ impl<
 windows_core::imp::define_winrt_interface!(
     ISource,
     ISource_Vtbl,
-    0xc1f11ade_373b_528b_9be6_7b1e709e331a,
+    0xc428d8b4_3236_5fa7_83dc_ef0df882a746,
     b"Test.ISource"
 );
 windows_core::imp::interface_hierarchy!(

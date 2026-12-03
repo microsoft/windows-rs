@@ -1,7 +1,7 @@
 windows_core::imp::define_interface!(
     Handler,
     Handler_Vtbl,
-    0x9df939b9_b0e1_58dc_89ec_fc84175d6ef4
+    0xa9a695bd_7d89_5796_b57d_1c24fca53394
 );
 impl windows_core::RuntimeType for Handler {
     const SIGNATURE: windows_core::imp::ConstBuffer =
@@ -46,7 +46,7 @@ impl<F: Fn(i32) + Send + Sync + 'static> HandlerBox<F> {
 windows_core::imp::define_winrt_interface!(
     ISink,
     ISink_Vtbl,
-    0x21dc7733_4026_5547_843c_414a4c049fda,
+    0xe8cabde6_dae0_578e_9426_cc8dbda02128,
     b"Test.ISink"
 );
 windows_core::imp::interface_hierarchy!(ISink, windows_core::IUnknown, windows_core::IInspectable);
@@ -88,7 +88,7 @@ pub struct ISink_Vtbl {
 windows_core::imp::define_winrt_interface!(
     ISource,
     ISource_Vtbl,
-    0xcbd42b36_9482_5b72_a9e9_22257c7e3f0e
+    0xddeb35d2_ee5d_5202_b059_cabf98fceae5
 );
 windows_core::imp::interface_hierarchy!(
     ISource,

@@ -1,4 +1,3 @@
-import "windows.foundation.idl";
 namespace Test
 {
     [version(1.0)]

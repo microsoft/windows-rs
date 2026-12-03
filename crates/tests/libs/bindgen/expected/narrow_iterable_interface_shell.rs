@@ -15,7 +15,7 @@ pub struct IItems_Vtbl {
 windows_core::imp::define_winrt_interface!(
     ISource,
     ISource_Vtbl,
-    0x4b03722d_bb0f_59cf_9516_4b0e089ddf6a,
+    0xf3c6bb11_a78d_5b13_8ab0_922c7f3a087b,
     b"Test.ISource"
 );
 windows_core::imp::interface_hierarchy!(

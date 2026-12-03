@@ -1,7 +1,7 @@
 windows_core::imp::define_winrt_interface!(
     IWidget,
     IWidget_Vtbl,
-    0x303e6368_bcf1_5a25_8cfc_bf711e673f94,
+    0x068252b7_b29c_5ac1_9789_44eaeea98615,
     b"Test.IWidget"
 );
 windows_core::imp::interface_hierarchy!(

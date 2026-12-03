@@ -1,0 +1,8 @@
+namespace Test
+{
+    [version(1.0)]
+    interface IGuid
+    {
+        Guid Echo(Guid input);
+    }
+}

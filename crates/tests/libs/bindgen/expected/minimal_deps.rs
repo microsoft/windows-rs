@@ -17,7 +17,7 @@ impl windows_core::RuntimeType for Enum {
 windows_core::imp::define_winrt_interface!(
     Interface,
     Interface_Vtbl,
-    0x15cc7583_8b29_53d3_b0ee_7091c6f91977
+    0x570ea2a8_14d4_5502_8246_c261700a48b3
 );
 windows_core::imp::interface_hierarchy!(
     Interface,

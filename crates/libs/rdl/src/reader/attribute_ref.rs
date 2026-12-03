@@ -643,6 +643,25 @@ impl Encoder<'_> {
             })
     }
 
+    pub fn guid_method_name(
+        &self,
+        name: &syn::Ident,
+        attrs: &[syn::Attribute],
+    ) -> Result<String, Error> {
+        for attr in attrs {
+            if self.find_attribute_type(attr.path()).is_some_and(|info| {
+                &info.type_name == ("Windows.Foundation.Metadata", "OverloadAttribute")
+            }) {
+                let attribute = self.resolve_attribute_ref(attr)?;
+                if let Some((_, metadata::Value::Utf8(name))) = attribute.args.first() {
+                    return Ok(name.clone());
+                }
+                return self.err(attr, "overload name must be a string");
+            }
+        }
+        Ok(name.to_string())
+    }
+
     pub fn encode_guid_pseudo_attrs(
         &mut self,
         target: metadata::writer::HasAttribute,

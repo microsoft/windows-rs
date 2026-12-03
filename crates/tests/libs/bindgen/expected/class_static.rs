@@ -129,7 +129,7 @@ impl windows_core::RuntimeName for Class {
 windows_core::imp::define_winrt_interface!(
     IClass,
     IClass_Vtbl,
-    0x09c2c798_8aad_52ab_a9d9_33725f7248f3,
+    0x1b3340b0_4c94_5388_b8be_b07b25d8b937,
     b"Test.IClass"
 );
 #[repr(C)]
@@ -141,7 +141,7 @@ pub struct IClass_Vtbl {
 windows_core::imp::define_winrt_interface!(
     IClassStatics,
     IClassStatics_Vtbl,
-    0xe859dd18_1e99_5da7_a6b0_bbb6011bd19d,
+    0x50d8a948_4c3f_5336_99e5_d05b1245dfe5,
     b"Test.IClassStatics"
 );
 #[repr(C)]

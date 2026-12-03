@@ -1,0 +1,14 @@
+namespace Test
+{
+    [version(1.0)]
+    interface IBase requires Windows.Foundation.Collections.IIterable<String>
+    {
+        void BaseMethod();
+    }
+    [version(1.0)]
+    interface IRequired requires IBase, Windows.Foundation.Collections.IVector<Int32>
+    {
+        void Reset();
+        void Accept(Windows.Foundation.Collections.IVector<Int32> input);
+    }
+}
