@@ -1,0 +1,11 @@
+import "inspectable.idl";
+namespace Test
+{
+    typedef enum Value Value;
+    [version(1.0)]
+    enum Value
+    {
+        Item = 1,
+        Item = 2
+    };
+}

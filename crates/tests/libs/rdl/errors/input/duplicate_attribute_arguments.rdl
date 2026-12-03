@@ -1,0 +1,9 @@
+#[win32]
+mod Test {
+    attribute ValueAttribute {
+        fn();
+        field: u32,
+    }
+    #[Value(field = 1, field = 2)]
+    struct Record { value: u32 }
+}

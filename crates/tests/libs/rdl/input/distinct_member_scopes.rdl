@@ -1,0 +1,26 @@
+#[win32]
+mod Test {
+    struct Outer {
+        struct Value {
+            bit: u32,
+        }
+        Value: u32,
+        first: u32 {
+            _: 1,
+            bit: 1,
+        },
+        second: u32 {
+            "_": 1,
+        },
+    }
+    attribute ValueAttribute {
+        fn(value: u32);
+        fn(value: u64);
+        field: u32,
+    }
+    #[repr(u32)]
+    enum Values {
+        First = 1,
+        Alias = 1,
+    }
+}

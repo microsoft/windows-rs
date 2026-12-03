@@ -1,0 +1,5 @@
+#[winrt]
+mod Test {
+    #[guid(auto)]
+    delegate fn Handler<T, T>(#[in] value: T);
+}

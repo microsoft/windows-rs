@@ -1,0 +1,9 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    struct Value {
+        Field: u32,
+        Field: u64,
+    }
+}

@@ -1,6 +1,196 @@
 use windows_metadata::{HasAttributes, Value, reader::Index};
 
 #[test]
+fn raw_identifiers_resolve_and_roundtrip() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("raw-identities.winmd");
+    let rdl = path.with_extension("rdl");
+    windows_rdl::reader()
+        .input_text(
+            r#"
+            use r#mod::*;
+            #[win32] mod r#mod {
+                struct r#type {
+                    r#match: u32,
+                    struct r#loop { value: u32 }
+                }
+                union r#union { value: u32 }
+                type r#enum = u32;
+                attribute r#ValueAttribute { fn(); r#type: u32, }
+                interface Generic<r#type> { fn r#fn(&self, value: r#type); }
+            }
+            #[win32] mod Test {
+                #[r#mod::r#Value(r#type = 1)]
+                struct Record {
+                    value: r#type,
+                    nested: r#mod::r#type::r#loop,
+                    union_value: r#mod::r#union,
+                    alias: r#mod::r#enum,
+                }
+            }
+            "#,
+        )
+        .output(&path)
+        .write()
+        .unwrap();
+    for _ in 0..2 {
+        let index = Index::read(&path).unwrap();
+        let fields: Vec<_> = index
+            .expect("Test", "Record")
+            .fields()
+            .map(|field| field.ty())
+            .collect();
+        assert_eq!(
+            fields,
+            ["type", "type/loop", "union", "enum"]
+                .map(|name| windows_metadata::Type::value_named("mod", name))
+        );
+        let attribute = index.expect("Test", "Record").attributes().next().unwrap();
+        assert_eq!(attribute.value(), [("type".into(), Value::U32(1))]);
+        let method = index.expect("mod", "Generic").methods().next().unwrap();
+        assert_eq!(method.name(), "fn");
+        assert_eq!(
+            method
+                .signature(&[windows_metadata::Type::Generic("type".into(), 0)])
+                .types,
+            [windows_metadata::Type::Generic("type".into(), 0)]
+        );
+        windows_rdl::writer()
+            .input(&path)
+            .output(&rdl)
+            .write()
+            .unwrap();
+        windows_rdl::reader()
+            .input(&rdl)
+            .output(&path)
+            .write()
+            .unwrap();
+    }
+}
+
+#[test]
+fn architecture_masks_do_not_allow_duplicate_attributes_or_classes() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("attribute-class-arches.winmd");
+    for (name, declaration) in [
+        ("ValueAttribute", "attribute ValueAttribute { fn(); }"),
+        ("Value", "class Value {}"),
+    ] {
+        let error = windows_rdl::reader()
+            .input_text(&format!(
+                "#[winrt] mod Test {{
+                    #[arch(X86)] {declaration}
+                    #[arch(X64)] {declaration}
+                }}"
+            ))
+            .output(&path)
+            .write()
+            .unwrap_err();
+        assert_eq!(error.message, format!("duplicate declaration `{name}`"));
+    }
+}
+
+#[test]
+fn raw_architecture_declarations() {
+    for (name, schema, value) in [
+        ("integer", "", "i32"),
+        (
+            "enum",
+            "#[repr(i32)] enum Architecture { X86 = 1, X64 = 2, Arm64 = 4 }",
+            "Architecture",
+        ),
+    ] {
+        let schema = format!(
+            "#[win32] mod Windows {{ mod Win32 {{ mod Metadata {{
+                {schema}
+                attribute SupportedArchitectureAttribute {{ fn(value: {value}); }}
+            }} }} }}"
+        );
+        for (second, valid) in [(2, true), (3, false), (0, false)] {
+            let path = std::path::Path::new(env!("OUT_DIR"))
+                .join(format!("raw-arch-{name}-{second}.winmd"));
+            let result = windows_rdl::reader()
+                .input_text(&schema)
+                .input_text(&format!(
+                    "#[win32] mod Test {{
+                        #[Windows::Win32::Metadata::SupportedArchitecture(1)]
+                        struct Value {{ field: u32 }}
+                        #[Windows::Win32::Metadata::SupportedArchitecture({second})]
+                        struct Value {{ field: u64 }}
+                    }}"
+                ))
+                .output(&path)
+                .write();
+            if valid {
+                result.unwrap();
+                let index = Index::read(&path).unwrap();
+                assert_eq!(
+                    index
+                        .get("Test", "Value")
+                        .map(|ty| ty.arches())
+                        .collect::<Vec<_>>(),
+                    [1, 2]
+                );
+            } else {
+                assert_eq!(result.unwrap_err().message, "duplicate declaration `Value`");
+            }
+        }
+    }
+}
+
+#[test]
+fn generic_arity_is_part_of_type_identity() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("generic-type-names.winmd");
+    windows_rdl::reader()
+        .input_text(
+            "#[win32] mod Test {
+                interface Value { fn Get(&self); }
+                interface Value<T> { fn Get(&self, value: T); }
+                interface Value<T, U> { fn Get(&self, first: T, second: U); }
+            }",
+        )
+        .output(&path)
+        .write()
+        .unwrap();
+    let index = Index::read(path).unwrap();
+    assert_eq!(
+        index.types().map(|ty| ty.name()).collect::<Vec<_>>(),
+        ["Value", "Value`1", "Value`2"]
+    );
+}
+
+#[test]
+fn duplicate_native_names() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("duplicate-native-names.winmd");
+    let rdl = path.with_extension("rdl");
+    windows_rdl::reader()
+        .input("input/duplicate_arch_names.rdl")
+        .output(&path)
+        .write()
+        .unwrap();
+    for _ in 0..2 {
+        let index = Index::read(&path).unwrap();
+        assert_eq!(index.get("Test", "Value").count(), 2);
+        assert_eq!(index.get_item("Test", "VALUE").count(), 2);
+        assert_eq!(index.get_item("Test", "Method").count(), 2);
+        let methods: Vec<_> = index
+            .expect("Test", "ITest")
+            .methods()
+            .map(|method| method.name())
+            .collect();
+        assert_eq!(methods, ["Method", "Method"]);
+        windows_rdl::writer()
+            .input(&path)
+            .output(&rdl)
+            .write()
+            .unwrap();
+        windows_rdl::reader()
+            .input(&rdl)
+            .output(&path)
+            .write()
+            .unwrap();
+    }
+}
+
+#[test]
 fn module_name_includes_output_extension() {
     let path = std::path::Path::new(env!("OUT_DIR")).join("XamlApp.Test.winmd");
     windows_rdl::reader()

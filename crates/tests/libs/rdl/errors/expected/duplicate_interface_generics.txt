@@ -1,0 +1,2 @@
+error: generic parameter names must be unique
+ --> errors/input/duplicate_interface_generics.rdl:3:24

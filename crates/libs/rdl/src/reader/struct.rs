@@ -40,7 +40,7 @@ pub struct Enclosing<'a> {
 
 impl Encoder<'_> {
     pub fn encode_struct(&mut self, item: &Struct) -> Result<(), Error> {
-        let name = item.name.to_string();
+        let name = item.name.unraw_to_string();
         self.encode_record(&name, item.winrt, false, &item.body, &item.attrs, None)?;
         Ok(())
     }
@@ -170,10 +170,12 @@ impl Encoder<'_> {
                 return self.err(record.name.as_ref().unwrap(), "duplicate nested type name");
             }
         }
-        let mut value_names: HashSet<_> = fields
-            .iter()
-            .map(|field| field.name.unraw_to_string())
-            .collect();
+        let mut value_names = HashSet::new();
+        for field in fields {
+            if !value_names.insert(field.name.unraw_to_string()) {
+                return self.err(&field.name, "duplicate record member name");
+            }
+        }
         for constant in &body.constants {
             if !value_names.insert(constant.name.unraw_to_string()) {
                 return self.err(&constant.name, "duplicate record member name");
@@ -187,7 +189,18 @@ impl Encoder<'_> {
                 return self.err(attr, "record constants inherit the record's architecture");
             }
         }
+        let mut bitfield_names = HashSet::new();
         for (index, field) in fields.iter().enumerate() {
+            for attr in &field.attrs {
+                if self.is_bitfield_attribute(attr) {
+                    let attribute = self.resolve_attribute_ref(attr)?;
+                    if let Some((_, metadata::Value::Utf8(name))) = attribute.args.first()
+                        && !bitfield_names.insert(name.clone())
+                    {
+                        return self.err(attr, "duplicate bitfield member name");
+                    }
+                }
+            }
             let field_name = field.name.unraw_to_string();
             let mt = match &field.ty {
                 FieldType::Type(ty) => {
@@ -250,6 +263,9 @@ impl Encoder<'_> {
                     .checked_add(member.width)
                     .ok_or_else(|| self.error(&field.name, "bitfield offset exceeds u32"))?;
                 if let Some(name) = &member.name {
+                    if !bitfield_names.insert(name.clone()) {
+                        return self.err(&field.name, "duplicate bitfield member name");
+                    }
                     let member_type = member
                         .ty
                         .as_ref()

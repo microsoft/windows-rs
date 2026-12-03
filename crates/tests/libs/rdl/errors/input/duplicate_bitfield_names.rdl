@@ -1,0 +1,7 @@
+#[win32]
+mod Test {
+    struct Bits {
+        first: u32 { value: 1 },
+        second: u32 { r#value: 1 },
+    }
+}

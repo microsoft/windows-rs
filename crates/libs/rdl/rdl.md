@@ -37,6 +37,25 @@ mod Contoso {
 
 ## RDL syntax
 
+### Names and duplicates
+
+Names are checked within their declaring scope; raw identifiers such as `r#value` name the same
+symbol as `value`. Reopening a module does not create a new scope.
+
+| Scope | Rule |
+| --- | --- |
+| Namespace | Types, functions, and constants have separate name tables. Repeated declarations in a table require disjoint architectures; classes and attributes cannot have duplicate declarations. Generic type arity is part of type identity. |
+| Record | Fields and constants share a name table. Nested types have a separate table. |
+| Bitfields | Named bitfield members must be unique within the record, independently of backing-field names. Anonymous `_` padding can repeat; `"_"` is a named member. |
+| Enum | Member names must be unique and cannot use the reserved backing-field name `value__`. Different names may share a value. |
+| Attribute | Property names and constructor signatures must be unique. Constructors with different parameter types are allowed. A named argument can appear once per application. |
+| Parameters | Parameter names and generic parameter names must be unique within their respective lists. |
+| WinRT interface | ABI method names must be unique, including generated accessors. See [Interfaces](#interfaces). |
+
+These checks do not combine members of different interfaces or forbid repeated Win32 interface
+method names. Repeated custom attributes remain supported. A namespace containing free functions
+or constants cannot also declare a nongeneric type named `Apis`, their generated metadata container.
+
 ### Basic syntax
 
 #### Comments
@@ -338,6 +357,12 @@ interface InterfaceName {
 
 Methods use `fn` and require `&self` as the first parameter. Use `->` for a return type. Omit it for
 void.
+
+Each WinRT interface must have unique ABI method names, including generated property and event
+accessors. Overloads can repeat the declared method name when their `OverloadAttribute` values
+provide distinct ABI names. The check is per interface, not across required interfaces or class
+members. It does not apply to Win32 declarations, which can retain overloads and architecture
+variants.
 
 Example:
 

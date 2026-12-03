@@ -1,0 +1,2 @@
+error: duplicate declaration `VALUE`
+ --> errors/input/duplicate_constants.rdl:4:11

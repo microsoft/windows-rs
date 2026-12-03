@@ -1,0 +1,2 @@
+error: param names must be unique
+ --> errors/input/duplicate_interface_params.rdl:4:38

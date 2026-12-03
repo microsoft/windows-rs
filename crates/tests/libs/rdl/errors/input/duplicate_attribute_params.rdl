@@ -1,0 +1,6 @@
+#[win32]
+mod Test {
+    attribute ValueAttribute {
+        fn(value: u32, r#value: u64);
+    }
+}

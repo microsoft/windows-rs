@@ -1,0 +1,8 @@
+#[win32]
+mod Test {
+    #[repr(u32)]
+    enum Value {
+        Item = 1,
+        r#Item = 2,
+    }
+}

@@ -1,0 +1,25 @@
+#[win32]
+mod Test {
+    interface ITest {
+        fn Method(&self, value: u32);
+        fn Method(&self, value: u64);
+    }
+    #[arch(X64 | Arm64)]
+    #[library("test.dll")]
+    extern fn Method(value: u64);
+    #[arch(X86)]
+    #[library("test.dll")]
+    extern fn Method(value: u32);
+    #[arch(X64 | Arm64)]
+    const VALUE: u32 = 2;
+    #[arch(X86)]
+    const VALUE: u32 = 1;
+    #[arch(X64 | Arm64)]
+    struct Value {
+        data: u64,
+    }
+    #[arch(X86)]
+    struct Value {
+        data: u32,
+    }
+}

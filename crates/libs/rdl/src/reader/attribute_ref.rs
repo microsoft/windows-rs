@@ -61,7 +61,11 @@ fn collect_bitor_variants_inner(expr: &syn::Expr, names: &mut Vec<String>) -> Op
 
 impl Encoder<'_> {
     fn find_attribute_type(&self, path: &syn::Path) -> Option<AttributeInfo> {
-        let mut segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+        let mut segments: Vec<String> = path
+            .segments
+            .iter()
+            .map(|s| s.ident.unraw_to_string())
+            .collect();
 
         let name = segments.pop()?;
         let attr_name = format!("{name}Attribute");
@@ -167,7 +171,7 @@ impl Encoder<'_> {
         let mut properties = vec![];
         for (prop_name, prop_ty) in &attr_item.properties {
             if let Ok(ty) = self.encode_type_in_attr_ns(namespace, prop_ty) {
-                properties.push((prop_name.to_string(), ty));
+                properties.push((prop_name.unraw_to_string(), ty));
             }
         }
 
@@ -188,7 +192,11 @@ impl Encoder<'_> {
                     && path.leading_colon.is_none()
                     && path.segments.len() == 1
                 {
-                    named.push((path.segments[0].ident.to_string(), right.as_ref()));
+                    let name = path.segments[0].ident.unraw_to_string();
+                    if named.iter().any(|(existing, _)| *existing == name) {
+                        return self.err(left, "duplicate named attribute argument");
+                    }
+                    named.push((name, right.as_ref()));
                     continue;
                 }
                 return self.err(arg, "expected `name = value` for named attribute argument");
@@ -630,6 +638,11 @@ impl Encoder<'_> {
             .is_some_and(|info| &info.type_name == ("Windows.Foundation.Metadata", "GuidAttribute"))
     }
 
+    pub fn is_bitfield_attribute(&self, attr: &syn::Attribute) -> bool {
+        self.find_attribute_type(attr.path())
+            .is_some_and(|info| &info.type_name == (METADATA_NAMESPACE, "NativeBitfieldAttribute"))
+    }
+
     pub fn is_exclusive_to_attribute(&self, attr: &syn::Attribute) -> bool {
         self.find_attribute_type(attr.path()).is_some_and(|info| {
             &info.type_name == ("Windows.Foundation.Metadata", "ExclusiveToAttribute")
@@ -643,11 +656,7 @@ impl Encoder<'_> {
             })
     }
 
-    pub fn guid_method_name(
-        &self,
-        name: &syn::Ident,
-        attrs: &[syn::Attribute],
-    ) -> Result<String, Error> {
+    pub fn method_abi_name(&self, name: &str, attrs: &[syn::Attribute]) -> Result<String, Error> {
         for attr in attrs {
             if self.find_attribute_type(attr.path()).is_some_and(|info| {
                 &info.type_name == ("Windows.Foundation.Metadata", "OverloadAttribute")
@@ -660,6 +669,32 @@ impl Encoder<'_> {
             }
         }
         Ok(name.to_string())
+    }
+
+    pub fn declaration_arch(&self, attrs: &[syn::Attribute]) -> Result<i32, Error> {
+        let mut arch = self.read_arch(attrs)?;
+        for attr in attrs {
+            if self.find_attribute_type(attr.path()).is_some_and(|info| {
+                &info.type_name == (METADATA_NAMESPACE, "SupportedArchitectureAttribute")
+            }) {
+                let attribute = self.resolve_attribute_ref(attr)?;
+                let bits = match attribute.args.first().map(|(_, value)| value) {
+                    Some(metadata::Value::I32(bits)) => *bits,
+                    Some(metadata::Value::EnumValue(_, value)) => {
+                        let metadata::Value::I32(bits) = **value else {
+                            return self.err(attr, "architecture must be an i32 bitmask");
+                        };
+                        bits
+                    }
+                    _ => return self.err(attr, "architecture must be an i32 bitmask"),
+                };
+                if arch.is_some() {
+                    return self.err(attr, "duplicate architecture attribute");
+                }
+                arch = Some(bits);
+            }
+        }
+        Ok(arch.filter(|bits| *bits != 0).unwrap_or(-1))
     }
 
     pub fn encode_guid_pseudo_attrs(

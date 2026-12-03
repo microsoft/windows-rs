@@ -1,0 +1,11 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[guid(0x631c267e_3c36_4ade_bd2f_739d67ea01e1)]
+    interface ITest {
+        fn get_Value(&self);
+        #[get]
+        Value: u32;
+    }
+}

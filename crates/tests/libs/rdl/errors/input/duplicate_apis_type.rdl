@@ -1,0 +1,5 @@
+#[win32]
+mod Test {
+    struct Apis { value: u32 }
+    const VALUE: u32 = 1;
+}

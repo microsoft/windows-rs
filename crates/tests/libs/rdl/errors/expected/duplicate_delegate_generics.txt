@@ -1,0 +1,2 @@
+error: generic parameter names must be unique
+ --> errors/input/duplicate_delegate_generics.rdl:4:28

@@ -200,6 +200,9 @@ impl Reader {
 
         let reference = std::sync::Arc::new(metadata::reader::Index::new(reference));
         validate_use_declarations(&input, &index, &reference)?;
+        let mut declarations = metadata::writer::File::new("Declarations");
+        declarations.set_reference(reference.clone());
+        index.validate(&mut declarations)?;
 
         // Encode declarations first so classes can reuse interface signatures and accessor metadata.
         let classes = if index.namespaces.values().any(|members| {
@@ -209,8 +212,6 @@ impl Reader {
                 .flatten()
                 .any(|(_, item)| matches!(item, Item::Class(_)))
         }) {
-            let mut declarations = metadata::writer::File::new("Declarations");
-            declarations.set_reference(reference.clone());
             for (namespace, members) in &index.namespaces {
                 for (file, item) in members.types.values().flatten() {
                     if !matches!(item, Item::Class(_) | Item::Interface(_)) {
@@ -738,7 +739,7 @@ impl Encoder<'_> {
                 .path
                 .segments
                 .iter()
-                .map(|s| s.ident.to_string())
+                .map(|s| s.ident.unraw_to_string())
                 .collect();
 
             if !segs.is_empty() && !segs.iter().any(|s| s == "super") {
@@ -1209,7 +1210,7 @@ impl Encoder<'_> {
             return self.err(ty, "ptr64 requires one explicit pointer type argument");
         }
         let mut path = vec![];
-        // Nested type names are indexed without raw identifier prefixes.
+        // Keep source spelling for primitive names, but resolve symbols without raw prefixes.
         let mut unraw = vec![];
 
         for segment in &ty.segments {
@@ -1244,9 +1245,13 @@ impl Encoder<'_> {
         }
 
         if path.len() == 1 {
-            if let Some(number) = self.generics.iter().position(|generic| *generic == path[0]) {
+            if let Some(number) = self
+                .generics
+                .iter()
+                .position(|generic| *generic == unraw[0])
+            {
                 return Ok(metadata::Type::Generic(
-                    path[0].clone(),
+                    unraw[0].clone(),
                     number.try_into().unwrap(),
                 ));
             }
@@ -1274,6 +1279,7 @@ impl Encoder<'_> {
                 _ => {}
             }
         }
+        let path = unraw;
 
         let nested = |namespace: &str, name: &str| -> Result<Option<metadata::Type>, Error> {
             if !name.contains('/') {
@@ -1302,13 +1308,6 @@ impl Encoder<'_> {
             }
             Ok(None)
         };
-        // The owner keeps its spelling; nested segments use their unraw names.
-        let nested_name = |start: usize| {
-            std::iter::once(path[start].as_str())
-                .chain(unraw[start + 1..].iter().map(String::as_str))
-                .collect::<Vec<_>>()
-                .join("/")
-        };
         let mut candidates: Vec<(String, metadata::Type)> = vec![];
         let mut add = |namespace: &str, name: &str| -> Result<(), Error> {
             if let Some(ty) = nested(namespace, name)?
@@ -1319,7 +1318,7 @@ impl Encoder<'_> {
             Ok(())
         };
         for split in 0..path.len().saturating_sub(1) {
-            let name = nested_name(split);
+            let name = path[split..].join("/");
             if split == 0 {
                 add(self.namespace, &name)?;
             } else {
@@ -1587,7 +1586,7 @@ fn glob_use_namespace(use_item: &syn::ItemUse) -> Option<String> {
     fn extract(tree: &syn::UseTree, parts: &mut Vec<String>) -> bool {
         match tree {
             syn::UseTree::Path(p) => {
-                parts.push(p.ident.to_string());
+                parts.push(p.ident.unraw_to_string());
                 extract(&p.tree, parts)
             }
             syn::UseTree::Glob(_) => true,

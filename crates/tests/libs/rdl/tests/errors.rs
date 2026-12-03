@@ -3,6 +3,78 @@ fn out_path(name: &str) -> std::path::PathBuf {
 }
 
 #[test]
+fn duplicate_raw_bitfields() {
+    let error = windows_rdl::reader()
+        .input_text(
+            r#"
+            #[win32] mod Windows { mod Win32 { mod Metadata {
+                attribute NativeBitfieldAttribute {
+                    fn(name: String, offset: i64, width: i64);
+                }
+            }}}
+            #[win32] mod Test {
+                struct Bits {
+                    #[Windows::Win32::Metadata::NativeBitfield("value", 0, 1)]
+                    storage: u32 { value: 1 },
+                }
+            }
+            "#,
+        )
+        .output(out_path("duplicate_raw_bitfields"))
+        .write()
+        .unwrap_err();
+    assert_eq!(error.message, "duplicate bitfield member name");
+}
+
+#[test]
+fn duplicate_declarations_across_inputs() {
+    let error = windows_rdl::reader()
+        .input_text("#[win32] mod Test { struct Value { a: u32 } }")
+        .input_text("#[win32] mod Test { struct Value { b: u64 } }")
+        .output(out_path("duplicate_inputs"))
+        .write()
+        .unwrap_err();
+    assert_eq!(error.message, "duplicate declaration `Value`");
+}
+
+#[test]
+fn duplicate_winrt_abi_names() {
+    for (name, source, method) in [
+        (
+            "methods",
+            include_str!("../native/invalid_duplicate_methods/api.rdl"),
+            "Method",
+        ),
+        (
+            "properties",
+            include_str!("../native/invalid_duplicate_property_types/api.rdl"),
+            "get_Value",
+        ),
+        (
+            "overloads",
+            include_str!("../native/invalid_duplicate_abi_names/api.rdl"),
+            "Shared",
+        ),
+        (
+            "accessor",
+            include_str!("../native/invalid_duplicate_accessor_name/api.rdl"),
+            "get_Value",
+        ),
+    ] {
+        let error = windows_rdl::reader()
+            .reference_default()
+            .input_text(source)
+            .output(out_path(&format!("duplicate_{name}")))
+            .write()
+            .unwrap_err();
+        assert_eq!(
+            error.message,
+            format!("duplicate WinRT ABI method name `{method}`")
+        );
+    }
+}
+
+#[test]
 fn invalid_import_ordinals() {
     for ordinal in [
         "#", "#0", "#65536", "#-1", "#+1", "#0x12", "#12x", "# 12", "#12 ",

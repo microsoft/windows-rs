@@ -1,0 +1,2 @@
+error: duplicate record member name
+ --> errors/input/duplicate_struct_fields.rdl:5:9

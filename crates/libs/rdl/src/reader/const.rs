@@ -50,7 +50,7 @@ impl Encoder<'_> {
 
     pub fn encode_const(&mut self, item: &Const) -> Result<(), Error> {
         self.validate_const_attrs(item)?;
-        let name = item.name.to_string();
+        let name = item.name.unraw_to_string();
         let ty = self.encode_type(&item.ty)?;
 
         // A property-key constant is spelled `#[guid(0x...)] const NAME: PROPERTYKEY = pid;`:

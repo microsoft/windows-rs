@@ -1,0 +1,2 @@
+error: duplicate attribute property name
+ --> errors/input/duplicate_attribute_properties.rdl:6:9

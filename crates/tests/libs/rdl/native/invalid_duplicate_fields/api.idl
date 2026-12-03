@@ -1,0 +1,11 @@
+import "inspectable.idl";
+namespace Test
+{
+    typedef struct Value Value;
+    [version(1.0)]
+    struct Value
+    {
+        UINT32 Field;
+        UINT64 Field;
+    };
+}

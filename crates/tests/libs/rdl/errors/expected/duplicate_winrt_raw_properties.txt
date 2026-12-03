@@ -1,0 +1,2 @@
+error: duplicate WinRT ABI method name `get_Value`
+ --> errors/input/duplicate_winrt_raw_properties.rdl:6:16

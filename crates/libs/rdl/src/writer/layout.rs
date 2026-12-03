@@ -50,6 +50,7 @@ impl Layout {
     }
 
     fn to_module_plain(&self, name: &str) -> String {
+        let name = write_ident(name).to_string();
         let has_content =
             !self.modules.is_empty() || !self.winrt.is_empty() || !self.win32.is_empty();
 
@@ -59,7 +60,7 @@ impl Layout {
 
         let mut output = String::new();
         output.push_str("mod ");
-        output.push_str(name);
+        output.push_str(&name);
         output.push('{');
 
         for (name, module) in &self.modules {
@@ -79,6 +80,7 @@ impl Layout {
     }
 
     fn to_module(&self, name: &str) -> String {
+        let name = write_ident(name).to_string();
         let mut output = String::new();
 
         let has_modules = !self.modules.is_empty();
@@ -91,7 +93,7 @@ impl Layout {
         // modules.
         if !has_win32 && has_modules && self.modules.values().all(|m| m.is_all_winrt()) {
             output.push_str("#[winrt] mod ");
-            output.push_str(name);
+            output.push_str(&name);
             output.push('{');
 
             for (name, module) in &self.modules {
@@ -113,7 +115,7 @@ impl Layout {
         // Symmetric case for win32.
         if !has_winrt && has_modules && self.modules.values().all(|m| m.is_all_win32()) {
             output.push_str("#[win32] mod ");
-            output.push_str(name);
+            output.push_str(&name);
             output.push('{');
 
             for (name, module) in &self.modules {
@@ -134,7 +136,7 @@ impl Layout {
 
         if has_modules {
             output.push_str("mod ");
-            output.push_str(name);
+            output.push_str(&name);
             output.push('{');
 
             for (name, module) in &self.modules {
@@ -146,7 +148,7 @@ impl Layout {
 
         if has_winrt {
             output.push_str("#[winrt] mod ");
-            output.push_str(name);
+            output.push_str(&name);
             output.push('{');
 
             for items in self.winrt.values() {
@@ -162,7 +164,7 @@ impl Layout {
 
         if has_win32 {
             output.push_str("#[win32] mod ");
-            output.push_str(name);
+            output.push_str(&name);
             output.push('{');
 
             for items in self.win32.values() {
