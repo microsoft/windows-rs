@@ -1,0 +1,46 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[unsealed]
+    #[Version(65536)]
+    #[Composable(IBaseProtectedFactory, Protected, 65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Base { IBase }
+    #[guid(0x15422117_6947_549c_ac70_3e6350fbcc05)]
+    #[Version(1)]
+    #[ExclusiveTo(Base)]
+    interface IBase {
+        fn Reset(&self);
+        Name: String;
+    }
+    #[guid(0x15335e22_a48d_51bd_8038_37e1370e103a)]
+    #[Version(1)]
+    #[ExclusiveTo(Base)]
+    interface IBaseProtectedFactory {
+        fn CreateInstance(
+            &self,
+            #[in] baseInterface: Object,
+            #[out] innerInterface: &mut Object,
+        ) -> Base;
+    }
+
+    #[Version(65536)]
+    #[Activatable(IDerivedFactory, 65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Derived: Base { IDerived }
+    #[guid(0xb9a6fd1a_c0fa_5dcb_869a_9c0366eb1df8)]
+    #[Version(1)]
+    #[ExclusiveTo(Derived)]
+    interface IDerived {
+        fn Refresh(&self);
+        Count: i32;
+    }
+    #[guid(0xbce6d6cf_0e45_5ba3_9118_5c67e0d4f844)]
+    #[Version(1)]
+    #[ExclusiveTo(Derived)]
+    interface IDerivedFactory {
+        fn CreateInstance(&self, #[in] initial: i32) -> Derived;
+    }
+}

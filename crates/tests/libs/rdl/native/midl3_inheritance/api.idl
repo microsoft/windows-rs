@@ -1,0 +1,19 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [version(1.0)]
+    unsealed runtimeclass Base
+    {
+        protected Base();
+        void Reset();
+        String Name;
+    }
+
+    [version(1.0)]
+    runtimeclass Derived : Base
+    {
+        Derived(Int32 initial);
+        void Refresh();
+        Int32 Count;
+    }
+}
