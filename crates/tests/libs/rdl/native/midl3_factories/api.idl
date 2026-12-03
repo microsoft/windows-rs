@@ -1,0 +1,14 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [version(1.0)]
+    runtimeclass Widget
+    {
+        Widget(Int32 initial);
+        Widget(Int32 initial, String label);
+        void Reset();
+        static Widget Create(Int32 value);
+        static Widget Create(Int32 value, String label);
+        static Int32 Count;
+    }
+}
