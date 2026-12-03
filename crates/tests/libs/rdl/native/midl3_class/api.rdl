@@ -1,0 +1,17 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[Activatable(65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget { IWidget }
+    #[guid(0x45653e91_a3c1_5276_a17c_777b2d57c021)]
+    #[Version(1)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget {
+        fn Reset(&self);
+        Name: String;
+        event Changed: Windows::Foundation::EventHandler<i32>;
+    }
+}

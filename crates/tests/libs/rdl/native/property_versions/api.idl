@@ -1,0 +1,36 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0)]
+    interface IFirst : IInspectable
+    {
+        [propget] HRESULT First([out, retval] INT32 *value);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(3.0)]
+    interface ILater : IInspectable
+    {
+        [propget] HRESULT Later([out, retval] INT32 *value);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac03), version(4.0)]
+    interface IStatics : IInspectable
+    {
+        [propget] HRESULT Static([out, retval] INT32 *value);
+    }
+    [version(2.0), static(IStatics, 5.0)]
+    runtimeclass Widget { [default] interface IFirst; interface ILater; }
+
+    [contractversion(2.0)]
+    apicontract TestContract {};
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac04), contract(Test.TestContract, 1.0)]
+    interface IContract : IInspectable
+    {
+        [propget] HRESULT Instance([out, retval] INT32 *value);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac05), contract(Test.TestContract, 2.0)]
+    interface IContractStatics : IInspectable
+    {
+        [propget] HRESULT Static([out, retval] INT32 *value);
+    }
+    [contract(Test.TestContract, 1.0), static(IContractStatics, Test.TestContract, 2.0)]
+    runtimeclass ContractWidget { [default] interface IContract; }
+}

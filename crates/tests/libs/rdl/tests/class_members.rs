@@ -23,6 +23,61 @@ fn access(method: MethodDef) -> MethodAttributes {
     method.flags() & MethodAttributes(0x7)
 }
 
+#[test]
+fn property_versions() {
+    let source = include_str!("../native/property_versions/api.rdl");
+    for (name, source, versions) in [
+        ("class", source.to_string(), [131072, 131072, 327680]),
+        (
+            "interface",
+            source.replace("#[Version(131072)]", ""),
+            [65536, 196608, 327680],
+        ),
+    ] {
+        let index = read(&format!("property_versions_{name}"), &source);
+        let properties: Vec<_> = index.expect("Test", "Widget").properties().collect();
+        assert_eq!(properties.len(), 3);
+        for (property_name, version) in ["First", "Later", "Static"].into_iter().zip(versions) {
+            let property = properties
+                .iter()
+                .find(|property| property.name() == property_name)
+                .unwrap();
+            assert_eq!(
+                property.find_attribute("VersionAttribute").unwrap().value(),
+                [(String::new(), Value::U32(version))],
+                "{name}: {}",
+                property.name()
+            );
+        }
+        let properties: Vec<_> = index
+            .expect("Test", "ContractWidget")
+            .properties()
+            .collect();
+        assert_eq!(properties.len(), 2);
+        for property in properties {
+            let version = match property.name() {
+                "Instance" => 65536,
+                "Static" => 131072,
+                _ => panic!(),
+            };
+            assert_eq!(
+                property
+                    .find_attribute("ContractVersionAttribute")
+                    .unwrap()
+                    .value(),
+                [
+                    (
+                        String::new(),
+                        Value::TypeName(TypeName::named("Test", "TestContract"))
+                    ),
+                    (String::new(), Value::U32(version))
+                ]
+            );
+            assert!(!property.has_attribute("VersionAttribute"));
+        }
+    }
+}
+
 const CONSTRUCTOR: MethodAttributes = MethodAttributes(
     MethodAttributes::HideBySig.0
         | MethodAttributes::SpecialName.0
