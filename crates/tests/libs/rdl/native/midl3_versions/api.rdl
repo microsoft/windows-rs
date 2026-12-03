@@ -1,0 +1,50 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[ApiContract]
+    #[ContractVersion(131072)]
+    struct TestContract {}
+    #[ContractVersion(TestContract, 65536)]
+    #[Activatable(IWidgetFactory, 65536, "Test.TestContract")]
+    #[Activatable(IWidgetFactory2, 131072, "Test.TestContract")]
+    #[Static(IWidgetStatics, 65536, "Test.TestContract")]
+    #[Static(IWidgetStatics2, 131072, "Test.TestContract")]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget {
+        IWidget,
+        #[ContractVersion("Test.TestContract", 131072)]
+        IWidget2,
+    }
+    #[guid(0x268355f5_0e66_5841_bd56_98d0532fff04)]
+    #[ContractVersion(TestContract, 65536)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget { fn Reset(&self); }
+    #[guid(0xe35f9b23_4346_5497_b483_d0d2c47f68f0)]
+    #[ContractVersion(TestContract, 131072)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget2 {
+        fn Refresh(&self);
+        Label: String;
+    }
+    #[guid(0xceb774b1_ed18_5708_b18e_deac944433c1)]
+    #[ContractVersion(TestContract, 65536)]
+    #[ExclusiveTo(Widget)]
+    interface IWidgetFactory {
+        fn CreateInstance(&self, #[in] initial: i32) -> Widget;
+    }
+    #[guid(0x7aac801a_1011_512e_8ad8_372a6e12c4c2)]
+    #[ContractVersion(TestContract, 131072)]
+    #[ExclusiveTo(Widget)]
+    interface IWidgetFactory2 {
+        fn CreateInstance(&self, #[in] initial: i32, #[in] label: String) -> Widget;
+    }
+    #[guid(0x6ac014ec_c2db_5229_bdf1_7862151fb6d5)]
+    #[ContractVersion(TestContract, 65536)]
+    #[ExclusiveTo(Widget)]
+    interface IWidgetStatics { Count: i32; }
+    #[guid(0xe6d47f24_9cb7_5a0f_9835_3b16f9ec6cea)]
+    #[ContractVersion(TestContract, 131072)]
+    #[ExclusiveTo(Widget)]
+    interface IWidgetStatics2 { fn Clear(&self); }
+}

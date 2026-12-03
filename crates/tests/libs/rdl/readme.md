@@ -64,6 +64,14 @@ use explicit IIDs matching the native generated interfaces. Replacing these with
 exposes a separate compatibility gap: RDL's deterministic IID recipe differs from MIDL 3's.
 Automatic IID compatibility is not established by these fixtures.
 
+The inheritance fixture compares an unsealed base with a protected composable factory and a sealed
+derived class with a public activation factory. It checks base-type identity, constructor access,
+outer/inner parameters, and which members are declared on each class.
+
+The MIDL 3 versioning fixture adds instance, constructor, and static members in a second API-contract
+version. It compares generated interface names, the unchanged default interface, factory/static
+availability, and contract attributes on projected members.
+
 Property-version fixtures distinguish class, interface, and static availability. Instance properties
 inherit the class's legacy version, with an interface fallback when the RDL class has no version.
 Static properties use the `StaticAttribute` availability, and contract-based properties retain

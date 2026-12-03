@@ -1,0 +1,22 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [contractversion(2.0)]
+    apicontract TestContract {};
+
+    [contract(Test.TestContract, 1.0)]
+    runtimeclass Widget
+    {
+        Widget(Int32 initial);
+        void Reset();
+        static Int32 Count;
+
+        [contract(Test.TestContract, 2.0)]
+        {
+            Widget(Int32 initial, String label);
+            void Refresh();
+            String Label;
+            static void Clear();
+        }
+    }
+}
