@@ -56,6 +56,17 @@ This is not a general WinRT validator or an XAML/runtime test. Compiler output, 
 and semantic snapshots remain under Cargo's `OUT_DIR\native\<fixture>` for diagnosis. `midlrt.txt`
 includes the compiler exit code and its unfiltered standard output and standard error.
 
+The MIDL 3 class fixture covers a default constructor, method, property, and event, including the
+synthesized default interface and class-member mappings. It uses an explicit RDL IID matching the
+native generated interface. Replacing that IID with `#[guid(auto)]` exposes a separate compatibility
+gap: RDL's deterministic IID recipe differs from MIDL 3's. Automatic IID compatibility is not
+established by this fixture.
+
+Property-version fixtures distinguish class, interface, and static availability. Instance properties
+inherit the class's legacy version, with an interface fallback when the RDL class has no version.
+Static properties use the `StaticAttribute` availability, and contract-based properties retain
+`ContractVersionAttribute`.
+
 Value-type fixtures cover nested struct fields, strings and GUIDs, signed enum limits and aliases,
 and unsigned flags with combinations and high bits. These compare metadata, not native ABI layout
 or calls.

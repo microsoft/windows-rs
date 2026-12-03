@@ -153,7 +153,11 @@ impl Encoder<'_> {
                 if let [(_, Value::U32(version)), (_, Value::Utf8(contract))] =
                     attribute.value().as_slice()
                 {
-                    self.class_contract_version(constructor, contract, *version);
+                    self.class_contract_version(
+                        writer::HasAttribute::MethodDef(constructor),
+                        contract,
+                        *version,
+                    );
                 }
             }
         }
@@ -469,7 +473,11 @@ impl Encoder<'_> {
                 && let Some(version) = version
                 && let [Value::Utf8(contract)] = version.scope.as_slice()
             {
-                self.class_contract_version(body, contract, version.number);
+                self.class_contract_version(
+                    writer::HasAttribute::MethodDef(body),
+                    contract,
+                    version.number,
+                );
             }
 
             if matches!(kind, MemberKind::Instance { .. }) {
@@ -526,7 +534,7 @@ impl Encoder<'_> {
                 },
             );
             // Interface versions can contribute different accessors to the same class property;
-            // the interface that introduces the property supplies its attributes.
+            // the interface that introduces the property supplies its explicit attributes.
             let target = if let Some(target) = members.properties.get(&key) {
                 *target
             } else {
@@ -536,14 +544,43 @@ impl Encoder<'_> {
                     self.output.Property(&property_name, &ty)
                 };
                 self.copy_attributes(writer::HasAttribute::Property(target), property);
-                if !property.has_attribute("VersionAttribute")
-                    && let Some(attribute) =
-                        interface.find_attribute("VersionAttribute").or_else(|| {
-                            self.classes?
+                if let Some(version) = version
+                    && let [Value::Utf8(contract)] = version.scope.as_slice()
+                {
+                    if !property.has_attribute("ContractVersionAttribute") {
+                        self.class_contract_version(
+                            writer::HasAttribute::Property(target),
+                            contract,
+                            version.number,
+                        );
+                    }
+                } else if is_static {
+                    if !property.has_attribute("VersionAttribute") {
+                        let version = version.as_ref().unwrap();
+                        self.encode_named_attribute(
+                            writer::HasAttribute::Property(target),
+                            &attribute_ref::AttributeRef {
+                                type_name: TypeName::named(
+                                    "Windows.Foundation.Metadata",
+                                    "VersionAttribute",
+                                ),
+                                args: std::iter::once(Value::U32(version.number))
+                                    .chain(version.scope.iter().cloned())
+                                    .map(|value| (String::new(), value))
+                                    .collect(),
+                            },
+                        );
+                    }
+                } else if !property.has_attribute("VersionAttribute")
+                    && let Some(attribute) = self
+                        .classes
+                        .and_then(|metadata| {
+                            metadata
                                 .local
                                 .expect(self.namespace, self.name)
                                 .find_attribute("VersionAttribute")
                         })
+                        .or_else(|| interface.find_attribute("VersionAttribute"))
                 {
                     self.copy_attribute(writer::HasAttribute::Property(target), attribute);
                 }
@@ -645,7 +682,12 @@ impl Encoder<'_> {
         })
     }
 
-    fn class_contract_version(&mut self, method: writer::MethodDef, contract: &str, version: u32) {
+    fn class_contract_version(
+        &mut self,
+        target: writer::HasAttribute,
+        contract: &str,
+        version: u32,
+    ) {
         let (namespace, name) = contract.rsplit_once('.').unwrap_or(("", contract));
         let parent = self
             .output
@@ -660,7 +702,7 @@ impl Encoder<'_> {
             writer::MemberRefParent::TypeRef(parent),
         );
         self.output.Attribute(
-            writer::HasAttribute::MethodDef(method),
+            target,
             writer::AttributeType::MemberRef(constructor),
             &[
                 (

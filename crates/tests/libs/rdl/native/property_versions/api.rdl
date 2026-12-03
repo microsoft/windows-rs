@@ -1,0 +1,29 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(131072)]
+    #[Static(IStatics, 327680)]
+    class Widget { IFirst, ILater }
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
+    #[Version(65536)]
+    interface IFirst { #[get] First: i32; }
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
+    #[Version(196608)]
+    interface ILater { #[get] Later: i32; }
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac03)]
+    #[Version(262144)]
+    interface IStatics { #[get] Static: i32; }
+
+    #[ApiContract]
+    #[ContractVersion(131072)]
+    struct TestContract {}
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac04)]
+    #[ContractVersion(TestContract, 65536)]
+    interface IContract { #[get] Instance: i32; }
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac05)]
+    #[ContractVersion(TestContract, 131072)]
+    interface IContractStatics { #[get] Static: i32; }
+    #[ContractVersion(TestContract, 65536)]
+    #[Static(IContractStatics, 131072, "Test.TestContract")]
+    class ContractWidget { IContract }
+}

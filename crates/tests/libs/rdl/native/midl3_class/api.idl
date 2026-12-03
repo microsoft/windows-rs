@@ -1,0 +1,12 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [version(1.0)]
+    runtimeclass Widget
+    {
+        Widget();
+        void Reset();
+        String Name;
+        event Windows.Foundation.EventHandler<Int32> Changed;
+    }
+}
