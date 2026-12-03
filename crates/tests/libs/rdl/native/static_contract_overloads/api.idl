@@ -1,0 +1,36 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [contractversion(2.0)]
+    apicontract TestContract {};
+    runtimeclass Widget;
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac03),
+        contract(Test.TestContract, 1.0), exclusiveto(Widget)]
+    interface IWidget : IInspectable { HRESULT Ping(); }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac04),
+        contract(Test.TestContract, 2.0), exclusiveto(Widget)]
+    interface IFactory : IInspectable
+    {
+        HRESULT Create([in] INT32 value, [out, retval] Widget **result);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01),
+        contract(Test.TestContract, 1.0), exclusiveto(Widget)]
+    interface IA : IInspectable { HRESULT ShowShareUI(); }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02),
+        contract(Test.TestContract, 2.0), exclusiveto(Widget)]
+    interface IB : IInspectable
+    {
+        [overload("ShowShareUI")]
+        HRESULT ShowShareUIWithOptions([in] INT32 options);
+    }
+    [contract(Test.TestContract, 1.0), static(IA, Test.TestContract, 1.0),
+        static(IB, Test.TestContract, 2.0), activatable(Test.TestContract, 2.0),
+        activatable(IFactory, Test.TestContract, 2.0), threading(both),
+        marshaling_behavior(agile)]
+    runtimeclass Widget
+    {
+        [default] interface IWidget;
+        [contract(Test.TestContract, 2.0)]
+        interface Windows.Foundation.Collections.IIterable<INT32>;
+    }
+}

@@ -1,0 +1,64 @@
+# RDL tests
+
+Run the portable parser, diagnostics, roundtrip, and metadata tests with:
+
+```powershell
+cargo test -p test_rdl
+```
+
+## Native MIDL comparison
+
+The native suite requires Windows, Visual Studio C++ tools, and a Windows SDK. Run it from a
+developer shell with `cl.exe` and the SDK's versioned `bin\<version>\<architecture>\midlrt.exe` on
+`PATH`:
+
+```powershell
+cargo test -p test_rdl --features native-midl --test native
+```
+
+The suite uses the include directory belonging to that MIDL compiler, not a pinned SDK version.
+Missing tools or SDK headers fail the selected suite. The existing x64 Windows test job runs it;
+the default tests do not require MIDL and remain usable on other platforms.
+
+`build.rs` enumerates `native\<fixture>\api.idl` and `api.rdl` pairs. Both files describe the same
+runtime-class contract. Add a directory to add a test; no registration list is needed. A directory
+whose name starts with `invalid_` must be rejected by both compilers. Native rejection must be a
+WinRT semantic diagnostic, not a preprocessor or tool-discovery failure.
+
+Successful pairs compare class flags, base types, implemented interfaces, methods, signatures,
+parameter flags and attributes, property/event flags and semantics, custom attributes, and
+`MethodImpl` body/declaration identities. Mapping bodies retain their full method descriptors,
+including attributes, so swapping identically named overloads is observable. Generic declarations
+retain their parameter positions.
+Row indices and ordering are not compared. Return parameters compare their flags and attributes;
+an absent unannotated return row and a named sequence-zero row carry the same return contract.
+Non-return parameter names and sequences are retained. The comparison does not roundtrip through
+RDL, whose writer omits class-member rows.
+
+Fixtures cover activation, composition, statics, closed generic interface collisions, split properties,
+ambiguous methods/properties/events, overload families, and invalid factories and static names.
+Overload fixtures include same-interface and cross-version families, zero/one/two defaults, partial
+ambiguity, identical signatures, unannotated methods, and input/output arity including fill arrays.
+Static overloads preserve their annotations. A bare original method can gain annotated overloads
+in later versions of the same contract; same-version mixed declarations are rejected. The versioned
+fixtures cover legacy and API-contract versions, shared and distinct ABI names, and inherited method
+contract versions, including a default constructor introduced after its class.
+The portable tests retain this overload coverage without requiring the SDK. Constructor pass arrays
+are accepted; additional output parameters and fill arrays are rejected by both compilers.
+This is not a general WinRT validator or an XAML/runtime test. Compiler output, both WinMD files,
+and semantic snapshots remain under Cargo's `OUT_DIR\native\<fixture>` for diagnosis. `midlrt.txt`
+includes the compiler exit code and its unfiltered standard output and standard error.
+
+The portable `closed_generic_collisions` test preserves the reviewed `IVector<i32>` /
+`IVector<String>` naming case. It does not assert complete native collection-class equivalence:
+MIDL adds required `IIterable` implementations, while RDL requires them to be listed, and MIDL omits
+the referenced `GetMany` parameter's `LengthIsAttribute` from its class method. RDL preserves that
+attribute. The paired naming fixture uses `IIterable` and `IKeyValuePair` to isolate closed member
+identities without discarding parameter annotations.
+
+The constructor fixtures preserve the unannotated `WithName(String)` / `WithPass([i32])` failure.
+Native MIDL rejects equal constructor arities with zero, one, or two `DefaultOverload` annotations,
+including an activation factory pair sharing an `Overload` name. Annotated activation factories
+with different constructor arities are valid; their overload annotations remain on the factory
+methods, not the constructors. Composable factories reject overload annotations and also require
+distinct constructor arities after removing their outer and inner parameters.

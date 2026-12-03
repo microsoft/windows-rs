@@ -10,6 +10,13 @@ doc = false
 doctest = false
 test = false
 
+[features]
+native-midl = []
+
+[[test]]
+name = "native"
+required-features = ["native-midl"]
+
 [dev-dependencies]
 windows-rdl = { workspace = true }
 windows-metadata = { workspace = true, features = ["writer"] }

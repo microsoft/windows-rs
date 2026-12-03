@@ -119,7 +119,7 @@ mod Slots {
     interface IFactory {
         #[special]
         fn get_Create(&self) -> FactoryWidget;
-        fn Create(&self) -> FactoryWidget;
+        fn Create(&self, #[in] value: i32) -> FactoryWidget;
     }
     #[guid(auto)]
     interface IStatics {

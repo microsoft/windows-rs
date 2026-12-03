@@ -1,0 +1,12 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget { IGet, ISet }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IGet { #[get] Name: String; }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface ISet { #[set] Name: String; }
+}

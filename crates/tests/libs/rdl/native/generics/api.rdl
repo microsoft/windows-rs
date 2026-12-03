@@ -1,0 +1,6 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget { Windows::Foundation::Collections::IIterable<i32> }
+}

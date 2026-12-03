@@ -48,7 +48,7 @@ fn factory_helper_features() {
             builder.write();
             let mut source = String::from(
                 "pub mod Windows;\n\
-                 pub fn always() -> windows_core::Result<i32> { Windows::Api::Always::Value() }\n\
+                 pub fn always() -> windows_core::Result<i32> { Windows::Api::Always::StaticValue() }\n\
                  #[cfg(feature = \"Left\")]\n\
                  pub fn left(value: &Windows::Left::ILeftValue) -> windows_core::Result<i32> {\n\
                      Windows::Api::Widget::Left(value)\n\

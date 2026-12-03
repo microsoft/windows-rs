@@ -17,6 +17,10 @@ impl<'a> Property<'a> {
         self.blob(2).read_method_signature(generics).return_type
     }
 
+    pub fn signature(&self, generics: &[Type]) -> Signature {
+        self.blob(2).read_method_signature(generics)
+    }
+
     pub fn semantics(&self) -> RowIterator<'a, MethodSemantics<'a>> {
         self.equal_range(2, HasSemantics::Property(*self).encode())
     }

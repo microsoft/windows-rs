@@ -1,0 +1,61 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Overloads {
+    #[Version(65536)]
+    #[Activatable(65536)]
+    #[Static(IStatics, 65536)]
+    #[Static(IStatics2, 65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget { IWidget, IWidget2 }
+
+    #[ExclusiveTo(Widget)]
+    #[Version(65536)]
+    #[guid(auto)]
+    interface IWidget {
+        #[Overload("Sum")]
+        fn Sum(&self) -> i32;
+        #[Overload("Sum2")]
+        fn Sum(&self, #[in] a: i32) -> i32;
+        #[DefaultOverload]
+        #[Overload("Format")]
+        fn Format(&self, #[in] value: i32) -> String;
+        #[Overload("FormatText")]
+        fn Format(&self, #[in] value: String) -> String;
+        #[DefaultOverload]
+        #[Overload("PickNumber")]
+        fn Pick(&self, #[in] value: i32) -> i32;
+    }
+    #[ExclusiveTo(Widget)]
+    #[Version(65536)]
+    #[guid(auto)]
+    interface IWidget2 {
+        #[Overload("Sum")]
+        fn Sum(&self, #[in] a: i32, #[in] b: i32) -> i32;
+        #[Overload("Sum2")]
+        fn Sum(&self, #[in] a: i32, #[in] b: i32, #[in] c: i32) -> i32;
+        #[Overload("PickText")]
+        fn Pick(&self, #[in] value: String) -> i32;
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    #[ExclusiveTo(Widget)]
+    interface IStatics {
+        #[Overload("Count")]
+        fn Count(&self);
+        #[Overload("CountWithValue")]
+        fn Count(&self, #[in] value: i32);
+        #[DefaultOverload]
+        #[Overload("FormatNumber")]
+        fn StaticFormat(&self, #[in] value: i32);
+        #[Overload("FormatText")]
+        fn StaticFormat(&self, #[in] value: String);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    #[ExclusiveTo(Widget)]
+    interface IStatics2 {
+        #[Overload("Count")]
+        fn Count(&self, #[in] first: i32, #[in] second: i32);
+    }
+}

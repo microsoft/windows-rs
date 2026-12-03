@@ -1,0 +1,18 @@
+import "inspectable.idl";
+namespace Test
+{
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0)]
+    interface IA : IInspectable
+    {
+        [default_overload, overload("Choose")]
+        HRESULT Number([in] INT32 value);
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0)]
+    interface IB : IInspectable
+    {
+        [default_overload, overload("Choose")]
+        HRESULT Text([in] HSTRING value);
+    }
+    [version(1.0)]
+    runtimeclass Widget { [default] interface IA; interface IB; }
+}

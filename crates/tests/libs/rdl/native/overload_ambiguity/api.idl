@@ -1,0 +1,28 @@
+import "inspectable.idl";
+namespace Test
+{
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0)]
+    interface IA : IInspectable
+    {
+        [overload("SameArity")]
+        HRESULT Number([in] INT32 value);
+        [overload("SameArity")]
+        HRESULT Empty();
+        [overload("Identical")]
+        HRESULT First();
+        [default_overload, overload("IdenticalDefault")]
+        HRESULT DefaultFirst();
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0)]
+    interface IB : IInspectable
+    {
+        [overload("SameArity")]
+        HRESULT Text([in] HSTRING value);
+        [overload("Identical")]
+        HRESULT Second();
+        [overload("IdenticalDefault")]
+        HRESULT DefaultSecond();
+    }
+    [version(1.0)]
+    runtimeclass Widget { [default] interface IA; interface IB; }
+}

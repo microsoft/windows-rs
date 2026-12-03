@@ -8,10 +8,10 @@ windows_core::imp::interface_hierarchy!(
     IWidget
 );
 impl Always {
-    pub fn Value() -> windows_core::Result<i32> {
+    pub fn StaticValue() -> windows_core::Result<i32> {
         Self::IAlwaysStatics(|this| unsafe {
             let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Value)(
+            (windows_core::Interface::vtable(this).StaticValue)(
                 windows_core::Interface::as_raw(this),
                 &mut result__,
             )
@@ -61,7 +61,7 @@ impl windows_core::RuntimeName for Always {
 windows_core::imp::define_winrt_interface!(
     IAlwaysStatics,
     IAlwaysStatics_Vtbl,
-    0x489c8544_e58e_5aa2_b0f9_429fe3fcb300
+    0xfca720c2_37a0_5cb0_a8b4_f904db7f6674
 );
 windows_core::imp::interface_hierarchy!(
     IAlwaysStatics,
@@ -69,10 +69,10 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IInspectable
 );
 impl IAlwaysStatics {
-    pub fn Value(&self) -> windows_core::Result<i32> {
+    pub fn StaticValue(&self) -> windows_core::Result<i32> {
         unsafe {
             let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Value)(
+            (windows_core::Interface::vtable(self).StaticValue)(
                 windows_core::Interface::as_raw(self),
                 &mut result__,
             )
@@ -97,7 +97,8 @@ impl IAlwaysStatics {
 #[repr(C)]
 pub struct IAlwaysStatics_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
-    pub Value: unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub StaticValue:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
     pub Left: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,

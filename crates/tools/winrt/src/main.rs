@@ -35,8 +35,8 @@ fn main() {
         contracts_dir.display()
     );
 
-    // The merge drops runtime-class methods and Property/Event tables; bindgen uses interface
-    // accessors to reconstruct properties and events.
+    // The merge keeps declarations and interface methods. Compiling the RDL snapshot reconstructs
+    // property/event tables and runtime-class members from those declarations.
     std::fs::create_dir_all(OUT_DIR)
         .unwrap_or_else(|e| panic!("failed to create `{OUT_DIR}`: {e}"));
     let merged = format!("{OUT_DIR}/Windows.merged.winmd");

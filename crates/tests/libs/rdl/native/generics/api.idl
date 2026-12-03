@@ -1,0 +1,6 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    [version(1.0)]
+    runtimeclass Widget { [default] interface Windows.Foundation.Collections.IIterable<INT32>; }
+}

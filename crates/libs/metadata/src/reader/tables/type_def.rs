@@ -72,6 +72,10 @@ impl<'a> TypeDef<'a> {
         self.list(5)
     }
 
+    pub fn method_impls(&self) -> RowIterator<'a, MethodImpl<'a>> {
+        self.equal_range(0, self.pos() + 1)
+    }
+
     pub fn generic_params(&self) -> RowIterator<'a, GenericParam<'a>> {
         self.equal_range(2, TypeOrMethodDef::TypeDef(*self).encode())
     }

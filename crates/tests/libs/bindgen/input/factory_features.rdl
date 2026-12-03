@@ -40,7 +40,7 @@ mod Windows {
         }
         #[guid(auto)]
         interface IAlwaysStatics {
-            fn Value(&self) -> i32;
+            fn StaticValue(&self) -> i32;
             fn Left(&self, #[in] value: super::Left::ILeftValue) -> i32;
         }
     }

@@ -1,0 +1,23 @@
+import "inspectable.idl";
+namespace Test
+{
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac01), version(1.0)]
+    interface IA : IInspectable
+    {
+        HRESULT Mixed();
+        HRESULT Plain();
+        HRESULT Output();
+        HRESULT Fill();
+    }
+    [uuid(8911a35e-20b4-40ee-bc65-6e93483cac02), version(1.0)]
+    interface IB : IInspectable
+    {
+        [overload("Mixed")]
+        HRESULT MixedWithValue([in] INT32 value);
+        HRESULT Plain([in] INT32 value);
+        HRESULT Output([out] INT32 *value);
+        HRESULT Fill([in] UINT32 count, [out, size_is(count)] INT32 *values);
+    }
+    [version(1.0)]
+    runtimeclass Widget { [default] interface IA; interface IB; }
+}

@@ -1,0 +1,310 @@
+#[cfg(not(windows))]
+compile_error!("the native-midl suite requires Windows and the Windows SDK");
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use windows_metadata::reader::*;
+
+include!(concat!(env!("OUT_DIR"), "/native_tests.rs"));
+
+fn executable(name: &str) -> PathBuf {
+    std::env::split_paths(&std::env::var_os("PATH").unwrap())
+        .map(|path| path.join(name))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "{name} missing; use a Visual Studio developer shell with Windows SDK tools on PATH"
+            )
+        })
+}
+
+fn run(name: &str) {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("native")
+        .join(name);
+    let out = Path::new(env!("OUT_DIR")).join("native").join(name);
+    std::fs::create_dir_all(&out).unwrap();
+    let native_path = out.join("native.winmd");
+    let rdl_path = out.join("rdl.winmd");
+    // A previous successful run must not supply metadata for a failed compiler invocation.
+    for path in [
+        native_path.clone(),
+        rdl_path.clone(),
+        out.join("native.txt"),
+        out.join("rdl.txt"),
+        out.join("midlrt.txt"),
+    ] {
+        if path.exists() {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+    let midlrt = executable("midlrt.exe");
+    executable("cl.exe");
+    let bin = midlrt.parent().unwrap().parent().unwrap();
+    let include = bin
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("Include")
+        .join(bin.file_name().unwrap());
+    assert!(
+        include.join("winrt").join("inspectable.idl").is_file(),
+        "SDK includes missing: {}",
+        include.display()
+    );
+    let mut command = Command::new(midlrt);
+    command.args(["/winrt", "/nomidl"]);
+    for directory in ["winrt", "um", "shared"] {
+        command.arg("/I").arg(include.join(directory));
+    }
+    let result = command
+        .arg("/metadata_dir")
+        .arg(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("..")
+                .join("..")
+                .join("libs")
+                .join("default"),
+        )
+        .arg("/out")
+        .arg(&out)
+        .arg("/winmd")
+        .arg(&native_path)
+        .arg(fixture.join("api.idl"))
+        .output()
+        .unwrap();
+    let diagnostics = format!(
+        "exit code: {:?}\n{}\n{}",
+        result.status.code(),
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    std::fs::write(out.join("midlrt.txt"), &diagnostics).unwrap();
+    let rdl = windows_rdl::reader()
+        .reference_default()
+        .input(fixture.join("api.rdl"))
+        .output(&rdl_path)
+        .write();
+    if name.starts_with("invalid_") {
+        assert!(
+            !result.status.success(),
+            "MIDL accepted invalid fixture {name}"
+        );
+        assert!(
+            diagnostics.contains("error MIDL40") || diagnostics.contains("error MIDL5"),
+            "MIDL did not report a WinRT semantic error: {diagnostics}"
+        );
+        assert!(
+            rdl.is_err(),
+            "RDL accepted invalid fixture {name}; MIDL: {diagnostics}"
+        );
+        std::fs::write(out.join("rdl.txt"), rdl.unwrap_err().to_string()).unwrap();
+    } else {
+        assert!(result.status.success(), "{diagnostics}");
+        let native = snapshot(&native_path);
+        std::fs::write(out.join("native.txt"), native.join("\n")).unwrap();
+        rdl.unwrap();
+        let rdl = snapshot(&rdl_path);
+        std::fs::write(out.join("rdl.txt"), rdl.join("\n")).unwrap();
+        assert_eq!(rdl, native, "{name}");
+    }
+}
+
+fn sorted(items: impl Iterator<Item = String>) -> Vec<String> {
+    let mut items: Vec<_> = items.collect();
+    items.sort();
+    items
+}
+
+fn attributes<'a>(item: impl HasAttributes<'a>) -> Vec<String> {
+    sorted(item.attributes().map(|attribute| {
+        format!(
+            "{}.{} {:?} {:?}",
+            attribute.namespace(),
+            attribute.name(),
+            attribute.ctor().signature(&[]),
+            attribute.value()
+        )
+    }))
+}
+
+fn parent(parent: MemberRefParent) -> String {
+    match parent {
+        MemberRefParent::TypeSpec(ty) => format!("{:?}", ty.ty(&[])),
+        parent => format!("{}.{}", parent.namespace(), parent.name()),
+    }
+}
+
+fn identity(method: MethodDefOrRef) -> String {
+    match method {
+        MethodDefOrRef::MethodDef(method) => {
+            format!("{}::{}", parent(method.parent()), method_snapshot(method))
+        }
+        MethodDefOrRef::MemberRef(method) => {
+            let generics = match method.parent() {
+                MemberRefParent::TypeSpec(ty) => match ty.ty(&[]) {
+                    windows_metadata::Type::ClassName(name) => name
+                        .generics
+                        .iter()
+                        .enumerate()
+                        .map(|(index, _)| {
+                            windows_metadata::Type::Generic(
+                                String::new(),
+                                index.try_into().unwrap(),
+                            )
+                        })
+                        .collect(),
+                    _ => panic!(),
+                },
+                _ => vec![],
+            };
+            format!(
+                "{}::{} {:?}",
+                parent(method.parent()),
+                method.name(),
+                method.signature(&generics)
+            )
+        }
+    }
+}
+
+fn semantics<'a>(items: impl Iterator<Item = MethodSemantics<'a>>) -> Vec<String> {
+    sorted(items.map(|item| {
+        format!(
+            "{} {}",
+            item.semantics().0,
+            identity(MethodDefOrRef::MethodDef(item.method()))
+        )
+    }))
+}
+
+fn mappings<'a>(
+    items: impl Iterator<Item = (MethodDefOrRef<'a>, MethodDefOrRef<'a>)>,
+) -> Vec<String> {
+    sorted(
+        items.map(|(body, declaration)| format!("{} -> {}", identity(body), identity(declaration))),
+    )
+}
+
+#[test]
+fn mapping_body_identity() {
+    let path = Path::new(env!("OUT_DIR")).join("mapping_body_identity.winmd");
+    windows_rdl::reader()
+        .reference_default()
+        .input_text(include_str!("../native/overload_ambiguity/api.rdl"))
+        .output(&path)
+        .write()
+        .unwrap();
+    let index = Index::read(path).unwrap();
+    let mut rows: Vec<_> = index
+        .expect("Test", "Widget")
+        .method_impls()
+        .map(|mapping| (mapping.body(), mapping.declaration()))
+        .collect();
+    let slots: Vec<_> = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(index, (body, _))| match body {
+            MethodDefOrRef::MethodDef(method) if method.name() == "IdenticalDefault" => Some(index),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(slots.len(), 2);
+    let (a, b) = (slots[0], slots[1]);
+    let original = mappings(rows.iter().cloned());
+    let (first, second) = (rows[a].0.clone(), rows[b].0.clone());
+    rows[a].0 = second;
+    rows[b].0 = first.clone();
+    assert_ne!(original, mappings(rows.iter().cloned()));
+    rows[a].0 = first;
+    assert_ne!(original, mappings(rows.iter().cloned()));
+}
+
+// Compare the runtime-class surface, not PE bytes or an RDL roundtrip, which omits these rows.
+// Identities retain signatures and declaring types. Return parameters compare flags and attributes:
+// their names and optional, unannotated sequence-zero rows do not change the callable contract.
+fn snapshot(path: &Path) -> Vec<String> {
+    let index = Index::read(path).unwrap();
+    let classes: Vec<_> = index
+        .iter()
+        .filter(|(_, _, ty)| ty.category() == TypeCategory::Class)
+        .collect();
+    assert!(!classes.is_empty(), "fixture contains no runtime classes");
+    sorted(classes.into_iter().map(|(_, _, ty)| class_snapshot(ty)))
+}
+
+fn method_snapshot(method: MethodDef) -> String {
+    let params = sorted(
+        method
+            .params()
+            .filter(|param| param.sequence() != 0)
+            .map(|param| {
+                format!(
+                    "{} {} {:?} {:?}",
+                    param.sequence(),
+                    param.name(),
+                    param.flags(),
+                    attributes(param)
+                )
+            }),
+    );
+    let result = method.params().find(|param| param.sequence() == 0);
+    let result = (
+        result.map_or(0, |param| param.flags().0),
+        result.map_or_else(Vec::new, attributes),
+    );
+    format!(
+        "{} {:?} {:?} {:?} {params:?} {result:?} {:?}",
+        method.name(),
+        method.signature(&[]),
+        method.flags(),
+        method.impl_flags(),
+        attributes(method)
+    )
+}
+
+fn class_snapshot(ty: TypeDef) -> String {
+    let methods = sorted(ty.methods().map(method_snapshot));
+    let properties = sorted(ty.properties().map(|property| {
+        format!(
+            "{} {} {:?} {:?} {:?}",
+            property.name(),
+            property.usize(0),
+            property.signature(&[]),
+            attributes(property),
+            semantics(property.semantics())
+        )
+    }));
+    let events = sorted(ty.events().map(|event| {
+        format!(
+            "{} {} {:?} {:?} {:?}",
+            event.name(),
+            event.usize(0),
+            event.ty(&[]),
+            attributes(event),
+            semantics(event.semantics())
+        )
+    }));
+    let mappings = mappings(
+        ty.method_impls()
+            .map(|mapping| (mapping.body(), mapping.declaration())),
+    );
+    let interfaces = sorted(ty.interface_impls().map(|implementation| {
+        format!(
+            "{:?} {:?}",
+            implementation.interface(&[]),
+            attributes(implementation)
+        )
+    }));
+    format!(
+        "{}.{} {:?} {:?} {:?} {interfaces:?}\nmethods: {methods:#?}\n\
+        properties: {properties:#?}\nevents: {events:#?}\nmappings: {mappings:#?}",
+        ty.namespace(),
+        ty.name(),
+        ty.flags(),
+        ty.extends().map(|base| base.ty(&[])),
+        attributes(ty)
+    )
+}

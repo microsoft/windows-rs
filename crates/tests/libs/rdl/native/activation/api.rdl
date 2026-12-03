@@ -1,0 +1,24 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[Activatable(65536)]
+    #[Activatable(IFactory, 65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget { IWidget }
+    #[guid(auto)]
+    #[Version(65536)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget { Name: String; }
+    #[guid(auto)]
+    #[Version(65536)]
+    #[ExclusiveTo(Widget)]
+    interface IFactory {
+        #[DefaultOverload]
+        #[Overload("Create")]
+        fn WithName(&self, #[in] name: String) -> Widget;
+        #[Overload("Create")]
+        fn WithPass(&self, #[in] tag: i32, #[in] values: [i32]) -> Widget;
+    }
+}

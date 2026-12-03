@@ -1,0 +1,26 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget { IA, IB }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IA {
+        fn Close(&self);
+        Name: String;
+        #[get] Count: i32;
+        fn Overload(&self, #[in] value: i32);
+        Partial: i32;
+        #[Deprecated("Use Other", Deprecate, 65536)]
+        fn Unique(&self);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IB {
+        fn Close(&self);
+        Name: String;
+        #[get] Count: String;
+        fn Overload(&self, #[in] value: String);
+        #[get] Partial: i32;
+    }
+}

@@ -4,7 +4,7 @@ pub struct File {
     bytes: Vec<u8>,
     strings: std::ops::Range<usize>,
     blobs: std::ops::Range<usize>,
-    tables: [Table; 24],
+    tables: [Table; 25],
 }
 
 impl File {
@@ -138,7 +138,6 @@ impl File {
         let mut unused_file = Table::default();
         let mut unused_generic_param_constraint = Table::default();
         let mut unused_manifest_resource = Table::default();
-        let mut unused_method_impl = Table::default();
         let mut unused_method_spec = Table::default();
         let mut unused_standalone_sig = Table::default();
 
@@ -171,7 +170,7 @@ impl File {
                 0x15 => result.tables[PropertyMap::TABLE].len = len,
                 0x17 => result.tables[Property::TABLE].len = len,
                 0x18 => result.tables[MethodSemantics::TABLE].len = len,
-                0x19 => unused_method_impl.len = len,
+                0x19 => result.tables[MethodImpl::TABLE].len = len,
                 0x1a => result.tables[ModuleRef::TABLE].len = len,
                 0x1b => result.tables[TypeSpec::TABLE].len = len,
                 0x1c => result.tables[ImplMap::TABLE].len = len,
@@ -387,7 +386,7 @@ impl File {
             blob_index_size,
             result.tables[MethodParam::TABLE].index_width(),
         );
-        unused_method_impl.set_columns(
+        result.tables[MethodImpl::TABLE].set_columns(
             result.tables[TypeDef::TABLE].index_width(),
             method_def_or_ref,
             method_def_or_ref,
@@ -471,7 +470,7 @@ impl File {
         result.tables[PropertyMap::TABLE].set_data(&mut view)?;
         result.tables[Property::TABLE].set_data(&mut view)?;
         result.tables[MethodSemantics::TABLE].set_data(&mut view)?;
-        unused_method_impl.set_data(&mut view)?;
+        result.tables[MethodImpl::TABLE].set_data(&mut view)?;
         result.tables[ModuleRef::TABLE].set_data(&mut view)?;
         result.tables[TypeSpec::TABLE].set_data(&mut view)?;
         result.tables[ImplMap::TABLE].set_data(&mut view)?;

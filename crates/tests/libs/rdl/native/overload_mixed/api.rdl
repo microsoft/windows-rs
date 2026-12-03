@@ -1,0 +1,23 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    class Widget { IA, IB }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IA {
+        fn Mixed(&self);
+        fn Plain(&self);
+        fn Output(&self);
+        fn Fill(&self);
+    }
+    #[guid(auto)]
+    #[Version(65536)]
+    interface IB {
+        #[Overload("MixedWithValue")]
+        fn Mixed(&self, #[in] value: i32);
+        fn Plain(&self, #[in] value: i32);
+        fn Output(&self, #[out] value: &mut i32);
+        fn Fill(&self, #[out] values: [i32]);
+    }
+}

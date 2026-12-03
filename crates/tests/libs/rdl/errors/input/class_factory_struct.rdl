@@ -1,0 +1,22 @@
+#[winrt]
+mod Test {
+    #[Windows::Foundation::Metadata::Static(WidgetStatics, 1)]
+    class Widget {
+        IWidget,
+    }
+    #[guid(auto)]
+    interface IWidget {}
+    struct WidgetStatics {
+        Value: i32,
+    }
+}
+#[winrt]
+mod Windows {
+    mod Foundation {
+        mod Metadata {
+            attribute StaticAttribute {
+                fn(#[in] r#type: Type, #[in] version: u32);
+            }
+        }
+    }
+}
