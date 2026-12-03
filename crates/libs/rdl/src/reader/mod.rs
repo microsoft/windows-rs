@@ -735,6 +735,15 @@ impl Encoder<'_> {
             && type_path.qself.is_none()
             && type_path.path.leading_colon.is_none()
         {
+            if type_path.path.segments.len() == 1 {
+                let ident = &type_path.path.segments[0].ident;
+                if let Some(ty) = builtin_type(&ident.to_string()) {
+                    return Ok(ty);
+                }
+                if ident == "ptr64" {
+                    return self.encode_type(ty);
+                }
+            }
             let segs: Vec<String> = type_path
                 .path
                 .segments
@@ -1245,6 +1254,9 @@ impl Encoder<'_> {
         }
 
         if path.len() == 1 {
+            if let Some(ty) = builtin_type(&path[0]) {
+                return Ok(ty);
+            }
             if let Some(number) = self
                 .generics
                 .iter()
@@ -1254,29 +1266,6 @@ impl Encoder<'_> {
                     unraw[0].clone(),
                     number.try_into().unwrap(),
                 ));
-            }
-
-            match path[0].as_str() {
-                "bool" => return Ok(metadata::Type::Bool),
-                "i8" => return Ok(metadata::Type::I8),
-                "u8" => return Ok(metadata::Type::U8),
-                "i16" => return Ok(metadata::Type::I16),
-                "u16" => return Ok(metadata::Type::U16),
-                "i32" => return Ok(metadata::Type::I32),
-                "u32" => return Ok(metadata::Type::U32),
-                "i64" => return Ok(metadata::Type::I64),
-                "u64" => return Ok(metadata::Type::U64),
-                "f32" => return Ok(metadata::Type::F32),
-                "f64" => return Ok(metadata::Type::F64),
-                "isize" => return Ok(metadata::Type::ISize),
-                "usize" => return Ok(metadata::Type::USize),
-
-                "void" => return Ok(metadata::Type::Void),
-                "String" => return Ok(metadata::Type::String),
-                "Object" => return Ok(metadata::Type::Object),
-                "Char16" => return Ok(metadata::Type::Char),
-
-                _ => {}
             }
         }
         let path = unraw;

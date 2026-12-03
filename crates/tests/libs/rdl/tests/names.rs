@@ -1,6 +1,126 @@
 use windows_metadata::{HasAttributes, Value, reader::Index};
 
 #[test]
+fn attribute_builtins_are_not_rebound_in_the_declaration_namespace() {
+    let path = std::path::Path::new(env!("OUT_DIR")).join("attribute-builtin-name.winmd");
+    windows_rdl::reader()
+        .input_text(
+            "#[win32] mod Definition {
+                #[repr(i32)] enum r#u32 { Value = 7 }
+                attribute NumberAttribute {
+                    fn(value: u32);
+                    Named: r#u32,
+                }
+            }
+            #[win32] mod Test {
+                #[Definition::Number(1, Named = Value)]
+                struct Record { value: u32 }
+            }",
+        )
+        .output(&path)
+        .write()
+        .unwrap();
+    let index = Index::read(path).unwrap();
+    let attribute = index.expect("Test", "Record").attributes().next().unwrap();
+    assert_eq!(
+        attribute.value(),
+        [
+            (String::new(), Value::U32(1)),
+            (
+                "Named".into(),
+                Value::EnumValue(
+                    windows_metadata::TypeName::named("Definition", "u32"),
+                    Box::new(Value::I32(7)),
+                ),
+            ),
+        ]
+    );
+}
+
+#[test]
+fn named_types_do_not_roundtrip_as_builtins() {
+    use windows_metadata::Type;
+
+    for name in [
+        "bool", "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "f32", "f64", "isize",
+        "usize", "void", "String", "Object", "Char16", "ptr64",
+    ] {
+        let path =
+            std::path::Path::new(env!("OUT_DIR")).join(format!("named-builtin-{name}.winmd"));
+        let rdl = path.with_extension("rdl");
+        windows_rdl::reader()
+            .input_text(&format!(
+                "#[win32] mod Test {{
+                    struct r#{name} {{ value: u64 }}
+                    struct Holder {{
+                        named: r#{name},
+                        pointer: *mut r#{name},
+                        primitive: u32,
+                    }}
+                    interface Generic<r#{name}> {{
+                        fn Get(&self, value: r#{name}, primitive: u32);
+                    }}
+                    mod Child {{
+                        struct Holder {{ named: super::r#{name} }}
+                    }}
+                }}"
+            ))
+            .output(&path)
+            .write()
+            .unwrap();
+        for _ in 0..2 {
+            let index = Index::read(&path).unwrap();
+            let named = Type::value_named("Test", name);
+            assert_eq!(
+                index
+                    .expect("Test", "Holder")
+                    .fields()
+                    .map(|field| field.ty())
+                    .collect::<Vec<_>>(),
+                [
+                    named.clone(),
+                    Type::PtrMut(Box::new(named.clone()), 1),
+                    Type::U32
+                ],
+                "{name}"
+            );
+            let generic = Type::Generic(name.into(), 0);
+            assert_eq!(
+                index
+                    .expect("Test", "Generic")
+                    .methods()
+                    .next()
+                    .unwrap()
+                    .signature(std::slice::from_ref(&generic))
+                    .types,
+                [generic, Type::U32],
+                "{name}"
+            );
+            assert_eq!(
+                index
+                    .expect("Test.Child", "Holder")
+                    .fields()
+                    .next()
+                    .unwrap()
+                    .ty(),
+                named,
+                "{name}"
+            );
+            windows_rdl::writer()
+                .input(&path)
+                .output(&rdl)
+                .write()
+                .unwrap();
+            windows_rdl::reader()
+                .input(&rdl)
+                .output(&path)
+                .write()
+                .unwrap();
+        }
+    }
+}
+
+#[test]
 fn raw_identifiers_resolve_and_roundtrip() {
     let path = std::path::Path::new(env!("OUT_DIR")).join("raw-identities.winmd");
     let rdl = path.with_extension("rdl");

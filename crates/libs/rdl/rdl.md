@@ -40,7 +40,9 @@ mod Contoso {
 ### Names and duplicates
 
 Names are checked within their declaring scope; raw identifiers such as `r#value` name the same
-symbol as `value`. Reopening a module does not create a new scope.
+symbol as `value`. Reopening a module does not create a new scope. In type positions, builtin
+spellings retain their meaning: use `r#u32` to refer to a named type or generic parameter called
+`u32`, rather than the primitive integer type.
 
 | Scope | Rule |
 | --- | --- |

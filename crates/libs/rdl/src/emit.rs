@@ -83,6 +83,16 @@ pub fn write_ident(name: &str) -> TokenStream {
     quote! { #name }
 }
 
+fn write_type_ident(name: &str) -> TokenStream {
+    let name = windows_metadata::trim_tick(name);
+    if crate::builtin_type(name).is_some() || name == "ptr64" {
+        let name = format_ident!("r#{name}");
+        quote! { #name }
+    } else {
+        write_ident(name)
+    }
+}
+
 /// Renders a metadata [`Type`](metadata::Type) as its RDL type spelling, relative to
 /// `namespace` (nearer namespaces are shortened with `super::`).
 pub fn write_type(namespace: &str, item: &metadata::Type) -> TokenStream {
@@ -169,7 +179,7 @@ pub fn write_type(namespace: &str, item: &metadata::Type) -> TokenStream {
             quote! { extern #abi fn(#(#parameters),*) #result }
         }
         ClassName(type_name) | ValueName(type_name) => {
-            let parts = type_name.name.split('/').map(write_ident);
+            let parts = type_name.name.split('/').map(write_type_ident);
             let name = quote! { #(#parts)::* };
 
             let name = if type_name.generics.is_empty() {
@@ -215,7 +225,7 @@ pub fn write_type(namespace: &str, item: &metadata::Type) -> TokenStream {
             }
         }
         Generic(name, _) => {
-            let name = write_ident(name);
+            let name = write_type_ident(name);
             quote! { #name }
         }
     }

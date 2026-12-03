@@ -30,6 +30,29 @@ pub use writer::Writer;
 /// The metadata namespace that owns the Win32 attribute vocabulary.
 pub(crate) const METADATA_NAMESPACE: &str = "Windows.Win32.Metadata";
 
+fn builtin_type(name: &str) -> Option<metadata::Type> {
+    Some(match name {
+        "bool" => metadata::Type::Bool,
+        "i8" => metadata::Type::I8,
+        "u8" => metadata::Type::U8,
+        "i16" => metadata::Type::I16,
+        "u16" => metadata::Type::U16,
+        "i32" => metadata::Type::I32,
+        "u32" => metadata::Type::U32,
+        "i64" => metadata::Type::I64,
+        "u64" => metadata::Type::U64,
+        "f32" => metadata::Type::F32,
+        "f64" => metadata::Type::F64,
+        "isize" => metadata::Type::ISize,
+        "usize" => metadata::Type::USize,
+        "void" => metadata::Type::Void,
+        "String" => metadata::Type::String,
+        "Object" => metadata::Type::Object,
+        "Char16" => metadata::Type::Char,
+        _ => return None,
+    })
+}
+
 /// Short RDL attribute spelling and the metadata attribute it maps to.
 pub(crate) struct PseudoAttr {
     pub short: &'static str,
