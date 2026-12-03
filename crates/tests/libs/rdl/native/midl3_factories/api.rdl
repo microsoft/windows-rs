@@ -1,0 +1,31 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[Activatable(IWidgetFactory, 65536)]
+    #[Static(IWidgetStatics, 65536)]
+    #[Threading(Both)]
+    #[MarshalingBehavior(Agile)]
+    class Widget { IWidget }
+    #[guid(0x268355f5_0e66_5841_bd56_98d0532fff04)]
+    #[Version(1)]
+    #[ExclusiveTo(Widget)]
+    interface IWidget { fn Reset(&self); }
+    #[guid(0xeac5ee76_3fcb_5921_aabc_6d64d3b15cc7)]
+    #[Version(1)]
+    #[ExclusiveTo(Widget)]
+    interface IWidgetFactory {
+        fn CreateInstance(&self, #[in] initial: i32) -> Widget;
+        fn CreateInstance2(&self, #[in] initial: i32, #[in] label: String) -> Widget;
+    }
+    #[guid(0xed0a7769_da0c_57f3_a3df_6d9343d1209b)]
+    #[Version(1)]
+    #[ExclusiveTo(Widget)]
+    interface IWidgetStatics {
+        #[Overload("Create")]
+        fn Create(&self, #[in] value: i32) -> Widget;
+        #[Overload("Create2")]
+        fn Create(&self, #[in] value: i32, #[in] label: String) -> Widget;
+        Count: i32;
+    }
+}

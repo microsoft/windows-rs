@@ -56,11 +56,13 @@ This is not a general WinRT validator or an XAML/runtime test. Compiler output, 
 and semantic snapshots remain under Cargo's `OUT_DIR\native\<fixture>` for diagnosis. `midlrt.txt`
 includes the compiler exit code and its unfiltered standard output and standard error.
 
-The MIDL 3 class fixture covers a default constructor, method, property, and event, including the
-synthesized default interface and class-member mappings. It uses an explicit RDL IID matching the
-native generated interface. Replacing that IID with `#[guid(auto)]` exposes a separate compatibility
-gap: RDL's deterministic IID recipe differs from MIDL 3's. Automatic IID compatibility is not
-established by this fixture.
+MIDL 3 fixtures cover default and parameterized constructors, instance and static methods and
+properties, and an event, including synthesized default, factory, and static interfaces.
+Constructor factory methods keep distinct names; static overloads carry `OverloadAttribute`.
+Class-member mappings and attributes are compared along with the interfaces. The RDL declarations
+use explicit IIDs matching the native generated interfaces. Replacing these with `#[guid(auto)]`
+exposes a separate compatibility gap: RDL's deterministic IID recipe differs from MIDL 3's.
+Automatic IID compatibility is not established by these fixtures.
 
 Property-version fixtures distinguish class, interface, and static availability. Instance properties
 inherit the class's legacy version, with an interface fallback when the RDL class has no version.
