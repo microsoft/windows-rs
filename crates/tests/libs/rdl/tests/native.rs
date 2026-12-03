@@ -233,6 +233,15 @@ mod Test {
     }
     #[guid(2)]
     delegate fn Handler(#[in] value: i32);
+    struct Point {
+        X: f32,
+        Y: f32,
+    }
+    #[repr(i32)]
+    enum Mode {
+        First = 0,
+        Second = 1,
+    }
 }
 "#;
 
@@ -283,6 +292,61 @@ fn delegate_signature_identity() {
     );
 }
 
+#[test]
+fn struct_field_identity() {
+    let original = declaration_snapshot("field_original", DECLARATIONS);
+    for (index, (from, to)) in [
+        ("X: f32,\n        Y: f32,", "Y: f32,\n        X: f32,"),
+        ("X: f32", "X: f64"),
+        ("X: f32", "Z: f32"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_ne!(
+            original,
+            declaration_snapshot(
+                &format!("field_changed_{index}"),
+                &DECLARATIONS.replace(from, to)
+            ),
+            "{from} -> {to}"
+        );
+    }
+}
+
+#[test]
+fn struct_layout_identity() {
+    assert_ne!(
+        declaration_snapshot("layout_original", DECLARATIONS),
+        declaration_snapshot(
+            "layout_changed",
+            &DECLARATIONS.replace("struct Point", "#[packed(1)] struct Point")
+        )
+    );
+}
+
+#[test]
+fn enum_value_identity() {
+    assert_ne!(
+        declaration_snapshot("enum_value_original", DECLARATIONS),
+        declaration_snapshot(
+            "enum_value_changed",
+            &DECLARATIONS.replace("Second = 1", "Second = 2")
+        )
+    );
+}
+
+#[test]
+fn enum_underlying_type_identity() {
+    assert_ne!(
+        declaration_snapshot("enum_type_original", DECLARATIONS),
+        declaration_snapshot(
+            "enum_type_changed",
+            &DECLARATIONS.replace("#[repr(i32)]", "#[repr(u32)]")
+        )
+    );
+}
+
 // Compare declarations, not PE bytes or an RDL roundtrip, which omits class-member rows.
 // Identities retain signatures and declaring types. Return parameters compare flags and attributes:
 // their names and optional, unannotated sequence-zero rows do not change the callable contract.
@@ -293,7 +357,11 @@ fn snapshot(path: &Path) -> Vec<String> {
         .filter(|(_, _, ty)| {
             matches!(
                 ty.category(),
-                TypeCategory::Class | TypeCategory::Interface | TypeCategory::Delegate
+                TypeCategory::Class
+                    | TypeCategory::Interface
+                    | TypeCategory::Delegate
+                    | TypeCategory::Struct
+                    | TypeCategory::Enum
             )
         })
         .collect();
@@ -335,6 +403,23 @@ fn method_snapshot(method: MethodDef) -> String {
 }
 
 fn type_snapshot(ty: TypeDef) -> String {
+    let fields: Vec<_> = ty
+        .fields()
+        .map(|field| {
+            format!(
+                "{} {:?} {:?} {:?} {:?} {:?}",
+                field.name(),
+                field.ty(),
+                field.flags(),
+                field.offset(),
+                field.constant().map(|constant| constant.value()),
+                attributes(field)
+            )
+        })
+        .collect();
+    let layout = ty
+        .class_layout()
+        .map(|layout| (layout.packing_size(), layout.class_size()));
     let mut methods: Vec<_> = ty.methods().map(method_snapshot).collect();
     if ty.category() == TypeCategory::Class {
         methods.sort();
@@ -371,7 +456,8 @@ fn type_snapshot(ty: TypeDef) -> String {
         )
     }));
     format!(
-        "{}.{} {:?} {:?} {:?} {interfaces:?}\nmethods: {methods:#?}\n\
+        "{}.{} {:?} {:?} {:?} {interfaces:?}\nlayout: {layout:?}\nfields: {fields:#?}\n\
+        methods: {methods:#?}\n\
         properties: {properties:#?}\nevents: {events:#?}\nmappings: {mappings:#?}",
         ty.namespace(),
         ty.name(),

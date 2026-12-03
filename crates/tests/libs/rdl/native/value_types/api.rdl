@@ -1,0 +1,39 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[repr(i32)]
+    enum Mode {
+        Minimum = -2147483648,
+        Negative = -1,
+        Zero = 0,
+        Alias = 0,
+        Maximum = 2147483647,
+    }
+    #[Version(65536)]
+    #[flags]
+    #[repr(u32)]
+    enum Options {
+        None = 0,
+        Read = 1,
+        Write = 2,
+        ReadWrite = 3,
+        High = 0x80000000,
+        All = 0xffffffff,
+    }
+    #[Version(65536)]
+    struct Point {
+        X: f32,
+        Y: f32,
+    }
+    #[Version(65536)]
+    struct Record {
+        Tag: u8,
+        Position: Point,
+        Sequence: i64,
+        Label: String,
+        Id: GUID,
+        State: Mode,
+        Access: Options,
+    }
+}

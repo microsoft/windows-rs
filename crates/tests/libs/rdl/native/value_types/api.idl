@@ -1,0 +1,48 @@
+import "windows.foundation.idl";
+namespace Test
+{
+    typedef enum Mode Mode;
+    typedef enum Options Options;
+    typedef struct Point Point;
+    typedef struct Record Record;
+
+    [version(1.0)]
+    enum Mode
+    {
+        Minimum = -2147483647 - 1,
+        Negative = -1,
+        Zero = 0,
+        Alias = 0,
+        Maximum = 2147483647
+    };
+
+    [version(1.0), flags]
+    enum Options
+    {
+        None = 0,
+        Read = 1,
+        Write = 2,
+        ReadWrite = 3,
+        High = 0x80000000,
+        All = 0xffffffff
+    };
+
+    [version(1.0)]
+    struct Point
+    {
+        FLOAT X;
+        FLOAT Y;
+    };
+
+    [version(1.0)]
+    struct Record
+    {
+        BYTE Tag;
+        Point Position;
+        INT64 Sequence;
+        HSTRING Label;
+        GUID Id;
+        Mode State;
+        Options Access;
+    };
+}
