@@ -25,15 +25,18 @@ runtime-class contract. Add a directory to add a test; no registration list is n
 whose name starts with `invalid_` must be rejected by both compilers. Native rejection must be a
 WinRT semantic diagnostic, not a preprocessor or tool-discovery failure.
 
-Successful pairs compare class flags, base types, implemented interfaces, methods, signatures,
-parameter flags and attributes, property/event flags and semantics, custom attributes, and
-`MethodImpl` body/declaration identities. Mapping bodies retain their full method descriptors,
-including attributes, so swapping identically named overloads is observable. Generic declarations
-retain their parameter positions.
-Row indices and ordering are not compared. Return parameters compare their flags and attributes;
+Successful pairs compare runtime classes, interfaces, and delegates: type flags, base types,
+implemented interfaces, methods, signatures, parameter flags and attributes, property/event flags
+and semantics, custom attributes, and `MethodImpl` body/declaration identities. Positive fixtures
+use matching explicit interface and delegate IIDs. Struct and enum declarations are not yet compared.
+
+Type and class-member ordering is ignored, but interface and delegate method order is preserved.
+Mapping bodies retain their full method descriptors, including attributes. Generic method
+references retain their parameter positions. Return parameters compare their flags and attributes;
 an absent unannotated return row and a named sequence-zero row carry the same return contract.
 Non-return parameter names and sequences are retained. The comparison does not roundtrip through
-RDL, whose writer omits class-member rows.
+RDL, whose writer omits class-member rows. Comparator regressions reject changed IIDs, reordered
+interface slots, changed delegate signatures, and swapped or duplicated `MethodImpl` bodies.
 
 Fixtures cover activation, composition, statics, closed generic interface collisions, split properties,
 ambiguous methods/properties/events, overload families, and invalid factories and static names.

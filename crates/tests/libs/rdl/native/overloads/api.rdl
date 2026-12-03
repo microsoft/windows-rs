@@ -11,7 +11,7 @@ mod Overloads {
 
     #[ExclusiveTo(Widget)]
     #[Version(65536)]
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     interface IWidget {
         #[Overload("Sum")]
         fn Sum(&self) -> i32;
@@ -28,7 +28,7 @@ mod Overloads {
     }
     #[ExclusiveTo(Widget)]
     #[Version(65536)]
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     interface IWidget2 {
         #[Overload("Sum")]
         fn Sum(&self, #[in] a: i32, #[in] b: i32) -> i32;
@@ -37,7 +37,7 @@ mod Overloads {
         #[Overload("PickText")]
         fn Pick(&self, #[in] value: String) -> i32;
     }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac03)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IStatics {
@@ -51,7 +51,7 @@ mod Overloads {
         #[Overload("FormatText")]
         fn StaticFormat(&self, #[in] value: String);
     }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac04)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IStatics2 {

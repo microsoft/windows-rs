@@ -3,10 +3,10 @@ use Windows::Foundation::Metadata::*;
 mod Test {
     #[Version(65536)]
     class Widget { IGet, ISet }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     interface IGet { #[get] Name: String; }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[Version(65536)]
     interface ISet { #[set] Name: String; }
 }

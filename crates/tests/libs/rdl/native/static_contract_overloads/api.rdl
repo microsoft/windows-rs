@@ -16,19 +16,19 @@ mod Test {
         #[ContractVersion("Test.TestContract", 131072)]
         Windows::Foundation::Collections::IIterable<i32>,
     }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac03)]
     #[ContractVersion(TestContract, 65536)]
     #[ExclusiveTo(Widget)]
     interface IWidget { fn Ping(&self); }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac04)]
     #[ContractVersion(TestContract, 131072)]
     #[ExclusiveTo(Widget)]
     interface IFactory { fn Create(&self, #[in] value: i32) -> Widget; }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[ContractVersion(TestContract, 65536)]
     #[ExclusiveTo(Widget)]
     interface IA { fn ShowShareUI(&self); }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[ContractVersion(TestContract, 131072)]
     #[ExclusiveTo(Widget)]
     interface IB {

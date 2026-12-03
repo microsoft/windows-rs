@@ -5,14 +5,14 @@ mod Test {
     #[Static(IA, 65536)]
     #[Static(IB, 131072)]
     class Widget {}
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac01)]
     #[Version(65536)]
     #[ExclusiveTo(Widget)]
     interface IA {
         fn ShowShareUI(&self);
         fn SharedAbi(&self);
     }
-    #[guid(auto)]
+    #[guid(0x8911a35e_20b4_40ee_bc65_6e93483cac02)]
     #[Version(131072)]
     #[ExclusiveTo(Widget)]
     interface IB {
