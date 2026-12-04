@@ -1,8 +1,8 @@
 [package]
 name = "windows-rdl"
-version = "0.101.0"
+version = "0.102.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.93"
 license = "MIT OR Apache-2.0"
 description = "RDL parser library and ECMA-335 generator"
 repository = "https://github.com/microsoft/windows-rs"
