@@ -32,7 +32,7 @@ API declarations and other contracts.
 
 ```toml
 [dependencies]
-windows-rdl = "0.101"
+windows-rdl = "0.102"
 ```
 
 ```rust,no_run

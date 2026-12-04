@@ -31,8 +31,6 @@ jobs:
       - name: Rust version
         run: rustup update --no-self-update 1.95 && rustup default 1.95
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Check windows-bindgen
-        run:  cargo check -p windows-bindgen --all-features
       - name: Check windows-canvas
         run:  cargo check -p windows-canvas --features composition,system
       - name: Check windows-canvas (reactor composition)
@@ -43,12 +41,8 @@ jobs:
         run:  cargo check -p windows-composition
       - name: Check windows-composition (reactor)
         run:  cargo check -p windows-composition --no-default-features --features reactor
-      - name: Check windows-metadata
-        run:  cargo check -p windows-metadata --all-features
       - name: Check windows-pickers
         run:  cargo check -p windows-pickers --all-features
-      - name: Check windows-rdl
-        run:  cargo check -p windows-rdl --all-features
       - name: Check windows-reactor
         run:  cargo check -p windows-reactor --all-features
       - name: Check windows-reactor-setup
@@ -57,6 +51,14 @@ jobs:
         run:  cargo check -p windows-webview --all-features
       - name: Check windows-window
         run:  cargo check -p windows-window --all-features
+      - name: Rust version
+        run: rustup update --no-self-update 1.93 && rustup default 1.93
+      - name: Check windows-bindgen
+        run:  cargo check -p windows-bindgen --all-features
+      - name: Check windows-metadata
+        run:  cargo check -p windows-metadata --all-features
+      - name: Check windows-rdl
+        run:  cargo check -p windows-rdl --all-features
       - name: Rust version
         run: rustup update --no-self-update 1.85 && rustup default 1.85
       - name: Check cppwinrt
@@ -104,4 +106,4 @@ jobs:
       - name: Check generated bindings on runtime MSRV
         env:
           WINDOWS_BINDGEN_TEST_TOOLCHAIN: '1.85'
-        run: cargo +1.95 test -p test_bindgen --test bindgen generated_bindings_support_runtime_msrv --quiet
+        run: cargo +1.93 test -p test_bindgen --test bindgen generated_bindings_support_runtime_msrv --quiet

@@ -19,7 +19,7 @@ as a build dependency and `windows-core` for the default typed bindings:
 windows-core = "0.101"
 
 [build-dependencies]
-windows-bindgen = "0.101"
+windows-bindgen = "0.102"
 ```
 
 In `build.rs`:
@@ -65,7 +65,7 @@ to `src/main.rs` (or `src/lib.rs` in a library):
 
 ```toml
 [dev-dependencies]
-windows-bindgen = "0.101"
+windows-bindgen = "0.102"
 ```
 
 ```rust,no_run

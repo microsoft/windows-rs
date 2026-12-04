@@ -11,7 +11,7 @@ Use this crate for inspectors and generators, not for calling Windows APIs.
 
 ```toml
 [dependencies]
-windows-metadata = "0.101"
+windows-metadata = "0.102"
 ```
 
 The default `writer` feature enables writing and merging. Set `default-features = false` for
