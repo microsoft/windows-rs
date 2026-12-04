@@ -503,6 +503,14 @@ section rather than extending it into a change journal.
 
 #### Other native observations
 
+Investigate `pointer_cursor_follows_declarations_under_a_stationary_pointer` in
+`crates/tests/libs/reactor/tests/ui/main.rs` and `system_cursor` in `tests/ui/pointer.rs`.
+CI run 47250723506 observed clearing the outer cursor with the pointer stationary: the state read
+`Inner Some(IBeam); outer None`, but the global cursor stayed `0x10019` instead of Arrow `0x10003`.
+The fixture owned the foreground and pointer target, and its UI thread responded. The observed
+handle's shape was not captured; the cause remains unconfirmed.
+Keep the same input sequence and assertion when reproducing; a green rerun does not resolve it.
+
 Investigate `MenuThemeState::refresh` and `show_pending` in
 `crates/libs/reactor/src/native/transient_menu.rs`: a CI run observed a flyout item remaining Light
 while its anchor reported Dark. The cause is unconfirmed; headless preference and callback tests
