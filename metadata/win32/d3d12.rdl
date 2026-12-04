@@ -2046,6 +2046,13 @@ mod Windows {
             D3D12_NODE_TYPE_SHADER = 0,
         }
         const D3D12_NONSAMPLE_FETCH_OUT_OF_RANGE_ACCESS_RESULT: i32 = 0;
+        struct D3D12_OPAQUE_TEXTURE_ROW_MAJOR_LAYOUT_INFO {
+            IsRowMajor: BOOL,
+            Offset: UINT64,
+            RowPitch: UINT64,
+            Width: UINT,
+            Height: UINT,
+        }
         const D3D12_OS_RESERVED_REGISTER_SPACE_VALUES_END: u32 = 4294967295;
         const D3D12_OS_RESERVED_REGISTER_SPACE_VALUES_START: u32 = 4294967288;
         struct D3D12_PACKED_MIP_INFO {
@@ -4328,6 +4335,10 @@ mod Windows {
         interface ID3D12Resource2: ID3D12Resource1 {
             fn GetDesc1(&self) -> D3D12_RESOURCE_DESC1;
         }
+        #[guid(0xa7c3f1e8_2b94_4d06_9f5a_e8d1c40b7263)]
+        interface ID3D12ResourceOpaqueTextureLayout: IUnknown {
+            fn GetOpaqueTextureRowMajorLayoutInfo(&self, FirstSubresource: UINT, NumSubresources: UINT, #[buffer(NumSubresources)] #[opt] #[out] pLayoutInfo: *mut D3D12_OPAQUE_TEXTURE_ROW_MAJOR_LAYOUT_INFO) -> HRESULT;
+        }
         #[guid(0xc54a6b66_72df_4ee8_8be5_a946a1429214)]
         interface ID3D12RootSignature: ID3D12DeviceChild {}
         #[guid(0x34ab647b_3cc8_46ac_841b_c0965645c046)]
@@ -4482,6 +4493,7 @@ mod Windows {
         const IID_ID3D12Resource: GUID = 0x696442be_a72e_4059_bc79_5b5c98040fad;
         const IID_ID3D12Resource1: GUID = 0x9d5e227a_4430_4161_88b3_3eca6bb16e19;
         const IID_ID3D12Resource2: GUID = 0xbe36ec3b_ea85_4aeb_a45a_e9d76404a495;
+        const IID_ID3D12ResourceOpaqueTextureLayout: GUID = 0xa7c3f1e8_2b94_4d06_9f5a_e8d1c40b7263;
         const IID_ID3D12RootSignature: GUID = 0xc54a6b66_72df_4ee8_8be5_a946a1429214;
         const IID_ID3D12RootSignatureDeserializer: GUID = 0x34ab647b_3cc8_46ac_841b_c0965645c046;
         const IID_ID3D12SDKConfiguration: GUID = 0xe9eb5314_33aa_42b2_a718_d77f58b1f1c7;

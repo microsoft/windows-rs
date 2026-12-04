@@ -1863,6 +1863,22 @@ mod Windows {
             hContext: D3DKMT_HANDLE,
             Priority: INT,
         }
+        struct D3DKMT_GETCONTEXTQOS {
+            hContext: D3DKMT_HANDLE,
+            Qos: D3DDDI_QOS,
+            Flags: D3DKMT_GETCONTEXTQOS_FLAGS,
+        }
+        struct D3DKMT_GETCONTEXTQOS_FLAGS {
+            Anonymous: union {
+                Anonymous: struct {
+                    _bitfield: u32 {
+                        QosOverrideActive: UINT: 1,
+                        Reserved: UINT: 31,
+                    },
+                },
+                Value: UINT,
+            },
+        }
         struct D3DKMT_GETCONTEXTSCHEDULINGPRIORITY {
             hContext: D3DKMT_HANDLE,
             Priority: INT,
@@ -3737,6 +3753,22 @@ mod Windows {
             hContext: D3DKMT_HANDLE,
             Priority: INT,
         }
+        struct D3DKMT_SETCONTEXTQOSOVERRIDE {
+            hContext: D3DKMT_HANDLE,
+            Qos: D3DDDI_QOS,
+            Flags: D3DKMT_SETCONTEXTQOSOVERRIDE_FLAGS,
+        }
+        struct D3DKMT_SETCONTEXTQOSOVERRIDE_FLAGS {
+            Anonymous: union {
+                Anonymous: struct {
+                    _bitfield: u32 {
+                        ResetToDefaultQos: UINT: 1,
+                        Reserved: UINT: 31,
+                    },
+                },
+                Value: UINT,
+            },
+        }
         struct D3DKMT_SETCONTEXTSCHEDULINGPRIORITY {
             hContext: D3DKMT_HANDLE,
             Priority: INT,
@@ -4436,6 +4468,10 @@ mod Windows {
             PageTableLevelCount: UINT,
             PageTableLevelDesk: [D3DKMT_PAGE_TABLE_LEVEL_DESC; 6],
         }
+        struct DXGK_FEATURE_ENGINE_PPM_SETTINGS_INTERFACE_V1 {
+            pfnSetContextQosOverride: PFND3DKMT_SETCONTEXTQOSOVERRIDE,
+            pfnGetContextQos: PFND3DKMT_GETCONTEXTQOS,
+        }
         struct DXGK_FEATURE_EXCLUSIVE_ENGINE_ACCESS_INTERFACE_V1 {
             pfnAcquireExclusiveEngineAccess: PFND3DKMT_ACQUIREEXCLUSIVEENGINEACCESS,
             pfnCheckEngineAccess: PFND3DKMT_CHECKENGINEACCESS,
@@ -4726,6 +4762,8 @@ mod Windows {
         #[must_use]
         extern fn PFND3DKMT_GETCONTEXTINPROCESSSCHEDULINGPRIORITY(#[in] #[out] param0: *mut D3DKMT_GETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
         #[must_use]
+        extern fn PFND3DKMT_GETCONTEXTQOS(#[in] #[out] param0: *mut D3DKMT_GETCONTEXTQOS) -> NTSTATUS;
+        #[must_use]
         extern fn PFND3DKMT_GETCONTEXTSCHEDULINGPRIORITY(#[in] #[out] param0: *mut D3DKMT_GETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_GETDEVICESTATE(#[in] #[out] param0: *mut D3DKMT_GETDEVICESTATE) -> NTSTATUS;
@@ -4893,6 +4931,8 @@ mod Windows {
         extern fn PFND3DKMT_SETALLOCATIONPRIORITY(#[in] #[read_only] param0: *const D3DKMT_SETALLOCATIONPRIORITY) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTINPROCESSSCHEDULINGPRIORITY) -> NTSTATUS;
+        #[must_use]
+        extern fn PFND3DKMT_SETCONTEXTQOSOVERRIDE(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTQOSOVERRIDE) -> NTSTATUS;
         #[must_use]
         extern fn PFND3DKMT_SETCONTEXTSCHEDULINGPRIORITY(#[in] #[read_only] param0: *const D3DKMT_SETCONTEXTSCHEDULINGPRIORITY) -> NTSTATUS;
         #[must_use]

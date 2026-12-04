@@ -181,9 +181,11 @@ mod Windows {
         }
         type PRSOPTOKEN = *mut void;
         type PRSOP_TARGET = *mut RSOP_TARGET;
+        const PT_COMPOSABLE_AGENT: i32 = 16;
         const PT_MANDATORY: i32 = 4;
         const PT_ROAMING: i32 = 2;
         const PT_ROAMING_PREEXISTING: i32 = 8;
+        const PT_SHELL_AGENT: i32 = 32;
         const PT_TEMPORARY: i32 = 1;
         #[library("USERENV.dll")]
         extern fn ProcessGroupPolicyCompleted(#[in] #[read_only] extensionId: REFGPEXTENSIONID, #[in] pAsyncHandle: ASYNCCOMPLETIONHANDLE, #[in] dwStatus: DWORD) -> DWORD;
