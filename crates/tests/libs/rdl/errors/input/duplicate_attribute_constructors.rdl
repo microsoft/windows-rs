@@ -1,0 +1,7 @@
+#[win32]
+mod Test {
+    attribute ValueAttribute {
+        fn(first: u32);
+        fn(second: u32);
+    }
+}

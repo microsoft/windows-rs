@@ -29,7 +29,7 @@ impl Encoder<'_> {
 
         let type_def = self.output.TypeDef(
             self.namespace,
-            &item.name.to_string(),
+            &item.name.unraw_to_string(),
             metadata::writer::TypeDefOrRef::TypeRef(value_type),
             flags,
         );

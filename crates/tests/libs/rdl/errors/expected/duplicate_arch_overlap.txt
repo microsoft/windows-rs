@@ -1,0 +1,2 @@
+error: duplicate declaration `Value`
+ --> errors/input/duplicate_arch_overlap.rdl:6:12

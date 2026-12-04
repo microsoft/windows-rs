@@ -1,0 +1,8 @@
+#[winrt]
+mod Test {
+    #[guid(auto)]
+    interface ITest {
+        #[get] Value: u32;
+        #[get] r#Value: u64;
+    }
+}

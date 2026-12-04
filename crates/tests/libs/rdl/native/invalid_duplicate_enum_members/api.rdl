@@ -1,0 +1,10 @@
+use Windows::Foundation::Metadata::*;
+#[winrt]
+mod Test {
+    #[Version(65536)]
+    #[repr(i32)]
+    enum Value {
+        Item = 1,
+        Item = 2,
+    }
+}

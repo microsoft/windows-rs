@@ -24,7 +24,7 @@ impl syn::parse::Parse for Union {
 
 impl Encoder<'_> {
     pub fn encode_union(&mut self, item: &Union) -> Result<(), Error> {
-        let name = item.name.to_string();
+        let name = item.name.unraw_to_string();
         self.encode_record(&name, false, true, &item.body, &item.attrs, None)?;
         Ok(())
     }

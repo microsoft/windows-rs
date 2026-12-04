@@ -75,6 +75,7 @@ impl Encoder<'_> {
             | metadata::MethodAttributes::SpecialName
             | metadata::MethodAttributes::RTSpecialName;
 
+        let mut constructors = Vec::new();
         for method in &item.methods {
             let mut params = vec![];
 
@@ -86,7 +87,12 @@ impl Encoder<'_> {
                 params.push(p);
             }
 
-            let types = params.iter().map(|param| param.ty.clone()).collect();
+            self.validate_param_names(&params)?;
+            let types: Vec<_> = params.iter().map(|param| param.ty.clone()).collect();
+            if constructors.contains(&types) {
+                return self.err(method, "duplicate attribute constructor");
+            }
+            constructors.push(types.clone());
 
             let signature = metadata::Signature {
                 flags: Default::default(),
@@ -112,16 +118,18 @@ impl Encoder<'_> {
             }
         }
 
+        let mut names = HashSet::new();
         for (prop_name, prop_ty) in &item.properties {
+            let name = prop_name.unraw_to_string();
+            if !names.insert(name.clone()) {
+                return self.err(prop_name, "duplicate attribute property name");
+            }
             let ty = self.encode_type(prop_ty)?;
             if item.winrt {
                 self.validate_type_is_winrt(prop_ty, &ty)?;
             }
-            self.output.Field(
-                &prop_name.to_string(),
-                &ty,
-                metadata::FieldAttributes::Public,
-            );
+            self.output
+                .Field(&name, &ty, metadata::FieldAttributes::Public);
         }
 
         Ok(())

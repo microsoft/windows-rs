@@ -1,0 +1,7 @@
+#[win32]
+mod Test {
+    union Value {
+        field: u32,
+        field: u64,
+    }
+}

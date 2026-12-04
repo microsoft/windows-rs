@@ -20,7 +20,7 @@ impl<'a> Index<'a> {
 
     pub fn insert(&mut self, file: &'a File, namespace: &str, item: &'a Item) {
         if let Item::Module(module) = item {
-            let name = module.to_string();
+            let name = module.name.unraw_to_string();
             for item in &module.items {
                 let namespace = if namespace.is_empty() {
                     name.clone()
@@ -65,12 +65,53 @@ impl<'a> Index<'a> {
                 _ => {
                     namespace
                         .types
-                        .entry(item.to_string())
+                        .entry(item.type_def_name())
                         .or_default()
                         .push((file, item));
                 }
             }
         }
+    }
+
+    pub fn validate(&self, output: &mut metadata::writer::File) -> Result<(), Error> {
+        for (namespace, members) in &self.namespaces {
+            for table in [&members.types, &members.functions, &members.constants] {
+                for (name, variants) in table {
+                    let mut architectures = 0;
+                    for (file, item) in variants {
+                        let encoder = Encoder {
+                            output,
+                            index: self,
+                            file,
+                            namespace,
+                            name,
+                            generics: vec![],
+                            classes: None,
+                        };
+                        if name == "Apis"
+                            && !matches!(item, Item::Fn(_) | Item::Const(_))
+                            && (!members.functions.is_empty() || !members.constants.is_empty())
+                        {
+                            return encoder.err(
+                                item.ident(),
+                                "`Apis` conflicts with the generated function and constant container",
+                            );
+                        }
+                        let arch = if matches!(item, Item::Attribute(_) | Item::Class(_)) {
+                            -1
+                        } else {
+                            encoder.declaration_arch(item.attrs())?
+                        };
+                        if architectures & arch != 0 {
+                            return encoder
+                                .err(item.ident(), &format!("duplicate declaration `{name}`"));
+                        }
+                        architectures |= arch;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     fn insert_nested(&mut self, namespace: &str, parent: &str, body: &'a RecordBody, winrt: bool) {

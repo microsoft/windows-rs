@@ -17,6 +17,32 @@ pub enum Item {
 }
 
 impl Item {
+    pub fn type_def_name(&self) -> String {
+        let arity = match self {
+            Self::Interface(item) => item.generics.params.len(),
+            Self::Delegate(item) => item.sig.generics.params.len(),
+            _ => 0,
+        };
+        type_def_name(&self.to_string(), arity)
+    }
+
+    pub fn ident(&self) -> &syn::Ident {
+        match self {
+            Self::Attribute(item) => &item.name,
+            Self::Callback(item) => &item.sig.ident,
+            Self::Class(item) => &item.name,
+            Self::Const(item) => &item.name,
+            Self::Delegate(item) => &item.sig.ident,
+            Self::Enum(item) => &item.name,
+            Self::Fn(item) => &item.sig.ident,
+            Self::Interface(item) => &item.name,
+            Self::Module(item) => &item.name,
+            Self::Struct(item) => &item.name,
+            Self::Typedef(item) => &item.name,
+            Self::Union(item) => &item.name,
+        }
+    }
+
     pub fn attrs(&self) -> &[syn::Attribute] {
         match self {
             Self::Attribute(Attribute { attrs, .. })
@@ -54,20 +80,7 @@ impl Item {
 
 impl std::fmt::Display for Item {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        match self {
-            Self::Attribute(item) => item.name.fmt(f),
-            Self::Callback(item) => item.sig.ident.fmt(f),
-            Self::Class(item) => item.name.fmt(f),
-            Self::Const(item) => item.name.fmt(f),
-            Self::Delegate(item) => item.sig.ident.fmt(f),
-            Self::Enum(item) => item.name.fmt(f),
-            Self::Fn(item) => item.sig.ident.fmt(f),
-            Self::Interface(item) => item.name.fmt(f),
-            Self::Module(item) => item.name.fmt(f),
-            Self::Struct(item) => item.name.fmt(f),
-            Self::Typedef(item) => item.name.fmt(f),
-            Self::Union(item) => item.name.fmt(f),
-        }
+        self.ident().unraw_to_string().fmt(f)
     }
 }
 

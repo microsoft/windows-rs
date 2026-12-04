@@ -131,7 +131,7 @@ impl Encoder<'_> {
         self.output.reference().is_some_and(|reference| {
             reference
                 .get(namespace, name)
-                .next()
+                .find(|def| def.name() == name)
                 .is_some_and(|def| def.flags().contains(metadata::TypeAttributes::Sealed))
         })
     }

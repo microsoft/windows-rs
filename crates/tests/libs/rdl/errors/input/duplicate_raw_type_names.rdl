@@ -1,0 +1,5 @@
+#[win32]
+mod Test {
+    struct Value { field: u32 }
+    struct r#Value { field: u32 }
+}

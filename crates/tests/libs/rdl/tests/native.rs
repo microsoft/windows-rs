@@ -109,8 +109,18 @@ fn run(name: &str) {
         .write();
     if name.starts_with("invalid_") {
         assert!(!success, "MIDL accepted invalid fixture {name}");
+        let semantic_error = if matches!(
+            name,
+            "invalid_duplicate_fields" | "invalid_duplicate_enum_members"
+        ) {
+            diagnostics.contains("error MIDL5029")
+        } else if name.starts_with("invalid_duplicate_") {
+            diagnostics.contains("error MIDL2003")
+        } else {
+            diagnostics.contains("error MIDL40") || diagnostics.contains("error MIDL5")
+        };
         assert!(
-            diagnostics.contains("error MIDL40") || diagnostics.contains("error MIDL5"),
+            semantic_error,
             "MIDL did not report a WinRT semantic error: {diagnostics}"
         );
         assert!(

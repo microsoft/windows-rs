@@ -1,0 +1,7 @@
+#[win32]
+mod Test {
+    #[repr(u32)]
+    enum Value {
+        value__ = 1,
+    }
+}

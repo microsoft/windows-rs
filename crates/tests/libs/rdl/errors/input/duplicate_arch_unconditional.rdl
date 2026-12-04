@@ -1,0 +1,6 @@
+#[win32]
+mod Test {
+    struct Value { field: u32 }
+    #[arch(X64)]
+    struct Value { field: u64 }
+}

@@ -1,0 +1,2 @@
+error: duplicate WinRT ABI method name `Method`
+ --> errors/input/duplicate_winrt_raw_methods.rdl:6:12

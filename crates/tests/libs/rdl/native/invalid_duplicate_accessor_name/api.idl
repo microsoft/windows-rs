@@ -1,0 +1,10 @@
+import "inspectable.idl";
+namespace Test
+{
+    [uuid(631c267e-3c36-4ade-bd2f-739d67ea01e1), version(1.0)]
+    interface ITest : IInspectable
+    {
+        HRESULT get_Value();
+        [propget] HRESULT Value([out, retval] UINT32 *value);
+    }
+}

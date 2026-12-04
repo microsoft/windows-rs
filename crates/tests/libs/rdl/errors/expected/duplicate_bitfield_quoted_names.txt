@@ -1,0 +1,2 @@
+error: duplicate bitfield member name
+ --> errors/input/duplicate_bitfield_quoted_names.rdl:4:9

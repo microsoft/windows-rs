@@ -1,0 +1,19 @@
+#[winrt]
+mod Test {
+    mod Child {
+        #[guid(0x631c267e_3c36_4ade_bd2f_739d67ea01e4)]
+        interface Use {
+            fn Get(&self, #[in] value: super::r#type<super::r#match<i32, String>>);
+        }
+    }
+    #[guid(0x631c267e_3c36_4ade_bd2f_739d67ea01e3)]
+    interface Use {
+        fn Get(&self, #[in] value: r#type<r#match<i32, String>>);
+    }
+    #[guid(0x631c267e_3c36_4ade_bd2f_739d67ea01e2)]
+    delegate fn r#match<T, U>(#[in] first: T, #[in] second: U);
+    #[guid(0x631c267e_3c36_4ade_bd2f_739d67ea01e1)]
+    interface r#type<T> {
+        fn Get(&self, #[in] value: T);
+    }
+}

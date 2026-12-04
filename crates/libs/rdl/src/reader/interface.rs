@@ -124,14 +124,7 @@ impl Encoder<'_> {
             flags |= metadata::TypeAttributes::WindowsRuntime;
         }
 
-        let mut generics = Vec::with_capacity(item.generics.params.len());
-        for generic in &item.generics.params {
-            let syn::GenericParam::Type(generic) = generic else {
-                return self.err(generic, "only type generic parameters are supported");
-            };
-            generics.push(generic.ident.to_string());
-        }
-        self.generics = generics;
+        self.generics = self.collect_generics(&item.generics)?;
 
         let mut name = self.name.to_string();
 
@@ -206,10 +199,12 @@ impl Encoder<'_> {
         let mut method_signatures = Vec::new();
         let midl_guid = item.winrt && self.generics.is_empty();
         let mut accessors: Vec<Accessor> = Vec::new();
+        let mut abi_names = Vec::new();
 
         for member in &item.members {
             match member {
                 InterfaceMember::Method(method) => {
+                    let method_name = method.sig.ident.unraw_to_string();
                     let mut params = vec![];
 
                     if method.sig.inputs.is_empty() {
@@ -229,11 +224,7 @@ impl Encoder<'_> {
                                 }
                                 let p = self.param(pt)?;
                                 if item.winrt {
-                                    self.validate_winrt_param(
-                                        pt,
-                                        &p,
-                                        &method.sig.ident.to_string(),
-                                    )?;
+                                    self.validate_winrt_param(pt, &p, &method_name)?;
                                 }
                                 params.push(p);
                             }
@@ -285,20 +276,28 @@ impl Encoder<'_> {
                         flags |= metadata::MethodAttributes::SpecialName;
                     }
 
+                    let abi_name = if item.winrt {
+                        self.method_abi_name(&method_name, &method.attrs)?
+                    } else {
+                        method_name.clone()
+                    };
+                    if item.winrt {
+                        abi_names.push((abi_name.clone(), &method.sig.ident));
+                    }
                     let impl_flags = self.read_method_impl_flags(&method.attrs, item.winrt)?;
                     if guid_mode == GuidMode::Auto {
                         method_signatures.push(guid::Method {
                             name: if midl_guid {
-                                self.guid_method_name(&method.sig.ident, &method.attrs)?
+                                abi_name
                             } else {
-                                method.sig.ident.to_string()
+                                method_name.clone()
                             },
                             params: signature.types.clone(),
                             return_type: signature.return_type.clone(),
                             event_remove: is_special
                                 && matches!(
                                     accessor_kind(
-                                        &method.sig.ident.to_string(),
+                                        &method_name,
                                         &signature.types,
                                         &signature.return_type,
                                     ),
@@ -306,22 +305,16 @@ impl Encoder<'_> {
                                 ),
                         });
                     }
-                    let method_def = self.output.MethodDef(
-                        &method.sig.ident.to_string(),
-                        &signature,
-                        flags,
-                        impl_flags,
-                    );
+                    let method_def =
+                        self.output
+                            .MethodDef(&method_name, &signature, flags, impl_flags);
 
                     // Explicit WinRT accessors belong to their property or event just like the
                     // shorthand ones, so the shorthand is only a spelling choice.
                     if item.winrt
                         && is_special
-                        && let Some((kind, name)) = accessor_kind(
-                            &method.sig.ident.to_string(),
-                            &signature.types,
-                            &signature.return_type,
-                        )
+                        && let Some((kind, name)) =
+                            accessor_kind(&method_name, &signature.types, &signature.return_type)
                     {
                         let ty = match kind {
                             AccessorKind::Get => signature.return_type.clone(),
@@ -378,7 +371,11 @@ impl Encoder<'_> {
                     let mut put_method = None;
 
                     if !is_set_only {
-                        let get_name = format!("get_{}", prop.name);
+                        let get_name = format!("get_{}", prop.name.unraw_to_string());
+                        if item.winrt {
+                            abi_names
+                                .push((self.method_abi_name(&get_name, &prop.attrs)?, &prop.name));
+                        }
                         let signature = metadata::Signature {
                             flags: metadata::MethodCallAttributes::HASTHIS,
                             return_type: ty.clone(),
@@ -408,7 +405,11 @@ impl Encoder<'_> {
                     }
 
                     if !is_get_only {
-                        let put_name = format!("put_{}", prop.name);
+                        let put_name = format!("put_{}", prop.name.unraw_to_string());
+                        if item.winrt {
+                            abi_names
+                                .push((self.method_abi_name(&put_name, &prop.attrs)?, &prop.name));
+                        }
                         let signature = metadata::Signature {
                             flags: metadata::MethodCallAttributes::HASTHIS,
                             return_type: metadata::Type::Void,
@@ -440,7 +441,7 @@ impl Encoder<'_> {
                     if let Some(method) = get_method {
                         accessors.push(Accessor {
                             kind: AccessorKind::Get,
-                            name: prop.name.to_string(),
+                            name: prop.name.unraw_to_string(),
                             ty: ty.clone(),
                             method,
                             span: &prop.name,
@@ -450,7 +451,7 @@ impl Encoder<'_> {
                     if let Some(method) = put_method {
                         accessors.push(Accessor {
                             kind: AccessorKind::Set,
-                            name: prop.name.to_string(),
+                            name: prop.name.unraw_to_string(),
                             ty,
                             method,
                             span: &prop.name,
@@ -469,7 +470,10 @@ impl Encoder<'_> {
                     let token_ty = event_token();
                     let method_flags = base_flags | metadata::MethodAttributes::SpecialName;
 
-                    let add_name = format!("add_{}", evt.name);
+                    let add_name = format!("add_{}", evt.name.unraw_to_string());
+                    if item.winrt {
+                        abi_names.push((self.method_abi_name(&add_name, &evt.attrs)?, &evt.name));
+                    }
                     let add_signature = metadata::Signature {
                         flags: metadata::MethodCallAttributes::HASTHIS,
                         return_type: token_ty.clone(),
@@ -497,7 +501,11 @@ impl Encoder<'_> {
                     )?;
                     self.encode_input_params(&["handler"]);
 
-                    let remove_name = format!("remove_{}", evt.name);
+                    let remove_name = format!("remove_{}", evt.name.unraw_to_string());
+                    if item.winrt {
+                        abi_names
+                            .push((self.method_abi_name(&remove_name, &evt.attrs)?, &evt.name));
+                    }
                     let remove_signature = metadata::Signature {
                         flags: metadata::MethodCallAttributes::HASTHIS,
                         return_type: metadata::Type::Void,
@@ -526,14 +534,14 @@ impl Encoder<'_> {
 
                     accessors.push(Accessor {
                         kind: AccessorKind::Add,
-                        name: evt.name.to_string(),
+                        name: evt.name.unraw_to_string(),
                         ty: handler_ty,
                         method: add_method,
                         span: &evt.name,
                     });
                     accessors.push(Accessor {
                         kind: AccessorKind::Remove,
-                        name: evt.name.to_string(),
+                        name: evt.name.unraw_to_string(),
                         ty: token_ty,
                         method: remove_method,
                         span: &evt.name,
@@ -543,6 +551,13 @@ impl Encoder<'_> {
         }
 
         self.encode_accessors(interface, &accessors)?;
+
+        let mut names = std::collections::BTreeSet::new();
+        for (name, span) in abi_names {
+            if !names.insert(name.clone()) {
+                return self.err(span, &format!("duplicate WinRT ABI method name `{name}`"));
+            }
+        }
 
         if guid_mode == GuidMode::Auto {
             guid::derive_and_emit_guid(

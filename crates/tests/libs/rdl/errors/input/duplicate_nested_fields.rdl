@@ -1,0 +1,9 @@
+#[win32]
+mod Test {
+    struct Outer {
+        inner: struct {
+            field: u32,
+            field: u64,
+        },
+    }
+}

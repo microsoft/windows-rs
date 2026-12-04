@@ -1,0 +1,12 @@
+import "inspectable.idl";
+namespace Test
+{
+    [uuid(631c267e-3c36-4ade-bd2f-739d67ea01e1), version(1.0)]
+    interface ITest : IInspectable
+    {
+        [overload("First")]
+        HRESULT Shared();
+        [overload("Second")]
+        HRESULT Shared([in] INT32 value);
+    }
+}

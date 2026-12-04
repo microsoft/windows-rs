@@ -2,6 +2,7 @@ use super::*;
 
 pub struct Param {
     pub name: String,
+    pub span: Span,
     pub ty: metadata::Type,
     pub attributes: metadata::ParamAttributes,
     pub attrs: Vec<syn::Attribute>,
@@ -61,12 +62,14 @@ impl Encoder<'_> {
             return self.err(param, "param name not found");
         };
 
+        let span = name.ident.span();
         let name = name.ident.unraw_to_string();
         let ty = self.encode_type(&param.ty)?;
         let attributes = self.parse_param_attributes(&param.attrs)?;
 
         Ok(Param {
             name,
+            span,
             ty,
             attributes,
             attrs: param.attrs.clone(),
@@ -83,6 +86,7 @@ impl Encoder<'_> {
 
         Ok(Param {
             name: name.unraw_to_string(),
+            span: name.span(),
             ty,
             attributes,
             attrs: param.attrs.clone(),
@@ -117,6 +121,7 @@ impl Encoder<'_> {
     }
 
     pub fn encode_params(&mut self, params: &[Param], arch: i32) -> Result<(), Error> {
+        self.validate_param_names(params)?;
         let names: Vec<_> = params.iter().map(|param| param.name.as_str()).collect();
         let types: Vec<_> = params.iter().map(|param| param.ty.clone()).collect();
         let optional: Vec<_> = params
@@ -181,7 +186,6 @@ impl Encoder<'_> {
 
     pub fn collect_params(&mut self, sig: &syn::Signature) -> Result<Vec<Param>, Error> {
         let mut params = vec![];
-        let mut param_names = HashSet::new();
 
         for arg in &sig.inputs {
             match arg {
@@ -189,19 +193,36 @@ impl Encoder<'_> {
                     return self.err(receiver, "unexpected `self` parameter");
                 }
                 syn::FnArg::Typed(pt) => {
-                    let syn::Pat::Ident(ref name) = *pt.pat else {
-                        return self.err(pt, "param name not found");
-                    };
-
-                    if !param_names.insert(name.ident.unraw_to_string()) {
-                        return self.err(&name.ident, "param names must be unique");
-                    }
-
                     params.push(self.param(pt)?);
                 }
             }
         }
 
         Ok(params)
+    }
+
+    pub fn validate_param_names(&self, params: &[Param]) -> Result<(), Error> {
+        let mut names = HashSet::new();
+        for param in params {
+            if !names.insert(&param.name) {
+                return self.err(param.span, "param names must be unique");
+            }
+        }
+        Ok(())
+    }
+
+    pub fn collect_generics(&self, generics: &syn::Generics) -> Result<Vec<String>, Error> {
+        let mut names = Vec::with_capacity(generics.params.len());
+        for generic in &generics.params {
+            let syn::GenericParam::Type(generic) = generic else {
+                return self.err(generic, "only type generic parameters are supported");
+            };
+            let name = generic.ident.unraw_to_string();
+            if names.contains(&name) {
+                return self.err(&generic.ident, "generic parameter names must be unique");
+            }
+            names.push(name);
+        }
+        Ok(names)
     }
 }

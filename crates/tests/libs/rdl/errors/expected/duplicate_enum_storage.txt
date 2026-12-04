@@ -1,0 +1,2 @@
+error: duplicate enum member name
+ --> errors/input/duplicate_enum_storage.rdl:5:9

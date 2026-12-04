@@ -1,0 +1,2 @@
+error: duplicate declaration `Value`
+ --> errors/input/duplicate_types.rdl:7:11

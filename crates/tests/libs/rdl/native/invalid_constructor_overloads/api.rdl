@@ -13,9 +13,9 @@ mod Test {
     #[ExclusiveTo(Widget)]
     interface IFactory {
         #[DefaultOverload]
-        #[Overload("Create")]
-        fn WithName(&self, #[in] name: String) -> Widget;
-        #[Overload("Create")]
-        fn WithPass(&self, #[in] values: [i32]) -> Widget;
+        #[Overload("WithName")]
+        fn Create(&self, #[in] name: String) -> Widget;
+        #[Overload("WithPass")]
+        fn Create(&self, #[in] values: [i32]) -> Widget;
     }
 }

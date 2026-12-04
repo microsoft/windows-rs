@@ -49,6 +49,13 @@ Fixtures cover activation, composition, statics, closed generic interface collis
 ambiguous methods/properties/events, overload families, and invalid factories and static names.
 Overload fixtures include same-interface and cross-version families, zero/one/two defaults, partial
 ambiguity, identical signatures, unannotated methods, and input/output arity including fill arrays.
+Duplicate interface fixtures reject repeated ABI names in methods, overload attributes, and property
+accessors, including properties of different types and collisions with ordinary methods. Portable
+tests also preserve repeated Win32 names and architecture-specific declarations through roundtrips.
+Record and enum duplicate fixtures require MIDL's duplicate-member diagnostic. Portable diagnostics
+cover nested records, unions, bitfields, attribute declarations and arguments, parameters, generic
+parameters, and namespace declarations. Positive cases preserve separate name scopes, enum aliases,
+anonymous bitfield padding, generic arity, and disjoint architecture masks, including raw attributes.
 Static overloads preserve their annotations. A bare original method can gain annotated overloads
 in later versions of the same contract; same-version mixed declarations are rejected. The versioned
 fixtures cover legacy and API-contract versions, shared and distinct ABI names, and inherited method

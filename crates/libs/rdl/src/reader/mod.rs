@@ -200,6 +200,9 @@ impl Reader {
 
         let reference = std::sync::Arc::new(metadata::reader::Index::new(reference));
         validate_use_declarations(&input, &index, &reference)?;
+        let mut declarations = metadata::writer::File::new("Declarations");
+        declarations.set_reference(reference.clone());
+        index.validate(&mut declarations)?;
 
         // Encode declarations first so classes can reuse interface signatures and accessor metadata.
         let classes = if index.namespaces.values().any(|members| {
@@ -209,8 +212,6 @@ impl Reader {
                 .flatten()
                 .any(|(_, item)| matches!(item, Item::Class(_)))
         }) {
-            let mut declarations = metadata::writer::File::new("Declarations");
-            declarations.set_reference(reference.clone());
             for (namespace, members) in &index.namespaces {
                 for (file, item) in members.types.values().flatten() {
                     if !matches!(item, Item::Class(_) | Item::Interface(_)) {
@@ -350,9 +351,11 @@ pub(crate) fn item_names(path: impl AsRef<Path>, namespace: &str) -> Result<Vec<
     read_names(path, namespace, |ns| {
         ns.types
             .keys()
-            .chain(ns.functions.keys())
-            .chain(ns.constants.keys())
-            .cloned()
+            .map(|name| metadata::trim_tick(name).to_string())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .chain(ns.functions.keys().cloned())
+            .chain(ns.constants.keys().cloned())
             .collect()
     })
 }
@@ -606,7 +609,22 @@ struct Encoder<'a> {
     classes: Option<&'a ClassMetadata<'a>>,
 }
 
+#[derive(Clone, Copy)]
+struct TypeScope<'a> {
+    namespace: &'a str,
+    file: &'a File,
+    generics: &'a [String],
+}
+
 impl Encoder<'_> {
+    fn type_scope(&self) -> TypeScope<'_> {
+        TypeScope {
+            namespace: self.namespace,
+            file: self.file,
+            generics: &self.generics,
+        }
+    }
+
     fn error<S: Spanned>(&self, spanned: S, message: &str) -> Error {
         let start = spanned.span().start();
 
@@ -685,13 +703,21 @@ impl Encoder<'_> {
     }
 
     fn encode_type(&self, ty: &syn::Type) -> Result<metadata::Type, Error> {
+        self.encode_type_in(ty, self.type_scope())
+    }
+
+    fn encode_type_in(
+        &self,
+        ty: &syn::Type,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         match ty {
-            syn::Type::Path(ty) => self.encode_type_path(ty),
-            syn::Type::Ptr(ty) => self.encode_type_ptr(ty),
-            syn::Type::Reference(ty) => self.encode_type_reference(ty),
-            syn::Type::Slice(ty) => self.encode_type_slice(ty),
-            syn::Type::Array(ty) => self.encode_type_array(ty),
-            syn::Type::BareFn(ty) => self.encode_type_fn_ptr(ty),
+            syn::Type::Path(ty) => self.encode_type_path(ty, scope),
+            syn::Type::Ptr(ty) => self.encode_type_ptr(ty, scope),
+            syn::Type::Reference(ty) => self.encode_type_reference(ty, scope),
+            syn::Type::Slice(ty) => self.encode_type_slice(ty, scope),
+            syn::Type::Array(ty) => self.encode_type_array(ty, scope),
+            syn::Type::BareFn(ty) => self.encode_type_fn_ptr(ty, scope),
             rest => self.err(rest, "type not supported"),
         }
     }
@@ -720,64 +746,16 @@ impl Encoder<'_> {
         Ok(flags)
     }
 
-    /// Resolves unqualified attribute-argument type names in the attribute's namespace first.
-    fn encode_type_in_attr_ns(
-        &self,
-        attr_ns: &str,
-        ty: &syn::Type,
-    ) -> Result<metadata::Type, Error> {
-        if attr_ns == self.namespace {
-            return self.encode_type(ty);
-        }
-
-        if let syn::Type::Path(type_path) = ty
-            && type_path.qself.is_none()
-            && type_path.path.leading_colon.is_none()
-        {
-            let segs: Vec<String> = type_path
-                .path
-                .segments
-                .iter()
-                .map(|s| s.ident.to_string())
-                .collect();
-
-            if !segs.is_empty() && !segs.iter().any(|s| s == "super") {
-                let name = segs.last().unwrap();
-                let candidate_ns = if segs.len() == 1 {
-                    attr_ns.to_string()
-                } else {
-                    format!("{}.{}", attr_ns, segs[..segs.len() - 1].join("."))
-                };
-
-                if self.index.contains(&candidate_ns, name)
-                    || self
-                        .output
-                        .reference()
-                        .is_some_and(|r| r.contains(&candidate_ns, name))
-                {
-                    let tn = metadata::TypeName {
-                        namespace: candidate_ns.clone(),
-                        name: name.clone(),
-                        generics: vec![],
-                    };
-                    return Ok(if self.type_is_value(&candidate_ns, name) {
-                        metadata::Type::ValueName(tn)
-                    } else {
-                        metadata::Type::ClassName(tn)
-                    });
-                }
-            }
-        }
-
-        self.encode_type(ty)
-    }
-
     fn type_is_value(&self, namespace: &str, name: &str) -> bool {
-        self.index.is_value_type(namespace, name)
-            || self
-                .output
+        if self.index.contains(namespace, name) {
+            self.index.is_value_type(namespace, name)
+        } else {
+            self.output
                 .reference()
-                .and_then(|r| r.get(namespace, name).next())
+                .and_then(|r| {
+                    r.get(namespace, metadata::trim_tick(name))
+                        .find(|def| def.name() == name)
+                })
                 .is_some_and(|def| {
                     matches!(
                         def.category(),
@@ -785,15 +763,26 @@ impl Encoder<'_> {
                             | metadata::reader::TypeCategory::Enum
                     )
                 })
+        }
     }
 
-    fn encode_type_slice(&self, ty: &syn::TypeSlice) -> Result<metadata::Type, Error> {
-        Ok(metadata::Type::Array(Box::new(self.encode_type(&ty.elem)?)))
+    fn encode_type_slice(
+        &self,
+        ty: &syn::TypeSlice,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
+        Ok(metadata::Type::Array(Box::new(
+            self.encode_type_in(&ty.elem, scope)?,
+        )))
     }
 
-    fn encode_type_array(&self, ty: &syn::TypeArray) -> Result<metadata::Type, Error> {
+    fn encode_type_array(
+        &self,
+        ty: &syn::TypeArray,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         Ok(metadata::Type::ArrayFixed(
-            Box::new(self.encode_type(&ty.elem)?),
+            Box::new(self.encode_type_in(&ty.elem, scope)?),
             self.encode_lit_int::<usize>(&ty.len)?,
         ))
     }
@@ -1115,7 +1104,11 @@ impl Encoder<'_> {
         value.ok_or_else(|| self.error(expr, "value not valid"))
     }
 
-    fn encode_type_fn_ptr(&self, ty: &syn::TypeBareFn) -> Result<metadata::Type, Error> {
+    fn encode_type_fn_ptr(
+        &self,
+        ty: &syn::TypeBareFn,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         if ty.lifetimes.is_some() || ty.unsafety.is_some() || ty.variadic.is_some() {
             return self.err(ty, "qualified or variadic function pointer is unsupported");
         }
@@ -1137,7 +1130,7 @@ impl Encoder<'_> {
                         "function pointer parameters must be unnamed and unattributed",
                     );
                 }
-                let encoded = self.encode_type(&param.ty)?;
+                let encoded = self.encode_type_in(&param.ty, scope)?;
                 if encoded == metadata::Type::Void {
                     return self.err(param, "function pointer parameter cannot be void");
                 }
@@ -1146,14 +1139,21 @@ impl Encoder<'_> {
             .collect::<Result<_, _>>()?;
         Ok(metadata::Type::FnPtr(Box::new(metadata::Signature {
             flags,
-            return_type: self.encode_return_type(&ty.output)?,
+            return_type: match &ty.output {
+                syn::ReturnType::Type(_, ty) => self.encode_type_in(ty, scope)?,
+                syn::ReturnType::Default => metadata::Type::Void,
+            },
             types,
         })))
     }
 
-    fn encode_type_reference(&self, ty: &syn::TypeReference) -> Result<metadata::Type, Error> {
+    fn encode_type_reference(
+        &self,
+        ty: &syn::TypeReference,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         let is_mut = ty.mutability.is_some();
-        let ty = self.encode_type(&ty.elem)?;
+        let ty = self.encode_type_in(&ty.elem, scope)?;
 
         let ty = if is_mut {
             metadata::Type::RefMut(Box::new(ty))
@@ -1164,9 +1164,13 @@ impl Encoder<'_> {
         Ok(ty)
     }
 
-    fn encode_type_ptr(&self, ty: &syn::TypePtr) -> Result<metadata::Type, Error> {
+    fn encode_type_ptr(
+        &self,
+        ty: &syn::TypePtr,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         let is_mut = ty.mutability.is_some();
-        let encoded = self.encode_type(&ty.elem)?;
+        let encoded = self.encode_type_in(&ty.elem, scope)?;
 
         let ty = match encoded {
             metadata::Type::PtrMut(inner, pointers) if is_mut => {
@@ -1187,14 +1191,26 @@ impl Encoder<'_> {
         Ok(ty)
     }
 
-    fn encode_type_path(&self, ty: &syn::TypePath) -> Result<metadata::Type, Error> {
+    fn encode_type_path(
+        &self,
+        ty: &syn::TypePath,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         if ty.qself.is_some() {
             return self.err(ty, "qualified associated types are not supported");
         }
-        self.encode_path(&ty.path)
+        self.encode_path_in(&ty.path, scope)
     }
 
     fn encode_path(&self, ty: &syn::Path) -> Result<metadata::Type, Error> {
+        self.encode_path_in(ty, self.type_scope())
+    }
+
+    fn encode_path_in(
+        &self,
+        ty: &syn::Path,
+        scope: TypeScope<'_>,
+    ) -> Result<metadata::Type, Error> {
         if ty.segments.len() == 1 && ty.segments[0].ident == "ptr64" {
             if let syn::PathArguments::AngleBracketed(arguments) = &ty.segments[0].arguments
                 && arguments.args.len() == 1
@@ -1202,20 +1218,20 @@ impl Encoder<'_> {
                     arguments.args.first()
             {
                 return Ok(metadata::Type::Ptr64(
-                    Box::new(self.encode_type(&pointer.elem)?),
+                    Box::new(self.encode_type_in(&pointer.elem, scope)?),
                     pointer.const_token.is_some(),
                 ));
             }
             return self.err(ty, "ptr64 requires one explicit pointer type argument");
         }
         let mut path = vec![];
-        // Nested type names are indexed without raw identifier prefixes.
+        // Keep source spelling for primitive names, but resolve symbols without raw prefixes.
         let mut unraw = vec![];
 
         for segment in &ty.segments {
             if segment.ident == "super" {
                 if path.is_empty() {
-                    for part in self.namespace.split('.') {
+                    for part in scope.namespace.split('.') {
                         path.push(part.to_string());
                         unraw.push(part.to_string());
                     }
@@ -1238,42 +1254,27 @@ impl Encoder<'_> {
         {
             for argument in &arguments.args {
                 if let syn::GenericArgument::Type(ty) = argument {
-                    generics.push(self.encode_type(ty)?);
+                    generics.push(self.encode_type_in(ty, scope)?);
                 }
             }
         }
 
         if path.len() == 1 {
-            if let Some(number) = self.generics.iter().position(|generic| *generic == path[0]) {
+            if let Some(ty) = builtin_type(&path[0]) {
+                return Ok(ty);
+            }
+            if let Some(number) = scope
+                .generics
+                .iter()
+                .position(|generic| *generic == unraw[0])
+            {
                 return Ok(metadata::Type::Generic(
-                    path[0].clone(),
+                    unraw[0].clone(),
                     number.try_into().unwrap(),
                 ));
             }
-
-            match path[0].as_str() {
-                "bool" => return Ok(metadata::Type::Bool),
-                "i8" => return Ok(metadata::Type::I8),
-                "u8" => return Ok(metadata::Type::U8),
-                "i16" => return Ok(metadata::Type::I16),
-                "u16" => return Ok(metadata::Type::U16),
-                "i32" => return Ok(metadata::Type::I32),
-                "u32" => return Ok(metadata::Type::U32),
-                "i64" => return Ok(metadata::Type::I64),
-                "u64" => return Ok(metadata::Type::U64),
-                "f32" => return Ok(metadata::Type::F32),
-                "f64" => return Ok(metadata::Type::F64),
-                "isize" => return Ok(metadata::Type::ISize),
-                "usize" => return Ok(metadata::Type::USize),
-
-                "void" => return Ok(metadata::Type::Void),
-                "String" => return Ok(metadata::Type::String),
-                "Object" => return Ok(metadata::Type::Object),
-                "Char16" => return Ok(metadata::Type::Char),
-
-                _ => {}
-            }
         }
+        let path = unraw;
 
         let nested = |namespace: &str, name: &str| -> Result<Option<metadata::Type>, Error> {
             if !name.contains('/') {
@@ -1302,13 +1303,6 @@ impl Encoder<'_> {
             }
             Ok(None)
         };
-        // The owner keeps its spelling; nested segments use their unraw names.
-        let nested_name = |start: usize| {
-            std::iter::once(path[start].as_str())
-                .chain(unraw[start + 1..].iter().map(String::as_str))
-                .collect::<Vec<_>>()
-                .join("/")
-        };
         let mut candidates: Vec<(String, metadata::Type)> = vec![];
         let mut add = |namespace: &str, name: &str| -> Result<(), Error> {
             if let Some(ty) = nested(namespace, name)?
@@ -1319,37 +1313,38 @@ impl Encoder<'_> {
             Ok(())
         };
         for split in 0..path.len().saturating_sub(1) {
-            let name = nested_name(split);
+            let name = path[split..].join("/");
             if split == 0 {
-                add(self.namespace, &name)?;
+                add(scope.namespace, &name)?;
             } else {
                 let namespace = path[..split].join(".");
                 add(&namespace, &name)?;
-                add(&format!("{}.{namespace}", self.namespace), &name)?;
+                add(&format!("{}.{namespace}", scope.namespace), &name)?;
             }
         }
 
         let (name, namespace) = path.split_last().unwrap();
 
         let namespace = if namespace.is_empty() {
-            self.namespace.to_string()
+            scope.namespace.to_string()
         } else {
             namespace.join(".")
         };
 
         let make_type = |namespace: &str| -> Option<metadata::Type> {
-            if self.index.contains(namespace, name)
+            let definition = type_def_name(name, generics.len());
+            if self.index.contains(namespace, &definition)
                 || self
                     .output
                     .reference()
-                    .is_some_and(|r| r.contains(namespace, name))
+                    .is_some_and(|r| r.get(namespace, name).any(|def| def.name() == definition))
             {
                 let tn = metadata::TypeName {
                     namespace: namespace.to_string(),
                     name: name.clone(),
                     generics: generics.clone(),
                 };
-                if self.type_is_value(namespace, name) {
+                if self.type_is_value(namespace, &definition) {
                     Some(metadata::Type::ValueName(tn))
                 } else {
                     Some(metadata::Type::ClassName(tn))
@@ -1359,14 +1354,15 @@ impl Encoder<'_> {
             }
         };
 
-        let relative = format!("{}.{}", self.namespace, namespace);
+        let relative = format!("{}.{}", scope.namespace, namespace);
         // Glob imports apply only to single-segment names.
         let found = make_type(&namespace)
             .or_else(|| make_type(&relative))
             .or_else(|| {
                 (path.len() == 1)
                     .then(|| {
-                        self.file
+                        scope
+                            .file
                             .uses
                             .iter()
                             .filter_map(glob_use_namespace)
@@ -1414,7 +1410,7 @@ impl Encoder<'_> {
     ) -> Option<metadata::reader::TypeDef<'_>> {
         get_nested(self.output.reference()?, namespace, name)
             .into_iter()
-            .next()
+            .find(|def| def.name() == name.rsplit('/').next().unwrap())
     }
 
     fn encode_return_type(&self, ty: &syn::ReturnType) -> Result<metadata::Type, Error> {
@@ -1442,11 +1438,12 @@ impl Encoder<'_> {
                     self.validate_type_is_winrt(span, generic_ty)?;
                 }
 
-                if let Some(is_winrt) = self.index.is_winrt(&tn.namespace, &tn.name) {
+                let name = type_def_name(&tn.name, tn.generics.len());
+                if let Some(is_winrt) = self.index.is_winrt(&tn.namespace, &name) {
                     if !is_winrt {
                         return self.err(span, "WinRT types cannot refer to non-WinRT types");
                     }
-                } else if let Some(def) = self.nested_reference(&tn.namespace, &tn.name)
+                } else if let Some(def) = self.nested_reference(&tn.namespace, &name)
                     && !def
                         .flags()
                         .contains(metadata::TypeAttributes::WindowsRuntime)
@@ -1587,7 +1584,7 @@ fn glob_use_namespace(use_item: &syn::ItemUse) -> Option<String> {
     fn extract(tree: &syn::UseTree, parts: &mut Vec<String>) -> bool {
         match tree {
             syn::UseTree::Path(p) => {
-                parts.push(p.ident.to_string());
+                parts.push(p.ident.unraw_to_string());
                 extract(&p.tree, parts)
             }
             syn::UseTree::Glob(_) => true,

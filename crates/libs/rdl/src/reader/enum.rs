@@ -147,15 +147,18 @@ impl Encoder<'_> {
         );
 
         let type_name = metadata::Type::value_named(self.namespace, self.name);
+        let mut names = HashSet::from(["value__".to_string()]);
 
         for variant in &item.variants {
+            let name = variant.ident.unraw_to_string();
+            if !names.insert(name.clone()) {
+                return self.err(&variant.ident, "duplicate enum member name");
+            }
             self.validate_associated_enum_storage(
                 &variant.attrs,
                 &type_name,
                 self.read_arch(&item.attrs)?.unwrap_or(-1),
             )?;
-            let name = variant.ident.unraw_to_string();
-
             let field = self.output.Field(
                 &name,
                 &type_name,

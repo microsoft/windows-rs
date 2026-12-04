@@ -53,19 +53,7 @@ impl Encoder<'_> {
             | metadata::TypeAttributes::Sealed
             | metadata::TypeAttributes::WindowsRuntime;
 
-        self.generics = item
-            .sig
-            .generics
-            .params
-            .iter()
-            .map(|generic| {
-                if let syn::GenericParam::Type(ty) = generic {
-                    Ok(ty.ident.to_string())
-                } else {
-                    Err(self.error(generic, "only type generic parameters are supported"))
-                }
-            })
-            .collect::<Result<Vec<_>, Error>>()?;
+        self.generics = self.collect_generics(&item.sig.generics)?;
 
         let mut name = self.name.to_string();
 

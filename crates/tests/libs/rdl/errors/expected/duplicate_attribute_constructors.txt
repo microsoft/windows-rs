@@ -1,0 +1,2 @@
+error: duplicate attribute constructor
+ --> errors/input/duplicate_attribute_constructors.rdl:5:9

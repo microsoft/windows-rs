@@ -1,0 +1,2 @@
+error: duplicate declaration `Value`1`
+ --> errors/input/duplicate_generic_declarations.rdl:4:15

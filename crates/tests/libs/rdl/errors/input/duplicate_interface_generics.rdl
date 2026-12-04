@@ -1,0 +1,6 @@
+#[win32]
+mod Test {
+    interface ITest<T, T> {
+        fn Method(&self, value: T);
+    }
+}

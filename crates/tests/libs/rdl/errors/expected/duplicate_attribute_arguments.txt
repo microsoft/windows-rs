@@ -1,0 +1,2 @@
+error: duplicate named attribute argument
+ --> errors/input/duplicate_attribute_arguments.rdl:7:24

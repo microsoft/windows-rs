@@ -1,0 +1,2 @@
+error: `Apis` conflicts with the generated function and constant container
+ --> errors/input/duplicate_apis_type.rdl:3:12

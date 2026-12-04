@@ -1,0 +1,5 @@
+#[win32]
+mod Test {
+    interface Value<T> {}
+    interface r#Value<U> {}
+}

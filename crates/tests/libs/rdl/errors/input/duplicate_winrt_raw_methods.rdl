@@ -1,0 +1,8 @@
+#[winrt]
+mod Test {
+    #[guid(auto)]
+    interface ITest {
+        fn Method(&self);
+        fn r#Method(&self);
+    }
+}
