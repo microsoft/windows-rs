@@ -1232,7 +1232,7 @@ fn transient(error: &windows_core::Error) -> bool {
     error.code() == ELEMENT_UNAVAILABLE || error.code() == UIA_TIMEOUT
 }
 
-// Identifies the top-level window whose subtree failed so it can be matched with the window probe.
+// Identifies the top-level window whose subtree search failed.
 fn log_root(root: &IUIAutomationElement, error: &windows_core::Error) {
     if transient(error) {
         return;

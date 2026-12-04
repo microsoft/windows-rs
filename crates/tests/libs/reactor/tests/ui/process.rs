@@ -3,7 +3,7 @@ use std::fs::{self, File};
 use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -12,10 +12,13 @@ static NEXT_LOG: AtomicU32 = AtomicU32::new(0);
 struct Host {
     child: Child,
     directory: PathBuf,
+    _serial: MutexGuard<'static, ()>,
 }
 
 impl Host {
     fn spawn(fixture: &str) -> Result<Self> {
+        // The lock protects no shared state; an assertion failure must not block later fixtures.
+        let serial = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
         let directory = loop {
             let directory = std::env::temp_dir().join(format!(
                 "reactor-ui-{}-{}",
@@ -35,7 +38,11 @@ impl Host {
             .stderr(File::create(directory.join("stderr.txt"))?)
             .spawn()?;
         eprintln!("fixture {fixture}: pid {}", child.id());
-        Ok(Self { child, directory })
+        Ok(Self {
+            child,
+            directory,
+            _serial: serial,
+        })
     }
 
     fn wait(&mut self, deadline: Instant) -> Result<ExitStatus> {
@@ -93,13 +100,10 @@ impl Drop for Host {
 }
 
 pub fn run(fixture: &'static str, test: fn(&Automation) -> Result<()>) -> Result<()> {
-    // Serialize this suite even when Cargo uses its default test-thread count.
-    let _serial = SERIAL.lock().unwrap();
     let mut host = Host::spawn(fixture)?;
     match drive(&mut host, fixture, test) {
         Ok(()) => host.remove_logs(),
         Err(error) => {
-            probe_windows(host.child.id());
             if let Err(cleanup) = host.stop() {
                 eprintln!("fixture cleanup also failed: {cleanup}");
             }
@@ -108,91 +112,11 @@ pub fn run(fixture: &'static str, test: fn(&Automation) -> Result<()>) -> Result
     }
 }
 
-// Logs the window under the cursor and the foreground window, to show whether injected input could
-// reach the fixture, then tells a stalled fixture UI thread apart from a slow UI Automation service
-// using window messages that do not go through UI Automation.
-fn probe_windows(process: u32) {
-    unsafe {
-        let mut cursor = POINT::default();
-        if GetCursorPos(&mut cursor).as_bool() {
-            eprintln!(
-                "probe: cursor ({}, {}) over {}; foreground {}",
-                cursor.x,
-                cursor.y,
-                describe_window(WindowFromPoint(cursor)),
-                describe_window(GetForegroundWindow())
-            );
-        }
-        let mut window = std::ptr::null_mut();
-        loop {
-            window = FindWindowExW(
-                std::ptr::null_mut(),
-                window,
-                windows_core::PCWSTR::null(),
-                windows_core::PCWSTR::null(),
-            );
-            if window.is_null() {
-                break;
-            }
-            let mut owner = 0;
-            let thread = GetWindowThreadProcessId(window, &mut owner);
-            if owner != process {
-                continue;
-            }
-            let class = window_class(window);
-            let start = Instant::now();
-            let mut result = 0;
-            let replied = SendMessageTimeoutW(
-                window,
-                WM_NULL as u32,
-                0,
-                0,
-                SMTO_BLOCK as u32,
-                5000,
-                &mut result,
-            ) != 0;
-            let elapsed = start.elapsed().as_millis();
-            if replied {
-                eprintln!(
-                    "probe: {class} {window:?} thread {thread} replied to WM_NULL in {elapsed} ms"
-                );
-            } else {
-                eprintln!(
-                    "probe: {class} {window:?} thread {thread} no WM_NULL reply after {elapsed} ms"
-                );
-            }
-        }
-    }
-}
-
-fn window_class(window: HWND) -> String {
-    let mut class = [0u16; 64];
-    let length = unsafe {
-        GetClassNameW(
-            window,
-            windows_core::PWSTR(class.as_mut_ptr()),
-            class.len() as i32,
-        )
-    } as usize;
-    String::from_utf16_lossy(&class[..length])
-}
-
-fn describe_window(window: HWND) -> String {
-    if window.is_null() {
-        return "no window".to_string();
-    }
-    let mut process = 0;
-    unsafe { GetWindowThreadProcessId(window, &mut process) };
-    format!("{} {window:?} pid {process}", window_class(window))
-}
-
 pub fn run_to_exit(fixture: &str) -> Result<()> {
-    let _serial = SERIAL.lock().unwrap();
     let mut host = Host::spawn(fixture)?;
     match host.wait(Instant::now() + Duration::from_secs(30)) {
         Ok(_) => host.remove_logs(),
         Err(error) => {
-            probe_windows(host.child.id());
             host.stop()?;
             Err(format!("{fixture}: {error}\n{}", host.output()?).into())
         }
@@ -277,7 +201,6 @@ fn drag_source_is_stopped_after_driver_failure() -> Result<()> {
 }
 
 fn input_failure(fixture: &'static str, test: fn(&Automation) -> Result<()>) -> Result<()> {
-    let serial = SERIAL.lock().unwrap();
     let mut host = Host::spawn(fixture)?;
     let result = drive(&mut host, fixture, test);
     let deadline = Instant::now() + Duration::from_secs(5);
@@ -286,7 +209,6 @@ fn input_failure(fixture: &'static str, test: fn(&Automation) -> Result<()>) -> 
     }
     let released = unsafe { GetAsyncKeyState(0x01) } & i16::MIN == 0;
     host.stop()?;
-    drop(serial);
     let error = result.unwrap_err();
     assert_eq!(error.to_string(), "input driver failure probe");
     assert!(
@@ -427,6 +349,7 @@ fn child_panic_is_reported() -> Result<()> {
 #[test]
 fn hung_child_is_terminated() -> Result<()> {
     let mut host = Host::spawn("hang")?;
+    let serialized = matches!(SERIAL.try_lock(), Err(std::sync::TryLockError::WouldBlock));
     let startup = Instant::now() + Duration::from_secs(10);
     while !fs::read_to_string(host.directory.join("stderr.txt"))?.contains("UI fixture hang probe")
     {
@@ -444,16 +367,19 @@ fn hung_child_is_terminated() -> Result<()> {
     host.stop()?;
     assert!(host.child.try_wait()?.is_some());
     assert!(host.output()?.contains("UI fixture hang probe"));
-    host.remove_logs()
+    host.remove_logs()?;
+    assert!(
+        serialized,
+        "fixture lifetime did not hold the serialization lock"
+    );
+    Ok(())
 }
 
 #[test]
 fn early_successful_exit_is_rejected() -> Result<()> {
-    let serial = SERIAL.lock().unwrap();
     let mut host = Host::spawn("exit")?;
     let result = drive(&mut host, "exit", |ui| ui.value("input", ""));
     host.stop()?;
-    drop(serial);
     let error = result.unwrap_err();
     assert!(
         error
