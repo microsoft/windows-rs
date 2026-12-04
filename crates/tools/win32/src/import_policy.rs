@@ -181,6 +181,7 @@ pub const IMPORT_LIBS: &[&str] = &[
     "mfplay.lib",
     "onecore.lib",
     "onecoreuap.lib",
+    "onecore_apiset.lib",
     // Host synchronization functions must resolve before the VBS-enclave runtime.
     "vertdll.lib",
 ];
