@@ -39,12 +39,13 @@ mod Windows {
             }
             #[Windows::Foundation::Metadata::ContractVersion(OverlayContract, 65536)]
             #[Windows::Foundation::Metadata::ExclusiveTo(OverlayApp)]
-            #[guid(0x2c112604_c435_53d0_9be6_6431e39eb26c)]
+            #[guid(0xe074ee15_24c8_5e20_ab22_6f6a82bfe490)]
             interface IOverlayAppStatics {
                 #[Windows::Foundation::Metadata::Overload("Create")]
                 fn Create(&self, #[in] hwnd: i64) -> OverlayApp;
                 #[Windows::Foundation::Metadata::Overload("Create2")]
                 fn Create(&self, #[in] hwnd: i64, #[in] options: OverlayAppOptions) -> OverlayApp;
+                OverlayAppEnabled: bool;
             }
             #[Windows::Foundation::Metadata::ContractVersion(OverlayContract, 65536)]
             #[Windows::Foundation::Metadata::ExclusiveTo(OverlayCommand)]

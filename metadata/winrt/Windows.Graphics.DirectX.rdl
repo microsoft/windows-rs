@@ -38,6 +38,12 @@ mod Windows {
                 YccStudioG24LeftP709 = 22,
                 YccStudioG24LeftP2020 = 23,
                 YccStudioG24TopLeftP2020 = 24,
+                #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                RgbFullG10NoneP2020 = 25,
+                #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                RgbFullG22ExtNoneP709 = 26,
+                #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                RgbFullG22NoneP3 = 27,
             }
             #[Windows::Foundation::Metadata::ContractVersion(super::super::Foundation::UniversalApiContract, 65536)]
             #[repr(i32)]

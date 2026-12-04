@@ -1,0 +1,251 @@
+#[winrt]
+mod Windows {
+    mod AI {
+        mod IsolationSession {
+            mod Preview {
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionError)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x39e104da_6f4b_5fe8_a63f_f28fd8c3d606)]
+                interface IIsoSessionError {
+                    #[get]
+                    Code: HRESULT;
+                    #[get]
+                    IsError: bool;
+                    #[get]
+                    Message: String;
+                    #[get]
+                    Remediation: String;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionError)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0xd01fc5cc_fdfc_513a_9045_235932a03212)]
+                interface IIsoSessionErrorPreview2 {
+                    #[get]
+                    Diagnostics: String;
+                    #[get]
+                    FailingStage: String;
+                    #[get]
+                    UnderlyingError: HRESULT;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionError)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0xa81bc040_b534_5786_986e_9530bd12e588)]
+                interface IIsoSessionErrorPreview3 {
+                    fn Format(&self) -> String;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionOps)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0xabe3e450_1dd6_5c8f_88d1_f5522b785b96)]
+                interface IIsoSessionOps {
+                    #[get]
+                    BehaviorVersion: i32;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn AddUserAsync(&self, #[in] optEnterpriseAccountName: String, #[in] optWamToken: String) -> super::super::super::Foundation::IAsyncOperation<IsoSessionUserResult>;
+                    fn GetFeatureLevel(&self, #[in] feature: IsoSessionFeature) -> i32;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn RemoveUserAsync(&self, #[in] agentUserName: String) -> super::super::super::Foundation::IAsyncOperation<IsoSessionResult>;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn RunProcessWithOptionsAsync(&self, #[in] agentUserName: String, #[in] processPath: String, #[in] arguments: String, #[in] options: IsoSessionProcessOptions) -> super::super::super::Foundation::IAsyncOperation<IsoSessionProcessResult>;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn StartSessionAsync(&self, #[in] agentUserName: String, #[in] optWamToken: String) -> super::super::super::Foundation::IAsyncOperation<IsoSessionResult>;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn StopSessionAsync(&self, #[in] agentUserName: String) -> super::super::super::Foundation::IAsyncOperation<IsoSessionResult>;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionOps)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x2e26214d_02c1_5dc5_9ce7_f9a41cddd5b1)]
+                interface IIsoSessionOpsPreview2 {
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn AddUserAsync2(&self, #[in] optAppId: String, #[in] optEnterpriseAccountName: String, #[in] optWamToken: String) -> super::super::super::Foundation::IAsyncOperation<IsoSessionUserResult>;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionOps)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x142b6655_e129_570d_902f_c20483662239)]
+                interface IIsoSessionOpsPreview3 {
+                    #[get]
+                    IsLocalAgentUserSupported: bool;
+                    #[get]
+                    IsEnterpriseAgentUserSupported: bool;
+                    #[get]
+                    IsAppScopedRegistrationSupported: bool;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionOps)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x4d27018c_d1b8_5cdb_9e41_97635fbb59fd)]
+                interface IIsoSessionOpsPreview4 {
+                    #[get]
+                    IsDeducedEnterpriseAgentUserSupported: bool;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn AddUserAsync3(&self, #[in] optAppId: String, #[in] parentWindowId: super::super::super::UI::WindowId) -> super::super::super::Foundation::IAsyncOperation<IsoSessionUserResult>;
+                    #[Windows::Foundation::Metadata::RemoteAsync]
+                    fn StartSessionAsync2(&self, #[in] agentUserName: String, #[in] parentWindowId: super::super::super::UI::WindowId) -> super::super::super::Foundation::IAsyncOperation<IsoSessionResult>;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionProcess)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x1cccc074_ce04_527c_8b2f_d367930af570)]
+                interface IIsoSessionProcess {
+                    #[get]
+                    ErrorHandle: u64;
+                    #[get]
+                    ExitCode: i32;
+                    #[get]
+                    InputHandle: u64;
+                    #[get]
+                    OutputHandle: u64;
+                    fn CloseStandardInput(&self);
+                    fn ResizeConsole(&self, #[in] columns: u16, #[in] rows: u16);
+                    fn SendCtrlClose(&self);
+                    fn Terminate(&self);
+                    fn WaitForExit(&self, #[in] timeoutMs: u32) -> i32;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionProcessOptions)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x20e0f2f6_3b48_5f60_b97c_e856754ded74)]
+                interface IIsoSessionProcessOptions {
+                    #[get]
+                    Environment: super::super::super::Foundation::Collections::IMap<String, String>;
+                    InteractiveConsole: bool;
+                    RedirectStandardError: bool;
+                    RedirectStandardInput: bool;
+                    RedirectStandardOutput: bool;
+                    TimeoutMilliseconds: u32;
+                    WorkingDirectory: String;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionProcess)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0xeb6a3efa_736d_5301_a241_6d36eda0905a)]
+                interface IIsoSessionProcessPreview2 {
+                    #[get]
+                    IsRunning: bool;
+                    event Exited: super::super::super::Foundation::TypedEventHandler<IsoSessionProcess, Object>;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionProcessResult)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x30c5f8a5_efb8_5872_b8f9_be625090b9ba)]
+                interface IIsoSessionProcessResult {
+                    #[get]
+                    Error: IsoSessionError;
+                    #[get]
+                    Process: IsoSessionProcess;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionResult)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0xc0f5de66_c487_571c_87a0_13a0854a7db0)]
+                interface IIsoSessionResult {
+                    #[get]
+                    Error: IsoSessionError;
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::ExclusiveTo(IsoSessionUserResult)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[guid(0x8733fb07_cce2_5483_95a7_0a68cbd7641a)]
+                interface IIsoSessionUserResult {
+                    #[get]
+                    AgentUserName: String;
+                    #[get]
+                    AgentUserSid: String;
+                    #[get]
+                    EphemeralWorkspacePath: String;
+                    #[get]
+                    Error: IsoSessionError;
+                }
+                #[Windows::Foundation::Metadata::Activatable(1245184, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                class IsoSessionError {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionError,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionErrorPreview2,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionErrorPreview3,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[repr(i32)]
+                enum IsoSessionFeature {
+                    Unknown = 0,
+                    LocalAgentUser = 1,
+                    EnterpriseAgentUser = 2,
+                    AppScopedRegistration = 3,
+                    DeducedEnterpriseAgentUser = 4,
+                }
+                #[Windows::Foundation::Metadata::Activatable(1245184, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                class IsoSessionOps {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionOps,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionOpsPreview2,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionOpsPreview3,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionOpsPreview4,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                class IsoSessionProcess {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionProcess,
+                    #[Windows::Foundation::Metadata::ContractVersion("Windows.Foundation.UniversalApiContract", 1245184)]
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionProcessPreview2,
+                    super::super::super::Foundation::IClosable,
+                }
+                #[Windows::Foundation::Metadata::Activatable(1245184, "Windows.Foundation.UniversalApiContract")]
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                #[Windows::Foundation::Metadata::Threading(Both)]
+                class IsoSessionProcessOptions {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionProcessOptions,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                class IsoSessionProcessResult {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionProcessResult,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                class IsoSessionResult {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionResult,
+                }
+                #[Windows::Foundation::Metadata::ContractVersion(super::super::super::Foundation::UniversalApiContract, 1245184)]
+                #[Windows::Foundation::Metadata::Experimental]
+                #[Windows::Foundation::Metadata::MarshalingBehavior(Agile)]
+                class IsoSessionUserResult {
+                    #[Windows::Foundation::Metadata::Experimental]
+                    IIsoSessionUserResult,
+                }
+            }
+        }
+    }
+}
