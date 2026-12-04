@@ -32,6 +32,7 @@ jobs:
             target: x86_64-pc-windows-msvc
             runner: windows-2025-vs2026
             clang-exclude: ""
+            reactor-exclude: "--exclude test-reactor"
           - name: stable i686
             host: x86_64-pc-windows-msvc
             target: i686-pc-windows-msvc
@@ -89,13 +90,14 @@ jobs:
           path=$(cargo run -q -p tool-clang -- path)
           echo "LIBCLANG_PATH=$path" >> "$GITHUB_ENV"
         shell: bash
-      - uses: ./.github/actions/enable-animations
-        if: matrix.target == 'x86_64-pc-windows-msvc'
       - name: Test
         # The system Composition graph is excluded because Reactor consumers select the
         # incompatible lifted Composition stack. Cross-language tests run in interop.yml.
+        # reactor.yml owns the x64 test-reactor run with isolated features and COM diagnostics.
+        # Keep its non-UI tests on x86/Arm64 here, along with windows-reactor and setup tests.
         run: >-
           cargo test --all --target ${{ matrix.target }} ${{ matrix.clang-exclude }}
+          ${{ matrix.reactor-exclude }}
           --exclude windows-composition --exclude canvas-standalone --exclude text-vertical --exclude test_composition
           --exclude composition-standalone --exclude composition-minesweeper --exclude composition-canvas
           --exclude test_interop --exclude 'csharp-*'
