@@ -1,0 +1,9 @@
+#[win32]
+mod Windows {
+    mod Win32 {
+        #[library("api-ms-win-core-apiquery-l2-1-1.dll")]
+        extern fn GetApiSetModuleBaseName(#[in] #[read_only] contractName: PCSTR, #[in] bufferLength: UINT32, #[buffer(bufferLength)] #[out] moduleBaseName: PWSTR, #[opt] #[out] actualNameLength: *mut UINT32) -> HRESULT;
+        #[library("api-ms-win-core-apiquery-l2-1-0.dll")]
+        extern fn IsApiSetImplemented(#[in] #[read_only] Contract: PCSTR) -> BOOL;
+    }
+}
