@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [bindings, package, reactor-metadata, reactor, webview, win32, winrt, composition, roundtrip, yml, license, workspace, features, clang, clang-sys]
+        tool: [bindings, package, reactor-metadata, reactor, webview, win32, winrt, composition, roundtrip, "yml license workspace features", clang, clang-sys]
         include:
           - tool: win32
             args: --partial --sdk-imports --sdk-macros
@@ -55,10 +55,11 @@ jobs:
         if: contains(fromJSON('["clang", "clang-sys", "webview", "win32"]'), matrix.tool)
         with:
           resource-headers: ${{ matrix.tool == 'win32' }}
-      - name: Run
-        run: cargo run -p tool-${{ matrix.tool }} --release -- ${{ matrix.args }}
-      - name: Check
+      - name: Generate and check
         shell: bash
         run: |
-          git add -N .
-          git diff --exit-code || (echo '::error::Generated `tool-${{ matrix.tool }}` is out-of-date. Please run `cargo run -p tool-${{ matrix.tool }} -- ${{ matrix.args }}`'; exit 1)
+          for tool in ${{ matrix.tool }}; do
+            cargo run -p "tool-$tool" --release -- ${{ matrix.args }}
+            git add -N .
+            git diff --exit-code || (echo "::error::Generated tool-$tool is out-of-date. Please run cargo run -p tool-$tool -- ${{ matrix.args }}"; exit 1)
+          done
