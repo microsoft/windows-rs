@@ -706,6 +706,14 @@ mod Windows {
             D3DDDIPOOL_NONLOCALVIDMEM = 4,
             D3DDDIPOOL_STAGINGMEM = 5,
         }
+        #[repr(i32)]
+        enum D3DDDI_QOS {
+            D3DDDI_QOS_HIGH = 0,
+            D3DDDI_QOS_MEDIUM = 1,
+            D3DDDI_QOS_LOW = 2,
+            D3DDDI_QOS_ECO = 5,
+            D3DDDI_QOS_UTILITY = 6,
+        }
         struct D3DDDI_QUERYREGISTRY_FLAGS {
             Anonymous: union {
                 Anonymous: struct {
@@ -1347,6 +1355,7 @@ mod Windows {
             DXGK_DRIVER_FEATURE_NOTIFY_RESIDENCY2 = 43,
             DXGK_DRIVER_FEATURE_PROCESS_DEBUG_BLOB_COLLECTION = 45,
             DXGK_DRIVER_FEATURE_PANEL_BUFFER_CONTROL = 46,
+            DXGK_DRIVER_FEATURE_ENGINE_PPM_SETTINGS = 47,
             DXGK_DRIVER_FEATURE_INTELLIGENT_CARVEOUT = 48,
             DXGK_DRIVER_FEATURE_TARGET_PROPERTY_MAP = 49,
             DXGK_DRIVER_FEATURE_PARTITION_SEGMENT = 51,
@@ -1406,6 +1415,7 @@ mod Windows {
             DXGK_FEATURE_NOTIFY_RESIDENCY2 = 43,
             DXGK_FEATURE_PROCESS_DEBUG_BLOB_COLLECTION = 45,
             DXGK_FEATURE_PANEL_BUFFER_CONTROL = 46,
+            DXGK_FEATURE_ENGINE_PPM_SETTINGS = 47,
             DXGK_FEATURE_INTELLIGENT_CARVEOUT = 48,
             DXGK_FEATURE_TARGET_PROPERTY_MAP = 49,
             DXGK_FEATURE_PARTITION_SEGMENT = 51,

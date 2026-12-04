@@ -4,11 +4,32 @@ mod Windows {
         const CLIENTADDRESS_LENGTH: i32 = 30;
         const CLIENTNAME_LENGTH: i32 = 20;
         const DOMAIN_LENGTH: i32 = 17;
+        const EXPERIMENTAL_HEADLESS_PARENT_SESSION_CALLER: u32 = 4294967295;
+        const EXPERIMENTAL_HEADLESS_PARENT_SESSION_CONSOLE: u32 = 4294967294;
+        struct EXPERIMENTAL_HEADLESS_SESSION_PARAMS {
+            Size: ULONG,
+            Kind: EXPERIMENTAL_WTS_HEADLESS_SESSION_KIND,
+            LogonTimeoutMs: ULONG,
+            cbAuthIdentity: ULONG,
+            pAuthIdentity: *mut SEC_WINNT_AUTH_IDENTITY_EX2,
+            pszInitialProgram: LPWSTR,
+            ParentSessionId: ULONG,
+        }
+        #[arch(X64 | Arm64)]
+        const EXPERIMENTAL_HEADLESS_SESSION_PARAMS_V1_SIZE: u64 = 36;
+        #[arch(X86)]
+        const EXPERIMENTAL_HEADLESS_SESSION_PARAMS_V1_SIZE: u32 = 28;
+        #[repr(i32)]
+        enum EXPERIMENTAL_WTS_HEADLESS_SESSION_KIND {
+            WTSHeadlessSessionKindUtility = 0,
+            WTSHeadlessSessionKindFull = 1,
+        }
         const IDASYNC: i32 = 32001;
         const MAX_DATE_TIME_LENGTH: i32 = 56;
         const MAX_ELAPSED_TIME_LENGTH: i32 = 15;
         const NOTIFY_FOR_ALL_SESSIONS: i32 = 1;
         const NOTIFY_FOR_THIS_SESSION: i32 = 0;
+        type PEXPERIMENTAL_HEADLESS_SESSION_PARAMS = *mut EXPERIMENTAL_HEADLESS_SESSION_PARAMS;
         const PRODUCTINFO_COMPANYNAME_LENGTH: i32 = 256;
         const PRODUCTINFO_PRODUCTID_LENGTH: i32 = 4;
         struct PRODUCT_INFOA {
@@ -576,6 +597,7 @@ mod Windows {
             WTSIsRemoteSession = 29,
             WTSSessionActivityId = 30,
             WTSCapabilityCheck = 31,
+            WTSUserSid = 32,
         }
         const WTS_LISTENER_CREATE: i32 = 1;
         const WTS_LISTENER_NAME_LENGTH: i32 = 32;

@@ -42,6 +42,16 @@ mod Windows {
             Type: BATTERY_CHARGING_SOURCE_TYPE,
             VaData: [ULONG; 1],
         }
+        struct BATTERY_CHARGE_LIMIT_INFORMATION {
+            Capabilities: ULONG,
+            ChargeLimitMinValue: ULONG,
+            ChargeLimitMaxValue: ULONG,
+            ChargeLimitStepValue: ULONG,
+        }
+        struct BATTERY_CHARGE_LIMIT_STATUS {
+            StatusField: ULONG,
+            CurrentChargeLimit: ULONG,
+        }
         const BATTERY_CHARGING: i32 = 4;
         struct BATTERY_CHARGING_SOURCE {
             Type: BATTERY_CHARGING_SOURCE_TYPE,
@@ -72,6 +82,16 @@ mod Windows {
             CriticalBias: ULONG,
             CycleCount: ULONG,
         }
+        const BATTERY_INFO_CAPABILITY_CHARGE_LIMIT_ADAPTIVE: i32 = 2;
+        const BATTERY_INFO_CAPABILITY_CHARGE_LIMIT_DISABLE: i32 = 1;
+        const BATTERY_INFO_CAPABILITY_CHARGE_LIMIT_OVERRIDE: i32 = 8;
+        const BATTERY_INFO_CAPABILITY_CHARGE_LIMIT_STATIC: i32 = 4;
+        const BATTERY_INFO_STATUS_CHARGE_LIMIT_ADAPTIVE_ENABLED: i32 = 2;
+        const BATTERY_INFO_STATUS_CHARGE_LIMIT_ENABLED: i32 = 1;
+        const BATTERY_INFO_STATUS_CHARGE_LIMIT_ENGAGED: i32 = 32;
+        const BATTERY_INFO_STATUS_CHARGE_LIMIT_OVERRIDE_AVAILABLE: i32 = 8;
+        const BATTERY_INFO_STATUS_CHARGE_LIMIT_OVERRIDE_ENABLED: i32 = 16;
+        const BATTERY_INFO_STATUS_CHARGE_LIMIT_STATIC_ENABLED: i32 = 4;
         const BATTERY_IS_SHORT_TERM: i32 = 536870912;
         struct BATTERY_MANUFACTURE_DATE {
             Day: UCHAR,
@@ -79,6 +99,15 @@ mod Windows {
             Year: USHORT,
         }
         const BATTERY_POWER_ON_LINE: i32 = 1;
+        struct BATTERY_QUERY_CHARGE_LIMIT_DATA {
+            BatteryTag: ULONG,
+            InformationLevel: BATTERY_QUERY_CHARGE_LIMIT_DATA_LEVEL,
+        }
+        #[repr(i32)]
+        enum BATTERY_QUERY_CHARGE_LIMIT_DATA_LEVEL {
+            BatteryChargeLimitCapability = 0,
+            BatteryChargeLimitStatus = 1,
+        }
         struct BATTERY_QUERY_INFORMATION {
             BatteryTag: ULONG,
             InformationLevel: BATTERY_QUERY_INFORMATION_LEVEL,
@@ -98,6 +127,11 @@ mod Windows {
         }
         const BATTERY_SEALED: i32 = 268435456;
         const BATTERY_SET_CHARGER_ID_SUPPORTED: i32 = 8;
+        struct BATTERY_SET_CHARGE_LIMIT_CONTROL_BUFFER {
+            BatteryTag: ULONG,
+            ControlFlags: ULONG,
+            CurrentChargeLimit: ULONG,
+        }
         const BATTERY_SET_CHARGE_SUPPORTED: i32 = 1;
         const BATTERY_SET_CHARGINGSOURCE_SUPPORTED: i32 = 4;
         const BATTERY_SET_DISCHARGE_SUPPORTED: i32 = 2;
@@ -215,12 +249,16 @@ mod Windows {
         const PASSIVE_COOLING: i32 = 1;
         type PBATTERY_CHARGER_ID = *mut GUID;
         type PBATTERY_CHARGER_STATUS = *mut BATTERY_CHARGER_STATUS;
+        type PBATTERY_CHARGE_LIMIT_INFORMATION = *mut BATTERY_CHARGE_LIMIT_INFORMATION;
+        type PBATTERY_CHARGE_LIMIT_STATUS = *mut BATTERY_CHARGE_LIMIT_STATUS;
         type PBATTERY_CHARGING_SOURCE = *mut BATTERY_CHARGING_SOURCE;
         type PBATTERY_CHARGING_SOURCE_INFORMATION = *mut BATTERY_CHARGING_SOURCE_INFORMATION;
         type PBATTERY_CHARGING_SOURCE_TYPE = *mut BATTERY_CHARGING_SOURCE_TYPE;
         type PBATTERY_INFORMATION = *mut BATTERY_INFORMATION;
         type PBATTERY_MANUFACTURE_DATE = *mut BATTERY_MANUFACTURE_DATE;
+        type PBATTERY_QUERY_CHARGE_LIMIT_DATA = *mut BATTERY_QUERY_CHARGE_LIMIT_DATA;
         type PBATTERY_QUERY_INFORMATION = *mut BATTERY_QUERY_INFORMATION;
+        type PBATTERY_SET_CHARGE_LIMIT_CONTROL_BUFFER = *mut BATTERY_SET_CHARGE_LIMIT_CONTROL_BUFFER;
         type PBATTERY_SET_INFORMATION = *mut BATTERY_SET_INFORMATION;
         type PBATTERY_STATUS = *mut BATTERY_STATUS;
         type PBATTERY_USB_CHARGER_STATUS = *mut BATTERY_USB_CHARGER_STATUS;

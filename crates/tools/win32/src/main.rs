@@ -19,7 +19,7 @@ use std::time::Instant;
 use windows_clang::{Input, Target, projection};
 
 // Also supplies support headers for the WDK capture; independent of WinRT CONTRACTS_VERSION.
-const SDK_VERSION: &str = "10.0.28000.2957";
+const SDK_VERSION: &str = "10.0.28000.3231";
 const SUPPORT_PRELUDE: &str = "#include <intsafe.h>\n";
 const PRELUDE: &str = "#define SECURITY_WIN32
 #define WIN32_NO_STATUS

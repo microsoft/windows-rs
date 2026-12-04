@@ -1225,6 +1225,8 @@ mod Windows {
         #[library("KERNEL32.dll")]
         extern fn GetSystemPowerStatus(#[out] lpSystemPowerStatus: LPSYSTEM_POWER_STATUS) -> BOOL;
         #[library("KERNEL32.dll")]
+        extern fn GetSystemPowerStatus2(#[out] SystemPowerStatus: *mut SYSTEM_POWER_STATUS2) -> HRESULT;
+        #[library("KERNEL32.dll")]
         extern fn GetSystemRegistryQuota(#[opt] #[out] pdwQuotaAllowed: PDWORD, #[opt] #[out] pdwQuotaUsed: PDWORD) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn GetTapeParameters(#[in] #[read_only] hDevice: HANDLE, #[in] dwOperation: DWORD, #[in] #[out] lpdwSize: LPDWORD, #[buffer(bytes(*lpdwSize))] #[out] lpTapeInformation: LPVOID) -> DWORD;
@@ -1938,6 +1940,7 @@ mod Windows {
             ProcThreadAttributeSmeVectorLength = 31,
             ProcThreadAttributeContainmentConfiguration = 33,
             ProcThreadAttributeDesktopAppIdentityPolicy = 34,
+            ProcThreadAttributeSecurityEnvironment = 35,
             ProcThreadAttributeIsolationConfiguration = 36,
         }
         const PROC_THREAD_ATTRIBUTE_NUMBER: i32 = 65535;
@@ -1946,6 +1949,7 @@ mod Windows {
         const PROC_THREAD_ATTRIBUTE_PROTECTION_LEVEL: i32 = 131083;
         const PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE: i32 = 131094;
         const PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: i32 = 131081;
+        const PROC_THREAD_ATTRIBUTE_SECURITY_ENVIRONMENT: i32 = 131107;
         const PROC_THREAD_ATTRIBUTE_SME_VECTOR_LENGTH: i32 = 131103;
         const PROC_THREAD_ATTRIBUTE_SVE_VECTOR_LENGTH: i32 = 131102;
         const PROC_THREAD_ATTRIBUTE_THREAD: i32 = 65536;
@@ -2188,11 +2192,26 @@ mod Windows {
         const STREAM_SPARSE_ATTRIBUTE: i32 = 8;
         const SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE: i32 = 2;
         const SYMBOLIC_LINK_FLAG_DIRECTORY: i32 = 1;
+        #[repr(i32)]
+        enum SYSTEM_ENERGY_SAVER_STATUS {
+            SYSTEM_ENERGY_SAVER_STATUS_UNKNOWN = 0,
+            SYSTEM_ENERGY_SAVER_STATUS_OFF = 1,
+            SYSTEM_ENERGY_SAVER_STATUS_STANDARD = 2,
+            SYSTEM_ENERGY_SAVER_STATUS_HIGH_SAVINGS = 3,
+        }
         struct SYSTEM_POWER_STATUS {
             ACLineStatus: BYTE,
             BatteryFlag: BYTE,
             BatteryLifePercent: BYTE,
             SystemStatusFlag: BYTE,
+            BatteryLifeTime: DWORD,
+            BatteryFullLifeTime: DWORD,
+        }
+        struct SYSTEM_POWER_STATUS2 {
+            ACLineStatus: BYTE,
+            BatteryFlag: BYTE,
+            BatteryLifePercent: BYTE,
+            EnergySaverStatus: SYSTEM_ENERGY_SAVER_STATUS,
             BatteryLifeTime: DWORD,
             BatteryFullLifeTime: DWORD,
         }

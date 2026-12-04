@@ -9530,7 +9530,8 @@ mod Windows {
             TokenAppInstanceSid = 55,
             TokenAppSuiteSid = 56,
             TokenEntitlements = 57,
-            MaxTokenInfoClass = 58,
+            TokenAgentId = 58,
+            MaxTokenInfoClass = 59,
         }
         #[arch(X64 | Arm64)]
         const TOKEN_INTEGRITY_LEVEL_MAX_SIZE: u64 = 84;

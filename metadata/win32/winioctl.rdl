@@ -4800,6 +4800,7 @@ mod Windows {
             StorageIceTypeUnknown = 0,
             StorageIceTypeUfs = 1,
             StorageIceTypeNvme = 2,
+            StorageIceTypeReserved = 3,
         }
         struct STORAGE_IDENTIFIER {
             CodeSet: STORAGE_IDENTIFIER_CODE_SET,
