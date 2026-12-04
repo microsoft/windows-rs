@@ -38,7 +38,10 @@ DLL. The first build needs network access for the pinned packages. Canvas uses W
 With `RUSTFLAGS=--cfg windows_cast_diagnostics`, each fixture process asserts that no
 `#[implement]` objects or delegates remain alive after the app exits and that it made no avoidable
 casts: a cast to the same interface or from a WinRT interface to `IInspectable`, which need no
-`QueryInterface` call. CI runs the suite this way.
+`QueryInterface` call. CI runs the x64 suite once, in `reactor.yml`, with these diagnostics and
+isolated default features. `test.yml` retains the x86/Arm64 non-UI tests and the `windows-reactor`
+and `windows-reactor-setup` tests on all three architectures. Workspace feature unification is
+checked by Clippy, not a second UI run.
 
 ```text
 $env:RUSTFLAGS = "--cfg windows_cast_diagnostics"
