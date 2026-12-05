@@ -1,6 +1,6 @@
 [package]
 name = "windows-default"
-version = "0.102.0"
+version = "0.102.1"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
