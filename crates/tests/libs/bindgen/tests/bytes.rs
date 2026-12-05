@@ -14,7 +14,8 @@ fn output_paths() {
                 "cli-missing-value-before-filter" => args.extend(["--out", "--filter", "Test"]),
                 _ => {}
             }
-            windows_bindgen::bindgen(args);
+            assert!(windows_bindgen::bindgen(&args));
+            assert!(!windows_bindgen::bindgen(&args));
         } else {
             let mut builder = windows_bindgen::builder();
             builder.input(winmd).filter("Test");
@@ -30,8 +31,8 @@ fn output_paths() {
                 }
                 _ => {}
             }
-            builder.write();
-            builder.write();
+            assert!(builder.write());
+            assert!(!builder.write());
         }
         return;
     }
@@ -105,6 +106,41 @@ fn output_paths() {
             };
             assert_eq!(std::fs::read_to_string(output).unwrap(), expected, "{case}");
         }
+    }
+}
+
+#[test]
+fn write_changes() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("write-changes");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let winmd = scratch.join("input.winmd");
+    windows_rdl::reader()
+        .input("input/const.rdl")
+        .output(&winmd)
+        .write()
+        .unwrap();
+    for style in ["minimal", "full", "sys", "modules"] {
+        let output = scratch.join(format!("{style}.rs"));
+        std::fs::write(&output, "// stale\n").unwrap();
+        let mut builder = windows_bindgen::builder();
+        builder.input(&winmd).filter("Test").output(&output);
+        match style {
+            "full" => {
+                builder.full();
+            }
+            "sys" => {
+                builder.sys();
+            }
+            "modules" => {
+                builder.modules();
+            }
+            _ => {}
+        }
+        assert!(builder.write(), "{style}: changed");
+        assert!(!builder.write(), "{style}: unchanged");
+        std::fs::remove_file(&output).unwrap();
+        assert!(builder.write(), "{style}: missing");
+        assert!(!builder.write(), "{style}: unchanged");
     }
 }
 
@@ -183,8 +219,12 @@ Native::{
             ] {
                 std::fs::remove_file(&output).unwrap();
                 match form {
-                    "filter-file" => builder().filter_file(&filters).write(),
-                    "filter-files" => builder().filter_files([&filters]).write(),
+                    "filter-file" => {
+                        builder().filter_file(&filters).write();
+                    }
+                    "filter-files" => {
+                        builder().filter_files([&filters]).write();
+                    }
                     _ => {
                         let mut args = vec![
                             "--in",

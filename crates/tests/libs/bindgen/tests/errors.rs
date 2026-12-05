@@ -86,14 +86,12 @@ fn filter_diagnostics_are_independent_of_input_form() {
                     .output(&output)
                     .filter_files([&filters])
                     .write(),
-                "cli" => {
-                    windows_bindgen::bindgen([
-                        "--out",
-                        output.to_str().unwrap(),
-                        "--filter",
-                        filter,
-                    ]);
-                }
+                "cli" => windows_bindgen::bindgen([
+                    "--out",
+                    output.to_str().unwrap(),
+                    "--filter",
+                    filter,
+                ]),
                 "cli-filter-file" => windows_bindgen::bindgen([
                     "--out",
                     output.to_str().unwrap(),

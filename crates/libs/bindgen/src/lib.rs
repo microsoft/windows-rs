@@ -505,12 +505,15 @@ impl Bindgen {
     /// Without an explicit output, writes `OUT_DIR/bindings.rs`. Use distinct explicit paths for
     /// multiple output files. Does not emit Cargo dependency-tracking directives.
     ///
+    /// Returns `true` if the output file was created or changed, and `false` if it was unchanged.
+    /// Package output is always regenerated and returns `true`.
+    ///
     /// Resolves declarations on demand, including dependencies of selected APIs. Errors in unused
     /// declarations may not be reported.
     ///
     /// Panics if input processing, code generation, or writing the output fails.
     #[track_caller]
-    pub fn write(&self) {
+    pub fn write(&self) -> bool {
         // Validate before setting up reader and reference state.
         let default_output;
         let output = if let Some(output) = &self.output {
@@ -727,7 +730,7 @@ impl Bindgen {
         }
 
         let tree = TypeTree::new(&plan.types, self.layout.is_flat());
-        config.write(tree, output);
+        config.write(tree, output)
     }
 }
 

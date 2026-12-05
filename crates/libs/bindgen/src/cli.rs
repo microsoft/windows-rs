@@ -2,6 +2,9 @@ use super::*;
 
 /// Generates bindings using command-line-style arguments.
 ///
+/// Returns `true` if the output file was created or changed, and `false` if it was unchanged.
+/// Package output is always regenerated and returns `true`. Panics on generation or output errors.
+///
 /// ```rust,no_run
 /// let args = [
 ///     "--out",
@@ -84,7 +87,7 @@ use super::*;
 /// `crates/tools/bindings/src`.
 ///
 #[track_caller]
-pub fn bindgen<I, S>(args: I)
+pub fn bindgen<I, S>(args: I) -> bool
 where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
@@ -190,7 +193,7 @@ where
         builder.composes(compose);
     }
 
-    builder.write();
+    builder.write()
 }
 
 enum ArgKind {
