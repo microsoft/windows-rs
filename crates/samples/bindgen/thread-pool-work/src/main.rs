@@ -3,16 +3,19 @@ mod bindings;
 
 #[test]
 fn generate_bindings() {
-    windows_bindgen::builder()
-        .sys()
-        .filters([
-            "CreateThreadpoolWork",
-            "SubmitThreadpoolWork",
-            "WaitForThreadpoolWorkCallbacks",
-            "CloseThreadpoolWork",
-        ])
-        .output(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bindings.rs"))
-        .write();
+    assert!(
+        !windows_bindgen::builder()
+            .sys()
+            .filters([
+                "CreateThreadpoolWork",
+                "SubmitThreadpoolWork",
+                "WaitForThreadpoolWorkCallbacks",
+                "CloseThreadpoolWork",
+            ])
+            .output(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bindings.rs"))
+            .write(),
+        "bindings were outdated and have been updated; commit the changes",
+    );
 }
 
 fn main() -> windows_result::Result<()> {
