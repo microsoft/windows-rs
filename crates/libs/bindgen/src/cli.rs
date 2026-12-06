@@ -3,6 +3,7 @@ use super::*;
 /// Generates bindings using command-line-style arguments.
 ///
 /// Returns `true` if the output file was created or changed, and `false` if it was unchanged.
+/// CRLF and LF line endings compare equal. Unchanged files are not rewritten.
 /// Package output is always regenerated and returns `true`. Panics on generation or output errors.
 ///
 /// ```rust,no_run
