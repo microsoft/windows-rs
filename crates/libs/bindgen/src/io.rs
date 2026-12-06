@@ -26,7 +26,9 @@ pub fn read_file_lines(path: impl AsRef<Path>) -> Vec<String> {
 pub fn write_to_file<P: AsRef<Path>, C: AsRef<[u8]>>(path: P, contents: C) -> bool {
     let path = path.as_ref();
     let contents = contents.as_ref();
-    if std::fs::read(path).is_ok_and(|existing| existing == contents) {
+    if std::fs::read(path)
+        .is_ok_and(|existing| existing == contents || lf_bytes(&existing).eq(lf_bytes(contents)))
+    {
         return false;
     }
 
@@ -44,6 +46,12 @@ pub fn write_to_file<P: AsRef<Path>, C: AsRef<[u8]>>(path: P, contents: C) -> bo
         path.display()
     );
     true
+}
+
+fn lf_bytes(bytes: &[u8]) -> impl Iterator<Item = u8> {
+    bytes.iter().enumerate().filter_map(|(index, &byte)| {
+        (byte != b'\r' || bytes.get(index + 1) != Some(&b'\n')).then_some(byte)
+    })
 }
 
 #[cfg(test)]
@@ -65,6 +73,42 @@ mod tests {
         assert!(write_to_file(&path, b"two"));
         assert_eq!(std::fs::read(&path).unwrap(), b"two");
 
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn line_endings_preserve_other_differences() {
+        let path = std::env::temp_dir().join(format!(
+            "windows-bindgen-line-endings-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        for (existing, generated, changed) in [
+            ("one\r\ntwo\r\n", "one\ntwo\n", false),
+            ("one\ntwo\n", "one\r\ntwo\r\n", false),
+            ("one\r\ntwo\n", "one\ntwo\r\n", false),
+            ("one\rtwo\n", "one\ntwo\n", true),
+            ("one\r", "one", true),
+            ("one\n", "one", true),
+            ("one", "one\n", true),
+            ("one\n\n", "one\n", true),
+            ("one \r\n", "one\n", true),
+            ("one\r\r\n", "one\n", true),
+        ] {
+            std::fs::write(&path, existing).unwrap();
+            assert_eq!(
+                write_to_file(&path, generated),
+                changed,
+                "{existing:?} -> {generated:?}"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                if changed { generated } else { existing }
+            );
+        }
         std::fs::remove_file(&path).unwrap();
     }
 }

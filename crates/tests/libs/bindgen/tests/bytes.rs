@@ -145,6 +145,63 @@ fn write_changes() {
 }
 
 #[test]
+fn builder_write_line_endings() {
+    check_write_line_endings(false);
+}
+
+#[test]
+fn bindgen_write_line_endings() {
+    check_write_line_endings(true);
+}
+
+fn check_write_line_endings(cli: bool) {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join(if cli {
+        "cli-line-endings"
+    } else {
+        "builder-line-endings"
+    });
+    std::fs::create_dir_all(&scratch).unwrap();
+    let winmd = scratch.join("input.winmd");
+    let output = scratch.join("output.rs");
+    windows_rdl::reader()
+        .input("input/const.rdl")
+        .output(&winmd)
+        .write()
+        .unwrap();
+    let write = || {
+        if cli {
+            windows_bindgen::bindgen([
+                "--in",
+                winmd.to_str().unwrap(),
+                "--out",
+                output.to_str().unwrap(),
+                "--filter",
+                "Test",
+            ])
+        } else {
+            windows_bindgen::builder()
+                .input(&winmd)
+                .filter("Test")
+                .output(&output)
+                .write()
+        }
+    };
+
+    std::fs::write(&output, "// stale\n").unwrap();
+    assert!(write());
+    let lf = std::fs::read_to_string(&output).unwrap();
+    let crlf = lf.replace('\n', "\r\n");
+    assert_ne!(lf, crlf);
+    std::fs::write(&output, &crlf).unwrap();
+    assert!(!write(), "CRLF-only differences must not report a change");
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), crlf);
+
+    std::fs::write(&output, format!("{crlf}// stale\r\n")).unwrap();
+    assert!(write(), "content changes must still be reported");
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), lf);
+}
+
+#[test]
 fn filter_files_multiline_groups() {
     let scratch = std::path::Path::new(env!("OUT_DIR")).join("multiline_filters");
     std::fs::create_dir_all(&scratch).unwrap();

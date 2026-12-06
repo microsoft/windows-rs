@@ -506,6 +506,7 @@ impl Bindgen {
     /// multiple output files. Does not emit Cargo dependency-tracking directives.
     ///
     /// Returns `true` if the output file was created or changed, and `false` if it was unchanged.
+    /// CRLF and LF line endings compare equal. Unchanged files are not rewritten.
     /// Package output is always regenerated and returns `true`.
     ///
     /// Resolves declarations on demand, including dependencies of selected APIs. Errors in unused
