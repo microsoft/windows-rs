@@ -26,8 +26,14 @@ pub fn read_file_lines(path: impl AsRef<Path>) -> Vec<String> {
 pub fn write_to_file<P: AsRef<Path>, C: AsRef<[u8]>>(path: P, contents: C) -> bool {
     let path = path.as_ref();
     let contents = contents.as_ref();
-    if std::fs::read(path)
-        .is_ok_and(|existing| existing == contents || lf_bytes(&existing).eq(lf_bytes(contents)))
+    let existing = std::fs::read(path).ok();
+    write_if_changed(path, existing.as_deref(), contents)
+}
+
+#[track_caller]
+pub fn write_if_changed(path: &Path, existing: Option<&[u8]>, contents: &[u8]) -> bool {
+    if existing
+        .is_some_and(|existing| existing == contents || lf_bytes(existing).eq(lf_bytes(contents)))
     {
         return false;
     }
@@ -46,6 +52,10 @@ pub fn write_to_file<P: AsRef<Path>, C: AsRef<[u8]>>(path: P, contents: C) -> bo
         path.display()
     );
     true
+}
+
+pub fn normalize_line_endings(contents: &str) -> String {
+    String::from_utf8(lf_bytes(contents.as_bytes()).collect()).unwrap()
 }
 
 fn lf_bytes(bytes: &[u8]) -> impl Iterator<Item = u8> {
@@ -74,6 +84,12 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), b"two");
 
         std::fs::remove_file(&path).unwrap();
+        assert!(write_to_file(&path, b""));
+        assert!(!write_to_file(&path, b""));
+        std::fs::write(&path, [0xff]).unwrap();
+        assert!(write_to_file(&path, b""));
+        assert!(std::fs::read(&path).unwrap().is_empty());
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]
@@ -98,6 +114,11 @@ mod tests {
             ("one \r\n", "one\n", true),
             ("one\r\r\n", "one\n", true),
         ] {
+            assert_eq!(
+                normalize_line_endings(existing) == normalize_line_endings(generated),
+                !changed,
+                "{existing:?} -> {generated:?}"
+            );
             std::fs::write(&path, existing).unwrap();
             assert_eq!(
                 write_to_file(&path, generated),

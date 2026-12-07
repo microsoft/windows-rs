@@ -58,7 +58,7 @@ syn = { version = "2.0", default-features = false }
 cppwinrt = { version = "0.101.0", path = "crates/libs/cppwinrt", default-features = false }
 windows = { version = "0.101.0", path = "crates/libs/windows", default-features = false }
 windows-animation = { version = "0.101.0", path = "crates/libs/animation", default-features = false }
-windows-bindgen = { version = "0.103.0", path = "crates/libs/bindgen", default-features = false }
+windows-bindgen = { version = "0.103.1", path = "crates/libs/bindgen", default-features = false }
 windows-canvas = { version = "0.101.0", path = "crates/libs/canvas", default-features = false }
 windows-clang = { version = "0.101.0", path = "crates/libs/clang", default-features = false }
 windows-clang-sys = { version = "0.101.0", path = "crates/libs/clang-sys", default-features = false }

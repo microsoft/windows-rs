@@ -146,20 +146,18 @@ impl Config<'_> {
             self.write_package(&tree, output);
             true
         } else {
-            self.write_file(tree, output)
+            write_to_file(output, self.generate_file(tree))
         }
     }
 
     #[track_caller]
-    fn write_file(&self, tree: TypeTree, output: &Path) -> bool {
+    pub fn generate_file(&self, tree: TypeTree) -> String {
         let tokens = if self.bindgen.layout.is_flat() {
             self.write_flat(tree)
         } else {
             self.write_modules(&tree)
         };
-        let formatted = self.format(tokens);
-
-        write_to_file(output, formatted)
+        self.format(tokens)
     }
 
     fn write_flat(&self, tree: TypeTree) -> TokenStream {

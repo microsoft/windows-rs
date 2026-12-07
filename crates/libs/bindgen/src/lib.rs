@@ -515,10 +515,58 @@ impl Bindgen {
     /// Panics if input processing, code generation, or writing the output fails.
     #[track_caller]
     pub fn write(&self) -> bool {
+        let output = self.output_path();
+        self.generate(|config, tree| config.write(tree, &output))
+    }
+
+    /// Generates the bindings and returns the output's contents before and after writing.
+    ///
+    /// Both strings use LF in place of CRLF for comparison. Other whitespace is preserved.
+    /// Unchanged files, including those differing only in line endings, are not rewritten.
+    /// If the output file does not exist, the first string is empty.
+    ///
+    /// Uses the same output path and generation options as [`Self::write`], except that package
+    /// output is not supported.
+    ///
+    /// Panics if reading existing output as UTF-8, input processing, code generation, or writing
+    /// the output fails, or if package output is selected.
+    ///
+    /// ```rust,no_run
+    /// let (before, after) = windows_bindgen::builder()
+    ///     .filter("GetTickCount64")
+    ///     .output("src/bindings.rs")
+    ///     .write_diff();
+    /// assert_eq!(before, after, "bindings were outdated and have been updated");
+    /// ```
+    #[track_caller]
+    pub fn write_diff(&self) -> (String, String) {
+        assert!(
+            !self.layout.is_package(),
+            "`write_diff` does not support package output"
+        );
+        let output = self.output_path();
+        let before = match std::fs::read_to_string(&output) {
+            Ok(contents) => Some(contents),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => panic!("failed to read output file `{}`: {error}", output.display()),
+        };
+        let after = self.generate(|config, tree| config.generate_file(tree));
+        write_if_changed(
+            &output,
+            before.as_deref().map(str::as_bytes),
+            after.as_bytes(),
+        );
+        (
+            normalize_line_endings(before.as_deref().unwrap_or_default()),
+            normalize_line_endings(&after),
+        )
+    }
+
+    #[track_caller]
+    fn output_path(&self) -> PathBuf {
         // Validate before setting up reader and reference state.
-        let default_output;
         let output = if let Some(output) = &self.output {
-            output.as_path()
+            output.clone()
         } else {
             assert!(
                 !self.layout.is_package(),
@@ -529,13 +577,17 @@ impl Bindgen {
                 .unwrap_or_else(|| {
                     panic!("output is required (set `OUT_DIR`, call `.output()` or pass `--out`)")
                 });
-            default_output = PathBuf::from(directory).join("bindings.rs");
-            &default_output
+            PathBuf::from(directory).join("bindings.rs")
         };
         assert!(
             !output.as_os_str().is_empty(),
             "output is required (call `.output()` or pass `--out`)"
         );
+        output
+    }
+
+    #[track_caller]
+    fn generate<R>(&self, finish: impl FnOnce(&Config, TypeTree) -> R) -> R {
         assert!(
             self.compose.is_empty() || self.style.is_minimal(),
             "`compose` cannot be combined with `--full` or `--sys`"
@@ -731,7 +783,7 @@ impl Bindgen {
         }
 
         let tree = TypeTree::new(&plan.types, self.layout.is_flat());
-        config.write(tree, output)
+        finish(&config, tree)
     }
 }
 
