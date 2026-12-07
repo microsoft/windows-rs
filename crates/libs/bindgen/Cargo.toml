@@ -1,6 +1,6 @@
 [package]
 name = "windows-bindgen"
-version = "0.102.0"
+version = "0.103.0"
 edition = "2024"
 rust-version = "1.93"
 license = "MIT OR Apache-2.0"
