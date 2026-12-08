@@ -31,6 +31,14 @@ pub static FIXTURES: &[(&str, FixtureFn)] = &[
         protocol::web_resource_served_from_memory,
     ),
     (
+        "Protocol_DeferredResourceResponse",
+        protocol::deferred_resource_response,
+    ),
+    (
+        "Protocol_CloseWithDeferredResource",
+        protocol::close_with_deferred_resource,
+    ),
+    (
         "Protocol_VirtualHostServesFolder",
         protocol::virtual_host_serves_folder,
     ),

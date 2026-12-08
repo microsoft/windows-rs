@@ -80,7 +80,7 @@
     WebView2.ICoreWebView2DownloadOperation::{add_BytesReceivedChanged, remove_BytesReceivedChanged, add_StateChanged, remove_StateChanged, get_Uri, get_ContentDisposition, get_MimeType, get_TotalBytesToReceive, get_BytesReceived, get_ResultFilePath, get_State, get_InterruptReason, get_CanResume, Cancel, Pause, Resume}
     WebView2.ICoreWebView2Deferral::Complete
     WebView2.ICoreWebView2Environment::CreateWebResourceResponse
-    WebView2.ICoreWebView2WebResourceRequestedEventArgs::{get_Request, put_Response}
+    WebView2.ICoreWebView2WebResourceRequestedEventArgs::{get_Request, put_Response, GetDeferral}
     WebView2.ICoreWebView2WebResourceRequest::{get_Uri, get_Method, get_Headers}
     WebView2.ICoreWebView2WebResourceResponse::{}
     WebView2.ICoreWebView2HttpRequestHeaders::{GetIterator}

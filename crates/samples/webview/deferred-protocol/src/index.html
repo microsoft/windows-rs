@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Deferred resource response</title>
+<style>
+    body { font-family: system-ui; margin: 3rem; }
+    button, input { font: inherit; padding: 0.5rem; }
+    input { display: block; margin-top: 1rem; width: 90%; }
+    pre { white-space: pre-wrap; }
+</style>
+<h1>A slow response without a blocked UI</h1>
+<p>JavaScript fetches a report from Rust, without a local HTTP server.
+   A worker takes two seconds to produce it. Keep typing while you wait.</p>
+<button id="generate">Generate report</button>
+<input aria-label="Try typing while the report loads" placeholder="Try typing while the report loads">
+<pre id="result" aria-live="polite"></pre>
+<script>
+    const button = document.querySelector('#generate');
+    const result = document.querySelector('#result');
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        result.textContent = 'Waiting for the Rust worker...';
+        try {
+            const response = await fetch('/report', { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            result.textContent = await response.text();
+            chrome.webview.postMessage(`Page received: ${result.textContent}`);
+        } catch (error) {
+            result.textContent = `Request failed: ${error}`;
+            chrome.webview.postMessage(result.textContent);
+        } finally {
+            button.disabled = false;
+        }
+    });
+    button.click();
+</script>
+</html>

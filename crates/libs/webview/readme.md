@@ -46,5 +46,10 @@ before uninitializing COM.
 See the [raw window][raw] sample for a complete HWND host or the [Reactor browser][reactor] for a
 browser built with controls.
 
+The [deferred response][deferred] sample serves a JavaScript `fetch` from a Rust worker without a
+local HTTP server. Reactor dispatches the response back to the UI thread; request args and deferrals
+stay there.
+
 [raw]: https://github.com/microsoft/windows-rs/tree/master/crates/samples/webview/raw-window
 [reactor]: https://github.com/microsoft/windows-rs/tree/master/crates/samples/webview/reactor
+[deferred]: https://github.com/microsoft/windows-rs/tree/master/crates/samples/webview/deferred-protocol
