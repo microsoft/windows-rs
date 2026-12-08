@@ -2,10 +2,10 @@ use super::*;
 use crate::owner::OwnerThread;
 use std::cell::{Cell, RefCell};
 
-#[implement(
-    ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler,
-    Agile = false
-)]
+implement_decl_sta! {
+    impl EnvironmentCompleted as pub(crate) EnvironmentCompleted_Impl:
+        [ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler]
+}
 pub(crate) struct EnvironmentCompleted(
     OwnerThread<Cell<Option<Box<dyn FnOnce(Result<Environment>)>>>>,
 );
@@ -33,10 +33,10 @@ impl ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler_Impl for Environ
     }
 }
 
-#[implement(
-    ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
-    Agile = false
-)]
+implement_decl_sta! {
+    impl ControllerCompleted as pub(crate) ControllerCompleted_Impl:
+        [ICoreWebView2CreateCoreWebView2ControllerCompletedHandler]
+}
 pub(crate) struct ControllerCompleted(
     OwnerThread<Cell<Option<Box<dyn FnOnce(Result<Controller>)>>>>,
 );
@@ -64,7 +64,10 @@ impl ICoreWebView2CreateCoreWebView2ControllerCompletedHandler_Impl for Controll
     }
 }
 
-#[implement(ICoreWebView2ExecuteScriptCompletedHandler, Agile = false)]
+implement_decl_sta! {
+    impl ExecuteScriptCompleted as pub(crate) ExecuteScriptCompleted_Impl:
+        [ICoreWebView2ExecuteScriptCompletedHandler]
+}
 pub(crate) struct ExecuteScriptCompleted(
     OwnerThread<Cell<Option<Box<dyn FnOnce(Result<String>)>>>>,
 );
@@ -92,10 +95,10 @@ impl ICoreWebView2ExecuteScriptCompletedHandler_Impl for ExecuteScriptCompleted_
     }
 }
 
-#[implement(
-    ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,
-    Agile = false
-)]
+implement_decl_sta! {
+    impl AddScriptCompleted as pub(crate) AddScriptCompleted_Impl:
+        [ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler]
+}
 pub(crate) struct AddScriptCompleted(OwnerThread<Cell<Option<Box<dyn FnOnce(Result<String>)>>>>);
 
 impl AddScriptCompleted {
@@ -123,7 +126,10 @@ impl ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler_Impl
     }
 }
 
-#[implement(ICoreWebView2GetCookiesCompletedHandler, Agile = false)]
+implement_decl_sta! {
+    impl GetCookiesCompleted as pub(crate) GetCookiesCompleted_Impl:
+        [ICoreWebView2GetCookiesCompletedHandler]
+}
 pub(crate) struct GetCookiesCompleted(
     OwnerThread<Cell<Option<Box<dyn FnOnce(Result<Vec<Cookie>>)>>>>,
 );
@@ -149,7 +155,10 @@ impl ICoreWebView2GetCookiesCompletedHandler_Impl for GetCookiesCompleted_Impl {
     }
 }
 
-#[implement(ICoreWebView2ClearBrowsingDataCompletedHandler, Agile = false)]
+implement_decl_sta! {
+    impl ClearBrowsingDataCompleted as pub(crate) ClearBrowsingDataCompleted_Impl:
+        [ICoreWebView2ClearBrowsingDataCompletedHandler]
+}
 pub(crate) struct ClearBrowsingDataCompleted(
     OwnerThread<Cell<Option<Box<dyn FnOnce(Result<()>)>>>>,
 );
@@ -174,7 +183,10 @@ impl ICoreWebView2ClearBrowsingDataCompletedHandler_Impl for ClearBrowsingDataCo
     }
 }
 
-#[implement(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, Agile = false)]
+implement_decl_sta! {
+    impl CallDevToolsProtocolMethodCompleted as pub(crate) CallDevToolsProtocolMethodCompleted_Impl:
+        [ICoreWebView2CallDevToolsProtocolMethodCompletedHandler]
+}
 pub(crate) struct CallDevToolsProtocolMethodCompleted(
     OwnerThread<Cell<Option<Box<dyn FnOnce(Result<String>)>>>>,
 );
@@ -210,7 +222,9 @@ macro_rules! event_handler {
         event_handler!($name / $impl, $handler / $handler_trait, ICoreWebView2, $args => $wrapper);
     };
     ($name:ident / $impl:ident, $handler:ident / $handler_trait:ident, $sender:ident, $args:ident => $wrapper:ident) => {
-        #[implement($handler, Agile = false)]
+        implement_decl_sta! {
+            impl $name as pub(crate) $impl: [$handler]
+        }
         pub(crate) struct $name(OwnerThread<RefCell<Box<dyn FnMut($wrapper)>>>);
 
         impl $name {
@@ -232,7 +246,9 @@ macro_rules! event_handler {
         }
     };
     ($name:ident / $impl:ident, $handler:ident / $handler_trait:ident, sender $sender:ident => $wrapper:ident) => {
-        #[implement($handler, Agile = false)]
+        implement_decl_sta! {
+            impl $name as pub(crate) $impl: [$handler]
+        }
         pub(crate) struct $name(OwnerThread<RefCell<Box<dyn FnMut($wrapper)>>>);
 
         impl $name {
@@ -269,7 +285,9 @@ event_handler!(DevToolsProtocolEventReceived / DevToolsProtocolEventReceived_Imp
 event_handler!(MoveFocusRequested / MoveFocusRequested_Impl, ICoreWebView2MoveFocusRequestedEventHandler / ICoreWebView2MoveFocusRequestedEventHandler_Impl, ICoreWebView2Controller, ICoreWebView2MoveFocusRequestedEventArgs => MoveFocusRequestedArgs);
 event_handler!(AcceleratorKeyPressed / AcceleratorKeyPressed_Impl, ICoreWebView2AcceleratorKeyPressedEventHandler / ICoreWebView2AcceleratorKeyPressedEventHandler_Impl, ICoreWebView2Controller, ICoreWebView2AcceleratorKeyPressedEventArgs => AcceleratorKeyPressedArgs);
 
-#[implement(ICoreWebView2FocusChangedEventHandler, Agile = false)]
+implement_decl_sta! {
+    impl FocusChanged as pub(crate) FocusChanged_Impl: [ICoreWebView2FocusChangedEventHandler]
+}
 pub(crate) struct FocusChanged(OwnerThread<RefCell<Box<dyn FnMut()>>>);
 
 impl FocusChanged {
@@ -290,7 +308,10 @@ impl ICoreWebView2FocusChangedEventHandler_Impl for FocusChanged_Impl {
     }
 }
 
-#[implement(ICoreWebView2DocumentTitleChangedEventHandler, Agile = false)]
+implement_decl_sta! {
+    impl DocumentTitleChanged as pub(crate) DocumentTitleChanged_Impl:
+        [ICoreWebView2DocumentTitleChangedEventHandler]
+}
 pub(crate) struct DocumentTitleChanged(OwnerThread<RefCell<Box<dyn FnMut(String)>>>);
 
 impl DocumentTitleChanged {
@@ -314,10 +335,10 @@ impl ICoreWebView2DocumentTitleChangedEventHandler_Impl for DocumentTitleChanged
     }
 }
 
-#[implement(
-    ICoreWebView2ContainsFullScreenElementChangedEventHandler,
-    Agile = false
-)]
+implement_decl_sta! {
+    impl ContainsFullScreenElementChanged as pub(crate) ContainsFullScreenElementChanged_Impl:
+        [ICoreWebView2ContainsFullScreenElementChangedEventHandler]
+}
 pub(crate) struct ContainsFullScreenElementChanged(OwnerThread<RefCell<Box<dyn FnMut(bool)>>>);
 
 impl ContainsFullScreenElementChanged {
@@ -344,7 +365,10 @@ impl ICoreWebView2ContainsFullScreenElementChangedEventHandler_Impl
     }
 }
 
-#[implement(ICoreWebView2WindowCloseRequestedEventHandler, Agile = false)]
+implement_decl_sta! {
+    impl WindowCloseRequested as pub(crate) WindowCloseRequested_Impl:
+        [ICoreWebView2WindowCloseRequestedEventHandler]
+}
 pub(crate) struct WindowCloseRequested(OwnerThread<RefCell<Box<dyn FnMut()>>>);
 
 impl WindowCloseRequested {
@@ -451,6 +475,29 @@ mod tests {
     }
 
     #[test]
+    fn callbacks_do_not_advertise_agility() {
+        let _apartment = init_sta().unwrap();
+        let callbacks: [IUnknown; 3] = [
+            FocusChanged::create(|| {}).unwrap().cast().unwrap(),
+            ExecuteScriptCompleted::create(|_| {})
+                .unwrap()
+                .cast()
+                .unwrap(),
+            NavigationCompleted::create(|_| {}).unwrap().cast().unwrap(),
+        ];
+        for callback in callbacks {
+            for iid in [imp::IAgileObject::IID, imp::IMarshal::IID] {
+                let mut result = callback.as_raw();
+                assert_eq!(
+                    unsafe { callback.query(&iid, &mut result) },
+                    imp::E_NOINTERFACE
+                );
+                assert!(result.is_null());
+            }
+        }
+    }
+
+    #[test]
     fn callback_capture_release_stays_on_owner() {
         release_from_another_apartment(|capture, _| {
             FocusChanged::create(move || capture.invoke())
@@ -496,9 +543,10 @@ mod tests {
         const CHILD: &str = "WINDOWS_WEBVIEW_OWNER_FAILURE";
         if let Ok(operation) = std::env::var(CHILD) {
             let _apartment = init_sta().unwrap();
-            let callback = FocusChanged::create(|| panic!("unexpected callback")).unwrap();
-            let object = callback.cast_object::<FocusChanged>().unwrap();
-            drop(callback);
+            let handler: Box<dyn FnMut()> = Box::new(|| panic!("unexpected callback"));
+            let object = ComObject::new(FocusChanged(
+                OwnerThread::new(RefCell::new(handler)).unwrap(),
+            ));
             match operation.as_str() {
                 "invoke" => thread::scope(|scope| {
                     let _ = scope
@@ -557,13 +605,13 @@ mod tests {
         let _apartment = init_sta().unwrap();
         let values = Rc::new(RefCell::new(Vec::new()));
         let sink = values.clone();
-        let callback = ExecuteScriptCompleted::create(move |result| {
+        let handler: Box<dyn FnOnce(Result<String>)> = Box::new(move |result| {
             sink.borrow_mut().push(result.unwrap());
-        })
-        .unwrap();
-        let object = callback
-            .cast_object_ref::<ExecuteScriptCompleted>()
-            .unwrap();
+        });
+        // An unpublished outer lets the test catch the panic without crossing the COM ABI.
+        let object = unsafe {
+            ExecuteScriptCompleted(OwnerThread::new(Cell::new(Some(handler))).unwrap()).into_outer()
+        };
         thread::scope(|scope| {
             scope
                 .spawn(|| {
@@ -581,6 +629,7 @@ mod tests {
                 .unwrap();
         });
         assert!(values.borrow().is_empty());
+        let callback: ICoreWebView2ExecuteScriptCompletedHandler = object.into_inner().into();
         unsafe {
             (callback.vtable().Invoke)(callback.as_raw(), HRESULT(0), w!("first"))
                 .ok()
@@ -595,12 +644,20 @@ mod tests {
     #[test]
     fn foreign_events_assert_before_reading_arguments() {
         let _apartment = init_sta().unwrap();
-        let navigation = NavigationCompleted::create(|_| panic!("unexpected callback")).unwrap();
-        let download = DownloadStateChanged::create(|_| panic!("unexpected callback")).unwrap();
-        let title = DocumentTitleChanged::create(|_| panic!("unexpected callback")).unwrap();
-        let navigation = navigation.cast_object_ref::<NavigationCompleted>().unwrap();
-        let download = download.cast_object_ref::<DownloadStateChanged>().unwrap();
-        let title = title.cast_object_ref::<DocumentTitleChanged>().unwrap();
+        let handler: Box<dyn FnMut(NavigationCompletedArgs)> =
+            Box::new(|_| panic!("unexpected callback"));
+        let navigation = unsafe {
+            NavigationCompleted(OwnerThread::new(RefCell::new(handler)).unwrap()).into_outer()
+        };
+        let handler: Box<dyn FnMut(DownloadOperation)> =
+            Box::new(|_| panic!("unexpected callback"));
+        let download = unsafe {
+            DownloadStateChanged(OwnerThread::new(RefCell::new(handler)).unwrap()).into_outer()
+        };
+        let handler: Box<dyn FnMut(String)> = Box::new(|_| panic!("unexpected callback"));
+        let title = unsafe {
+            DocumentTitleChanged(OwnerThread::new(RefCell::new(handler)).unwrap()).into_outer()
+        };
         thread::scope(|scope| {
             scope
                 .spawn(|| {
