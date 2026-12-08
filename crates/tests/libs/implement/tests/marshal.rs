@@ -103,6 +103,18 @@ impl IStringable_Impl for ApartmentObject_Impl {
     }
 }
 
+struct DeclarativeApartmentObject(ThreadProbe);
+
+implement_decl_sta! {
+    impl DeclarativeApartmentObject as DeclarativeApartmentObject_Impl: [IStringable]
+}
+
+impl IStringable_Impl for DeclarativeApartmentObject_Impl {
+    fn ToString(&self) -> Result<HSTRING> {
+        Ok(self.0.called_on_owner())
+    }
+}
+
 #[implement(IStringable)]
 struct AgileObject(ThreadProbe);
 
@@ -133,7 +145,7 @@ fn receive_with_dispatch<T>(receive: &mpsc::Receiver<T>) -> T {
     }
 }
 
-fn weak_marshaling(agile: bool) {
+fn weak_marshaling(create: impl FnOnce(ThreadProbe) -> IStringable, agile: bool) {
     let _apartment = init_sta().unwrap();
     let owner = thread::current().id();
     let drops = Arc::new(Mutex::new(Vec::new()));
@@ -141,11 +153,7 @@ fn weak_marshaling(agile: bool) {
         owner,
         drops: drops.clone(),
     };
-    let object: IStringable = if agile {
-        AgileObject(probe).into()
-    } else {
-        ApartmentObject(probe).into()
-    };
+    let object = create(probe);
     let weak = object.downgrade().unwrap();
     let source = object.cast::<IWeakReferenceSource>().unwrap();
     let native_weak = unsafe { source.GetWeakReference().unwrap() };
@@ -196,12 +204,17 @@ fn weak_marshaling(agile: bool) {
 
 #[test]
 fn non_agile_weak_marshaling() {
-    weak_marshaling(false);
+    weak_marshaling(|probe| ApartmentObject(probe).into(), false);
 }
 
 #[test]
 fn agile_weak_marshaling() {
-    weak_marshaling(true);
+    weak_marshaling(|probe| AgileObject(probe).into(), true);
+}
+
+#[test]
+fn declarative_non_agile_weak_marshaling() {
+    weak_marshaling(|probe| DeclarativeApartmentObject(probe).into(), false);
 }
 
 fn downcast_marshaling(agile: bool) {

@@ -1,8 +1,9 @@
 //! Implements COM interfaces without the `windows-implement` proc-macro dependency.
 //!
-//! Implementers are always agile and do not support checked downcasting. Add `#[compose]` before
-//! `impl` to aggregate a composable WinRT class; the first interface must then derive from
-//! `IInspectable`. Checked downcasting, per-instance trust levels, or opt-outs require `#[implement]`.
+//! `implement_decl!` creates agile objects. Use `implement_decl_sta!` to disable automatic
+//! `IAgileObject` and free-threaded `IMarshal` support. Neither supports checked downcasting.
+//! Add `#[compose]` to aggregate a composable WinRT class; the first interface must then derive from
+//! `IInspectable`. Checked downcasting and per-instance trust levels require `#[implement]`.
 //!
 //! ```
 //! use windows_core::*;
@@ -64,6 +65,39 @@
 //! let _: IFoo = Foo(Rc::new(())).into();
 //! ```
 //!
+//! Disabling agility does not initialize COM, enforce STA access, or relax the Rust bounds.
+//! A non-agile implementation must still be `Sync`:
+//!
+//! ```compile_fail,E0277
+//! use std::cell::Cell;
+//! use windows_core::*;
+//! interface_decl! {
+//!     unsafe trait IFoo(IFoo_Vtbl, IFoo_Impl): IUnknown
+//!         = 0x094d70d6_5202_44b8_abb8_43860da5aca2 {}
+//! }
+//! struct Foo(Cell<u32>);
+//! implement_decl_sta! {
+//!     impl Foo as Foo_Impl: [IFoo]
+//! }
+//! impl IFoo_Impl for Foo_Impl {}
+//! ```
+//!
+//! It must also be `Send`, even when its state is `Sync`:
+//!
+//! ```compile_fail,E0277
+//! use std::sync::MutexGuard;
+//! use windows_core::*;
+//! interface_decl! {
+//!     unsafe trait IFoo(IFoo_Vtbl, IFoo_Impl): IUnknown
+//!         = 0x094d70d6_5202_44b8_abb8_43860da5aca2 {}
+//! }
+//! struct Foo(MutexGuard<'static, ()>);
+//! implement_decl_sta! {
+//!     impl Foo as Foo_Impl: [IFoo]
+//! }
+//! impl IFoo_Impl for Foo_Impl {}
+//! ```
+//!
 //! Generic implementations must also require `'static`:
 //!
 //! ```compile_fail,E0310
@@ -80,21 +114,52 @@
 /// Declares a Rust type as the COM implementer of one or more interfaces, without using
 /// the `#[implement]` proc-macro.
 ///
-/// Implementers are always agile and do not support checked downcasting through
+/// Implementers are agile. Use [`implement_decl_sta!`] for non-agile implementations.
+///
+/// Implementers do not support checked downcasting through
 /// [`Interface::cast_object_ref`](crate::Interface::cast_object_ref) or
 /// [`Interface::cast_object`](crate::Interface::cast_object). Retain a [`ComObject`](crate::ComObject)
 /// to access the Rust implementation, or use [`AsImpl`](crate::AsImpl) when its safety requirements
 /// are satisfied.
 #[macro_export]
 macro_rules! implement_decl {
+    ($($rest:tt)*) => {
+        $crate::__implement_decl! { @declare [true] $($rest)* }
+    };
+}
+
+/// Declares a non-agile COM implementer with the same syntax as [`implement_decl!`].
+///
+/// Disables automatic `IAgileObject` and free-threaded `IMarshal` support, including on weak
+/// references. It does not initialize COM, enforce STA confinement, or relax the
+/// `'static + Send + Sync` implementation bounds. The caller must establish the apartment and
+/// lifetime contract; a non-agile object in an MTA can still receive concurrent calls.
+///
+/// Like [`implement_decl!`], this macro supports generics and `#[compose]`, but not checked
+/// implementation downcasts. Explicitly implemented interfaces and a composed native base may
+/// still provide agility or custom marshaling; this macro does not suppress those interfaces.
+#[macro_export]
+macro_rules! implement_decl_sta {
+    ($($rest:tt)*) => {
+        $crate::__implement_decl! { @declare [false] $($rest)* }
+    };
+}
+
+// The context `{ [generics] { where } [const] [compose] [agile] vis name impl_name }` is passed around
+// as a single token tree so per-interface arms can use it inside a repetition. Interface `i`
+// gets the vtable constant `__Ii` and is the `i`th pointer of the object.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __implement_decl {
     (
+        @declare [$agile:literal]
         $(#[$compose:ident])?
         impl < $($gp:ident),+ $(,)? > $name:ident as $vis:vis $impl_name:ident
         : [ $($ty:ty),+ $(,)? ]
         $(where $($wc:tt)+)?
     ) => {
         $crate::__implement_decl! {
-            @zip { [$($gp),+] { $($($wc)+)? } [] [$($compose)?] $vis $name $impl_name }
+            @zip { [$($gp),+] { $($($wc)+)? } [] [$($compose)?] [$agile] $vis $name $impl_name }
             [ (__I0 0) (__I1 1) (__I2 2) (__I3 3) (__I4 4) (__I5 5) (__I6 6) (__I7 7)
               (__I8 8) (__I9 9) (__I10 10) (__I11 11) (__I12 12) (__I13 13) (__I14 14) (__I15 15) ]
             [ $($ty),+ ]
@@ -102,25 +167,18 @@ macro_rules! implement_decl {
         }
     };
     (
+        @declare [$agile:literal]
         $(#[$compose:ident])?
         impl $name:ident as $vis:vis $impl_name:ident : [ $($ty:ty),+ $(,)? ] $(,)?
     ) => {
         $crate::__implement_decl! {
-            @zip { [] {} [const] [$($compose)?] $vis $name $impl_name }
+            @zip { [] {} [const] [$($compose)?] [$agile] $vis $name $impl_name }
             [ (__I0 0) (__I1 1) (__I2 2) (__I3 3) (__I4 4) (__I5 5) (__I6 6) (__I7 7)
               (__I8 8) (__I9 9) (__I10 10) (__I11 11) (__I12 12) (__I13 13) (__I14 14) (__I15 15) ]
             [ $($ty),+ ]
             []
         }
     };
-}
-
-// The context `{ [generics] { where } [const] [compose] vis name impl_name }` is passed around
-// as a single token tree so per-interface arms can use it inside a repetition. Interface `i`
-// gets the vtable constant `__Ii` and is the `i`th pointer of the object.
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __implement_decl {
     // Pair each interface with a name and index from the pool.
     (@zip $ctx:tt [ $($pool:tt)* ] [ ] [ ($id:ident $idx:literal $first:ty) $($acc:tt)* ]) => {
         $crate::__implement_decl! { @object $ctx $ctx $first [ ($id $idx $first) $($acc)* ] }
@@ -130,7 +188,7 @@ macro_rules! __implement_decl {
     };
 
     (@object $ctx:tt
-        { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] $vis:vis $name:ident $impl_name:ident }
+        { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] [$agile:literal] $vis:vis $name:ident $impl_name:ident }
         $first:ty
         [ $( ($id:ident $idx:literal $ty:ty) )+ ]
     ) => {
@@ -219,7 +277,7 @@ macro_rules! __implement_decl {
                     self.__com.query_interface::<$first>(
                         iid,
                         interface,
-                        true,
+                        $agile,
                         ::core::option::Option::None,
                         |iid| {
                             $(
@@ -292,7 +350,7 @@ macro_rules! __implement_decl {
     };
 
     (@interface
-        { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] $vis:vis $name:ident $impl_name:ident }
+        { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] [$agile:literal] $vis:vis $name:ident $impl_name:ident }
         $idx:literal $ty:ty
     ) => {
         impl<$($gp),*> ::core::convert::From<$name<$($gp),*>> for $ty where $($wc)* {
@@ -322,7 +380,7 @@ macro_rules! __implement_decl {
     };
 
     (@compose compose
-        { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] $vis:vis $name:ident $impl_name:ident }
+        { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] [$agile:literal] $vis:vis $name:ident $impl_name:ident }
         $first:ty
     ) => {
         impl<$($gp),*> $crate::Compose for $name<$($gp),*> where $($wc)* {
