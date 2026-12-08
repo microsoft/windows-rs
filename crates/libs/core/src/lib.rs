@@ -1,4 +1,5 @@
-#![doc = include_str!("../readme.md")]
+// Display the README on every platform, but run its COM examples only on Windows.
+#![cfg_attr(any(not(doctest), windows), doc = include_str!("../readme.md"))]
 #![doc(html_no_source)]
 #![debugger_visualizer(natvis_file = "../windows-core.natvis")]
 #![cfg_attr(all(not(feature = "std")), no_std)]
