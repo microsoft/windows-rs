@@ -111,16 +111,9 @@
 //! impl<T: Send + Sync> IFoo_Impl for Foo_Impl<T> {}
 //! ```
 
-/// Declares a Rust type as the COM implementer of one or more interfaces, without using
-/// the `#[implement]` proc-macro.
+/// Implements agile COM objects without proc-macros or checked implementation downcasts.
 ///
-/// Implementers are agile. Use [`implement_decl_sta!`] for non-agile implementations.
-///
-/// Implementers do not support checked downcasting through
-/// [`Interface::cast_object_ref`](crate::Interface::cast_object_ref) or
-/// [`Interface::cast_object`](crate::Interface::cast_object). Retain a [`ComObject`](crate::ComObject)
-/// to access the Rust implementation, or use [`AsImpl`](crate::AsImpl) when its safety requirements
-/// are satisfied.
+/// Use `implement_decl_sta!` to disable automatic agility.
 #[macro_export]
 macro_rules! implement_decl {
     ($($rest:tt)*) => {
@@ -128,16 +121,11 @@ macro_rules! implement_decl {
     };
 }
 
-/// Declares a non-agile COM implementer with the same syntax as [`implement_decl!`].
+/// Non-agile variant of `implement_decl!`, with the same syntax and Rust bounds.
 ///
 /// Disables automatic `IAgileObject` and free-threaded `IMarshal` support, including on weak
-/// references. It does not initialize COM, enforce STA confinement, or relax the
-/// `'static + Send + Sync` implementation bounds. The caller must establish the apartment and
-/// lifetime contract; a non-agile object in an MTA can still receive concurrent calls.
-///
-/// Like [`implement_decl!`], this macro supports generics and `#[compose]`, but not checked
-/// implementation downcasts. Explicitly implemented interfaces and a composed native base may
-/// still provide agility or custom marshaling; this macro does not suppress those interfaces.
+/// references. It does not initialize COM or enforce STA confinement. Explicit interfaces and
+/// composed bases can still provide agility or marshaling.
 #[macro_export]
 macro_rules! implement_decl_sta {
     ($($rest:tt)*) => {
