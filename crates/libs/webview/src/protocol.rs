@@ -155,8 +155,11 @@ impl WebResourceResponse {
     }
 }
 
+implement_decl_sta! {
+    impl WebResourceRequested as pub(crate) WebResourceRequested_Impl:
+        [ICoreWebView2WebResourceRequestedEventHandler]
+}
 /// Adapts a Rust request handler to WebView2's COM event interface.
-#[implement(ICoreWebView2WebResourceRequestedEventHandler, Agile = false)]
 pub(crate) struct WebResourceRequested(OwnerThread<RequestHandler>);
 
 struct RequestHandler {
