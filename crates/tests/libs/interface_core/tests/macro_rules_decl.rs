@@ -115,6 +115,32 @@ where
     }
 }
 
+struct Apartment<T>(T);
+
+implement_decl_sta! {
+    impl<T> Apartment as Apartment_Impl: [IOther]
+    where T: Offset + Send + Sync + 'static
+}
+
+impl<T: Offset + Send + Sync + 'static> IOther_Impl for Apartment_Impl<T> {
+    unsafe fn Sum(&self, a: i32, b: i32, out: *mut i32) -> Result<()> {
+        unsafe { *out = a + b + self.0.offset() };
+        Ok(())
+    }
+}
+
+#[test]
+fn non_agile_generic() {
+    let other: IOther = Apartment(10_i32).into();
+    let mut value = 0;
+    unsafe { other.Sum(2, 3, &mut value).unwrap() };
+    assert_eq!(value, 15);
+    assert_eq!(
+        other.cast::<imp::IAgileObject>().unwrap_err().code(),
+        imp::E_NOINTERFACE
+    );
+}
+
 // Field names that `implement_decl!` must not shadow on `Fields_Impl`.
 struct Fields {
     base: i32,
