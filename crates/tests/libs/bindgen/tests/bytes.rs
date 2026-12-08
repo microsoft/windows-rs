@@ -19,7 +19,7 @@ fn output_paths() {
         } else {
             let mut builder = windows_bindgen::builder();
             builder.input(winmd).filter("Test");
-            match case.as_str() {
+            match case.strip_prefix("diff-").unwrap_or(&case) {
                 "explicit" | "explicit-no-env" => {
                     builder.output("explicit.rs");
                 }
@@ -31,8 +31,17 @@ fn output_paths() {
                 }
                 _ => {}
             }
-            assert!(builder.write());
-            assert!(!builder.write());
+            if case.starts_with("diff-") {
+                let (before, after) = builder.write_diff();
+                assert!(before.is_empty());
+                assert!(!after.is_empty());
+                let unchanged = builder.write_diff();
+                assert_eq!(unchanged.0, after);
+                assert_eq!(unchanged.1, after);
+            } else {
+                assert!(builder.write());
+                assert!(!builder.write());
+            }
         }
         return;
     }
@@ -51,7 +60,10 @@ fn output_paths() {
         ("explicit", None),
         ("cli-explicit", None),
         ("explicit-no-env", None),
+        ("diff-default", None),
+        ("diff-explicit-no-env", None),
         ("missing-env", Some("output is required")),
+        ("diff-missing-env", Some("output is required")),
         ("empty-env", Some("output is required")),
         ("empty-explicit", Some("output is required")),
         ("package", Some("package output is required")),
@@ -80,7 +92,7 @@ fn output_paths() {
             .env(CASE, case)
             .env("OUT_DIR", &out_dir)
             .current_dir(&directory);
-        if matches!(case, "missing-env" | "explicit-no-env") {
+        if case.ends_with("missing-env") || case.ends_with("explicit-no-env") {
             command.env_remove("OUT_DIR");
         } else if case == "empty-env" {
             command.env("OUT_DIR", "");
@@ -138,10 +150,61 @@ fn write_changes() {
         }
         assert!(builder.write(), "{style}: changed");
         assert!(!builder.write(), "{style}: unchanged");
+        let expected = std::fs::read_to_string(&output).unwrap();
+        std::fs::write(&output, "// stale\n").unwrap();
+        let (before, after) = builder.write_diff();
+        assert_eq!(before, "// stale\n", "{style}");
+        assert_eq!(after, expected, "{style}");
+        assert_eq!(std::fs::read_to_string(&output).unwrap(), after, "{style}");
+        let unchanged = builder.write_diff();
+        assert_eq!(unchanged.0, after, "{style}");
+        assert_eq!(unchanged.1, after, "{style}");
+
+        std::fs::remove_file(&output).unwrap();
+        let missing = builder.write_diff();
+        assert!(missing.0.is_empty(), "{style}");
+        assert_eq!(missing.1, after, "{style}");
+        assert_eq!(std::fs::read_to_string(&output).unwrap(), after, "{style}");
+        assert!(!builder.write(), "{style}");
         std::fs::remove_file(&output).unwrap();
         assert!(builder.write(), "{style}: missing");
         assert!(!builder.write(), "{style}: unchanged");
     }
+}
+
+#[test]
+fn write_diff_line_endings() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("write-diff-line-endings");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let winmd = scratch.join("input.winmd");
+    let output = scratch.join("output.rs");
+    windows_rdl::reader()
+        .input("input/const.rdl")
+        .output(&winmd)
+        .write()
+        .unwrap();
+    let mut builder = windows_bindgen::builder();
+    builder.input(&winmd).filter("Test").output(&output);
+    std::fs::write(&output, "// stale\n").unwrap();
+    builder.write();
+    let lf = std::fs::read_to_string(&output).unwrap();
+    let crlf = lf.replace('\n', "\r\n");
+    assert_ne!(lf, crlf);
+
+    for existing in [crlf.clone(), lf.replacen('\n', "\r\n", 1)] {
+        std::fs::write(&output, &existing).unwrap();
+        let (before, after) = builder.write_diff();
+        assert_eq!(before, lf);
+        assert_eq!(after, lf);
+        assert_eq!(std::fs::read_to_string(&output).unwrap(), existing);
+    }
+
+    std::fs::write(&output, "// stale\r\n").unwrap();
+    builder.rustfmt("newline_style=Windows");
+    let (before, after) = builder.write_diff();
+    assert_eq!(before, "// stale\n");
+    assert_eq!(after, lf);
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), crlf);
 }
 
 #[test]

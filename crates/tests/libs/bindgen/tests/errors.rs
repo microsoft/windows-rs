@@ -3,6 +3,46 @@
 // reached when a command file cannot be opened.
 
 #[test]
+fn write_diff_errors() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("write-diff-errors");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let directory = scratch.join("directory");
+    let invalid_utf8 = scratch.join("invalid.rs");
+    let package = scratch.join("package");
+    std::fs::create_dir_all(&directory).unwrap();
+    std::fs::write(&invalid_utf8, [0xff]).unwrap();
+
+    for output in [&directory, &invalid_utf8, &package] {
+        let error = std::panic::catch_unwind(|| {
+            let mut builder = windows_bindgen::builder();
+            builder.filter("GetTickCount64").output(output);
+            if output == &package {
+                builder.package();
+            }
+            builder.write_diff();
+        })
+        .unwrap_err();
+        let message = error
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| error.downcast_ref::<&str>().copied())
+            .unwrap();
+        if output == &package {
+            assert!(
+                message.contains("does not support package output"),
+                "{message}"
+            );
+            assert!(!package.exists());
+        } else {
+            assert!(message.contains("failed to read output file"), "{message}");
+            assert!(message.contains(&output.display().to_string()), "{message}");
+        }
+    }
+    assert!(directory.is_dir());
+    assert_eq!(std::fs::read(invalid_utf8).unwrap(), [0xff]);
+}
+
+#[test]
 fn filter_file_unbalanced_groups() {
     let scratch = std::path::Path::new(env!("OUT_DIR")).join("filter_file_unbalanced_groups");
     std::fs::create_dir_all(&scratch).unwrap();
