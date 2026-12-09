@@ -7,6 +7,7 @@ use windows_webview::{
 };
 use windows_window::Window;
 
+use super::callback_lifetime::{Capture, Trace};
 use crate::harness::Harness;
 
 pub fn web_resource_served_from_memory(harness: &Harness) {
@@ -148,6 +149,8 @@ pub fn deferred_resource_response(harness: &Harness) {
 }
 
 pub fn close_with_deferred_resource(harness: &Harness) {
+    let trace = Trace::default();
+    let capture = Capture::new("deferred-close", &trace);
     let window = Window::new("WebView2 deferred resource shutdown")
         .quit_on_close(false)
         .create()
@@ -164,6 +167,7 @@ pub fn close_with_deferred_resource(harness: &Harness) {
     host.retain(
         host.webview()
             .on_web_resource_requested_with_args("https://pending.example/page", move |args| {
+                capture.record("invoke");
                 called.set(called.get() + 1);
                 let deferral = args.defer().unwrap();
                 assert!(sink.borrow_mut().replace((args, deferral)).is_none());
@@ -179,6 +183,7 @@ pub fn close_with_deferred_resource(harness: &Harness) {
     drop(host);
     assert_eq!(calls.get(), 1);
     assert_eq!(Rc::strong_count(&pending), 1);
+    trace.check(harness, "deferred-close", 1);
     // The application abandons its pending work on the STA during shutdown.
     drop(deferral);
     drop(args);

@@ -1,5 +1,4 @@
 use super::*;
-use crate::owner::OwnerThread;
 use std::cell::RefCell;
 
 /// Filter context matching every resource type (`COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL`).
@@ -197,26 +196,29 @@ implement_decl_sta! {
         [ICoreWebView2WebResourceRequestedEventHandler]
 }
 /// Adapts a Rust request handler to WebView2's COM event interface.
-pub(crate) struct WebResourceRequested(OwnerThread<RequestHandler>);
-
-struct RequestHandler {
+pub(crate) struct WebResourceRequested {
     handler: RefCell<Box<dyn FnMut(WebResourceRequestedArgs) -> Result<()>>>,
     environment: ICoreWebView2Environment,
 }
+
+// Only non-agile interfaces escape; construction, native calls, and final release follow the
+// STA ownership contract in handler.rs.
+unsafe impl Send for WebResourceRequested {}
+unsafe impl Sync for WebResourceRequested {}
 
 impl WebResourceRequested {
     pub(crate) fn create<F>(
         environment: ICoreWebView2Environment,
         handler: F,
-    ) -> Result<ICoreWebView2WebResourceRequestedEventHandler>
+    ) -> ICoreWebView2WebResourceRequestedEventHandler
     where
         F: FnMut(WebResourceRequestedArgs) -> Result<()> + 'static,
     {
-        Ok(Self(OwnerThread::new(RequestHandler {
+        Self {
             handler: RefCell::new(Box::new(handler)),
             environment,
-        })?)
-        .into())
+        }
+        .into()
     }
 }
 
@@ -226,15 +228,13 @@ impl ICoreWebView2WebResourceRequestedEventHandler_Impl for WebResourceRequested
         _sender: Ref<ICoreWebView2>,
         args: Ref<ICoreWebView2WebResourceRequestedEventArgs>,
     ) -> HRESULT {
-        self.0.invoke(|state| {
-            args.ok()
-                .and_then(|args| {
-                    (*state.handler.borrow_mut())(WebResourceRequestedArgs {
-                        args: args.clone(),
-                        environment: state.environment.clone(),
-                    })
+        args.ok()
+            .and_then(|args| {
+                (*self.handler.borrow_mut())(WebResourceRequestedArgs {
+                    args: args.clone(),
+                    environment: self.environment.clone(),
                 })
-                .into()
-        })
+            })
+            .into()
     }
 }

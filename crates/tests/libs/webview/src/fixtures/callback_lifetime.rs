@@ -4,26 +4,48 @@ use std::{
     sync::{Arc, Mutex},
     thread::{self, ThreadId},
 };
-use windows_webview::WebResourceResponse;
+use windows_webview::{Environment, EnvironmentOptions, WebResourceResponse};
 use windows_window::Window;
 
 #[derive(Clone, Default)]
-struct Trace(Arc<Mutex<Vec<(String, ThreadId)>>>);
+pub(super) struct Trace(Arc<Mutex<Vec<(String, ThreadId)>>>);
 
 impl Trace {
     fn contains(&self, event: &str) -> bool {
         self.0.lock().unwrap().iter().any(|entry| entry.0 == event)
     }
+
+    pub(super) fn check(&self, harness: &Harness, name: &str, calls: usize) {
+        let invoke = format!("{name}/invoke");
+        let drop = format!("{name}/drop");
+        harness.check(&drop, harness.wait(|| self.contains(&drop)));
+        let events = self.0.lock().unwrap();
+        harness.check(
+            &invoke,
+            events.iter().filter(|entry| entry.0 == invoke).count() == calls,
+        );
+        harness.check(
+            &format!("{name}/released-once"),
+            events.iter().filter(|entry| entry.0 == drop).count() == 1,
+        );
+        harness.check(
+            &format!("{name}/owner-thread"),
+            events
+                .iter()
+                .filter(|entry| entry.0 == invoke || entry.0 == drop)
+                .all(|entry| entry.1 == thread::current().id()),
+        );
+    }
 }
 
-struct Capture {
+pub(super) struct Capture {
     name: &'static str,
     trace: Trace,
     _local: Rc<()>,
 }
 
 impl Capture {
-    fn new(name: &'static str, trace: &Trace) -> Self {
+    pub(super) fn new(name: &'static str, trace: &Trace) -> Self {
         Self {
             name,
             trace: trace.clone(),
@@ -31,7 +53,7 @@ impl Capture {
         }
     }
 
-    fn record(&self, phase: &str) {
+    pub(super) fn record(&self, phase: &str) {
         self.trace
             .0
             .lock()
@@ -44,6 +66,91 @@ impl Drop for Capture {
     fn drop(&mut self) {
         self.record("drop");
     }
+}
+
+pub fn creation_and_failure(harness: &Harness) {
+    let trace = Trace::default();
+    let capture = Capture::new("environment", &trace);
+    let environment = Harness::complete(|completed| {
+        Environment::create(move |result| {
+            capture.record("invoke");
+            completed(result);
+        })
+    })
+    .unwrap()
+    .unwrap();
+    trace.check(harness, "environment", 1);
+
+    let capture = Capture::new("failed-completion", &trace);
+    let result = Harness::complete(|completed| {
+        harness.webview().call_dev_tools_protocol_method(
+            "WindowsWebViewFixture.NoSuchMethod",
+            "{}",
+            move |result| {
+                capture.record("invoke");
+                completed(result);
+            },
+        )
+    });
+    harness.check(
+        "Lifetime_NativeCompletionFailed",
+        matches!(result, Some(Err(_))),
+    );
+    trace.check(harness, "failed-completion", 1);
+
+    let window = Window::new("WebView2 creation lifetime")
+        .quit_on_close(false)
+        .create()
+        .unwrap();
+    let capture = Capture::new("controller", &trace);
+    let controller = Harness::complete(|completed| {
+        environment.create_controller_for_hwnd(window.hwnd(), move |result| {
+            capture.record("invoke");
+            completed(result);
+        })
+    })
+    .unwrap()
+    .unwrap();
+    trace.check(harness, "controller", 1);
+    let webview = controller.webview().unwrap();
+    let capture = Capture::new("close-event", &trace);
+    let registration = webview
+        .on_navigation_completed(move |_| capture.record("invoke"))
+        .unwrap();
+    harness.check(
+        "Lifetime_EventRetained",
+        !trace.contains("close-event/drop"),
+    );
+    controller.close().unwrap();
+    // Keep the registration and WebView alive to observe Close's native release, not Rust cleanup.
+    trace.check(harness, "close-event", 0);
+
+    let capture = Capture::new("closed-script", &trace);
+    let result = webview.execute_script("1", move |_| capture.record("invoke"));
+    harness.check("Lifetime_ClosedScriptRejected", result.is_err());
+    trace.check(harness, "closed-script", 0);
+
+    let capture = Capture::new("closed-event", &trace);
+    let result = webview.on_navigation_completed(move |_| capture.record("invoke"));
+    harness.check("Lifetime_ClosedSubscriptionRejected", result.is_err());
+    drop(result);
+    trace.check(harness, "closed-event", 0);
+    drop(registration);
+    drop(webview);
+    drop(controller);
+    drop(window);
+    drop(environment);
+
+    let missing = std::env::temp_dir().join(format!(
+        "windows-webview-missing-runtime-{}",
+        std::process::id()
+    ));
+    assert!(!missing.exists());
+    let options = EnvironmentOptions::new().browser_executable_folder(missing.to_str().unwrap());
+    let capture = Capture::new("failed-environment", &trace);
+    let result = Environment::create_with_options(&options, move |_| capture.record("invoke"));
+    harness.check("Lifetime_MissingRuntimeRejected", result.is_err());
+    trace.check(harness, "failed-environment", 0);
 }
 
 pub fn native_capture_lifetime(harness: &Harness) {
@@ -134,6 +241,10 @@ pub fn native_capture_lifetime(harness: &Harness) {
             capture.record("invoke");
         })
         .unwrap();
+    harness.check(
+        "Lifetime_ScriptPendingAtClose",
+        !trace.contains("pending-close/invoke") && !trace.contains("pending-close/drop"),
+    );
     controller.close().unwrap();
     drop(webview);
     harness.check(
