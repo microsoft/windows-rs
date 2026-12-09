@@ -4,8 +4,8 @@
 //! invoke completion on the calling thread.
 //!
 //! WebView2 serializes callbacks and does not support nested modal loops inside them.
-//! See https://learn.microsoft.com/microsoft-edge/webview2/concepts/threading-model and
-//! https://learn.microsoft.com/windows/win32/com/single-threaded-apartments.
+//! See <https://learn.microsoft.com/microsoft-edge/webview2/concepts/threading-model> and
+//! <https://learn.microsoft.com/windows/win32/com/single-threaded-apartments>.
 
 use super::*;
 use std::cell::{Cell, RefCell};
