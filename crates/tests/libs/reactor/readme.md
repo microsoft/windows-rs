@@ -86,6 +86,18 @@ reference. It checks padding at mount, uniform and asymmetric updates, zero padd
 restoration of the native default when omitted. Rendered icon bounds, button identity, and click
 delivery are observed.
 
+## Rejected values
+
+`rejected-value` declares a negative button width, which WinUI rejects with `E_INVALIDARG`, in
+the same batch as a height and name change on the same button and a sibling text change. Height
+is written after width, so the batch must continue past the rejection. The process survives, the
+other changes apply, the native width is unchanged, and stderr holds one report. Re-declaring the
+same value reports nothing; later valid values apply.
+Removing a rejected width restores the native default. `rejected-value-mount` exercises the
+same sequence starting with a rejected width at creation, compared with an unset reference.
+Only `E_INVALIDARG` from non-controlled dependency-property writes is recoverable; preparation,
+clearing, controlled writes, and other native failures remain fatal.
+
 ## Context snapshots
 
 `context` checks provider updates through cached intermediate components, equal-value suppression,

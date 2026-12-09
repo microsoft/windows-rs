@@ -1,6 +1,21 @@
 use super::*;
 
 #[test]
+fn rejected_value_policy_does_not_hide_missing_objects() {
+    let mut adapter = SharedWinUiAdapter::default();
+    crate::tests::assert_panics("MissingObject", || {
+        adapter.apply(&[Mutation::SetProperties {
+            object: ObjectId::test(1),
+            set: Rc::from([Property {
+                id: PropertyId::Width,
+                value: PropertyValue::F64(-8.0),
+            }]),
+            clear: Rc::from([]),
+        }]);
+    });
+}
+
+#[test]
 fn image_cache_keeps_decoded_bytes_while_the_app_holds_them() {
     let created = Cell::new(0);
     let get = |cache: &mut ImageCache<u32>, source: &ImageSourceValue| {

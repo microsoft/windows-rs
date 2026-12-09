@@ -25,6 +25,10 @@ pub(super) struct DependencyWrite {
 }
 
 impl DependencyWrite {
+    pub(super) fn sets_value(&self) -> bool {
+        self.value.is_some()
+    }
+
     pub(super) fn apply(self) -> Result<(), WinUiError> {
         match self.value {
             Some(value) => self.element.SetValue(&self.property, value.as_ref())?,
