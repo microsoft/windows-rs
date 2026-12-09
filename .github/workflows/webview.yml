@@ -16,6 +16,7 @@ env:
   CARGO_INCREMENTAL: "0"
   RUST_BACKTRACE: "1"
   CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+  RUSTFLAGS: -D warnings --cfg windows_cast_diagnostics
 
 jobs:
   selftest:
@@ -29,6 +30,19 @@ jobs:
         run: rustup update --no-self-update stable && rustup default stable
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Check formatting
+        run: cargo fmt -p windows-webview -p test-webview -- --check
+
+      - name: Check feature configurations
+        run: |
+          cargo check -p windows-webview -p test-webview --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo check -p windows-webview --no-default-features --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo check -p windows-webview --no-default-features --features reactor --all-targets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo check -p windows-webview --all-features --all-targets
 
       - name: Install WebView2 Evergreen runtime
         shell: pwsh

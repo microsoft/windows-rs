@@ -7,16 +7,15 @@ pub struct Environment(pub(crate) ICoreWebView2Environment);
 impl Environment {
     /// Starts creating the default WebView2 environment.
     ///
-    /// The calling thread must be a COM STA with a running message loop. `handler` runs at most
-    /// once on that thread after creation completes.
+    /// Requires a COM STA with a message loop. `handler` receives the creation result at most once
+    /// on the calling thread and may run before this method returns. Errors can also return directly.
     pub fn create<F: FnOnce(Result<Self>) + 'static>(handler: F) -> Result<()> {
         create_environment(handler)
     }
 
     /// Starts creating a WebView2 environment configured by `options`.
     ///
-    /// The calling thread must be a COM STA with a running message loop. `handler` runs at most
-    /// once on that thread after creation completes.
+    /// Threading and error delivery follow [`Self::create`].
     pub fn create_with_options<F: FnOnce(Result<Self>) + 'static>(
         options: &EnvironmentOptions,
         handler: F,
@@ -34,7 +33,7 @@ impl Environment {
         handler: F,
     ) -> Result<()> {
         validate_parent(parent)?;
-        let handler = handler::ControllerCompleted::create(handler)?;
+        let handler = handler::ControllerCompleted::create(handler);
         unsafe { self.0.CreateCoreWebView2Controller(parent.cast(), &handler) }.ok()
     }
 
@@ -54,7 +53,7 @@ impl Environment {
 }
 
 fn create_environment<F: FnOnce(Result<Environment>) + 'static>(handler: F) -> Result<()> {
-    let handler = handler::EnvironmentCompleted::create(handler)?;
+    let handler = handler::EnvironmentCompleted::create(handler);
     unsafe { CreateCoreWebView2Environment(Interface::as_raw(&handler)).ok() }
 }
 

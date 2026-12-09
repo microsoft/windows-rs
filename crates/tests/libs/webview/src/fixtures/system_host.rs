@@ -1,3 +1,4 @@
+use super::callback_lifetime::{Capture, Trace};
 use crate::harness::Harness;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -118,6 +119,8 @@ pub fn creates_and_closes(harness: &Harness) {
 }
 
 pub fn close_during_creation_cancels_and_destroys(harness: &Harness) {
+    let trace = Trace::default();
+    let capture = Capture::new("cancelled-creation", &trace);
     let title = "windows-webview - pending close fixture";
     let title_wide: Vec<u16> = title.encode_utf16().chain([0]).collect();
     let mut parent = core::ptr::null_mut();
@@ -125,7 +128,10 @@ pub fn close_during_creation_cancels_and_destroys(harness: &Harness) {
         WebViewWindow::new(title)
             .client_size(640, 480)
             .quit_on_close(false)
-            .create(handler)?;
+            .create(move |result| {
+                capture.record("invoke");
+                handler(result);
+            })?;
         parent = unsafe { FindWindowW(core::ptr::null(), title_wide.as_ptr()) };
         if parent.is_null() {
             return Err(Error::new(E_FAIL, "WebView2 parent window was not found"));
@@ -145,4 +151,5 @@ pub fn close_during_creation_cancels_and_destroys(harness: &Harness) {
         "pending close destroys parent",
         !parent.is_null() && unsafe { IsWindow(parent) } == 0,
     );
+    trace.check(harness, "cancelled-creation", 1);
 }

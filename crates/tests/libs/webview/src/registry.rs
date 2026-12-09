@@ -5,6 +5,14 @@ pub type FixtureFn = fn(&Harness);
 
 pub static FIXTURES: &[(&str, FixtureFn)] = &[
     (
+        "Callback_CreationOutsideSta",
+        callback_lifetime::creation_outside_sta,
+    ),
+    (
+        "Callback_CreationAndFailure",
+        callback_lifetime::creation_and_failure,
+    ),
+    (
         "Callback_NativeCaptureLifetime",
         callback_lifetime::native_capture_lifetime,
     ),
