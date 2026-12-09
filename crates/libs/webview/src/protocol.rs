@@ -44,6 +44,43 @@ pub(crate) unsafe fn remove_requested_filter(webview: &ICoreWebView2, uri: impl 
     };
 }
 
+/// Details about an intercepted resource request, delivered to
+/// [`WebView::on_web_resource_requested_with_args`].
+///
+/// To respond after the callback returns, take a [`Deferral`] during the callback and retain these
+/// args. Set the response before completing or dropping the deferral. Without a response, WebView2
+/// continues its normal request handling.
+///
+/// Args and deferrals stay on the owning UI STA. Workers may build a [`WebResourceResponse`], but
+/// the application must dispatch it back to that STA to set the response and complete the deferral.
+/// Keep the event registration alive until pending responses are complete. Removing it also removes
+/// the request filter and can interrupt pending requests even if deferral completion succeeds.
+/// During shutdown, release pending args and deferrals on the STA before uninitializing COM.
+pub struct WebResourceRequestedArgs {
+    args: ICoreWebView2WebResourceRequestedEventArgs,
+    environment: ICoreWebView2Environment,
+}
+
+impl WebResourceRequestedArgs {
+    /// Returns the intercepted request.
+    pub fn request(&self) -> Result<WebResourceRequest> {
+        Ok(WebResourceRequest(unsafe { self.args.Request()? }))
+    }
+
+    /// Sets the response from memory. Does not complete an outstanding deferral.
+    ///
+    /// Native response creation and assignment errors are returned to the caller.
+    pub fn set_response(&self, response: WebResourceResponse) -> Result<()> {
+        let response = unsafe { response.into_response(&self.environment)? };
+        unsafe { self.args.SetResponse(&response) }.ok()
+    }
+
+    /// Keeps the request pending after the callback returns. Call this during the callback.
+    pub fn defer(&self) -> Result<Deferral> {
+        Ok(Deferral::new(unsafe { self.args.GetDeferral()? }))
+    }
+}
+
 /// A resource request intercepted by [`WebView::on_web_resource_requested`],
 /// exposing the requested URI, HTTP method, and headers.
 pub struct WebResourceRequest(pub(crate) ICoreWebView2WebResourceRequest);
@@ -82,10 +119,10 @@ impl WebResourceRequest {
     }
 }
 
-/// The response returned from a [`WebView::on_web_resource_requested`] handler
-/// to fulfill a request from memory. Defaults to `200 OK` with no headers; add a
-/// [`content_type`](Self::content_type) so the page interprets the body
-/// correctly.
+/// A response that fulfills a resource request from memory. Return it from a
+/// [`WebView::on_web_resource_requested`] handler or pass it to
+/// [`WebResourceRequestedArgs::set_response`]. Defaults to `200 OK` with no headers; add a
+/// [`content_type`](Self::content_type) so the page interprets the body correctly.
 pub struct WebResourceResponse {
     body: Vec<u8>,
     status_code: i32,
@@ -163,7 +200,7 @@ implement_decl_sta! {
 pub(crate) struct WebResourceRequested(OwnerThread<RequestHandler>);
 
 struct RequestHandler {
-    handler: RefCell<Box<dyn FnMut(WebResourceRequest) -> Option<WebResourceResponse>>>,
+    handler: RefCell<Box<dyn FnMut(WebResourceRequestedArgs) -> Result<()>>>,
     environment: ICoreWebView2Environment,
 }
 
@@ -173,7 +210,7 @@ impl WebResourceRequested {
         handler: F,
     ) -> Result<ICoreWebView2WebResourceRequestedEventHandler>
     where
-        F: FnMut(WebResourceRequest) -> Option<WebResourceResponse> + 'static,
+        F: FnMut(WebResourceRequestedArgs) -> Result<()> + 'static,
     {
         Ok(Self(OwnerThread::new(RequestHandler {
             handler: RefCell::new(Box::new(handler)),
@@ -192,14 +229,10 @@ impl ICoreWebView2WebResourceRequestedEventHandler_Impl for WebResourceRequested
         self.0.invoke(|state| {
             args.ok()
                 .and_then(|args| {
-                    let request = WebResourceRequest(unsafe { args.Request()? });
-
-                    if let Some(response) = (*state.handler.borrow_mut())(request) {
-                        let response = unsafe { response.into_response(&state.environment)? };
-                        unsafe { args.SetResponse(&response).ok()? };
-                    }
-
-                    Ok(())
+                    (*state.handler.borrow_mut())(WebResourceRequestedArgs {
+                        args: args.clone(),
+                        environment: state.environment.clone(),
+                    })
                 })
                 .into()
         })

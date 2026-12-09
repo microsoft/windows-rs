@@ -1,7 +1,11 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::mpsc;
 
-use windows_webview::{HostResourceAccessKind, NavigationRequest, WebResourceResponse};
+use windows_webview::{
+    HostResourceAccessKind, NavigationRequest, WebResourceResponse, WebViewHost,
+};
+use windows_window::Window;
 
 use crate::harness::Harness;
 
@@ -47,6 +51,138 @@ pub fn web_resource_served_from_memory(harness: &Harness) {
     );
 
     drop(registration);
+}
+
+pub fn deferred_resource_response(harness: &Harness) {
+    for (complete_explicitly, remove_early) in [(true, false), (false, false), (true, true)] {
+        let pending = Rc::new(RefCell::new(None));
+        let sink = pending.clone();
+        let mut registration = Some(
+            harness
+                .webview()
+                .on_web_resource_requested_with_args("https://deferred.example/*", move |args| {
+                    let request = args.request().unwrap();
+                    if request.uri() == "https://deferred.example/response" {
+                        let deferral = args.defer().unwrap();
+                        assert!(sink.borrow_mut().replace((args, deferral)).is_none());
+                    } else {
+                        args.set_response(
+                            WebResourceResponse::new("<!DOCTYPE html><title>Deferred</title>")
+                                .content_type("text/html"),
+                        )
+                        .unwrap();
+                    }
+                })
+                .unwrap(),
+        );
+        assert!(harness.navigate_uri("https://deferred.example/index.html"));
+
+        let result = Rc::new(RefCell::new(None));
+        let sink = result.clone();
+        let message = harness
+            .webview()
+            .on_web_message_received(move |args| {
+                *sink.borrow_mut() = Some(args.try_web_message_as_string().unwrap());
+            })
+            .unwrap();
+        assert!(
+            harness
+                .execute_script(
+                    "void fetch('/response', { cache: 'no-store' }).then(async response => {
+                        chrome.webview.postMessage(
+                            response.status + ':' + response.headers.get('X-Worker') +
+                            ':' + await response.text());
+                    }).catch(() => chrome.webview.postMessage('fetch rejected'));",
+                )
+                .unwrap()
+                .is_ok()
+        );
+        assert!(harness.wait(|| pending.borrow().is_some()));
+        let (args, deferral) = pending.borrow_mut().take().unwrap();
+        assert!(result.borrow().is_none());
+        assert_eq!(args.request().unwrap().method(), "GET");
+
+        if remove_early {
+            drop(registration.take());
+            assert_eq!(Rc::strong_count(&pending), 1);
+        }
+        let (send, receive) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            send.send(
+                WebResourceResponse::new("worker response")
+                    .status(201, "Created")
+                    .content_type("text/plain")
+                    .header("Cache-Control", "no-store")
+                    .header("X-Worker", "yes"),
+            )
+            .unwrap();
+        });
+        let mut response = None;
+        assert!(harness.wait(|| match receive.try_recv() {
+            Ok(value) => {
+                response = Some(value);
+                true
+            }
+            Err(mpsc::TryRecvError::Empty) => false,
+            Err(error) => panic!("{error}"),
+        }));
+        worker.join().unwrap();
+
+        args.set_response(response.unwrap()).unwrap();
+        if complete_explicitly {
+            deferral.complete().unwrap();
+        } else {
+            drop(deferral);
+        }
+        assert!(harness.wait(|| result.borrow().is_some()));
+        // Removal can interrupt delivery, but does not promise to cancel the request.
+        if remove_early && result.borrow().as_deref() == Some("fetch rejected") {
+            println!("# Deferred request interrupted after registration removal");
+        } else {
+            assert_eq!(result.borrow().as_deref(), Some("201:yes:worker response"));
+        }
+        drop(registration);
+        assert_eq!(Rc::strong_count(&pending), 1);
+        drop(message);
+    }
+}
+
+pub fn close_with_deferred_resource(harness: &Harness) {
+    let window = Window::new("WebView2 deferred resource shutdown")
+        .quit_on_close(false)
+        .create()
+        .unwrap();
+    let host = Harness::complete(|completed| {
+        WebViewHost::builder().create_for_hwnd(window.hwnd(), completed)
+    })
+    .unwrap()
+    .unwrap();
+    let pending = Rc::new(RefCell::new(None));
+    let sink = pending.clone();
+    let calls = Rc::new(Cell::new(0));
+    let called = calls.clone();
+    host.retain(
+        host.webview()
+            .on_web_resource_requested_with_args("https://pending.example/page", move |args| {
+                called.set(called.get() + 1);
+                let deferral = args.defer().unwrap();
+                assert!(sink.borrow_mut().replace((args, deferral)).is_none());
+            })
+            .unwrap(),
+    );
+    host.webview()
+        .navigate("https://pending.example/page")
+        .unwrap();
+    assert!(harness.wait(|| pending.borrow().is_some()));
+    let (args, deferral) = pending.borrow_mut().take().unwrap();
+    host.close().unwrap();
+    drop(host);
+    assert_eq!(calls.get(), 1);
+    assert_eq!(Rc::strong_count(&pending), 1);
+    // The application abandons its pending work on the STA during shutdown.
+    drop(deferral);
+    drop(args);
+    drop(window);
 }
 
 pub fn virtual_host_serves_folder(harness: &Harness) {

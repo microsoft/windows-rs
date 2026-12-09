@@ -5877,6 +5877,16 @@ impl ICoreWebView2WebResourceRequestedEventArgs {
             )
         }
     }
+    pub(crate) unsafe fn GetDeferral(&self) -> windows_core::Result<ICoreWebView2Deferral> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetDeferral)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
 }
 #[repr(C)]
 pub struct ICoreWebView2WebResourceRequestedEventArgs_Vtbl {
@@ -5890,7 +5900,10 @@ pub struct ICoreWebView2WebResourceRequestedEventArgs_Vtbl {
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    GetDeferral: usize,
+    pub GetDeferral: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     ResourceContext: usize,
 }
 windows_core::imp::define_interface!(

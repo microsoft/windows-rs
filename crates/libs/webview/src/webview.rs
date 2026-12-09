@@ -462,13 +462,53 @@ impl WebView {
     }
 
     /// Subscribes to matching resource requests and optionally fulfills them from memory.
+    ///
+    /// For responses produced after the callback returns, use
+    /// [`on_web_resource_requested_with_args`](Self::on_web_resource_requested_with_args).
     pub fn on_web_resource_requested<F>(
+        &self,
+        uri_filter: &str,
+        mut handler: F,
+    ) -> Result<EventRegistration>
+    where
+        F: FnMut(WebResourceRequest) -> Option<WebResourceResponse> + 'static,
+    {
+        self.subscribe_web_resource_requested(uri_filter, move |args| {
+            if let Some(response) = handler(args.request()?) {
+                args.set_response(response)?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Subscribes to matching resource requests with access to the event args.
+    ///
+    /// Set a response with [`WebResourceRequestedArgs::set_response`], or leave the request to
+    /// WebView2. To respond later, call [`WebResourceRequestedArgs::defer`] during the callback
+    /// and retain the args and deferral on the owning UI STA. The application owns dispatch back
+    /// to that thread and cleanup of pending requests during shutdown. Keep the registration alive
+    /// until pending responses are complete.
+    pub fn on_web_resource_requested_with_args<F>(
+        &self,
+        uri_filter: &str,
+        mut handler: F,
+    ) -> Result<EventRegistration>
+    where
+        F: FnMut(WebResourceRequestedArgs) + 'static,
+    {
+        self.subscribe_web_resource_requested(uri_filter, move |args| {
+            handler(args);
+            Ok(())
+        })
+    }
+
+    fn subscribe_web_resource_requested<F>(
         &self,
         uri_filter: &str,
         handler: F,
     ) -> Result<EventRegistration>
     where
-        F: FnMut(WebResourceRequest) -> Option<WebResourceResponse> + 'static,
+        F: FnMut(WebResourceRequestedArgs) -> Result<()> + 'static,
     {
         let environment = unsafe { self.0.cast::<ICoreWebView2_2>()?.Environment()? };
         let filter = HSTRING::from(uri_filter);
