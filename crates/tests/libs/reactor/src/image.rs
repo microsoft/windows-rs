@@ -62,8 +62,8 @@ impl Component for ImageFixture {
             .width(32.0)
             .height(32.0)
             .opacity(if *transparent { 0.0 } else { 1.0 })
-            .on_opened(context.message(Message::Opened))
-            .on_failed(context.message(Message::Failed));
+            .on_image_opened(context.message(Message::Opened))
+            .on_image_failed(context.message(Message::Failed));
         let image = match self.source {
             Source::Valid => image.source_data(EncodedImage::from_static(PNG)),
             Source::Invalid => image.source_data(EncodedImage::from_static(&[0, 1, 2])),
@@ -77,8 +77,8 @@ impl Component for ImageFixture {
                 Image::new()
                     .width(64.0)
                     .height(64.0)
-                    .on_opened(context.message(Message::Opened))
-                    .on_failed(context.message(Message::Failed))
+                    .on_image_opened(context.message(Message::Opened))
+                    .on_image_failed(context.message(Message::Failed))
                     .source_svg(EncodedImage::from_static(SVG))
                     .into(),
             );
@@ -199,8 +199,8 @@ impl Component for BitmapFixture {
                     .width(size)
                     .height(size)
                     .source_data(bytes.clone())
-                    .on_opened(context.message(BitmapMessage::Opened))
-                    .on_failed(Callback::new(|()| panic!("bitmap failed to load")))
+                    .on_image_opened(context.message(BitmapMessage::Opened))
+                    .on_image_failed(Callback::new(|()| panic!("bitmap failed to load")))
                     .into()
             })
             .collect();

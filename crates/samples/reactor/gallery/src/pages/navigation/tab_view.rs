@@ -108,7 +108,7 @@ impl Component for TabViewPage {
                             .can_reorder_tabs(true)
                             .height(200.0)
                             .on_selection_changed(context.callback(Message::BasicSelected))
-                            .on_close_requested(context.callback(Message::CloseBasic))
+                            .on_tab_close_requested(context.callback(Message::CloseBasic))
                             .on_reordered(context.callback(Message::ReorderBasic))
                             .keyed_tab_items(tabs(&self.basic_tabs, true)),
                     ),
@@ -122,7 +122,7 @@ impl Component for TabViewPage {
                                 .selected_index(self.dynamic_selected)
                                 .height(180.0)
                                 .on_selection_changed(context.callback(Message::DynamicSelected))
-                                .on_close_requested(context.callback(Message::CloseDynamic))
+                                .on_tab_close_requested(context.callback(Message::CloseDynamic))
                                 .keyed_tab_items(tabs(&self.dynamic_tabs, true)),
                             StackPanel::new()
                                 .orientation(Orientation::Horizontal)

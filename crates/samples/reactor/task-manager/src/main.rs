@@ -701,7 +701,7 @@ impl Component for TaskManager {
                             .content("Performance")
                             .is_selected(self.page == Page::Performance),
                     ))
-                    .on_selected_tag_changed(context.callback(|tag: Option<Rc<str>>| {
+                    .on_selection_changed(context.callback(|tag: Option<Rc<str>>| {
                         Message::Navigate(tag.map(|tag| tag.to_string()))
                     }))
                     .content(

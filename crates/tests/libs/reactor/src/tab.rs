@@ -74,7 +74,7 @@ impl Component for TabFixture {
                 TabView::new()
                     .automation_id("tabs")
                     .can_reorder_tabs(true)
-                    .on_close_requested(context.callback(Message::Close))
+                    .on_tab_close_requested(context.callback(Message::Close))
                     .on_reordered(context.callback(Message::Reordered))
                     .keyed_tab_items(tabs),
                 TextBlock::new().automation_id("order").text(

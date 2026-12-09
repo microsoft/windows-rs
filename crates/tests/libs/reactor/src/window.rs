@@ -122,7 +122,7 @@ impl Component for MaximizableFixture {
     fn view(&self, custom: &bool, context: &mut ViewContext<Self>) -> View {
         let mut visuals = WindowVisuals::new().client_size(480.0, 320.0);
         if let Some(value) = self.0 {
-            visuals = visuals.maximizable(value);
+            visuals = visuals.is_maximizable(value);
         }
         context.window_visuals(visuals);
         let content = StackPanel::new().margin(20.0).spacing(12.0).children((
@@ -204,8 +204,8 @@ impl Component for WindowFixture {
         let suffix = if resized { " updated" } else { "" };
         let title = format!("Reactor UI fixture: {fixture}{suffix}");
         let mut visuals = WindowVisuals::new()
-            .always_on_top(self.restricted)
-            .minimizable(!self.restricted);
+            .is_always_on_top(self.restricted)
+            .is_minimizable(!self.restricted);
         if *mode != WindowMode::CustomPolicy || self.resized.is_some() {
             visuals = visuals.client_size(width, height);
         }

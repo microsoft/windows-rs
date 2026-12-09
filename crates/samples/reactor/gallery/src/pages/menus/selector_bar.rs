@@ -41,7 +41,7 @@ impl Component for SelectorBarPage {
                     "Basic SelectorBar",
                     StackPanel::new().spacing(8.0).children((
                         SelectorBar::new()
-                            .on_selected_text_changed(context.forward())
+                            .on_selection_changed(context.forward())
                             .keyed_items([item("Recent"), item("Shared"), item("Favorites")]),
                         TextBlock::new()
                             .text(format!("Selected: {}", self.selected))

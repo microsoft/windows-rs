@@ -863,9 +863,9 @@ fn window_visual_changes_only_apply_changed_contracts() {
 #[test]
 fn window_presentation_changes_reset_to_defaults() {
     let restricted = WindowVisuals::new()
-        .always_on_top(true)
-        .minimizable(false)
-        .maximizable(false);
+        .is_always_on_top(true)
+        .is_minimizable(false)
+        .is_maximizable(false);
     for (previous, next) in [
         (WindowVisuals::new(), restricted.clone()),
         (restricted, WindowVisuals::new()),
@@ -880,7 +880,9 @@ fn window_presentation_changes_reset_to_defaults() {
     assert!(
         !window_visual_changes(
             &WindowVisuals::new(),
-            &WindowVisuals::new().minimizable(true).maximizable(true)
+            &WindowVisuals::new()
+                .is_minimizable(true)
+                .is_maximizable(true)
         )
         .any()
     );

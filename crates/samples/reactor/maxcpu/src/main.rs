@@ -78,8 +78,8 @@ impl Component for MaxCpu {
             WindowVisuals::new()
                 .client_size(440.0, 340.0)
                 .backdrop(SystemBackdrop::Acrylic)
-                .always_on_top(self.always_on_top)
-                .minimizable(false)
+                .is_always_on_top(self.always_on_top)
+                .is_minimizable(false)
                 .constraints(WindowConstraints {
                     min_width: Some(440.0),
                     min_height: Some(340.0),

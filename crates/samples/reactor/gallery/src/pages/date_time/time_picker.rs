@@ -37,7 +37,7 @@ impl Component for TimePickerPage {
                         "Basic TimePicker",
                         StackPanel::new().spacing(8.0).children((
                             TimePicker::new()
-                                .on_time_changed(context.forward())
+                                .on_selected_time_changed(context.forward())
                                 .header("Select time"),
                             TextBlock::new().text(&self.label).opacity(0.6),
                         )),

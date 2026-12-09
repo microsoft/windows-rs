@@ -276,7 +276,7 @@ impl Component for Gallery {
             .pane_title("Reactor gallery")
             .is_pane_open(self.pane_open)
             .on_is_pane_open_changed(context.callback(Message::PaneOpenChanged))
-            .on_selected_tag_changed(context.callback(|tag: Option<std::rc::Rc<str>>| {
+            .on_selection_changed(context.callback(|tag: Option<std::rc::Rc<str>>| {
                 Message::SelectedTagChanged(tag.map(|tag| tag.to_string()))
             }))
             .grid_row(1)

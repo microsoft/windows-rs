@@ -137,13 +137,13 @@ impl WindowVisuals {
     }
 
     /// Keeps the window above non-topmost windows. Disabled by default.
-    pub fn always_on_top(mut self, value: bool) -> Self {
+    pub fn is_always_on_top(mut self, value: bool) -> Self {
         self.always_on_top = value;
         self
     }
 
     /// Enables or disables window minimization. Enabled by default.
-    pub fn minimizable(mut self, value: bool) -> Self {
+    pub fn is_minimizable(mut self, value: bool) -> Self {
         self.minimizable = Some(value);
         self
     }
@@ -151,7 +151,7 @@ impl WindowVisuals {
     /// Enables or disables native title-bar maximization. Enabled by default.
     ///
     /// Omitting this setting restores the default. This does not change window resizability.
-    pub fn maximizable(mut self, value: bool) -> Self {
+    pub fn is_maximizable(mut self, value: bool) -> Self {
         self.maximizable = Some(value);
         self
     }
