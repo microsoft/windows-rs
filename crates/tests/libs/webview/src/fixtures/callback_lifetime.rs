@@ -1,9 +1,11 @@
 use crate::harness::Harness;
 use std::{
+    cell::RefCell,
     rc::Rc,
     sync::{Arc, Mutex},
     thread::{self, ThreadId},
 };
+use windows_core::*;
 use windows_webview::{Environment, EnvironmentOptions, WebResourceResponse};
 use windows_window::Window;
 
@@ -66,6 +68,53 @@ impl Drop for Capture {
     fn drop(&mut self) {
         self.record("drop");
     }
+}
+
+pub fn creation_outside_sta(_harness: &Harness) {
+    const RPC_E_CHANGED_MODE: HRESULT = HRESULT(0x80010106_u32 as _);
+
+    thread::spawn(|| {
+        let owner = thread::current().id();
+        for (init, expected) in [
+            (false, imp::CO_E_NOTINITIALIZED),
+            (true, RPC_E_CHANGED_MODE),
+        ] {
+            if init {
+                unsafe { imp::CoInitializeEx(std::ptr::null_mut(), 0).ok().unwrap() };
+            }
+            for options in [None, Some(EnvironmentOptions::new())] {
+                let trace = Trace::default();
+                let invoked = Rc::new(RefCell::new(None));
+                let sink = invoked.clone();
+                let capture = Capture::new("environment", &trace);
+                let completed = move |result: Result<Environment>| {
+                    capture.record("invoke");
+                    *sink.borrow_mut() = Some(result);
+                };
+                match options {
+                    None => Environment::create(completed),
+                    Some(options) => Environment::create_with_options(&options, completed),
+                }
+                .unwrap();
+                assert_eq!(
+                    invoked.borrow_mut().take().unwrap().err().unwrap().code(),
+                    expected
+                );
+                assert_eq!(
+                    *trace.0.lock().unwrap(),
+                    [
+                        ("environment/invoke".into(), owner),
+                        ("environment/drop".into(), owner),
+                    ]
+                );
+            }
+            if init {
+                unsafe { imp::CoUninitialize() };
+            }
+        }
+    })
+    .join()
+    .unwrap();
 }
 
 pub fn creation_and_failure(harness: &Harness) {

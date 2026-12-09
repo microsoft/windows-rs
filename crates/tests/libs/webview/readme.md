@@ -9,7 +9,7 @@ cargo +stable test -p windows-webview -p test-webview
 cargo +stable run -p test-webview -- --headless
 ```
 
-`cargo test` covers private library invariants and public environment-creation behavior.
+`cargo test` covers private library invariants without loading WebView2.
 `cargo run` executes the native fixtures and checks COM leak diagnostics at exit. Fixtures create
 windows and require a Windows desktop; `--headless` disables the interactive wait at the end.
 The native runner reports a startup skip if the runtime is unavailable.
@@ -18,11 +18,11 @@ Use `--list-fixtures` to list cases, or `--headless --filter <name>` to select t
 
 ## Callback lifetime
 
-`tests/environment.rs` checks both creation entry points on uninitialized and MTA threads.
 Native fixtures record invocation and destruction of non-`Send` captures:
 
 | Fixture | Coverage |
 | --- | --- |
+| `Callback_CreationOutsideSta` | Both creation entry points on uninitialized and MTA threads |
 | `Callback_CreationAndFailure` | Creation, error delivery, closed-object rejection, event release on close |
 | `Callback_NativeCaptureLifetime` | Script completion, subscription removal, close with pending work |
 | `SystemHost_CloseDuringCreation` | Creation cancellation |
