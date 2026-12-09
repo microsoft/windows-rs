@@ -588,7 +588,31 @@ pub(super) fn set_properties(
             state
                 .borrow_mut()
                 .apply_property(object, kind, element.as_ref(), property, value);
-        let result = write.and_then(|write| write.map_or(Ok(()), DependencyWrite::apply));
+        // E_INVALIDARG rejects an application value, such as a negative width. Controlled
+        // properties and other failures stay fatal.
+        let rejectable = feedback.is_none() && suppressed.is_none();
+        let result = write.and_then(|write| {
+            let Some(write) = write else {
+                return Ok(());
+            };
+            let sets_value = write.sets_value();
+            match write.apply() {
+                Err(WinUiError::Native(error))
+                    if rejectable
+                        && sets_value
+                        && error.code() == HRESULT(0x80070057_u32 as i32) =>
+                {
+                    // Report the HRESULT; captured error text can describe an unrelated failure.
+                    eprintln!(
+                        "windows-reactor: {kind:?} rejected {property:?} {:?}: {}",
+                        value.unwrap(),
+                        error.code()
+                    );
+                    Ok(())
+                }
+                result => result,
+            }
+        });
         if let Some((owner, event)) = suppressed {
             event_queue.feedback.borrow_mut().release(owner, event);
         }

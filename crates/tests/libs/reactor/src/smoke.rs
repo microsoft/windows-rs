@@ -1,5 +1,77 @@
 use super::*;
 
+pub(super) struct RejectedValueFixture {
+    height: f64,
+    width: Option<f64>,
+    label: &'static str,
+}
+
+impl Component for RejectedValueFixture {
+    type Input = bool;
+    type Message = (f64, Option<f64>, &'static str);
+
+    fn create(reject_on_mount: &bool, _: &ComponentContext<Self>) -> Self {
+        Self {
+            height: 40.0,
+            width: Some(if *reject_on_mount { -8.0 } else { 120.0 }),
+            label: "initial",
+        }
+    }
+
+    fn update(&mut self, (height, width, label): Self::Message, _: &ComponentContext<Self>) {
+        self.height = height;
+        self.width = width;
+        self.label = label;
+    }
+
+    fn view(&self, reject_on_mount: &bool, context: &mut ViewContext<Self>) -> View {
+        context.window_title(if *reject_on_mount {
+            "Reactor UI fixture: rejected-value-mount"
+        } else {
+            "Reactor UI fixture: rejected-value"
+        });
+        context.window_visuals(WindowVisuals::new().client_size(600.0, 400.0));
+        let action = |id: &str, height, width, label| {
+            Button::new()
+                .automation_id(id)
+                .content(id)
+                .on_click(context.message((height, width, label)))
+        };
+        let button = || {
+            Button::new()
+                .horizontal_alignment(HorizontalAlignment::Left)
+                .content("target")
+        };
+        let mut target = button()
+            .automation_id("target")
+            .automation_name(self.label)
+            .height(self.height);
+        if let Some(width) = self.width {
+            target = target.width(width);
+        }
+        // WinUI refuses a negative width. The height written after it on the same object, and the
+        // sibling text, share its batch.
+        StackPanel::new()
+            .margin(20.0)
+            .spacing(16.0)
+            .children((
+                StackPanel::new()
+                    .orientation(Orientation::Horizontal)
+                    .spacing(8.0)
+                    .children((
+                        action("reject", 60.0, Some(-8.0), "rejected"),
+                        action("repeat", 60.0, Some(-8.0), "repeated"),
+                        action("restore", 80.0, Some(200.0), "restored"),
+                        action("clear", 40.0, None, "cleared"),
+                    )),
+                target,
+                TextBlock::new().automation_id("label").text(self.label),
+                button().automation_id("default").height(40.0),
+            ))
+            .into()
+    }
+}
+
 pub(super) struct ButtonPaddingFixture {
     padding: u8,
     clicks: u32,

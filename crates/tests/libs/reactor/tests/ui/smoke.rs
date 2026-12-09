@@ -23,6 +23,100 @@ fn icon_bounds(
 }
 
 #[test]
+fn rejected_value_is_reported_and_skipped() -> Result<()> {
+    process::run("rejected-value", |ui| rejected_value(ui, false))
+}
+
+#[test]
+fn rejected_value_on_mount_keeps_the_native_default() -> Result<()> {
+    process::run("rejected-value-mount", |ui| rejected_value(ui, true))
+}
+
+fn rejected_value(ui: &Automation, on_mount: bool) -> Result<()> {
+    let _physical = PhysicalCoordinates::new()?;
+    ui.name("label", "initial")?;
+    let target = ui.element("target")?;
+    let size = || -> windows_core::Result<(i32, i32)> {
+        let bounds = unsafe { target.CurrentBoundingRectangle()? };
+        Ok((bounds.right - bounds.left, bounds.bottom - bounds.top))
+    };
+    let initial = ui.wait("the target is laid out", &size, |size| {
+        size.0 > 0 && size.1 > 0
+    })?;
+    let reference = ui.element("default")?;
+    let default_width = ui.wait(
+        "the default-width reference is laid out",
+        || {
+            let bounds = unsafe { reference.CurrentBoundingRectangle()? };
+            Ok(bounds.right - bounds.left)
+        },
+        |width| *width > 0,
+    )?;
+    let scaled = |from: i32, value: f64, declared: f64| f64::from(from) * value / declared;
+    let near = |actual: i32, expected: f64| (f64::from(actual) - expected).abs() <= 2.0;
+    let report = "windows-reactor: Button rejected Width F64(-8.0): 0x80070057";
+    let reports =
+        || -> Result<usize> { Ok(ui.stderr()?.lines().filter(|line| *line == report).count()) };
+    assert_eq!(reports()?, usize::from(on_mount));
+    if on_mount {
+        assert_eq!(initial.0, default_width);
+    }
+
+    ui.invoke("reject")?;
+    ui.name("target", "rejected")?;
+    ui.name("label", "rejected")?;
+    let height = scaled(initial.1, 60.0, 40.0);
+    let rejected = ui.wait(
+        "the height after the rejected width applies",
+        &size,
+        |size| near(size.1, height),
+    )?;
+    assert_eq!(rejected.0, initial.0, "the rejected width was not skipped");
+    let stderr = ui.stderr()?;
+    assert_eq!(reports()?, 1, "{stderr}");
+    assert!(stderr.contains("0x80070057"), "{stderr}");
+
+    ui.invoke("repeat")?;
+    ui.name("target", "repeated")?;
+    ui.name("label", "repeated")?;
+    assert_eq!(
+        reports()?,
+        1,
+        "an unchanged rejected value was written again"
+    );
+
+    ui.invoke("restore")?;
+    ui.name("target", "restored")?;
+    ui.name("label", "restored")?;
+    let expected = (
+        scaled(initial.1, 200.0, 40.0),
+        scaled(initial.1, 80.0, 40.0),
+    );
+    ui.wait("later valid values apply", &size, |size| {
+        near(size.0, expected.0) && near(size.1, expected.1)
+    })?;
+
+    ui.invoke("reject")?;
+    ui.name("label", "rejected")?;
+    ui.wait(
+        "a second rejected width retains the valid width",
+        &size,
+        |size| near(size.0, expected.0) && near(size.1, height),
+    )?;
+    assert_eq!(reports()?, 2);
+
+    ui.invoke("clear")?;
+    ui.name("label", "cleared")?;
+    ui.wait(
+        "removing the rejected width restores the native default",
+        &size,
+        |size| size.0 == default_width && size.1 == initial.1,
+    )?;
+    assert_eq!(reports()?, 2, "clearing a rejected value must not report");
+    Ok(())
+}
+
+#[test]
 fn button_padding_unclips_content_updates_and_clears() -> Result<()> {
     process::run("button-padding", |ui| {
         let _physical = PhysicalCoordinates::new()?;
