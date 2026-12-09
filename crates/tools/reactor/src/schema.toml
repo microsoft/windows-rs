@@ -663,6 +663,10 @@ name = "ListView"
 enabled = true
 
 [[objects.properties]]
+name = "ItemContainerTransitions"
+adapter = "theme_transitions"
+
+[[objects.properties]]
 name = "SelectionMode"
 
 [[objects.properties]]

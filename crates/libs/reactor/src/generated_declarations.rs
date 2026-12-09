@@ -3344,6 +3344,16 @@ impl ListView {
         let declaration = Declaration::new(ObjectType::ListView);
         Self(declaration)
     }
+    pub fn item_container_transitions(
+        mut self,
+        item_container_transitions: impl IntoIterator<Item = ThemeTransition>,
+    ) -> Self {
+        self.0 = self.0.property(
+            PropertyId::ItemContainerTransitions,
+            PropertyValue::ThemeTransitions(item_container_transitions.into_iter().collect()),
+        );
+        self
+    }
     pub fn selection_mode(mut self, selection_mode: ListViewSelectionMode) -> Self {
         self.0 = self
             .0

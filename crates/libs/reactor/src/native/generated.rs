@@ -3061,6 +3061,10 @@ impl GeneratedHandle {
             (ObjectType::TreeView, PropertyId::SelectionMode) => {
                 (native::TreeView::SelectionModeProperty, Conversion::Value)
             }
+            (ObjectType::ListView, PropertyId::ItemContainerTransitions) => (
+                native::ItemsControl::ItemContainerTransitionsProperty,
+                Conversion::Value,
+            ),
             (ObjectType::ListView, PropertyId::SelectionMode) => (
                 native::ListViewBase::SelectionModeProperty,
                 Conversion::Value,

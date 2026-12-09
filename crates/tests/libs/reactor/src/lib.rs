@@ -363,6 +363,8 @@ pub fn run(fixture: &str) -> windows_core::Result<()> {
         "image-bitmap" => App::run_component::<image::BitmapFixture>(())?,
         "keyboard" => App::run_component::<keyboard::KeyboardFixture>(())?,
         "list" => App::run_component::<list::ListFixture>(())?,
+        "list-transitions" => App::run_component::<list::TransitionsFixture>(false)?,
+        "list-transitions-empty" => App::run_component::<list::TransitionsFixture>(true)?,
         "reference" => App::run_component::<reference::ReferenceFixture>(())?,
         "repeater" => App::run_component::<repeater::RepeaterFixture>(repeater::Rows::Default)?,
         "repeater_items" => App::run_component::<repeater::RepeaterFixture>(repeater::Rows::Items)?,
