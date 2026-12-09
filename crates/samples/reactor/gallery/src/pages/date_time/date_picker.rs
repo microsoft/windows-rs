@@ -33,7 +33,7 @@ impl Component for DatePickerPage {
                         "Full DatePicker",
                         StackPanel::new().spacing(8.0).children((
                             DatePicker::new()
-                                .on_date_changed(context.forward())
+                                .on_selected_date_changed(context.forward())
                                 .header("Select date"),
                             TextBlock::new().text(&self.label).opacity(0.6),
                         )),

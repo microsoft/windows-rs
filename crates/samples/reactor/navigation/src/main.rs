@@ -136,7 +136,7 @@ impl Component for Workspace {
                         .content("Editor")
                         .is_selected(self.page == Page::Editor),
                 ))
-                .on_selected_tag_changed(context.callback(Message::Navigate))
+                .on_selection_changed(context.callback(Message::Navigate))
                 .header(
                     StackPanel::new()
                         .orientation(Orientation::Horizontal)

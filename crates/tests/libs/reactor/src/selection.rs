@@ -250,7 +250,7 @@ impl Component for ItemSelectionFixture {
                                     .is_selected(selected(name)),
                             )
                         }))
-                        .on_selected_tag_changed(echo("list-box")),
+                        .on_selection_changed(echo("list-box")),
                     SelectorBar::new()
                         .automation_id("selector-bar")
                         .keyed_items(self.names.iter().map(|name| {
@@ -261,7 +261,7 @@ impl Component for ItemSelectionFixture {
                                     .is_selected(selected(name)),
                             )
                         }))
-                        .on_selected_text_changed(echo("selector-bar")),
+                        .on_selection_changed(echo("selector-bar")),
                     NavigationView::new()
                         .automation_id("navigation-view")
                         .height(220.0)
@@ -277,7 +277,7 @@ impl Component for ItemSelectionFixture {
                                     .is_selected(selected(name)),
                             )
                         }))
-                        .on_selected_tag_changed(echo("navigation-view")),
+                        .on_selection_changed(echo("navigation-view")),
                     TextBlock::new()
                         .automation_id("echoes")
                         .text(format!("Echoes {:?}", self.echoes)),

@@ -4111,7 +4111,7 @@ impl NavigationView {
         );
         self
     }
-    pub fn on_selected_tag_changed(
+    pub fn on_selection_changed(
         mut self,
         callback: impl IntoPayloadCallback<Option<Rc<str>>>,
     ) -> Self {
@@ -4881,14 +4881,14 @@ impl Image {
     }
     reference_methods!(Image);
     visual_methods!();
-    pub fn on_opened(mut self, callback: impl IntoUnitCallback) -> Self {
+    pub fn on_image_opened(mut self, callback: impl IntoUnitCallback) -> Self {
         self.0 = self.0.event(
             EventId::ImageOpened,
             EventValue::Unit(callback.into_unit_callback()),
         );
         self
     }
-    pub fn on_failed(mut self, callback: impl IntoUnitCallback) -> Self {
+    pub fn on_image_failed(mut self, callback: impl IntoUnitCallback) -> Self {
         self.0 = self.0.event(
             EventId::ImageFailed,
             EventValue::Unit(callback.into_unit_callback()),
@@ -4995,7 +4995,7 @@ impl ListBox {
         );
         self
     }
-    pub fn on_selected_tag_changed(
+    pub fn on_selection_changed(
         mut self,
         callback: impl IntoPayloadCallback<Option<Rc<str>>>,
     ) -> Self {
@@ -5774,7 +5774,7 @@ impl SelectorBar {
         );
         self
     }
-    pub fn on_selected_text_changed(
+    pub fn on_selection_changed(
         mut self,
         callback: impl IntoPayloadCallback<Option<Rc<str>>>,
     ) -> Self {
@@ -5908,7 +5908,7 @@ impl TabView {
         );
         self
     }
-    pub fn on_close_requested(mut self, callback: impl IntoPayloadCallback<Key>) -> Self {
+    pub fn on_tab_close_requested(mut self, callback: impl IntoPayloadCallback<Key>) -> Self {
         self.0 = self.0.event(
             EventId::TabCloseRequested,
             EventValue::Key(callback.into_payload_callback()),
@@ -6453,7 +6453,10 @@ impl DatePicker {
         );
         self
     }
-    pub fn on_date_changed(mut self, callback: impl IntoPayloadCallback<Option<DateTime>>) -> Self {
+    pub fn on_selected_date_changed(
+        mut self,
+        callback: impl IntoPayloadCallback<Option<DateTime>>,
+    ) -> Self {
         self.0 = self.0.event(
             EventId::SelectedDateChanged,
             EventValue::OptionalDateTime(callback.into_payload_callback()),
@@ -6511,7 +6514,10 @@ impl TimePicker {
         );
         self
     }
-    pub fn on_time_changed(mut self, callback: impl IntoPayloadCallback<Option<TimeSpan>>) -> Self {
+    pub fn on_selected_time_changed(
+        mut self,
+        callback: impl IntoPayloadCallback<Option<TimeSpan>>,
+    ) -> Self {
         self.0 = self.0.event(
             EventId::SelectedTimeChanged,
             EventValue::OptionalTimeSpan(callback.into_payload_callback()),

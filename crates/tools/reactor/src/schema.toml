@@ -694,7 +694,6 @@ observes = "SelectedIndex"
 
 [[objects.events]]
 name = "DragItemsCompleted"
-field = "on_reordered"
 reorders = "Items"
 
 [[objects]]
@@ -931,7 +930,6 @@ observes = "IsPaneOpen"
 
 [[objects.events]]
 name = "SelectionChanged"
-field = "on_selected_tag_changed"
 
 [[objects.events]]
 name = "DisplayModeChanged"
@@ -1197,11 +1195,9 @@ name = "Stretch"
 
 [[objects.events]]
 name = "ImageOpened"
-field = "on_opened"
 
 [[objects.events]]
 name = "ImageFailed"
-field = "on_failed"
 
 [[objects]]
 name = "ProgressRing"
@@ -1234,7 +1230,6 @@ identity = "Keyed"
 
 [[objects.events]]
 name = "SelectionChanged"
-field = "on_selected_tag_changed"
 
 [objects.selection]
 relations = ["Items"]
@@ -1501,7 +1496,6 @@ identity = "Keyed"
 
 [[objects.events]]
 name = "SelectionChanged"
-field = "on_selected_text_changed"
 
 [objects.selection]
 relations = ["Items"]
@@ -1552,13 +1546,11 @@ observes = "SelectedIndex"
 
 [[objects.events]]
 name = "TabCloseRequested"
-field = "on_close_requested"
 payload = "Tab"
 payload_adapter = "item_key"
 
 [[objects.events]]
 name = "TabItemsChanged"
-field = "on_reordered"
 reorders = "TabItems"
 
 [[objects]]
@@ -1724,7 +1716,6 @@ name = "Header"
 
 [[objects.events]]
 name = "SelectedDateChanged"
-field = "on_date_changed"
 payload = "NewDate"
 payload_adapter = "optional_datetime"
 
@@ -1744,7 +1735,6 @@ name = "Header"
 
 [[objects.events]]
 name = "SelectedTimeChanged"
-field = "on_time_changed"
 payload = "NewTime"
 payload_adapter = "optional_timespan"
 
@@ -1877,7 +1867,6 @@ observes = "SelectedIndex"
 
 [[objects.events]]
 name = "DragItemsCompleted"
-field = "on_reordered"
 reorders = "Items"
 
 [[objects]]

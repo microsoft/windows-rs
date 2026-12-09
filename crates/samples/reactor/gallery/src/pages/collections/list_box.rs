@@ -60,7 +60,7 @@ impl Component for ListBoxPage {
                         "Basic ListBox",
                         StackPanel::new().spacing(8.0).children((
                             ListBox::new()
-                                .on_selected_tag_changed(context.callback(
+                                .on_selection_changed(context.callback(
                                     |tag: Option<std::rc::Rc<str>>| {
                                         tag.and_then(|tag| tag.parse().ok())
                                     },

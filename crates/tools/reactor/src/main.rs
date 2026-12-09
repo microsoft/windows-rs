@@ -626,7 +626,6 @@ struct Relation {
 #[serde(deny_unknown_fields)]
 struct Event {
     name: String,
-    field: Option<String>,
     adapter: Option<EventAdapter>,
     #[serde(default)]
     value: Value,
@@ -1001,14 +1000,6 @@ fn normalize_schema(schema: &mut Schema, metadata: &tool_reactor_metadata::Metad
                 assert!(
                     object.events.iter().any(|event| event.reorders.is_some()),
                     "{}.{} item keys require a reordered relation",
-                    object.name,
-                    event.name
-                );
-            }
-            if let Some(field) = &event.field {
-                assert!(
-                    field.starts_with("on_"),
-                    "{}.{} event field must start with on_",
                     object.name,
                     event.name
                 );
@@ -1914,11 +1905,11 @@ fn generate_declarations(
         }
 
         for event in object.events.iter().filter(|event| !event.observe_only) {
-            let method = event
-                .field
-                .as_deref()
-                .and_then(|field| field.strip_prefix("on_"))
-                .map_or_else(|| snake_case(&event.name), str::to_string);
+            let method = if event.reorders.is_some() {
+                "reordered".to_string()
+            } else {
+                snake_case(&event.name)
+            };
             match &event.value {
                 Value::PointerEventInfo => {
                     output.push_str(&format!(
@@ -2113,6 +2104,34 @@ mod tests {
             .iter_mut()
             .find(|object| object.name == name)
             .unwrap()
+    }
+
+    #[test]
+    fn event_methods_follow_native_names_except_reorder_callbacks() {
+        let metadata = tool_reactor_metadata::MetadataResolver::load(&workspace_path(WINMD));
+        let mut schema = normalize(|_| {});
+        let objects = std::mem::take(&mut schema.objects);
+        for object in objects {
+            schema.objects = vec![object];
+            let declarations = generate_declarations(&schema, &metadata);
+            for event in schema.objects[0]
+                .events
+                .iter()
+                .filter(|event| !event.observe_only)
+            {
+                let method = if event.reorders.is_some() {
+                    "on_reordered".to_string()
+                } else {
+                    format!("on_{}", snake_case(&event.name))
+                };
+                assert!(
+                    declarations.contains(&format!("pub fn {method}(")),
+                    "{}.{} must generate {method}",
+                    schema.objects[0].name,
+                    event.name
+                );
+            }
+        }
     }
 
     #[test]

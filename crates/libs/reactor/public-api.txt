@@ -1366,7 +1366,7 @@ pub fn windows_reactor::DatePicker::min_height(self, f64) -> Self
 pub fn windows_reactor::DatePicker::min_width(self, f64) -> Self
 pub fn windows_reactor::DatePicker::month_visible(self, bool) -> Self
 pub fn windows_reactor::DatePicker::new() -> Self
-pub fn windows_reactor::DatePicker::on_date_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<windows_time::bindings::DateTime>>) -> Self
+pub fn windows_reactor::DatePicker::on_selected_date_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<windows_time::bindings::DateTime>>) -> Self
 pub fn windows_reactor::DatePicker::opacity(self, f64) -> Self
 pub fn windows_reactor::DatePicker::relative_align_bottom(self) -> Self
 pub fn windows_reactor::DatePicker::relative_align_horizontal_center(self) -> Self
@@ -1910,8 +1910,8 @@ pub fn windows_reactor::Image::max_width(self, f64) -> Self
 pub fn windows_reactor::Image::min_height(self, f64) -> Self
 pub fn windows_reactor::Image::min_width(self, f64) -> Self
 pub fn windows_reactor::Image::new() -> Self
-pub fn windows_reactor::Image::on_failed(self, impl windows_reactor::IntoUnitCallback) -> Self
-pub fn windows_reactor::Image::on_opened(self, impl windows_reactor::IntoUnitCallback) -> Self
+pub fn windows_reactor::Image::on_image_failed(self, impl windows_reactor::IntoUnitCallback) -> Self
+pub fn windows_reactor::Image::on_image_opened(self, impl windows_reactor::IntoUnitCallback) -> Self
 pub fn windows_reactor::Image::opacity(self, f64) -> Self
 pub fn windows_reactor::Image::relative_align_bottom(self) -> Self
 pub fn windows_reactor::Image::relative_align_horizontal_center(self) -> Self
@@ -2214,7 +2214,7 @@ pub fn windows_reactor::ListBox::max_width(self, f64) -> Self
 pub fn windows_reactor::ListBox::min_height(self, f64) -> Self
 pub fn windows_reactor::ListBox::min_width(self, f64) -> Self
 pub fn windows_reactor::ListBox::new() -> Self
-pub fn windows_reactor::ListBox::on_selected_tag_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<alloc::rcs::rc::Rc<str>>>) -> Self
+pub fn windows_reactor::ListBox::on_selection_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<alloc::rcs::rc::Rc<str>>>) -> Self
 pub fn windows_reactor::ListBox::opacity(self, f64) -> Self
 pub fn windows_reactor::ListBox::relative_align_bottom(self) -> Self
 pub fn windows_reactor::ListBox::relative_align_horizontal_center(self) -> Self
@@ -2487,7 +2487,7 @@ pub fn windows_reactor::NavigationView::min_width(self, f64) -> Self
 pub fn windows_reactor::NavigationView::new() -> Self
 pub fn windows_reactor::NavigationView::on_display_mode_changed(self, impl windows_reactor::IntoPayloadCallback<windows_reactor::NavigationViewDisplayMode>) -> Self
 pub fn windows_reactor::NavigationView::on_is_pane_open_changed(self, impl windows_reactor::IntoPayloadCallback<bool>) -> Self
-pub fn windows_reactor::NavigationView::on_selected_tag_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<alloc::rcs::rc::Rc<str>>>) -> Self
+pub fn windows_reactor::NavigationView::on_selection_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<alloc::rcs::rc::Rc<str>>>) -> Self
 pub fn windows_reactor::NavigationView::opacity(self, f64) -> Self
 pub fn windows_reactor::NavigationView::open_pane_length(self, f64) -> Self
 pub fn windows_reactor::NavigationView::pane_custom_content(self, impl core::convert::Into<windows_reactor::View>) -> Self
@@ -3428,7 +3428,7 @@ pub fn windows_reactor::SelectorBar::max_width(self, f64) -> Self
 pub fn windows_reactor::SelectorBar::min_height(self, f64) -> Self
 pub fn windows_reactor::SelectorBar::min_width(self, f64) -> Self
 pub fn windows_reactor::SelectorBar::new() -> Self
-pub fn windows_reactor::SelectorBar::on_selected_text_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<alloc::rcs::rc::Rc<str>>>) -> Self
+pub fn windows_reactor::SelectorBar::on_selection_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<alloc::rcs::rc::Rc<str>>>) -> Self
 pub fn windows_reactor::SelectorBar::opacity(self, f64) -> Self
 pub fn windows_reactor::SelectorBar::relative_align_bottom(self) -> Self
 pub fn windows_reactor::SelectorBar::relative_align_horizontal_center(self) -> Self
@@ -3809,9 +3809,9 @@ pub fn windows_reactor::TabView::min_height(self, f64) -> Self
 pub fn windows_reactor::TabView::min_width(self, f64) -> Self
 pub fn windows_reactor::TabView::new() -> Self
 pub fn windows_reactor::TabView::on_add_tab_button_click(self, impl windows_reactor::IntoUnitCallback) -> Self
-pub fn windows_reactor::TabView::on_close_requested(self, impl windows_reactor::IntoPayloadCallback<windows_reactor::Key>) -> Self
 pub fn windows_reactor::TabView::on_reordered(self, impl windows_reactor::IntoPayloadCallback<alloc::vec::Vec<windows_reactor::Key>>) -> Self
 pub fn windows_reactor::TabView::on_selection_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<usize>>) -> Self
+pub fn windows_reactor::TabView::on_tab_close_requested(self, impl windows_reactor::IntoPayloadCallback<windows_reactor::Key>) -> Self
 pub fn windows_reactor::TabView::opacity(self, f64) -> Self
 pub fn windows_reactor::TabView::relative_align_bottom(self) -> Self
 pub fn windows_reactor::TabView::relative_align_horizontal_center(self) -> Self
@@ -4065,7 +4065,7 @@ pub fn windows_reactor::TimePicker::min_height(self, f64) -> Self
 pub fn windows_reactor::TimePicker::min_width(self, f64) -> Self
 pub fn windows_reactor::TimePicker::minute_increment(self, i32) -> Self
 pub fn windows_reactor::TimePicker::new() -> Self
-pub fn windows_reactor::TimePicker::on_time_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<windows_time::bindings::TimeSpan>>) -> Self
+pub fn windows_reactor::TimePicker::on_selected_time_changed(self, impl windows_reactor::IntoPayloadCallback<core::option::Option<windows_time::bindings::TimeSpan>>) -> Self
 pub fn windows_reactor::TimePicker::opacity(self, f64) -> Self
 pub fn windows_reactor::TimePicker::relative_align_bottom(self) -> Self
 pub fn windows_reactor::TimePicker::relative_align_horizontal_center(self) -> Self
@@ -4664,15 +4664,15 @@ pub windows_reactor::WindowSize::height: f64
 pub windows_reactor::WindowSize::width: f64
 pub struct windows_reactor::WindowVisuals
 impl windows_reactor::WindowVisuals
-pub fn windows_reactor::WindowVisuals::always_on_top(self, bool) -> Self
 pub fn windows_reactor::WindowVisuals::backdrop(self, windows_reactor::SystemBackdrop) -> Self
 pub fn windows_reactor::WindowVisuals::client_size(self, f64, f64) -> Self
 pub fn windows_reactor::WindowVisuals::constraints(self, windows_reactor::WindowConstraints) -> Self
 pub fn windows_reactor::WindowVisuals::icon(self, impl core::convert::Into<alloc::rcs::rc::Rc<str>>) -> Self
 pub fn windows_reactor::WindowVisuals::initial_placement(self, windows_reactor::WindowPlacement) -> Self
 pub fn windows_reactor::WindowVisuals::initial_position(self, windows_reactor::ScreenPoint) -> Self
-pub fn windows_reactor::WindowVisuals::maximizable(self, bool) -> Self
-pub fn windows_reactor::WindowVisuals::minimizable(self, bool) -> Self
+pub fn windows_reactor::WindowVisuals::is_always_on_top(self, bool) -> Self
+pub fn windows_reactor::WindowVisuals::is_maximizable(self, bool) -> Self
+pub fn windows_reactor::WindowVisuals::is_minimizable(self, bool) -> Self
 pub fn windows_reactor::WindowVisuals::new() -> Self
 pub fn windows_reactor::WindowVisuals::theme(self, windows_reactor::WindowTheme) -> Self
 pub trait windows_reactor::Application: core::marker::Sized + 'static

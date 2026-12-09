@@ -82,7 +82,7 @@ impl Component for EventsFixture {
                             .on_suggestion_chosen(context.callback(Message::Chosen)),
                         TimePicker::new()
                             .automation_id("time")
-                            .on_time_changed(context.callback(Message::Time)),
+                            .on_selected_time_changed(context.callback(Message::Time)),
                         TabView::new()
                             .height(40.0)
                             .is_add_tab_button_visible(true)
