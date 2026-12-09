@@ -128,3 +128,103 @@ fn title(key: &str) -> String {
     title[..1].make_ascii_uppercase();
     title
 }
+
+pub(super) struct TransitionsFixture {
+    revision: u32,
+    transitions: Option<Vec<ThemeTransition>>,
+}
+
+#[derive(Clone)]
+pub(super) enum TransitionMessage {
+    Replace,
+    Set(Option<Vec<ThemeTransition>>),
+}
+
+impl Component for TransitionsFixture {
+    type Input = bool;
+    type Message = TransitionMessage;
+
+    fn create(empty: &bool, _: &ComponentContext<Self>) -> Self {
+        Self {
+            revision: 0,
+            transitions: empty.then(Vec::new),
+        }
+    }
+
+    fn update(&mut self, message: TransitionMessage, _: &ComponentContext<Self>) {
+        match message {
+            TransitionMessage::Replace => self.revision += 1,
+            TransitionMessage::Set(value) => self.transitions = value,
+        }
+    }
+
+    fn view(&self, empty: &bool, context: &mut ViewContext<Self>) -> View {
+        let fixture = if *empty {
+            "list-transitions-empty"
+        } else {
+            "list-transitions"
+        };
+        context.window_title(format!("Reactor UI fixture: {fixture}"));
+        context.window_visuals(WindowVisuals::new().client_size(480.0, 540.0));
+        let color = if self.revision.is_multiple_of(2) {
+            Color::rgb(0, 255, 0)
+        } else {
+            Color::rgb(255, 0, 0)
+        };
+        let items = (0..8).map(|index| {
+            DataItem::new(format!("{}-{index}", self.revision), format!("Row {index}"))
+                .content(Border::new().height(24.0).width(240.0).background(color))
+        });
+        let mut list = ListView::new()
+            .automation_id("transition-list")
+            .grid_row(1)
+            .items(items);
+        if let Some(transitions) = &self.transitions {
+            list = list.item_container_transitions(transitions.iter().copied());
+        }
+        let mode = match &self.transitions {
+            None => "Default",
+            Some(values) if values.is_empty() => "Empty",
+            Some(_) => "Custom",
+        };
+        let action = |id: &str, message| {
+            Button::new()
+                .automation_id(id)
+                .content(id)
+                .on_click(context.message(message))
+        };
+        StackPanel::new()
+            .margin(20.0)
+            .spacing(12.0)
+            .children((
+                Border::new()
+                    .automation_id("transition-frame")
+                    .automation_name("Transition frame")
+                    .width(340.0)
+                    .height(320.0)
+                    .background(Color::rgb(255, 255, 255))
+                    .content(
+                        Grid::new()
+                            .rows([GridLength::Pixel(16.0), GridLength::STAR])
+                            .children((Border::new().background(color), list)),
+                    ),
+                TextBlock::new().automation_id("transition-mode").text(mode),
+                action("replace", TransitionMessage::Replace),
+                StackPanel::new()
+                    .orientation(Orientation::Horizontal)
+                    .spacing(8.0)
+                    .children((
+                        action("empty", TransitionMessage::Set(Some(vec![]))),
+                        action(
+                            "custom",
+                            TransitionMessage::Set(Some(vec![
+                                ThemeTransition::AddDelete,
+                                ThemeTransition::Entrance,
+                            ])),
+                        ),
+                        action("clear", TransitionMessage::Set(None)),
+                    )),
+            ))
+            .into()
+    }
+}

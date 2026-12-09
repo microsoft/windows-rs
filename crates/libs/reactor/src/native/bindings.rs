@@ -11623,6 +11623,16 @@ pub struct IItemsControlStatics_Vtbl {
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
+    ItemTemplateProperty: usize,
+    ItemTemplateSelectorProperty: usize,
+    ItemsPanelProperty: usize,
+    DisplayMemberPathProperty: usize,
+    ItemContainerStyleProperty: usize,
+    ItemContainerStyleSelectorProperty: usize,
+    pub ItemContainerTransitionsProperty: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
     IItemsRepeater,
@@ -22174,6 +22184,16 @@ impl ItemsControl {
         Self::IItemsControlStatics(|this| unsafe {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(this).ItemsSourceProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub(crate) fn ItemContainerTransitionsProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IItemsControlStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ItemContainerTransitionsProperty)(
                 windows_core::Interface::as_raw(this),
                 &mut result__,
             )

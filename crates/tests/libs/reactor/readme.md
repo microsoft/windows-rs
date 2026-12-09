@@ -86,6 +86,17 @@ reference. It checks padding at mount, uniform and asymmetric updates, zero padd
 restoration of the native default when omitted. Rendered icon bounds, button identity, and click
 delivery are observed.
 
+## List item transitions
+
+`list-transitions` replaces keyed rows while changing a sibling color marker. With Windows
+animations enabled, the default ListView can show the new marker with neither old nor new rows
+painted. Run `cargo test -p test-reactor --test ui list::list_item_transitions -- --nocapture`
+to see the blank-sample observations. An empty `ItemContainerTransitions` collection, declared at
+mount or before the first replacement, avoids that interval in this fixture.
+The tests also change and omit the declaration without replacing the ListView. They do not assert
+animation duration, custom transition appearance, or that clearing the property recreates the
+initial default animation.
+
 ## Rejected values
 
 `rejected-value` declares a negative button width, which WinUI rejects with `E_INVALIDARG`, in
