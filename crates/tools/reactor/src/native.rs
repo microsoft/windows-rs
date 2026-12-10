@@ -1217,6 +1217,9 @@ fn emit_set_content(
             let empty_type = metadata
                 .parameter_type_name(&native_name(object), &format!("put_{native_relation}"))
                 .unwrap();
+            // The relation contract admits only objects deriving from a narrower setter type.
+            let narrow =
+                empty_type != "IInspectable" && !metadata.derives_from("UIElement", empty_type);
             let empty_type = if empty_type == "IInspectable" {
                 "IInspectable".to_string()
             } else {
@@ -1233,8 +1236,16 @@ fn emit_set_content(
                 interface,
                 metadata,
                 |object| {
+                    let set = if narrow {
+                        format!(
+                            "child.cast::<{empty_type}>().and_then(|child| \
+                             {object}.Set{native_relation}(&child))"
+                        )
+                    } else {
+                        format!("{object}.Set{native_relation}(child)")
+                    };
                     format!(
-                        "match child {{ Some(child) => {object}.Set{native_relation}(child)\
+                        "match child {{ Some(child) => {set}\
                          .map_err(Into::into), None => {object}.Set{native_relation}(\
                          None::<&{empty_type}>).map_err(Into::into) }}"
                     )

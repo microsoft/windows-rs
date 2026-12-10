@@ -282,6 +282,26 @@ impl MetadataResolver {
         self.class_paths.get(name)?.as_deref()
     }
 
+    /// Returns whether the named class is `base` or derives from it.
+    pub fn derives_from(&self, class: &str, base: &str) -> bool {
+        let Some((namespace, name)) = self
+            .class_path(class)
+            .and_then(|path| path.rsplit_once('.'))
+        else {
+            return false;
+        };
+        let mut current = (namespace.to_string(), name.to_string());
+        loop {
+            if current.1 == base {
+                return true;
+            }
+            let Some(next) = self.base_classes.get(&current) else {
+                return false;
+            };
+            current = next.clone();
+        }
+    }
+
     pub fn is_default_interface(&self, class: &str, interface: &str) -> bool {
         let Some(path) = self.class_path(class) else {
             return false;

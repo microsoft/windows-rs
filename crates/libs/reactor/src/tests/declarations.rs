@@ -116,6 +116,17 @@ fn typed_relation_rejects_other_visual_kinds() {
 }
 
 #[test]
+fn class_typed_relation_rejects_other_visual_classes() {
+    let contract = relation_contracts(ObjectType::InfoBar)
+        .iter()
+        .find(|contract| contract.id == RelationId::ActionButton)
+        .unwrap();
+    assert!(relation_accepts(contract, ObjectType::Button));
+    assert!(relation_accepts(contract, ObjectType::HyperlinkButton));
+    assert!(!relation_accepts(contract, ObjectType::TextBlock));
+}
+
+#[test]
 fn property_contract_enumeration_matches_point_lookup() {
     for kind in ALL_OBJECT_TYPES.iter().copied() {
         let contracts = property_contracts(kind);
