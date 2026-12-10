@@ -69,7 +69,7 @@ impl Component for Fixture {
                     webview
                         .on_web_message_received(move |args| {
                             eprintln!("webview-callbacks: page message received");
-                            assert_eq!(args.web_message_as_json(), "\"ready\"");
+                            assert_eq!(args.web_message_as_json().unwrap(), "\"ready\"");
                             let counts = capture.counts();
                             counts.messages.set(counts.messages.get() + 1);
                             page.call(());
