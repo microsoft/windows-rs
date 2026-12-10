@@ -97,10 +97,11 @@ impl Component for BrowserControls {
             Message::Zoom(delta) => {
                 if let Some(window) = &self.window {
                     let controller = window.controller();
-                    self.status = match controller
-                        .set_zoom_factor((controller.zoom_factor() + delta).clamp(0.25, 5.0))
-                    {
-                        Ok(()) => format!("zoom: {:.0}%", controller.zoom_factor() * 100.0),
+                    self.status = match controller.zoom_factor().and_then(|zoom| {
+                        controller.set_zoom_factor((zoom + delta).clamp(0.25, 5.0))?;
+                        controller.zoom_factor()
+                    }) {
+                        Ok(zoom) => format!("zoom: {:.0}%", zoom * 100.0),
                         Err(error) => format!("zoom failed: {error}"),
                     };
                 }

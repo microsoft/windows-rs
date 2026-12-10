@@ -200,6 +200,17 @@ pub fn creation_and_failure(harness: &Harness) {
     let result = Environment::create_with_options(&options, move |_| capture.record("invoke"));
     harness.check("Lifetime_MissingRuntimeRejected", result.is_err());
     trace.check(harness, "failed-environment", 0);
+
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--headless", "--filter", "Script_ExecuteReturnsValue"])
+        .env("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", &missing)
+        .output()
+        .unwrap();
+    harness.check("Runner_BootstrapFailureExit", !output.status.success());
+    harness.check(
+        "Runner_BootstrapFailureDiagnostic",
+        String::from_utf8_lossy(&output.stdout).contains("Bail out! WebView2 bootstrap failed:"),
+    );
 }
 
 pub fn native_capture_lifetime(harness: &Harness) {
@@ -243,9 +254,13 @@ pub fn native_capture_lifetime(harness: &Harness) {
     );
 
     let capture = Capture::new("protocol", &trace);
+    harness
+        .webview()
+        .add_web_resource_requested_filter("https://lifetime.example/*")
+        .unwrap();
     let registration = harness
         .webview()
-        .on_web_resource_requested("https://lifetime.example/*", move |_| {
+        .on_web_resource_requested(move |_| {
             capture.record("invoke");
             Some(
                 WebResourceResponse::new("<!DOCTYPE html><title>lifetime</title>")
@@ -262,6 +277,10 @@ pub fn native_capture_lifetime(harness: &Harness) {
         trace.contains("protocol/invoke"),
     );
     drop(registration);
+    harness
+        .webview()
+        .remove_web_resource_requested_filter("https://lifetime.example/*")
+        .unwrap();
     harness.check(
         "Lifetime_ProtocolDrop",
         harness.wait(|| trace.contains("protocol/drop")),

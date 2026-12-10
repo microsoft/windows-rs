@@ -128,7 +128,7 @@ impl Harness {
         let sink = outcome.clone();
         let Ok(registration) = self
             .webview
-            .on_navigation_completed(move |args| sink.set(Some(args.is_success())))
+            .on_navigation_completed(move |args| sink.set(Some(args.is_success().unwrap())))
         else {
             return false;
         };

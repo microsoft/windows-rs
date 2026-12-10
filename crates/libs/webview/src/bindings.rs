@@ -2,8 +2,12 @@ windows_core::link!("ole32.dll" "system" fn CoTaskMemAlloc(cb : SIZE_T) -> LPVOI
 windows_core::link!("ole32.dll" "system" fn CoTaskMemFree(pv : LPVOID));
 windows_core::link!("webview2loader.dll" "system" fn CreateCoreWebView2Environment(environmentcreatedhandler : *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("webview2loader.dll" "system" fn CreateCoreWebView2EnvironmentWithOptions(browserexecutablefolder : windows_core::PCWSTR, userdatafolder : windows_core::PCWSTR, environmentoptions : *mut core::ffi::c_void, environmentcreatedhandler : *mut core::ffi::c_void) -> windows_core::HRESULT);
+windows_core::link!("webview2loader.dll" "system" fn GetAvailableCoreWebView2BrowserVersionString(browserexecutablefolder : windows_core::PCWSTR, versioninfo : *mut windows_core::PWSTR) -> windows_core::HRESULT);
 windows_core::link!("shlwapi.dll" "system" fn SHCreateMemStream(pinit : *const BYTE, cbinit : UINT) -> Option < IStream >);
 pub type BYTE = u8;
+pub type COREWEBVIEW2_BOUNDS_MODE = i32;
+pub const COREWEBVIEW2_BOUNDS_MODE_USE_RASTERIZATION_SCALE: COREWEBVIEW2_BOUNDS_MODE = 1;
+pub const COREWEBVIEW2_BOUNDS_MODE_USE_RAW_PIXELS: COREWEBVIEW2_BOUNDS_MODE = 0;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct COREWEBVIEW2_COLOR {
@@ -13,18 +17,212 @@ pub struct COREWEBVIEW2_COLOR {
     pub B: BYTE,
 }
 pub type COREWEBVIEW2_COOKIE_SAME_SITE_KIND = i32;
+pub type COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT = i32;
+pub const COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_BOTTOM_LEFT:
+    COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT = 2;
+pub const COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_BOTTOM_RIGHT:
+    COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT = 3;
+pub const COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_LEFT:
+    COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT = 0;
+pub const COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_RIGHT:
+    COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT = 1;
 pub type COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = i32;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_DOWNLOAD_PROCESS_CRASHED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 29;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_ACCESS_DENIED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 2;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED_BY_POLICY:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 8;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_FAILED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 1;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_HASH_MISMATCH:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 11;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_MALICIOUS:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 6;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NAME_TOO_LONG:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 4;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_NO_SPACE:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 3;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_SECURITY_CHECK_FAILED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 9;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_LARGE:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 5;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TOO_SHORT:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 10;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_FILE_TRANSIENT_ERROR:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 7;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 14;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 12;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_INVALID_REQUEST:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 16;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_SERVER_DOWN:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 15;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 13;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_NONE: COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 0;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_BAD_CONTENT:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 19;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CERTIFICATE_PROBLEM:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 21;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 24;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_CROSS_ORIGIN_REDIRECT:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 25;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FAILED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 17;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_FORBIDDEN:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 22;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_NO_RANGE:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 18;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNAUTHORIZED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 20;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_SERVER_UNEXPECTED_RESPONSE:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 23;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 26;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 28;
+pub const COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_SHUTDOWN:
+    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON = 27;
 pub type COREWEBVIEW2_DOWNLOAD_STATE = i32;
+pub const COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED: COREWEBVIEW2_DOWNLOAD_STATE = 2;
+pub const COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED: COREWEBVIEW2_DOWNLOAD_STATE = 1;
+pub const COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS: COREWEBVIEW2_DOWNLOAD_STATE = 0;
 pub type COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND = i32;
+pub const COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW: COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND = 1;
+pub const COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY: COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND = 0;
+pub const COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS: COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND =
+    2;
 pub type COREWEBVIEW2_KEY_EVENT_KIND = i32;
+pub const COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN: COREWEBVIEW2_KEY_EVENT_KIND = 0;
+pub const COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP: COREWEBVIEW2_KEY_EVENT_KIND = 1;
+pub const COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN: COREWEBVIEW2_KEY_EVENT_KIND = 2;
+pub const COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_UP: COREWEBVIEW2_KEY_EVENT_KIND = 3;
 pub type COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL = i32;
+pub const COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW: COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL = 1;
+pub const COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL: COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL = 0;
 pub type COREWEBVIEW2_MOVE_FOCUS_REASON = i32;
+pub const COREWEBVIEW2_MOVE_FOCUS_REASON_NEXT: COREWEBVIEW2_MOVE_FOCUS_REASON = 1;
+pub const COREWEBVIEW2_MOVE_FOCUS_REASON_PREVIOUS: COREWEBVIEW2_MOVE_FOCUS_REASON = 2;
+pub const COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC: COREWEBVIEW2_MOVE_FOCUS_REASON = 0;
+pub type COREWEBVIEW2_NAVIGATION_KIND = i32;
+pub const COREWEBVIEW2_NAVIGATION_KIND_BACK_OR_FORWARD: COREWEBVIEW2_NAVIGATION_KIND = 1;
+pub const COREWEBVIEW2_NAVIGATION_KIND_NEW_DOCUMENT: COREWEBVIEW2_NAVIGATION_KIND = 2;
+pub const COREWEBVIEW2_NAVIGATION_KIND_RELOAD: COREWEBVIEW2_NAVIGATION_KIND = 0;
 pub type COREWEBVIEW2_PERMISSION_KIND = i32;
+pub const COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY: COREWEBVIEW2_PERMISSION_KIND = 9;
+pub const COREWEBVIEW2_PERMISSION_KIND_CAMERA: COREWEBVIEW2_PERMISSION_KIND = 2;
+pub const COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ: COREWEBVIEW2_PERMISSION_KIND = 6;
+pub const COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE: COREWEBVIEW2_PERMISSION_KIND = 8;
+pub const COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION: COREWEBVIEW2_PERMISSION_KIND = 3;
+pub const COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS: COREWEBVIEW2_PERMISSION_KIND = 10;
+pub const COREWEBVIEW2_PERMISSION_KIND_MICROPHONE: COREWEBVIEW2_PERMISSION_KIND = 1;
+pub const COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES:
+    COREWEBVIEW2_PERMISSION_KIND = 11;
+pub const COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS: COREWEBVIEW2_PERMISSION_KIND =
+    7;
+pub const COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS: COREWEBVIEW2_PERMISSION_KIND = 4;
+pub const COREWEBVIEW2_PERMISSION_KIND_OTHER_SENSORS: COREWEBVIEW2_PERMISSION_KIND = 5;
+pub const COREWEBVIEW2_PERMISSION_KIND_PERSISTENT_STORAGE: COREWEBVIEW2_PERMISSION_KIND = 13;
+pub const COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION: COREWEBVIEW2_PERMISSION_KIND = 0;
+pub const COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT: COREWEBVIEW2_PERMISSION_KIND = 12;
 pub type COREWEBVIEW2_PERMISSION_STATE = i32;
+pub const COREWEBVIEW2_PERMISSION_STATE_ALLOW: COREWEBVIEW2_PERMISSION_STATE = 1;
+pub const COREWEBVIEW2_PERMISSION_STATE_DEFAULT: COREWEBVIEW2_PERMISSION_STATE = 0;
+pub const COREWEBVIEW2_PERMISSION_STATE_DENY: COREWEBVIEW2_PERMISSION_STATE = 2;
 pub type COREWEBVIEW2_PREFERRED_COLOR_SCHEME = i32;
+pub const COREWEBVIEW2_PREFERRED_COLOR_SCHEME_AUTO: COREWEBVIEW2_PREFERRED_COLOR_SCHEME = 0;
+pub const COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK: COREWEBVIEW2_PREFERRED_COLOR_SCHEME = 2;
+pub const COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT: COREWEBVIEW2_PREFERRED_COLOR_SCHEME = 1;
+pub type COREWEBVIEW2_PRINT_DIALOG_KIND = i32;
+pub const COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER: COREWEBVIEW2_PRINT_DIALOG_KIND = 0;
+pub const COREWEBVIEW2_PRINT_DIALOG_KIND_SYSTEM: COREWEBVIEW2_PRINT_DIALOG_KIND = 1;
 pub type COREWEBVIEW2_PROCESS_FAILED_KIND = i32;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 0;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 3;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED: COREWEBVIEW2_PROCESS_FAILED_KIND = 6;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_BROKER_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 8;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_PLUGIN_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 7;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED: COREWEBVIEW2_PROCESS_FAILED_KIND =
+    1;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 2;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_SANDBOX_HELPER_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 5;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 9;
+pub const COREWEBVIEW2_PROCESS_FAILED_KIND_UTILITY_PROCESS_EXITED:
+    COREWEBVIEW2_PROCESS_FAILED_KIND = 4;
+pub type COREWEBVIEW2_PROCESS_FAILED_REASON = i32;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_ABNORMAL_EXIT: COREWEBVIEW2_PROCESS_FAILED_REASON = 8;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_CRASHED: COREWEBVIEW2_PROCESS_FAILED_REASON = 3;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_INTEGRITY_FAILURE: COREWEBVIEW2_PROCESS_FAILED_REASON =
+    9;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_LAUNCH_FAILED: COREWEBVIEW2_PROCESS_FAILED_REASON = 4;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_NORMAL_EXIT: COREWEBVIEW2_PROCESS_FAILED_REASON = 7;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_OUT_OF_MEMORY: COREWEBVIEW2_PROCESS_FAILED_REASON = 5;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_PROFILE_DELETED: COREWEBVIEW2_PROCESS_FAILED_REASON =
+    6;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_TERMINATED: COREWEBVIEW2_PROCESS_FAILED_REASON = 2;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_UNEXPECTED: COREWEBVIEW2_PROCESS_FAILED_REASON = 0;
+pub const COREWEBVIEW2_PROCESS_FAILED_REASON_UNRESPONSIVE: COREWEBVIEW2_PROCESS_FAILED_REASON = 1;
 pub type COREWEBVIEW2_SCROLLBAR_STYLE = i32;
+pub type COREWEBVIEW2_TRACKING_PREVENTION_LEVEL = i32;
+pub const COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_BALANCED: COREWEBVIEW2_TRACKING_PREVENTION_LEVEL =
+    2;
+pub const COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_BASIC: COREWEBVIEW2_TRACKING_PREVENTION_LEVEL = 1;
+pub const COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_NONE: COREWEBVIEW2_TRACKING_PREVENTION_LEVEL = 0;
+pub const COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_STRICT: COREWEBVIEW2_TRACKING_PREVENTION_LEVEL = 3;
+pub type COREWEBVIEW2_WEB_ERROR_STATUS = i32;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT: COREWEBVIEW2_WEB_ERROR_STATUS = 12;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT:
+    COREWEBVIEW2_WEB_ERROR_STATUS = 1;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED: COREWEBVIEW2_WEB_ERROR_STATUS = 2;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID: COREWEBVIEW2_WEB_ERROR_STATUS = 5;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED: COREWEBVIEW2_WEB_ERROR_STATUS = 4;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS:
+    COREWEBVIEW2_WEB_ERROR_STATUS = 3;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED: COREWEBVIEW2_WEB_ERROR_STATUS = 9;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET: COREWEBVIEW2_WEB_ERROR_STATUS = 10;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED: COREWEBVIEW2_WEB_ERROR_STATUS = 11;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE:
+    COREWEBVIEW2_WEB_ERROR_STATUS = 8;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED: COREWEBVIEW2_WEB_ERROR_STATUS = 13;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED: COREWEBVIEW2_WEB_ERROR_STATUS = 14;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED: COREWEBVIEW2_WEB_ERROR_STATUS = 15;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE: COREWEBVIEW2_WEB_ERROR_STATUS = 6;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT: COREWEBVIEW2_WEB_ERROR_STATUS = 7;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR: COREWEBVIEW2_WEB_ERROR_STATUS = 16;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN: COREWEBVIEW2_WEB_ERROR_STATUS = 0;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_VALID_AUTHENTICATION_CREDENTIALS_REQUIRED:
+    COREWEBVIEW2_WEB_ERROR_STATUS = 17;
+pub const COREWEBVIEW2_WEB_ERROR_STATUS_VALID_PROXY_AUTHENTICATION_REQUIRED:
+    COREWEBVIEW2_WEB_ERROR_STATUS = 18;
 pub type COREWEBVIEW2_WEB_RESOURCE_CONTEXT = i32;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 0;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT:
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 15;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 1;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 10;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 8;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 5;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 3;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 12;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 4;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 16;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 14;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 6;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SIGNED_EXCHANGE: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 13;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 2;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 9;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 11;
+pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 7;
 pub type COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS = i32;
 pub const E_ABORT: windows_core::HRESULT = windows_core::HRESULT(0x80004004_u32 as _);
 pub const E_INVALIDARG: windows_core::HRESULT = windows_core::HRESULT(0x80070057_u32 as _);
@@ -143,6 +341,33 @@ impl ICoreWebView2 {
             )
         }
     }
+    pub(crate) unsafe fn add_HistoryChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2HistoryChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_HistoryChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_HistoryChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_HistoryChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
     pub(crate) unsafe fn add_NavigationCompleted<P0>(
         &self,
         eventhandler: P0,
@@ -165,6 +390,60 @@ impl ICoreWebView2 {
     ) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).remove_NavigationCompleted)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn add_FrameNavigationStarting<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2NavigationStartingEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_FrameNavigationStarting)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_FrameNavigationStarting(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_FrameNavigationStarting)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn add_FrameNavigationCompleted<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2NavigationCompletedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_FrameNavigationCompleted)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_FrameNavigationCompleted(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_FrameNavigationCompleted)(
                 windows_core::Interface::as_raw(self),
                 token,
             )
@@ -352,6 +631,36 @@ impl ICoreWebView2 {
             )
         }
     }
+    pub(crate) unsafe fn BrowserProcessId(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).BrowserProcessId)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn CanGoBack(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CanGoBack)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn CanGoForward(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CanGoForward)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
     pub(crate) unsafe fn GoBack(&self) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).GoBack)(windows_core::Interface::as_raw(self))
@@ -446,6 +755,17 @@ impl ICoreWebView2 {
                 &mut result__,
             )
             .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn RemoveHostObjectFromScript<P0>(&self, name: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).RemoveHostObjectFromScript)(
+                windows_core::Interface::as_raw(self),
+                name.param().abi(),
+            )
         }
     }
     pub(crate) unsafe fn OpenDevToolsWindow(&self) -> windows_core::HRESULT {
@@ -620,8 +940,15 @@ pub struct ICoreWebView2_Vtbl {
     ) -> windows_core::HRESULT,
     add_SourceChanged: usize,
     remove_SourceChanged: usize,
-    add_HistoryChanged: usize,
-    remove_HistoryChanged: usize,
+    pub add_HistoryChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_HistoryChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
     pub add_NavigationCompleted: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
@@ -631,10 +958,24 @@ pub struct ICoreWebView2_Vtbl {
         *mut core::ffi::c_void,
         EventRegistrationToken,
     ) -> windows_core::HRESULT,
-    add_FrameNavigationStarting: usize,
-    remove_FrameNavigationStarting: usize,
-    add_FrameNavigationCompleted: usize,
-    remove_FrameNavigationCompleted: usize,
+    pub add_FrameNavigationStarting: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_FrameNavigationStarting: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub add_FrameNavigationCompleted: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_FrameNavigationCompleted: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
     add_ScriptDialogOpening: usize,
     remove_ScriptDialogOpening: usize,
     pub add_PermissionRequested: unsafe extern "system" fn(
@@ -696,9 +1037,16 @@ pub struct ICoreWebView2_Vtbl {
         windows_core::PCWSTR,
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    BrowserProcessId: usize,
-    CanGoBack: usize,
-    CanGoForward: usize,
+    pub BrowserProcessId:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub CanGoBack: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub CanGoForward: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
     pub GoBack: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
     pub GoForward: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
     pub GetDevToolsProtocolEventReceiver: unsafe extern "system" fn(
@@ -730,7 +1078,10 @@ pub struct ICoreWebView2_Vtbl {
         *mut windows_core::PWSTR,
     ) -> windows_core::HRESULT,
     AddHostObjectToScript: usize,
-    RemoveHostObjectFromScript: usize,
+    pub RemoveHostObjectFromScript: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+    ) -> windows_core::HRESULT,
     pub OpenDevToolsWindow:
         unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
     pub add_ContainsFullScreenElementChanged: unsafe extern "system" fn(
@@ -842,6 +1193,59 @@ pub struct ICoreWebView2AcceleratorKeyPressedEventArgs_Vtbl {
         *mut windows_core::BOOL,
     ) -> windows_core::HRESULT,
     pub SetHandled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2AcceleratorKeyPressedEventArgs2,
+    ICoreWebView2AcceleratorKeyPressedEventArgs2_Vtbl,
+    0x03b2c8c8_7799_4e34_bd66_ed26aa85f2bf
+);
+impl core::ops::Deref for ICoreWebView2AcceleratorKeyPressedEventArgs2 {
+    type Target = ICoreWebView2AcceleratorKeyPressedEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2AcceleratorKeyPressedEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2AcceleratorKeyPressedEventArgs
+);
+impl ICoreWebView2AcceleratorKeyPressedEventArgs2 {
+    pub(crate) unsafe fn IsBrowserAcceleratorKeyEnabled(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsBrowserAcceleratorKeyEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetIsBrowserAcceleratorKeyEnabled(
+        &self,
+        value: bool,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsBrowserAcceleratorKeyEnabled)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2AcceleratorKeyPressedEventArgs2_Vtbl {
+    pub base__: ICoreWebView2AcceleratorKeyPressedEventArgs_Vtbl,
+    pub IsBrowserAcceleratorKeyEnabled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetIsBrowserAcceleratorKeyEnabled: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         windows_core::BOOL,
     ) -> windows_core::HRESULT,
@@ -967,6 +1371,198 @@ impl windows_core::RuntimeName
     for ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler
 {
 }
+windows_core::imp::define_interface!(
+    ICoreWebView2BrowserExtension,
+    ICoreWebView2BrowserExtension_Vtbl,
+    0x7ef7ffa0_fac5_462c_b189_3d9edbe575da
+);
+windows_core::imp::interface_hierarchy!(ICoreWebView2BrowserExtension, windows_core::IUnknown);
+impl ICoreWebView2BrowserExtension {
+    pub(crate) unsafe fn Id(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Id)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Name(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Name)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Remove<P0>(&self, handler: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2BrowserExtensionRemoveCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).Remove)(
+                windows_core::Interface::as_raw(self),
+                handler.param().abi(),
+            )
+        }
+    }
+    pub(crate) unsafe fn IsEnabled(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Enable<P1>(&self, isenabled: bool, handler: P1) -> windows_core::HRESULT
+    where
+        P1: windows_core::Param<ICoreWebView2BrowserExtensionEnableCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).Enable)(
+                windows_core::Interface::as_raw(self),
+                isenabled.into(),
+                handler.param().abi(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2BrowserExtension_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Id: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    pub Name: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    pub Remove: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub IsEnabled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub Enable: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2BrowserExtensionEnableCompletedHandler,
+    ICoreWebView2BrowserExtensionEnableCompletedHandler_Vtbl,
+    0x30c186ce_7fad_421f_a3bc_a8eaf071ddb8
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2BrowserExtensionEnableCompletedHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2BrowserExtensionEnableCompletedHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::HRESULT,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2BrowserExtensionEnableCompletedHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(&self, errorcode: windows_core::HRESULT) -> windows_core::HRESULT;
+}
+impl ICoreWebView2BrowserExtensionEnableCompletedHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2BrowserExtensionEnableCompletedHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2BrowserExtensionEnableCompletedHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            errorcode: windows_core::HRESULT,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2BrowserExtensionEnableCompletedHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&errorcode),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2BrowserExtensionEnableCompletedHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2BrowserExtensionEnableCompletedHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2BrowserExtensionRemoveCompletedHandler,
+    ICoreWebView2BrowserExtensionRemoveCompletedHandler_Vtbl,
+    0x8e41909a_9b18_4bb1_8cdf_930f467a50be
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2BrowserExtensionRemoveCompletedHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2BrowserExtensionRemoveCompletedHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::HRESULT,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2BrowserExtensionRemoveCompletedHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(&self, errorcode: windows_core::HRESULT) -> windows_core::HRESULT;
+}
+impl ICoreWebView2BrowserExtensionRemoveCompletedHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2BrowserExtensionRemoveCompletedHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2BrowserExtensionRemoveCompletedHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            errorcode: windows_core::HRESULT,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2BrowserExtensionRemoveCompletedHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&errorcode),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2BrowserExtensionRemoveCompletedHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2BrowserExtensionRemoveCompletedHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2BytesReceivedChangedEventHandler,
     ICoreWebView2BytesReceivedChangedEventHandler_Vtbl,
@@ -1137,6 +1733,59 @@ impl ICoreWebView2ClearBrowsingDataCompletedHandler_Vtbl {
 }
 impl windows_core::RuntimeName for ICoreWebView2ClearBrowsingDataCompletedHandler {}
 windows_core::imp::define_interface!(
+    ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler,
+    ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Vtbl,
+    0x3b40aac6_acfe_4ffd_8211_f607b96e2d5b
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::HRESULT,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(&self, errorcode: windows_core::HRESULT) -> windows_core::HRESULT;
+}
+impl ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            errorcode: windows_core::HRESULT,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&errorcode),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler {}
+windows_core::imp::define_interface!(
     ICoreWebView2ContainsFullScreenElementChangedEventHandler,
     ICoreWebView2ContainsFullScreenElementChangedEventHandler_Vtbl,
     0xe45d98b1_afef_45be_8baf_6c7728867f73
@@ -1302,12 +1951,32 @@ windows_core::imp::define_interface!(
 );
 windows_core::imp::interface_hierarchy!(ICoreWebView2Controller, windows_core::IUnknown);
 impl ICoreWebView2Controller {
+    pub(crate) unsafe fn IsVisible(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsVisible)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
     pub(crate) unsafe fn SetIsVisible(&self, isvisible: bool) -> windows_core::HRESULT {
         unsafe {
             (windows_core::Interface::vtable(self).SetIsVisible)(
                 windows_core::Interface::as_raw(self),
                 isvisible.into(),
             )
+        }
+    }
+    pub(crate) unsafe fn Bounds(&self) -> windows_core::Result<RECT> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Bounds)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
         }
     }
     pub(crate) unsafe fn SetBounds(&self, bounds: RECT) -> windows_core::HRESULT {
@@ -1333,6 +2002,33 @@ impl ICoreWebView2Controller {
             (windows_core::Interface::vtable(self).SetZoomFactor)(
                 windows_core::Interface::as_raw(self),
                 zoomfactor,
+            )
+        }
+    }
+    pub(crate) unsafe fn add_ZoomFactorChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2ZoomFactorChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_ZoomFactorChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_ZoomFactorChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_ZoomFactorChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
             )
         }
     }
@@ -1481,19 +2177,30 @@ impl ICoreWebView2Controller {
 #[repr(C)]
 pub struct ICoreWebView2Controller_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
-    IsVisible: usize,
+    pub IsVisible: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
     pub SetIsVisible: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         windows_core::BOOL,
     ) -> windows_core::HRESULT,
-    Bounds: usize,
+    pub Bounds:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut RECT) -> windows_core::HRESULT,
     pub SetBounds: unsafe extern "system" fn(*mut core::ffi::c_void, RECT) -> windows_core::HRESULT,
     pub ZoomFactor:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
     pub SetZoomFactor:
         unsafe extern "system" fn(*mut core::ffi::c_void, f64) -> windows_core::HRESULT,
-    add_ZoomFactorChanged: usize,
-    remove_ZoomFactorChanged: usize,
+    pub add_ZoomFactorChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_ZoomFactorChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
     SetBoundsAndZoomFactor: usize,
     pub MoveFocus: unsafe extern "system" fn(
         *mut core::ffi::c_void,
@@ -1655,6 +2362,54 @@ impl ICoreWebView2Controller3 {
             )
         }
     }
+    pub(crate) unsafe fn add_RasterizationScaleChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2RasterizationScaleChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_RasterizationScaleChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_RasterizationScaleChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_RasterizationScaleChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn BoundsMode(&self) -> windows_core::Result<COREWEBVIEW2_BOUNDS_MODE> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).BoundsMode)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetBoundsMode(
+        &self,
+        boundsmode: COREWEBVIEW2_BOUNDS_MODE,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetBoundsMode)(
+                windows_core::Interface::as_raw(self),
+                boundsmode,
+            )
+        }
+    }
 }
 #[repr(C)]
 pub struct ICoreWebView2Controller3_Vtbl {
@@ -1671,10 +2426,23 @@ pub struct ICoreWebView2Controller3_Vtbl {
         *mut core::ffi::c_void,
         windows_core::BOOL,
     ) -> windows_core::HRESULT,
-    add_RasterizationScaleChanged: usize,
-    remove_RasterizationScaleChanged: usize,
-    BoundsMode: usize,
-    SetBoundsMode: usize,
+    pub add_RasterizationScaleChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_RasterizationScaleChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub BoundsMode: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut COREWEBVIEW2_BOUNDS_MODE,
+    ) -> windows_core::HRESULT,
+    pub SetBoundsMode: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        COREWEBVIEW2_BOUNDS_MODE,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2Controller4,
@@ -2360,6 +3128,42 @@ pub struct ICoreWebView2DevToolsProtocolEventReceivedEventArgs_Vtbl {
     ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
+    ICoreWebView2DevToolsProtocolEventReceivedEventArgs2,
+    ICoreWebView2DevToolsProtocolEventReceivedEventArgs2_Vtbl,
+    0x2dc4959d_1494_4393_95ba_bea4cb9ebd1b
+);
+impl core::ops::Deref for ICoreWebView2DevToolsProtocolEventReceivedEventArgs2 {
+    type Target = ICoreWebView2DevToolsProtocolEventReceivedEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2DevToolsProtocolEventReceivedEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2DevToolsProtocolEventReceivedEventArgs
+);
+impl ICoreWebView2DevToolsProtocolEventReceivedEventArgs2 {
+    pub(crate) unsafe fn SessionId(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).SessionId)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2DevToolsProtocolEventReceivedEventArgs2_Vtbl {
+    pub base__: ICoreWebView2DevToolsProtocolEventReceivedEventArgs_Vtbl,
+    pub SessionId: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
     ICoreWebView2DevToolsProtocolEventReceivedEventHandler,
     ICoreWebView2DevToolsProtocolEventReceivedEventHandler_Vtbl,
     0xe2fda4be_5456_406c_a261_3d452138362c
@@ -2563,6 +3367,33 @@ impl ICoreWebView2DownloadOperation {
             )
         }
     }
+    pub(crate) unsafe fn add_EstimatedEndTimeChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2EstimatedEndTimeChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_EstimatedEndTimeChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_EstimatedEndTimeChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_EstimatedEndTimeChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
     pub(crate) unsafe fn add_StateChanged<P0>(
         &self,
         eventhandler: P0,
@@ -2640,6 +3471,16 @@ impl ICoreWebView2DownloadOperation {
             .map(|| result__)
         }
     }
+    pub(crate) unsafe fn EstimatedEndTime(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).EstimatedEndTime)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
     pub(crate) unsafe fn ResultFilePath(&self) -> windows_core::Result<windows_core::PWSTR> {
         unsafe {
             let mut result__ = core::mem::zeroed();
@@ -2710,8 +3551,15 @@ pub struct ICoreWebView2DownloadOperation_Vtbl {
         *mut core::ffi::c_void,
         EventRegistrationToken,
     ) -> windows_core::HRESULT,
-    add_EstimatedEndTimeChanged: usize,
-    remove_EstimatedEndTimeChanged: usize,
+    pub add_EstimatedEndTimeChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_EstimatedEndTimeChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
     pub add_StateChanged: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
@@ -2737,7 +3585,10 @@ pub struct ICoreWebView2DownloadOperation_Vtbl {
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut INT64) -> windows_core::HRESULT,
     pub BytesReceived:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut INT64) -> windows_core::HRESULT,
-    EstimatedEndTime: usize,
+    pub EstimatedEndTime: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
     pub ResultFilePath: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut windows_core::PWSTR,
@@ -2990,6 +3841,43 @@ impl ICoreWebView2Environment {
             .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
+    pub(crate) unsafe fn BrowserVersionString(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).BrowserVersionString)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn add_NewBrowserVersionAvailable<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2NewBrowserVersionAvailableEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_NewBrowserVersionAvailable)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_NewBrowserVersionAvailable(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_NewBrowserVersionAvailable)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
 }
 #[repr(C)]
 pub struct ICoreWebView2Environment_Vtbl {
@@ -3007,9 +3895,19 @@ pub struct ICoreWebView2Environment_Vtbl {
         windows_core::PCWSTR,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    BrowserVersionString: usize,
-    add_NewBrowserVersionAvailable: usize,
-    remove_NewBrowserVersionAvailable: usize,
+    pub BrowserVersionString: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    pub add_NewBrowserVersionAvailable: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_NewBrowserVersionAvailable: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2Environment10,
@@ -3084,6 +3982,53 @@ pub struct ICoreWebView2Environment10_Vtbl {
     )
         -> windows_core::HRESULT,
     CreateCoreWebView2CompositionControllerWithOptions: usize,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Environment11,
+    ICoreWebView2Environment11_Vtbl,
+    0xf0913dc6_a0ec_42ef_9805_91dff3a2966a
+);
+impl core::ops::Deref for ICoreWebView2Environment11 {
+    type Target = ICoreWebView2Environment10;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Environment11,
+    windows_core::IUnknown,
+    ICoreWebView2Environment,
+    ICoreWebView2Environment2,
+    ICoreWebView2Environment3,
+    ICoreWebView2Environment4,
+    ICoreWebView2Environment5,
+    ICoreWebView2Environment6,
+    ICoreWebView2Environment7,
+    ICoreWebView2Environment8,
+    ICoreWebView2Environment9,
+    ICoreWebView2Environment10
+);
+impl ICoreWebView2Environment11 {
+    pub(crate) unsafe fn FailureReportFolderPath(
+        &self,
+    ) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).FailureReportFolderPath)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Environment11_Vtbl {
+    pub base__: ICoreWebView2Environment10_Vtbl,
+    pub FailureReportFolderPath: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2Environment2,
@@ -3258,10 +4203,25 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2Environment5,
     ICoreWebView2Environment6
 );
+impl ICoreWebView2Environment7 {
+    pub(crate) unsafe fn UserDataFolder(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).UserDataFolder)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2Environment7_Vtbl {
     pub base__: ICoreWebView2Environment6_Vtbl,
-    UserDataFolder: usize,
+    pub UserDataFolder: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2Environment8,
@@ -3285,11 +4245,47 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2Environment6,
     ICoreWebView2Environment7
 );
+impl ICoreWebView2Environment8 {
+    pub(crate) unsafe fn add_ProcessInfosChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2ProcessInfosChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_ProcessInfosChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_ProcessInfosChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_ProcessInfosChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2Environment8_Vtbl {
     pub base__: ICoreWebView2Environment7_Vtbl,
-    add_ProcessInfosChanged: usize,
-    remove_ProcessInfosChanged: usize,
+    pub add_ProcessInfosChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_ProcessInfosChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
     GetProcessInfos: usize,
 }
 windows_core::imp::define_interface!(
@@ -3710,6 +4706,66 @@ impl ICoreWebView2EnvironmentOptions8_Vtbl {
 }
 impl windows_core::RuntimeName for ICoreWebView2EnvironmentOptions8 {}
 windows_core::imp::define_interface!(
+    ICoreWebView2EstimatedEndTimeChangedEventHandler,
+    ICoreWebView2EstimatedEndTimeChangedEventHandler_Vtbl,
+    0x28f0d425_93fe_4e63_9f8d_2aeec6d3ba1e
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2EstimatedEndTimeChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2EstimatedEndTimeChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2EstimatedEndTimeChangedEventHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2DownloadOperation>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2EstimatedEndTimeChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2EstimatedEndTimeChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2EstimatedEndTimeChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2EstimatedEndTimeChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2EstimatedEndTimeChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2EstimatedEndTimeChangedEventHandler {}
+windows_core::imp::define_interface!(
     ICoreWebView2ExecuteScriptCompletedHandler,
     ICoreWebView2ExecuteScriptCompletedHandler_Vtbl,
     0x49511172_cc67_4bca_9923_137112f4c4cc
@@ -3767,6 +4823,179 @@ impl ICoreWebView2ExecuteScriptCompletedHandler_Vtbl {
     }
 }
 impl windows_core::RuntimeName for ICoreWebView2ExecuteScriptCompletedHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2ExecuteScriptResult,
+    ICoreWebView2ExecuteScriptResult_Vtbl,
+    0x0ce15963_3698_4df7_9399_71ed6cdd8c9f
+);
+windows_core::imp::interface_hierarchy!(ICoreWebView2ExecuteScriptResult, windows_core::IUnknown);
+impl ICoreWebView2ExecuteScriptResult {
+    pub(crate) unsafe fn Succeeded(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Succeeded)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ResultAsJson(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ResultAsJson)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Exception(&self) -> windows_core::Result<ICoreWebView2ScriptException> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Exception)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2ExecuteScriptResult_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Succeeded: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub ResultAsJson: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    TryGetResultAsString: usize,
+    pub Exception: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2ExecuteScriptWithResultCompletedHandler,
+    ICoreWebView2ExecuteScriptWithResultCompletedHandler_Vtbl,
+    0x1bb5317b_8238_4c67_a7ff_baf6558f289d
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ExecuteScriptWithResultCompletedHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2ExecuteScriptWithResultCompletedHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::HRESULT,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2ExecuteScriptWithResultCompletedHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        errorcode: windows_core::HRESULT,
+        result: windows_core::Ref<ICoreWebView2ExecuteScriptResult>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2ExecuteScriptWithResultCompletedHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2ExecuteScriptWithResultCompletedHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2ExecuteScriptWithResultCompletedHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            errorcode: windows_core::HRESULT,
+            result: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2ExecuteScriptWithResultCompletedHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&errorcode),
+                    core::mem::transmute_copy(&result),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2ExecuteScriptWithResultCompletedHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2ExecuteScriptWithResultCompletedHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2FaviconChangedEventHandler,
+    ICoreWebView2FaviconChangedEventHandler_Vtbl,
+    0x2913da94_833d_4de0_8dca_900fc524a1a4
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2FaviconChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2FaviconChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2FaviconChangedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2FaviconChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2FaviconChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2FaviconChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2FaviconChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2FaviconChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2FaviconChangedEventHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2FocusChangedEventHandler,
     ICoreWebView2FocusChangedEventHandler_Vtbl,
@@ -3883,6 +5112,64 @@ impl ICoreWebView2GetCookiesCompletedHandler_Vtbl {
     }
 }
 impl windows_core::RuntimeName for ICoreWebView2GetCookiesCompletedHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2HistoryChangedEventHandler,
+    ICoreWebView2HistoryChangedEventHandler_Vtbl,
+    0xc79a420c_efd9_4058_9295_3e8b4bcab645
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2HistoryChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2HistoryChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2HistoryChangedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2HistoryChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2HistoryChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2HistoryChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2HistoryChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2HistoryChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2HistoryChangedEventHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2HttpHeadersCollectionIterator,
     ICoreWebView2HttpHeadersCollectionIterator_Vtbl,
@@ -4003,6 +5290,184 @@ pub struct ICoreWebView2Interop2_Vtbl {
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
+windows_core::imp::define_interface!(
+    ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler,
+    ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Vtbl,
+    0x3117da26_ae13_438d_bd46_edbeb2c4ce81
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2IsDocumentPlayingAudioChangedEventHandler,
+    ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Vtbl,
+    0x5def109a_2f4b_49fa_b7f6_11c39e513328
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2IsDocumentPlayingAudioChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2IsDocumentPlayingAudioChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2IsDocumentPlayingAudioChangedEventHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2IsDocumentPlayingAudioChangedEventHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2IsMutedChangedEventHandler,
+    ICoreWebView2IsMutedChangedEventHandler_Vtbl,
+    0x57d90347_cd0e_4952_a4a2_7483a2756f08
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2IsMutedChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2IsMutedChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2IsMutedChangedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2IsMutedChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2IsMutedChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2IsMutedChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2IsMutedChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2IsMutedChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2IsMutedChangedEventHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2MoveFocusRequestedEventArgs,
     ICoreWebView2MoveFocusRequestedEventArgs_Vtbl,
@@ -4136,6 +5601,18 @@ impl ICoreWebView2NavigationCompletedEventArgs {
             .map(|| result__)
         }
     }
+    pub(crate) unsafe fn WebErrorStatus(
+        &self,
+    ) -> windows_core::Result<COREWEBVIEW2_WEB_ERROR_STATUS> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).WebErrorStatus)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
     pub(crate) unsafe fn NavigationId(&self) -> windows_core::Result<UINT64> {
         unsafe {
             let mut result__ = core::mem::zeroed();
@@ -4154,9 +5631,46 @@ pub struct ICoreWebView2NavigationCompletedEventArgs_Vtbl {
         *mut core::ffi::c_void,
         *mut windows_core::BOOL,
     ) -> windows_core::HRESULT,
-    WebErrorStatus: usize,
+    pub WebErrorStatus: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut COREWEBVIEW2_WEB_ERROR_STATUS,
+    ) -> windows_core::HRESULT,
     pub NavigationId:
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT64) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2NavigationCompletedEventArgs2,
+    ICoreWebView2NavigationCompletedEventArgs2_Vtbl,
+    0xfdf8b738_ee1e_4db2_a329_8d7d7b74d792
+);
+impl core::ops::Deref for ICoreWebView2NavigationCompletedEventArgs2 {
+    type Target = ICoreWebView2NavigationCompletedEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2NavigationCompletedEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2NavigationCompletedEventArgs
+);
+impl ICoreWebView2NavigationCompletedEventArgs2 {
+    pub(crate) unsafe fn HttpStatusCode(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HttpStatusCode)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2NavigationCompletedEventArgs2_Vtbl {
+    pub base__: ICoreWebView2NavigationCompletedEventArgs_Vtbl,
+    pub HttpStatusCode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2NavigationCompletedEventHandler,
@@ -4313,6 +5827,101 @@ pub struct ICoreWebView2NavigationStartingEventArgs_Vtbl {
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT64) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
+    ICoreWebView2NavigationStartingEventArgs2,
+    ICoreWebView2NavigationStartingEventArgs2_Vtbl,
+    0x9086be93_91aa_472d_a7e0_579f2ba006ad
+);
+impl core::ops::Deref for ICoreWebView2NavigationStartingEventArgs2 {
+    type Target = ICoreWebView2NavigationStartingEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2NavigationStartingEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2NavigationStartingEventArgs
+);
+impl ICoreWebView2NavigationStartingEventArgs2 {
+    pub(crate) unsafe fn AdditionalAllowedFrameAncestors(
+        &self,
+    ) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).AdditionalAllowedFrameAncestors)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetAdditionalAllowedFrameAncestors<P0>(
+        &self,
+        value: P0,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetAdditionalAllowedFrameAncestors)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2NavigationStartingEventArgs2_Vtbl {
+    pub base__: ICoreWebView2NavigationStartingEventArgs_Vtbl,
+    pub AdditionalAllowedFrameAncestors: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    pub SetAdditionalAllowedFrameAncestors: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2NavigationStartingEventArgs3,
+    ICoreWebView2NavigationStartingEventArgs3_Vtbl,
+    0xddffe494_4942_4bd2_ab73_35b8ff40e19f
+);
+impl core::ops::Deref for ICoreWebView2NavigationStartingEventArgs3 {
+    type Target = ICoreWebView2NavigationStartingEventArgs2;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2NavigationStartingEventArgs3,
+    windows_core::IUnknown,
+    ICoreWebView2NavigationStartingEventArgs,
+    ICoreWebView2NavigationStartingEventArgs2
+);
+impl ICoreWebView2NavigationStartingEventArgs3 {
+    pub(crate) unsafe fn NavigationKind(
+        &self,
+    ) -> windows_core::Result<COREWEBVIEW2_NAVIGATION_KIND> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).NavigationKind)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2NavigationStartingEventArgs3_Vtbl {
+    pub base__: ICoreWebView2NavigationStartingEventArgs2_Vtbl,
+    pub NavigationKind: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut COREWEBVIEW2_NAVIGATION_KIND,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
     ICoreWebView2NavigationStartingEventHandler,
     ICoreWebView2NavigationStartingEventHandler_Vtbl,
     0x9adbe429_f36d_432b_9ddc_f8881fbd76e3
@@ -4371,6 +5980,66 @@ impl ICoreWebView2NavigationStartingEventHandler_Vtbl {
 }
 impl windows_core::RuntimeName for ICoreWebView2NavigationStartingEventHandler {}
 windows_core::imp::define_interface!(
+    ICoreWebView2NewBrowserVersionAvailableEventHandler,
+    ICoreWebView2NewBrowserVersionAvailableEventHandler_Vtbl,
+    0xf9a2976e_d34e_44fc_adee_81b6b57ca914
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2NewBrowserVersionAvailableEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2NewBrowserVersionAvailableEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2NewBrowserVersionAvailableEventHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2Environment>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2NewBrowserVersionAvailableEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2NewBrowserVersionAvailableEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2NewBrowserVersionAvailableEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2NewBrowserVersionAvailableEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2NewBrowserVersionAvailableEventHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2NewBrowserVersionAvailableEventHandler {}
+windows_core::imp::define_interface!(
     ICoreWebView2NewWindowRequestedEventArgs,
     ICoreWebView2NewWindowRequestedEventArgs_Vtbl,
     0x34acb11c_fc37_4418_9132_f9c21d1eafb9
@@ -4399,6 +6068,16 @@ impl ICoreWebView2NewWindowRequestedEventArgs {
                 windows_core::Interface::as_raw(self),
                 newwindow.param().abi(),
             )
+        }
+    }
+    pub(crate) unsafe fn NewWindow(&self) -> windows_core::Result<ICoreWebView2> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).NewWindow)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub(crate) unsafe fn SetHandled(&self, handled: bool) -> windows_core::HRESULT {
@@ -4439,6 +6118,18 @@ impl ICoreWebView2NewWindowRequestedEventArgs {
             .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
+    pub(crate) unsafe fn WindowFeatures(
+        &self,
+    ) -> windows_core::Result<ICoreWebView2WindowFeatures> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).WindowFeatures)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
 }
 #[repr(C)]
 pub struct ICoreWebView2NewWindowRequestedEventArgs_Vtbl {
@@ -4451,7 +6142,10 @@ pub struct ICoreWebView2NewWindowRequestedEventArgs_Vtbl {
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    NewWindow: usize,
+    pub NewWindow: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     pub SetHandled: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         windows_core::BOOL,
@@ -4468,7 +6162,46 @@ pub struct ICoreWebView2NewWindowRequestedEventArgs_Vtbl {
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    WindowFeatures: usize,
+    pub WindowFeatures: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2NewWindowRequestedEventArgs2,
+    ICoreWebView2NewWindowRequestedEventArgs2_Vtbl,
+    0xbbc7baed_74c6_4c92_b63a_7f5aeae03de3
+);
+impl core::ops::Deref for ICoreWebView2NewWindowRequestedEventArgs2 {
+    type Target = ICoreWebView2NewWindowRequestedEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2NewWindowRequestedEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2NewWindowRequestedEventArgs
+);
+impl ICoreWebView2NewWindowRequestedEventArgs2 {
+    pub(crate) unsafe fn Name(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Name)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2NewWindowRequestedEventArgs2_Vtbl {
+    pub base__: ICoreWebView2NewWindowRequestedEventArgs_Vtbl,
+    pub Name: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2NewWindowRequestedEventHandler,
@@ -4631,6 +6364,103 @@ pub struct ICoreWebView2PermissionRequestedEventArgs_Vtbl {
     ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
+    ICoreWebView2PermissionRequestedEventArgs2,
+    ICoreWebView2PermissionRequestedEventArgs2_Vtbl,
+    0x74d7127f_9de6_4200_8734_42d6fb4ff741
+);
+impl core::ops::Deref for ICoreWebView2PermissionRequestedEventArgs2 {
+    type Target = ICoreWebView2PermissionRequestedEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2PermissionRequestedEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2PermissionRequestedEventArgs
+);
+impl ICoreWebView2PermissionRequestedEventArgs2 {
+    pub(crate) unsafe fn Handled(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Handled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetHandled(&self, value: bool) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHandled)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2PermissionRequestedEventArgs2_Vtbl {
+    pub base__: ICoreWebView2PermissionRequestedEventArgs_Vtbl,
+    pub Handled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetHandled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2PermissionRequestedEventArgs3,
+    ICoreWebView2PermissionRequestedEventArgs3_Vtbl,
+    0xe61670bc_3dce_4177_86d2_c629ae3cb6ac
+);
+impl core::ops::Deref for ICoreWebView2PermissionRequestedEventArgs3 {
+    type Target = ICoreWebView2PermissionRequestedEventArgs2;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2PermissionRequestedEventArgs3,
+    windows_core::IUnknown,
+    ICoreWebView2PermissionRequestedEventArgs,
+    ICoreWebView2PermissionRequestedEventArgs2
+);
+impl ICoreWebView2PermissionRequestedEventArgs3 {
+    pub(crate) unsafe fn SavesInProfile(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).SavesInProfile)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetSavesInProfile(&self, value: bool) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetSavesInProfile)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2PermissionRequestedEventArgs3_Vtbl {
+    pub base__: ICoreWebView2PermissionRequestedEventArgs2_Vtbl,
+    pub SavesInProfile: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetSavesInProfile: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
     ICoreWebView2PermissionRequestedEventHandler,
     ICoreWebView2PermissionRequestedEventHandler_Vtbl,
     0x15e1c6a3_c72a_4df3_91d7_d097fbec6bfd
@@ -4720,6 +6550,108 @@ pub struct ICoreWebView2ProcessFailedEventArgs_Vtbl {
     ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
+    ICoreWebView2ProcessFailedEventArgs2,
+    ICoreWebView2ProcessFailedEventArgs2_Vtbl,
+    0x4dab9422_46fa_4c3e_a5d2_41d2071d3680
+);
+impl core::ops::Deref for ICoreWebView2ProcessFailedEventArgs2 {
+    type Target = ICoreWebView2ProcessFailedEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ProcessFailedEventArgs2,
+    windows_core::IUnknown,
+    ICoreWebView2ProcessFailedEventArgs
+);
+impl ICoreWebView2ProcessFailedEventArgs2 {
+    pub(crate) unsafe fn Reason(&self) -> windows_core::Result<COREWEBVIEW2_PROCESS_FAILED_REASON> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Reason)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ExitCode(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ExitCode)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ProcessDescription(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ProcessDescription)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2ProcessFailedEventArgs2_Vtbl {
+    pub base__: ICoreWebView2ProcessFailedEventArgs_Vtbl,
+    pub Reason: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut COREWEBVIEW2_PROCESS_FAILED_REASON,
+    ) -> windows_core::HRESULT,
+    pub ExitCode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub ProcessDescription: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    FrameInfosForFailedProcess: usize,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2ProcessFailedEventArgs3,
+    ICoreWebView2ProcessFailedEventArgs3_Vtbl,
+    0xab667428_094d_5fd1_b480_8b4c0fdbdf2f
+);
+impl core::ops::Deref for ICoreWebView2ProcessFailedEventArgs3 {
+    type Target = ICoreWebView2ProcessFailedEventArgs2;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ProcessFailedEventArgs3,
+    windows_core::IUnknown,
+    ICoreWebView2ProcessFailedEventArgs,
+    ICoreWebView2ProcessFailedEventArgs2
+);
+impl ICoreWebView2ProcessFailedEventArgs3 {
+    pub(crate) unsafe fn FailureSourceModulePath(
+        &self,
+    ) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).FailureSourceModulePath)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2ProcessFailedEventArgs3_Vtbl {
+    pub base__: ICoreWebView2ProcessFailedEventArgs2_Vtbl,
+    pub FailureSourceModulePath: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
     ICoreWebView2ProcessFailedEventHandler,
     ICoreWebView2ProcessFailedEventHandler_Vtbl,
     0x79e0aea4_990b_42d9_aa1d_0fcc2e5bc7f1
@@ -4777,6 +6709,64 @@ impl ICoreWebView2ProcessFailedEventHandler_Vtbl {
     }
 }
 impl windows_core::RuntimeName for ICoreWebView2ProcessFailedEventHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2ProcessInfosChangedEventHandler,
+    ICoreWebView2ProcessInfosChangedEventHandler_Vtbl,
+    0xf4af0c39_44b9_40e9_8b11_0484cfb9e0a1
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ProcessInfosChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2ProcessInfosChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2ProcessInfosChangedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2Environment>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2ProcessInfosChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2ProcessInfosChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2ProcessInfosChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2ProcessInfosChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2ProcessInfosChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2ProcessInfosChangedEventHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2Profile,
     ICoreWebView2Profile_Vtbl,
@@ -4932,6 +6922,726 @@ pub struct ICoreWebView2Profile2_Vtbl {
         *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile3,
+    ICoreWebView2Profile3_Vtbl,
+    0xb188e659_5685_4e05_bdba_fc640e0f1992
+);
+impl core::ops::Deref for ICoreWebView2Profile3 {
+    type Target = ICoreWebView2Profile2;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile3,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2
+);
+impl ICoreWebView2Profile3 {
+    pub(crate) unsafe fn PreferredTrackingPreventionLevel(
+        &self,
+    ) -> windows_core::Result<COREWEBVIEW2_TRACKING_PREVENTION_LEVEL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).PreferredTrackingPreventionLevel)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetPreferredTrackingPreventionLevel(
+        &self,
+        value: COREWEBVIEW2_TRACKING_PREVENTION_LEVEL,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetPreferredTrackingPreventionLevel)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile3_Vtbl {
+    pub base__: ICoreWebView2Profile2_Vtbl,
+    pub PreferredTrackingPreventionLevel: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut COREWEBVIEW2_TRACKING_PREVENTION_LEVEL,
+    ) -> windows_core::HRESULT,
+    pub SetPreferredTrackingPreventionLevel: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        COREWEBVIEW2_TRACKING_PREVENTION_LEVEL,
+    )
+        -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile4,
+    ICoreWebView2Profile4_Vtbl,
+    0x8f4ae680_192e_4ec8_833a_21cfadaef628
+);
+impl core::ops::Deref for ICoreWebView2Profile4 {
+    type Target = ICoreWebView2Profile3;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile4,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2,
+    ICoreWebView2Profile3
+);
+impl ICoreWebView2Profile4 {
+    pub(crate) unsafe fn SetPermissionState<P1, P3>(
+        &self,
+        permissionkind: COREWEBVIEW2_PERMISSION_KIND,
+        origin: P1,
+        state: COREWEBVIEW2_PERMISSION_STATE,
+        handler: P3,
+    ) -> windows_core::HRESULT
+    where
+        P1: windows_core::Param<windows_core::PCWSTR>,
+        P3: windows_core::Param<ICoreWebView2SetPermissionStateCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetPermissionState)(
+                windows_core::Interface::as_raw(self),
+                permissionkind,
+                origin.param().abi(),
+                state,
+                handler.param().abi(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile4_Vtbl {
+    pub base__: ICoreWebView2Profile3_Vtbl,
+    pub SetPermissionState: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        COREWEBVIEW2_PERMISSION_KIND,
+        windows_core::PCWSTR,
+        COREWEBVIEW2_PERMISSION_STATE,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    GetNonDefaultPermissionSettings: usize,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile5,
+    ICoreWebView2Profile5_Vtbl,
+    0x2ee5b76e_6e80_4df2_bcd3_d4ec3340a01b
+);
+impl core::ops::Deref for ICoreWebView2Profile5 {
+    type Target = ICoreWebView2Profile4;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile5,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2,
+    ICoreWebView2Profile3,
+    ICoreWebView2Profile4
+);
+impl ICoreWebView2Profile5 {
+    pub(crate) unsafe fn CookieManager(&self) -> windows_core::Result<ICoreWebView2CookieManager> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CookieManager)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile5_Vtbl {
+    pub base__: ICoreWebView2Profile4_Vtbl,
+    pub CookieManager: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile6,
+    ICoreWebView2Profile6_Vtbl,
+    0xbd82fa6a_1d65_4c33_b2b4_0393020cc61b
+);
+impl core::ops::Deref for ICoreWebView2Profile6 {
+    type Target = ICoreWebView2Profile5;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile6,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2,
+    ICoreWebView2Profile3,
+    ICoreWebView2Profile4,
+    ICoreWebView2Profile5
+);
+impl ICoreWebView2Profile6 {
+    pub(crate) unsafe fn IsPasswordAutosaveEnabled(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsPasswordAutosaveEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetIsPasswordAutosaveEnabled(&self, value: bool) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsPasswordAutosaveEnabled)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+    pub(crate) unsafe fn IsGeneralAutofillEnabled(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsGeneralAutofillEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetIsGeneralAutofillEnabled(&self, value: bool) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsGeneralAutofillEnabled)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile6_Vtbl {
+    pub base__: ICoreWebView2Profile5_Vtbl,
+    pub IsPasswordAutosaveEnabled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetIsPasswordAutosaveEnabled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub IsGeneralAutofillEnabled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetIsGeneralAutofillEnabled: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile7,
+    ICoreWebView2Profile7_Vtbl,
+    0x7b4c7906_a1aa_4cb4_b723_db09f813d541
+);
+impl core::ops::Deref for ICoreWebView2Profile7 {
+    type Target = ICoreWebView2Profile6;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile7,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2,
+    ICoreWebView2Profile3,
+    ICoreWebView2Profile4,
+    ICoreWebView2Profile5,
+    ICoreWebView2Profile6
+);
+impl ICoreWebView2Profile7 {
+    pub(crate) unsafe fn AddBrowserExtension<P0, P1>(
+        &self,
+        extensionfolderpath: P0,
+        handler: P1,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+        P1: windows_core::Param<ICoreWebView2ProfileAddBrowserExtensionCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).AddBrowserExtension)(
+                windows_core::Interface::as_raw(self),
+                extensionfolderpath.param().abi(),
+                handler.param().abi(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile7_Vtbl {
+    pub base__: ICoreWebView2Profile6_Vtbl,
+    pub AddBrowserExtension: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    GetBrowserExtensions: usize,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile8,
+    ICoreWebView2Profile8_Vtbl,
+    0xfbf70c2f_eb1f_4383_85a0_163e92044011
+);
+impl core::ops::Deref for ICoreWebView2Profile8 {
+    type Target = ICoreWebView2Profile7;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile8,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2,
+    ICoreWebView2Profile3,
+    ICoreWebView2Profile4,
+    ICoreWebView2Profile5,
+    ICoreWebView2Profile6,
+    ICoreWebView2Profile7
+);
+impl ICoreWebView2Profile8 {
+    pub(crate) unsafe fn Delete(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Delete)(windows_core::Interface::as_raw(self))
+        }
+    }
+    pub(crate) unsafe fn add_Deleted<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2ProfileDeletedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_Deleted)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_Deleted(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_Deleted)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile8_Vtbl {
+    pub base__: ICoreWebView2Profile7_Vtbl,
+    pub Delete: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub add_Deleted: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_Deleted: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2Profile9,
+    ICoreWebView2Profile9_Vtbl,
+    0x40c764d0_12fc_5d23_816d_971b353174c1
+);
+impl core::ops::Deref for ICoreWebView2Profile9 {
+    type Target = ICoreWebView2Profile8;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2Profile9,
+    windows_core::IUnknown,
+    ICoreWebView2Profile,
+    ICoreWebView2Profile2,
+    ICoreWebView2Profile3,
+    ICoreWebView2Profile4,
+    ICoreWebView2Profile5,
+    ICoreWebView2Profile6,
+    ICoreWebView2Profile7,
+    ICoreWebView2Profile8
+);
+impl ICoreWebView2Profile9 {
+    pub(crate) unsafe fn AreWebViewScriptApisEnabledForServiceWorkers(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).AreWebViewScriptApisEnabledForServiceWorkers)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetAreWebViewScriptApisEnabledForServiceWorkers(
+        &self,
+        value: bool,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetAreWebViewScriptApisEnabledForServiceWorkers)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2Profile9_Vtbl {
+    pub base__: ICoreWebView2Profile8_Vtbl,
+    pub AreWebViewScriptApisEnabledForServiceWorkers:
+        unsafe extern "system" fn(
+            *mut core::ffi::c_void,
+            *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT,
+    pub SetAreWebViewScriptApisEnabledForServiceWorkers:
+        unsafe extern "system" fn(
+            *mut core::ffi::c_void,
+            windows_core::BOOL,
+        ) -> windows_core::HRESULT,
+    ServiceWorkerManager: usize,
+    SharedWorkerManager: usize,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2ProfileAddBrowserExtensionCompletedHandler,
+    ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Vtbl,
+    0xdf1aab27_82b9_4ab6_aae8_017a49398c14
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ProfileAddBrowserExtensionCompletedHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::HRESULT,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        errorcode: windows_core::HRESULT,
+        result: windows_core::Ref<ICoreWebView2BrowserExtension>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            errorcode: windows_core::HRESULT,
+            result: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2ProfileAddBrowserExtensionCompletedHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&errorcode),
+                    core::mem::transmute_copy(&result),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == & < ICoreWebView2ProfileAddBrowserExtensionCompletedHandler as windows_core::Interface >::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2ProfileAddBrowserExtensionCompletedHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2ProfileDeletedEventHandler,
+    ICoreWebView2ProfileDeletedEventHandler_Vtbl,
+    0xdf35055d_772e_4dbe_b743_5fbf74a2b258
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ProfileDeletedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2ProfileDeletedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2ProfileDeletedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2Profile>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2ProfileDeletedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2ProfileDeletedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2ProfileDeletedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2ProfileDeletedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2ProfileDeletedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2ProfileDeletedEventHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2RasterizationScaleChangedEventHandler,
+    ICoreWebView2RasterizationScaleChangedEventHandler_Vtbl,
+    0x9c98c8b1_ac53_427e_a345_3049b5524bbe
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2RasterizationScaleChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2RasterizationScaleChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2RasterizationScaleChangedEventHandler_Impl:
+    windows_core::IUnknownImpl
+{
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2Controller>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2RasterizationScaleChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2RasterizationScaleChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2RasterizationScaleChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2RasterizationScaleChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2RasterizationScaleChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2RasterizationScaleChangedEventHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2ScriptException,
+    ICoreWebView2ScriptException_Vtbl,
+    0x054dae00_84a3_49ff_bc17_4012a90bc9fd
+);
+windows_core::imp::interface_hierarchy!(ICoreWebView2ScriptException, windows_core::IUnknown);
+impl ICoreWebView2ScriptException {
+    pub(crate) unsafe fn LineNumber(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).LineNumber)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ColumnNumber(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ColumnNumber)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Name(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Name)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Message(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Message)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ToJson(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ToJson)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2ScriptException_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub LineNumber:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub ColumnNumber:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub Name: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    pub Message: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+    pub ToJson: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2SetPermissionStateCompletedHandler,
+    ICoreWebView2SetPermissionStateCompletedHandler_Vtbl,
+    0xfc77fb30_9c9e_4076_b8c7_7644a703ca1b
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2SetPermissionStateCompletedHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2SetPermissionStateCompletedHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::HRESULT,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2SetPermissionStateCompletedHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(&self, errorcode: windows_core::HRESULT) -> windows_core::HRESULT;
+}
+impl ICoreWebView2SetPermissionStateCompletedHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2SetPermissionStateCompletedHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2SetPermissionStateCompletedHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            errorcode: windows_core::HRESULT,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2SetPermissionStateCompletedHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&errorcode),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2SetPermissionStateCompletedHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2SetPermissionStateCompletedHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2Settings,
     ICoreWebView2Settings_Vtbl,
@@ -5542,11 +8252,42 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2Settings6,
     ICoreWebView2Settings7
 );
+impl ICoreWebView2Settings8 {
+    pub(crate) unsafe fn IsReputationCheckingRequired(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsReputationCheckingRequired)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetIsReputationCheckingRequired(
+        &self,
+        value: bool,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsReputationCheckingRequired)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2Settings8_Vtbl {
     pub base__: ICoreWebView2Settings7_Vtbl,
-    IsReputationCheckingRequired: usize,
-    SetIsReputationCheckingRequired: usize,
+    pub IsReputationCheckingRequired: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetIsReputationCheckingRequired: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2Settings9,
@@ -5666,6 +8407,64 @@ impl ICoreWebView2StateChangedEventHandler_Vtbl {
     }
 }
 impl windows_core::RuntimeName for ICoreWebView2StateChangedEventHandler {}
+windows_core::imp::define_interface!(
+    ICoreWebView2StatusBarTextChangedEventHandler,
+    ICoreWebView2StatusBarTextChangedEventHandler_Vtbl,
+    0xa5e3b0d0_10df_4156_bfad_3b43867acac6
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2StatusBarTextChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2StatusBarTextChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2StatusBarTextChangedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2StatusBarTextChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2StatusBarTextChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2StatusBarTextChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2StatusBarTextChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2StatusBarTextChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2StatusBarTextChangedEventHandler {}
 windows_core::imp::define_interface!(
     ICoreWebView2WebMessageReceivedEventArgs,
     ICoreWebView2WebMessageReceivedEventArgs_Vtbl,
@@ -5800,6 +8599,17 @@ impl ICoreWebView2WebResourceRequest {
             .map(|| result__)
         }
     }
+    pub(crate) unsafe fn SetUri<P0>(&self, uri: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetUri)(
+                windows_core::Interface::as_raw(self),
+                uri.param().abi(),
+            )
+        }
+    }
     pub(crate) unsafe fn Method(&self) -> windows_core::Result<windows_core::PWSTR> {
         unsafe {
             let mut result__ = core::mem::zeroed();
@@ -5808,6 +8618,27 @@ impl ICoreWebView2WebResourceRequest {
                 &mut result__,
             )
             .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetMethod<P0>(&self, method: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetMethod)(
+                windows_core::Interface::as_raw(self),
+                method.param().abi(),
+            )
+        }
+    }
+    pub(crate) unsafe fn Content(&self) -> windows_core::Result<IStream> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Content)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
     pub(crate) unsafe fn Headers(&self) -> windows_core::Result<ICoreWebView2HttpRequestHeaders> {
@@ -5828,13 +8659,22 @@ pub struct ICoreWebView2WebResourceRequest_Vtbl {
         *mut core::ffi::c_void,
         *mut windows_core::PWSTR,
     ) -> windows_core::HRESULT,
-    SetUri: usize,
+    pub SetUri: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+    ) -> windows_core::HRESULT,
     pub Method: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut windows_core::PWSTR,
     ) -> windows_core::HRESULT,
-    SetMethod: usize,
-    Content: usize,
+    pub SetMethod: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+    ) -> windows_core::HRESULT,
+    pub Content: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     SetContent: usize,
     pub Headers: unsafe extern "system" fn(
         *mut core::ffi::c_void,
@@ -6035,6 +8875,210 @@ impl ICoreWebView2WindowCloseRequestedEventHandler_Vtbl {
 }
 impl windows_core::RuntimeName for ICoreWebView2WindowCloseRequestedEventHandler {}
 windows_core::imp::define_interface!(
+    ICoreWebView2WindowFeatures,
+    ICoreWebView2WindowFeatures_Vtbl,
+    0x5eaf559f_b46e_4397_8860_e422f287ff1e
+);
+windows_core::imp::interface_hierarchy!(ICoreWebView2WindowFeatures, windows_core::IUnknown);
+impl ICoreWebView2WindowFeatures {
+    pub(crate) unsafe fn HasPosition(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HasPosition)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn HasSize(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HasSize)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Left(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Left)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Top(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Top)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Height(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Height)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn Width(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Width)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ShouldDisplayMenuBar(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ShouldDisplayMenuBar)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ShouldDisplayStatus(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ShouldDisplayStatus)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ShouldDisplayToolbar(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ShouldDisplayToolbar)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn ShouldDisplayScrollBars(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ShouldDisplayScrollBars)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ICoreWebView2WindowFeatures_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub HasPosition: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub HasSize: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub Left:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub Top:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub Height:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub Width:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
+    pub ShouldDisplayMenuBar: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub ShouldDisplayStatus: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub ShouldDisplayToolbar: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub ShouldDisplayScrollBars: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
+    ICoreWebView2ZoomFactorChangedEventHandler,
+    ICoreWebView2ZoomFactorChangedEventHandler_Vtbl,
+    0xb52d71d6_c4df_4543_a90c_64a3e60f38cb
+);
+windows_core::imp::interface_hierarchy!(
+    ICoreWebView2ZoomFactorChangedEventHandler,
+    windows_core::IUnknown
+);
+#[repr(C)]
+pub struct ICoreWebView2ZoomFactorChangedEventHandler_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Invoke: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait ICoreWebView2ZoomFactorChangedEventHandler_Impl: windows_core::IUnknownImpl {
+    fn Invoke(
+        &self,
+        sender: windows_core::Ref<ICoreWebView2Controller>,
+        args: windows_core::Ref<windows_core::IUnknown>,
+    ) -> windows_core::HRESULT;
+}
+impl ICoreWebView2ZoomFactorChangedEventHandler_Vtbl {
+    pub(crate) const fn new<
+        Identity: ICoreWebView2ZoomFactorChangedEventHandler_Impl,
+        const OFFSET: isize,
+    >() -> Self {
+        unsafe extern "system" fn Invoke<
+            Identity: ICoreWebView2ZoomFactorChangedEventHandler_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            sender: *mut core::ffi::c_void,
+            args: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ICoreWebView2ZoomFactorChangedEventHandler_Impl::Invoke(
+                    this,
+                    core::mem::transmute_copy(&sender),
+                    core::mem::transmute_copy(&args),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Invoke: Invoke::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ICoreWebView2ZoomFactorChangedEventHandler as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ICoreWebView2ZoomFactorChangedEventHandler {}
+windows_core::imp::define_interface!(
     ICoreWebView2_10,
     ICoreWebView2_10_Vtbl,
     0xb1690564_6f5a_4983_8e48_31d1143fecdb
@@ -6089,10 +9133,42 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_9,
     ICoreWebView2_10
 );
+impl ICoreWebView2_11 {
+    pub(crate) unsafe fn CallDevToolsProtocolMethodForSession<P0, P1, P2, P3>(
+        &self,
+        sessionid: P0,
+        methodname: P1,
+        parametersasjson: P2,
+        handler: P3,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+        P1: windows_core::Param<windows_core::PCWSTR>,
+        P2: windows_core::Param<windows_core::PCWSTR>,
+        P3: windows_core::Param<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).CallDevToolsProtocolMethodForSession)(
+                windows_core::Interface::as_raw(self),
+                sessionid.param().abi(),
+                methodname.param().abi(),
+                parametersasjson.param().abi(),
+                handler.param().abi(),
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_11_Vtbl {
     pub base__: ICoreWebView2_10_Vtbl,
-    CallDevToolsProtocolMethodForSession: usize,
+    pub CallDevToolsProtocolMethodForSession: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+        windows_core::PCWSTR,
+        windows_core::PCWSTR,
+        *mut core::ffi::c_void,
+    )
+        -> windows_core::HRESULT,
     add_ContextMenuRequested: usize,
     remove_ContextMenuRequested: usize,
 }
@@ -6122,12 +9198,61 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_10,
     ICoreWebView2_11
 );
+impl ICoreWebView2_12 {
+    pub(crate) unsafe fn add_StatusBarTextChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2StatusBarTextChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_StatusBarTextChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_StatusBarTextChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_StatusBarTextChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn StatusBarText(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).StatusBarText)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_12_Vtbl {
     pub base__: ICoreWebView2_11_Vtbl,
-    add_StatusBarTextChanged: usize,
-    remove_StatusBarTextChanged: usize,
-    StatusBarText: usize,
+    pub add_StatusBarTextChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_StatusBarTextChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub StatusBarText: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2_13,
@@ -6204,12 +9329,31 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_12,
     ICoreWebView2_13
 );
+impl ICoreWebView2_14 {
+    pub(crate) unsafe fn ClearServerCertificateErrorActions<P0>(
+        &self,
+        handler: P0,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2ClearServerCertificateErrorActionsCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).ClearServerCertificateErrorActions)(
+                windows_core::Interface::as_raw(self),
+                handler.param().abi(),
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_14_Vtbl {
     pub base__: ICoreWebView2_13_Vtbl,
     add_ServerCertificateErrorDetected: usize,
     remove_ServerCertificateErrorDetected: usize,
-    ClearServerCertificateErrorActions: usize,
+    pub ClearServerCertificateErrorActions: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2_15,
@@ -6240,12 +9384,61 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_13,
     ICoreWebView2_14
 );
+impl ICoreWebView2_15 {
+    pub(crate) unsafe fn add_FaviconChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2FaviconChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_FaviconChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_FaviconChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_FaviconChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn FaviconUri(&self) -> windows_core::Result<windows_core::PWSTR> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).FaviconUri)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_15_Vtbl {
     pub base__: ICoreWebView2_14_Vtbl,
-    add_FaviconChanged: usize,
-    remove_FaviconChanged: usize,
-    FaviconUri: usize,
+    pub add_FaviconChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_FaviconChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub FaviconUri: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::PWSTR,
+    ) -> windows_core::HRESULT,
     GetFavicon: usize,
 }
 windows_core::imp::define_interface!(
@@ -6278,11 +9471,27 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_14,
     ICoreWebView2_15
 );
+impl ICoreWebView2_16 {
+    pub(crate) unsafe fn ShowPrintUI(
+        &self,
+        printdialogkind: COREWEBVIEW2_PRINT_DIALOG_KIND,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).ShowPrintUI)(
+                windows_core::Interface::as_raw(self),
+                printdialogkind,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_16_Vtbl {
     pub base__: ICoreWebView2_15_Vtbl,
     Print: usize,
-    ShowPrintUI: usize,
+    pub ShowPrintUI: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        COREWEBVIEW2_PRINT_DIALOG_KIND,
+    ) -> windows_core::HRESULT,
     PrintToPdfStream: usize,
 }
 windows_core::imp::define_interface!(
@@ -6531,10 +9740,23 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_18,
     ICoreWebView2_19
 );
+impl ICoreWebView2_20 {
+    pub(crate) unsafe fn FrameId(&self) -> windows_core::Result<UINT32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).FrameId)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_20_Vtbl {
     pub base__: ICoreWebView2_19_Vtbl,
-    FrameId: usize,
+    pub FrameId:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut UINT32) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2_21,
@@ -6571,10 +9793,33 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_19,
     ICoreWebView2_20
 );
+impl ICoreWebView2_21 {
+    pub(crate) unsafe fn ExecuteScriptWithResult<P0, P1>(
+        &self,
+        javascript: P0,
+        handler: P1,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<windows_core::PCWSTR>,
+        P1: windows_core::Param<ICoreWebView2ExecuteScriptWithResultCompletedHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).ExecuteScriptWithResult)(
+                windows_core::Interface::as_raw(self),
+                javascript.param().abi(),
+                handler.param().abi(),
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_21_Vtbl {
     pub base__: ICoreWebView2_20_Vtbl,
-    ExecuteScriptWithResult: usize,
+    pub ExecuteScriptWithResult: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::PCWSTR,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2_22,
@@ -6688,6 +9933,21 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_2
 );
 impl ICoreWebView2_3 {
+    pub(crate) unsafe fn Resume(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Resume)(windows_core::Interface::as_raw(self))
+        }
+    }
+    pub(crate) unsafe fn IsSuspended(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsSuspended)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
     pub(crate) unsafe fn SetVirtualHostNameToFolderMapping<P0, P1>(
         &self,
         hostname: P0,
@@ -6726,8 +9986,11 @@ impl ICoreWebView2_3 {
 pub struct ICoreWebView2_3_Vtbl {
     pub base__: ICoreWebView2_2_Vtbl,
     TrySuspend: usize,
-    Resume: usize,
-    IsSuspended: usize,
+    pub Resume: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub IsSuspended: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
     pub SetVirtualHostNameToFolderMapping: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         windows_core::PCWSTR,
@@ -6847,10 +10110,20 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_4,
     ICoreWebView2_5
 );
+impl ICoreWebView2_6 {
+    pub(crate) unsafe fn OpenTaskManagerWindow(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).OpenTaskManagerWindow)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_6_Vtbl {
     pub base__: ICoreWebView2_5_Vtbl,
-    OpenTaskManagerWindow: usize,
+    pub OpenTaskManagerWindow:
+        unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2_7,
@@ -6900,16 +10173,124 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_6,
     ICoreWebView2_7
 );
+impl ICoreWebView2_8 {
+    pub(crate) unsafe fn add_IsMutedChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2IsMutedChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_IsMutedChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_IsMutedChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_IsMutedChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn IsMuted(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsMuted)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetIsMuted(&self, value: bool) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsMuted)(
+                windows_core::Interface::as_raw(self),
+                value.into(),
+            )
+        }
+    }
+    pub(crate) unsafe fn add_IsDocumentPlayingAudioChanged<P0>(
+        &self,
+        eventhandler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2IsDocumentPlayingAudioChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_IsDocumentPlayingAudioChanged)(
+                windows_core::Interface::as_raw(self),
+                eventhandler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_IsDocumentPlayingAudioChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_IsDocumentPlayingAudioChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn IsDocumentPlayingAudio(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsDocumentPlayingAudio)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_8_Vtbl {
     pub base__: ICoreWebView2_7_Vtbl,
-    add_IsMutedChanged: usize,
-    remove_IsMutedChanged: usize,
-    IsMuted: usize,
-    SetIsMuted: usize,
-    add_IsDocumentPlayingAudioChanged: usize,
-    remove_IsDocumentPlayingAudioChanged: usize,
-    IsDocumentPlayingAudio: usize,
+    pub add_IsMutedChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_IsMutedChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub IsMuted: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub SetIsMuted: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub add_IsDocumentPlayingAudioChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT,
+    pub remove_IsDocumentPlayingAudioChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        EventRegistrationToken,
+    )
+        -> windows_core::HRESULT,
+    pub IsDocumentPlayingAudio: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     ICoreWebView2_9,
@@ -6934,16 +10315,116 @@ windows_core::imp::interface_hierarchy!(
     ICoreWebView2_7,
     ICoreWebView2_8
 );
+impl ICoreWebView2_9 {
+    pub(crate) unsafe fn add_IsDefaultDownloadDialogOpenChanged<P0>(
+        &self,
+        handler: P0,
+        token: *mut EventRegistrationToken,
+    ) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<ICoreWebView2IsDefaultDownloadDialogOpenChangedEventHandler>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).add_IsDefaultDownloadDialogOpenChanged)(
+                windows_core::Interface::as_raw(self),
+                handler.param().abi(),
+                token as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn remove_IsDefaultDownloadDialogOpenChanged(
+        &self,
+        token: EventRegistrationToken,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).remove_IsDefaultDownloadDialogOpenChanged)(
+                windows_core::Interface::as_raw(self),
+                token,
+            )
+        }
+    }
+    pub(crate) unsafe fn IsDefaultDownloadDialogOpen(
+        &self,
+    ) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsDefaultDownloadDialogOpen)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn OpenDefaultDownloadDialog(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).OpenDefaultDownloadDialog)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
+    pub(crate) unsafe fn CloseDefaultDownloadDialog(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).CloseDefaultDownloadDialog)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
+    pub(crate) unsafe fn DefaultDownloadDialogCornerAlignment(
+        &self,
+    ) -> windows_core::Result<COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).DefaultDownloadDialogCornerAlignment)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub(crate) unsafe fn SetDefaultDownloadDialogCornerAlignment(
+        &self,
+        value: COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetDefaultDownloadDialogCornerAlignment)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ICoreWebView2_9_Vtbl {
     pub base__: ICoreWebView2_8_Vtbl,
-    add_IsDefaultDownloadDialogOpenChanged: usize,
-    remove_IsDefaultDownloadDialogOpenChanged: usize,
-    IsDefaultDownloadDialogOpen: usize,
-    OpenDefaultDownloadDialog: usize,
-    CloseDefaultDownloadDialog: usize,
-    DefaultDownloadDialogCornerAlignment: usize,
-    SetDefaultDownloadDialogCornerAlignment: usize,
+    pub add_IsDefaultDownloadDialogOpenChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut EventRegistrationToken,
+    )
+        -> windows_core::HRESULT,
+    pub remove_IsDefaultDownloadDialogOpenChanged:
+        unsafe extern "system" fn(
+            *mut core::ffi::c_void,
+            EventRegistrationToken,
+        ) -> windows_core::HRESULT,
+    pub IsDefaultDownloadDialogOpen: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub OpenDefaultDownloadDialog:
+        unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub CloseDefaultDownloadDialog:
+        unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub DefaultDownloadDialogCornerAlignment: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT,
+    )
+        -> windows_core::HRESULT,
+    pub SetDefaultDownloadDialogCornerAlignment: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT,
+    )
+        -> windows_core::HRESULT,
     DefaultDownloadDialogMargin: usize,
     SetDefaultDownloadDialogMargin: usize,
 }
@@ -6954,10 +10435,32 @@ windows_core::imp::define_interface!(
     0x0c733a30_2a1c_11ce_ade5_00aa0044773d
 );
 windows_core::imp::interface_hierarchy!(ISequentialStream, windows_core::IUnknown);
+impl ISequentialStream {
+    pub(crate) unsafe fn Read(
+        &self,
+        pv: *mut core::ffi::c_void,
+        cb: ULONG,
+        pcbread: Option<*mut ULONG>,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Read)(
+                windows_core::Interface::as_raw(self),
+                pv as _,
+                cb,
+                pcbread.unwrap_or(core::mem::zeroed()) as _,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ISequentialStream_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
-    Read: usize,
+    pub Read: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        ULONG,
+        *mut ULONG,
+    ) -> windows_core::HRESULT,
     Write: usize,
 }
 windows_core::imp::define_interface!(
@@ -6999,3 +10502,4 @@ pub type SIZE_T = usize;
 pub type UINT = u32;
 pub type UINT32 = u32;
 pub type UINT64 = u64;
+pub type ULONG = u32;

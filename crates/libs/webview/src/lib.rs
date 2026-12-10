@@ -6,18 +6,18 @@ mod bindings;
 mod controller;
 mod cookie;
 mod deferral;
-mod download;
 mod environment;
-mod event;
+mod generated;
 mod handler;
 mod host;
 mod options;
-mod profile;
+#[cfg(test)]
+mod projection_tests;
 mod protocol;
 #[cfg(feature = "reactor")]
 mod reactor;
+mod registration;
 mod script;
-mod settings;
 mod string;
 mod webview;
 #[cfg(feature = "system")]
@@ -26,29 +26,18 @@ mod window;
 use bindings::*;
 use windows_core::*;
 
-pub use controller::{Color, Controller, ControllerOptions};
-pub use cookie::{Cookie, CookieManager, SameSite};
+pub use controller::{Color, ControllerOptions};
+pub use cookie::{Cookie, SameSite};
 pub use deferral::Deferral;
-pub use download::{
-    DownloadInterruptReason, DownloadOperation, DownloadStartingArgs, DownloadState,
-};
-pub use environment::Environment;
-pub use event::{
-    AcceleratorKeyPressedArgs, ContentLoadingArgs, DevToolsProtocolEventReceivedArgs,
-    EventRegistration, KeyEventKind, MoveFocusReason, MoveFocusRequestedArgs,
-    NavigationCompletedArgs, NavigationStartingArgs, NewWindowRequestedArgs, PermissionKind,
-    PermissionRequestedArgs, PermissionState, ProcessFailedArgs, ProcessFailedKind,
-    WebMessageReceivedArgs,
-};
+pub use generated::*;
 pub use host::{WebViewHost, WebViewHostBuilder};
 pub use options::{EnvironmentOptions, ScrollBarStyle};
-pub use profile::{PreferredColorScheme, Profile};
-pub use protocol::{WebResourceRequest, WebResourceRequestedArgs, WebResourceResponse};
+pub use protocol::{WebResourceRequestedArgs, WebResourceResponse};
 #[cfg(feature = "reactor")]
 pub use reactor::{webview, webview_result};
+pub use registration::EventRegistration;
 pub use script::ScriptId;
-pub use settings::Settings;
-pub use webview::{HostResourceAccessKind, MemoryUsageTargetLevel, NavigationRequest, WebView};
+pub use webview::NavigationRequest;
 #[cfg(feature = "system")]
 pub use window::{WebViewWindow, WebViewWindowBuilder};
 pub use windows_core::Result;

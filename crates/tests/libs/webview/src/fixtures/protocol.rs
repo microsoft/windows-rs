@@ -15,22 +15,23 @@ pub fn web_resource_served_from_memory(harness: &Harness) {
     let request: Rc<RefCell<Option<(String, String)>>> = Rc::new(RefCell::new(None));
     let sink = request.clone();
 
-    let Ok(registration) =
-        webview.on_web_resource_requested("https://selftest.example/*", move |request| {
-            // Capture only the first intercepted request: the browser fires
-            // follow-up requests (e.g. a favicon) that also match the `/*`
-            // filter, and a last-wins sink would race them against the assertion.
-            sink.borrow_mut()
-                .get_or_insert_with(|| (request.uri(), request.method()));
-            Some(
-                WebResourceResponse::new(
-                    "<!DOCTYPE html><html><head><title>FromMemory</title></head>\
+    webview
+        .add_web_resource_requested_filter("https://selftest.example/*")
+        .unwrap();
+    let Ok(registration) = webview.on_web_resource_requested(move |request| {
+        // Capture only the first intercepted request: the browser fires
+        // follow-up requests (e.g. a favicon) that also match the `/*`
+        // filter, and a last-wins sink would race them against the assertion.
+        sink.borrow_mut()
+            .get_or_insert_with(|| (request.uri().unwrap(), request.method().unwrap()));
+        Some(
+            WebResourceResponse::new(
+                "<!DOCTYPE html><html><head><title>FromMemory</title></head>\
                      <body>served from rust</body></html>",
-                )
-                .content_type("text/html"),
             )
-        })
-    else {
+            .content_type("text/html"),
+        )
+    }) else {
         harness.check("Protocol_Subscribe", false);
         return;
     };
@@ -38,7 +39,7 @@ pub fn web_resource_served_from_memory(harness: &Harness) {
     let ok = harness.navigate_uri("https://selftest.example/index.html");
     harness.check("Protocol_NavSuccess", ok);
 
-    let titled = harness.wait(|| harness.webview().document_title() == "FromMemory");
+    let titled = harness.wait(|| harness.webview().document_title().unwrap() == "FromMemory");
     harness.check("Protocol_Title", titled);
 
     let request = request.borrow();
@@ -52,18 +53,26 @@ pub fn web_resource_served_from_memory(harness: &Harness) {
     );
 
     drop(registration);
+    webview
+        .remove_web_resource_requested_filter("https://selftest.example/*")
+        .unwrap();
 }
 
 pub fn deferred_resource_response(harness: &Harness) {
     for (complete_explicitly, remove_early) in [(true, false), (false, false), (true, true)] {
         let pending = Rc::new(RefCell::new(None));
         let sink = pending.clone();
+        let filter = "https://deferred.example/*";
+        harness
+            .webview()
+            .add_web_resource_requested_filter(filter)
+            .unwrap();
         let mut registration = Some(
             harness
                 .webview()
-                .on_web_resource_requested_with_args("https://deferred.example/*", move |args| {
+                .on_web_resource_requested_with_args(move |args| {
                     let request = args.request().unwrap();
-                    if request.uri() == "https://deferred.example/response" {
+                    if request.uri().unwrap() == "https://deferred.example/response" {
                         let deferral = args.defer().unwrap();
                         assert!(sink.borrow_mut().replace((args, deferral)).is_none());
                     } else {
@@ -101,10 +110,14 @@ pub fn deferred_resource_response(harness: &Harness) {
         assert!(harness.wait(|| pending.borrow().is_some()));
         let (args, deferral) = pending.borrow_mut().take().unwrap();
         assert!(result.borrow().is_none());
-        assert_eq!(args.request().unwrap().method(), "GET");
+        assert_eq!(args.request().unwrap().method().unwrap(), "GET");
 
         if remove_early {
             drop(registration.take());
+            harness
+                .webview()
+                .remove_web_resource_requested_filter(filter)
+                .unwrap();
             assert_eq!(Rc::strong_count(&pending), 1);
         }
         let (send, receive) = mpsc::channel();
@@ -143,6 +156,12 @@ pub fn deferred_resource_response(harness: &Harness) {
             assert_eq!(result.borrow().as_deref(), Some("201:yes:worker response"));
         }
         drop(registration);
+        if !remove_early {
+            harness
+                .webview()
+                .remove_web_resource_requested_filter(filter)
+                .unwrap();
+        }
         assert_eq!(Rc::strong_count(&pending), 1);
         drop(message);
     }
@@ -164,9 +183,12 @@ pub fn close_with_deferred_resource(harness: &Harness) {
     let sink = pending.clone();
     let calls = Rc::new(Cell::new(0));
     let called = calls.clone();
+    host.webview()
+        .add_web_resource_requested_filter("https://pending.example/page")
+        .unwrap();
     host.retain(
         host.webview()
-            .on_web_resource_requested_with_args("https://pending.example/page", move |args| {
+            .on_web_resource_requested_with_args(move |args| {
                 capture.record("invoke");
                 called.set(called.get() + 1);
                 let deferral = args.defer().unwrap();
@@ -222,7 +244,7 @@ pub fn virtual_host_serves_folder(harness: &Harness) {
     );
     harness.check(
         "VirtualHost_Title",
-        harness.wait(|| harness.webview().document_title() == "VirtualHost"),
+        harness.wait(|| harness.webview().document_title().unwrap() == "VirtualHost"),
     );
 
     let _ = webview.clear_virtual_host_name_to_folder_mapping("vhost.example");
@@ -233,17 +255,18 @@ pub fn navigate_with_request_post(harness: &Harness) {
     let request: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let sink = request.clone();
 
-    let Ok(registration) =
-        webview.on_web_resource_requested("https://selftest.post/*", move |request| {
-            *sink.borrow_mut() = Some(request.method());
-            Some(
-                WebResourceResponse::new(
-                    "<!DOCTYPE html><html><head><title>Posted</title></head></html>",
-                )
-                .content_type("text/html"),
+    webview
+        .add_web_resource_requested_filter("https://selftest.post/*")
+        .unwrap();
+    let Ok(registration) = webview.on_web_resource_requested(move |request| {
+        *sink.borrow_mut() = Some(request.method().unwrap());
+        Some(
+            WebResourceResponse::new(
+                "<!DOCTYPE html><html><head><title>Posted</title></head></html>",
             )
-        })
-    else {
+            .content_type("text/html"),
+        )
+    }) else {
         harness.check("Post_Subscribe", false);
         return;
     };
@@ -251,8 +274,8 @@ pub fn navigate_with_request_post(harness: &Harness) {
     // Prevent this navigation from bleeding into the next fixture.
     let completed: Rc<RefCell<Option<bool>>> = Rc::new(RefCell::new(None));
     let sink = completed.clone();
-    let Ok(nav_registration) =
-        webview.on_navigation_completed(move |args| *sink.borrow_mut() = Some(args.is_success()))
+    let Ok(nav_registration) = webview
+        .on_navigation_completed(move |args| *sink.borrow_mut() = Some(args.is_success().unwrap()))
     else {
         harness.check("Post_NavSubscribe", false);
         return;
@@ -276,4 +299,81 @@ pub fn navigate_with_request_post(harness: &Harness) {
 
     drop(nav_registration);
     drop(registration);
+    webview
+        .remove_web_resource_requested_filter("https://selftest.post/*")
+        .unwrap();
+}
+
+// Filters and subscriptions are independent: every subscription receives every filtered request,
+// filters added after subscribing apply, and removing a filter stops its interception.
+pub fn filters_are_independent_of_subscriptions(harness: &Harness) {
+    let webview = harness.webview();
+    let observed: Rc<RefCell<Vec<String>>> = Rc::default();
+    let sink = observed.clone();
+
+    webview
+        .add_web_resource_requested_filter("https://filter-a.example/*")
+        .unwrap();
+    let served = webview
+        .on_web_resource_requested(|request| {
+            let title = match request.uri().unwrap().as_str() {
+                "https://filter-a.example/index.html" => "FilterA",
+                "https://filter-b.example/index.html" => "FilterB",
+                _ => return None,
+            };
+            Some(
+                WebResourceResponse::new(format!(
+                    "<!DOCTYPE html><html><head><title>{title}</title></head></html>"
+                ))
+                .content_type("text/html"),
+            )
+        })
+        .unwrap();
+    let observer = webview
+        .on_web_resource_requested(move |request| {
+            sink.borrow_mut().push(request.uri().unwrap());
+            None
+        })
+        .unwrap();
+
+    harness.check(
+        "Protocol_Filter_FirstNavigation",
+        harness.navigate_uri("https://filter-a.example/index.html")
+            && harness.wait(|| harness.webview().document_title().unwrap() == "FilterA"),
+    );
+    harness.check(
+        "Protocol_Filter_EverySubscriptionReceives",
+        observed
+            .borrow()
+            .iter()
+            .any(|uri| uri == "https://filter-a.example/index.html"),
+    );
+
+    webview
+        .add_web_resource_requested_filter("https://filter-b.example/*")
+        .unwrap();
+    harness.check(
+        "Protocol_Filter_AddedAfterSubscribing",
+        harness.navigate_uri("https://filter-b.example/index.html")
+            && harness.wait(|| harness.webview().document_title().unwrap() == "FilterB"),
+    );
+
+    webview
+        .remove_web_resource_requested_filter("https://filter-a.example/*")
+        .unwrap();
+    observed.borrow_mut().clear();
+    let _ = harness.navigate_uri("https://filter-a.example/index.html");
+    harness.check(
+        "Protocol_Filter_RemovedStopsInterception",
+        !observed
+            .borrow()
+            .iter()
+            .any(|uri| uri.starts_with("https://filter-a.example/")),
+    );
+
+    drop(observer);
+    drop(served);
+    webview
+        .remove_web_resource_requested_filter("https://filter-b.example/*")
+        .unwrap();
 }

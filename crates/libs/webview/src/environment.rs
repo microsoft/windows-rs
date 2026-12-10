@@ -1,9 +1,5 @@
 use super::*;
 
-/// The WebView2 environment. Owns the user data folder and browser process and
-/// creates [`Controller`] instances that host the browser in a window.
-pub struct Environment(pub(crate) ICoreWebView2Environment);
-
 impl Environment {
     /// Starts creating the default WebView2 environment.
     ///
@@ -49,6 +45,16 @@ impl Environment {
     ) -> Result<()> {
         validate_parent(parent)?;
         options.create_controller(&self.0, parent.cast(), handler)
+    }
+}
+
+impl Environment {
+    /// Returns the version of the WebView2 runtime that a default [`Environment`] would use,
+    /// without creating one. Fails when no compatible runtime is installed.
+    pub fn available_browser_version() -> Result<String> {
+        let mut version = PWSTR::null();
+        unsafe { GetAvailableCoreWebView2BrowserVersionString(PCWSTR::null(), &mut version).ok()? };
+        Ok(unsafe { string::take(version) })
     }
 }
 

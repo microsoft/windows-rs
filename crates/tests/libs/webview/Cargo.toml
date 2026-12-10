@@ -7,7 +7,7 @@ publish = false
 [dependencies]
 windows-webview = { workspace = true, features = ["system"] }
 windows-window = { workspace = true }
-windows-core = { workspace = true }
+windows-core = { workspace = true, features = ["proc-macros"] }
 windows-link = { workspace = true }
 
 [lints]

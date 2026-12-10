@@ -87,7 +87,7 @@ pub fn creates_and_closes(harness: &Harness) {
     );
     harness.check(
         "system host exposes its controller",
-        host.controller().zoom_factor().is_finite(),
+        host.controller().zoom_factor().unwrap().is_finite(),
     );
     harness.check("system host closes cleanly", host.close().is_ok());
     host.window().close();

@@ -10,402 +10,15 @@
 use super::*;
 use std::cell::{Cell, RefCell};
 
-implement_decl_sta! {
-    impl EnvironmentCompleted as pub(crate) EnvironmentCompleted_Impl:
-        [ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler]
-}
-pub(crate) struct EnvironmentCompleted(Cell<Option<Box<dyn FnOnce(Result<Environment>)>>>);
+include!("handler_macros.rs");
 
-unsafe impl Send for EnvironmentCompleted {}
-unsafe impl Sync for EnvironmentCompleted {}
+result_handler!(EnvironmentCompleted / EnvironmentCompleted_Impl, ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler / ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler_Impl, value: Ref<ICoreWebView2Environment> => Environment, Ok(Environment(value.ok()?.clone())));
+result_handler!(ControllerCompleted / ControllerCompleted_Impl, ICoreWebView2CreateCoreWebView2ControllerCompletedHandler / ICoreWebView2CreateCoreWebView2ControllerCompletedHandler_Impl, value: Ref<ICoreWebView2Controller> => Controller, Ok(Controller(value.ok()?.clone())));
+result_handler!(AddScriptCompleted / AddScriptCompleted_Impl, ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler / ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler_Impl, value: &PCWSTR => String, Ok(unsafe { string::borrow(value) }));
+result_handler!(GetCookiesCompleted / GetCookiesCompleted_Impl, ICoreWebView2GetCookiesCompletedHandler / ICoreWebView2GetCookiesCompletedHandler_Impl, value: Ref<ICoreWebView2CookieList> => Vec<Cookie>, cookie::collect(value.ok()?));
+event_handler!(DevToolsProtocolEventReceived / DevToolsProtocolEventReceived_Impl, ICoreWebView2DevToolsProtocolEventReceivedEventHandler / ICoreWebView2DevToolsProtocolEventReceivedEventHandler_Impl, ICoreWebView2, ICoreWebView2DevToolsProtocolEventReceivedEventArgs => DevToolsProtocolEventReceivedArgs);
 
-impl EnvironmentCompleted {
-    pub(crate) fn create<F: FnOnce(Result<Environment>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler_Impl for EnvironmentCompleted_Impl {
-    fn Invoke(&self, errorcode: HRESULT, result: Ref<ICoreWebView2Environment>) -> HRESULT {
-        let outcome = errorcode
-            .ok()
-            .and_then(|()| Ok(Environment(result.ok()?.clone())));
-        if let Some(handler) = self.0.take() {
-            handler(outcome);
-        }
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl ControllerCompleted as pub(crate) ControllerCompleted_Impl:
-        [ICoreWebView2CreateCoreWebView2ControllerCompletedHandler]
-}
-pub(crate) struct ControllerCompleted(Cell<Option<Box<dyn FnOnce(Result<Controller>)>>>);
-
-unsafe impl Send for ControllerCompleted {}
-unsafe impl Sync for ControllerCompleted {}
-
-impl ControllerCompleted {
-    pub(crate) fn create<F: FnOnce(Result<Controller>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2CreateCoreWebView2ControllerCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2CreateCoreWebView2ControllerCompletedHandler_Impl for ControllerCompleted_Impl {
-    fn Invoke(&self, errorcode: HRESULT, result: Ref<ICoreWebView2Controller>) -> HRESULT {
-        let outcome = errorcode
-            .ok()
-            .and_then(|()| Ok(Controller(result.ok()?.clone())));
-        if let Some(handler) = self.0.take() {
-            handler(outcome);
-        }
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl ExecuteScriptCompleted as pub(crate) ExecuteScriptCompleted_Impl:
-        [ICoreWebView2ExecuteScriptCompletedHandler]
-}
-pub(crate) struct ExecuteScriptCompleted(Cell<Option<Box<dyn FnOnce(Result<String>)>>>);
-
-unsafe impl Send for ExecuteScriptCompleted {}
-unsafe impl Sync for ExecuteScriptCompleted {}
-
-impl ExecuteScriptCompleted {
-    pub(crate) fn create<F: FnOnce(Result<String>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2ExecuteScriptCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2ExecuteScriptCompletedHandler_Impl for ExecuteScriptCompleted_Impl {
-    fn Invoke(&self, errorcode: HRESULT, result: &PCWSTR) -> HRESULT {
-        let outcome = errorcode
-            .ok()
-            .map(|()| unsafe { result.to_string().unwrap_or_default() });
-        if let Some(handler) = self.0.take() {
-            handler(outcome);
-        }
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl AddScriptCompleted as pub(crate) AddScriptCompleted_Impl:
-        [ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler]
-}
-pub(crate) struct AddScriptCompleted(Cell<Option<Box<dyn FnOnce(Result<String>)>>>);
-
-unsafe impl Send for AddScriptCompleted {}
-unsafe impl Sync for AddScriptCompleted {}
-
-impl AddScriptCompleted {
-    pub(crate) fn create<F: FnOnce(Result<String>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler_Impl
-    for AddScriptCompleted_Impl
-{
-    fn Invoke(&self, errorcode: HRESULT, id: &PCWSTR) -> HRESULT {
-        let outcome = errorcode
-            .ok()
-            .map(|()| unsafe { id.to_string().unwrap_or_default() });
-        if let Some(handler) = self.0.take() {
-            handler(outcome);
-        }
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl GetCookiesCompleted as pub(crate) GetCookiesCompleted_Impl:
-        [ICoreWebView2GetCookiesCompletedHandler]
-}
-pub(crate) struct GetCookiesCompleted(Cell<Option<Box<dyn FnOnce(Result<Vec<Cookie>>)>>>);
-
-unsafe impl Send for GetCookiesCompleted {}
-unsafe impl Sync for GetCookiesCompleted {}
-
-impl GetCookiesCompleted {
-    pub(crate) fn create<F: FnOnce(Result<Vec<Cookie>>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2GetCookiesCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2GetCookiesCompletedHandler_Impl for GetCookiesCompleted_Impl {
-    fn Invoke(&self, errorcode: HRESULT, result: Ref<ICoreWebView2CookieList>) -> HRESULT {
-        let outcome = errorcode.ok().and_then(|()| cookie::collect(result.ok()?));
-        if let Some(handler) = self.0.take() {
-            handler(outcome);
-        }
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl ClearBrowsingDataCompleted as pub(crate) ClearBrowsingDataCompleted_Impl:
-        [ICoreWebView2ClearBrowsingDataCompletedHandler]
-}
-pub(crate) struct ClearBrowsingDataCompleted(Cell<Option<Box<dyn FnOnce(Result<()>)>>>);
-
-unsafe impl Send for ClearBrowsingDataCompleted {}
-unsafe impl Sync for ClearBrowsingDataCompleted {}
-
-impl ClearBrowsingDataCompleted {
-    pub(crate) fn create<F: FnOnce(Result<()>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2ClearBrowsingDataCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2ClearBrowsingDataCompletedHandler_Impl for ClearBrowsingDataCompleted_Impl {
-    fn Invoke(&self, errorcode: HRESULT) -> HRESULT {
-        if let Some(handler) = self.0.take() {
-            handler(errorcode.ok());
-        }
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl CallDevToolsProtocolMethodCompleted as pub(crate) CallDevToolsProtocolMethodCompleted_Impl:
-        [ICoreWebView2CallDevToolsProtocolMethodCompletedHandler]
-}
-pub(crate) struct CallDevToolsProtocolMethodCompleted(
-    Cell<Option<Box<dyn FnOnce(Result<String>)>>>,
-);
-
-unsafe impl Send for CallDevToolsProtocolMethodCompleted {}
-unsafe impl Sync for CallDevToolsProtocolMethodCompleted {}
-
-impl CallDevToolsProtocolMethodCompleted {
-    pub(crate) fn create<F: FnOnce(Result<String>) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2CallDevToolsProtocolMethodCompletedHandler {
-        Self(Cell::new(Some(Box::new(handler)))).into()
-    }
-}
-
-impl ICoreWebView2CallDevToolsProtocolMethodCompletedHandler_Impl
-    for CallDevToolsProtocolMethodCompleted_Impl
-{
-    fn Invoke(&self, errorcode: HRESULT, result: &PCWSTR) -> HRESULT {
-        let outcome = errorcode
-            .ok()
-            .map(|()| unsafe { result.to_string().unwrap_or_default() });
-        if let Some(handler) = self.0.take() {
-            handler(outcome);
-        }
-        HRESULT(0)
-    }
-}
-
-/// Defines adapters from WebView2 event COM interfaces to Rust closures.
-macro_rules! event_handler {
-    ($name:ident / $impl:ident, $handler:ident / $handler_trait:ident, $args:ident => $wrapper:ident) => {
-        event_handler!($name / $impl, $handler / $handler_trait, ICoreWebView2, $args => $wrapper);
-    };
-    ($name:ident / $impl:ident, $handler:ident / $handler_trait:ident, $sender:ident, $args:ident => $wrapper:ident) => {
-        implement_decl_sta! {
-            impl $name as pub(crate) $impl: [$handler]
-        }
-        pub(crate) struct $name(RefCell<Box<dyn FnMut($wrapper)>>);
-
-        unsafe impl Send for $name {}
-        unsafe impl Sync for $name {}
-
-        impl $name {
-            pub(crate) fn create<F: FnMut($wrapper) + 'static>(handler: F) -> $handler {
-                Self(RefCell::new(Box::new(handler))).into()
-            }
-        }
-
-        impl $handler_trait for $impl {
-            fn Invoke(&self, _sender: Ref<$sender>, args: Ref<$args>) -> HRESULT {
-                args.ok().map(|args| {
-                    let args = $wrapper(args.clone());
-                    (*self.0.borrow_mut())(args);
-                }).into()
-            }
-        }
-    };
-    ($name:ident / $impl:ident, $handler:ident / $handler_trait:ident, sender $sender:ident => $wrapper:ident) => {
-        implement_decl_sta! {
-            impl $name as pub(crate) $impl: [$handler]
-        }
-        pub(crate) struct $name(RefCell<Box<dyn FnMut($wrapper)>>);
-
-        unsafe impl Send for $name {}
-        unsafe impl Sync for $name {}
-
-        impl $name {
-            pub(crate) fn create<F: FnMut($wrapper) + 'static>(handler: F) -> $handler {
-                Self(RefCell::new(Box::new(handler))).into()
-            }
-        }
-
-        impl $handler_trait for $impl {
-            fn Invoke(&self, sender: Ref<$sender>, _args: Ref<IUnknown>) -> HRESULT {
-                sender.ok().map(|sender| {
-                    let value = $wrapper(sender.clone());
-                    (*self.0.borrow_mut())(value);
-                }).into()
-            }
-        }
-    };
-}
-
-event_handler!(NavigationCompleted / NavigationCompleted_Impl, ICoreWebView2NavigationCompletedEventHandler / ICoreWebView2NavigationCompletedEventHandler_Impl, ICoreWebView2NavigationCompletedEventArgs => NavigationCompletedArgs);
-event_handler!(NavigationStarting / NavigationStarting_Impl, ICoreWebView2NavigationStartingEventHandler / ICoreWebView2NavigationStartingEventHandler_Impl, ICoreWebView2NavigationStartingEventArgs => NavigationStartingArgs);
-event_handler!(WebMessageReceived / WebMessageReceived_Impl, ICoreWebView2WebMessageReceivedEventHandler / ICoreWebView2WebMessageReceivedEventHandler_Impl, ICoreWebView2WebMessageReceivedEventArgs => WebMessageReceivedArgs);
-event_handler!(ContentLoading / ContentLoading_Impl, ICoreWebView2ContentLoadingEventHandler / ICoreWebView2ContentLoadingEventHandler_Impl, ICoreWebView2ContentLoadingEventArgs => ContentLoadingArgs);
-event_handler!(NewWindowRequested / NewWindowRequested_Impl, ICoreWebView2NewWindowRequestedEventHandler / ICoreWebView2NewWindowRequestedEventHandler_Impl, ICoreWebView2NewWindowRequestedEventArgs => NewWindowRequestedArgs);
-event_handler!(PermissionRequested / PermissionRequested_Impl, ICoreWebView2PermissionRequestedEventHandler / ICoreWebView2PermissionRequestedEventHandler_Impl, ICoreWebView2PermissionRequestedEventArgs => PermissionRequestedArgs);
-event_handler!(DownloadStarting / DownloadStarting_Impl, ICoreWebView2DownloadStartingEventHandler / ICoreWebView2DownloadStartingEventHandler_Impl, ICoreWebView2DownloadStartingEventArgs => DownloadStartingArgs);
-event_handler!(DownloadStateChanged / DownloadStateChanged_Impl, ICoreWebView2StateChangedEventHandler / ICoreWebView2StateChangedEventHandler_Impl, sender ICoreWebView2DownloadOperation => DownloadOperation);
-event_handler!(BytesReceivedChanged / BytesReceivedChanged_Impl, ICoreWebView2BytesReceivedChangedEventHandler / ICoreWebView2BytesReceivedChangedEventHandler_Impl, sender ICoreWebView2DownloadOperation => DownloadOperation);
-event_handler!(ProcessFailed / ProcessFailed_Impl, ICoreWebView2ProcessFailedEventHandler / ICoreWebView2ProcessFailedEventHandler_Impl, ICoreWebView2ProcessFailedEventArgs => ProcessFailedArgs);
-event_handler!(DevToolsProtocolEventReceived / DevToolsProtocolEventReceived_Impl, ICoreWebView2DevToolsProtocolEventReceivedEventHandler / ICoreWebView2DevToolsProtocolEventReceivedEventHandler_Impl, ICoreWebView2DevToolsProtocolEventReceivedEventArgs => DevToolsProtocolEventReceivedArgs);
-event_handler!(MoveFocusRequested / MoveFocusRequested_Impl, ICoreWebView2MoveFocusRequestedEventHandler / ICoreWebView2MoveFocusRequestedEventHandler_Impl, ICoreWebView2Controller, ICoreWebView2MoveFocusRequestedEventArgs => MoveFocusRequestedArgs);
-event_handler!(AcceleratorKeyPressed / AcceleratorKeyPressed_Impl, ICoreWebView2AcceleratorKeyPressedEventHandler / ICoreWebView2AcceleratorKeyPressedEventHandler_Impl, ICoreWebView2Controller, ICoreWebView2AcceleratorKeyPressedEventArgs => AcceleratorKeyPressedArgs);
-
-implement_decl_sta! {
-    impl FocusChanged as pub(crate) FocusChanged_Impl: [ICoreWebView2FocusChangedEventHandler]
-}
-pub(crate) struct FocusChanged(RefCell<Box<dyn FnMut()>>);
-
-unsafe impl Send for FocusChanged {}
-unsafe impl Sync for FocusChanged {}
-
-impl FocusChanged {
-    pub(crate) fn create<F: FnMut() + 'static>(
-        handler: F,
-    ) -> ICoreWebView2FocusChangedEventHandler {
-        Self(RefCell::new(Box::new(handler))).into()
-    }
-}
-
-impl ICoreWebView2FocusChangedEventHandler_Impl for FocusChanged_Impl {
-    fn Invoke(&self, _sender: Ref<ICoreWebView2Controller>, _args: Ref<IUnknown>) -> HRESULT {
-        (*self.0.borrow_mut())();
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl DocumentTitleChanged as pub(crate) DocumentTitleChanged_Impl:
-        [ICoreWebView2DocumentTitleChangedEventHandler]
-}
-pub(crate) struct DocumentTitleChanged(RefCell<Box<dyn FnMut(String)>>);
-
-unsafe impl Send for DocumentTitleChanged {}
-unsafe impl Sync for DocumentTitleChanged {}
-
-impl DocumentTitleChanged {
-    pub(crate) fn create<F: FnMut(String) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2DocumentTitleChangedEventHandler {
-        Self(RefCell::new(Box::new(handler))).into()
-    }
-}
-
-impl ICoreWebView2DocumentTitleChangedEventHandler_Impl for DocumentTitleChanged_Impl {
-    fn Invoke(&self, sender: Ref<ICoreWebView2>, _args: Ref<IUnknown>) -> HRESULT {
-        let title =
-            unsafe { string::take_result(sender.ok().and_then(|sender| sender.DocumentTitle())) };
-        (*self.0.borrow_mut())(title);
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl ContainsFullScreenElementChanged as pub(crate) ContainsFullScreenElementChanged_Impl:
-        [ICoreWebView2ContainsFullScreenElementChangedEventHandler]
-}
-pub(crate) struct ContainsFullScreenElementChanged(RefCell<Box<dyn FnMut(bool)>>);
-
-unsafe impl Send for ContainsFullScreenElementChanged {}
-unsafe impl Sync for ContainsFullScreenElementChanged {}
-
-impl ContainsFullScreenElementChanged {
-    pub(crate) fn create<F: FnMut(bool) + 'static>(
-        handler: F,
-    ) -> ICoreWebView2ContainsFullScreenElementChangedEventHandler {
-        Self(RefCell::new(Box::new(handler))).into()
-    }
-}
-
-impl ICoreWebView2ContainsFullScreenElementChangedEventHandler_Impl
-    for ContainsFullScreenElementChanged_Impl
-{
-    fn Invoke(&self, sender: Ref<ICoreWebView2>, _args: Ref<IUnknown>) -> HRESULT {
-        let contains = sender
-            .ok()
-            .and_then(|sender| unsafe { sender.ContainsFullScreenElement() })
-            .is_ok_and(|value| value.as_bool());
-        (*self.0.borrow_mut())(contains);
-        HRESULT(0)
-    }
-}
-
-implement_decl_sta! {
-    impl WindowCloseRequested as pub(crate) WindowCloseRequested_Impl:
-        [ICoreWebView2WindowCloseRequestedEventHandler]
-}
-pub(crate) struct WindowCloseRequested(RefCell<Box<dyn FnMut()>>);
-
-unsafe impl Send for WindowCloseRequested {}
-unsafe impl Sync for WindowCloseRequested {}
-
-impl WindowCloseRequested {
-    pub(crate) fn create<F: FnMut() + 'static>(
-        handler: F,
-    ) -> ICoreWebView2WindowCloseRequestedEventHandler {
-        Self(RefCell::new(Box::new(handler))).into()
-    }
-}
-
-impl ICoreWebView2WindowCloseRequestedEventHandler_Impl for WindowCloseRequested_Impl {
-    fn Invoke(&self, _sender: Ref<ICoreWebView2>, _args: Ref<IUnknown>) -> HRESULT {
-        (*self.0.borrow_mut())();
-        HRESULT(0)
-    }
-}
-
-/// Defines a subscription method that returns an RAII removal guard.
-macro_rules! subscription {
-    (
-        $(#[$doc:meta])*
-        $method:ident($arg:ty) => $handler:ident, $add:ident / $remove:ident
-    ) => {
-        $(#[$doc])*
-        pub fn $method<F: FnMut($arg) + 'static>(&self, handler: F) -> Result<EventRegistration> {
-            let handler = crate::handler::$handler::create(handler);
-            let mut token = Default::default();
-            unsafe { self.0.$add(&handler, &mut token).ok()? };
-            let source = self.0.clone();
-            Ok(EventRegistration::new(move || {
-                let _ = unsafe { source.$remove(token) };
-            }))
-        }
-    };
-}
-
-pub(crate) use subscription;
+include!("generated_handlers.rs");
 
 #[cfg(all(test, windows, feature = "system", not(miri)))]
 mod tests {
@@ -474,7 +87,7 @@ mod tests {
     fn callbacks_do_not_advertise_agility() {
         let _apartment = init_sta().unwrap();
         let callbacks: [IUnknown; 3] = [
-            FocusChanged::create(|| {}).cast().unwrap(),
+            FocusChanged::create(|_| {}).cast().unwrap(),
             ExecuteScriptCompleted::create(|_| {}).cast().unwrap(),
             NavigationCompleted::create(|_| {}).cast().unwrap(),
         ];
@@ -493,7 +106,7 @@ mod tests {
     #[test]
     fn callback_capture_release_stays_on_owner() {
         release_from_another_apartment(|capture, _| {
-            FocusChanged::create(move || capture.invoke())
+            FocusChanged::create(move |_| capture.invoke())
                 .cast()
                 .unwrap()
         });
@@ -539,6 +152,30 @@ mod tests {
     }
 
     #[test]
+    fn generated_completion_preserves_error_and_releases_capture_once() {
+        let _apartment = init_sta().unwrap();
+        let capture = Rc::new(());
+        let weak = Rc::downgrade(&capture);
+        let result = Rc::new(Cell::new(None));
+        let sink = result.clone();
+        let callback = ClearBrowsingDataCompleted::create(move |outcome| {
+            sink.set(Some(outcome.unwrap_err().code()));
+            drop(capture);
+        });
+        let denied = HRESULT(0x80070005_u32 as i32);
+        unsafe {
+            (callback.vtable().Invoke)(callback.as_raw(), denied)
+                .ok()
+                .unwrap();
+            (callback.vtable().Invoke)(callback.as_raw(), HRESULT(0))
+                .ok()
+                .unwrap();
+        }
+        assert_eq!(result.get(), Some(denied));
+        assert!(weak.upgrade().is_none());
+    }
+
+    #[test]
     fn callback_capture_is_released_at_apartment_shutdown() {
         let apartment = init_sta().unwrap();
         let owner = thread::current().id();
@@ -547,7 +184,7 @@ mod tests {
             drops: drops.clone(),
             _local: Rc::new(()),
         };
-        let callback = FocusChanged::create(move || capture.invoke());
+        let callback = FocusChanged::create(move |_| capture.invoke());
         let unknown = callback.cast::<IUnknown>().unwrap();
         let reference = AgileReference::new(&unknown).unwrap();
         drop(unknown);
@@ -575,7 +212,7 @@ mod tests {
             drops: drops.clone(),
             _local: Rc::new(()),
         };
-        let callback = FocusChanged::create(move || capture.invoke());
+        let callback = FocusChanged::create(move |_| capture.invoke());
         let unknown = callback.cast::<IUnknown>().unwrap();
         let reference = AgileReference::new(&unknown).unwrap();
         drop(unknown);

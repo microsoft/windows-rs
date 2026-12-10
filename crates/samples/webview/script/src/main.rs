@@ -15,22 +15,23 @@ fn main() -> Result<()> {
             let id = Rc::new(RefCell::new(None));
             let remove_id = Rc::clone(&id);
             let reader = webview.clone();
-            let remover = webview.clone();
             let registration = webview.on_navigation_completed(move |args| {
-                if !args.is_success() {
-                    return;
-                }
-
-                reader
-                    .execute_script("String(window.injectedAt)", |result| {
+                if let Err(error) = args.is_success().and_then(|success| {
+                    if !success {
+                        eprintln!("navigation failed; skipping injected script inspection");
+                        return Ok(());
+                    }
+                    reader.execute_script("String(window.injectedAt)", |result| {
                         println!("injected timestamp read from page: {result:?}");
-                    })
-                    .unwrap();
+                    })?;
 
-                if let Some(id) = remove_id.borrow_mut().take() {
-                    remover
-                        .remove_script_to_execute_on_document_created(&id)
-                        .unwrap();
+                    if let Some(id) = remove_id.borrow().as_ref() {
+                        reader.remove_script_to_execute_on_document_created(id)?;
+                    }
+                    *remove_id.borrow_mut() = None;
+                    Ok(())
+                }) {
+                    eprintln!("injected script inspection or removal failed: {error}");
                 }
             })?;
 
@@ -42,10 +43,13 @@ fn main() -> Result<()> {
                        document.documentElement.style.color = '#cdd6f4';
                    });"#,
                 move |result| {
-                    let script = result.unwrap();
-                    println!("registered document-created script: {}", script.as_str());
-                    *id.borrow_mut() = Some(script);
-                    navigate.navigate_to_string(PAGE).unwrap();
+                    if let Err(error) = result.and_then(|script| {
+                        println!("registered document-created script: {}", script.as_str());
+                        *id.borrow_mut() = Some(script);
+                        navigate.navigate_to_string(PAGE)
+                    }) {
+                        eprintln!("page initialization failed: {error}");
+                    }
                 },
             )?;
             host.retain(registration);

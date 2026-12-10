@@ -1,0 +1,544 @@
+# Each object projects every supported member of its native interface family; enums used by those
+# members are projected automatically. Entries here add Rust usage docs, renames, exclusions, and
+# non-null contracts for object results, which are otherwise Option. Every member links to its
+# native reference. Unsupported members are listed in target\webview\skipped.txt.
+
+[objects.Settings]
+native = "ICoreWebView2Settings"
+doc = "Browser settings, obtained with [`WebView::settings`]."
+
+[objects.Settings.docs]
+get_IsWebMessageEnabled = "Whether communicating with the host via `postMessage` is enabled."
+get_AreDefaultScriptDialogsEnabled = """
+Whether JavaScript `alert`, `confirm`, `prompt`, and `beforeunload` dialogs are shown.
+"""
+get_AreBrowserAcceleratorKeysEnabled = """
+Disable the browser's built-in accelerator keys to handle them yourself via
+[`Controller::on_accelerator_key_pressed`].
+"""
+get_IsNonClientRegionSupportEnabled = """
+Whether elements styled with `app-region: drag` are treated as
+draggable non-client regions, letting a custom title bar move the host
+window.
+"""
+
+[enums.COREWEBVIEW2_PREFERRED_COLOR_SCHEME]
+doc = "The color scheme a [`Profile`] reports through the `prefers-color-scheme` media query."
+
+[enums.COREWEBVIEW2_PREFERRED_COLOR_SCHEME.docs]
+Auto = "Follow the operating system's setting."
+
+[objects.Profile]
+native = "ICoreWebView2Profile"
+doc = """
+A WebView2 browser profile - the on-disk identity (name, path, private mode)
+shared by every `WebView` created with it, plus its color scheme, download
+folder, and browsing-data controls. Obtain it with [`WebView::profile`].
+"""
+
+[objects.Profile.rename]
+get_ProfileName = "name"
+get_IsInPrivateModeEnabled = "is_in_private_mode"
+get_ProfilePath = "path"
+
+[objects.Profile.required]
+AddBrowserExtension = true
+
+[objects.Profile.docs]
+ClearBrowsingDataAll = """
+Asynchronously clears all of the profile's browsing data (cookies, cache,
+history, storage, and so on). The `handler` closure runs on the UI thread
+once the data has been cleared.
+"""
+AddBrowserExtension = """
+Asynchronously installs the unpacked browser extension in a folder. Requires
+[`EnvironmentOptions::are_browser_extensions_enabled`].
+"""
+
+[enums.COREWEBVIEW2_DOWNLOAD_STATE]
+doc = "The state of a [`DownloadOperation`]."
+
+[enums.COREWEBVIEW2_DOWNLOAD_STATE.docs]
+Interrupted = """
+The download has stopped before completing, with a
+[reason](DownloadOperation::interrupt_reason). It may be resumable.
+"""
+
+[enums.COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON]
+doc = "Why a [`DownloadOperation`] was [interrupted](DownloadState::Interrupted)."
+
+[enums.COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON.docs]
+None = "No interruption; the download is progressing or completed."
+
+[objects.DownloadOperation]
+native = "ICoreWebView2DownloadOperation"
+doc = "An in-progress or finished download."
+clone = true
+
+[objects.DownloadOperation.docs]
+get_TotalBytesToReceive = "Returns the expected total size in bytes, or -1 if unknown."
+get_InterruptReason = """
+Returns why the download was interrupted, or
+[`DownloadInterruptReason::None`] if it has not been interrupted.
+"""
+get_CanResume = "Whether an interrupted download can be [resumed](Self::resume)."
+Pause = """
+Pauses the download, setting its state to [`DownloadState::Interrupted`] with reason
+[`DownloadInterruptReason::UserPaused`].
+"""
+add_BytesReceivedChanged = """
+Subscribes to the bytes-received-changed event, raised as the
+download makes progress. The handler receives this operation so it
+can read the updated [`bytes_received`](Self::bytes_received).
+"""
+add_StateChanged = """
+Subscribes to the state-changed event, raised when the download's
+[`state`](Self::state) changes (for example to completed or
+interrupted). The handler receives this operation.
+"""
+
+[objects.DownloadStartingArgs]
+native = "ICoreWebView2DownloadStartingEventArgs"
+doc = "Details about a download that is about to start."
+
+[objects.DownloadStartingArgs.rename]
+get_Cancel = "is_cancelled"
+get_Handled = "is_handled"
+GetDeferral = "defer"
+
+[objects.DownloadStartingArgs.required]
+get_DownloadOperation = true
+GetDeferral = true
+
+[objects.DownloadStartingArgs.docs]
+put_ResultFilePath = """
+Overrides the absolute path the download is written to, choosing a custom
+destination instead of the default.
+"""
+put_Handled = """
+Marks the download as handled, suppressing the default download dialog so
+the host can present its own UI.
+"""
+GetDeferral = """
+Takes a [`Deferral`] so the download can be resolved after the handler
+returns, for example once the user has chosen a destination.
+"""
+
+[enums.COREWEBVIEW2_PERMISSION_KIND]
+doc = """
+The kind of capability a page is requesting in a
+[`PermissionRequestedArgs`].
+"""
+
+[enums.COREWEBVIEW2_PERMISSION_KIND.rename]
+UnknownPermission = "Unknown"
+
+[enums.COREWEBVIEW2_PERMISSION_KIND.docs]
+Unknown = "The native unspecified permission kind."
+OtherSensors = "Access to device sensors other than location."
+Autoplay = "Permission to play media without user interaction."
+WindowManagement = "Permission to inspect and place windows on screens."
+
+[enums.COREWEBVIEW2_PERMISSION_STATE]
+doc = "How a [`PermissionRequestedArgs`] should be resolved."
+
+[enums.COREWEBVIEW2_PERMISSION_STATE.docs]
+Default = "Defer to the browser default (typically prompting the user)."
+
+[enums.COREWEBVIEW2_PROCESS_FAILED_KIND]
+doc = "The kind of process that failed, reported by [`ProcessFailedArgs::kind`]."
+
+[enums.COREWEBVIEW2_PROCESS_FAILED_KIND.docs]
+BrowserProcessExited = "The browser process ended unexpectedly; the `WebView` is no longer usable."
+RenderProcessExited = """
+A render process ended unexpectedly (a renderer crash); the page is gone
+but the `WebView` can be reloaded.
+"""
+
+[enums.COREWEBVIEW2_MOVE_FOCUS_REASON]
+doc = """
+The reason focus is moving, reported by [`MoveFocusRequestedArgs::reason`]
+and passed to [`Controller::move_focus`].
+"""
+
+[enums.COREWEBVIEW2_MOVE_FOCUS_REASON.docs]
+Next = "Focus is moving forward (for example Tab)."
+Previous = "Focus is moving backward (for example Shift+Tab)."
+
+[enums.COREWEBVIEW2_KEY_EVENT_KIND]
+doc = "The kind of key event reported by [`AcceleratorKeyPressedArgs::key_event_kind`]."
+
+[enums.COREWEBVIEW2_KEY_EVENT_KIND.docs]
+SystemKeyDown = "A system key was pressed (for example a key combined with Alt)."
+SystemKeyUp = "A system key was released."
+
+[objects.NavigationCompletedArgs]
+native = "ICoreWebView2NavigationCompletedEventArgs"
+doc = """
+Details about a completed navigation, delivered to a
+[`WebView::on_navigation_completed`] handler.
+"""
+
+[objects.NavigationStartingArgs]
+native = "ICoreWebView2NavigationStartingEventArgs"
+doc = "Details about a navigation that is about to start."
+
+[objects.NavigationStartingArgs.rename]
+get_Cancel = "is_cancelled"
+
+[objects.NavigationStartingArgs.docs]
+get_IsUserInitiated = """
+Returns `true` if the navigation was initiated by the user (for example a
+link click) rather than by script.
+"""
+
+[objects.WebMessageReceivedArgs]
+native = "ICoreWebView2WebMessageReceivedEventArgs"
+doc = """
+A message posted from the hosted page's JavaScript, delivered to a
+[`WebView::on_web_message_received`] handler.
+"""
+
+[objects.WebMessageReceivedArgs.rename]
+TryGetWebMessageAsString = "try_web_message_as_string"
+
+[objects.WebMessageReceivedArgs.docs]
+get_Source = "Returns the URI of the document that sent the message."
+get_WebMessageAsJson = """
+Returns the message serialized as a JSON string. Messages sent with
+`window.chrome.webview.postMessage` arrive here regardless of type.
+"""
+TryGetWebMessageAsString = """
+Returns the message as a string. Fails if the page posted a value that is
+not a JavaScript string.
+"""
+
+[objects.ContentLoadingArgs]
+native = "ICoreWebView2ContentLoadingEventArgs"
+doc = """
+Details about content that is starting to load, delivered to a
+[`WebView::on_content_loading`] handler.
+"""
+
+[objects.NewWindowRequestedArgs]
+native = "ICoreWebView2NewWindowRequestedEventArgs"
+doc = "Details about a page requesting to open a new window."
+
+[objects.NewWindowRequestedArgs.rename]
+get_Handled = "is_handled"
+GetDeferral = "defer"
+
+[objects.NewWindowRequestedArgs.required]
+GetDeferral = true
+get_WindowFeatures = true
+
+[objects.NewWindowRequestedArgs.docs]
+get_IsUserInitiated = """
+Returns `true` if the request was initiated by the user rather than by
+script.
+"""
+put_Handled = """
+Marks the request as handled, suppressing the creation of a default new
+window. Set this (without providing a [new window](Self::set_new_window))
+to block the popup entirely.
+"""
+put_NewWindow = """
+Provides an existing [`WebView`] to host the requested content instead of
+creating a new window.
+"""
+GetDeferral = """
+Takes a [`Deferral`] so the request can be resolved after the handler
+returns, for example once an asynchronously created window is ready.
+"""
+
+[objects.PermissionRequestedArgs]
+native = "ICoreWebView2PermissionRequestedEventArgs"
+doc = """
+Details about a permission a page is requesting (for example camera or
+geolocation access), delivered to a [`WebView::on_permission_requested`]
+handler. Decide the outcome with [`set_state`](Self::set_state).
+"""
+
+[objects.PermissionRequestedArgs.rename]
+get_PermissionKind = "kind"
+get_Handled = "is_handled"
+GetDeferral = "defer"
+
+[objects.PermissionRequestedArgs.required]
+GetDeferral = true
+
+[objects.PermissionRequestedArgs.docs]
+get_IsUserInitiated = """
+Returns `true` if the request was initiated by the user rather than by
+script.
+"""
+GetDeferral = """
+Takes a [`Deferral`] so the request can be resolved after the handler
+returns, for example once the user has answered a prompt.
+"""
+
+[objects.ProcessFailedArgs]
+native = "ICoreWebView2ProcessFailedEventArgs"
+doc = """
+Details about a failed or unresponsive browser process, delivered to a
+[`WebView::on_process_failed`] handler.
+"""
+
+[objects.ProcessFailedArgs.rename]
+get_ProcessFailedKind = "kind"
+
+[objects.MoveFocusRequestedArgs]
+native = "ICoreWebView2MoveFocusRequestedEventArgs"
+doc = "A request to move focus out of the browser."
+
+[objects.MoveFocusRequestedArgs.rename]
+get_Handled = "is_handled"
+
+[objects.MoveFocusRequestedArgs.docs]
+put_Handled = """
+Marks the request as handled, indicating the host moved focus itself and
+WebView2 should not apply its default focus behavior.
+"""
+
+[objects.AcceleratorKeyPressedArgs]
+native = "ICoreWebView2AcceleratorKeyPressedEventArgs"
+doc = "A browser-level key press delivered before the page sees it."
+
+[objects.AcceleratorKeyPressedArgs.rename]
+get_Handled = "is_handled"
+
+[objects.AcceleratorKeyPressedArgs.docs]
+get_VirtualKey = "Returns the Win32 virtual-key code of the key."
+put_Handled = """
+Marks the key as handled, preventing WebView2's default processing so the
+host can act on the shortcut itself.
+"""
+
+[objects.DevToolsProtocolEventReceivedArgs]
+native = "ICoreWebView2DevToolsProtocolEventReceivedEventArgs"
+doc = """
+A Chrome DevTools Protocol event, delivered to a
+[`WebView::on_dev_tools_protocol_event`] handler. The event's parameters are
+available as a JSON object string.
+"""
+
+[objects.DevToolsProtocolEventReceivedArgs.docs]
+get_ParameterObjectAsJson = """
+Returns the event's parameter object as a JSON string, matching the
+`params` of the corresponding CDP event.
+"""
+
+[objects.WebView]
+native = "ICoreWebView2"
+doc = "A WebView2 browser. Navigate to URLs and run JavaScript against the hosted page."
+clone = true
+# Handwritten with a typed ScriptId.
+exclude = ["AddScriptToExecuteOnDocumentCreated", "RemoveScriptToExecuteOnDocumentCreated"]
+
+[objects.WebView.rename]
+AddWebResourceRequestedFilter = "add_web_resource_requested_filter_for_context"
+RemoveWebResourceRequestedFilter = "remove_web_resource_requested_filter_for_context"
+get_ContainsFullScreenElement = "contains_fullscreen_element"
+add_ContainsFullScreenElementChanged = "on_contains_fullscreen_element_changed"
+
+[objects.WebView.required]
+get_Settings = true
+get_CookieManager = true
+get_Profile = true
+ExecuteScriptWithResult = true
+
+[objects.WebView.docs]
+NavigateToString = "Navigates the browser to the given HTML content as the document."
+get_Source = "Returns the URI of the current top-level document."
+get_ContainsFullScreenElement = """
+Returns `true` if the page currently has an element displayed full screen (for example a video
+using the HTML Fullscreen API).
+"""
+ExecuteScript = """
+Asynchronously runs JavaScript in the context of the current page. The `handler` closure receives
+the JSON-encoded result on the UI thread.
+"""
+ExecuteScriptWithResult = """
+Asynchronously runs JavaScript in the context of the current page. The `handler` closure receives
+an [`ExecuteScriptResult`] that distinguishes a thrown exception from a `null` result.
+"""
+CallDevToolsProtocolMethod = """
+Asynchronously calls a Chrome DevTools Protocol method. `parameters_as_json` is the method's JSON
+object argument, or `"{}"` for none.
+"""
+PostWebMessageAsJson = """
+Posts a message to the hosted page as a JSON value. The page receives it via the
+`window.chrome.webview.addEventListener("message", ...)` event, with `event.data` set to the
+parsed JSON.
+"""
+PostWebMessageAsString = """
+Posts a message to the hosted page as a string. The page receives it via the
+`window.chrome.webview.addEventListener("message", ...)` event, with `event.data` set to the
+string.
+"""
+put_MemoryUsageTargetLevel = """
+Hints the memory-usage level WebView2 should target. Set [`MemoryUsageTargetLevel::Low`] when the
+`WebView` is hidden so the browser can trim memory, and back to `Normal` when it is shown again.
+"""
+SetVirtualHostNameToFolderMapping = """
+Maps a virtual host name to a local folder so the page can load its files over a normal URL such as
+`https://app.example/index.html`. `access_kind` controls cross-origin access to the mapped files.
+"""
+add_NavigationStarting = """
+Subscribes to the navigation-starting event, raised before each navigation. The handler may inspect
+the target and cancel it via [`NavigationStartingArgs::set_cancel`].
+"""
+add_ProcessFailed = """
+Subscribes to the process-failed event. A renderer crash can be reloaded; a browser-process exit
+requires a new `WebView`.
+"""
+add_ContainsFullScreenElementChanged = """
+Subscribes to HTML fullscreen state changes. Read the new state with
+[`contains_fullscreen_element`](Self::contains_fullscreen_element).
+"""
+add_WebMessageReceived = """
+Subscribes to the web-message-received event, raised when the hosted page calls
+`window.chrome.webview.postMessage`.
+"""
+add_ContentLoading = """
+Subscribes to the content-loading event, raised when the browser starts loading content for a new
+document.
+"""
+add_DocumentTitleChanged = """
+Subscribes to the document-title-changed event. Read the new title with
+[`document_title`](Self::document_title).
+"""
+add_WindowCloseRequested = """
+Subscribes to the window-close-requested event, raised when the hosted page calls `window.close()`.
+The host typically responds by closing its window.
+"""
+add_NewWindowRequested = """
+Subscribes to the new-window-requested event, raised when the page tries to open a new window (for
+example via `window.open`). The handler may suppress, redirect, or
+[defer](NewWindowRequestedArgs::defer) the request.
+"""
+add_PermissionRequested = """
+Subscribes to the permission-requested event, raised when the page requests access to a capability
+such as the camera or geolocation. The handler decides the outcome via
+[`PermissionRequestedArgs::set_state`] and may [defer](PermissionRequestedArgs::defer) the decision.
+"""
+add_DownloadStarting = """
+Subscribes to the download-starting event, raised when a download begins. Use the
+[`DownloadStartingArgs`] to inspect or control the [`DownloadOperation`], change its destination, or
+cancel it.
+"""
+
+[enums.COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL]
+doc = "The memory-usage level WebView2 targets, set with [`WebView::set_memory_usage_target_level`]."
+
+[enums.COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND]
+doc = "Cross-origin access to files served by a virtual host name mapping."
+
+[objects.Controller]
+native = "ICoreWebView2Controller"
+doc = """
+Hosts a WebView2 browser inside a parent window, controlling its bounds, visibility, and lifetime.
+"""
+clone = true
+
+[objects.Controller.rename]
+get_CoreWebView2 = "webview"
+
+[objects.Controller.required]
+get_CoreWebView2 = true
+
+[objects.Controller.docs]
+NotifyParentWindowPositionChanged = """
+Tells the browser that the parent window moved, so it can reposition any popups and dialogs it
+owns. Call this from the host's `WM_MOVE` handler.
+"""
+MoveFocus = """
+Moves focus into the browser. Call this from the host's `WM_SETFOCUS` handler so the browser takes
+keyboard focus.
+"""
+put_AllowExternalDrop = """
+Sets whether files dragged from outside the application can be dropped onto the browser. Disable it
+when the host wants to handle drops itself.
+"""
+put_RasterizationScale = """
+Sets the scale used to rasterize page content. Disable monitor-scale detection first so browser DPI
+changes do not override this value.
+"""
+add_MoveFocusRequested = """
+Subscribes to the move-focus-requested event, raised when focus is leaving the browser (for example
+the user tabbed past the last element). Move focus to the appropriate host control and call
+[`MoveFocusRequestedArgs::set_handled`]. Wiring this keeps Tab navigation and screen readers working
+when the browser is embedded.
+"""
+add_AcceleratorKeyPressed = """
+Subscribes to the accelerator-key-pressed event, raised for browser-level keys (such as function
+keys or a key combined with Ctrl or Alt) before the page handles them. Inspect
+[`AcceleratorKeyPressedArgs`] to implement application keyboard shortcuts.
+"""
+
+[objects.Environment]
+native = "ICoreWebView2Environment"
+doc = """
+The WebView2 environment. Owns the user data folder and browser process and creates [`Controller`]
+instances that host the browser in a window.
+"""
+clone = true
+
+[objects.Environment.rename]
+get_BrowserVersionString = "browser_version"
+
+[objects.CookieManager]
+native = "ICoreWebView2CookieManager"
+doc = "Reads, writes, and deletes the browser's cookies. Obtain it with [`WebView::cookie_manager`]."
+
+[objects.CookieManager.docs]
+DeleteCookies = "Deletes cookies with the matching `name` that apply to `uri`."
+
+[objects.WebResourceRequest]
+native = "ICoreWebView2WebResourceRequest"
+doc = """
+A resource request intercepted by [`WebView::on_web_resource_requested`], exposing the requested
+URI, HTTP method, headers, and body.
+"""
+
+[objects.WindowFeatures]
+native = "ICoreWebView2WindowFeatures"
+doc = "The window features requested by `window.open`, from [`NewWindowRequestedArgs::window_features`]."
+
+[external.ICoreWebView2Deferral]
+name = "Deferral"
+constructor = "Deferral::new"
+
+[objects.ExecuteScriptResult]
+native = "ICoreWebView2ExecuteScriptResult"
+doc = "The result of [`WebView::execute_script_with_result`]."
+
+[objects.ExecuteScriptResult.rename]
+get_ResultAsJson = "json"
+
+[objects.ExecuteScriptResult.required]
+get_Exception = false
+
+[objects.ExecuteScriptResult.docs]
+get_Succeeded = "Returns `true` if the script ran without an unhandled exception."
+get_Exception = """
+Returns the unhandled exception. Call only when [`succeeded`](Self::succeeded) is `false`.
+Returns `None` if the runtime could not provide the exception.
+"""
+
+[objects.ScriptException]
+native = "ICoreWebView2ScriptException"
+doc = "An unhandled exception thrown by a script run with [`WebView::execute_script_with_result`]."
+
+[objects.ScriptException.rename]
+get_ToJson = "json"
+
+[objects.BrowserExtension]
+native = "ICoreWebView2BrowserExtension"
+doc = "A browser extension installed with [`Profile::add_browser_extension`]."
+
+[enums.COREWEBVIEW2_WEB_RESOURCE_CONTEXT]
+doc = "The kind of resource a request is for, used to scope resource filters."
+
+[enums.COREWEBVIEW2_WEB_RESOURCE_CONTEXT.rename]
+Other = "OtherResource"

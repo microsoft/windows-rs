@@ -11,6 +11,8 @@ windows-bindgen = { workspace = true }
 windows-clang = { workspace = true, features = ["projection"] }
 windows-metadata = { workspace = true }
 windows-rdl = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+toml = "0.8"
 
 [lints]
 workspace = true

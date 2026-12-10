@@ -30,17 +30,24 @@ pub(crate) unsafe fn add_requested_filter(
 }
 
 /// Removes a filter registered with [`add_requested_filter`].
-pub(crate) unsafe fn remove_requested_filter(webview: &ICoreWebView2, uri: impl Param<PCWSTR>) {
-    let _ = unsafe {
+pub(crate) unsafe fn remove_requested_filter(
+    webview: &ICoreWebView2,
+    uri: impl Param<PCWSTR>,
+) -> Result<()> {
+    unsafe {
         match webview.cast::<ICoreWebView2_22>() {
-            Ok(webview) => webview.RemoveWebResourceRequestedFilterWithRequestSourceKinds(
-                uri,
-                WEB_RESOURCE_CONTEXT_ALL,
-                WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
-            ),
-            Err(_) => webview.RemoveWebResourceRequestedFilter(uri, WEB_RESOURCE_CONTEXT_ALL),
+            Ok(webview) => webview
+                .RemoveWebResourceRequestedFilterWithRequestSourceKinds(
+                    uri,
+                    WEB_RESOURCE_CONTEXT_ALL,
+                    WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+                )
+                .ok(),
+            Err(_) => webview
+                .RemoveWebResourceRequestedFilter(uri, WEB_RESOURCE_CONTEXT_ALL)
+                .ok(),
         }
-    };
+    }
 }
 
 /// Details about an intercepted resource request, delivered to
@@ -52,8 +59,8 @@ pub(crate) unsafe fn remove_requested_filter(webview: &ICoreWebView2, uri: impl 
 ///
 /// Args and deferrals stay on the owning UI STA. Workers may build a [`WebResourceResponse`], but
 /// the application must dispatch it back to that STA to set the response and complete the deferral.
-/// Keep the event registration alive until pending responses are complete. Removing it also removes
-/// the request filter and can interrupt pending requests even if deferral completion succeeds.
+/// Keep the event registration and its filters until pending responses are complete. Removing them
+/// can interrupt pending requests even if deferral completion succeeds.
 /// During shutdown, release pending args and deferrals on the STA before uninitializing COM.
 pub struct WebResourceRequestedArgs {
     args: ICoreWebView2WebResourceRequestedEventArgs,
@@ -80,27 +87,37 @@ impl WebResourceRequestedArgs {
     }
 }
 
-/// A resource request intercepted by [`WebView::on_web_resource_requested`],
-/// exposing the requested URI, HTTP method, and headers.
-pub struct WebResourceRequest(pub(crate) ICoreWebView2WebResourceRequest);
-
 impl WebResourceRequest {
-    /// Returns the absolute URI of the requested resource.
-    pub fn uri(&self) -> String {
-        unsafe { string::take_result(self.0.Uri()) }
-    }
-
-    /// Returns the HTTP method of the request, such as `GET` or `POST`.
-    pub fn method(&self) -> String {
-        unsafe { string::take_result(self.0.Method()) }
+    /// Returns the request body, or an empty vector when the request has none.
+    pub fn content(&self) -> Result<Vec<u8>> {
+        let mut content = Vec::new();
+        let stream = match unsafe { self.0.Content() } {
+            Ok(stream) => stream,
+            // A null stream with S_OK means the request has no body.
+            Err(error) if error.code().is_ok() => return Ok(content),
+            Err(error) => return Err(error),
+        };
+        let mut buffer = [0u8; 4096];
+        loop {
+            let mut read = 0;
+            unsafe {
+                stream
+                    .Read(
+                        buffer.as_mut_ptr().cast(),
+                        buffer.len() as u32,
+                        Some(&mut read),
+                    )
+                    .ok()?;
+            }
+            if read == 0 {
+                return Ok(content);
+            }
+            content.extend_from_slice(&buffer[..read as usize]);
+        }
     }
 
     /// Returns the request headers as `(name, value)` pairs.
-    pub fn headers(&self) -> Vec<(String, String)> {
-        unsafe { self.collect_headers() }.unwrap_or_default()
-    }
-
-    unsafe fn collect_headers(&self) -> Result<Vec<(String, String)>> {
+    pub fn headers(&self) -> Result<Vec<(String, String)>> {
         let iterator = unsafe { self.0.Headers()?.GetIterator()? };
         let mut headers = Vec::new();
 

@@ -88,10 +88,6 @@ impl Cookie {
     }
 }
 
-/// Reads, writes, and deletes the browser's cookies. Obtain it with
-/// [`WebView::cookie_manager`].
-pub struct CookieManager(pub(crate) ICoreWebView2CookieManager);
-
 impl CookieManager {
     /// Asynchronously retrieves the cookies that apply to `uri` (or all cookies
     /// when `uri` is empty). The `handler` closure receives them on the UI
@@ -123,31 +119,6 @@ impl CookieManager {
             }
             self.0.AddOrUpdateCookie(&raw).ok()
         }
-    }
-
-    /// Deletes cookies with the matching `name` that apply to `uri`.
-    pub fn delete_cookies(&self, name: &str, uri: &str) -> Result<()> {
-        let name = HSTRING::from(name);
-        let uri = HSTRING::from(uri);
-        unsafe { self.0.DeleteCookies(&name, &uri) }.ok()
-    }
-
-    /// Deletes cookies with the matching `name`, `domain`, and `path`.
-    pub fn delete_cookies_with_domain_and_path(
-        &self,
-        name: &str,
-        domain: &str,
-        path: &str,
-    ) -> Result<()> {
-        let name = HSTRING::from(name);
-        let domain = HSTRING::from(domain);
-        let path = HSTRING::from(path);
-        unsafe { self.0.DeleteCookiesWithDomainAndPath(&name, &domain, &path) }.ok()
-    }
-
-    /// Deletes all cookies.
-    pub fn delete_all_cookies(&self) -> Result<()> {
-        unsafe { self.0.DeleteAllCookies() }.ok()
     }
 }
 

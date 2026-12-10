@@ -17,6 +17,9 @@ reactor = ["dep:windows-reactor"]
 [dependencies]
 windows-core = { workspace = true }
 
+[dev-dependencies]
+windows-core = { workspace = true, features = ["proc-macros"] }
+
 [dependencies.windows-reactor]
 workspace = true
 optional = true

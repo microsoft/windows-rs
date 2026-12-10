@@ -40,7 +40,7 @@ pub fn lifecycle_order(harness: &Harness) {
     );
     harness.check(
         "Navigation_LifecycleOrder_Source",
-        !harness.webview().source().is_empty(),
+        !harness.webview().source().unwrap().is_empty(),
     );
 
     drop((starting, loading, completed));
@@ -49,10 +49,9 @@ pub fn lifecycle_order(harness: &Harness) {
 pub fn document_title(harness: &Harness) {
     let title: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let sink = title.clone();
-    let Ok(registration) = harness
-        .webview()
-        .on_document_title_changed(move |value| *sink.borrow_mut() = Some(value))
-    else {
+    let Ok(registration) = harness.webview().on_document_title_changed(move |webview| {
+        *sink.borrow_mut() = Some(webview.document_title().unwrap());
+    }) else {
         harness.check("Navigation_DocumentTitle_Subscribe", false);
         return;
     };
@@ -65,7 +64,7 @@ pub fn document_title(harness: &Harness) {
     );
     harness.check(
         "Navigation_DocumentTitle_Getter",
-        harness.webview().document_title() == "Test123",
+        harness.webview().document_title().unwrap() == "Test123",
     );
 
     drop(registration);
@@ -102,7 +101,7 @@ pub fn history_back_forward(harness: &Harness) {
     harness.check(
         "History_BackShowsA",
         harness.wait(|| *completed.borrow() > base)
-            && harness.webview().document_title() == "HistoryA",
+            && harness.webview().document_title().unwrap() == "HistoryA",
     );
 
     let base = *completed.borrow();
@@ -114,7 +113,7 @@ pub fn history_back_forward(harness: &Harness) {
     harness.check(
         "History_ForwardShowsB",
         harness.wait(|| *completed.borrow() > base)
-            && harness.webview().document_title() == "HistoryB",
+            && harness.webview().document_title().unwrap() == "HistoryB",
     );
 
     drop(registration);
