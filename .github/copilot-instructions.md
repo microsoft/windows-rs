@@ -528,6 +528,7 @@ Keep native reproductions separate from Reactor-only observations; do not add ti
 | `ToggleSwitch.IsOn` | Repeated updates become progressively slower | Plain C# WinUI |
 | `UIElement.ScaleTransition` | Setting a scale axis to zero hides the element immediately, without visible intermediate shrinkage | Plain C# WinUI 2.6.4; `test-reactor` scale fixture: full, transition, zero |
 | `NavigationView.IsPaneOpen` | Reopening before layout leaves compact width while the property reads true | Plain C# WinUI |
+| `DynamicOverflowOrder` | Changing priorities after a `CommandBar` has overflowed does not move commands, even after `InvalidateMeasure` or a 1px resize; they apply when commands are restored and overflow again. `CommandBar` recomputes overflow only on collection, `IsDynamicOverflowEnabled`, or overflow-threshold changes | Plain C# WinUI 2.6.4; matches `CommandBar_Partial.cpp` |
 | `TeachingTip.IsOpen` | Changes during open/close animation can be ignored without an event | Reactor only |
 | `ListView.ScrollIntoView` (#5146) | Access violation after seven removals, insert, append, and scroll on the next tick | Rust and C# WinUI; C# hangs after the same access violation |
 | `ItemsRepeater` pinned element (microsoft/microsoft-ui-xaml#12659) | A focused row scrolled out of view keeps its old index after a reorder; the next keyed Reset fails with "unique id is not unique" | Plain C# WinUI; the same steps in ListView are correct |

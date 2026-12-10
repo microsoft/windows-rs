@@ -1,5 +1,112 @@
 use super::*;
 
+#[test]
+fn command_bar_label_position() -> Result<()> {
+    process::run("command-bar-properties", |ui| {
+        let _physical = PhysicalCoordinates::new()?;
+        let alpha = ui.element("alpha")?;
+        let width = || unsafe {
+            alpha
+                .CurrentBoundingRectangle()
+                .map(|rect| rect.right - rect.left)
+        };
+        let baseline = width()?;
+        ui.invoke("right")?;
+        ui.name("state", "Label Some(Right); narrow false")?;
+        ui.wait("right label widens the command", width, |value| {
+            *value > baseline
+        })?;
+        ui.wait(
+            "text is painted to the right of the icon",
+            || {
+                let (width, height, pixels) = snapshot(&alpha)?;
+                let dark = (height / 4..height * 3 / 4)
+                    .flat_map(|y| {
+                        (width * 2 / 3..width * 9 / 10).map(move |x| (y * width + x) as usize)
+                    })
+                    .filter(|&index| {
+                        let pixel = pixels[index];
+                        pixel & 255 < 100 && (pixel >> 8) & 255 < 100 && (pixel >> 16) & 255 < 100
+                    })
+                    .count();
+                Ok(dark)
+            },
+            |dark| *dark > 20,
+        )?;
+        ui.invoke("clear-label")?;
+        ui.name("state", "Label None; narrow false")?;
+        ui.wait("cleared label restores width", width, |value| {
+            *value == baseline
+        })?;
+        Ok(())
+    })
+}
+
+#[test]
+fn command_bar_focus() -> Result<()> {
+    process::run("command-bar-properties", |ui| {
+        ui.focus("outside")?;
+        ui.invoke("focus-bar")?;
+        ui.name("focus-result", "Ok(true)")?;
+        ui.focused("alpha")?;
+        ui.press_keys_on(&ui.element("alpha")?, "alpha", &[0x27])?;
+        ui.focused("beta")?;
+        ui.press_keys_on(&ui.element("beta")?, "beta", &[VK_RETURN])?;
+        ui.name("clicked", "beta")
+    })
+}
+
+#[test]
+fn command_bar_default_overflow() -> Result<()> {
+    process::run("command-bar-properties", |ui| {
+        overflow(ui, &["alpha", "beta"])
+    })
+}
+
+#[test]
+fn command_bar_overflow_order() -> Result<()> {
+    process::run("command-bar-priority", |ui| {
+        overflow(ui, &["beta", "gamma"])
+    })
+}
+
+fn overflow(ui: &Automation, visible: &[&str]) -> Result<()> {
+    let bar = ui.element("bar")?;
+    ui.wait(
+        "all commands are initially visible",
+        || primary_commands(ui, &bar),
+        |commands| commands == &["alpha", "beta", "gamma"],
+    )?;
+    ui.invoke("narrow")?;
+    ui.name("state", "Label None; narrow true")?;
+    ui.wait(
+        "narrowing keeps the expected command visible",
+        || primary_commands(ui, &bar),
+        |commands| commands == visible,
+    )?;
+    Ok(())
+}
+
+fn primary_commands(
+    ui: &Automation,
+    bar: &IUIAutomationElement,
+) -> windows_core::Result<Vec<String>> {
+    unsafe {
+        let all = bar.FindAll(TreeScope_Descendants, &ui.client.CreateTrueCondition()?)?;
+        let mut visible = Vec::new();
+        for index in 0..all.Length()? {
+            let element = all.GetElement(index)?;
+            let id = String::from_utf16_lossy(&element.CurrentAutomationId()?);
+            if matches!(id.as_str(), "alpha" | "beta" | "gamma")
+                && !element.CurrentIsOffscreen()?.as_bool()
+            {
+                visible.push(id);
+            }
+        }
+        Ok(visible)
+    }
+}
+
 fn open(ui: &Automation, label: &str) -> Result<IUIAutomationElement> {
     if unsafe { ui.element("open")?.CurrentName()? } == "Context menu" {
         ui.press_keys("open", &[0x10, 0x79])?;

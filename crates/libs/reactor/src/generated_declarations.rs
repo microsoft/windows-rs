@@ -86,6 +86,31 @@ impl AutomationLiveSetting {
 }
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CommandBarDefaultLabelPosition {
+    Bottom,
+    Right,
+    Collapsed,
+}
+impl CommandBarDefaultLabelPosition {
+    pub(crate) fn property_value(self) -> PropertyValue {
+        match self {
+            Self::Bottom => PropertyValue::Enum {
+                kind: "CommandBarDefaultLabelPosition",
+                variant: "Bottom",
+            },
+            Self::Right => PropertyValue::Enum {
+                kind: "CommandBarDefaultLabelPosition",
+                variant: "Right",
+            },
+            Self::Collapsed => PropertyValue::Enum {
+                kind: "CommandBarDefaultLabelPosition",
+                variant: "Collapsed",
+            },
+        }
+    }
+}
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ContentDialogButton {
     None,
     Primary,
@@ -6118,11 +6143,24 @@ impl From<DropDownButton> for View {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandBar(Declaration);
+impl Sealed for CommandBar {}
+impl ReferenceElement for CommandBar {}
 impl CommandBar {
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::CommandBar);
         Self(declaration)
     }
+    pub fn default_label_position(
+        mut self,
+        default_label_position: CommandBarDefaultLabelPosition,
+    ) -> Self {
+        self.0 = self.0.property(
+            PropertyId::DefaultLabelPosition,
+            default_label_position.property_value(),
+        );
+        self
+    }
+    reference_methods!(CommandBar);
     visual_methods!();
     /// Rejects values outside this relation's generated type contract.
     ///
@@ -6203,6 +6241,13 @@ impl AppBarButton {
         let declaration = Declaration::new(ObjectType::AppBarButton);
         Self(declaration)
     }
+    pub fn dynamic_overflow_order(mut self, dynamic_overflow_order: i32) -> Self {
+        self.0 = self.0.property(
+            PropertyId::DynamicOverflowOrder,
+            PropertyValue::I32(dynamic_overflow_order),
+        );
+        self
+    }
     pub fn label(mut self, label: impl AsRef<str>) -> Self {
         self.0 = self.0.property(
             PropertyId::Label,
@@ -6242,6 +6287,13 @@ impl AppBarSeparator {
     pub fn new() -> Self {
         let declaration = Declaration::new(ObjectType::AppBarSeparator);
         Self(declaration)
+    }
+    pub fn dynamic_overflow_order(mut self, dynamic_overflow_order: i32) -> Self {
+        self.0 = self.0.property(
+            PropertyId::DynamicOverflowOrder,
+            PropertyValue::I32(dynamic_overflow_order),
+        );
+        self
     }
     visual_methods!();
 }
