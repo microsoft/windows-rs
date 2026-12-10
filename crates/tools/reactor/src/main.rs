@@ -876,6 +876,8 @@ fn normalize_schema(schema: &mut Schema, metadata: &tool_reactor_metadata::Metad
         }
     }
 
+    infer_allowed_objects(schema, metadata);
+
     for object in &schema.objects {
         for property in &object.properties {
             assert!(
@@ -1100,6 +1102,71 @@ fn normalize_schema(schema: &mut Schema, metadata: &tool_reactor_metadata::Metad
                 let property = object.properties.remove(value);
                 object.properties.insert(constraint, property);
             }
+        }
+    }
+}
+
+// A single owned relation whose native setter takes a specific class accepts only the schema
+// objects deriving from it. Leave the contract open when every object in the category qualifies.
+fn infer_allowed_objects(schema: &mut Schema, metadata: &tool_reactor_metadata::MetadataResolver) {
+    let candidates: Vec<(String, String, ObjectCategory)> = schema
+        .objects
+        .iter()
+        .map(|object| (object.name.clone(), native_name(object), object.category))
+        .collect();
+    for object in &mut schema.objects {
+        let owner = native_name(object);
+        for relation in &mut object.relations {
+            if relation.realization != Realization::Owned
+                || relation.cardinality != Cardinality::One
+            {
+                continue;
+            }
+            let native = relation.native.as_deref().unwrap_or(&relation.name);
+            let Some(base) = metadata
+                .parameter_type_name(&owner, &format!("put_{native}"))
+                .filter(|base| metadata.class_path(base).is_some())
+            else {
+                continue;
+            };
+            let category = candidates
+                .iter()
+                .filter(|(_, _, category)| *category == relation.child);
+            if !relation.allowed_objects.is_empty() {
+                for allowed in &relation.allowed_objects {
+                    let (_, class, _) = category
+                        .clone()
+                        .find(|(name, _, _)| name == allowed)
+                        .unwrap_or_else(|| {
+                            panic!(
+                                "{}.{} allows {allowed} outside its category",
+                                object.name, relation.name
+                            )
+                        });
+                    assert!(
+                        metadata.derives_from(class, base),
+                        "{}.{} allows {allowed}, which is not a {base}",
+                        object.name,
+                        relation.name
+                    );
+                }
+                continue;
+            }
+            let (allowed, rejected): (Vec<_>, Vec<_>) =
+                category.partition(|(_, class, _)| metadata.derives_from(class, base));
+            if rejected.is_empty() {
+                continue;
+            }
+            assert!(
+                !allowed.is_empty(),
+                "{}.{} has no schema objects deriving from {base}",
+                object.name,
+                relation.name
+            );
+            relation.allowed_objects = allowed
+                .into_iter()
+                .map(|(name, _, _)| name.clone())
+                .collect();
         }
     }
 }

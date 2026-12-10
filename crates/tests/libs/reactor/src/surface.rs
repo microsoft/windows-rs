@@ -10,6 +10,7 @@ pub(super) struct SurfaceFixture {
     info: bool,
     tip: bool,
     adopt: bool,
+    action: u8,
     events: Vec<String>,
 }
 
@@ -18,6 +19,8 @@ pub(super) enum Message {
     Open(Surface, bool),
     Closed(Surface),
     Action,
+    InfoAction(&'static str),
+    CycleAction,
     Reject,
 }
 
@@ -30,6 +33,7 @@ impl Component for SurfaceFixture {
             info: false,
             tip: false,
             adopt: true,
+            action: 0,
             events: Vec::new(),
         }
     }
@@ -48,6 +52,8 @@ impl Component for SurfaceFixture {
                 }
             }
             Message::Action => self.events.push("Tip action".to_string()),
+            Message::InfoAction(name) => self.events.push(format!("Info {name}")),
+            Message::CycleAction => self.action = (self.action + 1) % 3,
             Message::Reject => self.adopt = false,
         }
     }
@@ -60,6 +66,28 @@ impl Component for SurfaceFixture {
                 .automation_id(id)
                 .content(id)
                 .on_click(context.message(message))
+        };
+        let info = InfoBar::new()
+            .automation_id("info")
+            .title("Info")
+            .message("Message")
+            .is_closable(true)
+            .is_open(self.info)
+            .on_closed(context.message(Message::Closed(Surface::Info)));
+        let info = match self.action {
+            0 => info,
+            1 => info.action_button(
+                Button::new()
+                    .automation_id("info-button")
+                    .content("Button")
+                    .on_click(context.message(Message::InfoAction("button"))),
+            ),
+            _ => info.action_button(
+                HyperlinkButton::new()
+                    .automation_id("info-link")
+                    .content("Link")
+                    .on_click(context.message(Message::InfoAction("link"))),
+            ),
         };
         StackPanel::new()
             .margin(20.0)
@@ -74,6 +102,7 @@ impl Component for SurfaceFixture {
                         button("show-tip", Message::Open(Surface::Tip, true)),
                         button("hide-tip", Message::Open(Surface::Tip, false)),
                         button("reject", Message::Reject),
+                        button("cycle-action", Message::CycleAction),
                     )),
                 TextBlock::new()
                     .automation_id("state")
@@ -81,13 +110,7 @@ impl Component for SurfaceFixture {
                 TextBlock::new()
                     .automation_id("events")
                     .text(format!("Events [{}]", self.events.join(", "))),
-                InfoBar::new()
-                    .automation_id("info")
-                    .title("Info")
-                    .message("Message")
-                    .is_closable(true)
-                    .is_open(self.info)
-                    .on_closed(context.message(Message::Closed(Surface::Info))),
+                info,
                 TeachingTip::new()
                     .automation_id("tip")
                     .title("Tip")

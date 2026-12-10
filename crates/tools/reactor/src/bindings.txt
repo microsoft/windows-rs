@@ -98,7 +98,7 @@ Microsoft::UI::Xaml::Controls::IGrid::{get_ColumnDefinitions, get_RowDefinitions
 Microsoft::UI::Xaml::Controls::IImage::{add_ImageFailed, add_ImageOpened, put_Source, remove_ImageFailed, remove_ImageOpened}
 Microsoft::UI::Xaml::Controls::IImageIcon::put_Source
 Microsoft::UI::Xaml::Controls::IImageIconSource::put_ImageSource
-Microsoft::UI::Xaml::Controls::IInfoBar::{add_Closed, get_IsOpen, remove_Closed}
+Microsoft::UI::Xaml::Controls::IInfoBar::{add_Closed, get_IsOpen, put_ActionButton, remove_Closed}
 Microsoft::UI::Xaml::Controls::IInfoBarClosedEventArgs::get_Reason
 Microsoft::UI::Xaml::Controls::IItemContainer::get_IsSelected
 Microsoft::UI::Xaml::Controls::IItemsControl::{get_Items, put_ItemTemplate}

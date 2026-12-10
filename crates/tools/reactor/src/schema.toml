@@ -1147,6 +1147,9 @@ name = "IsOpen"
 [[objects.properties]]
 name = "IsClosable"
 
+[[objects.relations]]
+name = "ActionButton"
+
 [[objects.events]]
 name = "Closed"
 value = "Unit"

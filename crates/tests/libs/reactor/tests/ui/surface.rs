@@ -33,6 +33,28 @@ fn info_bar_open_state_is_controlled() -> Result<()> {
 }
 
 #[test]
+fn info_bar_action_button_is_hosted() -> Result<()> {
+    process::run("surface", |ui| {
+        ui.invoke("cycle-action")?;
+        ui.gone("info-button")?;
+
+        ui.invoke("show-info")?;
+        ui.invoke("info-button")?;
+        ui.name("events", "Events [Info button]")?;
+
+        ui.invoke("cycle-action")?;
+        ui.removed_from_tree("info-button")?;
+        ui.invoke("info-link")?;
+        ui.name("events", "Events [Info button, Info link]")?;
+
+        ui.invoke("cycle-action")?;
+        ui.removed_from_tree("info-link")?;
+        ui.element("CloseButton")?;
+        ui.name_stays("events", "Events [Info button, Info link]", QUIET)
+    })
+}
+
+#[test]
 fn teaching_tip_open_state_is_controlled() -> Result<()> {
     process::run("surface", |ui| {
         ui.name("state", "Info false; tip false")?;
