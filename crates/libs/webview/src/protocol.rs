@@ -255,3 +255,164 @@ impl ICoreWebView2WebResourceRequestedEventHandler_Impl for WebResourceRequested
             .into()
     }
 }
+
+#[cfg(all(test, windows, feature = "system", not(miri)))]
+mod tests {
+    use super::*;
+    use windows_core::{IUnknown, interface};
+
+    const E_FAIL: HRESULT = HRESULT(0x80004005_u32 as i32);
+    const E_NOTIMPL: HRESULT = HRESULT(0x80004001_u32 as i32);
+    const S_FALSE: HRESULT = HRESULT(1);
+
+    #[interface("0000000c-0000-0000-c000-000000000046")]
+    unsafe trait TestStream: IUnknown {
+        fn read(&self, pv: *mut core::ffi::c_void, cb: u32, read: *mut u32) -> HRESULT;
+        fn write(&self, pv: *const core::ffi::c_void, cb: u32, written: *mut u32) -> HRESULT;
+    }
+
+    #[implement(TestStream)]
+    struct Stream {
+        reads: std::sync::Mutex<std::collections::VecDeque<(Vec<u8>, HRESULT)>>,
+    }
+
+    impl TestStream_Impl for Stream_Impl {
+        unsafe fn read(&self, pv: *mut core::ffi::c_void, cb: u32, read: *mut u32) -> HRESULT {
+            let (chunk, status) = self
+                .reads
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| (Vec::new(), S_FALSE));
+
+            let count = chunk.len().min(cb as usize);
+            unsafe {
+                core::ptr::copy_nonoverlapping(chunk.as_ptr(), pv.cast(), count);
+                if !read.is_null() {
+                    *read = count as u32;
+                }
+            }
+            status
+        }
+
+        unsafe fn write(
+            &self,
+            _pv: *const core::ffi::c_void,
+            _cb: u32,
+            _written: *mut u32,
+        ) -> HRESULT {
+            E_NOTIMPL
+        }
+    }
+
+    #[interface("97055cd4-512c-4264-8b5f-e3f446cea6a5")]
+    unsafe trait TestRequest: IUnknown {
+        fn uri(&self, value: *mut PWSTR) -> HRESULT;
+        fn set_uri(&self, value: PCWSTR) -> HRESULT;
+        fn method(&self, value: *mut PWSTR) -> HRESULT;
+        fn set_method(&self, value: PCWSTR) -> HRESULT;
+        fn content(&self, value: *mut *mut core::ffi::c_void) -> HRESULT;
+    }
+
+    enum RequestContent {
+        None,
+        Stream(Vec<(Vec<u8>, HRESULT)>),
+        Error(HRESULT),
+    }
+
+    #[implement(TestRequest)]
+    struct Request(RequestContent);
+
+    impl TestRequest_Impl for Request_Impl {
+        unsafe fn uri(&self, _value: *mut PWSTR) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn set_uri(&self, _value: PCWSTR) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn method(&self, _value: *mut PWSTR) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn set_method(&self, _value: PCWSTR) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn content(&self, value: *mut *mut core::ffi::c_void) -> HRESULT {
+            match &self.0 {
+                RequestContent::None => {
+                    unsafe { *value = core::ptr::null_mut() };
+                    HRESULT(0)
+                }
+                RequestContent::Stream(reads) => unsafe {
+                    let stream = stream(reads.clone());
+                    stream.query(&IStream::IID, value)
+                },
+                RequestContent::Error(error) => {
+                    unsafe { *value = core::ptr::null_mut() };
+                    *error
+                }
+            }
+        }
+    }
+
+    fn stream(reads: Vec<(Vec<u8>, HRESULT)>) -> IStream {
+        let stream: TestStream = Stream {
+            reads: std::sync::Mutex::new(reads.into()),
+        }
+        .into();
+        stream.cast().unwrap()
+    }
+
+    fn request(content: RequestContent) -> WebResourceRequest {
+        let request: TestRequest = Request(content).into();
+        WebResourceRequest(request.cast().unwrap())
+    }
+
+    #[test]
+    fn request_content_null_stream_is_empty() {
+        assert!(request(RequestContent::None).content().unwrap().is_empty());
+    }
+
+    #[test]
+    fn request_content_reads_multiple_chunks_and_partial_s_false() {
+        let mut expected = Vec::new();
+        expected.extend(std::iter::repeat_n(0x41, 4096));
+        expected.extend(std::iter::repeat_n(0x42, 4096));
+        expected.extend(std::iter::repeat_n(0x43, 17));
+
+        let body = request(RequestContent::Stream(vec![
+            (vec![0x41; 4096], HRESULT(0)),
+            (vec![0x42; 4096], HRESULT(0)),
+            (vec![0x43; 17], S_FALSE),
+            (Vec::new(), S_FALSE),
+        ]))
+        .content()
+        .unwrap();
+
+        assert_eq!(body, expected);
+    }
+
+    #[test]
+    fn request_content_propagates_stream_read_failures() {
+        let error = request(RequestContent::Stream(vec![
+            (vec![1, 2, 3], HRESULT(0)),
+            (Vec::new(), E_FAIL),
+        ]))
+        .content()
+        .unwrap_err();
+
+        assert_eq!(error.code(), E_FAIL);
+    }
+
+    #[test]
+    fn request_content_propagates_content_getter_failures() {
+        let error = request(RequestContent::Error(E_FAIL))
+            .content()
+            .unwrap_err();
+
+        assert_eq!(error.code(), E_FAIL);
+    }
+}

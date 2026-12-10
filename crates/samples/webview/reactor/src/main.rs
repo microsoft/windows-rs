@@ -15,6 +15,7 @@ struct Browser {
     link: String,
     title: String,
     loading: bool,
+    active_navigation_id: Option<u64>,
     can_go_back: bool,
     can_go_forward: bool,
     muted: bool,
@@ -31,8 +32,8 @@ enum Message {
     Go,
     HistoryChanged,
     Initialized(std::result::Result<WebView, IntegrationError>),
-    Navigated(String),
-    Navigating(String),
+    Navigated { navigation_id: u64, status: String },
+    Navigating { navigation_id: u64, uri: String },
     Print,
     ReceivedFromPage(String),
     Refresh,
@@ -83,13 +84,21 @@ impl Component for Browser {
                 },
                 Err(error) => self.status = format!("creation failed: {error:?}"),
             },
-            Message::Navigated(status) => {
+            Message::Navigated {
+                navigation_id,
+                status,
+            } => {
+                if self.active_navigation_id != Some(navigation_id) {
+                    return;
+                }
+                self.active_navigation_id = None;
                 self.loading = false;
                 self.status = status;
                 self.refresh();
                 self.refresh_source();
             }
-            Message::Navigating(uri) => {
+            Message::Navigating { navigation_id, uri } => {
+                self.active_navigation_id = Some(navigation_id);
                 self.loading = true;
                 self.status = format!("loading: {uri}");
             }
@@ -294,19 +303,33 @@ fn setup(webview: &WebView, sender: LocalSender<Message>) -> Result<Vec<EventReg
         webview.on_is_muted_changed(refresh(&sender))?,
         webview.on_is_document_playing_audio_changed(refresh(&sender))?,
         webview.on_navigation_starting(move |args| {
-            let message = match args.uri() {
-                Ok(uri) => Message::Navigating(uri),
-                Err(error) => Message::Status(format!("navigation starting: {error}")),
+            let message = match (args.navigation_id(), args.uri()) {
+                (Ok(navigation_id), Ok(uri)) => Message::Navigating { navigation_id, uri },
+                (Err(error), _) | (_, Err(error)) => {
+                    Message::Status(format!("navigation starting: {error}"))
+                }
             };
             _ = navigating.send(message);
         })?,
         webview.on_navigation_completed(move |args| {
+            let navigation_id = match args.navigation_id() {
+                Ok(navigation_id) => navigation_id,
+                Err(error) => {
+                    _ = navigated.send(Message::Status(format!(
+                        "navigation status failed: {error}"
+                    )));
+                    return;
+                }
+            };
             let status = match (args.is_success(), args.web_error_status()) {
                 (Ok(true), _) => "loaded".to_string(),
                 (Ok(false), Ok(error)) => format!("navigation failed: {error:?}"),
                 (Err(error), _) | (_, Err(error)) => format!("navigation status failed: {error}"),
             };
-            _ = navigated.send(Message::Navigated(status));
+            _ = navigated.send(Message::Navigated {
+                navigation_id,
+                status,
+            });
         })?,
         // Keep pop-ups in this view rather than opening unmanaged browser windows.
         webview.on_new_window_requested(move |args| {
