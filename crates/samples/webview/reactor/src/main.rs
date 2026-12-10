@@ -14,7 +14,6 @@ struct Browser {
     status: String,
     link: String,
     title: String,
-    loading: bool,
     active_navigation_id: Option<u64>,
     can_go_back: bool,
     can_go_forward: bool,
@@ -87,20 +86,9 @@ impl Component for Browser {
             Message::Navigated {
                 navigation_id,
                 status,
-            } => {
-                if self.active_navigation_id != Some(navigation_id) {
-                    return;
-                }
-                self.active_navigation_id = None;
-                self.loading = false;
-                self.status = status;
-                self.refresh();
-                self.refresh_source();
-            }
+            } => self.navigation_completed(navigation_id, status),
             Message::Navigating { navigation_id, uri } => {
-                self.active_navigation_id = Some(navigation_id);
-                self.loading = true;
-                self.status = format!("loading: {uri}");
+                self.navigation_started(navigation_id, uri);
             }
             Message::Print => {
                 self.command(|webview| webview.show_print_ui(PrintDialogKind::Browser));
@@ -157,7 +145,7 @@ impl Component for Browser {
                 .is_enabled(ready)
                 .content(label)
         };
-        let (reload_label, reload) = if self.loading {
+        let (reload_label, reload) = if self.active_navigation_id.is_some() {
             ("Stop", Message::Stop)
         } else {
             ("Reload", Message::Reload)
@@ -237,6 +225,21 @@ impl Component for Browser {
 }
 
 impl Browser {
+    fn navigation_started(&mut self, navigation_id: u64, uri: String) {
+        self.active_navigation_id = Some(navigation_id);
+        self.status = format!("loading: {uri}");
+    }
+
+    fn navigation_completed(&mut self, navigation_id: u64, status: String) {
+        if self.active_navigation_id != Some(navigation_id) {
+            return;
+        }
+        self.active_navigation_id = None;
+        self.status = status;
+        self.refresh();
+        self.refresh_source();
+    }
+
     fn command(&mut self, action: impl FnOnce(&WebView) -> Result<()>) {
         if let Some(webview) = &self.webview
             && let Err(error) = action(webview)
@@ -270,7 +273,9 @@ impl Browser {
             return;
         };
         match webview.source() {
-            Ok(source) if !source.is_empty() && !self.loading => self.address = source,
+            Ok(source) if !source.is_empty() && self.active_navigation_id.is_none() => {
+                self.address = source;
+            }
             Ok(_) => {}
             Err(error) => self.status = format!("refresh failed: {error}"),
         }
@@ -403,4 +408,30 @@ fn normalize(address: &str) -> String {
 
 fn main() -> Result<()> {
     App::run_component::<Browser>(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn superseded_navigation_cannot_finish_the_active_navigation() {
+        let mut browser = Browser {
+            address: "address draft".into(),
+            ..Default::default()
+        };
+        browser.navigation_started(1, "https://first.example".into());
+        browser.navigation_started(2, "https://second.example".into());
+        browser.navigation_completed(1, "cancelled".into());
+        assert_eq!(browser.active_navigation_id, Some(2));
+        assert_eq!(browser.status, "loading: https://second.example");
+        assert_eq!(browser.address, "address draft");
+
+        browser.navigation_completed(2, "loaded".into());
+        assert_eq!(browser.active_navigation_id, None);
+        assert_eq!(browser.status, "loaded");
+
+        browser.navigation_completed(1, "cancelled".into());
+        assert_eq!(browser.status, "loaded");
+    }
 }
