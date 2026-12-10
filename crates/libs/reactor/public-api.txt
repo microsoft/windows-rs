@@ -85,6 +85,10 @@ pub fn windows_reactor::CommandBarCommand::button(impl core::convert::Into<windo
 pub fn windows_reactor::CommandBarCommand::button_with_icon(impl core::convert::Into<windows_reactor::Key>, impl core::convert::Into<alloc::rcs::rc::Rc<str>>, impl core::convert::Into<windows_reactor::Icon>) -> Self
 pub fn windows_reactor::CommandBarCommand::disabled(impl core::convert::Into<windows_reactor::Key>, impl core::convert::Into<alloc::rcs::rc::Rc<str>>) -> Self
 pub fn windows_reactor::CommandBarCommand::separator(impl core::convert::Into<windows_reactor::Key>) -> Self
+#[non_exhaustive] pub enum windows_reactor::CommandBarDefaultLabelPosition
+pub windows_reactor::CommandBarDefaultLabelPosition::Bottom
+pub windows_reactor::CommandBarDefaultLabelPosition::Collapsed
+pub windows_reactor::CommandBarDefaultLabelPosition::Right
 pub enum windows_reactor::CompositionHostEvent
 pub windows_reactor::CompositionHostEvent::Metrics
 pub windows_reactor::CompositionHostEvent::Metrics::height: f64
@@ -557,6 +561,7 @@ pub fn windows_reactor::AppBarButton::automation_live_setting(self, windows_reac
 pub fn windows_reactor::AppBarButton::automation_name(self, impl core::convert::AsRef<str>) -> Self
 pub fn windows_reactor::AppBarButton::canvas_left(self, f64) -> Self
 pub fn windows_reactor::AppBarButton::canvas_top(self, f64) -> Self
+pub fn windows_reactor::AppBarButton::dynamic_overflow_order(self, i32) -> Self
 pub fn windows_reactor::AppBarButton::grid_column(self, i32) -> Self
 pub fn windows_reactor::AppBarButton::grid_column_span(self, i32) -> Self
 pub fn windows_reactor::AppBarButton::grid_row(self, i32) -> Self
@@ -599,6 +604,7 @@ pub fn windows_reactor::AppBarSeparator::automation_live_setting(self, windows_r
 pub fn windows_reactor::AppBarSeparator::automation_name(self, impl core::convert::AsRef<str>) -> Self
 pub fn windows_reactor::AppBarSeparator::canvas_left(self, f64) -> Self
 pub fn windows_reactor::AppBarSeparator::canvas_top(self, f64) -> Self
+pub fn windows_reactor::AppBarSeparator::dynamic_overflow_order(self, i32) -> Self
 pub fn windows_reactor::AppBarSeparator::grid_column(self, i32) -> Self
 pub fn windows_reactor::AppBarSeparator::grid_column_span(self, i32) -> Self
 pub fn windows_reactor::AppBarSeparator::grid_row(self, i32) -> Self
@@ -1215,6 +1221,8 @@ pub fn windows_reactor::CommandBar::automation_live_setting(self, windows_reacto
 pub fn windows_reactor::CommandBar::automation_name(self, impl core::convert::AsRef<str>) -> Self
 pub fn windows_reactor::CommandBar::canvas_left(self, f64) -> Self
 pub fn windows_reactor::CommandBar::canvas_top(self, f64) -> Self
+pub fn windows_reactor::CommandBar::default_label_position(self, windows_reactor::CommandBarDefaultLabelPosition) -> Self
+pub fn windows_reactor::CommandBar::element_ref<R>(self, &R) -> Self where R: windows_reactor::CompatibleElementRef<windows_reactor::CommandBar>
 pub fn windows_reactor::CommandBar::grid_column(self, i32) -> Self
 pub fn windows_reactor::CommandBar::grid_column_span(self, i32) -> Self
 pub fn windows_reactor::CommandBar::grid_row(self, i32) -> Self
@@ -1249,6 +1257,7 @@ impl core::convert::From<windows_reactor::CommandBar> for windows_reactor::View
 pub fn windows_reactor::View::from(windows_reactor::CommandBar) -> Self
 impl core::default::Default for windows_reactor::CommandBar
 pub fn windows_reactor::CommandBar::default() -> Self
+impl windows_reactor::ReferenceElement for windows_reactor::CommandBar
 pub struct windows_reactor::CommandBarFlyout
 impl windows_reactor::CommandBarFlyout
 pub fn windows_reactor::CommandBarFlyout::new(impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::CommandBarCommand>, impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::CommandBarCommand>, impl windows_reactor::IntoPayloadCallback<windows_reactor::Key>) -> Self
@@ -4771,6 +4780,7 @@ impl windows_reactor::ReferenceElement for windows_reactor::Border
 impl windows_reactor::ReferenceElement for windows_reactor::Button
 impl windows_reactor::ReferenceElement for windows_reactor::CheckBox
 impl windows_reactor::ReferenceElement for windows_reactor::ComboBox
+impl windows_reactor::ReferenceElement for windows_reactor::CommandBar
 impl windows_reactor::ReferenceElement for windows_reactor::Grid
 impl windows_reactor::ReferenceElement for windows_reactor::HyperlinkButton
 impl windows_reactor::ReferenceElement for windows_reactor::Image

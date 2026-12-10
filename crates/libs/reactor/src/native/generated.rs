@@ -3480,9 +3480,21 @@ impl GeneratedHandle {
                 native::TeachingTip::CloseButtonContentProperty,
                 Conversion::Value,
             ),
+            (ObjectType::CommandBar, PropertyId::DefaultLabelPosition) => (
+                native::CommandBar::DefaultLabelPositionProperty,
+                Conversion::Value,
+            ),
+            (ObjectType::AppBarButton, PropertyId::DynamicOverflowOrder) => (
+                native::AppBarButton::DynamicOverflowOrderProperty,
+                Conversion::Value,
+            ),
             (ObjectType::AppBarButton, PropertyId::Label) => {
                 (native::AppBarButton::LabelProperty, Conversion::Value)
             }
+            (ObjectType::AppBarSeparator, PropertyId::DynamicOverflowOrder) => (
+                native::AppBarSeparator::DynamicOverflowOrderProperty,
+                Conversion::Value,
+            ),
             (ObjectType::MenuBarItem, PropertyId::Title) => {
                 (native::MenuBarItem::TitleProperty, Conversion::Value)
             }
@@ -3656,6 +3668,15 @@ impl GeneratedHandle {
                 _ => unreachable!("validated enum variant"),
             })
             .into(),
+            "CommandBarDefaultLabelPosition" => {
+                windows_reference::IReference::from(match variant {
+                    "Bottom" => native::CommandBarDefaultLabelPosition::Bottom,
+                    "Right" => native::CommandBarDefaultLabelPosition::Right,
+                    "Collapsed" => native::CommandBarDefaultLabelPosition::Collapsed,
+                    _ => unreachable!("validated enum variant"),
+                })
+                .into()
+            }
             "ContentDialogButton" => windows_reference::IReference::from(match variant {
                 "None" => native::ContentDialogButton::None,
                 "Primary" => native::ContentDialogButton::Primary,

@@ -1627,6 +1627,10 @@ name = "Click"
 
 [[objects]]
 name = "CommandBar"
+reference = true
+
+[[objects.properties]]
+name = "DefaultLabelPosition"
 
 [[objects.relations]]
 name = "PrimaryCommands"
@@ -1641,6 +1645,9 @@ name = "AppBarButton"
 enabled = true
 
 [[objects.properties]]
+name = "DynamicOverflowOrder"
+
+[[objects.properties]]
 name = "Label"
 
 [[objects.properties]]
@@ -1652,6 +1659,9 @@ name = "Click"
 
 [[objects]]
 name = "AppBarSeparator"
+
+[[objects.properties]]
+name = "DynamicOverflowOrder"
 
 [[objects]]
 name = "MenuBar"

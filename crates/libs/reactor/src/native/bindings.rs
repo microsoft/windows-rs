@@ -147,6 +147,16 @@ impl AppBarButton {
             .and_then(|| windows_core::imp::from_abi(result__))
         })
     }
+    pub(crate) fn DynamicOverflowOrderProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IAppBarButtonStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DynamicOverflowOrderProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
     fn IAppBarButtonFactory<R, F: FnOnce(&IAppBarButtonFactory) -> windows_core::Result<R>>(
         callback: F,
     ) -> windows_core::Result<R> {
@@ -210,6 +220,16 @@ impl AppBarSeparator {
             .and_then(|| windows_core::imp::from_abi(result__))
         })
     }
+    pub(crate) fn DynamicOverflowOrderProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IAppBarSeparatorStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DynamicOverflowOrderProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
     fn IAppBarSeparatorFactory<
         R,
         F: FnOnce(&IAppBarSeparatorFactory) -> windows_core::Result<R>,
@@ -217,6 +237,16 @@ impl AppBarSeparator {
         callback: F,
     ) -> windows_core::Result<R> {
         static SHARED: windows_core::imp::FactoryCache<AppBarSeparator, IAppBarSeparatorFactory> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+    fn IAppBarSeparatorStatics<
+        R,
+        F: FnOnce(&IAppBarSeparatorStatics) -> windows_core::Result<R>,
+    >(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<AppBarSeparator, IAppBarSeparatorStatics> =
             windows_core::imp::FactoryCache::new();
         SHARED.call(callback)
     }
@@ -2312,10 +2342,27 @@ impl CommandBar {
             .and_then(|| windows_core::imp::from_abi(result__))
         })
     }
+    pub(crate) fn DefaultLabelPositionProperty() -> windows_core::Result<DependencyProperty> {
+        Self::ICommandBarStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DefaultLabelPositionProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
     fn ICommandBarFactory<R, F: FnOnce(&ICommandBarFactory) -> windows_core::Result<R>>(
         callback: F,
     ) -> windows_core::Result<R> {
         static SHARED: windows_core::imp::FactoryCache<CommandBar, ICommandBarFactory> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+    fn ICommandBarStatics<R, F: FnOnce(&ICommandBarStatics) -> windows_core::Result<R>>(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<CommandBar, ICommandBarStatics> =
             windows_core::imp::FactoryCache::new();
         SHARED.call(callback)
     }
@@ -2340,6 +2387,25 @@ impl windows_core::RuntimeName for CommandBar {
 }
 unsafe impl Send for CommandBar {}
 unsafe impl Sync for CommandBar {}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct CommandBarDefaultLabelPosition(pub i32);
+impl CommandBarDefaultLabelPosition {
+    pub const Bottom: Self = Self(0);
+    pub const Right: Self = Self(1);
+    pub const Collapsed: Self = Self(2);
+}
+impl windows_core::imp::TypeKind for CommandBarDefaultLabelPosition {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for CommandBarDefaultLabelPosition {
+    const SIGNATURE: windows_core::imp::ConstBuffer = windows_core::imp::ConstBuffer::from_slice(
+        b"enum(Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition;i4)",
+    );
+    const NAME: windows_core::imp::ConstBuffer = windows_core::imp::ConstBuffer::from_slice(
+        b"Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition",
+    );
+}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommandBarFlyout(windows_core::IUnknown);
@@ -5820,6 +5886,15 @@ pub struct IAppBarButtonStatics_Vtbl {
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
+    IconProperty: usize,
+    LabelPositionProperty: usize,
+    KeyboardAcceleratorTextOverrideProperty: usize,
+    IsCompactProperty: usize,
+    IsInOverflowProperty: usize,
+    pub DynamicOverflowOrderProperty: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
     IAppBarSeparator,
@@ -5842,6 +5917,21 @@ pub struct IAppBarSeparatorFactory_Vtbl {
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IAppBarSeparatorStatics,
+    IAppBarSeparatorStatics_Vtbl,
+    0xdda9a3d2_d3b9_5be1_abf7_dba1eaafe0f7
+);
+#[repr(C)]
+pub struct IAppBarSeparatorStatics_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    IsCompactProperty: usize,
+    IsInOverflowProperty: usize,
+    pub DynamicOverflowOrderProperty: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }
@@ -8299,6 +8389,22 @@ pub struct ICommandBarFlyoutFactory_Vtbl {
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    ICommandBarStatics,
+    ICommandBarStatics_Vtbl,
+    0x4ed65848_4c67_588f_9666_11ff56d76f02
+);
+#[repr(C)]
+pub struct ICommandBarStatics_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    PrimaryCommandsProperty: usize,
+    SecondaryCommandsProperty: usize,
+    CommandBarOverflowPresenterStyleProperty: usize,
+    pub DefaultLabelPositionProperty: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
 }

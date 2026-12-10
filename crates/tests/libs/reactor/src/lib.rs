@@ -9,6 +9,7 @@ mod callback_lifetime;
 mod canvas;
 mod canvas_image;
 mod collections;
+mod command_bar;
 mod context;
 mod controlled;
 mod dialog;
@@ -426,6 +427,8 @@ pub fn run(fixture: &str) -> windows_core::Result<()> {
             App::run_component::<window::FocusFixture>(window::FocusMode::Hyperlink)?;
         }
         "command-bar" => App::run_component::<MenuFixture>(MenuSurface::CommandBar)?,
+        "command-bar-properties" => App::run_component::<command_bar::Fixture>(false)?,
+        "command-bar-priority" => App::run_component::<command_bar::Fixture>(true)?,
         "tray" => App::run_application::<tray::TrayFixture>(())?,
         "window" => App::run_component::<window::WindowFixture>(window::WindowMode::Native)?,
         "window-maximizable" => App::run_component::<window::MaximizableFixture>(false)?,

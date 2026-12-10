@@ -97,6 +97,15 @@ The tests also change and omit the declaration without replacing the ListView. T
 animation duration, custom transition appearance, or that clearing the property recreates the
 initial default animation.
 
+## CommandBar
+
+`command-bar-properties` checks right-side label pixels and restoration of the default width,
+programmatic focus into the command row, arrow navigation, and keyboard invocation.
+`command-bar-priority` declares overflow priorities at mount, and narrowing overflows the
+lowest-order command first instead of the rightmost. WinUI does not reorder commands that have
+already overflowed when priorities change; see the native observations in
+`.github/copilot-instructions.md`.
+
 ## Rejected values
 
 `rejected-value` declares a negative button width, which WinUI rejects with `E_INVALIDARG`, in
