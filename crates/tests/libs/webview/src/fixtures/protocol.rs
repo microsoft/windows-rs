@@ -1,6 +1,8 @@
 use std::cell::{Cell, RefCell};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::rc::Rc;
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use windows_webview::{
     HostResourceAccessKind, NavigationRequest, WebResourceResponse, WebViewHost,
@@ -19,6 +21,7 @@ pub fn web_resource_served_from_memory(harness: &Harness) {
         .add_web_resource_requested_filter("https://selftest.example/*")
         .unwrap();
     let Ok(registration) = webview.on_web_resource_requested(move |request| {
+        assert!(request.content().unwrap().is_empty());
         // Capture only the first intercepted request: the browser fires
         // follow-up requests (e.g. a favicon) that also match the `/*`
         // filter, and a last-wins sink would race them against the assertion.
@@ -251,57 +254,101 @@ pub fn virtual_host_serves_folder(harness: &Harness) {
 }
 
 pub fn navigate_with_request_post(harness: &Harness) {
+    let payload: Vec<u8> = (0..8209).map(|i| (i % 251) as u8).collect();
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let uri = format!("http://{}/submit", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let mut stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    assert!(Instant::now() < deadline, "POST connection timed out");
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                Err(error) => panic!("{error}"),
+            }
+        };
+        stream.set_nonblocking(false).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(15)))
+            .unwrap();
+        stream
+            .set_write_timeout(Some(Duration::from_secs(15)))
+            .unwrap();
+        let mut reader = BufReader::new(&stream);
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        assert!(line.starts_with("POST /submit HTTP/1.1"));
+        let mut length = None;
+        loop {
+            line.clear();
+            assert_ne!(reader.read_line(&mut line).unwrap(), 0);
+            if line == "\r\n" {
+                break;
+            }
+            if let Some((name, value)) = line.split_once(':')
+                && name.eq_ignore_ascii_case("Content-Length")
+            {
+                length = Some(value.trim().parse::<usize>().unwrap());
+            }
+        }
+        assert_eq!(length, Some(8209));
+        let mut body = vec![0; length.unwrap()];
+        reader.read_exact(&mut body).unwrap();
+        stream
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 21\r\n\
+              Connection: close\r\n\r\n<title>Posted</title>",
+            )
+            .unwrap();
+        body
+    });
     let webview = harness.webview();
-    let request: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+    let request = Rc::new(RefCell::new(None));
     let sink = request.clone();
 
-    webview
-        .add_web_resource_requested_filter("https://selftest.post/*")
+    webview.add_web_resource_requested_filter(&uri).unwrap();
+    let registration = webview
+        .on_web_resource_requested(move |request| {
+            *sink.borrow_mut() = Some((
+                request.method().unwrap(),
+                request.content().unwrap(),
+                request.content().unwrap(),
+            ));
+            None
+        })
         .unwrap();
-    let Ok(registration) = webview.on_web_resource_requested(move |request| {
-        *sink.borrow_mut() = Some(request.method().unwrap());
-        Some(
-            WebResourceResponse::new(
-                "<!DOCTYPE html><html><head><title>Posted</title></head></html>",
-            )
-            .content_type("text/html"),
-        )
-    }) else {
-        harness.check("Post_Subscribe", false);
-        return;
-    };
 
     // Prevent this navigation from bleeding into the next fixture.
     let completed: Rc<RefCell<Option<bool>>> = Rc::new(RefCell::new(None));
     let sink = completed.clone();
-    let Ok(nav_registration) = webview
+    let nav_registration = webview
         .on_navigation_completed(move |args| *sink.borrow_mut() = Some(args.is_success().unwrap()))
-    else {
-        harness.check("Post_NavSubscribe", false);
-        return;
-    };
+        .unwrap();
 
-    let nav = NavigationRequest::new("https://selftest.post/submit")
+    let nav = NavigationRequest::new(&uri)
         .method("POST")
-        .header("Content-Type", "text/plain")
-        .body(b"payload".to_vec());
-    if webview.navigate_with_request(&nav).is_err() {
-        harness.check("Post_Navigate", false);
-        return;
-    }
+        .header("Content-Type", "application/octet-stream")
+        .body(payload.clone());
+    webview.navigate_with_request(&nav).unwrap();
 
     let done = harness.wait(|| completed.borrow().is_some());
     harness.check(
         "Post_NavCompleted",
         done && completed.borrow().unwrap_or(false),
     );
-    harness.check("Post_Method", request.borrow().as_deref() == Some("POST"));
+    let request = request.borrow();
+    let (method, first, second) = request.as_ref().unwrap();
+    harness.check("Post_Method", method == "POST");
+    harness.check("Post_ReadBody", first == &payload);
+    harness.check("Post_ReadBodyAgain", second == &payload);
+    harness.check("Post_ForwardedBody", server.join().unwrap() == payload);
 
     drop(nav_registration);
     drop(registration);
-    webview
-        .remove_web_resource_requested_filter("https://selftest.post/*")
-        .unwrap();
+    webview.remove_web_resource_requested_filter(&uri).unwrap();
 }
 
 // Filters and subscriptions are independent: every subscription receives every filtered request,

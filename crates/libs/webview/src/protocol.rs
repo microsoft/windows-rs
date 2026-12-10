@@ -89,6 +89,9 @@ impl WebResourceRequestedArgs {
 
 impl WebResourceRequest {
     /// Returns the request body, or an empty vector when the request has none.
+    ///
+    /// Reads from the beginning and restores the stream's position, including after a read error.
+    /// Returns an error if the stream cannot seek or read.
     pub fn content(&self) -> Result<Vec<u8>> {
         let mut content = Vec::new();
         let stream = match unsafe { self.0.Content() } {
@@ -97,23 +100,52 @@ impl WebResourceRequest {
             Err(error) if error.code().is_ok() => return Ok(content),
             Err(error) => return Err(error),
         };
-        let mut buffer = [0u8; 4096];
-        loop {
-            let mut read = 0;
+        let mut position = ULARGE_INTEGER::default();
+        unsafe {
+            stream
+                .Seek(
+                    LARGE_INTEGER::default(),
+                    STREAM_SEEK_CUR as u32,
+                    Some(&mut position),
+                )
+                .ok()?;
+        }
+        let position = i64::try_from(unsafe { position.QuadPart })
+            .map_err(|_| Error::from_hresult(E_INVALIDARG))?;
+        let result = (|| {
             unsafe {
                 stream
-                    .Read(
-                        buffer.as_mut_ptr().cast(),
-                        buffer.len() as u32,
-                        Some(&mut read),
-                    )
+                    .Seek(LARGE_INTEGER::default(), STREAM_SEEK_SET as u32, None)
                     .ok()?;
             }
-            if read == 0 {
-                return Ok(content);
+            let mut buffer = [0u8; 4096];
+            loop {
+                let mut read = 0;
+                unsafe {
+                    stream
+                        .Read(
+                            buffer.as_mut_ptr().cast(),
+                            buffer.len() as u32,
+                            Some(&mut read),
+                        )
+                        .ok()?;
+                }
+                if read == 0 {
+                    return Ok(content);
+                }
+                content.extend_from_slice(&buffer[..read as usize]);
             }
-            content.extend_from_slice(&buffer[..read as usize]);
+        })();
+        unsafe {
+            stream
+                .Seek(
+                    LARGE_INTEGER { QuadPart: position },
+                    STREAM_SEEK_SET as u32,
+                    None,
+                )
+                .ok()?;
         }
+        result
     }
 
     /// Returns the request headers as `(name, value)` pairs.
@@ -259,6 +291,7 @@ impl ICoreWebView2WebResourceRequestedEventHandler_Impl for WebResourceRequested
 #[cfg(all(test, windows, feature = "system", not(miri)))]
 mod tests {
     use super::*;
+    use std::sync::{Arc, Mutex};
     use windows_core::{IUnknown, interface};
 
     const E_FAIL: HRESULT = HRESULT(0x80004005_u32 as i32);
@@ -269,30 +302,42 @@ mod tests {
     unsafe trait TestStream: IUnknown {
         fn read(&self, pv: *mut core::ffi::c_void, cb: u32, read: *mut u32) -> HRESULT;
         fn write(&self, pv: *const core::ffi::c_void, cb: u32, written: *mut u32) -> HRESULT;
+        fn seek(
+            &self,
+            offset: LARGE_INTEGER,
+            origin: u32,
+            position: *mut ULARGE_INTEGER,
+        ) -> HRESULT;
     }
 
     #[implement(TestStream)]
+    struct StreamObject(Arc<Stream>);
+
     struct Stream {
-        reads: std::sync::Mutex<std::collections::VecDeque<(Vec<u8>, HRESULT)>>,
+        body: Vec<u8>,
+        position: Mutex<usize>,
+        fail_at: Option<usize>,
+        seekable: bool,
     }
 
-    impl TestStream_Impl for Stream_Impl {
+    impl TestStream_Impl for StreamObject_Impl {
         unsafe fn read(&self, pv: *mut core::ffi::c_void, cb: u32, read: *mut u32) -> HRESULT {
-            let (chunk, status) = self
-                .reads
-                .lock()
-                .unwrap()
-                .pop_front()
-                .unwrap_or_else(|| (Vec::new(), S_FALSE));
-
-            let count = chunk.len().min(cb as usize);
-            unsafe {
-                core::ptr::copy_nonoverlapping(chunk.as_ptr(), pv.cast(), count);
-                if !read.is_null() {
-                    *read = count as u32;
-                }
+            let mut position = self.0.position.lock().unwrap();
+            unsafe { *read = 0 };
+            if self.0.fail_at.is_some_and(|offset| *position >= offset) {
+                return E_FAIL;
             }
-            status
+            let count = (self.0.body.len() - *position).min(cb as usize);
+            unsafe {
+                core::ptr::copy_nonoverlapping(self.0.body[*position..].as_ptr(), pv.cast(), count);
+                *read = count as u32;
+            }
+            *position += count;
+            if count == cb as usize {
+                HRESULT(0)
+            } else {
+                S_FALSE
+            }
         }
 
         unsafe fn write(
@@ -302,6 +347,32 @@ mod tests {
             _written: *mut u32,
         ) -> HRESULT {
             E_NOTIMPL
+        }
+
+        unsafe fn seek(
+            &self,
+            offset: LARGE_INTEGER,
+            origin: u32,
+            output: *mut ULARGE_INTEGER,
+        ) -> HRESULT {
+            if !self.0.seekable {
+                return E_NOTIMPL;
+            }
+            let mut position = self.0.position.lock().unwrap();
+            let base = match origin {
+                0 => 0,
+                1 => *position,
+                _ => return E_NOTIMPL,
+            };
+            let next = base as i64 + unsafe { offset.QuadPart };
+            if next < 0 || next as usize > self.0.body.len() {
+                return E_INVALIDARG;
+            }
+            *position = next as usize;
+            if !output.is_null() {
+                unsafe { (*output).QuadPart = *position as u64 };
+            }
+            HRESULT(0)
         }
     }
 
@@ -316,7 +387,7 @@ mod tests {
 
     enum RequestContent {
         None,
-        Stream(Vec<(Vec<u8>, HRESULT)>),
+        Stream(Arc<Stream>),
         Error(HRESULT),
     }
 
@@ -346,8 +417,8 @@ mod tests {
                     unsafe { *value = core::ptr::null_mut() };
                     HRESULT(0)
                 }
-                RequestContent::Stream(reads) => unsafe {
-                    let stream = stream(reads.clone());
+                RequestContent::Stream(state) => unsafe {
+                    let stream: TestStream = StreamObject(state.clone()).into();
                     stream.query(&IStream::IID, value)
                 },
                 RequestContent::Error(error) => {
@@ -356,14 +427,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    fn stream(reads: Vec<(Vec<u8>, HRESULT)>) -> IStream {
-        let stream: TestStream = Stream {
-            reads: std::sync::Mutex::new(reads.into()),
-        }
-        .into();
-        stream.cast().unwrap()
     }
 
     fn request(content: RequestContent) -> WebResourceRequest {
@@ -378,33 +441,52 @@ mod tests {
 
     #[test]
     fn request_content_reads_multiple_chunks_and_partial_s_false() {
-        let mut expected = Vec::new();
-        expected.extend(std::iter::repeat_n(0x41, 4096));
-        expected.extend(std::iter::repeat_n(0x42, 4096));
-        expected.extend(std::iter::repeat_n(0x43, 17));
-
-        let body = request(RequestContent::Stream(vec![
-            (vec![0x41; 4096], HRESULT(0)),
-            (vec![0x42; 4096], HRESULT(0)),
-            (vec![0x43; 17], S_FALSE),
-            (Vec::new(), S_FALSE),
-        ]))
-        .content()
-        .unwrap();
-
-        assert_eq!(body, expected);
+        let expected: Vec<u8> = (0..8209).map(|i| (i % 251) as u8).collect();
+        let stream = Arc::new(Stream {
+            body: expected.clone(),
+            position: Mutex::new(7),
+            fail_at: None,
+            seekable: true,
+        });
+        let request = request(RequestContent::Stream(stream.clone()));
+        for _ in 0..2 {
+            assert_eq!(request.content().unwrap(), expected);
+            assert_eq!(*stream.position.lock().unwrap(), 7);
+        }
     }
 
     #[test]
     fn request_content_propagates_stream_read_failures() {
-        let error = request(RequestContent::Stream(vec![
-            (vec![1, 2, 3], HRESULT(0)),
-            (Vec::new(), E_FAIL),
-        ]))
-        .content()
-        .unwrap_err();
+        let stream = Arc::new(Stream {
+            body: vec![0; 8192],
+            position: Mutex::new(7),
+            fail_at: Some(4096),
+            seekable: true,
+        });
+        let error = request(RequestContent::Stream(stream.clone()))
+            .content()
+            .unwrap_err();
 
         assert_eq!(error.code(), E_FAIL);
+        assert_eq!(*stream.position.lock().unwrap(), 7);
+    }
+
+    #[test]
+    fn request_content_rejects_nonseekable_streams_without_reading() {
+        let stream = Arc::new(Stream {
+            body: vec![1, 2, 3],
+            position: Mutex::new(0),
+            fail_at: None,
+            seekable: false,
+        });
+        assert_eq!(
+            request(RequestContent::Stream(stream.clone()))
+                .content()
+                .unwrap_err()
+                .code(),
+            E_NOTIMPL,
+        );
+        assert_eq!(*stream.position.lock().unwrap(), 0);
     }
 
     #[test]

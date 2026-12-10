@@ -224,6 +224,7 @@ pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK: COREWEBVIEW2_WEB_RESOURC
 pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 11;
 pub const COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST: COREWEBVIEW2_WEB_RESOURCE_CONTEXT = 7;
 pub type COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS = i32;
+pub type DWORD = u32;
 pub const E_ABORT: windows_core::HRESULT = windows_core::HRESULT(0x80004004_u32 as _);
 pub const E_INVALIDARG: windows_core::HRESULT = windows_core::HRESULT(0x80070057_u32 as _);
 pub const E_PENDING: windows_core::HRESULT = windows_core::HRESULT(0x8000000A_u32 as _);
@@ -10475,10 +10476,32 @@ impl core::ops::Deref for IStream {
     }
 }
 windows_core::imp::interface_hierarchy!(IStream, windows_core::IUnknown, ISequentialStream);
+impl IStream {
+    pub(crate) unsafe fn Seek(
+        &self,
+        dlibmove: LARGE_INTEGER,
+        dworigin: DWORD,
+        plibnewposition: Option<*mut ULARGE_INTEGER>,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Seek)(
+                windows_core::Interface::as_raw(self),
+                dlibmove,
+                dworigin,
+                plibnewposition.unwrap_or(core::mem::zeroed()) as _,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct IStream_Vtbl {
     pub base__: ISequentialStream_Vtbl,
-    Seek: usize,
+    pub Seek: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        LARGE_INTEGER,
+        DWORD,
+        *mut ULARGE_INTEGER,
+    ) -> windows_core::HRESULT,
     SetSize: usize,
     CopyTo: usize,
     Commit: usize,
@@ -10488,7 +10511,32 @@ pub struct IStream_Vtbl {
     Stat: usize,
     Clone: usize,
 }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union LARGE_INTEGER {
+    pub Anonymous: LARGE_INTEGER_0,
+    pub u: LARGE_INTEGER_1,
+    pub QuadPart: LONGLONG,
+}
+impl Default for LARGE_INTEGER {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LARGE_INTEGER_0 {
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LARGE_INTEGER_1 {
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
+}
 pub type LONG = i32;
+pub type LONGLONG = i64;
 pub type LPVOID = *mut core::ffi::c_void;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -10499,7 +10547,35 @@ pub struct RECT {
     pub bottom: LONG,
 }
 pub type SIZE_T = usize;
+pub type STREAM_SEEK = i32;
+pub const STREAM_SEEK_CUR: STREAM_SEEK = 1;
+pub const STREAM_SEEK_SET: STREAM_SEEK = 0;
 pub type UINT = u32;
 pub type UINT32 = u32;
 pub type UINT64 = u64;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union ULARGE_INTEGER {
+    pub Anonymous: ULARGE_INTEGER_0,
+    pub u: ULARGE_INTEGER_1,
+    pub QuadPart: ULONGLONG,
+}
+impl Default for ULARGE_INTEGER {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ULARGE_INTEGER_0 {
+    pub LowPart: DWORD,
+    pub HighPart: DWORD,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ULARGE_INTEGER_1 {
+    pub LowPart: DWORD,
+    pub HighPart: DWORD,
+}
 pub type ULONG = u32;
+pub type ULONGLONG = u64;

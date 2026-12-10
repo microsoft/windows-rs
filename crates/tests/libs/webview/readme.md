@@ -41,10 +41,12 @@ the thread of a completion object's final COM release.
 Library tests inject native getter failures, preserve unknown enum values through input/output,
 check empty and Unicode strings, and exercise a base-only Profile without requiring newer interfaces.
 The status-only completion test checks error delivery and once-only capture release.
+Request-body tests cover null streams, chunked reads, read failures, and seek requirements.
+`Protocol_NavigateWithRequestPost` reads the same native body twice and checks the exact bytes
+forwarded to a loopback server. Reading a body must preserve its stream position.
 
-`cargo test -p tool-webview` executes a generated fixture against fake COM objects. It checks
-successful null and non-null results, required-null rejection, native failures, and object
-ownership after a getter or completion returns. The fixture uses the production callback macros.
+Regenerate with `cargo run -p tool-webview` and review the checked-in output when changing the
+projection tool or schema.
 `Script_ExecuteWithResult` checks a successful native result and a script error with an exception,
 retaining returned objects beyond the callback and parent result lifetimes. Exception access requires
 `succeeded() == false`; its message can include a stack trace.

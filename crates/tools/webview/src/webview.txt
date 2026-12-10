@@ -44,6 +44,9 @@
 
     SHCreateMemStream
     ISequentialStream::Read
+    IStream::Seek
+    STREAM_SEEK_SET
+    STREAM_SEEK_CUR
 
     CoTaskMemAlloc
     CoTaskMemFree
