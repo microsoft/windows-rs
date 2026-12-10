@@ -1,7 +1,7 @@
-//! Regenerate WebView2 COM bindings from the SDK headers selected by WEBVIEW2_VERSION.
+//! Regenerate WebView2 wrappers, callbacks, and private COM bindings from the pinned SDK headers.
 //!
 //! Update this pin and WEBVIEW2_VER in windows-reactor-setup together. Run
-//! `cargo run -p tool-webview` for `crates/libs/webview/src/bindings.rs`, and tool-reactor-metadata
+//! `cargo run -p tool-webview` for `crates/libs/webview/src/`, and tool-reactor-metadata
 //! for the matching Core.winmd. Then run tool-reactor for the XAML projection.
 //! Intermediate RDL, winmd, and omission reports are written under `target/webview`.
 //! These SDK/projection pins do not select the user's WebView2 browser runtime.
@@ -11,8 +11,6 @@ use windows_clang::{Input, Target, capture_partial, projection as native};
 use windows_rdl::*;
 
 mod projection;
-#[cfg(test)]
-mod projection_tests;
 
 const WEBVIEW2_PKG: &str = "Microsoft.Web.WebView2";
 const WEBVIEW2_VERSION: &str = "1.0.4078.44";

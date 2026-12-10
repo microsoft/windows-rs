@@ -5,7 +5,7 @@ use windows_metadata::{HasAttributes, MethodAttributes, Type};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Schema {
+struct Schema {
     objects: BTreeMap<String, Object>,
     #[serde(default)]
     enums: BTreeMap<String, Enum>,
@@ -46,8 +46,6 @@ struct Enum {
     docs: BTreeMap<String, String>,
     #[serde(default)]
     rename: BTreeMap<String, String>,
-    #[serde(default)]
-    input: bool,
 }
 
 #[derive(Deserialize)]
@@ -55,16 +53,14 @@ struct Enum {
 struct External {
     name: String,
     constructor: String,
-    #[serde(default)]
-    input: bool,
 }
 
-pub struct Projection {
-    pub code: String,
-    pub handlers: String,
-    pub filters: BTreeSet<String>,
-    pub implement: BTreeSet<String>,
-    pub skipped: Vec<String>,
+struct Projection {
+    code: String,
+    handlers: String,
+    filters: BTreeSet<String>,
+    implement: BTreeSet<String>,
+    skipped: Vec<String>,
 }
 
 struct Parameter {
@@ -332,7 +328,7 @@ impl Emitter<'_> {
         } else {
             let native = interface(ty)?;
             let (rust, constructor) = if let Some(external) = self.schema.external.get(native) {
-                if input && !external.input {
+                if input {
                     return None;
                 }
                 (external.name.as_str(), external.constructor.as_str())
@@ -666,7 +662,7 @@ impl Emitter<'_> {
     }
 }
 
-pub fn resolve(schema: &Schema, index: &Index) -> Projection {
+fn resolve(schema: &Schema, index: &Index) -> Projection {
     let mut interfaces = BTreeMap::new();
     let mut enums = BTreeMap::new();
     for (ns, name, ty) in index.iter() {
@@ -846,18 +842,14 @@ pub fn resolve(schema: &Schema, index: &Index) -> Projection {
         result.code.push_str("}\n");
     }
     let used_enums: BTreeSet<_> = input_enums.union(&output_enums).cloned().collect();
-    for (native, item) in &schema.enums {
+    for native in schema.enums.keys() {
         assert!(used_enums.contains(native), "unreferenced enum {native}");
-        if item.input {
-            input_enums.insert(native.clone());
-        }
     }
     let empty = Enum {
         name: None,
         doc: String::new(),
         docs: BTreeMap::new(),
         rename: BTreeMap::new(),
-        input: false,
     };
     for native in &used_enums {
         let (public, ty) = &emitter.enums[native.as_str()];
@@ -935,7 +927,7 @@ fn callback(ty: TypeDef) -> Option<MethodDef> {
     }
 }
 
-pub(super) fn write_generated(path: &std::path::Path, code: &str) -> bool {
+fn write_generated(path: &std::path::Path, code: &str) {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
@@ -955,13 +947,12 @@ pub(super) fn write_generated(path: &std::path::Path, code: &str) -> bool {
     assert!(output.status.success(), "generated Rust did not format");
     let formatted = String::from_utf8(output.stdout).unwrap();
     match std::fs::read_to_string(path) {
-        Ok(existing) if existing.replace("\r\n", "\n") == formatted => return false,
+        Ok(existing) if existing.replace("\r\n", "\n") == formatted => return,
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => panic!("failed to read {}: {error}", path.display()),
     }
     std::fs::write(path, formatted).unwrap();
-    true
 }
 
 pub fn generate() -> Vec<String> {
