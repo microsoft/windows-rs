@@ -113,6 +113,7 @@ fn main() {
             "MOUSEEVENTF_VIRTUALDESK",
             "MOUSEEVENTF_LEFTDOWN",
             "MOUSEEVENTF_LEFTUP",
+            "MOUSEEVENTF_WHEEL",
             "GetSystemMetrics",
             "SystemParametersInfoW",
             "SPI_GETCLIENTAREAANIMATION",

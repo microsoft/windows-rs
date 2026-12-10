@@ -303,6 +303,8 @@ impl WinUiAdapter {
             window_x: f64::from(window_position.x),
             window_y: f64::from(window_position.y),
             pointer_id: local.PointerId()?,
+            wheel_delta: properties.MouseWheelDelta()?,
+            is_horizontal_mouse_wheel: properties.IsHorizontalMouseWheel()?,
             modifiers: Self::input_modifiers_from_virtual_keys(args.KeyModifiers()?),
             capture_succeeded,
             is_captured,

@@ -3,6 +3,7 @@ use super::*;
 struct Fixture {
     enabled: bool,
     moved: Option<PointerEventInfo>,
+    wheel: Option<PointerEventInfo>,
     focused: bool,
     outside_released: bool,
 }
@@ -11,6 +12,7 @@ struct Fixture {
 enum Message {
     Enable,
     Moved(PointerEventInfo),
+    Wheel(PointerEventInfo),
     Focused(FocusEventInfo),
     Blurred,
     Outside(PointerEventInfo),
@@ -24,6 +26,7 @@ impl Component for Fixture {
         Self {
             enabled: input.1,
             moved: None,
+            wheel: None,
             focused: false,
             outside_released: false,
         }
@@ -38,6 +41,7 @@ impl Component for Fixture {
                     self.outside_released = false;
                 }
             }
+            Message::Wheel(value) => self.wheel = Some(value),
             Message::Focused(value) => {
                 self.focused = value.is_direct && value.state == ElementFocusState::Pointer;
             }
@@ -53,6 +57,7 @@ impl Component for Fixture {
             .background(Color::rgb(240, 240, 240))
             .is_tab_stop(true)
             .on_pointer_moved(context.callback(Message::Moved))
+            .on_pointer_wheel_changed(context.callback(Message::Wheel))
             .on_got_focus(context.callback(Message::Focused))
             .on_lost_focus(context.callback(|_| Message::Blurred))
             .content(
@@ -91,6 +96,15 @@ impl Component for Fixture {
                 )
             },
         );
+        let wheel = self.wheel.map_or_else(
+            || "No wheel".to_owned(),
+            |value| {
+                format!(
+                    "Delta {}; horizontal {}",
+                    value.wheel_delta, value.is_horizontal_mouse_wheel
+                )
+            },
+        );
         context.window_visuals(WindowVisuals::new().client_size(640.0, 400.0));
         context.window_frame(
             format!(
@@ -119,6 +133,7 @@ impl Component for Fixture {
                             .content(TextBlock::new().automation_id("outside").text("Outside")),
                     )),
                 TextBlock::new().automation_id("pointer").text(state),
+                TextBlock::new().automation_id("wheel").text(wheel),
                 TextBlock::new()
                     .automation_id("outside-state")
                     .text(if self.outside_released {
@@ -143,6 +158,52 @@ impl Component for Fixture {
 
 pub fn run(capture: bool, enabled: bool) -> windows_core::Result<()> {
     App::run_component::<Fixture>((capture, enabled))
+}
+
+pub fn run_wheel() -> windows_core::Result<()> {
+    App::run_component::<WheelFixture>(())
+}
+
+struct WheelFixture {
+    wheel: Option<PointerEventInfo>,
+}
+
+impl Component for WheelFixture {
+    type Input = ();
+    type Message = PointerEventInfo;
+
+    fn create(_: &(), _: &ComponentContext<Self>) -> Self {
+        Self { wheel: None }
+    }
+
+    fn update(&mut self, message: PointerEventInfo, _: &ComponentContext<Self>) {
+        self.wheel = Some(message);
+    }
+
+    fn view(&self, _: &(), context: &mut ViewContext<Self>) -> View {
+        let wheel = self.wheel.map_or_else(
+            || "No wheel".to_owned(),
+            |value| {
+                format!(
+                    "Delta {}; horizontal {}",
+                    value.wheel_delta, value.is_horizontal_mouse_wheel
+                )
+            },
+        );
+        context.window_visuals(WindowVisuals::new().client_size(640.0, 400.0));
+        context.window_frame(
+            "Reactor UI fixture: pointer-wheel",
+            StackPanel::new().margin(20.0).spacing(12.0).children((
+                Border::new()
+                    .width(200.0)
+                    .height(120.0)
+                    .background(Color::rgb(240, 240, 240))
+                    .on_pointer_wheel_changed(context.callback(|value| value))
+                    .content(TextBlock::new().automation_id("left").text("Left")),
+                TextBlock::new().automation_id("wheel").text(wheel),
+            )),
+        )
+    }
 }
 
 struct ClickFixture {

@@ -463,6 +463,7 @@ pub fn run(fixture: &str) -> windows_core::Result<()> {
         "pointer-capture-added" => pointer::run(true, false)?,
         "pointer-focus-mounted" => pointer::run(false, true)?,
         "pointer-focus-added" => pointer::run(false, false)?,
+        "pointer-wheel" => pointer::run_wheel()?,
         "pointer-clicks" => pointer::run_clicks()?,
         "pointer-routing" => pointer::run_routing()?,
         "pointer-cursor" => pointer::run_cursor()?,

@@ -27,12 +27,17 @@ impl Drop for PointerInput {
 }
 
 pub fn send_mouse(flags: i32, x: i32, y: i32) -> Result<()> {
+    send_mouse_with_data(flags, x, y, 0)
+}
+
+pub fn send_mouse_with_data(flags: i32, x: i32, y: i32, data: i32) -> Result<()> {
     let mut input = INPUT {
         r#type: INPUT_MOUSE as u32,
         Anonymous: INPUT_0 {
             mi: MOUSEINPUT {
                 dx: x,
                 dy: y,
+                mouseData: data as u32,
                 dwFlags: flags as u32,
                 ..Default::default()
             },

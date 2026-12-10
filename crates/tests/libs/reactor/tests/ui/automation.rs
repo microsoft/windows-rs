@@ -929,6 +929,17 @@ impl Automation {
         Ok(())
     }
 
+    pub fn pointer_wheel(&self, delta: i32) -> Result<()> {
+        eprintln!("mouse wheel {delta}");
+        let _coordinates = PhysicalCoordinates::new()?;
+        let pressed = self.pressed.lock().unwrap();
+        self.pointer_over_process()?;
+        if *pressed || unsafe { GetAsyncKeyState(0x01) } & i16::MIN != 0 {
+            return Err("left mouse button is already held".into());
+        }
+        send_mouse_with_data(MOUSEEVENTF_WHEEL, 0, 0, delta)
+    }
+
     pub fn type_text(&self, id: &str, text: &str) -> Result<()> {
         eprintln!("type Unicode input {text:?} into {id:?}");
         let element = self.focus(id)?;

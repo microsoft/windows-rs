@@ -414,6 +414,10 @@ name = "PointerCaptureLost"
 name = "PointerCanceled"
 
 [[objects.events]]
+name = "PointerWheelChanged"
+adapter = "pointer"
+
+[[objects.events]]
 name = "DoubleTapped"
 
 [[objects.events]]

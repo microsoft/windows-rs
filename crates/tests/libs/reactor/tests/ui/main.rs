@@ -195,6 +195,16 @@ fn pointer_focus_policy_added_to_existing_border() -> Result<()> {
 }
 
 #[test]
+fn pointer_wheel_changed_delivers_delta() -> Result<()> {
+    process::run("pointer-wheel", |ui| {
+        ui.pointer_move("left", 0.5, 0.5)?;
+        ui.name("wheel", "No wheel")?;
+        ui.pointer_wheel(120)?;
+        ui.name("wheel", "Delta 120; horizontal false")
+    })
+}
+
+#[test]
 fn queued_clicks_reach_the_callback_they_fired_under() -> Result<()> {
     process::run("pointer-clicks", |ui| {
         ui.name("clicks", "Clicks 0")?;

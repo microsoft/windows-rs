@@ -1471,6 +1471,8 @@ pub struct PointerEventInfo {
     pub window_x: f64,
     pub window_y: f64,
     pub pointer_id: u32,
+    pub wheel_delta: i32,
+    pub is_horizontal_mouse_wheel: bool,
     pub modifiers: InputModifiers,
     pub capture_succeeded: Option<bool>,
     pub is_captured: bool,
