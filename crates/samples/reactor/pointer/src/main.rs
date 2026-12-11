@@ -18,9 +18,7 @@ struct Pointer {
     modifiers: InputModifiers,
     width: f64,
     drag_start: Option<(f64, f64)>,
-    wheel_remainder: i32,
-    zoom_steps: i32,
-    last_wheel_delta: i32,
+    zoom: f64,
 }
 
 impl Component for Pointer {
@@ -30,7 +28,7 @@ impl Component for Pointer {
     fn create(_input: &(), _context: &ComponentContext<Self>) -> Self {
         Self {
             width: 260.0,
-            zoom_steps: 4,
+            zoom: 1.0,
             ..Default::default()
         }
     }
@@ -40,15 +38,9 @@ impl Component for Pointer {
             Message::Tracked(info) => self.position = Some((info.x, info.y)),
             Message::Pressed(info) => self.modifiers = info.modifiers,
             Message::Wheel(info) => {
-                self.last_wheel_delta = info.wheel_delta;
-                self.wheel_remainder += info.wheel_delta;
-                while self.wheel_remainder >= 120 {
-                    self.wheel_remainder -= 120;
-                    self.zoom_steps = (self.zoom_steps + 1).clamp(0, 12);
-                }
-                while self.wheel_remainder <= -120 {
-                    self.wheel_remainder += 120;
-                    self.zoom_steps = (self.zoom_steps - 1).clamp(0, 12);
+                if !info.is_horizontal_mouse_wheel {
+                    self.zoom =
+                        (self.zoom + f64::from(info.wheel_delta) / 120.0 * 0.15).clamp(0.5, 2.3);
                 }
             }
             Message::Exited => self.position = None,
@@ -83,8 +75,7 @@ impl Component for Pointer {
             self.modifiers.contains(InputModifiers::ALT),
             self.modifiers.contains(InputModifiers::WINDOWS),
         );
-        let zoom = 0.5 + f64::from(self.zoom_steps) * 0.15;
-        let bubble_size = 24.0 * zoom;
+        let bubble_size = 36.0 * self.zoom;
 
         // Pointer capture keeps move events flowing to the handle while it is dragged, and
         // window_x stays stable even though the handle itself moves.
@@ -116,10 +107,6 @@ impl Component for Pointer {
                 StackPanel::new().spacing(12.0).children((
                     TextBlock::new().text(tracking).font_size(20.0),
                     modifiers,
-                    TextBlock::new().text(format!(
-                        "Wheel zoom x{zoom:.2} (last delta {}, remainder {})",
-                        self.last_wheel_delta, self.wheel_remainder
-                    )),
                     Border::new()
                         .background(if self.position.is_some() {
                             Color::rgb(40, 160, 90)
@@ -134,17 +121,21 @@ impl Component for Pointer {
                         .on_pointer_moved(context.callback(Message::Tracked))
                         .on_pointer_exited(context.callback(|_| Message::Exited))
                         .on_pointer_pressed(context.callback(Message::Pressed))
-                        .on_pointer_wheel_changed(context.callback(Message::Wheel))
                         .content(
                             TextBlock::new()
-                                .text("Move here, click with modifiers, or wheel to zoom")
+                                .text("Move here, or hold modifier keys and click")
                                 .foreground(white),
                         ),
+                    TextBlock::new().text(format!(
+                        "Wheel over the circle panel to resize: {:.0}%",
+                        self.zoom * 100.0
+                    )),
                     Border::new()
                         .width(360.0)
                         .height(130.0)
                         .horizontal_alignment(HorizontalAlignment::Left)
                         .background(Color::rgb(24, 24, 24))
+                        .on_pointer_wheel_changed(context.callback(Message::Wheel))
                         .padding(Thickness::uniform(14.0))
                         .content(
                             Grid::new().children((Border::new()

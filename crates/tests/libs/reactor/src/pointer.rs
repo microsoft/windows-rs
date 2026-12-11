@@ -3,7 +3,6 @@ use super::*;
 struct Fixture {
     enabled: bool,
     moved: Option<PointerEventInfo>,
-    wheel: Option<PointerEventInfo>,
     focused: bool,
     outside_released: bool,
 }
@@ -12,7 +11,6 @@ struct Fixture {
 enum Message {
     Enable,
     Moved(PointerEventInfo),
-    Wheel(PointerEventInfo),
     Focused(FocusEventInfo),
     Blurred,
     Outside(PointerEventInfo),
@@ -26,7 +24,6 @@ impl Component for Fixture {
         Self {
             enabled: input.1,
             moved: None,
-            wheel: None,
             focused: false,
             outside_released: false,
         }
@@ -41,7 +38,6 @@ impl Component for Fixture {
                     self.outside_released = false;
                 }
             }
-            Message::Wheel(value) => self.wheel = Some(value),
             Message::Focused(value) => {
                 self.focused = value.is_direct && value.state == ElementFocusState::Pointer;
             }
@@ -57,7 +53,6 @@ impl Component for Fixture {
             .background(Color::rgb(240, 240, 240))
             .is_tab_stop(true)
             .on_pointer_moved(context.callback(Message::Moved))
-            .on_pointer_wheel_changed(context.callback(Message::Wheel))
             .on_got_focus(context.callback(Message::Focused))
             .on_lost_focus(context.callback(|_| Message::Blurred))
             .content(
@@ -96,15 +91,6 @@ impl Component for Fixture {
                 )
             },
         );
-        let wheel = self.wheel.map_or_else(
-            || "No wheel".to_owned(),
-            |value| {
-                format!(
-                    "Delta {}; horizontal {}",
-                    value.wheel_delta, value.is_horizontal_mouse_wheel
-                )
-            },
-        );
         context.window_visuals(WindowVisuals::new().client_size(640.0, 400.0));
         context.window_frame(
             format!(
@@ -133,7 +119,6 @@ impl Component for Fixture {
                             .content(TextBlock::new().automation_id("outside").text("Outside")),
                     )),
                 TextBlock::new().automation_id("pointer").text(state),
-                TextBlock::new().automation_id("wheel").text(wheel),
                 TextBlock::new()
                     .automation_id("outside-state")
                     .text(if self.outside_released {
@@ -166,6 +151,7 @@ pub fn run_wheel() -> windows_core::Result<()> {
 
 struct WheelFixture {
     wheel: Option<PointerEventInfo>,
+    deliveries: usize,
 }
 
 impl Component for WheelFixture {
@@ -173,11 +159,16 @@ impl Component for WheelFixture {
     type Message = PointerEventInfo;
 
     fn create(_: &(), _: &ComponentContext<Self>) -> Self {
-        Self { wheel: None }
+        Self {
+            wheel: None,
+            deliveries: 0,
+        }
     }
 
     fn update(&mut self, message: PointerEventInfo, _: &ComponentContext<Self>) {
+        eprintln!("wheel: update {message:?}");
         self.wheel = Some(message);
+        self.deliveries += 1;
     }
 
     fn view(&self, _: &(), context: &mut ViewContext<Self>) -> View {
@@ -198,9 +189,110 @@ impl Component for WheelFixture {
                     .width(200.0)
                     .height(120.0)
                     .background(Color::rgb(240, 240, 240))
-                    .on_pointer_wheel_changed(context.callback(|value| value))
+                    .on_pointer_wheel_changed(context.callback(|value| {
+                        eprintln!("wheel: callback {value:?}");
+                        value
+                    }))
                     .content(TextBlock::new().automation_id("left").text("Left")),
                 TextBlock::new().automation_id("wheel").text(wheel),
+                TextBlock::new()
+                    .automation_id("deliveries")
+                    .text(self.deliveries.to_string()),
+            )),
+        )
+    }
+}
+
+pub(super) struct WheelRoutingFixture {
+    mode: usize,
+    calls: Rc<std::cell::RefCell<Vec<&'static str>>>,
+}
+
+#[derive(Clone)]
+pub(super) enum WheelRoutingMessage {
+    Mode,
+    Call,
+}
+
+impl Component for WheelRoutingFixture {
+    type Input = ();
+    type Message = WheelRoutingMessage;
+
+    fn create(_: &(), _: &ComponentContext<Self>) -> Self {
+        Self {
+            mode: 0,
+            calls: Rc::default(),
+        }
+    }
+
+    fn update(&mut self, message: Self::Message, _: &ComponentContext<Self>) {
+        if matches!(message, WheelRoutingMessage::Mode) {
+            self.mode = (self.mode + 1) % 4;
+            self.calls.borrow_mut().clear();
+        }
+    }
+
+    fn view(&self, _: &(), context: &mut ViewContext<Self>) -> View {
+        let calls = Rc::clone(&self.calls);
+        let notify = context.message(WheelRoutingMessage::Call);
+        let callback: PointerCallback = if self.mode == 0 {
+            Callback::new(move |value: PointerEventInfo| {
+                eprintln!("wheel: queued {value:?}");
+                calls.borrow_mut().push("queued");
+                notify.call(());
+            })
+            .into()
+        } else {
+            let handled = self.mode == 2;
+            RoutedCallback::new(move |value: PointerEventInfo| {
+                eprintln!("wheel: routed {value:?}; handled {handled}");
+                calls.borrow_mut().push("routed");
+                notify.call(());
+                handled
+            })
+            .into()
+        };
+        let mut target = Border::new()
+            .height(1000.0)
+            .background(Color::rgb(240, 240, 240))
+            .content(
+                TextBlock::new()
+                    .automation_id("wheel-target")
+                    .text("Wheel target")
+                    .vertical_alignment(VerticalAlignment::Top),
+            );
+        if self.mode != 3 {
+            target = target.on_pointer_wheel_changed(callback);
+        }
+        let calls = Rc::clone(&self.calls);
+        let notify = context.message(WheelRoutingMessage::Call);
+        context.window_frame(
+            "Reactor UI fixture: pointer-wheel-routing",
+            StackPanel::new().margin(20.0).spacing(12.0).children((
+                Button::new()
+                    .automation_id("mode")
+                    .content("Change mode")
+                    .on_click(context.message(WheelRoutingMessage::Mode)),
+                ScrollViewer::new()
+                    .automation_id("wheel-scroll")
+                    .width(300.0)
+                    .height(180.0)
+                    .content(
+                        Border::new()
+                            .on_pointer_wheel_changed(RoutedCallback::new(move |value| {
+                                eprintln!("wheel: parent {value:?}");
+                                calls.borrow_mut().push("parent");
+                                notify.call(());
+                                false
+                            }))
+                            .content(target),
+                    ),
+                TextBlock::new()
+                    .automation_id("mode-state")
+                    .text(self.mode.to_string()),
+                TextBlock::new()
+                    .automation_id("calls")
+                    .text(self.calls.borrow().join(", ")),
             )),
         )
     }

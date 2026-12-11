@@ -199,9 +199,79 @@ fn pointer_wheel_changed_delivers_delta() -> Result<()> {
     process::run("pointer-wheel", |ui| {
         ui.pointer_move("left", 0.5, 0.5)?;
         ui.name("wheel", "No wheel")?;
-        ui.pointer_wheel(120)?;
-        ui.name("wheel", "Delta 120; horizontal false")
+        ui.pointer_wheel("left", 120)?;
+        ui.name("wheel", "Delta 120; horizontal false")?;
+        ui.pointer_wheel("left", -120)?;
+        ui.name("wheel", "Delta -120; horizontal false")
     })
+}
+
+#[test]
+fn pointer_wheel_preserves_axis_small_deltas_and_repeated_delivery() -> Result<()> {
+    process::run("pointer-wheel", |ui| {
+        ui.pointer_move("left", 0.5, 0.5)?;
+        for (index, (delta, horizontal)) in [
+            (30, false),
+            (30, false),
+            (-30, false),
+            (120, true),
+            (-120, true),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            ui.pointer_wheel_axis("left", delta, horizontal)?;
+            ui.name("deliveries", &(index + 1).to_string())?;
+            ui.name("wheel", &format!("Delta {delta}; horizontal {horizontal}"))?;
+        }
+        Ok(())
+    })
+}
+
+#[test]
+fn pointer_wheel_routing_controls_ancestor_scrolling() -> Result<()> {
+    process::run("pointer-wheel-routing", |ui| wheel_routing(ui, 0))?;
+    process::run("pointer-wheel-routing", |ui| wheel_routing(ui, 1))?;
+    process::run("pointer-wheel-routing", |ui| wheel_routing(ui, 2))?;
+    process::run("pointer-wheel-routing", |ui| wheel_routing(ui, 3))?;
+    process::run("pointer-wheel-routing", |ui| wheel_routing(ui, 4))
+}
+
+fn wheel_routing(ui: &Automation, index: usize) -> Result<()> {
+    let expected = [
+        "parent, queued",
+        "routed, parent",
+        "routed",
+        "parent",
+        "parent, queued",
+    ][index];
+    for mode in 1..=index {
+        ui.invoke("mode")?;
+        ui.name("mode-state", &(mode % 4).to_string())?;
+    }
+    let scroll = unsafe {
+        ui.element("wheel-scroll")?
+            .GetCurrentPatternAs::<IUIAutomationScrollPattern>(10004)?
+    };
+    ui.wait(
+        "scroll starts at top",
+        || unsafe { scroll.CurrentVerticalScrollPercent() },
+        |offset| *offset == 0.0,
+    )?;
+    ui.pointer_move("wheel-target", 0.5, 0.5)?;
+    ui.pointer_wheel("wheel-target", -120)?;
+    ui.name("calls", expected)?;
+    if index == 2 {
+        ui.name_stays("calls", expected, Duration::from_millis(300))?;
+        assert_eq!(unsafe { scroll.CurrentVerticalScrollPercent()? }, 0.0);
+    } else {
+        ui.wait(
+            "unhandled wheel scrolls ancestor",
+            || unsafe { scroll.CurrentVerticalScrollPercent() },
+            |offset| *offset > 0.0,
+        )?;
+    }
+    Ok(())
 }
 
 #[test]

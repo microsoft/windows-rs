@@ -1471,7 +1471,10 @@ pub struct PointerEventInfo {
     pub window_x: f64,
     pub window_y: f64,
     pub pointer_id: u32,
+    /// Native wheel delta, not pixels or lines. One wheel detent is 120; smaller deltas are
+    /// preserved. Positive values mean up for a vertical wheel and right for a horizontal wheel.
     pub wheel_delta: i32,
+    /// Whether the wheel delta is horizontal rather than vertical.
     pub is_horizontal_mouse_wheel: bool,
     pub modifiers: InputModifiers,
     pub capture_succeeded: Option<bool>,
@@ -1486,6 +1489,8 @@ pub struct PointerEventInfo {
 /// Closures and [`Callback`] values retain queued delivery. A [`RoutedCallback`] runs during
 /// native input delivery and returns whether to stop routing. Use it to resolve hit tests against
 /// submitted geometry before queuing component messages, not to run component updates directly.
+/// For wheel input, queued callbacks cannot prevent ancestor scrolling; a routed handler can
+/// return `true` to mark the event handled before it reaches the scrolling ancestor.
 ///
 /// Replacing a handler, including changing its delivery mode, preserves queued occurrences and
 /// their original callbacks. Removing the handler or its owner cancels pending occurrences.
