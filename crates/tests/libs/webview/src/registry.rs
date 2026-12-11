@@ -28,6 +28,7 @@ pub static FIXTURES: &[(&str, FixtureFn)] = &[
         "Script_ExecuteReturnsValue",
         scripting::execute_returns_value,
     ),
+    ("Script_ExecuteWithResult", scripting::execute_with_result),
     ("Script_OnDocumentCreated", scripting::on_document_created),
     ("Ipc_PageToHost", ipc::page_to_host),
     ("Ipc_HostToPageRoundTrip", ipc::host_to_page_round_trip),
@@ -35,8 +36,16 @@ pub static FIXTURES: &[(&str, FixtureFn)] = &[
     ("DevTools_CallReturnsJson", devtools::call_returns_json),
     ("DevTools_EventReceived", devtools::event_received),
     (
+        "Download_DeferredAndSubscriptions",
+        download::deferred_download_and_subscriptions,
+    ),
+    (
         "Protocol_WebResourceServedFromMemory",
         protocol::web_resource_served_from_memory,
+    ),
+    (
+        "Protocol_FiltersAreIndependentOfSubscriptions",
+        protocol::filters_are_independent_of_subscriptions,
     ),
     (
         "Protocol_DeferredResourceResponse",
@@ -79,10 +88,18 @@ pub static FIXTURES: &[(&str, FixtureFn)] = &[
         settings::user_agent_round_trip,
     ),
     (
+        "Settings_CallerDefinedInterfaces",
+        settings::caller_defined_interfaces,
+    ),
+    (
         "Settings_WebMessageEnabledGatesIpc",
         settings::web_message_enabled_gates_ipc,
     ),
     ("Profile_PrivateMode", profile::private_mode),
+    (
+        "Profile_ClearBrowsingDataCompletion",
+        profile::clear_browsing_data_completion,
+    ),
     (
         "Profile_ColorSchemeRoundTrip",
         profile::color_scheme_round_trip,

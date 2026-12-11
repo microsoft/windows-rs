@@ -1,14 +1,5 @@
 use super::*;
 
-/// Decodes a caller-owned string returned by a fallible WebView2 getter into
-/// an owned `String`, freeing the buffer and treating a failed call as empty.
-/// See [`take`] for the ownership and freeing contract.
-pub(crate) unsafe fn take_result(value: Result<PWSTR>) -> String {
-    value
-        .map(|value| unsafe { take(value) })
-        .unwrap_or_default()
-}
-
 /// Decodes a caller-owned string returned by WebView2 into an owned `String`
 /// and frees the original buffer with `CoTaskMemFree`, as required for WebView2
 /// `[out]` string parameters.
@@ -20,6 +11,15 @@ pub(crate) unsafe fn take(value: PWSTR) -> String {
     let result = unsafe { PCWSTR::from_raw(value.0).to_string().unwrap_or_default() };
     unsafe { CoTaskMemFree(value.0 as *mut _) };
     result
+}
+
+/// Decodes a borrowed string passed to a WebView2 callback into an owned `String`.
+pub(crate) unsafe fn borrow(value: &PCWSTR) -> String {
+    if value.is_null() {
+        return String::new();
+    }
+
+    unsafe { value.to_string().unwrap_or_default() }
 }
 
 /// Allocates a null-terminated UTF-16 copy of `value` with `CoTaskMemAlloc`,

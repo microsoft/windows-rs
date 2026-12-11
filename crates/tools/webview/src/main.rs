@@ -1,20 +1,27 @@
-//! Regenerate WebView2 COM bindings from the SDK headers selected by WEBVIEW2_VERSION.
+//! Regenerate WebView2 wrappers, callbacks, and private COM bindings from the pinned SDK headers.
 //!
 //! Update this pin and WEBVIEW2_VER in windows-reactor-setup together. Run
-//! `cargo run -p tool-webview` for `crates/libs/webview/src/bindings.rs`, and tool-reactor-metadata
+//! `cargo run -p tool-webview` for `crates/libs/webview/src/`, and tool-reactor-metadata
 //! for the matching Core.winmd. Then run tool-reactor for the XAML projection.
 //! Intermediate RDL, winmd, and omission reports are written under `target/webview`.
 //! These SDK/projection pins do not select the user's WebView2 browser runtime.
 
 use helpers::*;
-use windows_clang::{Input, Target, capture_partial, projection};
+use windows_clang::{Input, Target, capture_partial, projection as native};
 use windows_rdl::*;
+
+mod projection;
 
 const WEBVIEW2_PKG: &str = "Microsoft.Web.WebView2";
 const WEBVIEW2_VERSION: &str = "1.0.4078.44";
 
 fn main() {
     let time = std::time::Instant::now();
+
+    if std::env::args().any(|arg| arg == "--projection-only") {
+        generate();
+        return;
+    }
 
     ensure_libclang();
 
@@ -38,7 +45,7 @@ fn main() {
         windows_metadata::reader::File::read("crates\\libs\\default\\Windows.winmd").unwrap(),
         windows_metadata::reader::File::read("crates\\libs\\default\\Windows.Win32.winmd").unwrap(),
     ]);
-    let references = projection::References {
+    let references = native::References {
         metadata: &metadata,
         native_prefixes: &["", "ABI"],
         delegate_prefix: Some("I"),
@@ -81,7 +88,7 @@ fn main() {
     .map(|name| {
         (
             name.into(),
-            projection::Import {
+            native::Import {
                 library: "WebView2Loader.dll".into(),
                 name: None,
             },
@@ -89,10 +96,10 @@ fn main() {
     })
     .collect();
     let captured = capture_partial(&inputs, &[Target::X86, Target::X64, Target::Arm64]).unwrap();
-    let projected = projection::project_partial_with_options(
+    let projected = native::project_partial_with_options(
         captured,
         "WebView2",
-        &projection::Options {
+        &native::Options {
             imports: Some(&imports),
             references: Some(&references),
         },
@@ -134,7 +141,16 @@ fn main() {
         .write()
         .unwrap();
 
-    windows_bindgen::bindgen(["--etc", "crates/tools/webview/src/webview.txt"]);
+    generate();
 
     println!("Finished in {:.2}s", time.elapsed().as_secs_f32());
+}
+
+fn generate() {
+    let mut args = vec![
+        "--etc".into(),
+        "crates/tools/webview/src/webview.txt".into(),
+    ];
+    args.extend(projection::generate());
+    windows_bindgen::bindgen(args);
 }

@@ -3,6 +3,7 @@
 #![windows_subsystem = "console"]
 
 use std::io::{IsTerminal, Write};
+use std::process::ExitCode;
 
 mod fixtures;
 mod harness;
@@ -10,14 +11,14 @@ mod registry;
 
 use harness::Harness;
 
-fn main() {
+fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
 
     if args.iter().any(|arg| arg == "--list-fixtures") {
         for (name, _) in registry::FIXTURES {
             println!("{name}");
         }
-        return;
+        return ExitCode::SUCCESS;
     }
 
     let filter = args
@@ -31,10 +32,9 @@ fn main() {
         Ok(harness) => harness,
         Err(error) => {
             println!("TAP version 14");
-            println!("1..0");
-            println!("# SKIP windows-webview: WebView2 runtime unavailable ({error:?})");
+            println!("Bail out! WebView2 bootstrap failed: {error:?}");
             let _ = std::io::stdout().flush();
-            return;
+            return ExitCode::FAILURE;
         }
     };
 
@@ -81,5 +81,9 @@ fn main() {
     #[cfg(windows_cast_diagnostics)]
     assert_eq!(windows_core::imp::live_objects(), Default::default());
 
-    std::process::exit(if failures > 0 { 1 } else { 0 });
+    if failures > 0 {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
 }

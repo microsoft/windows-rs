@@ -1,5 +1,4 @@
 use super::*;
-use crate::handler::subscription;
 
 /// A 32-bit RGBA color, used for the browser's
 /// [default background](Controller::set_default_background_color).
@@ -106,14 +105,12 @@ impl ControllerOptions {
     }
 }
 
-/// Hosts a WebView2 browser inside a parent window, controlling its bounds,
-/// visibility, and lifetime.
-pub struct Controller(pub(crate) ICoreWebView2Controller);
-
 impl Controller {
-    /// Returns the [`WebView`] used to navigate and script the hosted browser.
-    pub fn webview(&self) -> Result<WebView> {
-        unsafe { Ok(WebView(self.0.CoreWebView2()?)) }
+    /// Returns the bounds of the browser within the parent window as `(left, top, right, bottom)`
+    /// pixels.
+    pub fn bounds(&self) -> Result<(i32, i32, i32, i32)> {
+        let rect = unsafe { self.0.Bounds()? };
+        Ok((rect.left, rect.top, rect.right, rect.bottom))
     }
 
     /// Sets the bounds of the browser within the parent window, in pixels.
@@ -130,46 +127,6 @@ impl Controller {
         }
     }
 
-    /// Shows or hides the browser.
-    pub fn set_visible(&self, visible: bool) -> Result<()> {
-        unsafe { self.0.SetIsVisible(visible) }.ok()
-    }
-
-    /// Closes the browser and releases its resources.
-    pub fn close(&self) -> Result<()> {
-        unsafe { self.0.Close() }.ok()
-    }
-
-    /// Tells the browser that the parent window moved, so it can reposition any
-    /// popups and dialogs it owns. Call this from the host's `WM_MOVE` handler.
-    pub fn notify_parent_window_position_changed(&self) -> Result<()> {
-        unsafe { self.0.NotifyParentWindowPositionChanged() }.ok()
-    }
-
-    /// Returns `true` if files dragged from outside the application can be
-    /// dropped onto the browser.
-    pub fn allow_external_drop(&self) -> Result<bool> {
-        let source: ICoreWebView2Controller4 = self.0.cast()?;
-        Ok(unsafe { source.AllowExternalDrop()? }.as_bool())
-    }
-
-    /// Sets whether files dragged from outside the application can be dropped
-    /// onto the browser. Disable it when the host wants to handle drops itself.
-    pub fn set_allow_external_drop(&self, allow: bool) -> Result<()> {
-        let source: ICoreWebView2Controller4 = self.0.cast()?;
-        unsafe { source.SetAllowExternalDrop(allow) }.ok()
-    }
-
-    /// Returns the zoom factor applied to the page, where `1.0` is 100%.
-    pub fn zoom_factor(&self) -> f64 {
-        unsafe { self.0.ZoomFactor() }.unwrap_or(1.0)
-    }
-
-    /// Sets the zoom factor applied to the page, where `1.0` is 100%.
-    pub fn set_zoom_factor(&self, zoom_factor: f64) -> Result<()> {
-        unsafe { self.0.SetZoomFactor(zoom_factor) }.ok()
-    }
-
     /// Returns the color painted behind the page before content loads and
     /// wherever the page is transparent.
     pub fn default_background_color(&self) -> Result<Color> {
@@ -184,86 +141,5 @@ impl Controller {
     pub fn set_default_background_color(&self, color: Color) -> Result<()> {
         let source: ICoreWebView2Controller2 = self.0.cast()?;
         unsafe { source.SetDefaultBackgroundColor(color.to_raw()) }.ok()
-    }
-
-    /// Returns the scale used to rasterize page content, which the browser
-    /// derives from the monitor DPI.
-    pub fn rasterization_scale(&self) -> Result<f64> {
-        let source: ICoreWebView2Controller3 = self.0.cast()?;
-        unsafe { source.RasterizationScale() }
-    }
-
-    /// Sets the scale used to rasterize page content.
-    ///
-    /// Disable monitor-scale detection first so browser DPI changes do not
-    /// override this value.
-    pub fn set_rasterization_scale(&self, scale: f64) -> Result<()> {
-        let source: ICoreWebView2Controller3 = self.0.cast()?;
-        unsafe { source.SetRasterizationScale(scale) }.ok()
-    }
-
-    /// Returns `true` if the browser updates the
-    /// [rasterization scale](Self::rasterization_scale) automatically as the
-    /// monitor DPI changes.
-    pub fn should_detect_monitor_scale_changes(&self) -> Result<bool> {
-        let source: ICoreWebView2Controller3 = self.0.cast()?;
-        Ok(unsafe { source.ShouldDetectMonitorScaleChanges()? }.as_bool())
-    }
-
-    /// Sets whether the browser updates the
-    /// [rasterization scale](Self::rasterization_scale) automatically as the
-    /// monitor DPI changes. Disable it to manage the scale yourself.
-    pub fn set_should_detect_monitor_scale_changes(&self, detect: bool) -> Result<()> {
-        let source: ICoreWebView2Controller3 = self.0.cast()?;
-        unsafe { source.SetShouldDetectMonitorScaleChanges(detect) }.ok()
-    }
-
-    /// Moves focus into the browser, as if focus arrived for the given
-    /// [`reason`](MoveFocusReason). Call this from the host's `WM_SETFOCUS`
-    /// handler so the browser takes keyboard focus.
-    pub fn move_focus(&self, reason: MoveFocusReason) -> Result<()> {
-        unsafe { self.0.MoveFocus(reason.to_raw()) }.ok()
-    }
-
-    /// Subscribes to the got-focus event, raised when the browser gains focus.
-    pub fn on_got_focus<F: FnMut() + 'static>(&self, handler: F) -> Result<EventRegistration> {
-        let handler = handler::FocusChanged::create(handler);
-        let mut token = Default::default();
-        unsafe { self.0.add_GotFocus(&handler, &mut token).ok()? };
-        let source = self.0.clone();
-        Ok(EventRegistration::new(move || {
-            let _ = unsafe { source.remove_GotFocus(token) };
-        }))
-    }
-
-    /// Subscribes to the lost-focus event, raised when the browser loses focus.
-    pub fn on_lost_focus<F: FnMut() + 'static>(&self, handler: F) -> Result<EventRegistration> {
-        let handler = handler::FocusChanged::create(handler);
-        let mut token = Default::default();
-        unsafe { self.0.add_LostFocus(&handler, &mut token).ok()? };
-        let source = self.0.clone();
-        Ok(EventRegistration::new(move || {
-            let _ = unsafe { source.remove_LostFocus(token) };
-        }))
-    }
-
-    subscription! {
-        /// Subscribes to the move-focus-requested event, raised when focus is
-        /// leaving the browser (for example the user tabbed past the last
-        /// element). Move focus to the appropriate host control and call
-        /// [`MoveFocusRequestedArgs::set_handled`]. Wiring this is what keeps Tab
-        /// navigation and screen readers working when the browser is embedded.
-        on_move_focus_requested(MoveFocusRequestedArgs) =>
-            MoveFocusRequested, add_MoveFocusRequested / remove_MoveFocusRequested
-    }
-
-    subscription! {
-        /// Subscribes to the accelerator-key-pressed event, raised for
-        /// browser-level keys (such as function keys or a key combined with Ctrl
-        /// or Alt) before the page handles them. Inspect
-        /// [`AcceleratorKeyPressedArgs`] to implement application keyboard
-        /// shortcuts.
-        on_accelerator_key_pressed(AcceleratorKeyPressedArgs) =>
-            AcceleratorKeyPressed, add_AcceleratorKeyPressed / remove_AcceleratorKeyPressed
     }
 }

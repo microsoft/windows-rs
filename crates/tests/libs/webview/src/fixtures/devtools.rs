@@ -48,7 +48,7 @@ pub fn event_received(harness: &Harness) {
 
     let Ok(registration) =
         webview.on_dev_tools_protocol_event("Runtime.consoleAPICalled", move |args| {
-            *sink.borrow_mut() = Some(args.parameter_object_as_json());
+            *sink.borrow_mut() = Some(args.parameter_object_as_json().unwrap());
         })
     else {
         harness.check("DevTools_Event_Subscribe", false);

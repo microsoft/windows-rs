@@ -27,10 +27,13 @@ impl Component for Browser {
         match message {
             Message::Ready(webview) => {
                 let sender = context.sender();
+                webview
+                    .add_web_resource_requested_filter("https://app.example/*")
+                    .unwrap();
                 self.registrations.push(
                     webview
-                        .on_web_resource_requested_with_args("https://app.example/*", move |args| {
-                            let uri = args.request().unwrap().uri();
+                        .on_web_resource_requested_with_args(move |args| {
+                            let uri = args.request().unwrap().uri().unwrap();
                             if uri == "https://app.example/report" {
                                 let deferral = args.defer().unwrap();
                                 _ = sender.send(Message::Request(args, deferral));
@@ -49,7 +52,7 @@ impl Component for Browser {
                 self.registrations.push(
                     webview
                         .on_web_message_received(|args| {
-                            println!("{}", args.try_web_message_as_string().unwrap());
+                            println!("page message: {:?}", args.try_web_message_as_string());
                         })
                         .unwrap(),
                 );

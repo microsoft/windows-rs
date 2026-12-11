@@ -16,15 +16,18 @@ fn main() -> Result<()> {
         .size(1024, 768)
         .run(|host| {
             let webview = host.webview();
-            let protocol =
-                webview.on_web_resource_requested("https://app.example/*", |request| {
-                    println!("serving from memory: {}", request.uri());
-                    if request.uri().ends_with("/style.css") {
-                        Some(WebResourceResponse::new(STYLE).content_type("text/css"))
-                    } else {
-                        Some(WebResourceResponse::new(INDEX).content_type("text/html"))
-                    }
-                })?;
+            webview
+                .add_web_resource_requested_filter("https://app.example/*")
+                .unwrap();
+            let protocol = webview.on_web_resource_requested(|request| {
+                let uri = request.uri().unwrap();
+                println!("serving from memory: {uri}");
+                if uri.ends_with("/style.css") {
+                    Some(WebResourceResponse::new(STYLE).content_type("text/css"))
+                } else {
+                    Some(WebResourceResponse::new(INDEX).content_type("text/html"))
+                }
+            })?;
 
             webview.navigate("https://app.example/")?;
             host.retain(protocol);

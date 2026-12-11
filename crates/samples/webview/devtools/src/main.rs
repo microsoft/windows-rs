@@ -26,15 +26,18 @@ fn main() -> Result<()> {
                 println!("Browser.getVersion -> {result:?}");
             })?;
 
-            webview.call_dev_tools_protocol_method("Runtime.enable", "{}", |_| {})?;
-
             let registration =
                 webview.on_dev_tools_protocol_event("Runtime.consoleAPICalled", |args| {
-                    println!("console event -> {}", args.parameter_object_as_json());
+                    println!("console event -> {:?}", args.parameter_object_as_json());
                 })?;
 
-            webview.navigate_to_string(PAGE)?;
             host.retain(registration);
+            let navigate = webview.clone();
+            webview.call_dev_tools_protocol_method("Runtime.enable", "{}", move |result| {
+                if let Err(error) = result.and_then(|_| navigate.navigate_to_string(PAGE)) {
+                    eprintln!("console monitoring initialization failed: {error}");
+                }
+            })?;
             Ok(())
         })
 }

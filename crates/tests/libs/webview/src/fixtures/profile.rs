@@ -3,6 +3,20 @@ use windows_window::Window;
 
 use crate::harness::Harness;
 
+pub fn clear_browsing_data_completion(harness: &Harness) {
+    let profile = harness.webview().profile().unwrap();
+    let capture = std::rc::Rc::new(());
+    let weak = std::rc::Rc::downgrade(&capture);
+    let completed = Harness::complete(|handler| {
+        profile.clear_browsing_data_all(move |result| {
+            drop(capture);
+            handler(result);
+        })
+    });
+    harness.check("Profile_ClearCompleted", matches!(completed, Some(Ok(()))));
+    harness.check("Profile_ClearCaptureReleased", weak.upgrade().is_none());
+}
+
 pub fn private_mode(harness: &Harness) {
     let Ok(window) = Window::new("selftest-private").size(640, 480).create() else {
         harness.check("Profile_Window", false);
@@ -25,7 +39,10 @@ pub fn private_mode(harness: &Harness) {
     };
 
     match webview.profile() {
-        Ok(profile) => harness.check("Profile_PrivateMode", profile.is_in_private_mode()),
+        Ok(profile) => harness.check(
+            "Profile_PrivateMode",
+            profile.is_in_private_mode() == Ok(true),
+        ),
         Err(_) => harness.check("Profile_PrivateMode", false),
     }
 
@@ -38,7 +55,7 @@ pub fn color_scheme_round_trip(harness: &Harness) {
         return;
     };
 
-    let original = profile.preferred_color_scheme();
+    let original = profile.preferred_color_scheme().unwrap();
 
     harness.check(
         "Profile_ColorScheme_SetDark",
@@ -48,7 +65,7 @@ pub fn color_scheme_round_trip(harness: &Harness) {
     );
     harness.check(
         "Profile_ColorScheme_GetterDark",
-        profile.preferred_color_scheme() == PreferredColorScheme::Dark,
+        profile.preferred_color_scheme() == Ok(PreferredColorScheme::Dark),
     );
     harness.navigate_html("<!DOCTYPE html><html></html>");
     harness.check("Profile_ColorScheme_PageDark", prefers_dark(harness));
@@ -79,6 +96,8 @@ pub fn default_download_folder_path(harness: &Harness) {
     };
     harness.check(
         "Profile_DownloadFolder_NonEmpty",
-        !profile.default_download_folder_path().is_empty(),
+        profile
+            .default_download_folder_path()
+            .is_ok_and(|path| !path.is_empty()),
     );
 }

@@ -8,7 +8,7 @@ pub fn zoom_round_trip(harness: &Harness) {
     );
     harness.check(
         "Controller_GetZoom",
-        (controller.zoom_factor() - 1.5).abs() < 1e-9,
+        (controller.zoom_factor().unwrap() - 1.5).abs() < 1e-9,
     );
     let _ = controller.set_zoom_factor(1.0);
 }

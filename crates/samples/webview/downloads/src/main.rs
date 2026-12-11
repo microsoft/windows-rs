@@ -1,6 +1,45 @@
 use std::path::Path;
 use windows_webview::*;
 
+fn start_download(
+    args: &DownloadStartingArgs,
+    downloads: &mut Vec<EventRegistration>,
+) -> Result<()> {
+    let path = args.result_file_path()?;
+    let cancel = Path::new(&path)
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().starts_with("windows-rs-cancelled"));
+
+    if cancel {
+        args.set_cancel(true).unwrap();
+        println!("canceled download: {path}");
+        return Ok(());
+    }
+
+    let operation = args.download_operation()?;
+    let bytes = operation.on_bytes_received_changed(|operation| {
+        println!(
+            "download progress: {:?} / {:?} bytes",
+            operation.bytes_received(),
+            operation.total_bytes_to_receive()
+        );
+    })?;
+    let state = operation.on_state_changed(|operation| {
+        let state = operation.state();
+        println!("download state: {state:?}");
+        if matches!(state, Ok(DownloadState::Interrupted)) {
+            println!("interrupt reason: {:?}", operation.interrupt_reason());
+        }
+    })?;
+    downloads.extend([bytes, state]);
+    println!(
+        "download starting: {:?} ({:?} bytes) -> {path}",
+        operation.uri(),
+        operation.total_bytes_to_receive(),
+    );
+    Ok(())
+}
+
 fn main() -> Result<()> {
     WebViewWindow::new("WebView2 downloads - windows-rs")
         .size(1024, 768)
@@ -10,42 +49,11 @@ fn main() -> Result<()> {
             let mut downloads: Vec<EventRegistration> = Vec::new();
 
             let download = webview.on_download_starting(move |args| {
-                let path = args.result_file_path();
-                let cancel = Path::new(&path)
-                    .file_name()
-                    .is_some_and(|name| name.to_string_lossy().starts_with("windows-rs-cancelled"));
-
-                if cancel {
-                    println!("canceling download: {path}");
+                if let Err(error) = start_download(&args, &mut downloads) {
+                    eprintln!("download setup failed; canceling: {error}");
+                    // Do not continue a download if its cancellation policy cannot be enforced.
                     args.set_cancel(true).unwrap();
-                    return;
                 }
-
-                let operation = args.download_operation().unwrap();
-                println!(
-                    "download starting: {} ({} bytes) -> {}",
-                    operation.uri(),
-                    operation.total_bytes_to_receive(),
-                    operation.result_file_path()
-                );
-
-                let bytes = operation.on_bytes_received_changed(|operation| {
-                    println!(
-                        "download progress: {} / {} bytes",
-                        operation.bytes_received(),
-                        operation.total_bytes_to_receive()
-                    );
-                });
-
-                let state = operation.on_state_changed(|operation| {
-                    let state = operation.state();
-                    println!("download state: {state:?}");
-                    if state == DownloadState::Interrupted {
-                        println!("interrupt reason: {:?}", operation.interrupt_reason());
-                    }
-                });
-
-                downloads.extend(bytes.into_iter().chain(state));
             })?;
 
             webview.navigate_to_string(
