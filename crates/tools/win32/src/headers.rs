@@ -89,6 +89,7 @@ pub const HEADERS: &[&str] = &[
     "iphlpapi.h",
     "fileapi.h",
     "processthreadsapi.h",
+    "ProcessSnapshot.h",
     "sysinfoapi.h",
     "memoryapi.h",
     "ntenclv.h",

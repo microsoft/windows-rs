@@ -49,9 +49,7 @@ fn slice() {
     assert_dispatcher_queue_function(&winmd);
 }
 
-/// A self-contained slice: every function resolves to `gdi32` or `user32` (both
-/// listed `import-libs`) and the structs/typedefs/callbacks cover the converter
-/// edges most prone to regression.
+/// A self-contained slice of imported functions, structs, typedefs, and callbacks.
 const FILTER: &[&str] = &[
     // Forced over-alignment (`__declspec(align(16))`) - must keep `#[repr(align(16))]`.
     "M128A",
@@ -96,6 +94,15 @@ const FILTER: &[&str] = &[
     // (`tagMONITORINFOEXA : public tagMONITORINFO`): the base subobject must be
     // captured as a leading `base: MONITORINFO` field, or the struct is too small.
     "MONITORINFOEXA",
+    // ProcessSnapshot.h: capture/query imports and the thread entry's pointer-sized layout.
+    "GetCurrentProcess",
+    "PssCaptureSnapshot",
+    "PssFreeSnapshot",
+    "PssQuerySnapshot",
+    "PSS_CAPTURE_THREADS",
+    "PSS_QUERY_THREAD_INFORMATION",
+    "PSS_THREAD_INFORMATION",
+    "PSS_THREAD_ENTRY",
 ];
 
 fn assert_dispatcher_queue_function(winmd: &str) {
