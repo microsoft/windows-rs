@@ -3,9 +3,13 @@ windows_link::link!("gdi32.dll" "system" fn CreateCompatibleBitmap(hdc : HDC, cx
 windows_link::link!("gdi32.dll" "system" fn CreateCompatibleDC(hdc : HDC) -> HDC);
 windows_link::link!("gdi32.dll" "system" fn DeleteDC(hdc : HDC) -> BOOL);
 windows_link::link!("gdi32.dll" "system" fn DeleteObject(ho : HGDIOBJ) -> BOOL);
+windows_link::link!("kernel32.dll" "system" fn GetCurrentProcess() -> HANDLE);
 windows_link::link!("user32.dll" "system" fn GetMessageA(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT) -> BOOL);
 windows_link::link!("user32.dll" "system" fn MessageBoxA(hwnd : HWND, lptext : PCSTR, lpcaption : PCSTR, utype : UINT) -> i32);
 windows_link::link!("gdi32.dll" "system" fn Polyline(hdc : HDC, apt : *const POINT, cpt : i32) -> BOOL);
+windows_link::link!("kernel32.dll" "system" fn PssCaptureSnapshot(processhandle : HANDLE, captureflags : PSS_CAPTURE_FLAGS, threadcontextflags : DWORD, snapshothandle : *mut HPSS) -> DWORD);
+windows_link::link!("kernel32.dll" "system" fn PssFreeSnapshot(processhandle : HANDLE, snapshothandle : HPSS) -> DWORD);
+windows_link::link!("kernel32.dll" "system" fn PssQuerySnapshot(snapshothandle : HPSS, informationclass : PSS_QUERY_INFORMATION_CLASS, buffer : *mut core::ffi::c_void, bufferlength : DWORD) -> DWORD);
 windows_link::link!("gdi32.dll" "system" fn SelectObject(hdc : HDC, h : HGDIOBJ) -> HGDIOBJ);
 #[repr(C, align(16))]
 #[cfg(target_arch = "aarch64")]
@@ -256,6 +260,12 @@ pub struct DispatcherQueueOptions {
     pub apartmentType: DISPATCHERQUEUE_THREAD_APARTMENTTYPE,
 }
 #[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct FILETIME {
+    pub dwLowDateTime: DWORD,
+    pub dwHighDateTime: DWORD,
+}
+#[repr(C)]
 #[cfg(target_arch = "x86")]
 #[derive(Clone, Copy)]
 pub struct FLOATING_SAVE_AREA {
@@ -329,6 +339,12 @@ pub const HKEY_LOCAL_MACHINE: HKEY = -2147483646 as _;
 pub struct HKEY__ {
     pub unused: i32,
 }
+pub type HPSS = *mut HPSS__;
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct HPSS__ {
+    pub unused: i32,
+}
 pub type HWND = *mut HWND__;
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -384,12 +400,55 @@ impl Default for MSG {
 }
 #[cfg(target_arch = "aarch64")]
 pub type NEON128 = ARM64_NT_NEON128;
+#[cfg(any(target_arch = "arm64ec", target_arch = "x86", target_arch = "x86_64"))]
+pub type PCONTEXT = *mut CONTEXT;
+#[cfg(target_arch = "aarch64")]
+pub type PCONTEXT = *mut ARM64_NT_CONTEXT;
 pub type PCSTR = *const u8;
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct POINT {
     pub x: LONG,
     pub y: LONG,
+}
+pub type PSS_CAPTURE_FLAGS = i32;
+pub const PSS_CAPTURE_THREADS: PSS_CAPTURE_FLAGS = 128;
+pub type PSS_QUERY_INFORMATION_CLASS = i32;
+pub const PSS_QUERY_THREAD_INFORMATION: PSS_QUERY_INFORMATION_CLASS = 5;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PSS_THREAD_ENTRY {
+    pub ExitStatus: DWORD,
+    pub TebBaseAddress: *mut core::ffi::c_void,
+    pub ProcessId: DWORD,
+    pub ThreadId: DWORD,
+    pub AffinityMask: ULONG_PTR,
+    pub Priority: i32,
+    pub BasePriority: i32,
+    pub LastSyscallFirstArgument: *mut core::ffi::c_void,
+    pub LastSyscallNumber: WORD,
+    pub CreateTime: FILETIME,
+    pub ExitTime: FILETIME,
+    pub KernelTime: FILETIME,
+    pub UserTime: FILETIME,
+    pub Win32StartAddress: *mut core::ffi::c_void,
+    pub CaptureTime: FILETIME,
+    pub Flags: PSS_THREAD_FLAGS,
+    pub SuspendCount: WORD,
+    pub SizeOfContextRecord: WORD,
+    pub ContextRecord: PCONTEXT,
+}
+impl Default for PSS_THREAD_ENTRY {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type PSS_THREAD_FLAGS = i32;
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct PSS_THREAD_INFORMATION {
+    pub ThreadsCaptured: DWORD,
+    pub ContextLength: DWORD,
 }
 pub type PWSTR = *mut u16;
 #[repr(C)]
@@ -437,6 +496,7 @@ impl Default for STRRET_0 {
 }
 pub type UINT = u32;
 pub type ULONGLONG = u64;
+pub type ULONG_PTR = usize;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WNDCLASSEXA {

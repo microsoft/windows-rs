@@ -11,6 +11,52 @@
 // `tests/win32.rs` harness regenerates.
 include!(concat!(env!("OUT_DIR"), "/compile_fixtures.rs"));
 
+// Layouts measured from the pinned SDK's ProcessSnapshot.h on each parsing target.
+#[cfg(target_pointer_width = "64")]
+const _: () = {
+    use slice::PSS_THREAD_ENTRY;
+    assert!(size_of::<PSS_THREAD_ENTRY>() == 120);
+    assert!(align_of::<PSS_THREAD_ENTRY>() == 8);
+    assert!(core::mem::offset_of!(PSS_THREAD_ENTRY, ThreadId) == 20);
+    assert!(core::mem::offset_of!(PSS_THREAD_ENTRY, SuspendCount) == 108);
+    assert!(core::mem::offset_of!(PSS_THREAD_ENTRY, ContextRecord) == 112);
+};
+#[cfg(target_pointer_width = "32")]
+const _: () = {
+    use slice::PSS_THREAD_ENTRY;
+    assert!(size_of::<PSS_THREAD_ENTRY>() == 92);
+    assert!(align_of::<PSS_THREAD_ENTRY>() == 4);
+    assert!(core::mem::offset_of!(PSS_THREAD_ENTRY, ThreadId) == 12);
+    assert!(core::mem::offset_of!(PSS_THREAD_ENTRY, SuspendCount) == 84);
+    assert!(core::mem::offset_of!(PSS_THREAD_ENTRY, ContextRecord) == 88);
+};
+
+#[cfg(all(test, windows))]
+#[test]
+fn capture_thread_snapshot() {
+    use slice::*;
+
+    unsafe {
+        let process = GetCurrentProcess();
+        let mut snapshot = core::ptr::null_mut();
+        assert_eq!(
+            PssCaptureSnapshot(process, PSS_CAPTURE_THREADS, 0, &mut snapshot),
+            0
+        );
+        let mut info = PSS_THREAD_INFORMATION::default();
+        let query = PssQuerySnapshot(
+            snapshot,
+            PSS_QUERY_THREAD_INFORMATION,
+            core::ptr::from_mut(&mut info).cast(),
+            size_of::<PSS_THREAD_INFORMATION>() as u32,
+        );
+        let free = PssFreeSnapshot(process, snapshot);
+        assert_eq!(query, 0);
+        assert_eq!(free, 0);
+        assert!(info.ThreadsCaptured > 0);
+    }
+}
+
 const _: () = {
     assert!(size_of::<slice::DispatcherQueueOptions>() == 12);
     assert!(align_of::<slice::DispatcherQueueOptions>() == 4);

@@ -1,0 +1,284 @@
+#[win32]
+mod Windows {
+    mod Win32 {
+        type HPSS = *mut HPSS__;
+        type HPSSWALK = *mut HPSSWALK__;
+        struct HPSSWALK__ {
+            unused: i32,
+        }
+        struct HPSS__ {
+            unused: i32,
+        }
+        struct PSS_AUXILIARY_PAGES_INFORMATION {
+            AuxPagesCaptured: DWORD,
+        }
+        struct PSS_AUXILIARY_PAGE_ENTRY {
+            Address: *mut void,
+            BasicInformation: MEMORY_BASIC_INFORMATION,
+            CaptureTime: FILETIME,
+            PageContents: *mut void,
+            PageSize: DWORD,
+        }
+        #[flags]
+        #[repr(i32)]
+        enum PSS_CAPTURE_FLAGS {
+            PSS_CAPTURE_NONE = 0,
+            PSS_CAPTURE_VA_CLONE = 1,
+            PSS_CAPTURE_RESERVED_00000002 = 2,
+            PSS_CAPTURE_HANDLES = 4,
+            PSS_CAPTURE_HANDLE_NAME_INFORMATION = 8,
+            PSS_CAPTURE_HANDLE_BASIC_INFORMATION = 16,
+            PSS_CAPTURE_HANDLE_TYPE_SPECIFIC_INFORMATION = 32,
+            PSS_CAPTURE_HANDLE_TRACE = 64,
+            PSS_CAPTURE_THREADS = 128,
+            PSS_CAPTURE_THREAD_CONTEXT = 256,
+            PSS_CAPTURE_THREAD_CONTEXT_EXTENDED = 512,
+            PSS_CAPTURE_RESERVED_00000400 = 1024,
+            PSS_CAPTURE_VA_SPACE = 2048,
+            PSS_CAPTURE_VA_SPACE_SECTION_INFORMATION = 4096,
+            PSS_CAPTURE_IPT_TRACE = 8192,
+            PSS_CAPTURE_RESERVED_00004000 = 16384,
+            PSS_CREATE_BREAKAWAY_OPTIONAL = 67108864,
+            PSS_CREATE_BREAKAWAY = 134217728,
+            PSS_CREATE_FORCE_BREAKAWAY = 268435456,
+            PSS_CREATE_USE_VM_ALLOCATIONS = 536870912,
+            PSS_CREATE_MEASURE_PERFORMANCE = 1073741824,
+            PSS_CREATE_RELEASE_SECTION = -2147483648,
+        }
+        #[flags]
+        #[repr(i32)]
+        enum PSS_DUPLICATE_FLAGS {
+            PSS_DUPLICATE_NONE = 0,
+            PSS_DUPLICATE_CLOSE_SOURCE = 1,
+        }
+        struct PSS_HANDLE_ENTRY {
+            Handle: HANDLE,
+            Flags: PSS_HANDLE_FLAGS,
+            ObjectType: PSS_OBJECT_TYPE,
+            CaptureTime: FILETIME,
+            Attributes: DWORD,
+            GrantedAccess: DWORD,
+            HandleCount: DWORD,
+            PointerCount: DWORD,
+            PagedPoolCharge: DWORD,
+            NonPagedPoolCharge: DWORD,
+            CreationTime: FILETIME,
+            TypeNameLength: WORD,
+            TypeName: *const u16,
+            ObjectNameLength: WORD,
+            ObjectName: *const u16,
+            TypeSpecificInformation: union {
+                Process: struct {
+                    ExitStatus: DWORD,
+                    PebBaseAddress: *mut void,
+                    AffinityMask: ULONG_PTR,
+                    BasePriority: LONG,
+                    ProcessId: DWORD,
+                    ParentProcessId: DWORD,
+                    Flags: DWORD,
+                },
+                Thread: struct {
+                    ExitStatus: DWORD,
+                    TebBaseAddress: *mut void,
+                    ProcessId: DWORD,
+                    ThreadId: DWORD,
+                    AffinityMask: ULONG_PTR,
+                    Priority: i32,
+                    BasePriority: i32,
+                    Win32StartAddress: *mut void,
+                },
+                Mutant: struct {
+                    CurrentCount: LONG,
+                    Abandoned: BOOL,
+                    OwnerProcessId: DWORD,
+                    OwnerThreadId: DWORD,
+                },
+                Event: struct {
+                    ManualReset: BOOL,
+                    Signaled: BOOL,
+                },
+                Section: struct {
+                    BaseAddress: *mut void,
+                    AllocationAttributes: DWORD,
+                    MaximumSize: LARGE_INTEGER,
+                },
+                Semaphore: struct {
+                    CurrentCount: LONG,
+                    MaximumCount: LONG,
+                },
+            },
+        }
+        #[flags]
+        #[repr(i32)]
+        enum PSS_HANDLE_FLAGS {
+            PSS_HANDLE_NONE = 0,
+            PSS_HANDLE_HAVE_TYPE = 1,
+            PSS_HANDLE_HAVE_NAME = 2,
+            PSS_HANDLE_HAVE_BASIC_INFORMATION = 4,
+            PSS_HANDLE_HAVE_TYPE_SPECIFIC_INFORMATION = 8,
+        }
+        struct PSS_HANDLE_INFORMATION {
+            HandlesCaptured: DWORD,
+        }
+        struct PSS_HANDLE_TRACE_INFORMATION {
+            SectionHandle: HANDLE,
+            Size: DWORD,
+        }
+        #[repr(i32)]
+        enum PSS_OBJECT_TYPE {
+            PSS_OBJECT_TYPE_UNKNOWN = 0,
+            PSS_OBJECT_TYPE_PROCESS = 1,
+            PSS_OBJECT_TYPE_THREAD = 2,
+            PSS_OBJECT_TYPE_MUTANT = 3,
+            PSS_OBJECT_TYPE_EVENT = 4,
+            PSS_OBJECT_TYPE_SECTION = 5,
+            PSS_OBJECT_TYPE_SEMAPHORE = 6,
+        }
+        struct PSS_PERFORMANCE_COUNTERS {
+            TotalCycleCount: UINT64,
+            TotalWallClockPeriod: UINT64,
+            VaCloneCycleCount: UINT64,
+            VaCloneWallClockPeriod: UINT64,
+            VaSpaceCycleCount: UINT64,
+            VaSpaceWallClockPeriod: UINT64,
+            AuxPagesCycleCount: UINT64,
+            AuxPagesWallClockPeriod: UINT64,
+            HandlesCycleCount: UINT64,
+            HandlesWallClockPeriod: UINT64,
+            ThreadsCycleCount: UINT64,
+            ThreadsWallClockPeriod: UINT64,
+        }
+        const PSS_PERF_RESOLUTION: i32 = 1000000;
+        #[flags]
+        #[repr(i32)]
+        enum PSS_PROCESS_FLAGS {
+            PSS_PROCESS_FLAGS_NONE = 0,
+            PSS_PROCESS_FLAGS_PROTECTED = 1,
+            PSS_PROCESS_FLAGS_WOW64 = 2,
+            PSS_PROCESS_FLAGS_RESERVED_03 = 4,
+            PSS_PROCESS_FLAGS_RESERVED_04 = 8,
+            PSS_PROCESS_FLAGS_FROZEN = 16,
+        }
+        struct PSS_PROCESS_INFORMATION {
+            ExitStatus: DWORD,
+            PebBaseAddress: *mut void,
+            AffinityMask: ULONG_PTR,
+            BasePriority: LONG,
+            ProcessId: DWORD,
+            ParentProcessId: DWORD,
+            Flags: PSS_PROCESS_FLAGS,
+            CreateTime: FILETIME,
+            ExitTime: FILETIME,
+            KernelTime: FILETIME,
+            UserTime: FILETIME,
+            PriorityClass: DWORD,
+            PeakVirtualSize: ULONG_PTR,
+            VirtualSize: ULONG_PTR,
+            PageFaultCount: DWORD,
+            PeakWorkingSetSize: ULONG_PTR,
+            WorkingSetSize: ULONG_PTR,
+            QuotaPeakPagedPoolUsage: ULONG_PTR,
+            QuotaPagedPoolUsage: ULONG_PTR,
+            QuotaPeakNonPagedPoolUsage: ULONG_PTR,
+            QuotaNonPagedPoolUsage: ULONG_PTR,
+            PagefileUsage: ULONG_PTR,
+            PeakPagefileUsage: ULONG_PTR,
+            PrivateUsage: ULONG_PTR,
+            ExecuteFlags: DWORD,
+            ImageFileName: [u16; 260],
+        }
+        #[repr(i32)]
+        enum PSS_QUERY_INFORMATION_CLASS {
+            PSS_QUERY_PROCESS_INFORMATION = 0,
+            PSS_QUERY_VA_CLONE_INFORMATION = 1,
+            PSS_QUERY_AUXILIARY_PAGES_INFORMATION = 2,
+            PSS_QUERY_VA_SPACE_INFORMATION = 3,
+            PSS_QUERY_HANDLE_INFORMATION = 4,
+            PSS_QUERY_THREAD_INFORMATION = 5,
+            PSS_QUERY_HANDLE_TRACE_INFORMATION = 6,
+            PSS_QUERY_PERFORMANCE_COUNTERS = 7,
+        }
+        struct PSS_THREAD_ENTRY {
+            ExitStatus: DWORD,
+            TebBaseAddress: *mut void,
+            ProcessId: DWORD,
+            ThreadId: DWORD,
+            AffinityMask: ULONG_PTR,
+            Priority: i32,
+            BasePriority: i32,
+            LastSyscallFirstArgument: *mut void,
+            LastSyscallNumber: WORD,
+            CreateTime: FILETIME,
+            ExitTime: FILETIME,
+            KernelTime: FILETIME,
+            UserTime: FILETIME,
+            Win32StartAddress: *mut void,
+            CaptureTime: FILETIME,
+            Flags: PSS_THREAD_FLAGS,
+            SuspendCount: WORD,
+            SizeOfContextRecord: WORD,
+            ContextRecord: PCONTEXT,
+        }
+        #[flags]
+        #[repr(i32)]
+        enum PSS_THREAD_FLAGS {
+            PSS_THREAD_FLAGS_NONE = 0,
+            PSS_THREAD_FLAGS_TERMINATED = 1,
+        }
+        struct PSS_THREAD_INFORMATION {
+            ThreadsCaptured: DWORD,
+            ContextLength: DWORD,
+        }
+        struct PSS_THREAD_NAME {
+            ThreadNameSize: WORD,
+            ThreadName: *const u16,
+        }
+        struct PSS_VA_CLONE_INFORMATION {
+            VaCloneHandle: HANDLE,
+        }
+        struct PSS_VA_SPACE_ENTRY {
+            BaseAddress: *mut void,
+            AllocationBase: *mut void,
+            AllocationProtect: DWORD,
+            RegionSize: ULONG_PTR,
+            State: DWORD,
+            Protect: DWORD,
+            Type: DWORD,
+            TimeDateStamp: DWORD,
+            SizeOfImage: DWORD,
+            ImageBase: *mut void,
+            CheckSum: DWORD,
+            MappedFileNameLength: WORD,
+            MappedFileName: *const u16,
+        }
+        struct PSS_VA_SPACE_INFORMATION {
+            RegionCount: DWORD,
+        }
+        #[repr(i32)]
+        enum PSS_WALK_INFORMATION_CLASS {
+            PSS_WALK_AUXILIARY_PAGES = 0,
+            PSS_WALK_VA_SPACE = 1,
+            PSS_WALK_HANDLES = 2,
+            PSS_WALK_THREADS = 3,
+            PSS_WALK_THREAD_NAME = 4,
+        }
+        #[library("KERNEL32.dll")]
+        extern fn PssCaptureSnapshot(#[in] #[read_only] ProcessHandle: HANDLE, #[in] CaptureFlags: PSS_CAPTURE_FLAGS, #[in] #[opt] ThreadContextFlags: DWORD, #[out] SnapshotHandle: *mut HPSS) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssDuplicateSnapshot(#[in] #[read_only] SourceProcessHandle: HANDLE, #[in] #[read_only] SnapshotHandle: HPSS, #[in] #[read_only] TargetProcessHandle: HANDLE, #[out] TargetSnapshotHandle: *mut HPSS, #[in] #[opt] Flags: PSS_DUPLICATE_FLAGS) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssFreeSnapshot(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[read_only] SnapshotHandle: HPSS) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssQuerySnapshot(#[in] #[read_only] SnapshotHandle: HPSS, #[in] InformationClass: PSS_QUERY_INFORMATION_CLASS, #[buffer(bytes(BufferLength))] #[out] Buffer: *mut void, #[in] BufferLength: DWORD) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssWalkMarkerFree(#[in] #[read_only] WalkMarkerHandle: HPSSWALK) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssWalkMarkerGetPosition(#[in] #[read_only] WalkMarkerHandle: HPSSWALK, #[out] Position: *mut ULONG_PTR) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssWalkMarkerSeekToBeginning(#[in] #[read_only] WalkMarkerHandle: HPSSWALK) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssWalkMarkerSetPosition(#[in] #[read_only] WalkMarkerHandle: HPSSWALK, #[in] Position: ULONG_PTR) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssWalkSnapshot(#[in] #[read_only] SnapshotHandle: HPSS, #[in] InformationClass: PSS_WALK_INFORMATION_CLASS, #[in] #[read_only] WalkMarkerHandle: HPSSWALK, #[buffer(BufferLength)] #[opt] #[out] Buffer: *mut void, #[in] BufferLength: DWORD) -> DWORD;
+    }
+}
