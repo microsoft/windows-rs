@@ -1,0 +1,52 @@
+#[win32]
+mod Fixture {
+    struct Across {
+        callback: Across_2,
+    }
+    #[arch(X86)]
+    struct Across_0 {
+        value: i32,
+    }
+    #[arch(Arm64)]
+    struct Across_1 {
+        value: i32,
+    }
+    extern "C" fn Across_2(#[in] #[read_only] value: *mut i32);
+    struct Container {
+        leading: i32,
+        first: struct {
+            value: i32,
+        },
+        gap: i32,
+        second: struct {
+            callback: Container_1_0,
+        },
+        callback: Container_2,
+    }
+    extern "C" fn Container_1_0(#[in] #[read_only] value: *mut i32);
+    extern "C" fn Container_2(#[out] value: *mut i32);
+    struct Named {
+        struct Child_0 {
+            value: i32,
+        }
+        child: Named::Child_0,
+    }
+    struct Named_Child {
+        callback: Named_Child_1,
+    }
+    extern "C" fn Named_Child_1(#[in] #[read_only] value: *mut i32);
+    #[arch(X64 | Arm64)]
+    struct Shifted {
+        nested: struct {
+            callback: Shifted_0_0,
+        },
+    }
+    #[arch(X86)]
+    struct Shifted {
+        padding: i32,
+        nested: struct {
+            callback: Shifted_0_0,
+        },
+    }
+    extern "C" fn Shifted_0_0(#[in] #[read_only] value: *mut i32);
+}

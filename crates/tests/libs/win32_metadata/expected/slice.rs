@@ -4,12 +4,19 @@ windows_link::link!("gdi32.dll" "system" fn CreateCompatibleDC(hdc : HDC) -> HDC
 windows_link::link!("gdi32.dll" "system" fn DeleteDC(hdc : HDC) -> BOOL);
 windows_link::link!("gdi32.dll" "system" fn DeleteObject(ho : HGDIOBJ) -> BOOL);
 windows_link::link!("kernel32.dll" "system" fn GetCurrentProcess() -> HANDLE);
+windows_link::link!("kernel32.dll" "system" fn GetCurrentThreadId() -> DWORD);
 windows_link::link!("user32.dll" "system" fn GetMessageA(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT) -> BOOL);
+windows_link::link!("kernel32.dll" "system" fn GetProcessHeap() -> HANDLE);
+windows_link::link!("kernel32.dll" "system" fn HeapAlloc(hheap : HANDLE, dwflags : DWORD, dwbytes : SIZE_T) -> LPVOID);
+windows_link::link!("kernel32.dll" "system" fn HeapFree(hheap : HANDLE, dwflags : DWORD, lpmem : LPVOID) -> BOOL);
 windows_link::link!("user32.dll" "system" fn MessageBoxA(hwnd : HWND, lptext : PCSTR, lpcaption : PCSTR, utype : UINT) -> i32);
 windows_link::link!("gdi32.dll" "system" fn Polyline(hdc : HDC, apt : *const POINT, cpt : i32) -> BOOL);
 windows_link::link!("kernel32.dll" "system" fn PssCaptureSnapshot(processhandle : HANDLE, captureflags : PSS_CAPTURE_FLAGS, threadcontextflags : DWORD, snapshothandle : *mut HPSS) -> DWORD);
 windows_link::link!("kernel32.dll" "system" fn PssFreeSnapshot(processhandle : HANDLE, snapshothandle : HPSS) -> DWORD);
 windows_link::link!("kernel32.dll" "system" fn PssQuerySnapshot(snapshothandle : HPSS, informationclass : PSS_QUERY_INFORMATION_CLASS, buffer : *mut core::ffi::c_void, bufferlength : DWORD) -> DWORD);
+windows_link::link!("kernel32.dll" "system" fn PssWalkMarkerCreate(allocator : *const PSS_ALLOCATOR, walkmarkerhandle : *mut HPSSWALK) -> DWORD);
+windows_link::link!("kernel32.dll" "system" fn PssWalkMarkerFree(walkmarkerhandle : HPSSWALK) -> DWORD);
+windows_link::link!("kernel32.dll" "system" fn PssWalkSnapshot(snapshothandle : HPSS, informationclass : PSS_WALK_INFORMATION_CLASS, walkmarkerhandle : HPSSWALK, buffer : *mut core::ffi::c_void, bufferlength : DWORD) -> DWORD);
 windows_link::link!("gdi32.dll" "system" fn SelectObject(hdc : HDC, h : HGDIOBJ) -> HGDIOBJ);
 #[repr(C, align(16))]
 #[cfg(target_arch = "aarch64")]
@@ -340,6 +347,12 @@ pub struct HKEY__ {
     pub unused: i32,
 }
 pub type HPSS = *mut HPSS__;
+pub type HPSSWALK = *mut HPSSWALK__;
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct HPSSWALK__ {
+    pub unused: i32,
+}
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct HPSS__ {
@@ -356,6 +369,7 @@ pub type LONG = i32;
 pub type LONGLONG = i64;
 pub type LPARAM = isize;
 pub type LPMSG = *mut MSG;
+pub type LPVOID = *mut core::ffi::c_void;
 pub type LRESULT = isize;
 #[repr(C, align(16))]
 #[derive(Clone, Copy, Default)]
@@ -411,6 +425,27 @@ pub struct POINT {
     pub x: LONG,
     pub y: LONG,
 }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PSS_ALLOCATOR {
+    pub Context: *mut core::ffi::c_void,
+    pub AllocRoutine: PSS_ALLOCATOR_0,
+    pub FreeRoutine: PSS_ALLOCATOR_1,
+}
+impl Default for PSS_ALLOCATOR {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type PSS_ALLOCATOR_0 = Option<
+    unsafe extern "system" fn(
+        context: *const core::ffi::c_void,
+        size: DWORD,
+    ) -> *mut core::ffi::c_void,
+>;
+pub type PSS_ALLOCATOR_1 = Option<
+    unsafe extern "system" fn(context: *const core::ffi::c_void, address: *const core::ffi::c_void),
+>;
 pub type PSS_CAPTURE_FLAGS = i32;
 pub const PSS_CAPTURE_THREADS: PSS_CAPTURE_FLAGS = 128;
 pub type PSS_QUERY_INFORMATION_CLASS = i32;
@@ -450,6 +485,8 @@ pub struct PSS_THREAD_INFORMATION {
     pub ThreadsCaptured: DWORD,
     pub ContextLength: DWORD,
 }
+pub type PSS_WALK_INFORMATION_CLASS = i32;
+pub const PSS_WALK_THREADS: PSS_WALK_INFORMATION_CLASS = 3;
 pub type PWSTR = *mut u16;
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -471,6 +508,7 @@ impl Default for SHELLDETAILS {
         unsafe { core::mem::zeroed() }
     }
 }
+pub type SIZE_T = usize;
 #[repr(C, packed(8))]
 #[derive(Clone, Copy)]
 pub struct STRRET {

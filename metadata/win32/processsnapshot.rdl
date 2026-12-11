@@ -9,6 +9,13 @@ mod Windows {
         struct HPSS__ {
             unused: i32,
         }
+        struct PSS_ALLOCATOR {
+            Context: *mut void,
+            AllocRoutine: PSS_ALLOCATOR_0,
+            FreeRoutine: PSS_ALLOCATOR_1,
+        }
+        extern fn PSS_ALLOCATOR_0(#[in] #[read_only] Context: *mut void, #[in] Size: DWORD) -> *mut void;
+        extern fn PSS_ALLOCATOR_1(#[in] #[read_only] Context: *mut void, #[in] #[opt] #[read_only] Address: *mut void);
         struct PSS_AUXILIARY_PAGES_INFORMATION {
             AuxPagesCaptured: DWORD,
         }
@@ -270,6 +277,8 @@ mod Windows {
         extern fn PssFreeSnapshot(#[in] #[read_only] ProcessHandle: HANDLE, #[in] #[read_only] SnapshotHandle: HPSS) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn PssQuerySnapshot(#[in] #[read_only] SnapshotHandle: HPSS, #[in] InformationClass: PSS_QUERY_INFORMATION_CLASS, #[buffer(bytes(BufferLength))] #[out] Buffer: *mut void, #[in] BufferLength: DWORD) -> DWORD;
+        #[library("KERNEL32.dll")]
+        extern fn PssWalkMarkerCreate(#[in] #[opt] #[read_only] Allocator: *const PSS_ALLOCATOR, #[out] WalkMarkerHandle: *mut HPSSWALK) -> DWORD;
         #[library("KERNEL32.dll")]
         extern fn PssWalkMarkerFree(#[in] #[read_only] WalkMarkerHandle: HPSSWALK) -> DWORD;
         #[library("KERNEL32.dll")]

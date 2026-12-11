@@ -256,17 +256,53 @@ impl Capture<'_> {
         check(status, cursor, "parameter default query failed")?;
         let spelling = text(spelling);
         let default = (unsafe { clang_Cursor_isNull(expression) } == 0).then_some(expression);
+        let callback = self.inline_callback_parameters(cursor)?;
         Ok(Parameter {
             name: member_name(cursor)?,
             written: self.ty(unsafe { clang_getCursorType(cursor) }, cursor)?,
+            canonical: self.ty(
+                unsafe { clang_getCanonicalType(clang_getCursorType(cursor)) },
+                cursor,
+            )?,
             location: self.location(cursor),
-            attributes: self.declaration_attributes(cursor, false, default)?,
+            attributes: self.declaration_attributes(cursor, callback.is_some(), default)?,
             default: default.map(|expression| DefaultArgument {
                 expression: spelling,
                 location: self.location(expression),
             }),
             comments: Vec::new(),
+            callback,
         })
+    }
+
+    pub(super) fn inline_callback_parameters(
+        &mut self,
+        cursor: CXCursor,
+    ) -> Result<Option<Vec<Parameter>>, Error> {
+        let mut ty = unsafe { clang_getCursorType(cursor) };
+        loop {
+            ty = unsafe {
+                match ty.kind {
+                    CXType_Elaborated => clang_Type_getNamedType(ty),
+                    CXType_Attributed => clang_Type_getModifiedType(ty),
+                    CXType_Pointer => clang_getPointeeType(ty),
+                    CXType_ConstantArray | CXType_IncompleteArray => clang_getArrayElementType(ty),
+                    CXType_FunctionProto => break,
+                    _ => return Ok(None),
+                }
+            };
+        }
+        // Returned prototypes can share the declaration's cursor children. Do not assign their
+        // contracts to the outer prototype without compiler evidence of ownership.
+        if children(cursor)
+            .iter()
+            .filter(|child| child.kind == CXCursor_ParmDecl)
+            .count()
+            != unsafe { clang_getNumArgTypes(ty) } as usize
+        {
+            return Ok(None);
+        }
+        self.callback_parameters(cursor, ty)
     }
 
     pub(super) fn callback_parameters(

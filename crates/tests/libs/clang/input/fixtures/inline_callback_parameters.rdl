@@ -1,0 +1,24 @@
+#[win32]
+mod Fixture {
+    extern "C" fn Nested(callback: Nested_0);
+    struct NestedStorage {
+        callback: NestedStorage_0,
+        array: [NestedStorage_2; 2],
+        pointer: *mut NestedStorage_3,
+    }
+    extern "C" fn NestedStorage_0(inner: NestedStorage_1);
+    extern fn NestedStorage_1(#[in] #[read_only] value: *mut i32);
+    extern fn NestedStorage_2(#[in] #[opt] #[read_only] value: *mut void);
+    extern fn NestedStorage_3(#[in] #[read_only] value: *mut i32);
+    extern fn Nested_0(#[in] #[read_only] value: *mut i32);
+    #[library("fixture.dll")]
+    extern fn SetCallback(callback: SetCallback_0);
+    extern fn SetCallback_0(#[in] #[read_only] context: *mut void, #[in] #[opt] #[read_only] address: *mut void);
+    #[library("fixture.dll")]
+    extern "C" fn SetFunction(callback: SetFunction_0);
+    extern "C" fn SetFunction_0(#[in] #[read_only] value: *mut i32);
+    #[library("fixture.dll")]
+    extern "C" fn SetNested(outer: SetNested_0);
+    extern "C" fn SetNested_0(inner: SetNested_1);
+    extern fn SetNested_1(#[in] #[read_only] value: *mut i32);
+}

@@ -57,6 +57,62 @@ impl<'a> References<'a> {
         Ok(names)
     }
 
+    /// Reserve reference-only names without treating them as native declaration identities.
+    pub(super) fn reserve_names(
+        &self,
+        namespace: &str,
+        names: &mut HashSet<String>,
+    ) -> Result<(), Error> {
+        fn collect(
+            definition: TypeDef<'_>,
+            name: String,
+            names: &mut HashSet<String>,
+        ) -> Result<(), Error> {
+            names.insert(name.clone());
+            if definition.category() != TypeCategory::Struct
+                || definition.flags().contains(TypeAttributes::WindowsRuntime)
+            {
+                return Ok(());
+            }
+            let children: Vec<_> = definition.index().nested(definition).collect();
+            let mut anonymous = BTreeMap::new();
+            for child in &children {
+                if let Some(position) = child
+                    .anonymous_index()
+                    .map_err(|error| Error(error.into()))?
+                    && anonymous.insert(position, *child).is_some()
+                {
+                    return Err(Error(format!(
+                        "duplicate anonymous field position in reference `{name}`"
+                    )));
+                }
+            }
+            let anonymous: HashMap<_, _> = anonymous
+                .into_values()
+                .enumerate()
+                .map(|(index, child)| (child, index))
+                .collect();
+            for child in children {
+                if child.category() == TypeCategory::Struct {
+                    let name = match anonymous.get(&child) {
+                        Some(index) => format!("{name}_{index}"),
+                        None => format!("{name}_{}", child.name()),
+                    };
+                    collect(child, name, names)?;
+                }
+            }
+            Ok(())
+        }
+        for definition in self
+            .metadata
+            .types()
+            .filter(|value| value.namespace() == namespace)
+        {
+            collect(definition, definition.name().to_string(), names)?;
+        }
+        Ok(())
+    }
+
     fn get(&self, native: &str, target: Target) -> Result<Option<TypeDef<'a>>, Error> {
         let mut candidates = Vec::new();
         if !native.contains("::") {
@@ -394,6 +450,7 @@ pub(super) struct Bindings<'a> {
     pub records: BTreeMap<usize, TypeDef<'a>>,
     pub enums: BTreeMap<usize, TypeDef<'a>>,
     pub aliases: BTreeMap<String, TypeDef<'a>>,
+    pub inline_callbacks: BTreeMap<String, TypeDef<'a>>,
     pub invalid_records: BTreeMap<usize, String>,
     pub extended_enums: BTreeSet<usize>,
     pub values: BTreeMap<String, windows_metadata::reader::Item<'a>>,
@@ -405,6 +462,7 @@ impl Bindings<'_> {
             .values()
             .chain(self.enums.values())
             .chain(self.aliases.values())
+            .chain(self.inline_callbacks.values())
             .filter(|definition| {
                 !self
                     .extended_enums

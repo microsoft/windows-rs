@@ -273,6 +273,9 @@ fn filtered_associations_and_partial_failures() {
         extern "C" IMPORT void Selected(ASSOC(G) unsigned int value, ASSOC(E) int native);
         extern "C" IMPORT ASSOC(G) int Get();
         typedef void (*Callback)(ASSOC(G) unsigned int value);
+        typedef void (*OuterCallback)(void (*callback)(ASSOC(G) unsigned int value));
+        struct InlineHolder { void (*callback)(ASSOC(G) unsigned int value); };
+        extern "C" IMPORT void InlineFunction(void (*callback)(ASSOC(G) unsigned int value));
         struct Holder { ASSOC(G) unsigned int value; };
         extern "C" IMPORT void Other();
     "#;
@@ -292,6 +295,19 @@ fn filtered_associations_and_partial_failures() {
     assert!(text.contains("enum E"), "{text}");
     assert!(!text.contains("Other"), "{text}");
 
+    let mut selected = input(source);
+    selected.roots = vec!["InlineHolder".into()];
+    let output = projection::generate_partial(&[selected], "Fixture").unwrap();
+    assert!(output.omissions.is_empty(), "{:?}", output.omissions);
+    let text: String = output
+        .output
+        .partitions
+        .values()
+        .map(|part| part.rdl.as_str())
+        .collect();
+    assert!(text.contains("enum G"), "{text}");
+    assert!(text.contains("#[associated_enum(G)]"), "{text}");
+
     let failed = input(&source.replace("#define A 1", "#define A -1"));
     let output = projection::generate_partial(&[failed], "Fixture").unwrap();
     let text: String = output
@@ -304,6 +320,8 @@ fn filtered_associations_and_partial_failures() {
     assert!(!text.contains("Get"), "{text}");
     assert!(!text.contains("Callback"), "{text}");
     assert!(!text.contains("Holder"), "{text}");
+    assert!(!text.contains("OuterCallback"), "{text}");
+    assert!(!text.contains("InlineFunction"), "{text}");
     assert!(text.contains("Other"), "{text}");
     assert!(
         output

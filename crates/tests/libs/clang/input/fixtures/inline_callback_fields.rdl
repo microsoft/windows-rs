@@ -1,0 +1,10 @@
+#[win32]
+mod Fixture {
+    struct Allocator {
+        context: *mut void,
+        allocate: Allocator_0,
+        release: Allocator_1,
+    }
+    extern fn Allocator_0(#[in] #[read_only] context: *mut void, #[in] size: u32) -> *mut void;
+    extern fn Allocator_1(#[in] #[read_only] context: *mut void, #[in] #[opt] #[read_only] address: *mut void);
+}

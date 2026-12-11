@@ -12,6 +12,7 @@ mod annotations;
 mod bitfields;
 mod callbacks;
 mod enum_annotations;
+mod inline_callbacks;
 mod integer_expression;
 mod native_object;
 mod plan;
@@ -20,6 +21,7 @@ mod records;
 mod reference_values;
 mod references;
 mod values;
+use crate::resolve::callback_parameters;
 use callbacks::abis_compatible;
 use plan::Plan;
 pub use references::References;
@@ -277,15 +279,78 @@ fn project_impl(
     let mut declarations = BTreeMap::new();
     let mut external_names = BTreeSet::new();
     let native_sized = native_sized_aliases(merged);
+    let mut reserved: HashSet<String> = merged
+        .targets
+        .values()
+        .flat_map(|resolution| &resolution.snapshots)
+        .flat_map(|snapshot| {
+            snapshot
+                .records
+                .iter()
+                .map(|value| public_name(&value.name).to_string())
+                .chain(
+                    snapshot
+                        .aliases
+                        .iter()
+                        .map(|value| public_name(&value.name).to_string()),
+                )
+                .chain(
+                    snapshot
+                        .enums
+                        .iter()
+                        .map(|value| public_name(&value.name).to_string()),
+                )
+                .chain(
+                    snapshot
+                        .values
+                        .iter()
+                        .map(|value| public_name(&value.name).to_string()),
+                )
+        })
+        .collect();
+    let plans: BTreeMap<_, _> = merged
+        .targets
+        .iter()
+        .map(|(&target, resolution)| Ok((target, Plan::new(resolution)?)))
+        .collect::<Result<_, Error>>()?;
+    let mut callbacks = BTreeMap::new();
+    for (&target, resolution) in &merged.targets {
+        let plan = &plans[&target];
+        reserved.extend(
+            plan.names
+                .iter()
+                .chain(&plan.enum_names)
+                .map(|name| public_name(name).to_string()),
+        );
+        for (snapshot_id, snapshot) in resolution.snapshots.iter().enumerate() {
+            for record in 0..snapshot.records.len() {
+                reserved.insert(
+                    inline_callbacks::record_names(snapshot_id, snapshot, plan, RecordId(record)).1,
+                );
+            }
+        }
+        callbacks.insert(
+            target,
+            inline_callbacks::InlineCallbacks::new(resolution, plan)?,
+        );
+    }
+    if let Some(references) = options.references {
+        references.reserve_names(namespace, &mut reserved)?;
+    }
+    inline_callbacks::allocate(&mut callbacks, reserved);
     // X86 is projected first, supplying the same ABI anchor used by variants.
     let mut x86_callbacks = HashMap::new();
     for (&target, resolution) in &merged.targets {
-        let plan = Plan::new(resolution)?;
-        let external = options
+        let plan = &plans[&target];
+        let inline_callbacks = &callbacks[&target];
+        let mut external = options
             .references
-            .map(|references| references.bind(resolution, &plan, namespace))
+            .map(|references| references.bind(resolution, plan, namespace))
             .transpose()?
             .unwrap_or_default();
+        if let Some(references) = options.references {
+            inline_callbacks.bind(resolution, plan, references, &mut external)?;
+        }
         external_names.extend(
             external
                 .definitions()
@@ -312,13 +377,14 @@ fn project_impl(
         let projector = Projector {
             namespace,
             resolution,
-            plan: &plan,
+            plan,
             external: &external,
             native_sized: &native_sized,
             interface_ids: &interface_ids,
             x86_callbacks: &x86_callbacks,
             callback_abis: RefCell::new(HashMap::new()),
             enum_groups: enum_annotations::groups(resolution)?,
+            inline_callbacks,
         };
         projector.validate_references(&mut rejected)?;
         if rejected
@@ -369,6 +435,7 @@ fn project_impl(
             &mut declarations,
             &mut rejected,
         )?;
+        projector.publish_inline_callbacks(target, &mut declarations, &mut rejected)?;
         if target == Target::X86 {
             x86_callbacks.extend(declarations.values().filter_map(|declaration| {
                 if declaration.kind != PublishedKind::Alias {
@@ -491,6 +558,7 @@ struct Projector<'a, 'b> {
     x86_callbacks: &'a HashMap<String, (String, CallingConvention)>,
     callback_abis: RefCell<HashMap<String, Vec<CallingConvention>>>,
     enum_groups: HashMap<&'a str, &'a EnumAnnotation>,
+    inline_callbacks: &'a inline_callbacks::InlineCallbacks<'a>,
 }
 
 /// Indexes `IID_<name>` GUID constants, the C spelling of an interface's IID, by interface name.
@@ -842,28 +910,6 @@ fn written_function(snapshot: &Snapshot, mut id: TypeId) -> Result<WrittenFuncti
     }
 }
 
-fn callback_parameters<'a>(
-    snapshot: &'a Snapshot,
-    observation: &'a AliasObservation,
-) -> Option<&'a [Parameter]> {
-    if let Some(parameters) = &observation.parameters {
-        return Some(parameters);
-    }
-    let mut id = observation.underlying;
-    loop {
-        match snapshot.types[id.0].kind {
-            TypeKind::Alias(alias) => {
-                return callback_parameters(snapshot, &snapshot.aliases[alias.0].observations[0]);
-            }
-            TypeKind::Pointer(inner)
-            | TypeKind::Attributed {
-                modified: inner, ..
-            } => id = inner,
-            _ => return None,
-        }
-    }
-}
-
 fn parameter_names(parameters: &[Parameter], named: bool) -> Vec<String> {
     parameters
         .iter()
@@ -876,6 +922,11 @@ fn parameter_names(parameters: &[Parameter], named: bool) -> Vec<String> {
             }
         })
         .collect()
+}
+
+struct CallbackDeclaration<'a> {
+    parameters: &'a [Parameter],
+    names: Option<&'a [String]>,
 }
 
 fn callback_contracts(snapshot: &Snapshot, observation: &AliasObservation) -> bool {
@@ -936,7 +987,10 @@ impl Projector<'_, '_> {
                 function,
                 written,
                 name,
-                callback_parameters(snapshot, observation),
+                callback_parameters(snapshot, observation).map(|parameters| CallbackDeclaration {
+                    parameters,
+                    names: None,
+                }),
                 quote! { #contracts #declaration },
             );
         }
@@ -991,14 +1045,19 @@ impl Projector<'_, '_> {
         function: &Function,
         written: WrittenFunction<'_>,
         name: &str,
-        declarations: Option<&[Parameter]>,
+        declarations: Option<CallbackDeclaration<'_>>,
         attributes: TokenStream,
     ) -> Result<Body, Error> {
         let signature = self.signature(snapshot, function, Some(written))?;
         let abi = callable_abi(written);
         let name = ident(public_name(name))?;
         let parameters = if let Some(declarations) = declarations {
-            self.parameters(snapshot, function, declarations)?
+            self.parameters(
+                snapshot,
+                function,
+                declarations.parameters,
+                declarations.names,
+            )?
         } else {
             signature
                 .types

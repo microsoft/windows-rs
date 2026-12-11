@@ -57,6 +57,100 @@ fn capture_thread_snapshot() {
     }
 }
 
+#[cfg(all(test, windows))]
+#[test]
+fn walk_thread_snapshot_with_inline_allocator() {
+    use core::ffi::c_void;
+    use slice::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[derive(Default)]
+    struct Allocations {
+        allocated: AtomicUsize,
+        freed: AtomicUsize,
+        failures: AtomicUsize,
+    }
+
+    unsafe extern "system" fn allocate(context: *const c_void, size: u32) -> *mut c_void {
+        unsafe {
+            let state = &*context.cast::<Allocations>();
+            let address = HeapAlloc(GetProcessHeap(), 0, size as usize);
+            if address.is_null() {
+                state.failures.fetch_add(1, Ordering::Relaxed);
+            } else {
+                state.allocated.fetch_add(1, Ordering::Relaxed);
+            }
+            address
+        }
+    }
+
+    unsafe extern "system" fn release(context: *const c_void, address: *const c_void) {
+        if address.is_null() {
+            return;
+        }
+        unsafe {
+            let state = &*context.cast::<Allocations>();
+            if HeapFree(GetProcessHeap(), 0, address.cast_mut()) == 0 {
+                state.failures.fetch_add(1, Ordering::Relaxed);
+            } else {
+                state.freed.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+
+    unsafe {
+        let mut state = Allocations::default();
+        let allocator = PSS_ALLOCATOR {
+            Context: core::ptr::from_mut(&mut state).cast(),
+            AllocRoutine: Some(allocate),
+            FreeRoutine: Some(release),
+        };
+        let process = GetCurrentProcess();
+        let current_thread = GetCurrentThreadId();
+        let mut snapshot = core::ptr::null_mut();
+        assert_eq!(
+            PssCaptureSnapshot(process, PSS_CAPTURE_THREADS, 0, &mut snapshot),
+            0
+        );
+        let mut marker = core::ptr::null_mut();
+        let create = PssWalkMarkerCreate(&allocator, &mut marker);
+        if create != 0 {
+            let free = PssFreeSnapshot(process, snapshot);
+            assert_eq!(free, 0);
+            assert_eq!(create, 0);
+        }
+        let mut found = false;
+        let mut count = 0;
+        let walk = loop {
+            let mut entry = PSS_THREAD_ENTRY::default();
+            let status = PssWalkSnapshot(
+                snapshot,
+                PSS_WALK_THREADS,
+                marker,
+                core::ptr::from_mut(&mut entry).cast(),
+                size_of::<PSS_THREAD_ENTRY>() as u32,
+            );
+            if status != 0 {
+                break status;
+            }
+            count += 1;
+            found |= entry.ThreadId == current_thread;
+        };
+        let free_marker = PssWalkMarkerFree(marker);
+        let free_snapshot = PssFreeSnapshot(process, snapshot);
+        assert_eq!(walk, 259); // ERROR_NO_MORE_ITEMS
+        assert_eq!(free_marker, 0);
+        assert_eq!(free_snapshot, 0);
+        assert!(count > 0 && found);
+        assert!(state.allocated.load(Ordering::Relaxed) > 0);
+        assert_eq!(
+            state.allocated.load(Ordering::Relaxed),
+            state.freed.load(Ordering::Relaxed)
+        );
+        assert_eq!(state.failures.load(Ordering::Relaxed), 0);
+    }
+}
+
 const _: () = {
     assert!(size_of::<slice::DispatcherQueueOptions>() == 12);
     assert!(align_of::<slice::DispatcherQueueOptions>() == 4);

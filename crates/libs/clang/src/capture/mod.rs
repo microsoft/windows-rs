@@ -1001,6 +1001,7 @@ impl Capture<'_> {
                 if name.is_empty() && bit_width.is_none() && !anonymous {
                     return Err(unsupported(field, "unnamed field"));
                 }
+                let callback = self.inline_callback_parameters(field)?;
                 fields.push(Field {
                     name,
                     access,
@@ -1011,7 +1012,8 @@ impl Capture<'_> {
                         .try_into()
                         .map_err(|_| unsupported(field, "field offset unavailable"))?,
                     bit_width,
-                    attributes: self.attributes(field)?,
+                    attributes: self.declaration_attributes(field, callback.is_some(), None)?,
+                    callback,
                 });
             }
             methods.sort_by_key(|method| method.slot);
@@ -1186,12 +1188,15 @@ impl Capture<'_> {
                 }
                 result.push(attribute);
             } else if kind == CXCursor_ParmDecl {
-                if !parameters
-                    && !matches!(
+                let argument =
+                    matches!(
                         unsafe { clang_getCursorKind(cursor) },
                         CXCursor_FunctionDecl | CXCursor_CXXMethod
-                    )
-                {
+                    ) && (0..unsafe { clang_Cursor_getNumArguments(cursor) }).any(|index| {
+                        Cursor(unsafe { clang_Cursor_getArgument(cursor, index as u32) })
+                            == Cursor(child)
+                    });
+                if !parameters && !argument {
                     nested.push(self.parameter(child)?);
                 }
             } else if default.is_some_and(|default| Cursor(default) == Cursor(child)) {
@@ -1226,6 +1231,10 @@ impl Capture<'_> {
         if nested.iter().any(|parameter| {
             !parameter.attributes.is_empty()
                 || resolve::parameter_flags(parameter) != resolve::ParameterFlags::default()
+                || parameter
+                    .callback
+                    .as_ref()
+                    .is_some_and(|parameters| resolve::callback_has_contracts(parameters))
         }) {
             return Err(unsupported(
                 cursor,
