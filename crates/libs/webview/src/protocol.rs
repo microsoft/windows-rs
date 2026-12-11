@@ -298,6 +298,15 @@ mod tests {
     const E_NOTIMPL: HRESULT = HRESULT(0x80004001_u32 as i32);
     const S_FALSE: HRESULT = HRESULT(1);
 
+    // These fixtures are queried through the full native interfaces, not just their used methods.
+    const _: () = {
+        assert!(size_of::<<TestStream as Interface>::Vtable>() == size_of::<IStream_Vtbl>());
+        assert!(
+            size_of::<<TestRequest as Interface>::Vtable>()
+                == size_of::<ICoreWebView2WebResourceRequest_Vtbl>()
+        );
+    };
+
     #[interface("0000000c-0000-0000-c000-000000000046")]
     unsafe trait TestStream: IUnknown {
         fn read(&self, pv: *mut core::ffi::c_void, cb: u32, read: *mut u32) -> HRESULT;
@@ -308,6 +317,21 @@ mod tests {
             origin: u32,
             position: *mut ULARGE_INTEGER,
         ) -> HRESULT;
+        fn set_size(&self, size: ULARGE_INTEGER) -> HRESULT;
+        fn copy_to(
+            &self,
+            stream: *mut core::ffi::c_void,
+            size: ULARGE_INTEGER,
+            read: *mut ULARGE_INTEGER,
+            written: *mut ULARGE_INTEGER,
+        ) -> HRESULT;
+        fn commit(&self, flags: u32) -> HRESULT;
+        fn revert(&self) -> HRESULT;
+        fn lock_region(&self, offset: ULARGE_INTEGER, size: ULARGE_INTEGER, kind: u32) -> HRESULT;
+        fn unlock_region(&self, offset: ULARGE_INTEGER, size: ULARGE_INTEGER, kind: u32)
+        -> HRESULT;
+        fn stat(&self, value: *mut core::ffi::c_void, flags: u32) -> HRESULT;
+        fn clone(&self, stream: *mut *mut core::ffi::c_void) -> HRESULT;
     }
 
     #[implement(TestStream)]
@@ -374,6 +398,55 @@ mod tests {
             }
             HRESULT(0)
         }
+
+        unsafe fn set_size(&self, _size: ULARGE_INTEGER) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn copy_to(
+            &self,
+            _stream: *mut core::ffi::c_void,
+            _size: ULARGE_INTEGER,
+            _read: *mut ULARGE_INTEGER,
+            _written: *mut ULARGE_INTEGER,
+        ) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn commit(&self, _flags: u32) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn revert(&self) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn lock_region(
+            &self,
+            _offset: ULARGE_INTEGER,
+            _size: ULARGE_INTEGER,
+            _kind: u32,
+        ) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn unlock_region(
+            &self,
+            _offset: ULARGE_INTEGER,
+            _size: ULARGE_INTEGER,
+            _kind: u32,
+        ) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn stat(&self, _value: *mut core::ffi::c_void, _flags: u32) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn clone(&self, stream: *mut *mut core::ffi::c_void) -> HRESULT {
+            unsafe { *stream = core::ptr::null_mut() };
+            E_NOTIMPL
+        }
     }
 
     #[interface("97055cd4-512c-4264-8b5f-e3f446cea6a5")]
@@ -383,6 +456,8 @@ mod tests {
         fn method(&self, value: *mut PWSTR) -> HRESULT;
         fn set_method(&self, value: PCWSTR) -> HRESULT;
         fn content(&self, value: *mut *mut core::ffi::c_void) -> HRESULT;
+        fn set_content(&self, value: *mut core::ffi::c_void) -> HRESULT;
+        fn headers(&self, value: *mut *mut core::ffi::c_void) -> HRESULT;
     }
 
     enum RequestContent {
@@ -426,6 +501,15 @@ mod tests {
                     *error
                 }
             }
+        }
+
+        unsafe fn set_content(&self, _value: *mut core::ffi::c_void) -> HRESULT {
+            E_NOTIMPL
+        }
+
+        unsafe fn headers(&self, value: *mut *mut core::ffi::c_void) -> HRESULT {
+            unsafe { *value = core::ptr::null_mut() };
+            E_NOTIMPL
         }
     }
 
