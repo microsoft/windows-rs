@@ -53,6 +53,12 @@ definitions in `Input.arguments`. Use `roots` to select declarations and their d
 Publishing functions also requires DLL/export ownership; see the
 [`projection` API](https://docs.rs/windows-clang/latest/windows_clang/projection/index.html).
 
+Inline callback parameter annotations retain their declaration owners. Projection emits named
+callbacks for these contracts, including callbacks nested in parameters and record fields.
+Unannotated inline function pointers remain structural types. Generated callbacks use owner-based
+names such as `Allocator_0` and `Allocator_1`, skipping names reserved on any target. Distinct
+declaration contracts retain distinct callback types even when their ABI signatures match.
+
 Keep the native runtime, metadata readers, and binding generators compatible when upgrading.
 Check generated signatures and layouts against the native API before using the bindings.
 

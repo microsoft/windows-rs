@@ -618,6 +618,26 @@ mod Windows {
             lpbiPrev: LPBITMAPINFOHEADER,
             lpPrev: LPVOID,
         }
+        struct ICCOMPRESSFRAMES {
+            dwFlags: DWORD,
+            lpbiOutput: LPBITMAPINFOHEADER,
+            lOutput: LPARAM,
+            lpbiInput: LPBITMAPINFOHEADER,
+            lInput: LPARAM,
+            lStartFrame: LONG,
+            lFrameCount: LONG,
+            lQuality: LONG,
+            lDataRate: LONG,
+            lKeyRate: LONG,
+            dwRate: DWORD,
+            dwScale: DWORD,
+            dwOverheadPerFrame: DWORD,
+            dwReserved2: DWORD,
+            GetData: ICCOMPRESSFRAMES_0,
+            PutData: ICCOMPRESSFRAMES_1,
+        }
+        extern fn ICCOMPRESSFRAMES_0(#[in] lInput: LPARAM, #[in] lFrame: LONG, #[buffer(bytes(len))] #[out] lpBits: LPVOID, #[in] len: LONG) -> LONG;
+        extern fn ICCOMPRESSFRAMES_1(#[in] lOutput: LPARAM, #[in] lFrame: LONG, #[buffer(bytes(len))] #[in] #[read_only] lpBits: LPVOID, #[in] len: LONG) -> LONG;
         const ICCOMPRESSFRAMES_PADDING: i32 = 1;
         const ICCOMPRESS_KEYFRAME: i32 = 1;
         #[library("MSVFW32.dll")]
@@ -858,6 +878,12 @@ mod Windows {
         const ICQUALITY_LOW: i32 = 0;
         #[library("MSVFW32.dll")]
         extern fn ICRemove(#[in] fccType: DWORD, #[in] fccHandler: DWORD, #[in] wFlags: UINT) -> BOOL;
+        struct ICSETSTATUSPROC {
+            dwFlags: DWORD,
+            lParam: LPARAM,
+            Status: ICSETSTATUSPROC_0,
+        }
+        extern fn ICSETSTATUSPROC_0(#[in] lParam: LPARAM, #[in] message: UINT, #[in] l: LONG) -> LONG;
         const ICSTATUS_END: i32 = 2;
         const ICSTATUS_ERROR: i32 = 3;
         const ICSTATUS_START: i32 = 0;

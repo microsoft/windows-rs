@@ -312,7 +312,10 @@ impl Projector<'_, '_> {
                 } else {
                     write_type(
                         self.namespace,
-                        &self.written_ty(snapshot_id, field.written, field.canonical)?,
+                        &self.inline_type(
+                            self.written_ty(snapshot_id, field.written, field.canonical)?,
+                            field.callback.as_ref(),
+                        )?,
                     )
                 };
                 (field_name, ty, TokenStream::new())

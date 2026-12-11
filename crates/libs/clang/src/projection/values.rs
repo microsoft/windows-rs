@@ -469,6 +469,7 @@ impl Projector<'_, '_> {
                 function.result,
                 &observation.attributes,
             )?,
+            None,
         )?;
         if function.variadic {
             parameters.push(quote! { ... });
@@ -498,8 +499,9 @@ impl Projector<'_, '_> {
         snapshot_id: usize,
         function: &Function,
         parameters: &[Parameter],
+        names: Option<&[String]>,
     ) -> Result<Vec<TokenStream>, Error> {
-        self.parameter_list(snapshot_id, function, parameters, true, false)
+        self.parameter_list(snapshot_id, function, parameters, true, false, names)
     }
 
     fn parameter_list(
@@ -509,6 +511,7 @@ impl Projector<'_, '_> {
         parameters: &[Parameter],
         named: bool,
         nonnegative_success: bool,
+        names_override: Option<&[String]>,
     ) -> Result<Vec<TokenStream>, Error> {
         if parameters.len() != function.parameters.len() {
             return Err(Error(
@@ -516,14 +519,17 @@ impl Projector<'_, '_> {
             ));
         }
         let mut names = HashSet::new();
-        let extent_names = parameter_names(parameters, named);
+        let extent_names =
+            names_override.map_or_else(|| parameter_names(parameters, named), <[String]>::to_vec);
         let extent_names: Vec<_> = extent_names.iter().map(String::as_str).collect();
         parameters
             .iter()
             .zip(&function.parameters)
             .enumerate()
             .map(|(index, (parameter, &canonical))| {
-                let name = if parameter.name.is_empty() {
+                let name = if let Some(names) = names_override {
+                    names[index].clone()
+                } else if parameter.name.is_empty() {
                     format!("param{index}")
                 } else {
                     parameter.name.clone()
@@ -539,6 +545,7 @@ impl Projector<'_, '_> {
                 let ty = self
                     .parameter_ty(snapshot_id, parameter.written, canonical)
                     .map_err(|error| Error(format!("parameter `{name}`: {error}")))?;
+                let ty = self.inline_type(ty, parameter.callback.as_ref())?;
                 let ty = if named { ty } else { self.comparison_type(ty)? };
                 let snapshot = self.resolution.snapshots[snapshot_id];
                 let buffer_ty = self.parameter_ty(snapshot_id, canonical, canonical)?;

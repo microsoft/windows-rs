@@ -47,6 +47,49 @@ fn slice() {
     windows_bindgen::bindgen(cli);
 
     assert_dispatcher_queue_function(&winmd);
+    assert_snapshot_allocator_contracts(&winmd);
+}
+
+fn assert_snapshot_allocator_contracts(winmd: &str) {
+    use windows_metadata::reader::HasAttributes;
+    use windows_metadata::{ParamAttributes, Type, Value};
+
+    let index = windows_metadata::reader::Index::read(winmd).unwrap();
+    let allocator = index.expect("Windows.Win32", "PSS_ALLOCATOR");
+    for (field_name, optional_address) in [("AllocRoutine", false), ("FreeRoutine", true)] {
+        let field = allocator
+            .fields()
+            .find(|field| field.name() == field_name)
+            .unwrap();
+        let Type::ClassName(name) = field.ty() else {
+            panic!("{field_name} lost its annotated callback owner");
+        };
+        let callback = index.expect(&name.namespace, &name.name);
+        assert!(!callback.has_attribute("NativeTypedefAttribute"));
+        let method = callback
+            .methods()
+            .find(|method| method.name() == "Invoke")
+            .unwrap();
+        let convention = callback
+            .find_attribute("UnmanagedFunctionPointerAttribute")
+            .unwrap();
+        let values = convention.value();
+        let [(_, Value::EnumValue(_, value))] = values.as_slice() else {
+            panic!("invalid callback convention");
+        };
+        assert_eq!(value.as_ref(), &Value::I32(1));
+        let parameters = method.params_by_sequence(2).unwrap();
+        for parameter in parameters.params() {
+            assert!(parameter.unwrap().flags().contains(ParamAttributes::In));
+        }
+        assert_eq!(
+            parameters.params()[1]
+                .unwrap()
+                .flags()
+                .contains(ParamAttributes::Optional),
+            optional_address,
+        );
+    }
 }
 
 /// A self-contained slice of imported functions, structs, typedefs, and callbacks.
@@ -99,6 +142,15 @@ const FILTER: &[&str] = &[
     "PssCaptureSnapshot",
     "PssFreeSnapshot",
     "PssQuerySnapshot",
+    "PssWalkMarkerCreate",
+    "PssWalkMarkerFree",
+    "PssWalkSnapshot",
+    "PSS_ALLOCATOR",
+    "PSS_WALK_THREADS",
+    "GetCurrentThreadId",
+    "GetProcessHeap",
+    "HeapAlloc",
+    "HeapFree",
     "PSS_CAPTURE_THREADS",
     "PSS_QUERY_THREAD_INFORMATION",
     "PSS_THREAD_INFORMATION",

@@ -152,6 +152,7 @@ pub(crate) fn prune(snapshots: &mut [Snapshot], issues: &mut Issues) {
                     let key = Key::of(snapshot, DeclarationId::Record(observation.record));
                     edge(&key, field.written, &field.attributes);
                     edge(&key, field.canonical, &[]);
+                    parameter_edges(&key, field.callback.as_deref().unwrap_or(&[]), &mut edge);
                 }
             }
         }
@@ -163,13 +164,11 @@ pub(crate) fn prune(snapshots: &mut [Snapshot], issues: &mut Issues) {
                     &observation.attributes,
                 );
                 edge(&Key::Alias(alias.name.clone()), observation.canonical, &[]);
-                for parameter in observation.parameters.iter().flatten() {
-                    edge(
-                        &Key::Alias(alias.name.clone()),
-                        parameter.written,
-                        &parameter.attributes,
-                    );
-                }
+                parameter_edges(
+                    &Key::Alias(alias.name.clone()),
+                    observation.parameters.as_deref().unwrap_or(&[]),
+                    &mut edge,
+                );
             }
         }
         for enumeration in &snapshot.enums {
@@ -216,9 +215,7 @@ pub(crate) fn prune(snapshots: &mut [Snapshot], issues: &mut Issues) {
                     edge(&key, candidate.written, &[]);
                     edge(&key, candidate.canonical, &[]);
                 }
-                for parameter in parameters {
-                    edge(&key, parameter.written, &parameter.attributes);
-                }
+                parameter_edges(&key, parameters, &mut edge);
             }
         }
     }
@@ -382,10 +379,10 @@ fn compact(snapshot: &mut Snapshot, excluded: &BTreeMap<Key, String>, reachable:
             remap_attributes(&mut observation.attributes, &types);
             observation.underlying.0 = types[observation.underlying.0].unwrap();
             observation.canonical.0 = types[observation.canonical.0].unwrap();
-            for parameter in observation.parameters.iter_mut().flatten() {
-                remap_attributes(&mut parameter.attributes, &types);
-                parameter.written.0 = types[parameter.written.0].unwrap();
-            }
+            remap_parameters(
+                observation.parameters.as_deref_mut().unwrap_or(&mut []),
+                &types,
+            );
         }
     }
     for observation in &mut snapshot.observations {
@@ -404,6 +401,7 @@ fn compact(snapshot: &mut Snapshot, excluded: &BTreeMap<Key, String>, reachable:
                 remap_attributes(&mut field.attributes, &types);
                 field.written.0 = types[field.written.0].unwrap();
                 field.canonical.0 = types[field.canonical.0].unwrap();
+                remap_parameters(field.callback.as_deref_mut().unwrap_or(&mut []), &types);
             }
         }
     }
@@ -466,10 +464,28 @@ fn remap_value(value: &mut ValueObservation, types: &[Option<usize>]) {
             candidate.written.0 = types[candidate.written.0].unwrap();
             candidate.canonical.0 = types[candidate.canonical.0].unwrap();
         }
-        for parameter in parameters {
-            remap_attributes(&mut parameter.attributes, types);
-            parameter.written.0 = types[parameter.written.0].unwrap();
-        }
+        remap_parameters(parameters, types);
+    }
+}
+
+fn parameter_edges(
+    owner: &Key,
+    parameters: &[Parameter],
+    edge: &mut impl FnMut(&Key, TypeId, &[Attribute]),
+) {
+    for parameter in parameters {
+        edge(owner, parameter.written, &parameter.attributes);
+        edge(owner, parameter.canonical, &[]);
+        parameter_edges(owner, parameter.callback.as_deref().unwrap_or(&[]), edge);
+    }
+}
+
+fn remap_parameters(parameters: &mut [Parameter], types: &[Option<usize>]) {
+    for parameter in parameters {
+        remap_attributes(&mut parameter.attributes, types);
+        parameter.written.0 = types[parameter.written.0].unwrap();
+        parameter.canonical.0 = types[parameter.canonical.0].unwrap();
+        remap_parameters(parameter.callback.as_deref_mut().unwrap_or(&mut []), types);
     }
 }
 

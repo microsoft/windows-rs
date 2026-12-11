@@ -179,6 +179,11 @@ fn validate_observation_attributes(snapshots: &[&Snapshot]) -> Result<(), Error>
             if let Some(definition) = &value.definition {
                 for field in &definition.fields {
                     attributes(snapshots, owner, &field.attributes)?;
+                    parameter_attributes(
+                        snapshots,
+                        owner,
+                        field.callback.as_deref().unwrap_or(&[]),
+                    )?;
                 }
                 for method in &definition.methods {
                     value_attributes(snapshots, owner, &method.observation)?;
@@ -188,14 +193,14 @@ fn validate_observation_attributes(snapshots: &[&Snapshot]) -> Result<(), Error>
         for (alias, value) in snapshot.aliases.iter().enumerate() {
             for (observation, value) in value.observations.iter().enumerate() {
                 for parameter in value.parameters.iter().flatten() {
-                    attributes(
+                    parameter_attributes(
                         snapshots,
                         Owner::Alias(AliasObservationRef {
                             snapshot: id,
                             alias: AliasId(alias),
                             observation,
                         }),
-                        &parameter.attributes,
+                        std::slice::from_ref(parameter),
                     )?;
                 }
                 attributes(
@@ -245,9 +250,29 @@ fn alias_groups(
         });
         let mut group: Option<EnumAnnotation> = None;
         let mut members = HashMap::new();
+        let first = observations.first().copied();
+        let first_parameters = first.and_then(|first| {
+            let snapshot = snapshots[first.snapshot];
+            callback_parameters(
+                snapshot,
+                &snapshot.aliases[first.alias.0].observations[first.observation],
+            )
+        });
         for reference in &observations {
             let observation = &snapshots[reference.snapshot].aliases[reference.alias.0]
                 .observations[reference.observation];
+            if let (Some(a), Some(b)) = (
+                first_parameters,
+                callback_parameters(snapshots[reference.snapshot], observation),
+            ) && !parameters_equal(a, b)
+            {
+                return Err(conflict(
+                    snapshots,
+                    Owner::Alias(first.unwrap()),
+                    Owner::Alias(*reference),
+                    "callback parameter annotations differ",
+                ));
+            }
             for annotation in enum_annotations(&observation.attributes) {
                 let group = group.get_or_insert_with(|| EnumAnnotation {
                     flags: annotation.flags,
@@ -294,6 +319,32 @@ fn alias_groups(
         });
     }
     Ok(alias_groups)
+}
+
+pub(crate) fn callback_parameters<'a>(
+    snapshot: &'a Snapshot,
+    mut observation: &'a AliasObservation,
+) -> Option<&'a [Parameter]> {
+    loop {
+        if let Some(parameters) = &observation.parameters {
+            return Some(parameters);
+        }
+        let mut id = observation.underlying;
+        loop {
+            match snapshot.types[id.0].kind {
+                TypeKind::Alias(alias) => {
+                    // Failed observations are omissions, not unannotated prototypes.
+                    observation = snapshot.aliases[alias.0].observations.first()?;
+                    break;
+                }
+                TypeKind::Pointer(inner)
+                | TypeKind::Attributed {
+                    modified: inner, ..
+                } => id = inner,
+                _ => return None,
+            }
+        }
+    }
 }
 
 /// Record relations supply independent definition checks; a failed comparison invalidates the pass.
@@ -545,6 +596,27 @@ pub(crate) fn field_attributes_equal(
 ) -> bool {
     abi_attributes_equal(&a.attributes, &b.attributes)
         && sal::fields(&a.attributes, left) == sal::fields(&b.attributes, right)
+        && callbacks_equal(a.callback.as_deref(), b.callback.as_deref())
+}
+
+pub(crate) fn callback_has_contracts(parameters: &[Parameter]) -> bool {
+    parameters.iter().any(|parameter| {
+        !parameter.attributes.is_empty()
+            || parameter_flags(parameter) != ParameterFlags::default()
+            || parameter.default.is_some()
+            || parameter
+                .callback
+                .as_deref()
+                .is_some_and(callback_has_contracts)
+    })
+}
+
+fn callbacks_equal(a: Option<&[Parameter]>, b: Option<&[Parameter]>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => parameters_equal(a, b),
+        (Some(parameters), None) | (None, Some(parameters)) => !callback_has_contracts(parameters),
+        (None, None) => true,
+    }
 }
 
 pub(crate) fn parameters_equal(a: &[Parameter], b: &[Parameter]) -> bool {
@@ -573,6 +645,7 @@ pub(crate) fn parameters_equal(a: &[Parameter], b: &[Parameter]) -> bool {
                 && flags[0] == flags[1]
                 && left.default.as_ref().map(|value| &value.expression)
                     == right.default.as_ref().map(|value| &value.expression)
+                && callbacks_equal(left.callback.as_deref(), right.callback.as_deref())
         })
 }
 
@@ -756,13 +829,26 @@ fn value_attributes(
 ) -> Result<(), Error> {
     attributes(snapshots, owner, &value.attributes)?;
     if let ValueKind::Function { parameters, .. } = &value.kind {
-        for parameter in parameters {
-            attributes(snapshots, owner, &parameter.attributes)?;
-        }
+        parameter_attributes(snapshots, owner, parameters)?;
     }
     Ok(())
 }
 
+fn parameter_attributes(
+    snapshots: &[&Snapshot],
+    owner: Owner,
+    parameters: &[Parameter],
+) -> Result<(), Error> {
+    for parameter in parameters {
+        attributes(snapshots, owner, &parameter.attributes)?;
+        parameter_attributes(
+            snapshots,
+            owner,
+            parameter.callback.as_deref().unwrap_or(&[]),
+        )?;
+    }
+    Ok(())
+}
 fn no_trivial_auto_var_init(attributes: &[Attribute]) -> bool {
     attributes
         .iter()

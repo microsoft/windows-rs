@@ -1,0 +1,12 @@
+#[win32]
+mod Fixture {
+    struct Callbacks {
+        input: Callbacks_0,
+        output: Callbacks_1,
+        optional: Callbacks_2,
+        plain: extern fn(*mut i32),
+    }
+    extern fn Callbacks_0(#[in] #[read_only] value: *mut i32);
+    extern fn Callbacks_1(#[out] value: *mut i32);
+    extern fn Callbacks_2(#[in] #[opt] #[read_only] value: *mut i32);
+}

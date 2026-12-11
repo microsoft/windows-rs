@@ -532,12 +532,9 @@ fn callback_contract_boundaries() {
         .insert_str(0, "#define DIRECTION \"_Out_\"\n");
     for _ in 0..2 {
         let snapshots = capture(&inputs, &TARGETS).unwrap();
-        let merged = merge(&snapshots).unwrap();
-        let error = projection::project(&merged, "Fixture")
-            .unwrap_err()
-            .to_string();
+        let error = merge(&snapshots).err().unwrap().to_string();
         assert!(
-            error.contains("conflicting public names or contracts"),
+            error.contains("callback parameter annotations differ"),
             "{error}"
         );
         assert!(projection::generate_partial(&inputs, "Fixture").is_err());

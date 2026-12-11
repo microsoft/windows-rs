@@ -438,6 +438,10 @@ pub(super) fn only_contracts(attributes: &[Attribute]) -> bool {
 pub(super) fn parameter_is_annotated(parameter: &Parameter) -> bool {
     !parameter.attributes.is_empty()
         || resolve::parameter_flags(parameter) != resolve::ParameterFlags::default()
+        || parameter
+            .callback
+            .as_deref()
+            .is_some_and(resolve::callback_has_contracts)
 }
 
 fn parameter_direction(

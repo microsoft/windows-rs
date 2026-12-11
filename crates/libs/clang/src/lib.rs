@@ -234,6 +234,8 @@ pub struct Field {
     /// Evaluated bit width, including zero-width allocation barriers.
     pub bit_width: Option<u32>,
     pub attributes: Vec<Attribute>,
+    /// Parameters of an inline prototype written on this field, separate from ABI identity.
+    pub callback: Option<Vec<Parameter>>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -476,10 +478,13 @@ pub struct Method {
 pub struct Parameter {
     pub name: String,
     pub written: TypeId,
+    pub canonical: TypeId,
     pub location: Location,
     pub attributes: Vec<Attribute>,
     pub default: Option<DefaultArgument>,
     pub comments: Vec<Comment>,
+    /// Parameters of an inline prototype written on this parameter.
+    pub callback: Option<Vec<Self>>,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -792,6 +797,7 @@ impl Snapshot {
                     .map(|parameter| {
                         parameter.name.capacity()
                             + attributes_bytes(&parameter.attributes)
+                            + parameter.callback.as_ref().map_or(0, parameters_bytes)
                             + vector_bytes(&parameter.comments)
                             + parameter
                                 .comments
@@ -925,7 +931,11 @@ impl Snapshot {
                     + definition
                         .fields
                         .iter()
-                        .map(|field| field.name.capacity() + attributes_bytes(&field.attributes))
+                        .map(|field| {
+                            field.name.capacity()
+                                + attributes_bytes(&field.attributes)
+                                + field.callback.as_ref().map_or(0, parameters_bytes)
+                        })
                         .sum::<usize>();
             }
         }
