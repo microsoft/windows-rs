@@ -172,6 +172,69 @@ fn inline_callback_ownership() {
 }
 
 #[test]
+fn inherited_inline_callback_references() {
+    helpers::ensure_libclang();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+    let snapshots = capture(
+        &[Input {
+            name: "inherited.h".into(),
+            source: "typedef void (*Base)(void (*callback)(_In_ int* value));
+                     typedef Base Intermediate;
+                     typedef Intermediate Owner;"
+                .into(),
+            arguments: arguments(&root),
+            ..Default::default()
+        }],
+        &TARGETS,
+    )
+    .unwrap();
+    let scratch = root.join("target/test-clang-inherited-inline-references");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let path = scratch.join("reference.winmd");
+    for (attributes, compatible) in [("#[out]", false), ("#[in] #[read_only]", true)] {
+        windows_rdl::reader()
+            .input(root.join("metadata/metadata.rdl"))
+            .input_text(&format!(
+                "#[win32] mod Fixture {{
+                    extern \"C\" fn Owner(callback: ReferenceCallback);
+                    extern \"C\" fn ReferenceCallback({attributes} renamed: *mut i32);
+                }}"
+            ))
+            .output(&path)
+            .write()
+            .unwrap();
+        let metadata = windows_metadata::reader::Index::read(&path).unwrap();
+        let references = projection::References::new(&metadata);
+        let result = projection::project_with_options(
+            &merge(&snapshots).unwrap(),
+            NAMESPACE,
+            &projection::Options {
+                references: Some(&references),
+                ..Default::default()
+            },
+        );
+        if compatible {
+            let output = result.unwrap();
+            let text: String = output
+                .partitions
+                .values()
+                .map(|value| value.rdl.as_str())
+                .collect();
+            assert!(text.contains("callback: ReferenceCallback"), "{text}");
+            assert!(!text.contains("fn ReferenceCallback("), "{text}");
+        } else {
+            let error = result.unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("declaration differs from metadata"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn inline_callback_unrelated_references() {
     helpers::ensure_libclang();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");

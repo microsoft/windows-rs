@@ -182,7 +182,7 @@ impl<'a> InlineCallbacks<'a> {
                 };
                 for observation in &alias.observations {
                     self.bind_parameters(
-                        observation.parameters.as_deref().unwrap_or(&[]),
+                        callback_parameters(snapshot, observation).unwrap_or(&[]),
                         &method.signature(&[]).types,
                         references,
                         target,
