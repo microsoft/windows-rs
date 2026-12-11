@@ -10,7 +10,7 @@ Microsoft::UI::Dispatching::DispatcherQueuePriority::{High, Low, Normal}
 Microsoft::UI::Dispatching::IDispatcherQueue::{CreateTimer, TryEnqueueWithPriority}
 Microsoft::UI::Dispatching::IDispatcherQueueTimer::{add_Tick, put_Interval, put_IsRepeating, remove_Tick, Start, Stop}
 Microsoft::UI::Input::IPointerPoint::{get_PointerId, get_Position, get_Properties}
-Microsoft::UI::Input::IPointerPointProperties::{get_IsLeftButtonPressed, get_IsMiddleButtonPressed, get_IsRightButtonPressed}
+Microsoft::UI::Input::IPointerPointProperties::{get_IsHorizontalMouseWheel, get_IsLeftButtonPressed, get_IsMiddleButtonPressed, get_IsRightButtonPressed, get_MouseWheelDelta}
 Microsoft::UI::Input::InputSystemCursor::Create
 Microsoft::UI::Xaml::IUIElementProtected::put_ProtectedCursor
 Microsoft::UI::Text::ITextDocument::{get_Selection, GetText, SetText}
@@ -314,6 +314,7 @@ Microsoft::UI::Xaml::IUIElement::{
     add_PointerMoved,
     add_PointerPressed,
     add_PointerReleased,
+    add_PointerWheelChanged,
     add_PreviewKeyDown,
     CapturePointer,
     Focus,
@@ -349,6 +350,7 @@ Microsoft::UI::Xaml::IUIElement::{
     remove_PointerMoved,
     remove_PointerPressed,
     remove_PointerReleased,
+    remove_PointerWheelChanged,
     remove_PreviewKeyDown,
 }
 Microsoft::UI::Xaml::IVector3Transition::put_Duration

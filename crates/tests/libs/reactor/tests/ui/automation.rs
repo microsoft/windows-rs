@@ -929,6 +929,45 @@ impl Automation {
         Ok(())
     }
 
+    pub fn pointer_wheel(&self, id: &str, delta: i32) -> Result<()> {
+        self.pointer_wheel_axis(id, delta, false)
+    }
+
+    pub fn pointer_wheel_axis(&self, id: &str, delta: i32, horizontal: bool) -> Result<()> {
+        eprintln!("mouse wheel {delta}; horizontal {horizontal}");
+        let _coordinates = PhysicalCoordinates::new()?;
+        let bounds = unsafe { self.element(id)?.CurrentBoundingRectangle()? };
+        let pressed = self.pressed.lock().unwrap();
+        self.pointer_over_process()?;
+        if *pressed || unsafe { GetAsyncKeyState(0x01) } & i16::MIN != 0 {
+            return Err("left mouse button is already held".into());
+        }
+        let mut point = POINT::default();
+        unsafe { GetCursorPos(&mut point).ok()? };
+        eprintln!("wheel position ({}, {})", point.x, point.y);
+        if point.x < bounds.left
+            || point.x >= bounds.right
+            || point.y < bounds.top
+            || point.y >= bounds.bottom
+        {
+            return Err(format!(
+                "pointer left wheel target {id:?}: ({}, {}) outside {bounds:?}; refusing input",
+                point.x, point.y
+            )
+            .into());
+        }
+        send_mouse_with_data(
+            if horizontal {
+                MOUSEEVENTF_HWHEEL
+            } else {
+                MOUSEEVENTF_WHEEL
+            },
+            0,
+            0,
+            delta,
+        )
+    }
+
     pub fn type_text(&self, id: &str, text: &str) -> Result<()> {
         eprintln!("type Unicode input {text:?} into {id:?}");
         let element = self.focus(id)?;

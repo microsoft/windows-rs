@@ -5,6 +5,7 @@ use windows_reactor::*;
 enum Message {
     Tracked(PointerEventInfo),
     Pressed(PointerEventInfo),
+    Wheel(PointerEventInfo),
     Exited,
     ResizeStart(PointerEventInfo),
     ResizeMove(PointerEventInfo),
@@ -17,6 +18,7 @@ struct Pointer {
     modifiers: InputModifiers,
     width: f64,
     drag_start: Option<(f64, f64)>,
+    zoom: f64,
 }
 
 impl Component for Pointer {
@@ -26,6 +28,7 @@ impl Component for Pointer {
     fn create(_input: &(), _context: &ComponentContext<Self>) -> Self {
         Self {
             width: 260.0,
+            zoom: 1.0,
             ..Default::default()
         }
     }
@@ -34,6 +37,12 @@ impl Component for Pointer {
         match message {
             Message::Tracked(info) => self.position = Some((info.x, info.y)),
             Message::Pressed(info) => self.modifiers = info.modifiers,
+            Message::Wheel(info) => {
+                if !info.is_horizontal_mouse_wheel {
+                    self.zoom =
+                        (self.zoom + f64::from(info.wheel_delta) / 120.0 * 0.15).clamp(0.5, 2.3);
+                }
+            }
             Message::Exited => self.position = None,
             Message::ResizeStart(info) => {
                 if info.is_left_button_pressed && info.capture_succeeded == Some(true) {
@@ -66,6 +75,7 @@ impl Component for Pointer {
             self.modifiers.contains(InputModifiers::ALT),
             self.modifiers.contains(InputModifiers::WINDOWS),
         );
+        let bubble_size = 36.0 * self.zoom;
 
         // Pointer capture keeps move events flowing to the handle while it is dragged, and
         // window_x stays stable even though the handle itself moves.
@@ -115,6 +125,26 @@ impl Component for Pointer {
                             TextBlock::new()
                                 .text("Move here, or hold modifier keys and click")
                                 .foreground(white),
+                        ),
+                    TextBlock::new().text(format!(
+                        "Wheel over the circle panel to resize: {:.0}%",
+                        self.zoom * 100.0
+                    )),
+                    Border::new()
+                        .width(360.0)
+                        .height(130.0)
+                        .horizontal_alignment(HorizontalAlignment::Left)
+                        .background(Color::rgb(24, 24, 24))
+                        .on_pointer_wheel_changed(context.callback(Message::Wheel))
+                        .padding(Thickness::uniform(14.0))
+                        .content(
+                            Grid::new().children((Border::new()
+                                .width(bubble_size)
+                                .height(bubble_size)
+                                .corner_radius(bubble_size / 2.0)
+                                .background(Color::rgb(90, 175, 255))
+                                .horizontal_alignment(HorizontalAlignment::Center)
+                                .vertical_alignment(VerticalAlignment::Center),)),
                         ),
                     format!("Left pane width: {:.0} DIPs", self.width),
                     resize,

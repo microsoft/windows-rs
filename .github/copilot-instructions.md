@@ -503,6 +503,22 @@ section rather than extending it into a change journal.
 
 #### Other native observations
 
+The `pointer_wheel_changed_delivers_delta` test in
+`crates/tests/libs/reactor/tests/ui/main.rs` once observed `+120` but not the following `-120`.
+Keep that exact sequence without pointer movement or wheel retries. The cause was not captured.
+Subsequent runs passed. A later full-suite failure injected the first wheel below the target after
+unrequested cursor movement; a separate focus test also detected the pointer over another process.
+That establishes interference in that run, not the cause of the original failure. Wheel injection
+now checks target bounds and logs cursor positions; the fixture logs callback delivery.
+
+In `pointer::WheelRoutingFixture` (`crates/tests/libs/reactor/src/pointer.rs`), a test sent
+`-120`, observed a positive UIA vertical scroll percentage, changed callback mode, and called
+`IUIAutomationScrollPattern::SetScrollPercent(-1, 0)` before the next wheel. After the second wheel
+and reset, the call succeeded but the percentage stayed at `8.78048780487805` instead of zero.
+Wheel delivery and parent routing had completed; the test had not observed native scroll completion.
+The relationship to an in-progress WinUI scroll animation is unconfirmed. The wheel-routing test
+uses a fresh scroller for each mode; it does not establish UIA reset behavior during scrolling.
+
 Investigate `pointer_cursor_follows_declarations_under_a_stationary_pointer` in
 `crates/tests/libs/reactor/tests/ui/main.rs` and `system_cursor` in `tests/ui/pointer.rs`.
 CI run 47250723506 observed clearing the outer cursor with the pointer stationary: the state read

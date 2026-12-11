@@ -2679,6 +2679,13 @@ impl Border {
         );
         self
     }
+    pub fn on_pointer_wheel_changed(mut self, callback: impl Into<PointerCallback>) -> Self {
+        self.0 = self.0.event(
+            EventId::PointerWheelChanged,
+            EventValue::PointerEventInfo(callback.into()),
+        );
+        self
+    }
     pub fn on_double_tapped(mut self, callback: impl IntoUnitCallback) -> Self {
         self.0 = self.0.event(
             EventId::DoubleTapped,

@@ -72,6 +72,14 @@ on another thread.
 
 ## Scroll layout
 
+`pointer-wheel` preserves signed vertical and horizontal deltas, sub-detent values, and repeated
+equal payloads. Its bidirectional test sends `+120` then `-120` without another pointer move.
+`pointer-wheel-routing` checks queued and routed delivery, handling before an ancestor scrolls,
+and handler removal/readdition before input. Each mode starts with a fresh scroller so it does not
+depend on interrupting an earlier native wheel animation. The driver checks that the pointer is
+still inside the target and logs its position at each wheel injection; the fixtures log callbacks.
+Successful `SendInput` alone does not establish delivery.
+
 `scroll-layout` checks far-edge anchoring on both axes during content growth and shrinkage,
 scrolling away from the edge, disabling anchoring with `NaN`, and clearing the declared ratios.
 It does not register anchor candidates or test row preservation inside the content or during
