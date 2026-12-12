@@ -28,7 +28,7 @@ mod Windows {
         const ASPECTXY: i32 = 44;
         const ASPECTY: i32 = 42;
         const ASPECT_FILTERING: i32 = 1;
-        type AXESLIST = AXESLISTA;
+        type AXESLIST = AXESLISTW;
         struct AXESLISTA {
             axlReserved: DWORD,
             axlNumAxes: DWORD,
@@ -39,7 +39,7 @@ mod Windows {
             axlNumAxes: DWORD,
             axlAxisInfo: [AXISINFOW; 16],
         }
-        type AXISINFO = AXISINFOA;
+        type AXISINFO = AXISINFOW;
         struct AXISINFOA {
             axMinValue: LONG,
             axMaxValue: LONG,
@@ -76,7 +76,7 @@ mod Windows {
         extern fn ArcTo(#[in] #[read_only] hdc: HDC, #[in] left: i32, #[in] top: i32, #[in] right: i32, #[in] bottom: i32, #[in] xr1: i32, #[in] yr1: i32, #[in] xr2: i32, #[in] yr2: i32) -> BOOL;
         const BALTIC_CHARSET: i32 = 186;
         const BANDINFO: i32 = 24;
-        type BCHAR = u8;
+        type BCHAR = u16;
         const BEGIN_PATH: i32 = 4096;
         struct BITMAP {
             bmType: LONG,
@@ -473,7 +473,7 @@ mod Windows {
         const DEVICEDATA: i32 = 19;
         const DEVICE_DEFAULT_FONT: i32 = 14;
         const DEVICE_FONTTYPE: i32 = 2;
-        type DEVMODE = DEVMODEA;
+        type DEVMODE = DEVMODEW;
         struct DEVMODEA {
             dmDeviceName: [BYTE; 32],
             dmSpecVersion: WORD,
@@ -976,7 +976,7 @@ mod Windows {
             },
             scanLineOrdering: DISPLAYCONFIG_SCANLINE_ORDERING,
         }
-        type DISPLAY_DEVICE = DISPLAY_DEVICEA;
+        type DISPLAY_DEVICE = DISPLAY_DEVICEW;
         struct DISPLAY_DEVICEA {
             cb: DWORD,
             DeviceName: [CHAR; 32],
@@ -1241,7 +1241,7 @@ mod Windows {
         const DM_TTOPTION: i32 = 16384;
         const DM_UPDATE: i32 = 1;
         const DM_YRESOLUTION: i32 = 8192;
-        type DOCINFO = DOCINFOA;
+        type DOCINFO = DOCINFOW;
         struct DOCINFOA {
             cbSize: i32,
             lpszDocName: LPCSTR,
@@ -1930,20 +1930,20 @@ mod Windows {
         const ENHMETA_SIGNATURE: i32 = 1179469088;
         const ENHMETA_STOCK_OBJECT: u32 = 2147483648;
         extern fn ENHMFENUMPROC(#[in] #[read_only] hdc: HDC, #[buffer(nHandles)] #[in] #[read_only] lpht: *mut HANDLETABLE, #[in] #[read_only] lpmr: *const ENHMETARECORD, #[in] nHandles: i32, #[in] #[opt] data: LPARAM) -> i32;
-        type ENUMLOGFONT = ENUMLOGFONTA;
+        type ENUMLOGFONT = ENUMLOGFONTW;
         struct ENUMLOGFONTA {
             elfLogFont: LOGFONTA,
             elfFullName: [BYTE; 64],
             elfStyle: [BYTE; 32],
         }
-        type ENUMLOGFONTEX = ENUMLOGFONTEXA;
+        type ENUMLOGFONTEX = ENUMLOGFONTEXW;
         struct ENUMLOGFONTEXA {
             elfLogFont: LOGFONTA,
             elfFullName: [BYTE; 64],
             elfStyle: [BYTE; 32],
             elfScript: [BYTE; 32],
         }
-        type ENUMLOGFONTEXDV = ENUMLOGFONTEXDVA;
+        type ENUMLOGFONTEXDV = ENUMLOGFONTEXDVW;
         struct ENUMLOGFONTEXDVA {
             elfEnumLogfontEx: ENUMLOGFONTEXA,
             elfDesignVector: DESIGNVECTOR,
@@ -1965,7 +1965,7 @@ mod Windows {
         }
         const ENUMPAPERBINS: i32 = 31;
         const ENUMPAPERMETRICS: i32 = 34;
-        type ENUMTEXTMETRIC = ENUMTEXTMETRICA;
+        type ENUMTEXTMETRIC = ENUMTEXTMETRICW;
         struct ENUMTEXTMETRICA {
             etmNewTextMetricEx: NEWTEXTMETRICEXA,
             etmAxesList: AXESLISTA,
@@ -1986,7 +1986,7 @@ mod Windows {
         const ETO_PDY: i32 = 8192;
         const ETO_REVERSE_INDEX_MAP: i32 = 65536;
         const ETO_RTLREADING: i32 = 128;
-        type EXTLOGFONT = EXTLOGFONTA;
+        type EXTLOGFONT = EXTLOGFONTW;
         struct EXTLOGFONTA {
             elfLogFont: LOGFONTA,
             elfFullName: [BYTE; 64],
@@ -2106,7 +2106,7 @@ mod Windows {
         const FLOODFILLBORDER: i32 = 0;
         const FLOODFILLSURFACE: i32 = 1;
         const FLUSHOUTPUT: i32 = 6;
-        extern fn FONTENUMPROC(param0: *const LOGFONTA, param1: *const TEXTMETRICA, param2: DWORD, param3: LPARAM) -> i32;
+        extern fn FONTENUMPROC(param0: *const LOGFONTW, param1: *const TEXTMETRICW, param2: DWORD, param3: LPARAM) -> i32;
         extern fn FONTENUMPROCA(param0: *const LOGFONTA, param1: *const TEXTMETRICA, param2: DWORD, param3: LPARAM) -> i32;
         extern fn FONTENUMPROCW(param0: *const LOGFONTW, param1: *const TEXTMETRICW, param2: DWORD, param3: LPARAM) -> i32;
         const FONTMAPPER_MAX: i32 = 10;
@@ -2193,7 +2193,7 @@ mod Windows {
         const GCP_NUMERICSLATIN: i32 = 67108864;
         const GCP_NUMERICSLOCAL: i32 = 134217728;
         const GCP_REORDER: i32 = 2;
-        type GCP_RESULTS = GCP_RESULTSA;
+        type GCP_RESULTS = GCP_RESULTSW;
         struct GCP_RESULTSA {
             lStructSize: DWORD,
             lpOutString: LPSTR,
@@ -2656,7 +2656,7 @@ mod Windows {
             lbColor: COLORREF,
             lbHatch: ULONG,
         }
-        type LOGCOLORSPACE = LOGCOLORSPACEA;
+        type LOGCOLORSPACE = LOGCOLORSPACEW;
         struct LOGCOLORSPACEA {
             lcsSignature: DWORD,
             lcsVersion: DWORD,
@@ -2681,7 +2681,7 @@ mod Windows {
             lcsGammaBlue: DWORD,
             lcsFilename: [WCHAR; 260],
         }
-        type LOGFONT = LOGFONTA;
+        type LOGFONT = LOGFONTW;
         struct LOGFONTA {
             lfHeight: LONG,
             lfWidth: LONG,
@@ -2728,10 +2728,10 @@ mod Windows {
         const LOGPIXELSY: i32 = 90;
         type LPABC = *mut ABC;
         type LPABCFLOAT = *mut ABCFLOAT;
-        type LPAXESLIST = *mut AXESLISTA;
+        type LPAXESLIST = *mut AXESLISTW;
         type LPAXESLISTA = *mut AXESLISTA;
         type LPAXESLISTW = *mut AXESLISTW;
-        type LPAXISINFO = *mut AXISINFOA;
+        type LPAXISINFO = *mut AXISINFOW;
         type LPAXISINFOA = *mut AXISINFOA;
         type LPAXISINFOW = *mut AXISINFOW;
         type LPBITMAP = *mut BITMAP;
@@ -2747,14 +2747,14 @@ mod Windows {
         type LPCIEXYZTRIPLE = *mut CIEXYZTRIPLE;
         type LPCOLORADJUSTMENT = *mut COLORADJUSTMENT;
         type LPDESIGNVECTOR = *mut DESIGNVECTOR;
-        type LPDEVMODE = *mut DEVMODEA;
+        type LPDEVMODE = *mut DEVMODEW;
         type LPDEVMODEA = *mut DEVMODEA;
         type LPDEVMODEW = *mut DEVMODEW;
         type LPDIBSECTION = *mut DIBSECTION;
-        type LPDISPLAY_DEVICE = *mut DISPLAY_DEVICEA;
+        type LPDISPLAY_DEVICE = *mut DISPLAY_DEVICEW;
         type LPDISPLAY_DEVICEA = *mut DISPLAY_DEVICEA;
         type LPDISPLAY_DEVICEW = *mut DISPLAY_DEVICEW;
-        type LPDOCINFO = *mut DOCINFOA;
+        type LPDOCINFO = *mut DOCINFOW;
         type LPDOCINFOA = *mut DOCINFOA;
         type LPDOCINFOW = *mut DOCINFOW;
         const LPD_DOUBLEBUFFER: i32 = 1;
@@ -2771,19 +2771,19 @@ mod Windows {
         const LPD_TYPE_RGBA: i32 = 0;
         type LPENHMETAHEADER = *mut ENHMETAHEADER;
         type LPENHMETARECORD = *mut ENHMETARECORD;
-        type LPENUMLOGFONT = *mut ENUMLOGFONTA;
+        type LPENUMLOGFONT = *mut ENUMLOGFONTW;
         type LPENUMLOGFONTA = *mut ENUMLOGFONTA;
-        type LPENUMLOGFONTEX = *mut ENUMLOGFONTEXA;
+        type LPENUMLOGFONTEX = *mut ENUMLOGFONTEXW;
         type LPENUMLOGFONTEXA = *mut ENUMLOGFONTEXA;
-        type LPENUMLOGFONTEXDV = *mut ENUMLOGFONTEXDVA;
+        type LPENUMLOGFONTEXDV = *mut ENUMLOGFONTEXDVW;
         type LPENUMLOGFONTEXDVA = *mut ENUMLOGFONTEXDVA;
         type LPENUMLOGFONTEXDVW = *mut ENUMLOGFONTEXDVW;
         type LPENUMLOGFONTEXW = *mut ENUMLOGFONTEXW;
         type LPENUMLOGFONTW = *mut ENUMLOGFONTW;
-        type LPENUMTEXTMETRIC = *mut ENUMTEXTMETRICA;
+        type LPENUMTEXTMETRIC = *mut ENUMTEXTMETRICW;
         type LPENUMTEXTMETRICA = *mut ENUMTEXTMETRICA;
         type LPENUMTEXTMETRICW = *mut ENUMTEXTMETRICW;
-        type LPEXTLOGFONT = *mut EXTLOGFONTA;
+        type LPEXTLOGFONT = *mut EXTLOGFONTW;
         type LPEXTLOGFONTA = *mut EXTLOGFONTA;
         type LPEXTLOGFONTW = *mut EXTLOGFONTW;
         type LPEXTLOGPEN = *mut EXTLOGPEN;
@@ -2793,7 +2793,7 @@ mod Windows {
         type LPFONTSIGNATURE = *mut FONTSIGNATURE;
         type LPFXPT16DOT16 = *mut i32;
         type LPFXPT2DOT30 = *mut i32;
-        type LPGCP_RESULTS = *mut GCP_RESULTSA;
+        type LPGCP_RESULTS = *mut GCP_RESULTSW;
         type LPGCP_RESULTSA = *mut GCP_RESULTSA;
         type LPGCP_RESULTSW = *mut GCP_RESULTSW;
         type LPGLYPHMETRICS = *mut GLYPHMETRICS;
@@ -2807,20 +2807,20 @@ mod Windows {
         type LPLOCALESIGNATURE = *mut LOCALESIGNATURE;
         type LPLOGBRUSH = *mut LOGBRUSH;
         type LPLOGBRUSH32 = *mut LOGBRUSH32;
-        type LPLOGCOLORSPACE = *mut LOGCOLORSPACEA;
+        type LPLOGCOLORSPACE = *mut LOGCOLORSPACEW;
         type LPLOGCOLORSPACEA = *mut LOGCOLORSPACEA;
         type LPLOGCOLORSPACEW = *mut LOGCOLORSPACEW;
-        type LPLOGFONT = *mut LOGFONTA;
+        type LPLOGFONT = *mut LOGFONTW;
         type LPLOGFONTA = *mut LOGFONTA;
         type LPLOGFONTW = *mut LOGFONTW;
         type LPLOGPALETTE = *mut LOGPALETTE;
         type LPLOGPEN = *mut LOGPEN;
         type LPMAT2 = *mut MAT2;
         type LPMETAFILEPICT = *mut METAFILEPICT;
-        type LPNEWTEXTMETRIC = *mut NEWTEXTMETRICA;
+        type LPNEWTEXTMETRIC = *mut NEWTEXTMETRICW;
         type LPNEWTEXTMETRICA = *mut NEWTEXTMETRICA;
         type LPNEWTEXTMETRICW = *mut NEWTEXTMETRICW;
-        type LPOUTLINETEXTMETRIC = *mut OUTLINETEXTMETRICA;
+        type LPOUTLINETEXTMETRIC = *mut OUTLINETEXTMETRICW;
         type LPOUTLINETEXTMETRICA = *mut OUTLINETEXTMETRICA;
         type LPOUTLINETEXTMETRICW = *mut OUTLINETEXTMETRICW;
         type LPPALETTEENTRY = *mut PALETTEENTRY;
@@ -2829,14 +2829,14 @@ mod Windows {
         type LPPELARRAY = *mut PELARRAY;
         type LPPIXELFORMATDESCRIPTOR = *mut PIXELFORMATDESCRIPTOR;
         type LPPOINTFX = *mut POINTFX;
-        type LPPOLYTEXT = *mut POLYTEXTA;
+        type LPPOLYTEXT = *mut POLYTEXTW;
         type LPPOLYTEXTA = *mut POLYTEXTA;
         type LPPOLYTEXTW = *mut POLYTEXTW;
         type LPRASTERIZER_STATUS = *mut RASTERIZER_STATUS;
         type LPRGBQUAD = *mut RGBQUAD;
         type LPRGBTRIPLE = *mut RGBTRIPLE;
         type LPRGNDATA = *mut RGNDATA;
-        type LPTEXTMETRIC = *mut TEXTMETRICA;
+        type LPTEXTMETRIC = *mut TEXTMETRICW;
         type LPTEXTMETRICA = *mut TEXTMETRICA;
         type LPTEXTMETRICW = *mut TEXTMETRICW;
         type LPTRIVERTEX = *mut TRIVERTEX;
@@ -2984,7 +2984,7 @@ mod Windows {
         #[library("GDI32.dll")]
         extern fn MoveToEx(#[in] #[read_only] hdc: HDC, #[in] x: i32, #[in] y: i32, #[opt] #[out] lppt: LPPOINT) -> BOOL;
         const NEWFRAME: i32 = 1;
-        type NEWTEXTMETRIC = NEWTEXTMETRICA;
+        type NEWTEXTMETRIC = NEWTEXTMETRICW;
         #[packed(4)]
         struct NEWTEXTMETRICA {
             tmHeight: LONG,
@@ -3012,7 +3012,7 @@ mod Windows {
             ntmCellHeight: UINT,
             ntmAvgWidth: UINT,
         }
-        type NEWTEXTMETRICEX = NEWTEXTMETRICEXA;
+        type NEWTEXTMETRICEX = NEWTEXTMETRICEXW;
         struct NEWTEXTMETRICEXA {
             ntmTm: NEWTEXTMETRICA,
             ntmFontSig: FONTSIGNATURE,
@@ -3057,35 +3057,35 @@ mod Windows {
         type NPABCFLOAT = *mut ABCFLOAT;
         type NPBITMAP = *mut BITMAP;
         type NPCHARSETINFO = *mut CHARSETINFO;
-        type NPDEVMODE = *mut DEVMODEA;
+        type NPDEVMODE = *mut DEVMODEW;
         type NPDEVMODEA = *mut DEVMODEA;
         type NPDEVMODEW = *mut DEVMODEW;
-        type NPEXTLOGFONT = *mut EXTLOGFONTA;
+        type NPEXTLOGFONT = *mut EXTLOGFONTW;
         type NPEXTLOGFONTA = *mut EXTLOGFONTA;
         type NPEXTLOGFONTW = *mut EXTLOGFONTW;
         type NPEXTLOGPEN = *mut EXTLOGPEN;
         type NPEXTLOGPEN32 = *mut EXTLOGPEN32;
         type NPLOGBRUSH = *mut LOGBRUSH;
         type NPLOGBRUSH32 = *mut LOGBRUSH32;
-        type NPLOGFONT = *mut LOGFONTA;
+        type NPLOGFONT = *mut LOGFONTW;
         type NPLOGFONTA = *mut LOGFONTA;
         type NPLOGFONTW = *mut LOGFONTW;
         type NPLOGPALETTE = *mut LOGPALETTE;
         type NPLOGPEN = *mut LOGPEN;
-        type NPNEWTEXTMETRIC = *mut NEWTEXTMETRICA;
+        type NPNEWTEXTMETRIC = *mut NEWTEXTMETRICW;
         type NPNEWTEXTMETRICA = *mut NEWTEXTMETRICA;
         type NPNEWTEXTMETRICW = *mut NEWTEXTMETRICW;
-        type NPOUTLINETEXTMETRIC = *mut OUTLINETEXTMETRICA;
+        type NPOUTLINETEXTMETRIC = *mut OUTLINETEXTMETRICW;
         type NPOUTLINETEXTMETRICA = *mut OUTLINETEXTMETRICA;
         type NPOUTLINETEXTMETRICW = *mut OUTLINETEXTMETRICW;
         type NPPATTERN = *mut LOGBRUSH;
         type NPPELARRAY = *mut PELARRAY;
-        type NPPOLYTEXT = *mut POLYTEXTA;
+        type NPPOLYTEXT = *mut POLYTEXTW;
         type NPPOLYTEXTA = *mut POLYTEXTA;
         type NPPOLYTEXTW = *mut POLYTEXTW;
         type NPRGBTRIPLE = *mut RGBTRIPLE;
         type NPRGNDATA = *mut RGNDATA;
-        type NPTEXTMETRIC = *mut TEXTMETRICA;
+        type NPTEXTMETRIC = *mut TEXTMETRICW;
         type NPTEXTMETRICA = *mut TEXTMETRICA;
         type NPTEXTMETRICW = *mut TEXTMETRICW;
         const NTM_BOLD: i32 = 32;
@@ -3126,7 +3126,7 @@ mod Windows {
         extern fn OLDFONTENUMPROCW(param0: *const LOGFONTW, param1: *const TEXTMETRICW, param2: DWORD, param3: LPARAM) -> i32;
         const OPAQUE: i32 = 2;
         const OPENCHANNEL: i32 = 4110;
-        type OUTLINETEXTMETRIC = OUTLINETEXTMETRICA;
+        type OUTLINETEXTMETRIC = OUTLINETEXTMETRICW;
         struct OUTLINETEXTMETRICA {
             otmSize: UINT,
             otmTextMetrics: TEXTMETRICA,
@@ -3346,10 +3346,10 @@ mod Windows {
         const PATINVERT: DWORD = 5898313;
         const PATPAINT: DWORD = 16452105;
         type PATTERN = LOGBRUSH;
-        type PAXESLIST = *mut AXESLISTA;
+        type PAXESLIST = *mut AXESLISTW;
         type PAXESLISTA = *mut AXESLISTA;
         type PAXESLISTW = *mut AXESLISTW;
-        type PAXISINFO = *mut AXISINFOA;
+        type PAXISINFO = *mut AXISINFOW;
         type PAXISINFOA = *mut AXISINFOA;
         type PAXISINFOW = *mut AXISINFOW;
         type PBITMAP = *mut BITMAP;
@@ -3380,11 +3380,11 @@ mod Windows {
         const PC_WINDPOLYGON: i32 = 4;
         type PDESIGNVECTOR = *mut DESIGNVECTOR;
         const PDEVICESIZE: i32 = 26;
-        type PDEVMODE = *mut DEVMODEA;
+        type PDEVMODE = *mut DEVMODEW;
         type PDEVMODEA = *mut DEVMODEA;
         type PDEVMODEW = *mut DEVMODEW;
         type PDIBSECTION = *mut DIBSECTION;
-        type PDISPLAY_DEVICE = *mut DISPLAY_DEVICEA;
+        type PDISPLAY_DEVICE = *mut DISPLAY_DEVICEW;
         type PDISPLAY_DEVICEA = *mut DISPLAY_DEVICEA;
         type PDISPLAY_DEVICEW = *mut DISPLAY_DEVICEW;
         type PDRAWPATRECT = *mut DRAWPATRECT;
@@ -3516,13 +3516,13 @@ mod Windows {
         type PEMRWIDENPATH = *mut tagABORTPATH;
         type PENHMETAHEADER = *mut ENHMETAHEADER;
         type PENHMETARECORD = *mut ENHMETARECORD;
-        type PENUMLOGFONTEXDV = *mut ENUMLOGFONTEXDVA;
+        type PENUMLOGFONTEXDV = *mut ENUMLOGFONTEXDVW;
         type PENUMLOGFONTEXDVA = *mut ENUMLOGFONTEXDVA;
         type PENUMLOGFONTEXDVW = *mut ENUMLOGFONTEXDVW;
-        type PENUMTEXTMETRIC = *mut ENUMTEXTMETRICA;
+        type PENUMTEXTMETRIC = *mut ENUMTEXTMETRICW;
         type PENUMTEXTMETRICA = *mut ENUMTEXTMETRICA;
         type PENUMTEXTMETRICW = *mut ENUMTEXTMETRICW;
-        type PEXTLOGFONT = *mut EXTLOGFONTA;
+        type PEXTLOGFONT = *mut EXTLOGFONTW;
         type PEXTLOGFONTA = *mut EXTLOGFONTA;
         type PEXTLOGFONTW = *mut EXTLOGFONTW;
         type PEXTLOGPEN = *mut EXTLOGPEN;
@@ -3594,12 +3594,12 @@ mod Windows {
         type PLOCALESIGNATURE = *mut LOCALESIGNATURE;
         type PLOGBRUSH = *mut LOGBRUSH;
         type PLOGBRUSH32 = *mut LOGBRUSH32;
-        type PLOGFONT = *mut LOGFONTA;
+        type PLOGFONT = *mut LOGFONTW;
         type PLOGFONTA = *mut LOGFONTA;
         type PLOGFONTW = *mut LOGFONTW;
         type PLOGPALETTE = *mut LOGPALETTE;
         type PLOGPEN = *mut LOGPEN;
-        type PNEWTEXTMETRIC = *mut NEWTEXTMETRICA;
+        type PNEWTEXTMETRIC = *mut NEWTEXTMETRICW;
         type PNEWTEXTMETRICA = *mut NEWTEXTMETRICA;
         type PNEWTEXTMETRICW = *mut NEWTEXTMETRICW;
         struct POINTFLOAT {
@@ -3612,7 +3612,7 @@ mod Windows {
         }
         const POLYFILL_LAST: i32 = 2;
         const POLYGONALCAPS: i32 = 32;
-        type POLYTEXT = POLYTEXTA;
+        type POLYTEXT = POLYTEXTW;
         struct POLYTEXTA {
             x: i32,
             y: i32,
@@ -3636,7 +3636,7 @@ mod Windows {
         const POSTSCRIPT_IGNORE: i32 = 38;
         const POSTSCRIPT_INJECTION: i32 = 4118;
         const POSTSCRIPT_PASSTHROUGH: i32 = 4115;
-        type POUTLINETEXTMETRIC = *mut OUTLINETEXTMETRICA;
+        type POUTLINETEXTMETRIC = *mut OUTLINETEXTMETRICW;
         type POUTLINETEXTMETRICA = *mut OUTLINETEXTMETRICA;
         type POUTLINETEXTMETRICW = *mut OUTLINETEXTMETRICW;
         type PPALETTEENTRY = *mut PALETTEENTRY;
@@ -3644,7 +3644,7 @@ mod Windows {
         type PPELARRAY = *mut PELARRAY;
         type PPIXELFORMATDESCRIPTOR = *mut PIXELFORMATDESCRIPTOR;
         type PPOINTFLOAT = *mut POINTFLOAT;
-        type PPOLYTEXT = *mut POLYTEXTA;
+        type PPOLYTEXT = *mut POLYTEXTW;
         type PPOLYTEXTA = *mut POLYTEXTA;
         type PPOLYTEXTW = *mut POLYTEXTW;
         type PPSFEATURE_CUSTPAPER = *mut PSFEATURE_CUSTPAPER;
@@ -3736,7 +3736,7 @@ mod Windows {
         const PS_STYLE_MASK: i32 = 15;
         const PS_TYPE_MASK: i32 = 983040;
         const PS_USERSTYLE: i32 = 7;
-        type PTEXTMETRIC = *mut TEXTMETRICA;
+        type PTEXTMETRIC = *mut TEXTMETRICW;
         type PTEXTMETRICA = *mut TEXTMETRICA;
         type PTEXTMETRICW = *mut TEXTMETRICW;
         type PTRIVERTEX = *mut TRIVERTEX;
@@ -4144,7 +4144,7 @@ mod Windows {
         const TC_VA_ABLE: i32 = 16384;
         const TECHNOLOGY: i32 = 2;
         const TEXTCAPS: i32 = 34;
-        type TEXTMETRIC = TEXTMETRICA;
+        type TEXTMETRIC = TEXTMETRICW;
         #[packed(4)]
         struct TEXTMETRICA {
             tmHeight: LONG,

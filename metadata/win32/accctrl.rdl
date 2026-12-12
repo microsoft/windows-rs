@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const ACCCTRL_DEFAULT_PROVIDER: String = "Windows NT Access Provider";
         #[encoding("ansi")]
         const ACCCTRL_DEFAULT_PROVIDERA: String = "Windows NT Access Provider";
@@ -18,12 +18,12 @@ mod Windows {
             SET_AUDIT_FAILURE = 6,
         }
         type ACCESS_RIGHTS = u32;
-        type ACTRL_ACCESS = _ACTRL_ALISTA;
+        type ACTRL_ACCESS = _ACTRL_ALISTW;
         type ACTRL_ACCESSA = _ACTRL_ALISTA;
         type ACTRL_ACCESSW = _ACTRL_ALISTW;
         const ACTRL_ACCESS_ALLOWED: i32 = 1;
         const ACTRL_ACCESS_DENIED: i32 = 2;
-        type ACTRL_ACCESS_ENTRY = ACTRL_ACCESS_ENTRYA;
+        type ACTRL_ACCESS_ENTRY = ACTRL_ACCESS_ENTRYW;
         struct ACTRL_ACCESS_ENTRYA {
             Trustee: TRUSTEE_A,
             fAccessFlags: ULONG,
@@ -40,7 +40,7 @@ mod Windows {
             Inheritance: INHERIT_FLAGS,
             lpInheritProperty: LPWSTR,
         }
-        type ACTRL_ACCESS_ENTRY_LIST = ACTRL_ACCESS_ENTRY_LISTA;
+        type ACTRL_ACCESS_ENTRY_LIST = ACTRL_ACCESS_ENTRY_LISTW;
         struct ACTRL_ACCESS_ENTRY_LISTA {
             cEntries: ULONG,
             pAccessList: *mut ACTRL_ACCESS_ENTRYA,
@@ -49,7 +49,7 @@ mod Windows {
             cEntries: ULONG,
             pAccessList: *mut ACTRL_ACCESS_ENTRYW,
         }
-        type ACTRL_ACCESS_INFO = ACTRL_ACCESS_INFOA;
+        type ACTRL_ACCESS_INFO = ACTRL_ACCESS_INFOW;
         struct ACTRL_ACCESS_INFOA {
             fAccessPermission: ULONG,
             lpAccessPermissionName: LPSTR,
@@ -61,14 +61,14 @@ mod Windows {
         const ACTRL_ACCESS_NO_OPTIONS: i32 = 0;
         const ACTRL_ACCESS_PROTECTED: i32 = 1;
         const ACTRL_ACCESS_SUPPORTS_OBJECT_ENTRIES: i32 = 1;
-        type ACTRL_AUDIT = _ACTRL_ALISTA;
+        type ACTRL_AUDIT = _ACTRL_ALISTW;
         type ACTRL_AUDITA = _ACTRL_ALISTA;
         type ACTRL_AUDITW = _ACTRL_ALISTW;
         const ACTRL_AUDIT_FAILURE: i32 = 8;
         const ACTRL_AUDIT_SUCCESS: i32 = 4;
         const ACTRL_CHANGE_ACCESS: i32 = 536870912;
         const ACTRL_CHANGE_OWNER: i32 = 1073741824;
-        type ACTRL_CONTROL_INFO = ACTRL_CONTROL_INFOA;
+        type ACTRL_CONTROL_INFO = ACTRL_CONTROL_INFOW;
         struct ACTRL_CONTROL_INFOA {
             lpControlId: LPSTR,
             lpControlName: LPSTR,
@@ -151,7 +151,7 @@ mod Windows {
         const ACTRL_PRINT_PUSE: i32 = 8;
         const ACTRL_PRINT_SADMIN: i32 = 1;
         const ACTRL_PRINT_SLIST: i32 = 2;
-        type ACTRL_PROPERTY_ENTRY = ACTRL_PROPERTY_ENTRYA;
+        type ACTRL_PROPERTY_ENTRY = ACTRL_PROPERTY_ENTRYW;
         struct ACTRL_PROPERTY_ENTRYA {
             lpProperty: LPSTR,
             pAccessEntryList: PACTRL_ACCESS_ENTRY_LISTA,
@@ -194,17 +194,17 @@ mod Windows {
         const ACTRL_WIN_WRITE_ATTRIBS: i32 = 64;
         #[library("KERNEL32.dll", import = "LocalFree")]
         extern fn AccFree(#[incomplete] hMem: HLOCAL) -> HLOCAL;
-        type EXPLICIT_ACCESS = _EXPLICIT_ACCESS_A;
+        type EXPLICIT_ACCESS = _EXPLICIT_ACCESS_W;
         type EXPLICIT_ACCESSA = _EXPLICIT_ACCESS_A;
         type EXPLICIT_ACCESSW = _EXPLICIT_ACCESS_W;
-        type EXPLICIT_ACCESS_ = _EXPLICIT_ACCESS_A;
+        type EXPLICIT_ACCESS_ = _EXPLICIT_ACCESS_W;
         type EXPLICIT_ACCESS_A = _EXPLICIT_ACCESS_A;
         type EXPLICIT_ACCESS_W = _EXPLICIT_ACCESS_W;
         struct FN_OBJECT_MGR_FUNCTS {
             Placeholder: ULONG,
         }
         const INHERITED_ACCESS_ENTRY: i32 = 16;
-        type INHERITED_FROM = INHERITED_FROMA;
+        type INHERITED_FROM = INHERITED_FROMW;
         struct INHERITED_FROMA {
             GenerationGap: LONG,
             AncestorName: LPSTR,
@@ -224,7 +224,7 @@ mod Windows {
             TRUSTEE_IS_IMPERSONATE = 1,
         }
         const NO_INHERITANCE: i32 = 0;
-        type OBJECTS_AND_NAME_ = OBJECTS_AND_NAME_A;
+        type OBJECTS_AND_NAME_ = OBJECTS_AND_NAME_W;
         struct OBJECTS_AND_NAME_A {
             ObjectsPresent: DWORD,
             ObjectType: SE_OBJECT_TYPE,
@@ -246,40 +246,40 @@ mod Windows {
             pSid: *mut SID,
         }
         type PACCESS_RIGHTS = *mut u32;
-        type PACTRL_ACCESS = *mut _ACTRL_ALISTA;
+        type PACTRL_ACCESS = *mut _ACTRL_ALISTW;
         type PACTRL_ACCESSA = *mut _ACTRL_ALISTA;
         type PACTRL_ACCESSW = *mut _ACTRL_ALISTW;
-        type PACTRL_ACCESS_ENTRY = *mut ACTRL_ACCESS_ENTRYA;
+        type PACTRL_ACCESS_ENTRY = *mut ACTRL_ACCESS_ENTRYW;
         type PACTRL_ACCESS_ENTRYA = *mut ACTRL_ACCESS_ENTRYA;
         type PACTRL_ACCESS_ENTRYW = *mut ACTRL_ACCESS_ENTRYW;
-        type PACTRL_ACCESS_ENTRY_LIST = *mut ACTRL_ACCESS_ENTRY_LISTA;
+        type PACTRL_ACCESS_ENTRY_LIST = *mut ACTRL_ACCESS_ENTRY_LISTW;
         type PACTRL_ACCESS_ENTRY_LISTA = *mut ACTRL_ACCESS_ENTRY_LISTA;
         type PACTRL_ACCESS_ENTRY_LISTW = *mut ACTRL_ACCESS_ENTRY_LISTW;
-        type PACTRL_ACCESS_INFO = *mut ACTRL_ACCESS_INFOA;
+        type PACTRL_ACCESS_INFO = *mut ACTRL_ACCESS_INFOW;
         type PACTRL_ACCESS_INFOA = *mut ACTRL_ACCESS_INFOA;
         type PACTRL_ACCESS_INFOW = *mut ACTRL_ACCESS_INFOW;
-        type PACTRL_AUDIT = *mut _ACTRL_ALISTA;
+        type PACTRL_AUDIT = *mut _ACTRL_ALISTW;
         type PACTRL_AUDITA = *mut _ACTRL_ALISTA;
         type PACTRL_AUDITW = *mut _ACTRL_ALISTW;
-        type PACTRL_CONTROL_INFO = *mut ACTRL_CONTROL_INFOA;
+        type PACTRL_CONTROL_INFO = *mut ACTRL_CONTROL_INFOW;
         type PACTRL_CONTROL_INFOA = *mut ACTRL_CONTROL_INFOA;
         type PACTRL_CONTROL_INFOW = *mut ACTRL_CONTROL_INFOW;
         type PACTRL_OVERLAPPED = *mut ACTRL_OVERLAPPED;
-        type PACTRL_PROPERTY_ENTRY = *mut ACTRL_PROPERTY_ENTRYA;
+        type PACTRL_PROPERTY_ENTRY = *mut ACTRL_PROPERTY_ENTRYW;
         type PACTRL_PROPERTY_ENTRYA = *mut ACTRL_PROPERTY_ENTRYA;
         type PACTRL_PROPERTY_ENTRYW = *mut ACTRL_PROPERTY_ENTRYW;
-        type PEXPLICIT_ACCESS = *mut _EXPLICIT_ACCESS_A;
+        type PEXPLICIT_ACCESS = *mut _EXPLICIT_ACCESS_W;
         type PEXPLICIT_ACCESSA = *mut _EXPLICIT_ACCESS_A;
         type PEXPLICIT_ACCESSW = *mut _EXPLICIT_ACCESS_W;
-        type PEXPLICIT_ACCESS_ = *mut _EXPLICIT_ACCESS_A;
+        type PEXPLICIT_ACCESS_ = *mut _EXPLICIT_ACCESS_W;
         type PEXPLICIT_ACCESS_A = *mut _EXPLICIT_ACCESS_A;
         type PEXPLICIT_ACCESS_W = *mut _EXPLICIT_ACCESS_W;
         type PFN_OBJECT_MGR_FUNCTS = *mut FN_OBJECT_MGR_FUNCTS;
-        type PINHERITED_FROM = *mut INHERITED_FROMA;
+        type PINHERITED_FROM = *mut INHERITED_FROMW;
         type PINHERITED_FROMA = *mut INHERITED_FROMA;
         type PINHERITED_FROMW = *mut INHERITED_FROMW;
         type PINHERIT_FLAGS = *mut u32;
-        type POBJECTS_AND_NAME_ = *mut OBJECTS_AND_NAME_A;
+        type POBJECTS_AND_NAME_ = *mut OBJECTS_AND_NAME_W;
         type POBJECTS_AND_NAME_A = *mut OBJECTS_AND_NAME_A;
         type POBJECTS_AND_NAME_W = *mut OBJECTS_AND_NAME_W;
         type POBJECTS_AND_SID = *mut OBJECTS_AND_SID;
@@ -293,12 +293,12 @@ mod Windows {
             ProgressRetryOperation = 5,
             ProgressInvokePrePostError = 6,
         }
-        type PTRUSTEE = *mut _TRUSTEE_A;
+        type PTRUSTEE = *mut _TRUSTEE_W;
         type PTRUSTEEA = *mut _TRUSTEE_A;
         type PTRUSTEEW = *mut _TRUSTEE_W;
-        type PTRUSTEE_ = *mut _TRUSTEE_A;
+        type PTRUSTEE_ = *mut _TRUSTEE_W;
         type PTRUSTEE_A = *mut _TRUSTEE_A;
-        type PTRUSTEE_ACCESS = *mut TRUSTEE_ACCESSA;
+        type PTRUSTEE_ACCESS = *mut TRUSTEE_ACCESSW;
         type PTRUSTEE_ACCESSA = *mut TRUSTEE_ACCESSA;
         type PTRUSTEE_ACCESSW = *mut TRUSTEE_ACCESSW;
         type PTRUSTEE_W = *mut _TRUSTEE_W;
@@ -325,12 +325,12 @@ mod Windows {
         const TREE_SEC_INFO_RESET: i32 = 2;
         const TREE_SEC_INFO_RESET_KEEP_EXPLICIT: i32 = 3;
         const TREE_SEC_INFO_SET: i32 = 1;
-        type TRUSTEE = _TRUSTEE_A;
+        type TRUSTEE = _TRUSTEE_W;
         type TRUSTEEA = _TRUSTEE_A;
         type TRUSTEEW = _TRUSTEE_W;
-        type TRUSTEE_ = _TRUSTEE_A;
+        type TRUSTEE_ = _TRUSTEE_W;
         type TRUSTEE_A = _TRUSTEE_A;
-        type TRUSTEE_ACCESS = TRUSTEE_ACCESSA;
+        type TRUSTEE_ACCESS = TRUSTEE_ACCESSW;
         struct TRUSTEE_ACCESSA {
             lpProperty: LPSTR,
             Access: ACCESS_RIGHTS,

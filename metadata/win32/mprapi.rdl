@@ -204,31 +204,31 @@ mod Windows {
         const MPRDM_DialAll: i32 = 1;
         const MPRDM_DialAsNeeded: i32 = 2;
         const MPRDM_DialFirst: i32 = 0;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Atm: String = "ATM";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_FrameRelay: String = "FRAMERELAY";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Generic: String = "GENERIC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Irda: String = "IRDA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Isdn: String = "isdn";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Modem: String = "modem";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Pad: String = "pad";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Parallel: String = "PARALLEL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_SW56: String = "SW56";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Serial: String = "SERIAL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Sonet: String = "SONET";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_Vpn: String = "vpn";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MPRDT_X25: String = "x25";
         const MPRET_Phone: i32 = 1;
         const MPRET_Vpn: i32 = 2;
@@ -1272,7 +1272,7 @@ mod Windows {
             ROUTER_IF_TYPE_DIALOUT = 7,
             ROUTER_IF_TYPE_MAX = 8,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RRAS_SERVICE_NAME: String = "RemoteAccess";
         struct SSTP_CERT_INFO {
             isDefault: BOOL,

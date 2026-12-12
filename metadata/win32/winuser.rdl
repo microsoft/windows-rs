@@ -320,7 +320,7 @@ mod Windows {
             fMouse: BOOL,
             hWndActive: HWND,
         }
-        type CBT_CREATEWND = CBT_CREATEWNDA;
+        type CBT_CREATEWND = CBT_CREATEWNDW;
         struct CBT_CREATEWNDA {
             lpcs: *mut CREATESTRUCTA,
             hwndInsertAfter: HWND,
@@ -486,8 +486,8 @@ mod Windows {
             cbData: DWORD,
             lpData: PVOID,
         }
-        const CREATEPROCESS_MANIFEST_RESOURCE_ID: LPSTR = 1;
-        type CREATESTRUCT = CREATESTRUCTA;
+        const CREATEPROCESS_MANIFEST_RESOURCE_ID: LPWSTR = 1;
+        type CREATESTRUCT = CREATESTRUCTW;
         struct CREATESTRUCTA {
             lpCreateParams: LPVOID,
             hInstance: HINSTANCE,
@@ -786,7 +786,7 @@ mod Windows {
             hwndItem: HWND,
             itemData: ULONG_PTR,
         }
-        extern fn DESKTOPENUMPROC(param0: LPSTR, param1: LPARAM) -> BOOL;
+        extern fn DESKTOPENUMPROC(param0: LPWSTR, param1: LPARAM) -> BOOL;
         extern fn DESKTOPENUMPROCA(param0: LPSTR, param1: LPARAM) -> BOOL;
         extern fn DESKTOPENUMPROCW(param0: LPWSTR, param1: LPARAM) -> BOOL;
         const DESKTOP_CREATEMENU: i32 = 4;
@@ -1117,7 +1117,7 @@ mod Windows {
         const EDGE_ETCHED: i32 = 6;
         const EDGE_RAISED: i32 = 5;
         const EDGE_SUNKEN: i32 = 10;
-        extern fn EDITWORDBREAKPROC(lpch: LPSTR, ichCurrent: i32, cch: i32, code: i32) -> i32;
+        extern fn EDITWORDBREAKPROC(lpch: LPWSTR, ichCurrent: i32, cch: i32, code: i32) -> i32;
         extern fn EDITWORDBREAKPROCA(lpch: LPSTR, ichCurrent: i32, cch: i32, code: i32) -> i32;
         extern fn EDITWORDBREAKPROCW(lpch: LPWSTR, ichCurrent: i32, cch: i32, code: i32) -> i32;
         #[repr(i32)]
@@ -2086,7 +2086,7 @@ mod Windows {
         const HELPINFO_MENUITEM: i32 = 2;
         const HELPINFO_WINDOW: i32 = 1;
         type HELPPOLY = u32;
-        type HELPWININFO = HELPWININFOA;
+        type HELPWININFO = HELPWININFOW;
         struct HELPWININFOA {
             wStructSize: i32,
             x: i32,
@@ -2131,7 +2131,7 @@ mod Windows {
             unused: i32,
         }
         const HIDE_WINDOW: i32 = 0;
-        type HIGHCONTRAST = HIGHCONTRASTA;
+        type HIGHCONTRAST = HIGHCONTRASTW;
         struct HIGHCONTRASTA {
             cbSize: UINT,
             dwFlags: DWORD,
@@ -2224,7 +2224,7 @@ mod Windows {
             hbmMask: HBITMAP,
             hbmColor: HBITMAP,
         }
-        type ICONINFOEX = ICONINFOEXA;
+        type ICONINFOEX = ICONINFOEXW;
         struct ICONINFOEXA {
             cbSize: DWORD,
             fIcon: BOOL,
@@ -2247,7 +2247,7 @@ mod Windows {
             szModName: [WCHAR; 260],
             szResName: [WCHAR; 260],
         }
-        type ICONMETRICS = ICONMETRICSA;
+        type ICONMETRICS = ICONMETRICSW;
         struct ICONMETRICSA {
             cbSize: UINT,
             iHorzSpacing: i32,
@@ -2271,24 +2271,24 @@ mod Windows {
         const IDCANCEL: i32 = 2;
         const IDCLOSE: i32 = 8;
         const IDCONTINUE: i32 = 11;
-        const IDC_APPSTARTING: LPSTR = 32650;
-        const IDC_ARROW: LPSTR = 32512;
-        const IDC_CROSS: LPSTR = 32515;
-        const IDC_HAND: LPSTR = 32649;
-        const IDC_HELP: LPSTR = 32651;
-        const IDC_IBEAM: LPSTR = 32513;
-        const IDC_ICON: LPSTR = 32641;
-        const IDC_NO: LPSTR = 32648;
-        const IDC_PERSON: LPSTR = 32672;
-        const IDC_PIN: LPSTR = 32671;
-        const IDC_SIZE: LPSTR = 32640;
-        const IDC_SIZEALL: LPSTR = 32646;
-        const IDC_SIZENESW: LPSTR = 32643;
-        const IDC_SIZENS: LPSTR = 32645;
-        const IDC_SIZENWSE: LPSTR = 32642;
-        const IDC_SIZEWE: LPSTR = 32644;
-        const IDC_UPARROW: LPSTR = 32516;
-        const IDC_WAIT: LPSTR = 32514;
+        const IDC_APPSTARTING: LPWSTR = 32650;
+        const IDC_ARROW: LPWSTR = 32512;
+        const IDC_CROSS: LPWSTR = 32515;
+        const IDC_HAND: LPWSTR = 32649;
+        const IDC_HELP: LPWSTR = 32651;
+        const IDC_IBEAM: LPWSTR = 32513;
+        const IDC_ICON: LPWSTR = 32641;
+        const IDC_NO: LPWSTR = 32648;
+        const IDC_PERSON: LPWSTR = 32672;
+        const IDC_PIN: LPWSTR = 32671;
+        const IDC_SIZE: LPWSTR = 32640;
+        const IDC_SIZEALL: LPWSTR = 32646;
+        const IDC_SIZENESW: LPWSTR = 32643;
+        const IDC_SIZENS: LPWSTR = 32645;
+        const IDC_SIZENWSE: LPWSTR = 32642;
+        const IDC_SIZEWE: LPWSTR = 32644;
+        const IDC_UPARROW: LPWSTR = 32516;
+        const IDC_WAIT: LPWSTR = 32514;
         const IDHELP: i32 = 9;
         const IDHOT_SNAPDESKTOP: i32 = -2;
         const IDHOT_SNAPWINDOW: i32 = -1;
@@ -2299,16 +2299,16 @@ mod Windows {
         const IDH_NO_HELP: i32 = 28440;
         const IDH_OK: i32 = 28443;
         const IDIGNORE: i32 = 5;
-        const IDI_APPLICATION: LPSTR = 32512;
-        const IDI_ASTERISK: LPSTR = 32516;
-        const IDI_ERROR: LPSTR = 32513;
-        const IDI_EXCLAMATION: LPSTR = 32515;
-        const IDI_HAND: LPSTR = 32513;
-        const IDI_INFORMATION: LPSTR = 32516;
-        const IDI_QUESTION: LPSTR = 32514;
-        const IDI_SHIELD: LPSTR = 32518;
-        const IDI_WARNING: LPSTR = 32515;
-        const IDI_WINLOGO: LPSTR = 32517;
+        const IDI_APPLICATION: LPWSTR = 32512;
+        const IDI_ASTERISK: LPWSTR = 32516;
+        const IDI_ERROR: LPWSTR = 32513;
+        const IDI_EXCLAMATION: LPWSTR = 32515;
+        const IDI_HAND: LPWSTR = 32513;
+        const IDI_INFORMATION: LPWSTR = 32516;
+        const IDI_QUESTION: LPWSTR = 32514;
+        const IDI_SHIELD: LPWSTR = 32518;
+        const IDI_WARNING: LPWSTR = 32515;
+        const IDI_WINLOGO: LPWSTR = 32517;
         const IDNO: i32 = 7;
         const IDOK: i32 = 1;
         const IDRETRY: i32 = 4;
@@ -2390,10 +2390,10 @@ mod Windows {
         const ISMEX_NOTIFY: i32 = 2;
         const ISMEX_REPLIED: i32 = 8;
         const ISMEX_SEND: i32 = 1;
-        const ISOLATIONAWARE_MANIFEST_RESOURCE_ID: LPSTR = 2;
-        const ISOLATIONAWARE_NOSTATICIMPORT_MANIFEST_RESOURCE_ID: LPSTR = 3;
-        const ISOLATIONPOLICY_BROWSER_MANIFEST_RESOURCE_ID: LPSTR = 5;
-        const ISOLATIONPOLICY_MANIFEST_RESOURCE_ID: LPSTR = 4;
+        const ISOLATIONAWARE_MANIFEST_RESOURCE_ID: LPWSTR = 2;
+        const ISOLATIONAWARE_NOSTATICIMPORT_MANIFEST_RESOURCE_ID: LPWSTR = 3;
+        const ISOLATIONPOLICY_BROWSER_MANIFEST_RESOURCE_ID: LPWSTR = 5;
+        const ISOLATIONPOLICY_MANIFEST_RESOURCE_ID: LPWSTR = 4;
         #[library("USER32.dll")]
         extern fn InSendMessage() -> BOOL;
         #[library("USER32.dll")]
@@ -2620,7 +2620,7 @@ mod Windows {
         type LPANIMATIONINFO = *mut ANIMATIONINFO;
         type LPAUDIODESCRIPTION = *mut AUDIODESCRIPTION;
         type LPCBTACTIVATESTRUCT = *mut CBTACTIVATESTRUCT;
-        type LPCBT_CREATEWND = *mut CBT_CREATEWNDA;
+        type LPCBT_CREATEWND = *mut CBT_CREATEWNDW;
         type LPCBT_CREATEWNDA = *mut CBT_CREATEWNDA;
         type LPCBT_CREATEWNDW = *mut CBT_CREATEWNDW;
         type LPCDLGTEMPLATE = *const DLGTEMPLATE;
@@ -2628,12 +2628,12 @@ mod Windows {
         type LPCDLGTEMPLATEW = *const DLGTEMPLATE;
         type LPCLIENTCREATESTRUCT = *mut CLIENTCREATESTRUCT;
         type LPCMENUINFO = *const MENUINFO;
-        type LPCMENUITEMINFO = *const MENUITEMINFOA;
+        type LPCMENUITEMINFO = *const MENUITEMINFOW;
         type LPCMENUITEMINFOA = *const MENUITEMINFOA;
         type LPCMENUITEMINFOW = *const MENUITEMINFOW;
         type LPCOMBOBOXINFO = *mut COMBOBOXINFO;
         type LPCOMPAREITEMSTRUCT = *mut COMPAREITEMSTRUCT;
-        type LPCREATESTRUCT = *mut CREATESTRUCTA;
+        type LPCREATESTRUCT = *mut CREATESTRUCTW;
         type LPCREATESTRUCTA = *mut CREATESTRUCTA;
         type LPCREATESTRUCTW = *mut CREATESTRUCTW;
         type LPCSCROLLINFO = *const SCROLLINFO;
@@ -2659,26 +2659,26 @@ mod Windows {
         type LPHARDWAREHOOKSTRUCT = *mut HARDWAREHOOKSTRUCT;
         type LPHARDWAREINPUT = *mut HARDWAREINPUT;
         type LPHELPINFO = *mut HELPINFO;
-        type LPHELPWININFO = *mut HELPWININFOA;
+        type LPHELPWININFO = *mut HELPWININFOW;
         type LPHELPWININFOA = *mut HELPWININFOA;
         type LPHELPWININFOW = *mut HELPWININFOW;
-        type LPHIGHCONTRAST = *mut HIGHCONTRASTA;
+        type LPHIGHCONTRAST = *mut HIGHCONTRASTW;
         type LPHIGHCONTRASTA = *mut HIGHCONTRASTA;
         type LPHIGHCONTRASTW = *mut HIGHCONTRASTW;
-        type LPICONMETRICS = *mut ICONMETRICSA;
+        type LPICONMETRICS = *mut ICONMETRICSW;
         type LPICONMETRICSA = *mut ICONMETRICSA;
         type LPICONMETRICSW = *mut ICONMETRICSW;
         type LPINPUT = *mut INPUT;
         type LPKBDLLHOOKSTRUCT = *mut KBDLLHOOKSTRUCT;
         type LPKEYBDINPUT = *mut KEYBDINPUT;
-        type LPMDICREATESTRUCT = *mut MDICREATESTRUCTA;
+        type LPMDICREATESTRUCT = *mut MDICREATESTRUCTW;
         type LPMDICREATESTRUCTA = *mut MDICREATESTRUCTA;
         type LPMDICREATESTRUCTW = *mut MDICREATESTRUCTW;
         type LPMDINEXTMENU = *mut MDINEXTMENU;
         type LPMEASUREITEMSTRUCT = *mut MEASUREITEMSTRUCT;
         type LPMENUBARINFO = *mut MENUBARINFO;
         type LPMENUINFO = *mut MENUINFO;
-        type LPMENUITEMINFO = *mut MENUITEMINFOA;
+        type LPMENUITEMINFO = *mut MENUITEMINFOW;
         type LPMENUITEMINFOA = *mut MENUITEMINFOA;
         type LPMENUITEMINFOW = *mut MENUITEMINFOW;
         type LPMENUTEMPLATE = *mut void;
@@ -2687,7 +2687,7 @@ mod Windows {
         type LPMINIMIZEDMETRICS = *mut MINIMIZEDMETRICS;
         type LPMINMAXINFO = *mut MINMAXINFO;
         type LPMONITORINFO = *mut MONITORINFO;
-        type LPMONITORINFOEX = *mut MONITORINFOEXA;
+        type LPMONITORINFOEX = *mut MONITORINFOEXW;
         type LPMONITORINFOEXA = *mut MONITORINFOEXA;
         type LPMONITORINFOEXW = *mut MONITORINFOEXW;
         type LPMOUSEHOOKSTRUCT = *mut MOUSEHOOKSTRUCT;
@@ -2696,16 +2696,16 @@ mod Windows {
         type LPMOUSEKEYS = *mut MOUSEKEYS;
         type LPMOUSEMOVEPOINT = *mut MOUSEMOVEPOINT;
         type LPMSG = *mut MSG;
-        type LPMSGBOXPARAMS = *mut MSGBOXPARAMSA;
+        type LPMSGBOXPARAMS = *mut MSGBOXPARAMSW;
         type LPMSGBOXPARAMSA = *mut MSGBOXPARAMSA;
         type LPMSGBOXPARAMSW = *mut MSGBOXPARAMSW;
         type LPMSLLHOOKSTRUCT = *mut MSLLHOOKSTRUCT;
-        type LPMULTIKEYHELP = *mut MULTIKEYHELPA;
+        type LPMULTIKEYHELP = *mut MULTIKEYHELPW;
         type LPMULTIKEYHELPA = *mut MULTIKEYHELPA;
         type LPMULTIKEYHELPW = *mut MULTIKEYHELPW;
         type LPNCCALCSIZE_PARAMS = *mut NCCALCSIZE_PARAMS;
         type LPNMHDR = *mut NMHDR;
-        type LPNONCLIENTMETRICS = *mut NONCLIENTMETRICSA;
+        type LPNONCLIENTMETRICS = *mut NONCLIENTMETRICSW;
         type LPNONCLIENTMETRICSA = *mut NONCLIENTMETRICSA;
         type LPNONCLIENTMETRICSW = *mut NONCLIENTMETRICSW;
         type LPPAINTSTRUCT = *mut PAINTSTRUCT;
@@ -2718,11 +2718,11 @@ mod Windows {
         type LPRID_DEVICE_INFO = *mut RID_DEVICE_INFO;
         type LPSCROLLBARINFO = *mut SCROLLBARINFO;
         type LPSCROLLINFO = *mut SCROLLINFO;
-        type LPSERIALKEYS = *mut SERIALKEYSA;
+        type LPSERIALKEYS = *mut SERIALKEYSW;
         type LPSERIALKEYSA = *mut SERIALKEYSA;
         type LPSERIALKEYSW = *mut SERIALKEYSW;
         type LPSHELLHOOKINFO = *mut SHELLHOOKINFO;
-        type LPSOUNDSENTRY = *mut SOUNDSENTRYA;
+        type LPSOUNDSENTRY = *mut SOUNDSENTRYW;
         type LPSOUNDSENTRYA = *mut SOUNDSENTRYA;
         type LPSOUNDSENTRYW = *mut SOUNDSENTRYW;
         type LPSTICKYKEYS = *mut STICKYKEYS;
@@ -2735,9 +2735,9 @@ mod Windows {
         type LPWINDOWINFO = *mut WINDOWINFO;
         type LPWINDOWPLACEMENT = *mut WINDOWPLACEMENT;
         type LPWINDOWPOS = *mut WINDOWPOS;
-        type LPWNDCLASS = *mut WNDCLASSA;
+        type LPWNDCLASS = *mut WNDCLASSW;
         type LPWNDCLASSA = *mut WNDCLASSA;
-        type LPWNDCLASSEX = *mut WNDCLASSEXA;
+        type LPWNDCLASSEX = *mut WNDCLASSEXW;
         type LPWNDCLASSEXA = *mut WNDCLASSEXA;
         type LPWNDCLASSEXW = *mut WNDCLASSEXW;
         type LPWNDCLASSW = *mut WNDCLASSW;
@@ -2813,7 +2813,7 @@ mod Windows {
         const MAPVK_VK_TO_VSC_EX: i32 = 4;
         const MAPVK_VSC_TO_VK: i32 = 1;
         const MAPVK_VSC_TO_VK_EX: i32 = 3;
-        const MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID: LPSTR = 16;
+        const MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID: LPWSTR = 16;
         const MAX_LOGICALDPIOVERRIDE: i32 = 2;
         const MAX_STR_BLOCKREASON: i32 = 256;
         const MAX_TOUCH_COUNT: i32 = 256;
@@ -2859,7 +2859,7 @@ mod Windows {
         const MB_USERICON: i32 = 128;
         const MB_YESNO: i32 = 4;
         const MB_YESNOCANCEL: i32 = 3;
-        type MDICREATESTRUCT = MDICREATESTRUCTA;
+        type MDICREATESTRUCT = MDICREATESTRUCTW;
         struct MDICREATESTRUCTA {
             szClass: LPCSTR,
             szTitle: LPCSTR,
@@ -2927,7 +2927,7 @@ mod Windows {
             dwContextHelpID: DWORD,
             dwMenuData: ULONG_PTR,
         }
-        type MENUITEMINFO = MENUITEMINFOA;
+        type MENUITEMINFO = MENUITEMINFOW;
         struct MENUITEMINFOA {
             cbSize: UINT,
             fMask: UINT,
@@ -3052,7 +3052,7 @@ mod Windows {
             iVertGap: i32,
             iArrange: i32,
         }
-        const MINIMUM_RESERVED_MANIFEST_RESOURCE_ID: LPSTR = 1;
+        const MINIMUM_RESERVED_MANIFEST_RESOURCE_ID: LPWSTR = 1;
         struct MINMAXINFO {
             ptReserved: POINT,
             ptMaxSize: POINT,
@@ -3107,7 +3107,7 @@ mod Windows {
             rcWork: RECT,
             dwFlags: DWORD,
         }
-        type MONITORINFOEX = MONITORINFOEXA;
+        type MONITORINFOEX = MONITORINFOEXW;
         struct MONITORINFOEXA {
             #[base]
             base: MONITORINFO,
@@ -3194,7 +3194,7 @@ mod Windows {
             pt: POINT,
         }
         extern fn MSGBOXCALLBACK(lpHelpInfo: LPHELPINFO);
-        type MSGBOXPARAMS = MSGBOXPARAMSA;
+        type MSGBOXPARAMS = MSGBOXPARAMSW;
         struct MSGBOXPARAMSA {
             cbSize: UINT,
             hwndOwner: HWND,
@@ -3242,7 +3242,7 @@ mod Windows {
             time: DWORD,
             dwExtraInfo: ULONG_PTR,
         }
-        type MULTIKEYHELP = MULTIKEYHELPA;
+        type MULTIKEYHELP = MULTIKEYHELPW;
         struct MULTIKEYHELPA {
             mkSize: DWORD,
             mkKeylist: CHAR,
@@ -3321,7 +3321,7 @@ mod Windows {
             idFrom: UINT_PTR,
             code: UINT,
         }
-        type NONCLIENTMETRICS = NONCLIENTMETRICSA;
+        type NONCLIENTMETRICS = NONCLIENTMETRICSW;
         struct NONCLIENTMETRICSA {
             cbSize: UINT,
             iBorderWidth: i32,
@@ -3365,9 +3365,9 @@ mod Windows {
         type NPEVENTMSGMSG = *mut EVENTMSG;
         type NPMSG = *mut MSG;
         type NPPAINTSTRUCT = *mut PAINTSTRUCT;
-        type NPWNDCLASS = *mut WNDCLASSA;
+        type NPWNDCLASS = *mut WNDCLASSW;
         type NPWNDCLASSA = *mut WNDCLASSA;
-        type NPWNDCLASSEX = *mut WNDCLASSEXA;
+        type NPWNDCLASSEX = *mut WNDCLASSEXW;
         type NPWNDCLASSEXA = *mut WNDCLASSEXA;
         type NPWNDCLASSEXW = *mut WNDCLASSEXW;
         type NPWNDCLASSW = *mut WNDCLASSW;
@@ -3537,15 +3537,15 @@ mod Windows {
         type PHARDWAREHOOKSTRUCT = *mut HARDWAREHOOKSTRUCT;
         type PHARDWAREINPUT = *mut HARDWAREINPUT;
         type PHDEVNOTIFY = *mut *mut void;
-        type PHELPWININFO = *mut HELPWININFOA;
+        type PHELPWININFO = *mut HELPWININFOW;
         type PHELPWININFOA = *mut HELPWININFOA;
         type PHELPWININFOW = *mut HELPWININFOW;
         type PHPOWERNOTIFY = *mut *mut void;
         type PICONINFO = *mut ICONINFO;
-        type PICONINFOEX = *mut ICONINFOEXA;
+        type PICONINFOEX = *mut ICONINFOEXW;
         type PICONINFOEXA = *mut ICONINFOEXA;
         type PICONINFOEXW = *mut ICONINFOEXW;
-        type PICONMETRICS = *mut ICONMETRICSA;
+        type PICONMETRICS = *mut ICONMETRICSW;
         type PICONMETRICSA = *mut ICONMETRICSA;
         type PICONMETRICSW = *mut ICONMETRICSW;
         type PINPUT = *mut INPUT;
@@ -3567,11 +3567,11 @@ mod Windows {
         type PMOUSEINPUT = *mut MOUSEINPUT;
         type PMOUSEMOVEPOINT = *mut MOUSEMOVEPOINT;
         type PMSG = *mut MSG;
-        type PMSGBOXPARAMS = *mut MSGBOXPARAMSA;
+        type PMSGBOXPARAMS = *mut MSGBOXPARAMSW;
         type PMSGBOXPARAMSA = *mut MSGBOXPARAMSA;
         type PMSGBOXPARAMSW = *mut MSGBOXPARAMSW;
         type PMSLLHOOKSTRUCT = *mut MSLLHOOKSTRUCT;
-        type PMULTIKEYHELP = *mut MULTIKEYHELPA;
+        type PMULTIKEYHELP = *mut MULTIKEYHELPW;
         type PMULTIKEYHELPA = *mut MULTIKEYHELPA;
         type PMULTIKEYHELPW = *mut MULTIKEYHELPW;
         const PM_NOREMOVE: i32 = 0;
@@ -3581,7 +3581,7 @@ mod Windows {
         const PM_QS_POSTMESSAGE: i32 = 9961472;
         const PM_QS_SENDMESSAGE: i32 = 4194304;
         const PM_REMOVE: i32 = 1;
-        type PNONCLIENTMETRICS = *mut NONCLIENTMETRICSA;
+        type PNONCLIENTMETRICS = *mut NONCLIENTMETRICSW;
         type PNONCLIENTMETRICSA = *mut NONCLIENTMETRICSA;
         type PNONCLIENTMETRICSW = *mut NONCLIENTMETRICSW;
         #[repr(i32)]
@@ -3747,9 +3747,9 @@ mod Windows {
         type PRID_DEVICE_INFO_HID = *mut RID_DEVICE_INFO_HID;
         type PRID_DEVICE_INFO_KEYBOARD = *mut RID_DEVICE_INFO_KEYBOARD;
         type PRID_DEVICE_INFO_MOUSE = *mut RID_DEVICE_INFO_MOUSE;
-        extern fn PROPENUMPROC(param0: HWND, param1: LPCSTR, param2: HANDLE) -> BOOL;
+        extern fn PROPENUMPROC(param0: HWND, param1: LPCWSTR, param2: HANDLE) -> BOOL;
         extern fn PROPENUMPROCA(param0: HWND, param1: LPCSTR, param2: HANDLE) -> BOOL;
-        extern fn PROPENUMPROCEX(param0: HWND, param1: LPSTR, param2: HANDLE, param3: ULONG_PTR) -> BOOL;
+        extern fn PROPENUMPROCEX(param0: HWND, param1: LPWSTR, param2: HANDLE, param3: ULONG_PTR) -> BOOL;
         extern fn PROPENUMPROCEXA(param0: HWND, param1: LPSTR, param2: HANDLE, param3: ULONG_PTR) -> BOOL;
         extern fn PROPENUMPROCEXW(param0: HWND, param1: LPWSTR, param2: HANDLE, param3: ULONG_PTR) -> BOOL;
         extern fn PROPENUMPROCW(param0: HWND, param1: LPCWSTR, param2: HANDLE) -> BOOL;
@@ -3769,9 +3769,9 @@ mod Windows {
         type PWINDOWPLACEMENT = *mut WINDOWPLACEMENT;
         type PWINDOWPOS = *mut WINDOWPOS;
         type PWINDOW_ACTION = *mut WINDOW_ACTION;
-        type PWNDCLASS = *mut WNDCLASSA;
+        type PWNDCLASS = *mut WNDCLASSW;
         type PWNDCLASSA = *mut WNDCLASSA;
-        type PWNDCLASSEX = *mut WNDCLASSEXA;
+        type PWNDCLASSEX = *mut WNDCLASSEXW;
         type PWNDCLASSEXA = *mut WNDCLASSEXA;
         type PWNDCLASSEXW = *mut WNDCLASSEXW;
         type PWNDCLASSW = *mut WNDCLASSW;
@@ -3972,27 +3972,27 @@ mod Windows {
         const RI_MOUSE_RIGHT_BUTTON_DOWN: i32 = 4;
         const RI_MOUSE_RIGHT_BUTTON_UP: i32 = 8;
         const RI_MOUSE_WHEEL: i32 = 1024;
-        const RT_ACCELERATOR: LPSTR = 9;
-        const RT_ANICURSOR: LPSTR = 21;
-        const RT_ANIICON: LPSTR = 22;
-        const RT_BITMAP: LPSTR = 2;
-        const RT_CURSOR: LPSTR = 1;
-        const RT_DIALOG: LPSTR = 5;
-        const RT_DLGINCLUDE: LPSTR = 17;
-        const RT_FONT: LPSTR = 8;
-        const RT_FONTDIR: LPSTR = 7;
-        const RT_GROUP_CURSOR: LPSTR = 12;
-        const RT_GROUP_ICON: LPSTR = 14;
-        const RT_HTML: LPSTR = 23;
-        const RT_ICON: LPSTR = 3;
-        const RT_MANIFEST: LPSTR = 24;
-        const RT_MENU: LPSTR = 4;
-        const RT_MESSAGETABLE: LPSTR = 11;
-        const RT_PLUGPLAY: LPSTR = 19;
-        const RT_RCDATA: LPSTR = 10;
-        const RT_STRING: LPSTR = 6;
-        const RT_VERSION: LPSTR = 16;
-        const RT_VXD: LPSTR = 20;
+        const RT_ACCELERATOR: LPWSTR = 9;
+        const RT_ANICURSOR: LPWSTR = 21;
+        const RT_ANIICON: LPWSTR = 22;
+        const RT_BITMAP: LPWSTR = 2;
+        const RT_CURSOR: LPWSTR = 1;
+        const RT_DIALOG: LPWSTR = 5;
+        const RT_DLGINCLUDE: LPWSTR = 17;
+        const RT_FONT: LPWSTR = 8;
+        const RT_FONTDIR: LPWSTR = 7;
+        const RT_GROUP_CURSOR: LPWSTR = 12;
+        const RT_GROUP_ICON: LPWSTR = 14;
+        const RT_HTML: LPWSTR = 23;
+        const RT_ICON: LPWSTR = 3;
+        const RT_MANIFEST: LPWSTR = 24;
+        const RT_MENU: LPWSTR = 4;
+        const RT_MESSAGETABLE: LPWSTR = 11;
+        const RT_PLUGPLAY: LPWSTR = 19;
+        const RT_RCDATA: LPWSTR = 10;
+        const RT_STRING: LPWSTR = 6;
+        const RT_VERSION: LPWSTR = 16;
+        const RT_VXD: LPWSTR = 20;
         #[library("USER32.dll")]
         extern fn RealChildWindowFromPoint(#[in] #[read_only] hwndParent: HWND, #[in] ptParentClientCoords: POINT) -> HWND;
         #[library("USER32.dll")]
@@ -4146,7 +4146,7 @@ mod Windows {
         const SC_VSCROLL: i32 = 61552;
         const SC_ZOOM: i32 = 61488;
         extern fn SENDASYNCPROC(param0: HWND, param1: UINT, param2: ULONG_PTR, param3: LRESULT);
-        type SERIALKEYS = SERIALKEYSA;
+        type SERIALKEYS = SERIALKEYSW;
         struct SERIALKEYSA {
             cbSize: UINT,
             dwFlags: DWORD,
@@ -4327,7 +4327,7 @@ mod Windows {
         const SM_TABLETPC: i32 = 86;
         const SM_XVIRTUALSCREEN: i32 = 76;
         const SM_YVIRTUALSCREEN: i32 = 77;
-        type SOUNDSENTRY = SOUNDSENTRYA;
+        type SOUNDSENTRY = SOUNDSENTRYW;
         struct SOUNDSENTRYA {
             cbSize: UINT,
             dwFlags: DWORD,
@@ -5650,7 +5650,7 @@ mod Windows {
         const WINEVENT_OUTOFCONTEXT: i32 = 0;
         const WINEVENT_SKIPOWNPROCESS: i32 = 2;
         const WINEVENT_SKIPOWNTHREAD: i32 = 1;
-        extern fn WINSTAENUMPROC(param0: LPSTR, param1: LPARAM) -> BOOL;
+        extern fn WINSTAENUMPROC(param0: LPWSTR, param1: LPARAM) -> BOOL;
         extern fn WINSTAENUMPROCA(param0: LPSTR, param1: LPARAM) -> BOOL;
         extern fn WINSTAENUMPROCW(param0: LPWSTR, param1: LPARAM) -> BOOL;
         const WINSTA_ACCESSCLIPBOARD: i32 = 4;
@@ -5932,7 +5932,7 @@ mod Windows {
         const WM_XBUTTONDBLCLK: i32 = 525;
         const WM_XBUTTONDOWN: i32 = 523;
         const WM_XBUTTONUP: i32 = 524;
-        type WNDCLASS = WNDCLASSA;
+        type WNDCLASS = WNDCLASSW;
         struct WNDCLASSA {
             style: UINT,
             lpfnWndProc: WNDPROC,
@@ -5945,7 +5945,7 @@ mod Windows {
             lpszMenuName: LPCSTR,
             lpszClassName: LPCSTR,
         }
-        type WNDCLASSEX = WNDCLASSEXA;
+        type WNDCLASSEX = WNDCLASSEXW;
         struct WNDCLASSEXA {
             cbSize: UINT,
             style: UINT,

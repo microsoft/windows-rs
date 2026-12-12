@@ -2405,7 +2405,7 @@ mod Windows {
             pAlgorithm: *mut CRYPT_ALGORITHM_IDENTIFIER,
             pDigest: *mut CRYPT_DATA_BLOB,
         }
-        const CREDENTIAL_OID_PASSWORD_CREDENTIALS: LPCSTR = 1;
+        const CREDENTIAL_OID_PASSWORD_CREDENTIALS: LPCSTR = 2;
         const CREDENTIAL_OID_PASSWORD_CREDENTIALS_A: LPCSTR = 1;
         const CREDENTIAL_OID_PASSWORD_CREDENTIALS_W: LPCSTR = 2;
         type CRL_BLOB = _CRYPTOAPI_BLOB;
@@ -3180,7 +3180,7 @@ mod Windows {
         const CRYPT_OWF_REPL_LM_HASH: i32 = 1;
         const CRYPT_PARAM_ASYNC_RETRIEVAL_COMPLETION: LPCSTR = 1;
         const CRYPT_PARAM_CANCEL_ASYNC_RETRIEVAL: LPCSTR = 2;
-        type CRYPT_PASSWORD_CREDENTIALS = CRYPT_PASSWORD_CREDENTIALSA;
+        type CRYPT_PASSWORD_CREDENTIALS = CRYPT_PASSWORD_CREDENTIALSW;
         struct CRYPT_PASSWORD_CREDENTIALSA {
             cbSize: DWORD,
             pszUsername: LPSTR,
@@ -4194,73 +4194,73 @@ mod Windows {
         const MICROSOFT_ROOT_CERT_CHAIN_POLICY_CHECK_APPLICATION_ROOT_FLAG: i32 = 131072;
         const MICROSOFT_ROOT_CERT_CHAIN_POLICY_DISABLE_FLIGHT_ROOT_FLAG: i32 = 262144;
         const MICROSOFT_ROOT_CERT_CHAIN_POLICY_ENABLE_TEST_ROOT_FLAG: i32 = 65536;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_DEF_DH_SCHANNEL_PROV: String = "Microsoft DH SChannel Cryptographic Provider";
         #[encoding("ansi")]
         const MS_DEF_DH_SCHANNEL_PROV_A: String = "Microsoft DH SChannel Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_DEF_DH_SCHANNEL_PROV_W: String = "Microsoft DH SChannel Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_DEF_DSS_DH_PROV: String = "Microsoft Base DSS and Diffie-Hellman Cryptographic Provider";
         #[encoding("ansi")]
         const MS_DEF_DSS_DH_PROV_A: String = "Microsoft Base DSS and Diffie-Hellman Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_DEF_DSS_DH_PROV_W: String = "Microsoft Base DSS and Diffie-Hellman Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_DEF_DSS_PROV: String = "Microsoft Base DSS Cryptographic Provider";
         #[encoding("ansi")]
         const MS_DEF_DSS_PROV_A: String = "Microsoft Base DSS Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_DEF_DSS_PROV_W: String = "Microsoft Base DSS Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_DEF_PROV: String = "Microsoft Base Cryptographic Provider v1.0";
         #[encoding("ansi")]
         const MS_DEF_PROV_A: String = "Microsoft Base Cryptographic Provider v1.0";
         #[encoding("utf-16")]
         const MS_DEF_PROV_W: String = "Microsoft Base Cryptographic Provider v1.0";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_DEF_RSA_SCHANNEL_PROV: String = "Microsoft RSA SChannel Cryptographic Provider";
         #[encoding("ansi")]
         const MS_DEF_RSA_SCHANNEL_PROV_A: String = "Microsoft RSA SChannel Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_DEF_RSA_SCHANNEL_PROV_W: String = "Microsoft RSA SChannel Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_DEF_RSA_SIG_PROV: String = "Microsoft RSA Signature Cryptographic Provider";
         #[encoding("ansi")]
         const MS_DEF_RSA_SIG_PROV_A: String = "Microsoft RSA Signature Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_DEF_RSA_SIG_PROV_W: String = "Microsoft RSA Signature Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_ENHANCED_PROV: String = "Microsoft Enhanced Cryptographic Provider v1.0";
         #[encoding("ansi")]
         const MS_ENHANCED_PROV_A: String = "Microsoft Enhanced Cryptographic Provider v1.0";
         #[encoding("utf-16")]
         const MS_ENHANCED_PROV_W: String = "Microsoft Enhanced Cryptographic Provider v1.0";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_ENH_DSS_DH_PROV: String = "Microsoft Enhanced DSS and Diffie-Hellman Cryptographic Provider";
         #[encoding("ansi")]
         const MS_ENH_DSS_DH_PROV_A: String = "Microsoft Enhanced DSS and Diffie-Hellman Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_ENH_DSS_DH_PROV_W: String = "Microsoft Enhanced DSS and Diffie-Hellman Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_ENH_RSA_AES_PROV: String = "Microsoft Enhanced RSA and AES Cryptographic Provider";
         #[encoding("ansi")]
         const MS_ENH_RSA_AES_PROV_A: String = "Microsoft Enhanced RSA and AES Cryptographic Provider";
         #[encoding("utf-16")]
         const MS_ENH_RSA_AES_PROV_W: String = "Microsoft Enhanced RSA and AES Cryptographic Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_ENH_RSA_AES_PROV_XP: String = "Microsoft Enhanced RSA and AES Cryptographic Provider (Prototype)";
         #[encoding("ansi")]
         const MS_ENH_RSA_AES_PROV_XP_A: String = "Microsoft Enhanced RSA and AES Cryptographic Provider (Prototype)";
         #[encoding("utf-16")]
         const MS_ENH_RSA_AES_PROV_XP_W: String = "Microsoft Enhanced RSA and AES Cryptographic Provider (Prototype)";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_SCARD_PROV: String = "Microsoft Base Smart Card Crypto Provider";
         #[encoding("ansi")]
         const MS_SCARD_PROV_A: String = "Microsoft Base Smart Card Crypto Provider";
         #[encoding("utf-16")]
         const MS_SCARD_PROV_W: String = "Microsoft Base Smart Card Crypto Provider";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MS_STRONG_PROV: String = "Microsoft Strong Cryptographic Provider";
         #[encoding("ansi")]
         const MS_STRONG_PROV_A: String = "Microsoft Strong Cryptographic Provider";
@@ -4594,7 +4594,7 @@ mod Windows {
         type PCRYPT_OBJID_TABLE = *mut CRYPT_OBJID_TABLE;
         type PCRYPT_OID_FUNC_ENTRY = *mut CRYPT_OID_FUNC_ENTRY;
         type PCRYPT_OID_INFO = *mut CRYPT_OID_INFO;
-        type PCRYPT_PASSWORD_CREDENTIALS = *mut CRYPT_PASSWORD_CREDENTIALSA;
+        type PCRYPT_PASSWORD_CREDENTIALS = *mut CRYPT_PASSWORD_CREDENTIALSW;
         type PCRYPT_PASSWORD_CREDENTIALSA = *mut CRYPT_PASSWORD_CREDENTIALSA;
         type PCRYPT_PASSWORD_CREDENTIALSW = *mut CRYPT_PASSWORD_CREDENTIALSW;
         type PCRYPT_PKCS8_EXPORT_PARAMS = *mut CRYPT_PKCS8_EXPORT_PARAMS;

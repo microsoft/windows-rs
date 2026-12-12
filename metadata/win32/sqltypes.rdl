@@ -61,7 +61,7 @@ mod Windows {
         #[arch(X64 | Arm64)]
         type SQLSETPOSIROW = u64;
         type SQLSMALLINT = i16;
-        type SQLTCHAR = u8;
+        type SQLTCHAR = u16;
         type SQLTIME = u8;
         type SQLTIMESTAMP = u8;
         type SQLTRANSID = usize;

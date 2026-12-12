@@ -60,7 +60,7 @@ mod Windows {
         const DEF_MIN_PWAGE: u32 = 0;
         const DEF_MIN_PWLEN: i32 = 6;
         const DEF_PWUNIQUENESS: i32 = 5;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DELEGATED_MANAGED_SERVICE_ACCOUNT_PASSWORD: String = "_SA_{F8262F4C-499B-4770-88B4-A75C91D0D8E9}";
         const FILTER_INTERDOMAIN_TRUST_ACCOUNT: i32 = 8;
         const FILTER_NORMAL_ACCOUNT: i32 = 2;
@@ -572,9 +572,9 @@ mod Windows {
         const SERVICE_ACCOUNT_FLAG_LINK_TO_HOST_ONLY: i32 = 1;
         const SERVICE_ACCOUNT_FLAG_REMOVE_OFFLINE: i32 = 2;
         const SERVICE_ACCOUNT_FLAG_UNLINK_FROM_HOST_ONLY: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_ACCOUNT_PASSWORD: String = "_SA_{262E99C9-6160-4871-ACEC-4E61736B6F21}";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_ACCOUNT_SECRET_PREFIX: String = "_SC_{262E99C9-6160-4871-ACEC-4E61736B6F21}_";
         const ServiceAccountPasswordGUID: GUID = 0x262e99c9_6160_4871_acec_4e61736b6f21;
         const TIMEQ_FOREVER: u32 = 4294967295;

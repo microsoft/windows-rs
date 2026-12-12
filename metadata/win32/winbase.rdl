@@ -2,7 +2,7 @@
 mod Windows {
     mod Win32 {
         const ABOVE_NORMAL_PRIORITY_CLASS: i32 = 32768;
-        type ACTCTX = ACTCTXA;
+        type ACTCTX = ACTCTXW;
         struct ACTCTXA {
             cbSize: ULONG,
             dwFlags: DWORD,
@@ -1010,19 +1010,19 @@ mod Windows {
         extern fn FormatMessageW(#[in] dwFlags: DWORD, #[in] #[opt] #[read_only] lpSource: LPCVOID, #[in] dwMessageId: DWORD, #[in] dwLanguageId: DWORD, #[incomplete] lpBuffer: LPWSTR, #[in] nSize: DWORD, #[in] #[opt] #[read_only] Arguments: *mut va_list) -> DWORD;
         #[encoding("ansi")]
         const GET_SYSTEM_WOW64_DIRECTORY_NAME_A_A: String = "GetSystemWow64DirectoryA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GET_SYSTEM_WOW64_DIRECTORY_NAME_A_T: String = "GetSystemWow64DirectoryA";
         #[encoding("utf-16")]
         const GET_SYSTEM_WOW64_DIRECTORY_NAME_A_W: String = "GetSystemWow64DirectoryA";
         #[encoding("ansi")]
-        const GET_SYSTEM_WOW64_DIRECTORY_NAME_T_A: String = "GetSystemWow64DirectoryA";
-        #[encoding("ansi")]
-        const GET_SYSTEM_WOW64_DIRECTORY_NAME_T_T: String = "GetSystemWow64DirectoryA";
+        const GET_SYSTEM_WOW64_DIRECTORY_NAME_T_A: String = "GetSystemWow64DirectoryW";
         #[encoding("utf-16")]
-        const GET_SYSTEM_WOW64_DIRECTORY_NAME_T_W: String = "GetSystemWow64DirectoryA";
+        const GET_SYSTEM_WOW64_DIRECTORY_NAME_T_T: String = "GetSystemWow64DirectoryW";
+        #[encoding("utf-16")]
+        const GET_SYSTEM_WOW64_DIRECTORY_NAME_T_W: String = "GetSystemWow64DirectoryW";
         #[encoding("ansi")]
         const GET_SYSTEM_WOW64_DIRECTORY_NAME_W_A: String = "GetSystemWow64DirectoryW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GET_SYSTEM_WOW64_DIRECTORY_NAME_W_T: String = "GetSystemWow64DirectoryW";
         #[encoding("utf-16")]
         const GET_SYSTEM_WOW64_DIRECTORY_NAME_W_W: String = "GetSystemWow64DirectoryW";
@@ -1308,7 +1308,7 @@ mod Windows {
         const HIGH_PRIORITY_CLASS: i32 = 128;
         const HINSTANCE_ERROR: i32 = 32;
         const HW_PROFILE_GUIDLEN: i32 = 39;
-        type HW_PROFILE_INFO = HW_PROFILE_INFOA;
+        type HW_PROFILE_INFO = HW_PROFILE_INFOW;
         struct HW_PROFILE_INFOA {
             dwDockInfo: DWORD,
             szHwProfileGuid: [CHAR; 39],
@@ -1397,7 +1397,7 @@ mod Windows {
         type LPEXCEPTION_RECORD = *mut EXCEPTION_RECORD;
         extern fn LPFIBER_START_ROUTINE(lpFiberParameter: LPVOID);
         type LPFILE_ID_DESCRIPTOR = *mut FILE_ID_DESCRIPTOR;
-        type LPHW_PROFILE_INFO = *mut HW_PROFILE_INFOA;
+        type LPHW_PROFILE_INFO = *mut HW_PROFILE_INFOW;
         type LPHW_PROFILE_INFOA = *mut HW_PROFILE_INFOA;
         type LPHW_PROFILE_INFOW = *mut HW_PROFILE_INFOW;
         type LPJIT_DEBUG_INFO = *mut JIT_DEBUG_INFO;
@@ -1411,7 +1411,7 @@ mod Windows {
         type LPOFSTRUCT = *mut OFSTRUCT;
         type LPPOWER_REQUEST_CONTEXT = *mut REASON_CONTEXT;
         extern fn LPPROGRESS_ROUTINE(#[in] TotalFileSize: LARGE_INTEGER, #[in] TotalBytesTransferred: LARGE_INTEGER, #[in] StreamSize: LARGE_INTEGER, #[in] StreamBytesTransferred: LARGE_INTEGER, #[in] dwStreamNumber: DWORD, #[in] dwCallbackReason: DWORD, #[in] #[read_only] hSourceFile: HANDLE, #[in] #[read_only] hDestinationFile: HANDLE, #[in] #[opt] #[read_only] lpData: LPVOID) -> DWORD;
-        type LPSTARTUPINFOEX = *mut STARTUPINFOEXA;
+        type LPSTARTUPINFOEX = *mut STARTUPINFOEXW;
         type LPSTARTUPINFOEXA = *mut STARTUPINFOEXA;
         type LPSTARTUPINFOEXW = *mut STARTUPINFOEXW;
         type LPSYSTEM_POWER_STATUS = *mut SYSTEM_POWER_STATUS;
@@ -1610,7 +1610,7 @@ mod Windows {
         extern fn OperationEnd(#[in] #[read_only] OperationEndParams: *mut OPERATION_END_PARAMETERS) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn OperationStart(#[in] #[read_only] OperationStartParams: *mut OPERATION_START_PARAMETERS) -> BOOL;
-        type PACTCTX = *mut ACTCTXA;
+        type PACTCTX = *mut ACTCTXW;
         type PACTCTXA = *mut ACTCTXA;
         type PACTCTXW = *mut ACTCTXW;
         type PACTCTX_SECTION_KEYED_DATA = *mut ACTCTX_SECTION_KEYED_DATA;
@@ -1622,7 +1622,7 @@ mod Windows {
         const PARITY_NONE: WORD = 256;
         const PARITY_ODD: WORD = 512;
         const PARITY_SPACE: WORD = 4096;
-        type PCACTCTX = *const ACTCTXA;
+        type PCACTCTX = *const ACTCTXW;
         type PCACTCTXA = *const ACTCTXA;
         type PCACTCTXW = *const ACTCTXW;
         type PCACTCTX_SECTION_KEYED_DATA = *const ACTCTX_SECTION_KEYED_DATA;
@@ -2166,7 +2166,7 @@ mod Windows {
         const STARTF_USESHOWWINDOW: i32 = 1;
         const STARTF_USESIZE: i32 = 2;
         const STARTF_USESTDHANDLES: i32 = 256;
-        type STARTUPINFOEX = STARTUPINFOEXA;
+        type STARTUPINFOEX = STARTUPINFOEXW;
         struct STARTUPINFOEXA {
             StartupInfo: STARTUPINFOA,
             lpAttributeList: LPPROC_THREAD_ATTRIBUTE_LIST,

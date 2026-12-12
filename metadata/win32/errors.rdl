@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        extern fn AMGETERRORTEXTPROC(param0: HRESULT, param1: *mut i8, param2: DWORD) -> BOOL;
+        extern fn AMGETERRORTEXTPROC(param0: HRESULT, param1: *mut WCHAR, param2: DWORD) -> BOOL;
         extern fn AMGETERRORTEXTPROCA(param0: HRESULT, param1: *mut i8, param2: DWORD) -> BOOL;
         extern fn AMGETERRORTEXTPROCW(param0: HRESULT, param1: *mut WCHAR, param2: DWORD) -> BOOL;
         #[library("QUARTZ.dll")]

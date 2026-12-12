@@ -953,7 +953,7 @@ mod Windows {
         extern fn SpGetCredUIContextFn(#[in] ContextHandle: LSA_SEC_HANDLE, #[in] #[read_only] CredType: *mut GUID, #[out] FlatCredUIContextLength: PULONG, #[incomplete] #[out] FlatCredUIContext: *mut PUCHAR) -> NTSTATUS;
         extern fn SpGetCredentialsFn(#[in] CredentialHandle: LSA_SEC_HANDLE, #[in] #[out] Credentials: PSecBuffer) -> NTSTATUS;
         extern fn SpGetExtendedInformationFn(#[in] Class: SECPKG_EXTENDED_INFORMATION_CLASS, #[out] ppInformation: *mut PSECPKG_EXTENDED_INFORMATION) -> NTSTATUS;
-        extern fn SpGetInfoFn(#[out] PackageInfo: PSecPkgInfoA) -> NTSTATUS;
+        extern fn SpGetInfoFn(#[out] PackageInfo: PSecPkgInfoW) -> NTSTATUS;
         extern fn SpGetRemoteCredGuardLogonBufferFn(#[in] CredHandle: LSA_SEC_HANDLE, #[in] ContextHandle: LSA_SEC_HANDLE, #[in] #[read_only] TargetName: *const UNICODE_STRING, #[out] RedirectedLogonHandle: PHANDLE, #[out] Callback: *mut PLSA_REDIRECTED_LOGON_CALLBACK, #[out] CleanupCallback: *mut PLSA_REDIRECTED_LOGON_CLEANUP_CALLBACK, #[out] LogonBufferSize: PULONG, #[incomplete] #[out] LogonBuffer: *mut PVOID) -> NTSTATUS;
         extern fn SpGetRemoteCredGuardSupplementalCredsFn(#[in] CredHandle: LSA_SEC_HANDLE, #[in] #[read_only] TargetName: *const UNICODE_STRING, #[out] RedirectedLogonHandle: PHANDLE, #[out] Callback: *mut PLSA_REDIRECTED_LOGON_CALLBACK, #[out] CleanupCallback: *mut PLSA_REDIRECTED_LOGON_CLEANUP_CALLBACK, #[out] SupplementalCredsSize: PULONG, #[incomplete] #[out] SupplementalCreds: *mut PVOID) -> NTSTATUS;
         extern fn SpGetTbalSupplementalCredsFn(#[in] LogonId: LUID, #[out] SupplementalCredsSize: PULONG, #[incomplete] #[out] SupplementalCreds: *mut PVOID) -> NTSTATUS;

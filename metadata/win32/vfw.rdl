@@ -370,7 +370,6 @@ mod Windows {
             dwDstRectHeightMod: DWORD,
         }
         const CLSID_AVIFile: GUID = 0x00020000_0000_0000_c000_000000000046;
-        const CLSID_AVISimpleUnMarshal: GUID = 0x00020009_0000_0000_c000_000000000046;
         struct COMPVARS {
             cbSize: LONG,
             dwFlags: DWORD,
@@ -971,7 +970,7 @@ mod Windows {
         const MCIWNDF_NOTIFYALL: i32 = 7936;
         const MCIWNDF_NOTIFYANSI: i32 = 128;
         const MCIWNDF_NOTIFYERROR: i32 = 4096;
-        const MCIWNDF_NOTIFYMEDIA: i32 = 2176;
+        const MCIWNDF_NOTIFYMEDIA: i32 = 2048;
         const MCIWNDF_NOTIFYMEDIAA: i32 = 2176;
         const MCIWNDF_NOTIFYMEDIAW: i32 = 2048;
         const MCIWNDF_NOTIFYMODE: i32 = 256;
@@ -992,38 +991,38 @@ mod Windows {
         const MCIWNDM_EJECT: i32 = 1131;
         const MCIWNDM_GETACTIVETIMER: i32 = 1156;
         const MCIWNDM_GETALIAS: i32 = 1161;
-        const MCIWNDM_GETDEVICE: i32 = 1149;
+        const MCIWNDM_GETDEVICE: i32 = 1249;
         const MCIWNDM_GETDEVICEA: i32 = 1149;
         const MCIWNDM_GETDEVICEID: i32 = 1124;
         const MCIWNDM_GETDEVICEW: i32 = 1249;
         const MCIWNDM_GETEND: i32 = 1129;
-        const MCIWNDM_GETERROR: i32 = 1152;
+        const MCIWNDM_GETERROR: i32 = 1252;
         const MCIWNDM_GETERRORA: i32 = 1152;
         const MCIWNDM_GETERRORW: i32 = 1252;
-        const MCIWNDM_GETFILENAME: i32 = 1148;
+        const MCIWNDM_GETFILENAME: i32 = 1248;
         const MCIWNDM_GETFILENAMEA: i32 = 1148;
         const MCIWNDM_GETFILENAMEW: i32 = 1248;
         const MCIWNDM_GETINACTIVETIMER: i32 = 1157;
         const MCIWNDM_GETLENGTH: i32 = 1128;
-        const MCIWNDM_GETMODE: i32 = 1130;
+        const MCIWNDM_GETMODE: i32 = 1230;
         const MCIWNDM_GETMODEA: i32 = 1130;
         const MCIWNDM_GETMODEW: i32 = 1230;
         const MCIWNDM_GETPALETTE: i32 = 1150;
-        const MCIWNDM_GETPOSITION: i32 = 1126;
+        const MCIWNDM_GETPOSITION: i32 = 1226;
         const MCIWNDM_GETPOSITIONA: i32 = 1126;
         const MCIWNDM_GETPOSITIONW: i32 = 1226;
         const MCIWNDM_GETREPEAT: i32 = 1139;
         const MCIWNDM_GETSPEED: i32 = 1137;
         const MCIWNDM_GETSTART: i32 = 1127;
         const MCIWNDM_GETSTYLES: i32 = 1160;
-        const MCIWNDM_GETTIMEFORMAT: i32 = 1144;
+        const MCIWNDM_GETTIMEFORMAT: i32 = 1244;
         const MCIWNDM_GETTIMEFORMATA: i32 = 1144;
         const MCIWNDM_GETTIMEFORMATW: i32 = 1244;
         const MCIWNDM_GETVOLUME: i32 = 1135;
         const MCIWNDM_GETZOOM: i32 = 1133;
         const MCIWNDM_GET_DEST: i32 = 1166;
         const MCIWNDM_GET_SOURCE: i32 = 1164;
-        const MCIWNDM_NEW: i32 = 1158;
+        const MCIWNDM_NEW: i32 = 1258;
         const MCIWNDM_NEWA: i32 = 1158;
         const MCIWNDM_NEWW: i32 = 1258;
         const MCIWNDM_NOTIFYERROR: i32 = 1229;
@@ -1031,7 +1030,7 @@ mod Windows {
         const MCIWNDM_NOTIFYMODE: i32 = 1224;
         const MCIWNDM_NOTIFYPOS: i32 = 1225;
         const MCIWNDM_NOTIFYSIZE: i32 = 1226;
-        const MCIWNDM_OPEN: i32 = 1177;
+        const MCIWNDM_OPEN: i32 = 1276;
         const MCIWNDM_OPENA: i32 = 1177;
         const MCIWNDM_OPENINTERFACE: i32 = 1175;
         const MCIWNDM_OPENW: i32 = 1276;
@@ -1042,10 +1041,10 @@ mod Windows {
         const MCIWNDM_PUT_DEST: i32 = 1167;
         const MCIWNDM_PUT_SOURCE: i32 = 1165;
         const MCIWNDM_REALIZE: i32 = 1142;
-        const MCIWNDM_RETURNSTRING: i32 = 1162;
+        const MCIWNDM_RETURNSTRING: i32 = 1262;
         const MCIWNDM_RETURNSTRINGA: i32 = 1162;
         const MCIWNDM_RETURNSTRINGW: i32 = 1262;
-        const MCIWNDM_SENDSTRING: i32 = 1125;
+        const MCIWNDM_SENDSTRING: i32 = 1225;
         const MCIWNDM_SENDSTRINGA: i32 = 1125;
         const MCIWNDM_SENDSTRINGW: i32 = 1225;
         const MCIWNDM_SETACTIVETIMER: i32 = 1154;
@@ -1054,7 +1053,7 @@ mod Windows {
         const MCIWNDM_SETPALETTE: i32 = 1151;
         const MCIWNDM_SETREPEAT: i32 = 1138;
         const MCIWNDM_SETSPEED: i32 = 1136;
-        const MCIWNDM_SETTIMEFORMAT: i32 = 1143;
+        const MCIWNDM_SETTIMEFORMAT: i32 = 1243;
         const MCIWNDM_SETTIMEFORMATA: i32 = 1143;
         const MCIWNDM_SETTIMEFORMATW: i32 = 1243;
         const MCIWNDM_SETTIMERS: i32 = 1153;
@@ -1064,7 +1063,7 @@ mod Windows {
         const MCIWNDOPENF_NEW: i32 = 1;
         const MCIWND_END: i32 = -2;
         const MCIWND_START: i32 = -1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MCIWND_WINDOW_CLASS: String = "MCIWndClass";
         #[library("MSVFW32.dll")]
         extern "C" fn MCIWndCreateA(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] hInstance: HINSTANCE, #[in] dwStyle: DWORD, #[in] #[opt] #[read_only] szFile: LPCSTR) -> HWND;
@@ -1158,31 +1157,31 @@ mod Windows {
         const WM_CAP_DRIVER_CONNECT: i32 = 1034;
         const WM_CAP_DRIVER_DISCONNECT: i32 = 1035;
         const WM_CAP_DRIVER_GET_CAPS: i32 = 1038;
-        const WM_CAP_DRIVER_GET_NAME: i32 = 1036;
+        const WM_CAP_DRIVER_GET_NAME: i32 = 1136;
         const WM_CAP_DRIVER_GET_NAMEA: i32 = 1036;
         const WM_CAP_DRIVER_GET_NAMEW: i32 = 1136;
-        const WM_CAP_DRIVER_GET_VERSION: i32 = 1037;
+        const WM_CAP_DRIVER_GET_VERSION: i32 = 1137;
         const WM_CAP_DRIVER_GET_VERSIONA: i32 = 1037;
         const WM_CAP_DRIVER_GET_VERSIONW: i32 = 1137;
         const WM_CAP_EDIT_COPY: i32 = 1054;
         const WM_CAP_END: i32 = 1205;
         const WM_CAP_FILE_ALLOCATE: i32 = 1046;
-        const WM_CAP_FILE_GET_CAPTURE_FILE: i32 = 1045;
+        const WM_CAP_FILE_GET_CAPTURE_FILE: i32 = 1145;
         const WM_CAP_FILE_GET_CAPTURE_FILEA: i32 = 1045;
         const WM_CAP_FILE_GET_CAPTURE_FILEW: i32 = 1145;
-        const WM_CAP_FILE_SAVEAS: i32 = 1047;
+        const WM_CAP_FILE_SAVEAS: i32 = 1147;
         const WM_CAP_FILE_SAVEASA: i32 = 1047;
         const WM_CAP_FILE_SAVEASW: i32 = 1147;
-        const WM_CAP_FILE_SAVEDIB: i32 = 1049;
+        const WM_CAP_FILE_SAVEDIB: i32 = 1149;
         const WM_CAP_FILE_SAVEDIBA: i32 = 1049;
         const WM_CAP_FILE_SAVEDIBW: i32 = 1149;
-        const WM_CAP_FILE_SET_CAPTURE_FILE: i32 = 1044;
+        const WM_CAP_FILE_SET_CAPTURE_FILE: i32 = 1144;
         const WM_CAP_FILE_SET_CAPTURE_FILEA: i32 = 1044;
         const WM_CAP_FILE_SET_CAPTURE_FILEW: i32 = 1144;
         const WM_CAP_FILE_SET_INFOCHUNK: i32 = 1048;
         const WM_CAP_GET_AUDIOFORMAT: i32 = 1060;
         const WM_CAP_GET_CAPSTREAMPTR: i32 = 1025;
-        const WM_CAP_GET_MCI_DEVICE: i32 = 1091;
+        const WM_CAP_GET_MCI_DEVICE: i32 = 1191;
         const WM_CAP_GET_MCI_DEVICEA: i32 = 1091;
         const WM_CAP_GET_MCI_DEVICEW: i32 = 1191;
         const WM_CAP_GET_SEQUENCE_SETUP: i32 = 1089;
@@ -1193,28 +1192,28 @@ mod Windows {
         const WM_CAP_GRAB_FRAME_NOSTOP: i32 = 1085;
         const WM_CAP_PAL_AUTOCREATE: i32 = 1107;
         const WM_CAP_PAL_MANUALCREATE: i32 = 1108;
-        const WM_CAP_PAL_OPEN: i32 = 1104;
+        const WM_CAP_PAL_OPEN: i32 = 1204;
         const WM_CAP_PAL_OPENA: i32 = 1104;
         const WM_CAP_PAL_OPENW: i32 = 1204;
         const WM_CAP_PAL_PASTE: i32 = 1106;
-        const WM_CAP_PAL_SAVE: i32 = 1105;
+        const WM_CAP_PAL_SAVE: i32 = 1205;
         const WM_CAP_PAL_SAVEA: i32 = 1105;
         const WM_CAP_PAL_SAVEW: i32 = 1205;
         const WM_CAP_SEQUENCE: i32 = 1086;
         const WM_CAP_SEQUENCE_NOFILE: i32 = 1087;
         const WM_CAP_SET_AUDIOFORMAT: i32 = 1059;
         const WM_CAP_SET_CALLBACK_CAPCONTROL: i32 = 1109;
-        const WM_CAP_SET_CALLBACK_ERROR: i32 = 1026;
+        const WM_CAP_SET_CALLBACK_ERROR: i32 = 1126;
         const WM_CAP_SET_CALLBACK_ERRORA: i32 = 1026;
         const WM_CAP_SET_CALLBACK_ERRORW: i32 = 1126;
         const WM_CAP_SET_CALLBACK_FRAME: i32 = 1029;
-        const WM_CAP_SET_CALLBACK_STATUS: i32 = 1027;
+        const WM_CAP_SET_CALLBACK_STATUS: i32 = 1127;
         const WM_CAP_SET_CALLBACK_STATUSA: i32 = 1027;
         const WM_CAP_SET_CALLBACK_STATUSW: i32 = 1127;
         const WM_CAP_SET_CALLBACK_VIDEOSTREAM: i32 = 1030;
         const WM_CAP_SET_CALLBACK_WAVESTREAM: i32 = 1031;
         const WM_CAP_SET_CALLBACK_YIELD: i32 = 1028;
-        const WM_CAP_SET_MCI_DEVICE: i32 = 1090;
+        const WM_CAP_SET_MCI_DEVICE: i32 = 1190;
         const WM_CAP_SET_MCI_DEVICEA: i32 = 1090;
         const WM_CAP_SET_MCI_DEVICEW: i32 = 1190;
         const WM_CAP_SET_OVERLAY: i32 = 1075;

@@ -187,7 +187,7 @@ mod Windows {
             MessageHead: DNS_HEADER,
             MessageBody: [CHAR; 1],
         }
-        type DNS_MINFO_DATA = DNS_MINFO_DATAA;
+        type DNS_MINFO_DATA = DNS_MINFO_DATAW;
         struct DNS_MINFO_DATAA {
             pNameMailbox: PSTR,
             pNameErrorsMailbox: PSTR,
@@ -196,7 +196,7 @@ mod Windows {
             pNameMailbox: PWSTR,
             pNameErrorsMailbox: PWSTR,
         }
-        type DNS_MX_DATA = DNS_MX_DATAA;
+        type DNS_MX_DATA = DNS_MX_DATAW;
         struct DNS_MX_DATAA {
             pNameExchange: PSTR,
             wPreference: WORD,
@@ -207,7 +207,7 @@ mod Windows {
             wPreference: WORD,
             Pad: WORD,
         }
-        type DNS_NAPTR_DATA = DNS_NAPTR_DATAA;
+        type DNS_NAPTR_DATA = DNS_NAPTR_DATAW;
         struct DNS_NAPTR_DATAA {
             wOrder: WORD,
             wPreference: WORD,
@@ -241,7 +241,7 @@ mod Windows {
             wTypeBitMapsLength: WORD,
             chData: [BYTE; 1],
         }
-        type DNS_NSEC_DATA = DNS_NSEC_DATAA;
+        type DNS_NSEC_DATA = DNS_NSEC_DATAW;
         struct DNS_NSEC_DATAA {
             pNextDomainName: PSTR,
             wTypeBitMapsLength: WORD,
@@ -258,7 +258,7 @@ mod Windows {
             dwByteCount: DWORD,
             Data: [BYTE; 1],
         }
-        type DNS_NXT_DATA = DNS_NXT_DATAA;
+        type DNS_NXT_DATA = DNS_NXT_DATAW;
         struct DNS_NXT_DATAA {
             pNameNext: PSTR,
             wNumTypes: WORD,
@@ -274,14 +274,14 @@ mod Windows {
             wPad: WORD,
             Data: [BYTE; 1],
         }
-        type DNS_PTR_DATA = DNS_PTR_DATAA;
+        type DNS_PTR_DATA = DNS_PTR_DATAW;
         struct DNS_PTR_DATAA {
             pNameHost: PSTR,
         }
         struct DNS_PTR_DATAW {
             pNameHost: PWSTR,
         }
-        type DNS_RECORD = DNS_RECORDA;
+        type DNS_RECORD = DNS_RECORDW;
         struct DNS_RECORDA {
             pNext: *mut DNS_RECORDA,
             pName: PSTR,
@@ -495,7 +495,7 @@ mod Windows {
                 Reserved: DWORD: 24,
             },
         }
-        type DNS_RECORD_OPT = DNS_RECORD_OPTA;
+        type DNS_RECORD_OPT = DNS_RECORD_OPTW;
         struct DNS_RECORD_OPTA {
             pNext: *mut DNS_RECORDA,
             pName: PSTR,
@@ -531,7 +531,7 @@ mod Windows {
             },
         }
         const DNS_RFC_MAX_UDP_PACKET_LENGTH: i32 = 512;
-        type DNS_RRSIG_DATA = DNS_SIG_DATAA;
+        type DNS_RRSIG_DATA = DNS_SIG_DATAW;
         type DNS_RRSIG_DATAA = DNS_SIG_DATAA;
         type DNS_RRSIG_DATAW = DNS_SIG_DATAW;
         const DNS_RTYPE_A: i32 = 256;
@@ -604,7 +604,7 @@ mod Windows {
             DnsSectionAuthority = 2,
             DnsSectionAddtional = 3,
         }
-        type DNS_SIG_DATA = DNS_SIG_DATAA;
+        type DNS_SIG_DATA = DNS_SIG_DATAW;
         struct DNS_SIG_DATAA {
             wTypeCovered: WORD,
             chAlgorithm: BYTE,
@@ -629,7 +629,7 @@ mod Windows {
             pNameSigner: PWSTR,
             Signature: [BYTE; 1],
         }
-        type DNS_SOA_DATA = DNS_SOA_DATAA;
+        type DNS_SOA_DATA = DNS_SOA_DATAW;
         struct DNS_SOA_DATAA {
             pNamePrimaryServer: PSTR,
             pNameAdministrator: PSTR,
@@ -648,7 +648,7 @@ mod Windows {
             dwExpire: DWORD,
             dwDefaultTtl: DWORD,
         }
-        type DNS_SRV_DATA = DNS_SRV_DATAA;
+        type DNS_SRV_DATA = DNS_SRV_DATAW;
         struct DNS_SRV_DATAA {
             pNameTarget: PSTR,
             wPriority: WORD,
@@ -719,7 +719,7 @@ mod Windows {
             cBytes: WORD,
             pbSvcParamValue: [BYTE; 1],
         }
-        type DNS_TKEY_DATA = DNS_TKEY_DATAA;
+        type DNS_TKEY_DATA = DNS_TKEY_DATAW;
         struct DNS_TKEY_DATAA {
             pNameAlgorithm: PSTR,
             pAlgorithmPacket: PBYTE,
@@ -760,7 +760,7 @@ mod Windows {
             bPad: [BYTE; 3],
             bCertificateAssociationData: [BYTE; 1],
         }
-        type DNS_TSIG_DATA = DNS_TSIG_DATAA;
+        type DNS_TSIG_DATA = DNS_TSIG_DATAW;
         struct DNS_TSIG_DATAA {
             pNameAlgorithm: PSTR,
             pAlgorithmPacket: PBYTE,
@@ -789,7 +789,7 @@ mod Windows {
             cAlgNameLength: UCHAR,
             bPacketPointers: BOOL,
         }
-        type DNS_TXT_DATA = DNS_TXT_DATAA;
+        type DNS_TXT_DATA = DNS_TXT_DATAW;
         struct DNS_TXT_DATAA {
             dwStringCount: DWORD,
             pStringArray: [PSTR; 1],
@@ -870,7 +870,7 @@ mod Windows {
             dwByteCount: DWORD,
             bData: [BYTE; 1],
         }
-        type DNS_WINSR_DATA = DNS_WINSR_DATAA;
+        type DNS_WINSR_DATA = DNS_WINSR_DATAW;
         struct DNS_WINSR_DATAA {
             dwMappingFlag: DWORD,
             dwLookupTimeout: DWORD,
@@ -927,59 +927,59 @@ mod Windows {
         type PDNS_KEY_DATA = *mut DNS_KEY_DATA;
         type PDNS_LOC_DATA = *mut DNS_LOC_DATA;
         type PDNS_MESSAGE_BUFFER = *mut DNS_MESSAGE_BUFFER;
-        type PDNS_MINFO_DATA = *mut DNS_MINFO_DATAA;
+        type PDNS_MINFO_DATA = *mut DNS_MINFO_DATAW;
         type PDNS_MINFO_DATAA = *mut DNS_MINFO_DATAA;
         type PDNS_MINFO_DATAW = *mut DNS_MINFO_DATAW;
-        type PDNS_MX_DATA = *mut DNS_MX_DATAA;
+        type PDNS_MX_DATA = *mut DNS_MX_DATAW;
         type PDNS_MX_DATAA = *mut DNS_MX_DATAA;
         type PDNS_MX_DATAW = *mut DNS_MX_DATAW;
-        type PDNS_NAPTR_DATA = *mut DNS_NAPTR_DATAA;
+        type PDNS_NAPTR_DATA = *mut DNS_NAPTR_DATAW;
         type PDNS_NAPTR_DATAA = *mut DNS_NAPTR_DATAA;
         type PDNS_NAPTR_DATAW = *mut DNS_NAPTR_DATAW;
         type PDNS_NSEC3PARAM_DATA = *mut DNS_NSEC3PARAM_DATA;
         type PDNS_NSEC3_DATA = *mut DNS_NSEC3_DATA;
-        type PDNS_NSEC_DATA = *mut DNS_NSEC_DATAA;
+        type PDNS_NSEC_DATA = *mut DNS_NSEC_DATAW;
         type PDNS_NSEC_DATAA = *mut DNS_NSEC_DATAA;
         type PDNS_NSEC_DATAW = *mut DNS_NSEC_DATAW;
         type PDNS_NULL_DATA = *mut DNS_NULL_DATA;
-        type PDNS_NXT_DATA = *mut DNS_NXT_DATAA;
+        type PDNS_NXT_DATA = *mut DNS_NXT_DATAW;
         type PDNS_NXT_DATAA = *mut DNS_NXT_DATAA;
         type PDNS_NXT_DATAW = *mut DNS_NXT_DATAW;
         type PDNS_OPT_DATA = *mut DNS_OPT_DATA;
-        type PDNS_PTR_DATA = *mut DNS_PTR_DATAA;
+        type PDNS_PTR_DATA = *mut DNS_PTR_DATAW;
         type PDNS_PTR_DATAA = *mut DNS_PTR_DATAA;
         type PDNS_PTR_DATAW = *mut DNS_PTR_DATAW;
-        type PDNS_RECORD = *mut DNS_RECORDA;
+        type PDNS_RECORD = *mut DNS_RECORDW;
         type PDNS_RECORDA = *mut DNS_RECORDA;
         type PDNS_RECORDW = *mut DNS_RECORDW;
-        type PDNS_RECORD_OPT = *mut DNS_RECORD_OPTA;
+        type PDNS_RECORD_OPT = *mut DNS_RECORD_OPTW;
         type PDNS_RECORD_OPTA = *mut DNS_RECORD_OPTA;
         type PDNS_RECORD_OPTW = *mut DNS_RECORD_OPTW;
-        type PDNS_RRSIG_DATA = *mut DNS_SIG_DATAA;
+        type PDNS_RRSIG_DATA = *mut DNS_SIG_DATAW;
         type PDNS_RRSIG_DATAA = *mut DNS_SIG_DATAA;
         type PDNS_RRSIG_DATAW = *mut DNS_SIG_DATAW;
-        type PDNS_SIG_DATA = *mut DNS_SIG_DATAA;
+        type PDNS_SIG_DATA = *mut DNS_SIG_DATAW;
         type PDNS_SIG_DATAA = *mut DNS_SIG_DATAA;
         type PDNS_SIG_DATAW = *mut DNS_SIG_DATAW;
-        type PDNS_SOA_DATA = *mut DNS_SOA_DATAA;
+        type PDNS_SOA_DATA = *mut DNS_SOA_DATAW;
         type PDNS_SOA_DATAA = *mut DNS_SOA_DATAA;
         type PDNS_SOA_DATAW = *mut DNS_SOA_DATAW;
-        type PDNS_SRV_DATA = *mut DNS_SRV_DATAA;
+        type PDNS_SRV_DATA = *mut DNS_SRV_DATAW;
         type PDNS_SRV_DATAA = *mut DNS_SRV_DATAA;
         type PDNS_SRV_DATAW = *mut DNS_SRV_DATAW;
         type PDNS_STATUS = *mut i32;
-        type PDNS_TKEY_DATA = *mut DNS_TKEY_DATAA;
+        type PDNS_TKEY_DATA = *mut DNS_TKEY_DATAW;
         type PDNS_TKEY_DATAA = *mut DNS_TKEY_DATAA;
         type PDNS_TKEY_DATAW = *mut DNS_TKEY_DATAW;
         type PDNS_TLSA_DATA = *mut DNS_TLSA_DATA;
-        type PDNS_TSIG_DATA = *mut DNS_TSIG_DATAA;
+        type PDNS_TSIG_DATA = *mut DNS_TSIG_DATAW;
         type PDNS_TSIG_DATAA = *mut DNS_TSIG_DATAA;
         type PDNS_TSIG_DATAW = *mut DNS_TSIG_DATAW;
-        type PDNS_TXT_DATA = *mut DNS_TXT_DATAA;
+        type PDNS_TXT_DATA = *mut DNS_TXT_DATAW;
         type PDNS_TXT_DATAA = *mut DNS_TXT_DATAA;
         type PDNS_TXT_DATAW = *mut DNS_TXT_DATAW;
         type PDNS_UNKNOWN_DATA = *mut DNS_UNKNOWN_DATA;
-        type PDNS_WINSR_DATA = *mut DNS_WINSR_DATAA;
+        type PDNS_WINSR_DATA = *mut DNS_WINSR_DATAW;
         type PDNS_WINSR_DATAA = *mut DNS_WINSR_DATAA;
         type PDNS_WINSR_DATAW = *mut DNS_WINSR_DATAW;
         type PDNS_WINS_DATA = *mut DNS_WINS_DATA;

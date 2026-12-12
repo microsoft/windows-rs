@@ -114,8 +114,6 @@ mod Windows {
         #[library("WININET.dll")]
         extern fn CreateUrlCacheGroup(#[in] dwFlags: DWORD, #[reserved] lpReserved: LPVOID) -> GROUPID;
         #[library("WININET.dll")]
-        extern fn DeleteUrlCacheEntry(#[in] #[read_only] lpszUrlName: LPCSTR) -> BOOL;
-        #[library("WININET.dll")]
         extern fn DeleteUrlCacheEntryA(#[in] #[read_only] lpszUrlName: LPCSTR) -> BOOL;
         #[library("WININET.dll")]
         extern fn DeleteUrlCacheEntryW(#[in] #[read_only] lpszUrlName: LPCWSTR) -> BOOL;
@@ -308,7 +306,7 @@ mod Windows {
         extern fn FtpSetCurrentDirectoryA(#[in] #[read_only] hConnect: HINTERNET, #[in] #[read_only] lpszDirectory: LPCSTR) -> BOOL;
         #[library("WININET.dll")]
         extern fn FtpSetCurrentDirectoryW(#[in] #[read_only] hConnect: HINTERNET, #[in] #[read_only] lpszDirectory: LPCWSTR) -> BOOL;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_ABSTRACT_ATTRIBUTE: String = "Abstract";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -322,9 +320,9 @@ mod Windows {
             ShortAbstract: LPCTSTR,
             AbstractFile: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_ABSTRACT_CATEGORY: String = "+ABSTRACT";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_ADMIN_ATTRIBUTE: String = "Admin";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -338,7 +336,7 @@ mod Windows {
             Comment: LPCTSTR,
             EmailAddress: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_ADMIN_CATEGORY: String = "+ADMIN";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -429,7 +427,7 @@ mod Windows {
         const GOPHER_CATEGORY_ID_UNKNOWN: u32 = 2882325512;
         const GOPHER_CATEGORY_ID_VERONICA: u32 = 2882325510;
         const GOPHER_CATEGORY_ID_VIEWS: u32 = 2882325508;
-        type GOPHER_FIND_DATA = GOPHER_FIND_DATAA;
+        type GOPHER_FIND_DATA = GOPHER_FIND_DATAW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct GOPHER_FIND_DATAA {
@@ -490,11 +488,11 @@ mod Windows {
             MinutesEast: INT,
             SecondsEast: INT,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_GEOG_ATTRIBUTE: String = "Geog";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_INFO_CATEGORY: String = "+INFO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_LOCATION_ATTRIBUTE: String = "Loc";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -506,7 +504,7 @@ mod Windows {
         struct GOPHER_LOCATION_ATTRIBUTE_TYPE {
             Location: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_MOD_DATE_ATTRIBUTE: String = "Mod-Date";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -528,9 +526,9 @@ mod Windows {
         struct GOPHER_ORGANIZATION_ATTRIBUTE_TYPE {
             Organization: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_ORG_ATTRIBUTE: String = "Org";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_PROVIDER_ATTRIBUTE: String = "Provider";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -542,9 +540,9 @@ mod Windows {
         struct GOPHER_PROVIDER_ATTRIBUTE_TYPE {
             Provider: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_RANGE_ATTRIBUTE: String = "Score-range";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_SCORE_ATTRIBUTE: String = "Score";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -568,7 +566,7 @@ mod Windows {
             LowerBound: INT,
             UpperBound: INT,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_SITE_ATTRIBUTE: String = "Site";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -580,7 +578,7 @@ mod Windows {
         struct GOPHER_SITE_ATTRIBUTE_TYPE {
             Site: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_TIMEZONE_ATTRIBUTE: String = "TZ";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -592,9 +590,9 @@ mod Windows {
         struct GOPHER_TIMEZONE_ATTRIBUTE_TYPE {
             Zone: INT,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_TREEWALK_ATTRIBUTE: String = "treewalk";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_TTL_ATTRIBUTE: String = "TTL";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -651,9 +649,9 @@ mod Windows {
         struct GOPHER_VERONICA_ATTRIBUTE_TYPE {
             TreeWalk: BOOL,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_VERONICA_CATEGORY: String = "+VERONICA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_VERSION_ATTRIBUTE: String = "Version";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -665,9 +663,9 @@ mod Windows {
         struct GOPHER_VERSION_ATTRIBUTE_TYPE {
             Version: LPCTSTR,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_VIEWS_CATEGORY: String = "+VIEWS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GOPHER_VIEW_ATTRIBUTE: String = "View";
         #[arch(X64 | Arm64)]
         #[packed(8)]
@@ -969,7 +967,7 @@ mod Windows {
         const INTERNET_AUTODIAL_FORCE_ONLINE: i32 = 1;
         const INTERNET_AUTODIAL_FORCE_UNATTENDED: i32 = 2;
         const INTERNET_AUTODIAL_OVERRIDE_NET_PRESENT: i32 = 8;
-        type INTERNET_BUFFERS = INTERNET_BUFFERSA;
+        type INTERNET_BUFFERS = INTERNET_BUFFERSW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct INTERNET_BUFFERSA {
@@ -1026,7 +1024,7 @@ mod Windows {
             dwOffsetLow: DWORD,
             dwOffsetHigh: DWORD,
         }
-        type INTERNET_CACHE_ENTRY_INFO = INTERNET_CACHE_ENTRY_INFOA;
+        type INTERNET_CACHE_ENTRY_INFO = INTERNET_CACHE_ENTRY_INFOW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct INTERNET_CACHE_ENTRY_INFOA {
@@ -1120,7 +1118,7 @@ mod Windows {
             },
         }
         const INTERNET_CACHE_GROUP_ADD: i32 = 0;
-        type INTERNET_CACHE_GROUP_INFO = INTERNET_CACHE_GROUP_INFOA;
+        type INTERNET_CACHE_GROUP_INFO = INTERNET_CACHE_GROUP_INFOW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct INTERNET_CACHE_GROUP_INFOA {
@@ -1489,7 +1487,7 @@ mod Windows {
         const INTERNET_PER_CONN_AUTODISCOVERY_FLAGS: i32 = 5;
         const INTERNET_PER_CONN_FLAGS: i32 = 1;
         const INTERNET_PER_CONN_FLAGS_UI: i32 = 10;
-        type INTERNET_PER_CONN_OPTION = INTERNET_PER_CONN_OPTIONA;
+        type INTERNET_PER_CONN_OPTION = INTERNET_PER_CONN_OPTIONW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct INTERNET_PER_CONN_OPTIONA {
@@ -1530,7 +1528,7 @@ mod Windows {
                 ftValue: FILETIME,
             },
         }
-        type INTERNET_PER_CONN_OPTION_LIST = INTERNET_PER_CONN_OPTION_LISTA;
+        type INTERNET_PER_CONN_OPTION_LIST = INTERNET_PER_CONN_OPTION_LISTW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct INTERNET_PER_CONN_OPTION_LISTA {
@@ -1697,8 +1695,6 @@ mod Windows {
         #[library("WININET.dll")]
         extern fn InternetCombineUrlW(#[in] #[read_only] lpszBaseUrl: LPCWSTR, #[in] #[read_only] lpszRelativeUrl: LPCWSTR, #[buffer(*lpdwBufferLength)] #[out] lpszBuffer: LPWSTR, #[in] #[out] lpdwBufferLength: LPDWORD, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WININET.dll")]
-        extern fn InternetConfirmZoneCrossing(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] szUrlPrev: LPSTR, #[in] #[read_only] szUrlNew: LPSTR, #[in] bPost: BOOL) -> DWORD;
-        #[library("WININET.dll")]
         extern fn InternetConfirmZoneCrossingA(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] szUrlPrev: LPSTR, #[in] #[read_only] szUrlNew: LPSTR, #[in] bPost: BOOL) -> DWORD;
         #[library("WININET.dll")]
         extern fn InternetConfirmZoneCrossingW(#[in] #[read_only] hWnd: HWND, #[in] #[read_only] szUrlPrev: LPWSTR, #[in] #[read_only] szUrlNew: LPWSTR, #[in] bPost: BOOL) -> DWORD;
@@ -1741,8 +1737,6 @@ mod Windows {
         #[library("WININET.dll")]
         extern fn InternetCreateUrlW(#[in] #[read_only] lpUrlComponents: LPURL_COMPONENTSW, #[in] dwFlags: DWORD, #[buffer(*lpdwUrlLength)] #[opt] #[out] lpszUrl: LPWSTR, #[in] #[out] lpdwUrlLength: LPDWORD) -> BOOL;
         #[library("WININET.dll")]
-        extern fn InternetDial(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] lpszConnectoid: LPSTR, #[in] dwFlags: DWORD, #[out] lpdwConnection: LPDWORD, #[in] dwReserved: DWORD) -> DWORD;
-        #[library("WININET.dll")]
         extern fn InternetDialA(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] lpszConnectoid: LPSTR, #[in] dwFlags: DWORD, #[out] lpdwConnection: *mut DWORD_PTR, #[reserved] dwReserved: DWORD) -> DWORD;
         #[library("WININET.dll")]
         extern fn InternetDialW(#[in] #[read_only] hwndParent: HWND, #[in] #[opt] #[read_only] lpszConnectoid: LPWSTR, #[in] dwFlags: DWORD, #[out] lpdwConnection: *mut DWORD_PTR, #[reserved] dwReserved: DWORD) -> DWORD;
@@ -1760,8 +1754,6 @@ mod Windows {
         extern fn InternetFreeCookies(#[in] #[opt] #[out] pCookies: *mut INTERNET_COOKIE2, #[in] dwCookieCount: DWORD);
         #[library("WININET.dll")]
         extern fn InternetGetConnectedState(#[out] lpdwFlags: LPDWORD, #[reserved] dwReserved: DWORD) -> BOOL;
-        #[library("WININET.dll")]
-        extern fn InternetGetConnectedStateEx(#[out] lpdwFlags: LPDWORD, #[buffer(dwNameLen)] #[opt] #[out] lpszConnectionName: LPSTR, #[in] dwNameLen: DWORD, #[in] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]
         extern fn InternetGetConnectedStateExA(#[opt] #[out] lpdwFlags: LPDWORD, #[buffer(cchNameLen)] #[opt] #[out] lpszConnectionName: LPSTR, #[in] cchNameLen: DWORD, #[reserved] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]
@@ -1784,8 +1776,6 @@ mod Windows {
         extern fn InternetGetPerSiteCookieDecisionA(#[in] #[read_only] pchHostName: LPCSTR, #[out] pResult: *mut u32) -> BOOL;
         #[library("WININET.dll")]
         extern fn InternetGetPerSiteCookieDecisionW(#[in] #[read_only] pchHostName: LPCWSTR, #[out] pResult: *mut u32) -> BOOL;
-        #[library("WININET.dll")]
-        extern fn InternetGoOnline(#[in] #[opt] #[read_only] lpszURL: LPSTR, #[in] #[read_only] hwndParent: HWND, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WININET.dll")]
         extern fn InternetGoOnlineA(#[in] #[opt] #[read_only] lpszURL: LPCSTR, #[in] #[read_only] hwndParent: HWND, #[in] dwFlags: DWORD) -> BOOL;
         #[library("WININET.dll")]
@@ -1827,8 +1817,6 @@ mod Windows {
         #[library("WININET.dll")]
         extern fn InternetSetCookieW(#[in] #[read_only] lpszUrl: LPCWSTR, #[in] #[opt] #[read_only] lpszCookieName: LPCWSTR, #[in] #[read_only] lpszCookieData: LPCWSTR) -> BOOL;
         #[library("WININET.dll")]
-        extern fn InternetSetDialState(#[in] #[opt] #[read_only] lpszConnectoid: LPCSTR, #[in] dwState: DWORD, #[in] dwReserved: DWORD) -> BOOL;
-        #[library("WININET.dll")]
         extern fn InternetSetDialStateA(#[in] #[opt] #[read_only] lpszConnectoid: LPCSTR, #[in] dwState: DWORD, #[reserved] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]
         extern fn InternetSetDialStateW(#[in] #[opt] #[read_only] lpszConnectoid: LPCWSTR, #[in] dwState: DWORD, #[reserved] dwReserved: DWORD) -> BOOL;
@@ -1847,19 +1835,13 @@ mod Windows {
         #[library("WININET.dll")]
         extern fn InternetSetPerSiteCookieDecisionW(#[in] #[read_only] pchHostName: LPCWSTR, #[in] dwDecision: DWORD) -> BOOL;
         #[library("WININET.dll")]
-        extern fn InternetSetStatusCallback(#[in] #[read_only] hInternet: HINTERNET, #[in] #[opt] lpfnInternetCallback: INTERNET_STATUS_CALLBACK) -> INTERNET_STATUS_CALLBACK;
-        #[library("WININET.dll")]
         extern fn InternetSetStatusCallbackA(#[in] #[read_only] hInternet: HINTERNET, #[in] #[opt] lpfnInternetCallback: INTERNET_STATUS_CALLBACK) -> INTERNET_STATUS_CALLBACK;
         #[library("WININET.dll")]
         extern fn InternetSetStatusCallbackW(#[in] #[read_only] hInternet: HINTERNET, #[in] #[opt] lpfnInternetCallback: INTERNET_STATUS_CALLBACK) -> INTERNET_STATUS_CALLBACK;
         #[library("WININET.dll")]
-        extern fn InternetTimeFromSystemTime(#[in] #[read_only] pst: *const SYSTEMTIME, #[in] dwRFC: DWORD, #[buffer(bytes(cbTime))] #[out] lpszTime: LPSTR, #[in] cbTime: DWORD) -> BOOL;
-        #[library("WININET.dll")]
         extern fn InternetTimeFromSystemTimeA(#[in] #[read_only] pst: *const SYSTEMTIME, #[in] dwRFC: DWORD, #[buffer(bytes(cbTime))] #[out] lpszTime: LPSTR, #[in] cbTime: DWORD) -> BOOL;
         #[library("WININET.dll")]
         extern fn InternetTimeFromSystemTimeW(#[in] #[read_only] pst: *const SYSTEMTIME, #[in] dwRFC: DWORD, #[buffer(bytes(cbTime))] #[out] lpszTime: LPWSTR, #[in] cbTime: DWORD) -> BOOL;
-        #[library("WININET.dll")]
-        extern fn InternetTimeToSystemTime(#[in] #[read_only] lpszTime: LPCSTR, #[out] pst: *mut SYSTEMTIME, #[reserved] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]
         extern fn InternetTimeToSystemTimeA(#[in] #[read_only] lpszTime: LPCSTR, #[out] pst: *mut SYSTEMTIME, #[reserved] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]
@@ -1874,7 +1856,7 @@ mod Windows {
         type LPGOPHER_ADMIN_ATTRIBUTE_TYPE = *mut GOPHER_ADMIN_ATTRIBUTE_TYPE;
         type LPGOPHER_ASK_ATTRIBUTE_TYPE = *mut GOPHER_ASK_ATTRIBUTE_TYPE;
         type LPGOPHER_ATTRIBUTE_TYPE = *mut GOPHER_ATTRIBUTE_TYPE;
-        type LPGOPHER_FIND_DATA = *mut GOPHER_FIND_DATAA;
+        type LPGOPHER_FIND_DATA = *mut GOPHER_FIND_DATAW;
         type LPGOPHER_FIND_DATAA = *mut GOPHER_FIND_DATAA;
         type LPGOPHER_FIND_DATAW = *mut GOPHER_FIND_DATAW;
         type LPGOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE = *mut GOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE;
@@ -1892,23 +1874,23 @@ mod Windows {
         type LPGOPHER_VERSION_ATTRIBUTE_TYPE = *mut GOPHER_VERSION_ATTRIBUTE_TYPE;
         type LPGOPHER_VIEW_ATTRIBUTE_TYPE = *mut GOPHER_VIEW_ATTRIBUTE_TYPE;
         type LPINTERNET_ASYNC_RESULT = *mut INTERNET_ASYNC_RESULT;
-        type LPINTERNET_BUFFERS = *mut INTERNET_BUFFERSA;
+        type LPINTERNET_BUFFERS = *mut INTERNET_BUFFERSW;
         type LPINTERNET_BUFFERSA = *mut INTERNET_BUFFERSA;
         type LPINTERNET_BUFFERSW = *mut INTERNET_BUFFERSW;
-        type LPINTERNET_CACHE_ENTRY_INFO = *mut INTERNET_CACHE_ENTRY_INFOA;
+        type LPINTERNET_CACHE_ENTRY_INFO = *mut INTERNET_CACHE_ENTRY_INFOW;
         type LPINTERNET_CACHE_ENTRY_INFOA = *mut INTERNET_CACHE_ENTRY_INFOA;
         type LPINTERNET_CACHE_ENTRY_INFOW = *mut INTERNET_CACHE_ENTRY_INFOW;
-        type LPINTERNET_CACHE_GROUP_INFO = *mut INTERNET_CACHE_GROUP_INFOA;
+        type LPINTERNET_CACHE_GROUP_INFO = *mut INTERNET_CACHE_GROUP_INFOW;
         type LPINTERNET_CACHE_GROUP_INFOA = *mut INTERNET_CACHE_GROUP_INFOA;
         type LPINTERNET_CACHE_GROUP_INFOW = *mut INTERNET_CACHE_GROUP_INFOW;
         type LPINTERNET_CACHE_TIMESTAMPS = *mut INTERNET_CACHE_TIMESTAMPS;
         type LPINTERNET_CERTIFICATE_INFO = *mut INTERNET_CERTIFICATE_INFO;
         type LPINTERNET_CONNECTED_INFO = *mut INTERNET_CONNECTED_INFO;
         type LPINTERNET_DIAGNOSTIC_SOCKET_INFO = *mut INTERNET_DIAGNOSTIC_SOCKET_INFO;
-        type LPINTERNET_PER_CONN_OPTION = *mut INTERNET_PER_CONN_OPTIONA;
+        type LPINTERNET_PER_CONN_OPTION = *mut INTERNET_PER_CONN_OPTIONW;
         type LPINTERNET_PER_CONN_OPTIONA = *mut INTERNET_PER_CONN_OPTIONA;
         type LPINTERNET_PER_CONN_OPTIONW = *mut INTERNET_PER_CONN_OPTIONW;
-        type LPINTERNET_PER_CONN_OPTION_LIST = *mut INTERNET_PER_CONN_OPTION_LISTA;
+        type LPINTERNET_PER_CONN_OPTION_LIST = *mut INTERNET_PER_CONN_OPTION_LISTW;
         type LPINTERNET_PER_CONN_OPTION_LISTA = *mut INTERNET_PER_CONN_OPTION_LISTA;
         type LPINTERNET_PER_CONN_OPTION_LISTW = *mut INTERNET_PER_CONN_OPTION_LISTW;
         type LPINTERNET_PROXY_INFO = *mut INTERNET_PROXY_INFO;
@@ -2005,8 +1987,6 @@ mod Windows {
         const SPARSE_CACHE_ENTRY: i32 = 65536;
         const STICKY_CACHE_ENTRY: i32 = 4;
         #[library("WININET.dll")]
-        extern fn SetUrlCacheEntryGroup(#[in] #[read_only] lpszUrlName: LPCSTR, #[in] dwFlags: DWORD, #[in] GroupId: GROUPID, #[reserved] pbGroupAttributes: LPBYTE, #[reserved] cbGroupAttributes: DWORD, #[reserved] lpReserved: LPVOID) -> BOOL;
-        #[library("WININET.dll")]
         extern fn SetUrlCacheEntryGroupA(#[in] #[read_only] lpszUrlName: LPCSTR, #[in] dwFlags: DWORD, #[in] GroupId: GROUPID, #[reserved] pbGroupAttributes: LPBYTE, #[reserved] cbGroupAttributes: DWORD, #[reserved] lpReserved: LPVOID) -> BOOL;
         #[library("WININET.dll")]
         extern fn SetUrlCacheEntryGroupW(#[in] #[read_only] lpszUrlName: LPCWSTR, #[in] dwFlags: DWORD, #[in] GroupId: GROUPID, #[reserved] pbGroupAttributes: LPBYTE, #[reserved] cbGroupAttributes: DWORD, #[reserved] lpReserved: LPVOID) -> BOOL;
@@ -2060,8 +2040,6 @@ mod Windows {
             lpszExtraInfo: LPSTR,
             dwExtraInfoLength: DWORD,
         }
-        #[library("WININET.dll")]
-        extern fn UnlockUrlCacheEntryFile(#[in] #[read_only] lpszUrlName: LPCSTR, #[reserved] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]
         extern fn UnlockUrlCacheEntryFileA(#[in] #[read_only] lpszUrlName: LPCSTR, #[reserved] dwReserved: DWORD) -> BOOL;
         #[library("WININET.dll")]

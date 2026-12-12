@@ -216,19 +216,19 @@ mod Windows {
             CDCS_VISIBLE = 2,
             CDCS_ENABLEDVISIBLE = 3,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CMDSTR_NEWFOLDER: String = "NewFolder";
         #[encoding("ansi")]
         const CMDSTR_NEWFOLDERA: String = "NewFolder";
         #[encoding("utf-16")]
         const CMDSTR_NEWFOLDERW: String = "NewFolder";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CMDSTR_VIEWDETAILS: String = "ViewDetails";
         #[encoding("ansi")]
         const CMDSTR_VIEWDETAILSA: String = "ViewDetails";
         #[encoding("utf-16")]
         const CMDSTR_VIEWDETAILSW: String = "ViewDetails";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CMDSTR_VIEWLIST: String = "ViewList";
         #[encoding("ansi")]
         const CMDSTR_VIEWLISTA: String = "ViewList";
@@ -464,7 +464,7 @@ mod Windows {
             DWPOS_FILL = 4,
             DWPOS_SPAN = 5,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DI_GETDRAGIMAGE: String = "ShellGetDragImage";
         const DefFolderMenu: GUID = 0xc63382be_7933_48d0_9ac8_85fb46be2fdd;
         const DesktopWallpaper: GUID = 0xc2cf3110_460e_4fc1_b9d0_8a1c0c9cc4bd;
@@ -667,14 +667,14 @@ mod Windows {
         const FileSaveDialog: GUID = 0xc0b4e2f3_ba21_4773_8dba_335ec946eb8b;
         const FrameworkInputPane: GUID = 0xd5120aa3_46ba_44c5_822d_ca8092c1fc72;
         const FreeSpaceCategorizer: GUID = 0xb5607793_24ac_44c7_82e2_831726aa6cb7;
-        const GCS_HELPTEXT: i32 = 1;
+        const GCS_HELPTEXT: i32 = 5;
         const GCS_HELPTEXTA: i32 = 1;
         const GCS_HELPTEXTW: i32 = 5;
         const GCS_UNICODE: i32 = 4;
-        const GCS_VALIDATE: i32 = 2;
+        const GCS_VALIDATE: i32 = 6;
         const GCS_VALIDATEA: i32 = 2;
         const GCS_VALIDATEW: i32 = 6;
-        const GCS_VERB: i32 = 0;
+        const GCS_VERB: i32 = 4;
         const GCS_VERBA: i32 = 0;
         const GCS_VERBICONW: i32 = 20;
         const GCS_VERBW: i32 = 4;

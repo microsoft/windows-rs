@@ -119,7 +119,7 @@ mod Windows {
         extern fn IsProcessorFeaturePresent(#[in] ProcessorFeature: DWORD) -> BOOL;
         type LPPROCESS_INFORMATION = *mut PROCESS_INFORMATION;
         type LPPROC_THREAD_ATTRIBUTE_LIST = *mut _PROC_THREAD_ATTRIBUTE_LIST;
-        type LPSTARTUPINFO = *mut STARTUPINFOA;
+        type LPSTARTUPINFO = *mut STARTUPINFOW;
         type LPSTARTUPINFOA = *mut STARTUPINFOA;
         type LPSTARTUPINFOW = *mut STARTUPINFOW;
         #[flags]
@@ -232,7 +232,7 @@ mod Windows {
         extern fn QueueUserAPC2(#[in] ApcRoutine: PAPCFUNC, #[in] #[read_only] Thread: HANDLE, #[in] Data: ULONG_PTR, #[in] Flags: QUEUE_USER_APC_FLAGS) -> BOOL;
         #[library("KERNEL32.dll")]
         extern fn ResumeThread(#[in] #[read_only] hThread: HANDLE) -> DWORD;
-        type STARTUPINFO = STARTUPINFOA;
+        type STARTUPINFO = STARTUPINFOW;
         struct STARTUPINFOA {
             cb: DWORD,
             lpReserved: LPSTR,

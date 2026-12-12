@@ -78,7 +78,7 @@ mod Windows {
         const XINPUT_DEVSUBTYPE_UNKNOWN: i32 = 0;
         const XINPUT_DEVSUBTYPE_WHEEL: i32 = 2;
         const XINPUT_DEVTYPE_GAMEPAD: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const XINPUT_DLL: String = "xinput1_4.dll";
         #[encoding("ansi")]
         const XINPUT_DLL_A: String = "xinput1_4.dll";

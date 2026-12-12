@@ -382,7 +382,7 @@ unsafe fn register_class() {
         let wc = WNDCLASSW {
             style: (CS_HREDRAW | CS_VREDRAW) as u32,
             lpfnWndProc: Some(wndproc),
-            hCursor: LoadCursorW(core::ptr::null_mut(), PCWSTR(IDC_ARROW.0.cast())),
+            hCursor: LoadCursorW(core::ptr::null_mut(), IDC_ARROW),
             lpszClassName: class_name(),
             ..Default::default()
         };

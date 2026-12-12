@@ -74,7 +74,7 @@ pub type HWND = *mut HWND__;
 pub struct HWND__ {
     pub unused: i32,
 }
-pub const IDC_ARROW: windows_core::PCSTR = windows_core::PCSTR(32512 as _);
+pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
 pub type LONG = i32;
 #[cfg_attr(target_arch = "x86", allow(dead_code))]
 pub type LONG_PTR = isize;

@@ -508,16 +508,16 @@ mod Windows {
         const SECPKG_OPTIONS_TYPE_UNKNOWN: i32 = 0;
         const SECQOP_WRAP_NO_ENCRYPT: u32 = 2147483649;
         const SECQOP_WRAP_OOB_DATA: i32 = 1073741824;
-        #[encoding("ansi")]
-        const SECURITY_ENTRYPOINT: String = "InitSecurityInterfaceA";
+        #[encoding("utf-16")]
+        const SECURITY_ENTRYPOINT: String = "InitSecurityInterfaceW";
         #[encoding("ansi")]
         const SECURITY_ENTRYPOINT16: String = "INITSECURITYINTERFACEA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SECURITY_ENTRYPOINTA: String = "InitSecurityInterfaceA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SECURITY_ENTRYPOINTW: String = "InitSecurityInterfaceW";
         #[encoding("ansi")]
-        const SECURITY_ENTRYPOINT_ANSI: String = "InitSecurityInterfaceA";
+        const SECURITY_ENTRYPOINT_ANSI: String = "InitSecurityInterfaceW";
         #[encoding("ansi")]
         const SECURITY_ENTRYPOINT_ANSIA: String = "InitSecurityInterfaceA";
         #[encoding("ansi")]
@@ -532,8 +532,8 @@ mod Windows {
             SignatureSize: u32,
             Signature: *mut void,
         }
-        type SECURITY_PCSTR = *const i8;
-        type SECURITY_PSTR = *mut i8;
+        type SECURITY_PCSTR = *const u16;
+        type SECURITY_PSTR = *mut u16;
         struct SECURITY_STRING {
             Length: u16,
             MaximumLength: u16,

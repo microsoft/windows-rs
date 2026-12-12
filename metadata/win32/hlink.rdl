@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_HYPERLINK: String = "Hyperlink";
         const HLBWIF_DOCWNDMAXIMIZED: i32 = 8;
         const HLBWIF_FRAMEWNDMAXIMIZED: i32 = 4;

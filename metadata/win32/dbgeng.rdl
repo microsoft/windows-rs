@@ -621,14 +621,14 @@ mod Windows {
         const DEBUG_OUTPUT_IDENTITY_DEFAULT: i32 = 0;
         #[encoding("ansi")]
         const DEBUG_OUTPUT_NAME_END: String = "**NAME**";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DEBUG_OUTPUT_NAME_END_T: String = "**NAME**";
         #[encoding("utf-16")]
         const DEBUG_OUTPUT_NAME_END_WIDE: String = "**NAME**";
         const DEBUG_OUTPUT_NORMAL: i32 = 1;
         #[encoding("ansi")]
         const DEBUG_OUTPUT_OFFSET_END: String = "**OFF**";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DEBUG_OUTPUT_OFFSET_END_T: String = "**OFF**";
         #[encoding("utf-16")]
         const DEBUG_OUTPUT_OFFSET_END_WIDE: String = "**OFF**";
@@ -643,13 +643,13 @@ mod Windows {
         const DEBUG_OUTPUT_SYMBOLS_NO_VALUES: i32 = 4;
         #[encoding("ansi")]
         const DEBUG_OUTPUT_TYPE_END: String = "**TYPE**";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DEBUG_OUTPUT_TYPE_END_T: String = "**TYPE**";
         #[encoding("utf-16")]
         const DEBUG_OUTPUT_TYPE_END_WIDE: String = "**TYPE**";
         #[encoding("ansi")]
         const DEBUG_OUTPUT_VALUE_END: String = "**VALUE**";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DEBUG_OUTPUT_VALUE_END_T: String = "**VALUE**";
         #[encoding("utf-16")]
         const DEBUG_OUTPUT_VALUE_END_WIDE: String = "**VALUE**";

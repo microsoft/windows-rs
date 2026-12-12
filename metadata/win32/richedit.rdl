@@ -123,11 +123,11 @@ mod Windows {
         const CFU_UNDERLINETHICKLONGDASH: i32 = 18;
         const CFU_UNDERLINEWAVE: i32 = 8;
         const CFU_UNDERLINEWORD: i32 = 2;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CF_RETEXTOBJ: String = "RichEdit Text and Objects";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CF_RTF: String = "Rich Text Format";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CF_RTFNOOBJS: String = "Rich Text Format Without Objects";
         #[packed(4)]
         struct CHARFORMAT2A {
@@ -756,8 +756,8 @@ mod Windows {
         }
         #[encoding("utf-16")]
         const RICHEDIT60_CLASS: String = "RICHEDIT60W";
-        #[encoding("ansi")]
-        const RICHEDIT_CLASS: String = "RichEdit20A";
+        #[encoding("utf-16")]
+        const RICHEDIT_CLASS: String = "RichEdit20W";
         #[encoding("ansi")]
         const RICHEDIT_CLASS10A: String = "RICHEDIT";
         #[encoding("ansi")]

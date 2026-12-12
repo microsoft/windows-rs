@@ -839,7 +839,7 @@ mod Windows {
         extern fn CM_WaitNoPendingInstallEvents(#[in] dwTimeout: DWORD) -> DWORD;
         const CONFIGMG_VERSION: i32 = 1024;
         type CONFIGRET = RETURN_TYPE;
-        type CONFLICT_DETAILS = CONFLICT_DETAILS_A;
+        type CONFLICT_DETAILS = CONFLICT_DETAILS_W;
         struct CONFLICT_DETAILS_A {
             CD_ulSize: ULONG,
             CD_ulMask: ULONG,
@@ -949,11 +949,11 @@ mod Windows {
             CS_Header: CS_DES,
         }
         type DEVINST = u32;
-        type DEVINSTID = *mut i8;
+        type DEVINSTID = *mut u16;
         type DEVINSTID_A = *mut i8;
         type DEVINSTID_W = *mut u16;
         type DEVNODE = u32;
-        type DEVNODEID = *mut i8;
+        type DEVNODEID = *mut u16;
         type DEVNODEID_A = *mut i8;
         type DEVNODEID_W = *mut u16;
         #[packed(1)]
@@ -1005,7 +1005,7 @@ mod Windows {
             unused: i32,
         }
         type HMACHINE = *mut void;
-        type HWPROFILEINFO = HWPROFILEINFO_A;
+        type HWPROFILEINFO = HWPROFILEINFO_W;
         #[packed(1)]
         struct HWPROFILEINFO_A {
             HWPI_ulHWProfile: ULONG,
@@ -1203,7 +1203,7 @@ mod Windows {
         type PCM_NOTIFY_EVENT_DATA = *mut CM_NOTIFY_EVENT_DATA;
         type PCM_NOTIFY_FILTER = *mut CM_NOTIFY_FILTER;
         type PCM_NOTIFY_FILTER_TYPE = *mut CM_NOTIFY_FILTER_TYPE;
-        type PCONFLICT_DETAILS = *mut CONFLICT_DETAILS_A;
+        type PCONFLICT_DETAILS = *mut CONFLICT_DETAILS_W;
         type PCONFLICT_DETAILS_A = *mut CONFLICT_DETAILS_A;
         type PCONFLICT_DETAILS_W = *mut CONFLICT_DETAILS_W;
         type PCONFLICT_LIST = *mut CONFLICT_LIST;
@@ -1222,7 +1222,7 @@ mod Windows {
         type PDMA_RESOURCE = *mut DMA_RESOURCE;
         type PHCMNOTIFICATION = *mut *mut HCMNOTIFICATION__;
         type PHMACHINE = *mut *mut void;
-        type PHWPROFILEINFO = *mut HWPROFILEINFO_A;
+        type PHWPROFILEINFO = *mut HWPROFILEINFO_W;
         type PHWPROFILEINFO_A = *mut HWPROFILEINFO_A;
         type PHWPROFILEINFO_W = *mut HWPROFILEINFO_W;
         type PIO_DES = *mut IO_DES;

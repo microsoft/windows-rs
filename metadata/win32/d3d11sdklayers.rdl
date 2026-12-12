@@ -1,17 +1,17 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_APPNAME_STRING: String = "Name";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_APPSIZE_STRING: String = "Size";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_BREAKON_CATEGORY: String = "BreakOn_CATEGORY_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_BREAKON_ID_DECIMAL: String = "BreakOn_ID_%d";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_BREAKON_ID_STRING: String = "BreakOn_ID_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_BREAKON_SEVERITY: String = "BreakOn_SEVERITY_%s";
         const D3D11_DEBUG_FEATURE_ALWAYS_DISCARD_OFFERED_RESOURCE: i32 = 8;
         const D3D11_DEBUG_FEATURE_AVOID_BEHAVIOR_CHANGING_DEBUG_AIDS: i32 = 64;
@@ -20,13 +20,13 @@ mod Windows {
         const D3D11_DEBUG_FEATURE_FLUSH_PER_RENDER_OP: i32 = 1;
         const D3D11_DEBUG_FEATURE_NEVER_DISCARD_OFFERED_RESOURCE: i32 = 16;
         const D3D11_DEBUG_FEATURE_PRESENT_PER_RENDER_OP: i32 = 4;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_ENABLE_BREAK_ON_MESSAGE: String = "EnableBreakOnMessage";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_FORCE_DEBUGGABLE: String = "ForceDebuggable";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_FORCE_SHADER_SKIP_OPTIMIZATION: String = "ForceShaderSkipOptimization";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_INFOQUEUE_STORAGE_FILTER_OVERRIDE: String = "InfoQueueStorageFilterOverride";
         const D3D11_INFO_QUEUE_DEFAULT_MESSAGE_COUNT_LIMIT: i32 = 1024;
         struct D3D11_INFO_QUEUE_FILTER {
@@ -1411,17 +1411,17 @@ mod Windows {
             D3D11_MESSAGE_SEVERITY_INFO = 3,
             D3D11_MESSAGE_SEVERITY_MESSAGE = 4,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_MUTE_CATEGORY: String = "Mute_CATEGORY_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_MUTE_DEBUG_OUTPUT: String = "MuteDebugOutput";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_MUTE_ID_DECIMAL: String = "Mute_ID_%d";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_MUTE_ID_STRING: String = "Mute_ID_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_MUTE_SEVERITY: String = "Mute_SEVERITY_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_REGKEY_PATH: String = "Software\\Microsoft\\Direct3D";
         #[flags]
         #[repr(i32)]
@@ -1460,7 +1460,7 @@ mod Windows {
             D3D11_SHADER_TRACKING_RESOURCE_TYPE_GROUPSHARED_NON_UAV = 6,
             D3D11_SHADER_TRACKING_RESOURCE_TYPE_ALL = 7,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D11_UNMUTE_SEVERITY_INFO: String = "Unmute_SEVERITY_INFO";
         const DXGI_DEBUG_D3D11: GUID = 0x4b99317b_ac39_4aa6_bb0b_baa04784798f;
         #[guid(0x79cf2233_7536_4948_9d36_1e4692dc5760)]

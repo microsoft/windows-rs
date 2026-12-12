@@ -209,7 +209,7 @@ mod Windows {
             RegHandle: HANDLE,
             InstanceId: ULONG,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const EVENT_LOGGER_NAME: String = "EventLog";
         #[encoding("ansi")]
         const EVENT_LOGGER_NAMEA: String = "EventLog";
@@ -524,7 +524,7 @@ mod Windows {
         extern fn FlushTraceA(#[in] TraceId: CONTROLTRACE_ID, #[in] #[opt] #[read_only] InstanceName: LPCSTR, #[in] #[out] Properties: PEVENT_TRACE_PROPERTIES) -> ULONG;
         #[library("ADVAPI32.dll")]
         extern fn FlushTraceW(#[in] TraceId: CONTROLTRACE_ID, #[in] #[opt] #[read_only] InstanceName: LPCWSTR, #[in] #[out] Properties: PEVENT_TRACE_PROPERTIES) -> ULONG;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GLOBAL_LOGGER_NAME: String = "GlobalLogger";
         #[encoding("ansi")]
         const GLOBAL_LOGGER_NAMEA: String = "GlobalLogger";
@@ -540,7 +540,7 @@ mod Windows {
         const INVALID_PROCESSTRACE_HANDLE: PROCESSTRACE_HANDLE = 18446744073709551615;
         #[arch(X86)]
         const INVALID_PROCESSTRACE_HANDLE: PROCESSTRACE_HANDLE = 4294967295;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const KERNEL_LOGGER_NAME: String = "NT Kernel Logger";
         #[encoding("ansi")]
         const KERNEL_LOGGER_NAMEA: String = "NT Kernel Logger";

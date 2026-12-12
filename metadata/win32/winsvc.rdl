@@ -28,7 +28,7 @@ mod Windows {
         const DOMAIN_LEAVE_GUID: GUID = 0xddaf516e_58c2_4866_9574_c3b615d42ea1;
         #[library("ADVAPI32.dll")]
         extern fn DeleteService(#[in] #[read_only] hService: SC_HANDLE) -> BOOL;
-        type ENUM_SERVICE_STATUS = ENUM_SERVICE_STATUSA;
+        type ENUM_SERVICE_STATUS = ENUM_SERVICE_STATUSW;
         struct ENUM_SERVICE_STATUSA {
             lpServiceName: LPSTR,
             lpDisplayName: LPSTR,
@@ -39,7 +39,7 @@ mod Windows {
             lpDisplayName: LPWSTR,
             ServiceStatus: SERVICE_STATUS,
         }
-        type ENUM_SERVICE_STATUS_PROCESS = ENUM_SERVICE_STATUS_PROCESSA;
+        type ENUM_SERVICE_STATUS_PROCESS = ENUM_SERVICE_STATUS_PROCESSW;
         struct ENUM_SERVICE_STATUS_PROCESSA {
             lpServiceName: LPSTR,
             lpDisplayName: LPSTR,
@@ -96,28 +96,28 @@ mod Windows {
         extern fn GetSharedServiceRegistryStateKey(#[in] #[read_only] ServiceHandle: SC_HANDLE, #[in] StateType: SERVICE_SHARED_REGISTRY_STATE_TYPE, #[in] AccessMask: DWORD, #[out] ServiceStateKey: *mut HKEY) -> DWORD;
         extern fn HANDLER_FUNCTION(dwControl: DWORD);
         extern fn HANDLER_FUNCTION_EX(dwControl: DWORD, dwEventType: DWORD, lpEventData: LPVOID, lpContext: LPVOID) -> DWORD;
-        type LPENUM_SERVICE_STATUS = *mut ENUM_SERVICE_STATUSA;
+        type LPENUM_SERVICE_STATUS = *mut ENUM_SERVICE_STATUSW;
         type LPENUM_SERVICE_STATUSA = *mut ENUM_SERVICE_STATUSA;
         type LPENUM_SERVICE_STATUSW = *mut ENUM_SERVICE_STATUSW;
-        type LPENUM_SERVICE_STATUS_PROCESS = *mut ENUM_SERVICE_STATUS_PROCESSA;
+        type LPENUM_SERVICE_STATUS_PROCESS = *mut ENUM_SERVICE_STATUS_PROCESSW;
         type LPENUM_SERVICE_STATUS_PROCESSA = *mut ENUM_SERVICE_STATUS_PROCESSA;
         type LPENUM_SERVICE_STATUS_PROCESSW = *mut ENUM_SERVICE_STATUS_PROCESSW;
         extern fn LPHANDLER_FUNCTION(dwControl: DWORD);
         extern fn LPHANDLER_FUNCTION_EX(dwControl: DWORD, dwEventType: DWORD, lpEventData: LPVOID, lpContext: LPVOID) -> DWORD;
-        type LPQUERY_SERVICE_CONFIG = *mut QUERY_SERVICE_CONFIGA;
+        type LPQUERY_SERVICE_CONFIG = *mut QUERY_SERVICE_CONFIGW;
         type LPQUERY_SERVICE_CONFIGA = *mut QUERY_SERVICE_CONFIGA;
         type LPQUERY_SERVICE_CONFIGW = *mut QUERY_SERVICE_CONFIGW;
-        type LPQUERY_SERVICE_LOCK_STATUS = *mut QUERY_SERVICE_LOCK_STATUSA;
+        type LPQUERY_SERVICE_LOCK_STATUS = *mut QUERY_SERVICE_LOCK_STATUSW;
         type LPQUERY_SERVICE_LOCK_STATUSA = *mut QUERY_SERVICE_LOCK_STATUSA;
         type LPQUERY_SERVICE_LOCK_STATUSW = *mut QUERY_SERVICE_LOCK_STATUSW;
         type LPSC_ACTION = *mut SC_ACTION;
         type LPSC_HANDLE = *mut *mut SC_HANDLE__;
         type LPSERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM = *mut SERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM;
         type LPSERVICE_DELAYED_AUTO_START_INFO = *mut SERVICE_DELAYED_AUTO_START_INFO;
-        type LPSERVICE_DESCRIPTION = *mut SERVICE_DESCRIPTIONA;
+        type LPSERVICE_DESCRIPTION = *mut SERVICE_DESCRIPTIONW;
         type LPSERVICE_DESCRIPTIONA = *mut SERVICE_DESCRIPTIONA;
         type LPSERVICE_DESCRIPTIONW = *mut SERVICE_DESCRIPTIONW;
-        type LPSERVICE_FAILURE_ACTIONS = *mut SERVICE_FAILURE_ACTIONSA;
+        type LPSERVICE_FAILURE_ACTIONS = *mut SERVICE_FAILURE_ACTIONSW;
         type LPSERVICE_FAILURE_ACTIONSA = *mut SERVICE_FAILURE_ACTIONSA;
         type LPSERVICE_FAILURE_ACTIONSW = *mut SERVICE_FAILURE_ACTIONSW;
         type LPSERVICE_FAILURE_ACTIONS_FLAG = *mut SERVICE_FAILURE_ACTIONS_FLAG;
@@ -125,13 +125,13 @@ mod Windows {
         extern fn LPSERVICE_MAIN_FUNCTIONW(dwNumServicesArgs: DWORD, lpServiceArgVectors: *mut LPWSTR);
         type LPSERVICE_PREFERRED_NODE_INFO = *mut SERVICE_PREFERRED_NODE_INFO;
         type LPSERVICE_PRESHUTDOWN_INFO = *mut SERVICE_PRESHUTDOWN_INFO;
-        type LPSERVICE_REQUIRED_PRIVILEGES_INFO = *mut SERVICE_REQUIRED_PRIVILEGES_INFOA;
+        type LPSERVICE_REQUIRED_PRIVILEGES_INFO = *mut SERVICE_REQUIRED_PRIVILEGES_INFOW;
         type LPSERVICE_REQUIRED_PRIVILEGES_INFOA = *mut SERVICE_REQUIRED_PRIVILEGES_INFOA;
         type LPSERVICE_REQUIRED_PRIVILEGES_INFOW = *mut SERVICE_REQUIRED_PRIVILEGES_INFOW;
         type LPSERVICE_SID_INFO = *mut SERVICE_SID_INFO;
         type LPSERVICE_STATUS = *mut SERVICE_STATUS;
         type LPSERVICE_STATUS_PROCESS = *mut SERVICE_STATUS_PROCESS;
-        type LPSERVICE_TABLE_ENTRY = *mut SERVICE_TABLE_ENTRYA;
+        type LPSERVICE_TABLE_ENTRY = *mut SERVICE_TABLE_ENTRYW;
         type LPSERVICE_TABLE_ENTRYA = *mut SERVICE_TABLE_ENTRYA;
         type LPSERVICE_TABLE_ENTRYW = *mut SERVICE_TABLE_ENTRYW;
         #[library("ADVAPI32.dll")]
@@ -162,15 +162,15 @@ mod Windows {
         type PSC_EVENT_TYPE = *mut SC_EVENT_TYPE;
         extern fn PSC_NOTIFICATION_CALLBACK(#[in] dwNotify: DWORD, #[in] #[opt] #[read_only] pCallbackContext: PVOID);
         type PSC_NOTIFICATION_REGISTRATION = *mut _SC_NOTIFICATION_REGISTRATION;
-        type PSERVICE_CONTROL_STATUS_REASON_PARAMS = *mut SERVICE_CONTROL_STATUS_REASON_PARAMSA;
+        type PSERVICE_CONTROL_STATUS_REASON_PARAMS = *mut SERVICE_CONTROL_STATUS_REASON_PARAMSW;
         type PSERVICE_CONTROL_STATUS_REASON_PARAMSA = *mut SERVICE_CONTROL_STATUS_REASON_PARAMSA;
         type PSERVICE_CONTROL_STATUS_REASON_PARAMSW = *mut SERVICE_CONTROL_STATUS_REASON_PARAMSW;
         type PSERVICE_LAUNCH_PROTECTED_INFO = *mut SERVICE_LAUNCH_PROTECTED_INFO;
-        type PSERVICE_NOTIFY = *mut SERVICE_NOTIFY_2A;
+        type PSERVICE_NOTIFY = *mut SERVICE_NOTIFY_2W;
         type PSERVICE_NOTIFYA = *mut SERVICE_NOTIFY_2A;
         type PSERVICE_NOTIFYW = *mut SERVICE_NOTIFY_2W;
         type PSERVICE_NOTIFY_1 = *mut SERVICE_NOTIFY_1;
-        type PSERVICE_NOTIFY_2 = *mut SERVICE_NOTIFY_2A;
+        type PSERVICE_NOTIFY_2 = *mut SERVICE_NOTIFY_2W;
         type PSERVICE_NOTIFY_2A = *mut SERVICE_NOTIFY_2A;
         type PSERVICE_NOTIFY_2W = *mut SERVICE_NOTIFY_2W;
         type PSERVICE_START_REASON = *mut SERVICE_START_REASON;
@@ -178,7 +178,7 @@ mod Windows {
         type PSERVICE_TRIGGER = *mut SERVICE_TRIGGER;
         type PSERVICE_TRIGGER_INFO = *mut SERVICE_TRIGGER_INFO;
         type PSERVICE_TRIGGER_SPECIFIC_DATA_ITEM = *mut SERVICE_TRIGGER_SPECIFIC_DATA_ITEM;
-        type QUERY_SERVICE_CONFIG = QUERY_SERVICE_CONFIGA;
+        type QUERY_SERVICE_CONFIG = QUERY_SERVICE_CONFIGW;
         struct QUERY_SERVICE_CONFIGA {
             dwServiceType: DWORD,
             dwStartType: DWORD,
@@ -201,7 +201,7 @@ mod Windows {
             lpServiceStartName: LPWSTR,
             lpDisplayName: LPWSTR,
         }
-        type QUERY_SERVICE_LOCK_STATUS = QUERY_SERVICE_LOCK_STATUSA;
+        type QUERY_SERVICE_LOCK_STATUS = QUERY_SERVICE_LOCK_STATUSW;
         struct QUERY_SERVICE_LOCK_STATUSA {
             fIsLocked: DWORD,
             lpLockOwner: LPSTR,
@@ -278,7 +278,7 @@ mod Windows {
             SC_EVENT_PROPERTY_CHANGE = 1,
             SC_EVENT_STATUS_CHANGE = 2,
         }
-        const SC_GROUP_IDENTIFIER: i8 = 43;
+        const SC_GROUP_IDENTIFIER: u16 = 43;
         const SC_GROUP_IDENTIFIERA: i8 = 43;
         const SC_GROUP_IDENTIFIERW: u16 = 43;
         type SC_HANDLE = *mut SC_HANDLE__;
@@ -298,13 +298,13 @@ mod Windows {
         enum SC_STATUS_TYPE {
             SC_STATUS_PROCESS_INFO = 0,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICES_ACTIVE_DATABASE: String = "ServicesActive";
         #[encoding("ansi")]
         const SERVICES_ACTIVE_DATABASEA: String = "ServicesActive";
         #[encoding("utf-16")]
         const SERVICES_ACTIVE_DATABASEW: String = "ServicesActive";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICES_FAILED_DATABASE: String = "ServicesFailed";
         #[encoding("ansi")]
         const SERVICES_FAILED_DATABASEA: String = "ServicesFailed";
@@ -354,7 +354,7 @@ mod Windows {
         const SERVICE_CONTROL_SESSIONCHANGE: i32 = 14;
         const SERVICE_CONTROL_SHUTDOWN: i32 = 5;
         const SERVICE_CONTROL_STATUS_REASON_INFO: i32 = 1;
-        type SERVICE_CONTROL_STATUS_REASON_PARAMS = SERVICE_CONTROL_STATUS_REASON_PARAMSA;
+        type SERVICE_CONTROL_STATUS_REASON_PARAMS = SERVICE_CONTROL_STATUS_REASON_PARAMSW;
         struct SERVICE_CONTROL_STATUS_REASON_PARAMSA {
             dwReason: DWORD,
             pszComment: LPSTR,
@@ -381,7 +381,7 @@ mod Windows {
         struct SERVICE_DELAYED_AUTO_START_INFO {
             fDelayedAutostart: BOOL,
         }
-        type SERVICE_DESCRIPTION = SERVICE_DESCRIPTIONA;
+        type SERVICE_DESCRIPTION = SERVICE_DESCRIPTIONW;
         struct SERVICE_DESCRIPTIONA {
             lpDescription: LPSTR,
         }
@@ -395,7 +395,7 @@ mod Windows {
         }
         const SERVICE_DYNAMIC_INFORMATION_LEVEL_START_REASON: i32 = 1;
         const SERVICE_ENUMERATE_DEPENDENTS: i32 = 8;
-        type SERVICE_FAILURE_ACTIONS = SERVICE_FAILURE_ACTIONSA;
+        type SERVICE_FAILURE_ACTIONS = SERVICE_FAILURE_ACTIONSW;
         struct SERVICE_FAILURE_ACTIONSA {
             dwResetPeriod: DWORD,
             lpRebootMsg: LPSTR,
@@ -424,7 +424,7 @@ mod Windows {
         const SERVICE_LAUNCH_PROTECTED_WINDOWS_LIGHT: i32 = 2;
         extern fn SERVICE_MAIN_FUNCTIONA(dwNumServicesArgs: DWORD, lpServiceArgVectors: *mut LPTSTR);
         extern fn SERVICE_MAIN_FUNCTIONW(dwNumServicesArgs: DWORD, lpServiceArgVectors: *mut LPWSTR);
-        type SERVICE_NOTIFY = SERVICE_NOTIFY_2A;
+        type SERVICE_NOTIFY = SERVICE_NOTIFY_2W;
         type SERVICE_NOTIFYA = SERVICE_NOTIFY_2A;
         type SERVICE_NOTIFYW = SERVICE_NOTIFY_2W;
         struct SERVICE_NOTIFY_1 {
@@ -434,7 +434,7 @@ mod Windows {
             dwNotificationStatus: DWORD,
             ServiceStatus: SERVICE_STATUS_PROCESS,
         }
-        type SERVICE_NOTIFY_2 = SERVICE_NOTIFY_2A;
+        type SERVICE_NOTIFY_2 = SERVICE_NOTIFY_2W;
         struct SERVICE_NOTIFY_2A {
             dwVersion: DWORD,
             pfnNotifyCallback: PFN_SC_NOTIFY_CALLBACK,
@@ -485,7 +485,7 @@ mod Windows {
             ServiceRegistryStatePersistent = 1,
             MaxServiceRegistryStateType = 2,
         }
-        type SERVICE_REQUIRED_PRIVILEGES_INFO = SERVICE_REQUIRED_PRIVILEGES_INFOA;
+        type SERVICE_REQUIRED_PRIVILEGES_INFO = SERVICE_REQUIRED_PRIVILEGES_INFOW;
         struct SERVICE_REQUIRED_PRIVILEGES_INFOA {
             pmszRequiredPrivileges: LPSTR,
         }
@@ -589,7 +589,7 @@ mod Windows {
         const SERVICE_STOP_REASON_MINOR_UNSTABLE: i32 = 7;
         const SERVICE_STOP_REASON_MINOR_UPGRADE: i32 = 4;
         const SERVICE_STOP_REASON_MINOR_WMI: i32 = 18;
-        type SERVICE_TABLE_ENTRY = SERVICE_TABLE_ENTRYA;
+        type SERVICE_TABLE_ENTRY = SERVICE_TABLE_ENTRYW;
         struct SERVICE_TABLE_ENTRYA {
             lpServiceName: LPSTR,
             lpServiceProc: LPSERVICE_MAIN_FUNCTIONA,

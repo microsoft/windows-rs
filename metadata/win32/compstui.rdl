@@ -29,13 +29,13 @@ mod Windows {
             dwReserved: [ULONG_PTR; 4],
         }
         const CPSFUNC_ADD_HPROPSHEETPAGE: i32 = 0;
-        const CPSFUNC_ADD_PCOMPROPSHEETUI: i32 = 2;
+        const CPSFUNC_ADD_PCOMPROPSHEETUI: i32 = 3;
         const CPSFUNC_ADD_PCOMPROPSHEETUIA: i32 = 2;
         const CPSFUNC_ADD_PCOMPROPSHEETUIW: i32 = 3;
-        const CPSFUNC_ADD_PFNPROPSHEETUI: i32 = 4;
+        const CPSFUNC_ADD_PFNPROPSHEETUI: i32 = 5;
         const CPSFUNC_ADD_PFNPROPSHEETUIA: i32 = 4;
         const CPSFUNC_ADD_PFNPROPSHEETUIW: i32 = 5;
-        const CPSFUNC_ADD_PROPSHEETPAGE: i32 = 15;
+        const CPSFUNC_ADD_PROPSHEETPAGE: i32 = 1;
         const CPSFUNC_ADD_PROPSHEETPAGEA: i32 = 15;
         const CPSFUNC_ADD_PROPSHEETPAGEW: i32 = 1;
         const CPSFUNC_DELETE_HCOMPROPSHEET: i32 = 6;
@@ -44,11 +44,11 @@ mod Windows {
         const CPSFUNC_GET_PAGECOUNT: i32 = 8;
         const CPSFUNC_GET_PFNPROPSHEETUI_ICON: i32 = 14;
         const CPSFUNC_IGNORE_CPSUI_PSN_APPLY: i32 = 24;
-        const CPSFUNC_INSERT_PSUIPAGE: i32 = 16;
+        const CPSFUNC_INSERT_PSUIPAGE: i32 = 17;
         const CPSFUNC_INSERT_PSUIPAGEA: i32 = 16;
         const CPSFUNC_INSERT_PSUIPAGEW: i32 = 17;
         const CPSFUNC_LOAD_CPSUI_ICON: i32 = 13;
-        const CPSFUNC_LOAD_CPSUI_STRING: i32 = 11;
+        const CPSFUNC_LOAD_CPSUI_STRING: i32 = 12;
         const CPSFUNC_LOAD_CPSUI_STRINGA: i32 = 11;
         const CPSFUNC_LOAD_CPSUI_STRINGW: i32 = 12;
         const CPSFUNC_QUERY_DATABLOCK: i32 = 22;
@@ -57,7 +57,7 @@ mod Windows {
         const CPSFUNC_SET_FUSION_CONTEXT: i32 = 26;
         const CPSFUNC_SET_HSTARTPAGE: i32 = 7;
         const CPSFUNC_SET_PSUIPAGE_ICON: i32 = 20;
-        const CPSFUNC_SET_PSUIPAGE_TITLE: i32 = 18;
+        const CPSFUNC_SET_PSUIPAGE_TITLE: i32 = 19;
         const CPSFUNC_SET_PSUIPAGE_TITLEA: i32 = 18;
         const CPSFUNC_SET_PSUIPAGE_TITLEW: i32 = 19;
         const CPSFUNC_SET_RESULT: i32 = 9;

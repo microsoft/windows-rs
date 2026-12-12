@@ -2,8 +2,8 @@
 mod Windows {
     mod Win32 {
         type ADDRINFO = ADDRINFOA;
-        type ADDRINFOEX = ADDRINFOEXA;
-        type ADDRINFOT = ADDRINFOA;
+        type ADDRINFOEX = ADDRINFOEXW;
+        type ADDRINFOT = ADDRINFOW;
         const EAI_AGAIN: i32 = 11002;
         const EAI_BADFLAGS: i32 = 10022;
         const EAI_FAIL: i32 = 11003;
@@ -52,8 +52,8 @@ mod Windows {
         extern fn InetPtonW(#[in] Family: INT, #[in] #[read_only] pszAddrString: PCWSTR, #[incomplete] pAddrBuf: PVOID) -> INT;
         type LPADDRINFO = *mut ADDRINFOA;
         extern fn LPLOOKUPSERVICE_COMPLETION_ROUTINE(#[in] dwError: DWORD, #[in] dwBytes: DWORD, #[in] #[read_only] lpOverlapped: LPWSAOVERLAPPED);
-        type PADDRINFOEX = *mut ADDRINFOEXA;
-        type PADDRINFOT = *mut ADDRINFOA;
+        type PADDRINFOEX = *mut ADDRINFOEXW;
+        type PADDRINFOT = *mut ADDRINFOW;
         #[deprecated("Use SetAddrInfoExW() instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         #[library("WS2_32.dll")]
         extern fn SetAddrInfoExA(#[in] #[read_only] pName: PCSTR, #[in] #[opt] #[read_only] pServiceName: PCSTR, #[in] #[opt] #[read_only] pAddresses: *mut SOCKET_ADDRESS, #[in] dwAddressCount: DWORD, #[in] #[opt] #[read_only] lpBlob: LPBLOB, #[in] dwFlags: DWORD, #[in] dwNameSpace: DWORD, #[in] #[opt] #[read_only] lpNspId: LPGUID, #[in] #[opt] #[read_only] timeout: *mut timeval, #[in] #[opt] #[read_only] lpOverlapped: LPOVERLAPPED, #[in] #[opt] lpCompletionRoutine: LPLOOKUPSERVICE_COMPLETION_ROUTINE, #[opt] #[out] lpNameHandle: LPHANDLE) -> INT;

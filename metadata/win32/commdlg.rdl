@@ -61,7 +61,7 @@ mod Windows {
         const CF_TTONLY: i32 = 262144;
         const CF_USESTYLE: i32 = 128;
         const CF_WYSIWYG: i32 = 32768;
-        type CHOOSECOLOR = CHOOSECOLORA;
+        type CHOOSECOLOR = CHOOSECOLORW;
         #[arch(X64 | Arm64)]
         struct CHOOSECOLORA {
             lStructSize: DWORD,
@@ -112,7 +112,7 @@ mod Windows {
             lpfnHook: LPCCHOOKPROC,
             lpTemplateName: LPCWSTR,
         }
-        type CHOOSEFONT = CHOOSEFONTA;
+        type CHOOSEFONT = CHOOSEFONTW;
         #[arch(X64 | Arm64)]
         struct CHOOSEFONTA {
             lStructSize: DWORD,
@@ -191,7 +191,7 @@ mod Windows {
             nSizeMin: INT,
             nSizeMax: INT,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const COLOROKSTRING: String = "commdlg_ColorOK";
         #[encoding("ansi")]
         const COLOROKSTRINGA: String = "commdlg_ColorOK";
@@ -223,19 +223,19 @@ mod Windows {
             wDefault: WORD,
         }
         const DN_DEFAULTPRN: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const FILEOKSTRING: String = "commdlg_FileNameOK";
         #[encoding("ansi")]
         const FILEOKSTRINGA: String = "commdlg_FileNameOK";
         #[encoding("utf-16")]
         const FILEOKSTRINGW: String = "commdlg_FileNameOK";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const FINDMSGSTRING: String = "commdlg_FindReplace";
         #[encoding("ansi")]
         const FINDMSGSTRINGA: String = "commdlg_FindReplace";
         #[encoding("utf-16")]
         const FINDMSGSTRINGW: String = "commdlg_FindReplace";
-        type FINDREPLACE = FINDREPLACEA;
+        type FINDREPLACE = FINDREPLACEW;
         #[arch(X64 | Arm64)]
         struct FINDREPLACEA {
             lStructSize: DWORD,
@@ -335,7 +335,7 @@ mod Windows {
         extern fn GetSaveFileNameA(param0: LPOPENFILENAMEA) -> BOOL;
         #[library("COMDLG32.dll")]
         extern fn GetSaveFileNameW(param0: LPOPENFILENAMEW) -> BOOL;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const HELPMSGSTRING: String = "commdlg_help";
         #[encoding("ansi")]
         const HELPMSGSTRINGA: String = "commdlg_help";
@@ -366,7 +366,7 @@ mod Windows {
             fn GetCurrentPortName(&self, #[buffer(*pcchSize)] #[opt] #[out] pPortName: LPWSTR, #[in] #[out] pcchSize: *mut UINT) -> HRESULT;
         }
         const ITALIC_FONTTYPE: i32 = 512;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const LBSELCHSTRING: String = "commdlg_LBSelChangedNotify";
         #[encoding("ansi")]
         const LBSELCHSTRINGA: String = "commdlg_LBSelChangedNotify";
@@ -374,45 +374,45 @@ mod Windows {
         const LBSELCHSTRINGW: String = "commdlg_LBSelChangedNotify";
         extern fn LPCCHOOKPROC(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
         extern fn LPCFHOOKPROC(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
-        type LPCHOOSECOLOR = *mut CHOOSECOLORA;
+        type LPCHOOSECOLOR = *mut CHOOSECOLORW;
         type LPCHOOSECOLORA = *mut CHOOSECOLORA;
         type LPCHOOSECOLORW = *mut CHOOSECOLORW;
-        type LPCHOOSEFONT = *mut CHOOSEFONTA;
+        type LPCHOOSEFONT = *mut CHOOSEFONTW;
         type LPCHOOSEFONTA = *mut CHOOSEFONTA;
         type LPCHOOSEFONTW = *mut CHOOSEFONTW;
         type LPDEVNAMES = *mut DEVNAMES;
-        type LPFINDREPLACE = *mut FINDREPLACEA;
+        type LPFINDREPLACE = *mut FINDREPLACEW;
         type LPFINDREPLACEA = *mut FINDREPLACEA;
         type LPFINDREPLACEW = *mut FINDREPLACEW;
         extern fn LPFRHOOKPROC(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
         extern fn LPOFNHOOKPROC(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
-        type LPOFNOTIFY = *mut OFNOTIFYA;
+        type LPOFNOTIFY = *mut OFNOTIFYW;
         type LPOFNOTIFYA = *mut OFNOTIFYA;
-        type LPOFNOTIFYEX = *mut OFNOTIFYEXA;
+        type LPOFNOTIFYEX = *mut OFNOTIFYEXW;
         type LPOFNOTIFYEXA = *mut OFNOTIFYEXA;
         type LPOFNOTIFYEXW = *mut OFNOTIFYEXW;
         type LPOFNOTIFYW = *mut OFNOTIFYW;
-        type LPOPENFILENAME = *mut OPENFILENAMEA;
+        type LPOPENFILENAME = *mut OPENFILENAMEW;
         type LPOPENFILENAMEA = *mut OPENFILENAMEA;
         type LPOPENFILENAMEW = *mut OPENFILENAMEW;
-        type LPOPENFILENAME_NT4 = *mut OPENFILENAME_NT4A;
+        type LPOPENFILENAME_NT4 = *mut OPENFILENAME_NT4W;
         type LPOPENFILENAME_NT4A = *mut OPENFILENAME_NT4A;
         type LPOPENFILENAME_NT4W = *mut OPENFILENAME_NT4W;
         extern fn LPPAGEPAINTHOOK(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
-        type LPPAGESETUPDLG = *mut PAGESETUPDLGA;
+        type LPPAGESETUPDLG = *mut PAGESETUPDLGW;
         type LPPAGESETUPDLGA = *mut PAGESETUPDLGA;
         type LPPAGESETUPDLGW = *mut PAGESETUPDLGW;
         extern fn LPPAGESETUPHOOK(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
-        type LPPRINTDLG = *mut PRINTDLGA;
+        type LPPRINTDLG = *mut PRINTDLGW;
         type LPPRINTDLGA = *mut PRINTDLGA;
-        type LPPRINTDLGEX = *mut PRINTDLGEXA;
+        type LPPRINTDLGEX = *mut PRINTDLGEXW;
         type LPPRINTDLGEXA = *mut PRINTDLGEXA;
         type LPPRINTDLGEXW = *mut PRINTDLGEXW;
         type LPPRINTDLGW = *mut PRINTDLGW;
         extern fn LPPRINTHOOKPROC(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
         type LPPRINTPAGERANGE = *mut PRINTPAGERANGE;
         extern fn LPSETUPHOOKPROC(param0: HWND, param1: UINT, param2: WPARAM, param3: LPARAM) -> UINT_PTR;
-        type OFNOTIFY = OFNOTIFYA;
+        type OFNOTIFY = OFNOTIFYW;
         #[arch(X64 | Arm64)]
         struct OFNOTIFYA {
             hdr: NMHDR,
@@ -426,7 +426,7 @@ mod Windows {
             lpOFN: LPOPENFILENAMEA,
             pszFile: LPSTR,
         }
-        type OFNOTIFYEX = OFNOTIFYEXA;
+        type OFNOTIFYEX = OFNOTIFYEXW;
         #[arch(X64 | Arm64)]
         struct OFNOTIFYEXA {
             hdr: NMHDR,
@@ -500,7 +500,7 @@ mod Windows {
         const OFN_SHARENOWARN: i32 = 1;
         const OFN_SHAREWARN: i32 = 0;
         const OFN_SHOWHELP: i32 = 16;
-        type OPENFILENAME = OPENFILENAMEA;
+        type OPENFILENAME = OPENFILENAMEW;
         #[arch(X64 | Arm64)]
         struct OPENFILENAMEA {
             lStructSize: DWORD,
@@ -607,7 +607,7 @@ mod Windows {
             dwReserved: DWORD,
             FlagsEx: DWORD,
         }
-        type OPENFILENAME_NT4 = OPENFILENAME_NT4A;
+        type OPENFILENAME_NT4 = OPENFILENAME_NT4W;
         #[arch(X64 | Arm64)]
         struct OPENFILENAME_NT4A {
             lStructSize: DWORD,
@@ -714,7 +714,7 @@ mod Windows {
         const OPENFILENAME_SIZE_VERSION_400W: u64 = 136;
         #[arch(X86)]
         const OPENFILENAME_SIZE_VERSION_400W: u32 = 76;
-        type PAGESETUPDLG = PAGESETUPDLGA;
+        type PAGESETUPDLG = PAGESETUPDLGW;
         #[arch(X64 | Arm64)]
         struct PAGESETUPDLGA {
             lStructSize: DWORD,
@@ -785,7 +785,7 @@ mod Windows {
             lpPageSetupTemplateName: LPCWSTR,
             hPageSetupTemplate: HGLOBAL,
         }
-        type PCCHOOSEFONT = *const CHOOSEFONTA;
+        type PCCHOOSEFONT = *const CHOOSEFONTW;
         type PCCHOOSEFONTA = *const CHOOSEFONTA;
         type PCCHOOSEFONTW = *const CHOOSEFONTW;
         type PCDEVNAMES = *const DEVNAMES;
@@ -822,7 +822,7 @@ mod Windows {
         const PD_USEDEVMODECOPIES: i32 = 262144;
         const PD_USEDEVMODECOPIESANDCOLLATE: i32 = 262144;
         const PD_USELARGETEMPLATE: i32 = 268435456;
-        type PRINTDLG = PRINTDLGA;
+        type PRINTDLG = PRINTDLGW;
         #[arch(X64 | Arm64)]
         struct PRINTDLGA {
             lStructSize: DWORD,
@@ -868,7 +868,7 @@ mod Windows {
             hPrintTemplate: HGLOBAL,
             hSetupTemplate: HGLOBAL,
         }
-        type PRINTDLGEX = PRINTDLGEXA;
+        type PRINTDLGEX = PRINTDLGEXW;
         #[arch(X64 | Arm64)]
         struct PRINTDLGEXA {
             lStructSize: DWORD,
@@ -1062,13 +1062,13 @@ mod Windows {
         #[library("COMDLG32.dll")]
         extern fn ReplaceTextW(param0: LPFINDREPLACEW) -> HWND;
         const SCREEN_FONTTYPE: i32 = 8192;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SETRGBSTRING: String = "commdlg_SetRGBColor";
         #[encoding("ansi")]
         const SETRGBSTRINGA: String = "commdlg_SetRGBColor";
         #[encoding("utf-16")]
         const SETRGBSTRINGW: String = "commdlg_SetRGBColor";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SHAREVISTRING: String = "commdlg_ShareViolation";
         #[encoding("ansi")]
         const SHAREVISTRINGA: String = "commdlg_ShareViolation";

@@ -1,151 +1,151 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const NWSAP_DISPLAY_NAME: String = "NW Sap Agent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVCE_LM20_W32TIME: String = "w32time";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVER_DISPLAY_NAME: String = "Server";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_ADWS: String = "ADWS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_AFP: String = "AFP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_ALERTER: String = "ALERTER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_BROWSER: String = "BROWSER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_DHCP: String = "DHCP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_DNS_CACHE: String = "DnsCache";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_DSROLE: String = "DsRoleSvc";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_ISMSERV: String = "IsmServ";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_KDC: String = "kdc";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_AFP: String = "AFP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_ALERTER: String = "ALERTER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_BROWSER: String = "BROWSER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_DHCP: String = "DHCP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_DSROLE: String = "DsRoleSvc";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_ISMSERV: String = "IsmServ";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_KDC: String = "kdc";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_LMHOSTS: String = "LMHOSTS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_LOCALKDC: String = "localkdc";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_MESSENGER: String = "MESSENGER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NBT: String = "NBT";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NETLOGON: String = "NETLOGON";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NETPOPUP: String = "NETPOPUP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NETRUN: String = "NETRUN";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NTDS: String = "NTDS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NTFRS: String = "NtFrs";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_NWSAP: String = "NwSapAgent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_REPL: String = "REPLICATOR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_RIPL: String = "REMOTEBOOT";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_RPCLOCATOR: String = "RPCLOCATOR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_SCHEDULE: String = "Schedule";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_SERVER: String = "SERVER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_SPOOLER: String = "SPOOLER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_SQLSERVER: String = "SQLSERVER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_TCPIP: String = "TCPIP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_TELNET: String = "Telnet";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_TIMESOURCE: String = "TIMESOURCE";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_TRKSVR: String = "TrkSvr";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_TRKWKS: String = "TrkWks";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_UPS: String = "UPS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_WORKSTATION: String = "WORKSTATION";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LM20_XACTSRV: String = "XACTSRV";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LMHOSTS: String = "LMHOSTS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_LOCALKDC: String = "localkdc";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_MESSENGER: String = "MESSENGER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NBT: String = "NBT";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NETLOGON: String = "NETLOGON";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NETPOPUP: String = "NETPOPUP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NETRUN: String = "NETRUN";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NTDS: String = "NTDS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NTFRS: String = "NtFrs";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NTLMSSP: String = "NtLmSsp";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NWCS: String = "NWCWorkstation";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_NWSAP: String = "NwSapAgent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_REPL: String = "REPLICATOR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_RIPL: String = "REMOTEBOOT";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_RPCLOCATOR: String = "RPCLOCATOR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_SCHEDULE: String = "Schedule";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_SERVER: String = "LanmanServer";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_SPOOLER: String = "SPOOLER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_SQLSERVER: String = "SQLSERVER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TCPIP: String = "TCPIP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TELNET: String = "Telnet";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TIMESOURCE: String = "TIMESOURCE";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TRKSVR: String = "TrkSvr";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TRKWKS: String = "TrkWks";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_UPS: String = "UPS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_W32TIME: String = "w32time";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_WORKSTATION: String = "LanmanWorkstation";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_XACTSRV: String = "XACTSRV";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WORKSTATION_DISPLAY_NAME: String = "Workstation";
     }
 }

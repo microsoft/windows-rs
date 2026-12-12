@@ -61,9 +61,9 @@ mod Windows {
         const MSIDBOPEN_CREATEDIRECT: LPCTSTR = 4;
         const MSIDBOPEN_DIRECT: LPCTSTR = 2;
         #[arch(X64 | Arm64)]
-        const MSIDBOPEN_PATCHFILE: u64 = 32;
+        const MSIDBOPEN_PATCHFILE: u64 = 16;
         #[arch(X86)]
-        const MSIDBOPEN_PATCHFILE: u32 = 32;
+        const MSIDBOPEN_PATCHFILE: u32 = 16;
         const MSIDBOPEN_READONLY: LPCTSTR = 0;
         const MSIDBOPEN_TRANSACT: LPCTSTR = 1;
         #[repr(i32)]

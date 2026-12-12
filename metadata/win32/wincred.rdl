@@ -11,7 +11,7 @@ mod Windows {
             rgbHashOfCert: [UCHAR; 20],
         }
         const CERT_HASH_LENGTH: i32 = 20;
-        type CREDENTIAL = CREDENTIALA;
+        type CREDENTIAL = CREDENTIALW;
         struct CREDENTIALA {
             Flags: DWORD,
             Type: DWORD,
@@ -40,7 +40,7 @@ mod Windows {
             TargetAlias: LPWSTR,
             UserName: LPWSTR,
         }
-        type CREDENTIAL_ATTRIBUTE = CREDENTIAL_ATTRIBUTEA;
+        type CREDENTIAL_ATTRIBUTE = CREDENTIAL_ATTRIBUTEW;
         struct CREDENTIAL_ATTRIBUTEA {
             Keyword: LPSTR,
             Flags: DWORD,
@@ -53,7 +53,7 @@ mod Windows {
             ValueSize: DWORD,
             Value: LPBYTE,
         }
-        type CREDENTIAL_TARGET_INFORMATION = CREDENTIAL_TARGET_INFORMATIONA;
+        type CREDENTIAL_TARGET_INFORMATION = CREDENTIAL_TARGET_INFORMATIONW;
         struct CREDENTIAL_TARGET_INFORMATIONA {
             TargetName: LPSTR,
             NetbiosServerName: LPSTR,
@@ -110,7 +110,7 @@ mod Windows {
         const CREDUI_FLAGS_USERNAME_TARGET_CREDENTIALS: i32 = 524288;
         const CREDUI_FLAGS_VALIDATE_USERNAME: i32 = 1024;
         const CREDUI_FOOTER_LINK_AUTHPACKAGE_ID: i32 = 212664322;
-        type CREDUI_INFO = CREDUI_INFOA;
+        type CREDUI_INFO = CREDUI_INFOW;
         struct CREDUI_INFOA {
             cbSize: DWORD,
             hwndParent: HWND,
@@ -182,7 +182,7 @@ mod Windows {
         const CRED_PROTECT_AS_SELF: i32 = 1;
         const CRED_PROTECT_TO_SYSTEM: i32 = 2;
         const CRED_PROTECT_VALID_FLAGS: i32 = 3;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_SESSION_WILDCARD_NAME: String = "*Session";
         #[encoding("ansi")]
         const CRED_SESSION_WILDCARD_NAME_A: String = "*Session";
@@ -192,7 +192,7 @@ mod Windows {
         const CRED_SESSION_WILDCARD_NAME_LENGTH: u32 = 8;
         #[encoding("utf-16")]
         const CRED_SESSION_WILDCARD_NAME_W: String = "*Session";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_BATCH: String = "batch";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_BATCH_A: String = "batch";
@@ -202,7 +202,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_BATCH_LENGTH: u32 = 5;
         #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_BATCH_W: String = "batch";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_CACHEDINTERACTIVE: String = "cachedinteractive";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_CACHEDINTERACTIVE_A: String = "cachedinteractive";
@@ -212,7 +212,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_CACHEDINTERACTIVE_LENGTH: u32 = 17;
         #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_CACHEDINTERACTIVE_W: String = "cachedinteractive";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_INTERACTIVE: String = "interactive";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_INTERACTIVE_A: String = "interactive";
@@ -222,7 +222,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_INTERACTIVE_LENGTH: u32 = 11;
         #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_INTERACTIVE_W: String = "interactive";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_NAME: String = "name";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_NAME_A: String = "name";
@@ -232,9 +232,9 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_NAME_LENGTH: u32 = 4;
         #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_NAME_W: String = "name";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_NETWORK: String = "network";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_NETWORKCLEARTEXT: String = "networkcleartext";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_NETWORKCLEARTEXT_A: String = "networkcleartext";
@@ -252,7 +252,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_NETWORK_LENGTH: u32 = 7;
         #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_NETWORK_W: String = "network";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_REMOTEINTERACTIVE: String = "remoteinteractive";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_REMOTEINTERACTIVE_A: String = "remoteinteractive";
@@ -264,7 +264,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_REMOTEINTERACTIVE_W: String = "remoteinteractive";
         const CRED_TARGETNAME_ATTRIBUTE_SEPERATOR_A: i8 = 61;
         const CRED_TARGETNAME_ATTRIBUTE_SEPERATOR_W: u16 = 61;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_SERVICE: String = "service";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_SERVICE_A: String = "service";
@@ -274,7 +274,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_SERVICE_LENGTH: u32 = 7;
         #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_SERVICE_W: String = "service";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_ATTRIBUTE_TARGET: String = "target";
         #[encoding("ansi")]
         const CRED_TARGETNAME_ATTRIBUTE_TARGET_A: String = "target";
@@ -286,7 +286,7 @@ mod Windows {
         const CRED_TARGETNAME_ATTRIBUTE_TARGET_W: String = "target";
         const CRED_TARGETNAME_DOMAIN_EXTENDED_USERNAME_SEPARATOR_A: i8 = 124;
         const CRED_TARGETNAME_DOMAIN_EXTENDED_USERNAME_SEPARATOR_W: u16 = 124;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CRED_TARGETNAME_DOMAIN_NAMESPACE: String = "Domain";
         #[encoding("ansi")]
         const CRED_TARGETNAME_DOMAIN_NAMESPACE_A: String = "Domain";
@@ -427,16 +427,16 @@ mod Windows {
         const NERR_PasswordExpired: i32 = 2242;
         type PBINARY_BLOB_CREDENTIAL_INFO = *mut BINARY_BLOB_CREDENTIAL_INFO;
         type PCERT_CREDENTIAL_INFO = *mut CERT_CREDENTIAL_INFO;
-        type PCREDENTIAL = *mut CREDENTIALA;
+        type PCREDENTIAL = *mut CREDENTIALW;
         type PCREDENTIALA = *mut CREDENTIALA;
         type PCREDENTIALW = *mut CREDENTIALW;
-        type PCREDENTIAL_ATTRIBUTE = *mut CREDENTIAL_ATTRIBUTEA;
+        type PCREDENTIAL_ATTRIBUTE = *mut CREDENTIAL_ATTRIBUTEW;
         type PCREDENTIAL_ATTRIBUTEA = *mut CREDENTIAL_ATTRIBUTEA;
         type PCREDENTIAL_ATTRIBUTEW = *mut CREDENTIAL_ATTRIBUTEW;
-        type PCREDENTIAL_TARGET_INFORMATION = *mut CREDENTIAL_TARGET_INFORMATIONA;
+        type PCREDENTIAL_TARGET_INFORMATION = *mut CREDENTIAL_TARGET_INFORMATIONW;
         type PCREDENTIAL_TARGET_INFORMATIONA = *mut CREDENTIAL_TARGET_INFORMATIONA;
         type PCREDENTIAL_TARGET_INFORMATIONW = *mut CREDENTIAL_TARGET_INFORMATIONW;
-        type PCREDUI_INFO = *mut CREDUI_INFOA;
+        type PCREDUI_INFO = *mut CREDUI_INFOW;
         type PCREDUI_INFOA = *mut CREDUI_INFOA;
         type PCREDUI_INFOW = *mut CREDUI_INFOW;
         type PCRED_MARSHAL_TYPE = *mut CRED_MARSHAL_TYPE;

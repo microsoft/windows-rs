@@ -32,16 +32,16 @@ mod Windows {
         type LSTATUS = i32;
         const MAX_SHUTDOWN_TIMEOUT: i32 = 315360000;
         type PPROVIDER = *mut REG_PROVIDER;
-        type PPVALUE = *mut PVALUEA;
+        type PPVALUE = *mut PVALUEW;
         type PPVALUEA = *mut PVALUEA;
         type PPVALUEW = *mut PVALUEW;
         extern "C" fn PQUERYHANDLER(keycontext: LPVOID, val_list: PVALCONTEXT, num_vals: DWORD, outputbuffer: LPVOID, total_outlen: *mut DWORD, input_blen: DWORD) -> DWORD;
         const PROVIDER_KEEPS_VALUE_LENGTH: i32 = 1;
         type PVALCONTEXT = *mut val_context;
-        type PVALENT = *mut VALENTA;
+        type PVALENT = *mut VALENTW;
         type PVALENTA = *mut VALENTA;
         type PVALENTW = *mut VALENTW;
-        type PVALUE = PVALUEA;
+        type PVALUE = PVALUEW;
         struct PVALUEA {
             pv_valuename: LPSTR,
             pv_valuelen: i32,
@@ -276,7 +276,7 @@ mod Windows {
         const SHUTDOWN_SYSTEM_INITIATED: i32 = 65536;
         const SHUTDOWN_UPDATE_POWEROFF: i32 = 131072;
         const SHUTDOWN_VAIL_CONTAINER: i32 = 32768;
-        type VALENT = VALENTA;
+        type VALENT = VALENTW;
         struct VALENTA {
             ve_valuename: LPSTR,
             ve_valuelen: DWORD,

@@ -104,9 +104,9 @@ mod Windows {
         const szBACKUPANNOTATION: String = "Cert Server Backup Interface";
         #[encoding("ansi")]
         const szRESTOREANNOTATION: String = "Cert Server Restore Interface";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const wszBACKUPANNOTATION: String = "Cert Server Backup Interface";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const wszRESTOREANNOTATION: String = "Cert Server Restore Interface";
     }
 }

@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        type CABINET_INFO = CABINET_INFO_A;
+        type CABINET_INFO = CABINET_INFO_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct CABINET_INFO_A {
@@ -400,7 +400,7 @@ mod Windows {
         const FILEOP_RENAME: i32 = 1;
         const FILEOP_RETRY: i32 = 1;
         const FILEOP_SKIP: i32 = 2;
-        type FILEPATHS = FILEPATHS_A;
+        type FILEPATHS = FILEPATHS_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct FILEPATHS_A {
@@ -417,7 +417,7 @@ mod Windows {
             Win32Error: UINT,
             Flags: DWORD,
         }
-        type FILEPATHS_SIGNERINFO = FILEPATHS_SIGNERINFO_A;
+        type FILEPATHS_SIGNERINFO = FILEPATHS_SIGNERINFO_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct FILEPATHS_SIGNERINFO_A {
@@ -482,7 +482,7 @@ mod Windows {
         const FILE_COMPRESSION_NONE: i32 = 0;
         const FILE_COMPRESSION_NTCAB: i32 = 3;
         const FILE_COMPRESSION_WINLZA: i32 = 1;
-        type FILE_IN_CABINET_INFO = FILE_IN_CABINET_INFO_A;
+        type FILE_IN_CABINET_INFO = FILE_IN_CABINET_INFO_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct FILE_IN_CABINET_INFO_A {
@@ -678,22 +678,22 @@ mod Windows {
         const NDW_INSTALLFLAG_SKIPCLASSLIST: i32 = 16384;
         const NDW_INSTALLFLAG_SKIPISDEVINSTALLED: i32 = 2048;
         const NDW_INSTALLFLAG_USERCANCEL: i32 = 262144;
-        type PCABINET_INFO = *mut CABINET_INFO_A;
+        type PCABINET_INFO = *mut CABINET_INFO_W;
         type PCABINET_INFO_A = *mut CABINET_INFO_A;
         type PCABINET_INFO_W = *mut CABINET_INFO_W;
         type PCOINSTALLER_CONTEXT_DATA = *mut COINSTALLER_CONTEXT_DATA;
         extern fn PDETECT_PROGRESS_NOTIFY(#[in] #[read_only] ProgressNotifyParam: PVOID, #[in] DetectComplete: DWORD) -> BOOL;
-        type PFILEPATHS = *mut FILEPATHS_A;
+        type PFILEPATHS = *mut FILEPATHS_W;
         type PFILEPATHS_A = *mut FILEPATHS_A;
-        type PFILEPATHS_SIGNERINFO = *mut FILEPATHS_SIGNERINFO_A;
+        type PFILEPATHS_SIGNERINFO = *mut FILEPATHS_SIGNERINFO_W;
         type PFILEPATHS_SIGNERINFO_A = *mut FILEPATHS_SIGNERINFO_A;
         type PFILEPATHS_SIGNERINFO_W = *mut FILEPATHS_SIGNERINFO_W;
         type PFILEPATHS_W = *mut FILEPATHS_W;
-        type PFILE_IN_CABINET_INFO = *mut FILE_IN_CABINET_INFO_A;
+        type PFILE_IN_CABINET_INFO = *mut FILE_IN_CABINET_INFO_W;
         type PFILE_IN_CABINET_INFO_A = *mut FILE_IN_CABINET_INFO_A;
         type PFILE_IN_CABINET_INFO_W = *mut FILE_IN_CABINET_INFO_W;
         type PINFCONTEXT = *mut INFCONTEXT;
-        type PSOURCE_MEDIA = *mut SOURCE_MEDIA_A;
+        type PSOURCE_MEDIA = *mut SOURCE_MEDIA_W;
         type PSOURCE_MEDIA_A = *mut SOURCE_MEDIA_A;
         type PSOURCE_MEDIA_W = *mut SOURCE_MEDIA_W;
         type PSP_ADDPROPERTYPAGE_DATA = *mut SP_NEWDEVICEWIZARD_DATA;
@@ -701,12 +701,12 @@ mod Windows {
         type PSP_ALTPLATFORM_INFO_V1 = *mut SP_ALTPLATFORM_INFO_V1;
         type PSP_ALTPLATFORM_INFO_V2 = *mut SP_ALTPLATFORM_INFO_V2;
         type PSP_ALTPLATFORM_INFO_V3 = *mut SP_ALTPLATFORM_INFO_V3;
-        type PSP_BACKUP_QUEUE_PARAMS = *mut SP_BACKUP_QUEUE_PARAMS_V2_A;
+        type PSP_BACKUP_QUEUE_PARAMS = *mut SP_BACKUP_QUEUE_PARAMS_V2_W;
         type PSP_BACKUP_QUEUE_PARAMS_A = *mut SP_BACKUP_QUEUE_PARAMS_V2_A;
-        type PSP_BACKUP_QUEUE_PARAMS_V1 = *mut SP_BACKUP_QUEUE_PARAMS_V1_A;
+        type PSP_BACKUP_QUEUE_PARAMS_V1 = *mut SP_BACKUP_QUEUE_PARAMS_V1_W;
         type PSP_BACKUP_QUEUE_PARAMS_V1_A = *mut SP_BACKUP_QUEUE_PARAMS_V1_A;
         type PSP_BACKUP_QUEUE_PARAMS_V1_W = *mut SP_BACKUP_QUEUE_PARAMS_V1_W;
-        type PSP_BACKUP_QUEUE_PARAMS_V2 = *mut SP_BACKUP_QUEUE_PARAMS_V2_A;
+        type PSP_BACKUP_QUEUE_PARAMS_V2 = *mut SP_BACKUP_QUEUE_PARAMS_V2_W;
         type PSP_BACKUP_QUEUE_PARAMS_V2_A = *mut SP_BACKUP_QUEUE_PARAMS_V2_A;
         type PSP_BACKUP_QUEUE_PARAMS_V2_W = *mut SP_BACKUP_QUEUE_PARAMS_V2_W;
         type PSP_BACKUP_QUEUE_PARAMS_W = *mut SP_BACKUP_QUEUE_PARAMS_V2_W;
@@ -715,67 +715,67 @@ mod Windows {
         type PSP_DETECTDEVICE_PARAMS = *mut SP_DETECTDEVICE_PARAMS;
         extern fn PSP_DETSIG_CMPPROC(#[in] #[read_only] DeviceInfoSet: HDEVINFO, #[in] #[read_only] NewDeviceData: PSP_DEVINFO_DATA, #[in] #[read_only] ExistingDeviceData: PSP_DEVINFO_DATA, #[in] #[opt] #[read_only] CompareContext: PVOID) -> DWORD;
         type PSP_DEVICE_INTERFACE_DATA = *mut SP_DEVICE_INTERFACE_DATA;
-        type PSP_DEVICE_INTERFACE_DETAIL_DATA = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_A;
+        type PSP_DEVICE_INTERFACE_DETAIL_DATA = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         type PSP_DEVICE_INTERFACE_DETAIL_DATA_A = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_A;
         type PSP_DEVICE_INTERFACE_DETAIL_DATA_W = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         type PSP_DEVINFO_DATA = *mut SP_DEVINFO_DATA;
-        type PSP_DEVINFO_LIST_DETAIL_DATA = *mut SP_DEVINFO_LIST_DETAIL_DATA_A;
+        type PSP_DEVINFO_LIST_DETAIL_DATA = *mut SP_DEVINFO_LIST_DETAIL_DATA_W;
         type PSP_DEVINFO_LIST_DETAIL_DATA_A = *mut SP_DEVINFO_LIST_DETAIL_DATA_A;
         type PSP_DEVINFO_LIST_DETAIL_DATA_W = *mut SP_DEVINFO_LIST_DETAIL_DATA_W;
-        type PSP_DEVINSTALL_PARAMS = *mut SP_DEVINSTALL_PARAMS_A;
+        type PSP_DEVINSTALL_PARAMS = *mut SP_DEVINSTALL_PARAMS_W;
         type PSP_DEVINSTALL_PARAMS_A = *mut SP_DEVINSTALL_PARAMS_A;
         type PSP_DEVINSTALL_PARAMS_W = *mut SP_DEVINSTALL_PARAMS_W;
-        type PSP_DRVINFO_DATA = *mut SP_DRVINFO_DATA_V2_A;
+        type PSP_DRVINFO_DATA = *mut SP_DRVINFO_DATA_V2_W;
         type PSP_DRVINFO_DATA_A = *mut SP_DRVINFO_DATA_V2_A;
-        type PSP_DRVINFO_DATA_V1 = *mut SP_DRVINFO_DATA_V1_A;
+        type PSP_DRVINFO_DATA_V1 = *mut SP_DRVINFO_DATA_V1_W;
         type PSP_DRVINFO_DATA_V1_A = *mut SP_DRVINFO_DATA_V1_A;
         type PSP_DRVINFO_DATA_V1_W = *mut SP_DRVINFO_DATA_V1_W;
-        type PSP_DRVINFO_DATA_V2 = *mut SP_DRVINFO_DATA_V2_A;
+        type PSP_DRVINFO_DATA_V2 = *mut SP_DRVINFO_DATA_V2_W;
         type PSP_DRVINFO_DATA_V2_A = *mut SP_DRVINFO_DATA_V2_A;
         type PSP_DRVINFO_DATA_V2_W = *mut SP_DRVINFO_DATA_V2_W;
         type PSP_DRVINFO_DATA_W = *mut SP_DRVINFO_DATA_V2_W;
-        type PSP_DRVINFO_DETAIL_DATA = *mut SP_DRVINFO_DETAIL_DATA_A;
+        type PSP_DRVINFO_DETAIL_DATA = *mut SP_DRVINFO_DETAIL_DATA_W;
         type PSP_DRVINFO_DETAIL_DATA_A = *mut SP_DRVINFO_DETAIL_DATA_A;
         type PSP_DRVINFO_DETAIL_DATA_W = *mut SP_DRVINFO_DETAIL_DATA_W;
         type PSP_DRVINSTALL_PARAMS = *mut SP_DRVINSTALL_PARAMS;
         type PSP_ENABLECLASS_PARAMS = *mut SP_ENABLECLASS_PARAMS;
         extern fn PSP_FILE_CALLBACK_A(#[in] #[read_only] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
         extern fn PSP_FILE_CALLBACK_W(#[in] #[read_only] Context: PVOID, #[in] Notification: UINT, #[in] Param1: UINT_PTR, #[in] Param2: UINT_PTR) -> UINT;
-        type PSP_FILE_COPY_PARAMS = *mut SP_FILE_COPY_PARAMS_A;
+        type PSP_FILE_COPY_PARAMS = *mut SP_FILE_COPY_PARAMS_W;
         type PSP_FILE_COPY_PARAMS_A = *mut SP_FILE_COPY_PARAMS_A;
         type PSP_FILE_COPY_PARAMS_W = *mut SP_FILE_COPY_PARAMS_W;
         type PSP_INF_INFORMATION = *mut SP_INF_INFORMATION;
-        type PSP_INF_SIGNER_INFO = *mut SP_INF_SIGNER_INFO_V2_A;
+        type PSP_INF_SIGNER_INFO = *mut SP_INF_SIGNER_INFO_V2_W;
         type PSP_INF_SIGNER_INFO_A = *mut SP_INF_SIGNER_INFO_V2_A;
-        type PSP_INF_SIGNER_INFO_V1 = *mut SP_INF_SIGNER_INFO_V1_A;
+        type PSP_INF_SIGNER_INFO_V1 = *mut SP_INF_SIGNER_INFO_V1_W;
         type PSP_INF_SIGNER_INFO_V1_A = *mut SP_INF_SIGNER_INFO_V1_A;
         type PSP_INF_SIGNER_INFO_V1_W = *mut SP_INF_SIGNER_INFO_V1_W;
-        type PSP_INF_SIGNER_INFO_V2 = *mut SP_INF_SIGNER_INFO_V2_A;
+        type PSP_INF_SIGNER_INFO_V2 = *mut SP_INF_SIGNER_INFO_V2_W;
         type PSP_INF_SIGNER_INFO_V2_A = *mut SP_INF_SIGNER_INFO_V2_A;
         type PSP_INF_SIGNER_INFO_V2_W = *mut SP_INF_SIGNER_INFO_V2_W;
         type PSP_INF_SIGNER_INFO_W = *mut SP_INF_SIGNER_INFO_V2_W;
         type PSP_INSTALLWIZARD_DATA = *mut SP_INSTALLWIZARD_DATA;
         type PSP_INTERFACE_DEVICE_DATA = *mut SP_DEVICE_INTERFACE_DATA;
-        type PSP_INTERFACE_DEVICE_DETAIL_DATA = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_A;
+        type PSP_INTERFACE_DEVICE_DETAIL_DATA = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         type PSP_INTERFACE_DEVICE_DETAIL_DATA_A = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_A;
         type PSP_INTERFACE_DEVICE_DETAIL_DATA_W = *mut SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         type PSP_NEWDEVICEWIZARD_DATA = *mut SP_NEWDEVICEWIZARD_DATA;
-        type PSP_ORIGINAL_FILE_INFO = *mut SP_ORIGINAL_FILE_INFO_A;
+        type PSP_ORIGINAL_FILE_INFO = *mut SP_ORIGINAL_FILE_INFO_W;
         type PSP_ORIGINAL_FILE_INFO_A = *mut SP_ORIGINAL_FILE_INFO_A;
         type PSP_ORIGINAL_FILE_INFO_W = *mut SP_ORIGINAL_FILE_INFO_W;
-        type PSP_POWERMESSAGEWAKE_PARAMS = *mut SP_POWERMESSAGEWAKE_PARAMS_A;
+        type PSP_POWERMESSAGEWAKE_PARAMS = *mut SP_POWERMESSAGEWAKE_PARAMS_W;
         type PSP_POWERMESSAGEWAKE_PARAMS_A = *mut SP_POWERMESSAGEWAKE_PARAMS_A;
         type PSP_POWERMESSAGEWAKE_PARAMS_W = *mut SP_POWERMESSAGEWAKE_PARAMS_W;
         type PSP_PROPCHANGE_PARAMS = *mut SP_PROPCHANGE_PARAMS;
         type PSP_PROPSHEETPAGE_REQUEST = *mut SP_PROPSHEETPAGE_REQUEST;
-        type PSP_REGISTER_CONTROL_STATUS = *mut SP_REGISTER_CONTROL_STATUSA;
+        type PSP_REGISTER_CONTROL_STATUS = *mut SP_REGISTER_CONTROL_STATUSW;
         type PSP_REGISTER_CONTROL_STATUSA = *mut SP_REGISTER_CONTROL_STATUSA;
         type PSP_REGISTER_CONTROL_STATUSW = *mut SP_REGISTER_CONTROL_STATUSW;
         type PSP_REMOVEDEVICE_PARAMS = *mut SP_REMOVEDEVICE_PARAMS;
-        type PSP_SELECTDEVICE_PARAMS = *mut SP_SELECTDEVICE_PARAMS_A;
+        type PSP_SELECTDEVICE_PARAMS = *mut SP_SELECTDEVICE_PARAMS_W;
         type PSP_SELECTDEVICE_PARAMS_A = *mut SP_SELECTDEVICE_PARAMS_A;
         type PSP_SELECTDEVICE_PARAMS_W = *mut SP_SELECTDEVICE_PARAMS_W;
-        type PSP_TROUBLESHOOTER_PARAMS = *mut SP_TROUBLESHOOTER_PARAMS_A;
+        type PSP_TROUBLESHOOTER_PARAMS = *mut SP_TROUBLESHOOTER_PARAMS_W;
         type PSP_TROUBLESHOOTER_PARAMS_A = *mut SP_TROUBLESHOOTER_PARAMS_A;
         type PSP_TROUBLESHOOTER_PARAMS_W = *mut SP_TROUBLESHOOTER_PARAMS_W;
         type PSP_UNREMOVEDEVICE_PARAMS = *mut SP_UNREMOVEDEVICE_PARAMS;
@@ -792,7 +792,7 @@ mod Windows {
         const SIGNERSCORE_UNSIGNED: u32 = 2147483648;
         const SIGNERSCORE_W9X_SUSPECT: u32 = 3221225472;
         const SIGNERSCORE_WHQL: i32 = 218103813;
-        type SOURCE_MEDIA = SOURCE_MEDIA_A;
+        type SOURCE_MEDIA = SOURCE_MEDIA_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SOURCE_MEDIA_A {
@@ -1091,9 +1091,9 @@ mod Windows {
         const SP_BACKUP_BACKUPPASS: i32 = 1;
         const SP_BACKUP_BOOTFILE: i32 = 8;
         const SP_BACKUP_DEMANDPASS: i32 = 2;
-        type SP_BACKUP_QUEUE_PARAMS = SP_BACKUP_QUEUE_PARAMS_V2_A;
+        type SP_BACKUP_QUEUE_PARAMS = SP_BACKUP_QUEUE_PARAMS_V2_W;
         type SP_BACKUP_QUEUE_PARAMS_A = SP_BACKUP_QUEUE_PARAMS_V2_A;
-        type SP_BACKUP_QUEUE_PARAMS_V1 = SP_BACKUP_QUEUE_PARAMS_V1_A;
+        type SP_BACKUP_QUEUE_PARAMS_V1 = SP_BACKUP_QUEUE_PARAMS_V1_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_BACKUP_QUEUE_PARAMS_V1_A {
@@ -1122,7 +1122,7 @@ mod Windows {
             FullInfPath: [WCHAR; 260],
             FilenameOffset: INT,
         }
-        type SP_BACKUP_QUEUE_PARAMS_V2 = SP_BACKUP_QUEUE_PARAMS_V2_A;
+        type SP_BACKUP_QUEUE_PARAMS_V2 = SP_BACKUP_QUEUE_PARAMS_V2_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_BACKUP_QUEUE_PARAMS_V2_A {
@@ -1241,7 +1241,7 @@ mod Windows {
             Flags: DWORD,
             Reserved: ULONG_PTR,
         }
-        type SP_DEVICE_INTERFACE_DETAIL_DATA = SP_DEVICE_INTERFACE_DETAIL_DATA_A;
+        type SP_DEVICE_INTERFACE_DETAIL_DATA = SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_DEVICE_INTERFACE_DETAIL_DATA_A {
@@ -1282,7 +1282,7 @@ mod Windows {
             DevInst: DWORD,
             Reserved: ULONG_PTR,
         }
-        type SP_DEVINFO_LIST_DETAIL_DATA = SP_DEVINFO_LIST_DETAIL_DATA_A;
+        type SP_DEVINFO_LIST_DETAIL_DATA = SP_DEVINFO_LIST_DETAIL_DATA_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_DEVINFO_LIST_DETAIL_DATA_A {
@@ -1315,7 +1315,7 @@ mod Windows {
             RemoteMachineHandle: HANDLE,
             RemoteMachineName: [WCHAR; 263],
         }
-        type SP_DEVINSTALL_PARAMS = SP_DEVINSTALL_PARAMS_A;
+        type SP_DEVINSTALL_PARAMS = SP_DEVINSTALL_PARAMS_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_DEVINSTALL_PARAMS_A {
@@ -1323,7 +1323,7 @@ mod Windows {
             Flags: DWORD,
             FlagsEx: DWORD,
             hwndParent: HWND,
-            InstallMsgHandler: PSP_FILE_CALLBACK_A,
+            InstallMsgHandler: PSP_FILE_CALLBACK_W,
             InstallMsgHandlerContext: PVOID,
             FileQueue: HSPFILEQ,
             ClassInstallReserved: ULONG_PTR,
@@ -1337,7 +1337,7 @@ mod Windows {
             Flags: DWORD,
             FlagsEx: DWORD,
             hwndParent: HWND,
-            InstallMsgHandler: PSP_FILE_CALLBACK_A,
+            InstallMsgHandler: PSP_FILE_CALLBACK_W,
             InstallMsgHandlerContext: PVOID,
             FileQueue: HSPFILEQ,
             ClassInstallReserved: ULONG_PTR,
@@ -1351,7 +1351,7 @@ mod Windows {
             Flags: DWORD,
             FlagsEx: DWORD,
             hwndParent: HWND,
-            InstallMsgHandler: PSP_FILE_CALLBACK_A,
+            InstallMsgHandler: PSP_FILE_CALLBACK_W,
             InstallMsgHandlerContext: PVOID,
             FileQueue: HSPFILEQ,
             ClassInstallReserved: ULONG_PTR,
@@ -1365,16 +1365,16 @@ mod Windows {
             Flags: DWORD,
             FlagsEx: DWORD,
             hwndParent: HWND,
-            InstallMsgHandler: PSP_FILE_CALLBACK_A,
+            InstallMsgHandler: PSP_FILE_CALLBACK_W,
             InstallMsgHandlerContext: PVOID,
             FileQueue: HSPFILEQ,
             ClassInstallReserved: ULONG_PTR,
             Reserved: DWORD,
             DriverPath: [WCHAR; 260],
         }
-        type SP_DRVINFO_DATA = SP_DRVINFO_DATA_V2_A;
+        type SP_DRVINFO_DATA = SP_DRVINFO_DATA_V2_W;
         type SP_DRVINFO_DATA_A = SP_DRVINFO_DATA_V2_A;
-        type SP_DRVINFO_DATA_V1 = SP_DRVINFO_DATA_V1_A;
+        type SP_DRVINFO_DATA_V1 = SP_DRVINFO_DATA_V1_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_DRVINFO_DATA_V1_A {
@@ -1415,7 +1415,7 @@ mod Windows {
             MfgName: [WCHAR; 256],
             ProviderName: [WCHAR; 256],
         }
-        type SP_DRVINFO_DATA_V2 = SP_DRVINFO_DATA_V2_A;
+        type SP_DRVINFO_DATA_V2 = SP_DRVINFO_DATA_V2_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_DRVINFO_DATA_V2_A {
@@ -1465,7 +1465,7 @@ mod Windows {
             DriverVersion: DWORDLONG,
         }
         type SP_DRVINFO_DATA_W = SP_DRVINFO_DATA_V2_W;
-        type SP_DRVINFO_DETAIL_DATA = SP_DRVINFO_DETAIL_DATA_A;
+        type SP_DRVINFO_DETAIL_DATA = SP_DRVINFO_DETAIL_DATA_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_DRVINFO_DETAIL_DATA_A {
@@ -1550,7 +1550,7 @@ mod Windows {
             ClassGuid: GUID,
             EnableMessage: DWORD,
         }
-        type SP_FILE_COPY_PARAMS = SP_FILE_COPY_PARAMS_A;
+        type SP_FILE_COPY_PARAMS = SP_FILE_COPY_PARAMS_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_FILE_COPY_PARAMS_A {
@@ -1630,9 +1630,9 @@ mod Windows {
             InfCount: DWORD,
             VersionData: [BYTE; 1],
         }
-        type SP_INF_SIGNER_INFO = SP_INF_SIGNER_INFO_V2_A;
+        type SP_INF_SIGNER_INFO = SP_INF_SIGNER_INFO_V2_W;
         type SP_INF_SIGNER_INFO_A = SP_INF_SIGNER_INFO_V2_A;
-        type SP_INF_SIGNER_INFO_V1 = SP_INF_SIGNER_INFO_V1_A;
+        type SP_INF_SIGNER_INFO_V1 = SP_INF_SIGNER_INFO_V1_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_INF_SIGNER_INFO_V1_A {
@@ -1665,7 +1665,7 @@ mod Windows {
             DigitalSigner: [WCHAR; 260],
             DigitalSignerVersion: [WCHAR; 260],
         }
-        type SP_INF_SIGNER_INFO_V2 = SP_INF_SIGNER_INFO_V2_A;
+        type SP_INF_SIGNER_INFO_V2 = SP_INF_SIGNER_INFO_V2_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_INF_SIGNER_INFO_V2_A {
@@ -1728,7 +1728,7 @@ mod Windows {
             hwndWizardDlg: HWND,
         }
         type SP_INTERFACE_DEVICE_DATA = SP_DEVICE_INTERFACE_DATA;
-        type SP_INTERFACE_DEVICE_DETAIL_DATA = SP_DEVICE_INTERFACE_DETAIL_DATA_A;
+        type SP_INTERFACE_DEVICE_DETAIL_DATA = SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         type SP_INTERFACE_DEVICE_DETAIL_DATA_A = SP_DEVICE_INTERFACE_DETAIL_DATA_A;
         type SP_INTERFACE_DEVICE_DETAIL_DATA_W = SP_DEVICE_INTERFACE_DETAIL_DATA_W;
         const SP_MAX_MACHINENAME_LENGTH: i32 = 263;
@@ -1750,7 +1750,7 @@ mod Windows {
             NumDynamicPages: DWORD,
             hwndWizardDlg: HWND,
         }
-        type SP_ORIGINAL_FILE_INFO = SP_ORIGINAL_FILE_INFO_A;
+        type SP_ORIGINAL_FILE_INFO = SP_ORIGINAL_FILE_INFO_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_ORIGINAL_FILE_INFO_A {
@@ -1779,7 +1779,7 @@ mod Windows {
             OriginalInfName: [WCHAR; 260],
             OriginalCatalogName: [WCHAR; 260],
         }
-        type SP_POWERMESSAGEWAKE_PARAMS = SP_POWERMESSAGEWAKE_PARAMS_A;
+        type SP_POWERMESSAGEWAKE_PARAMS = SP_POWERMESSAGEWAKE_PARAMS_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_POWERMESSAGEWAKE_PARAMS_A {
@@ -1836,7 +1836,7 @@ mod Windows {
             DeviceInfoSet: HDEVINFO,
             DeviceInfoData: PSP_DEVINFO_DATA,
         }
-        type SP_REGISTER_CONTROL_STATUS = SP_REGISTER_CONTROL_STATUSA;
+        type SP_REGISTER_CONTROL_STATUS = SP_REGISTER_CONTROL_STATUSW;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_REGISTER_CONTROL_STATUSA {
@@ -1883,7 +1883,7 @@ mod Windows {
             Scope: DWORD,
             HwProfile: DWORD,
         }
-        type SP_SELECTDEVICE_PARAMS = SP_SELECTDEVICE_PARAMS_A;
+        type SP_SELECTDEVICE_PARAMS = SP_SELECTDEVICE_PARAMS_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_SELECTDEVICE_PARAMS_A {
@@ -1922,7 +1922,7 @@ mod Windows {
             ListLabel: [WCHAR; 30],
             SubTitle: [WCHAR; 256],
         }
-        type SP_TROUBLESHOOTER_PARAMS = SP_TROUBLESHOOTER_PARAMS_A;
+        type SP_TROUBLESHOOTER_PARAMS = SP_TROUBLESHOOTER_PARAMS_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct SP_TROUBLESHOOTER_PARAMS_A {

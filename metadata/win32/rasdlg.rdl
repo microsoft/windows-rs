@@ -30,7 +30,7 @@ mod Windows {
         extern fn RASPBDLGFUNCA(param0: ULONG_PTR, param1: DWORD, param2: LPSTR, param3: LPVOID);
         extern fn RASPBDLGFUNCW(param0: ULONG_PTR, param1: DWORD, param2: LPWSTR, param3: LPVOID);
         extern fn RasCustomDialDlgFn(hInstDll: HINSTANCE, dwFlags: DWORD, lpszPhonebook: LPWSTR, lpszEntry: LPWSTR, lpszPhoneNumber: LPWSTR, lpInfo: *mut tagRASDIALDLG, pvInfo: PVOID) -> BOOL;
-        extern fn RasCustomEntryDlgFn(hInstDll: HINSTANCE, lpszPhonebook: LPWSTR, lpszEntry: LPWSTR, lpInfo: *mut tagRASENTRYDLGA, dwFlags: DWORD) -> BOOL;
+        extern fn RasCustomEntryDlgFn(hInstDll: HINSTANCE, lpszPhonebook: LPWSTR, lpszEntry: LPWSTR, lpInfo: *mut tagRASENTRYDLGW, dwFlags: DWORD) -> BOOL;
         #[library("RASDLG.dll")]
         extern fn RasDialDlgA(#[in] #[opt] #[read_only] lpszPhonebook: LPSTR, #[in] #[opt] #[read_only] lpszEntry: LPSTR, #[in] #[opt] #[read_only] lpszPhoneNumber: LPSTR, #[in] #[out] lpInfo: *mut tagRASDIALDLG) -> BOOL;
         #[library("RASDLG.dll")]

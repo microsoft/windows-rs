@@ -1501,9 +1501,9 @@ mod Windows {
         type LPDDCOLORKEY = *mut DDCOLORKEY;
         type LPDDDEVICEIDENTIFIER = *mut DDDEVICEIDENTIFIER;
         type LPDDDEVICEIDENTIFIER2 = *mut DDDEVICEIDENTIFIER2;
-        extern fn LPDDENUMCALLBACK(param0: *mut GUID, param1: LPSTR, param2: LPSTR, param3: LPVOID) -> BOOL;
+        extern fn LPDDENUMCALLBACK(param0: *mut GUID, param1: LPWSTR, param2: LPWSTR, param3: LPVOID) -> BOOL;
         extern fn LPDDENUMCALLBACKA(param0: *mut GUID, param1: LPSTR, param2: LPSTR, param3: LPVOID) -> BOOL;
-        extern fn LPDDENUMCALLBACKEX(param0: *mut GUID, param1: LPSTR, param2: LPSTR, param3: LPVOID, param4: HMONITOR) -> BOOL;
+        extern fn LPDDENUMCALLBACKEX(param0: *mut GUID, param1: LPWSTR, param2: LPWSTR, param3: LPVOID, param4: HMONITOR) -> BOOL;
         extern fn LPDDENUMCALLBACKEXA(param0: *mut GUID, param1: LPSTR, param2: LPSTR, param3: LPVOID, param4: HMONITOR) -> BOOL;
         extern fn LPDDENUMCALLBACKEXW(param0: *mut GUID, param1: LPWSTR, param2: LPWSTR, param3: LPVOID, param4: HMONITOR) -> BOOL;
         extern fn LPDDENUMCALLBACKW(param0: *mut GUID, param1: LPWSTR, param2: LPWSTR, param3: LPVOID) -> BOOL;
@@ -1528,7 +1528,7 @@ mod Windows {
         type LPDIRECTDRAW7 = IDirectDraw7;
         type LPDIRECTDRAWCLIPPER = IDirectDrawClipper;
         type LPDIRECTDRAWCOLORCONTROL = IDirectDrawColorControl;
-        extern fn LPDIRECTDRAWENUMERATEEX(lpCallback: LPDDENUMCALLBACKEXA, lpContext: LPVOID, dwFlags: DWORD) -> HRESULT;
+        extern fn LPDIRECTDRAWENUMERATEEX(lpCallback: LPDDENUMCALLBACKEXW, lpContext: LPVOID, dwFlags: DWORD) -> HRESULT;
         extern fn LPDIRECTDRAWENUMERATEEXA(lpCallback: LPDDENUMCALLBACKEXA, lpContext: LPVOID, dwFlags: DWORD) -> HRESULT;
         extern fn LPDIRECTDRAWENUMERATEEXW(lpCallback: LPDDENUMCALLBACKEXW, lpContext: LPVOID, dwFlags: DWORD) -> HRESULT;
         type LPDIRECTDRAWGAMMACONTROL = IDirectDrawGammaControl;

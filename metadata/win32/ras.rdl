@@ -98,33 +98,33 @@ mod Windows {
         extern fn RASDIALFUNC(param0: UINT, param1: tagRASCONNSTATE, param2: DWORD);
         extern fn RASDIALFUNC1(param0: HRASCONN, param1: UINT, param2: tagRASCONNSTATE, param3: DWORD, param4: DWORD);
         extern fn RASDIALFUNC2(param0: ULONG_PTR, param1: DWORD, param2: HRASCONN, param3: UINT, param4: tagRASCONNSTATE, param5: DWORD, param6: DWORD) -> DWORD;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Atm: String = "ATM";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_FrameRelay: String = "FRAMERELAY";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Generic: String = "GENERIC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Irda: String = "IRDA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Isdn: String = "isdn";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Modem: String = "modem";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_PPPoE: String = "PPPoE";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Pad: String = "pad";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Parallel: String = "PARALLEL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_SW56: String = "SW56";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Serial: String = "SERIAL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Sonet: String = "SONET";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_Vpn: String = "vpn";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const RASDT_X25: String = "x25";
         const RASEAPF_Logon: i32 = 4;
         const RASEAPF_NonInteractive: i32 = 2;
@@ -370,9 +370,9 @@ mod Windows {
         #[library("RASAPI32.dll")]
         extern fn RasCreatePhonebookEntryW(#[in] #[read_only] param0: HWND, #[in] #[opt] #[read_only] param1: LPCWSTR) -> DWORD;
         extern fn RasCustomDeleteEntryNotifyFn(lpszPhonebook: LPCWSTR, lpszEntry: LPCWSTR, dwFlags: DWORD) -> DWORD;
-        extern fn RasCustomDialFn(hInstDll: HINSTANCE, lpRasDialExtensions: *mut tagRASDIALEXTENSIONS, lpszPhonebook: LPCWSTR, lpRasDialParams: *mut tagRASDIALPARAMSA, dwNotifierType: DWORD, lpvNotifier: LPVOID, lphRasConn: *mut HRASCONN, dwFlags: DWORD) -> DWORD;
+        extern fn RasCustomDialFn(hInstDll: HINSTANCE, lpRasDialExtensions: *mut tagRASDIALEXTENSIONS, lpszPhonebook: LPCWSTR, lpRasDialParams: *mut tagRASDIALPARAMSW, dwNotifierType: DWORD, lpvNotifier: LPVOID, lphRasConn: *mut HRASCONN, dwFlags: DWORD) -> DWORD;
         extern fn RasCustomHangUpFn(hRasConn: HRASCONN) -> DWORD;
-        extern fn RasCustomScriptExecuteFn(hPort: HANDLE, lpszPhonebook: LPCWSTR, lpszEntryName: LPCWSTR, pfnRasGetBuffer: PFNRASGETBUFFER, pfnRasFreeBuffer: PFNRASFREEBUFFER, pfnRasSendBuffer: PFNRASSENDBUFFER, pfnRasReceiveBuffer: PFNRASRECEIVEBUFFER, pfnRasRetrieveBuffer: PFNRASRETRIEVEBUFFER, hWnd: HWND, pRasDialParams: *mut tagRASDIALPARAMSA, pvReserved: PVOID) -> DWORD;
+        extern fn RasCustomScriptExecuteFn(hPort: HANDLE, lpszPhonebook: LPCWSTR, lpszEntryName: LPCWSTR, pfnRasGetBuffer: PFNRASGETBUFFER, pfnRasFreeBuffer: PFNRASFREEBUFFER, pfnRasSendBuffer: PFNRASSENDBUFFER, pfnRasReceiveBuffer: PFNRASRECEIVEBUFFER, pfnRasRetrieveBuffer: PFNRASRETRIEVEBUFFER, hWnd: HWND, pRasDialParams: *mut tagRASDIALPARAMSW, pvReserved: PVOID) -> DWORD;
         #[library("RASAPI32.dll")]
         extern fn RasDeleteEntryA(#[in] #[opt] #[read_only] param0: LPCSTR, #[in] #[read_only] param1: LPCSTR) -> DWORD;
         #[library("RASAPI32.dll")]
