@@ -130,10 +130,12 @@ impl FontCollection {
         }
     }
 
-    /// Returns the family names in the collection, in the user's locale where available.
+    /// Returns the names that [`find`](Self::find) accepts, in the user's locale where available:
+    /// the collection's families followed by typographic family names that are not also family
+    /// names.
     pub fn family_names(&self) -> Vec<String> {
         unsafe {
-            (0..self.0.GetFontFamilyCount())
+            let mut names: Vec<String> = (0..self.0.GetFontFamilyCount())
                 .map(|index| {
                     localized(
                         &self
@@ -144,24 +146,38 @@ impl FontCollection {
                             .unwrap(),
                     )
                 })
-                .collect()
+                .collect();
+
+            let typographic = self
+                .0
+                .GetFontSet()
+                .unwrap()
+                .GetPropertyValues2(
+                    DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME,
+                    user_locale().as_ptr(),
+                )
+                .unwrap();
+
+            for name in strings(&typographic) {
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+
+            names
         }
     }
 
     /// Finds the face in `family` that best matches `weight` and `style`, or `None` if the
     /// collection has no such family. Family names match in any locale, ignoring case.
+    ///
+    /// `family` is a family name or a typographic family name. Fonts with design axes other than
+    /// weight, stretch, and style, such as optical size, split a typographic family into several
+    /// families; a typographic name finds one of them.
     pub fn find(&self, family: &str, weight: FontWeight, style: FontStyle) -> Option<FontFace> {
+        let index = self.find_family(family)?;
+
         unsafe {
-            let mut index = 0;
-            let mut exists = BOOL::default();
-            self.0
-                .FindFamilyName(wide(family).as_ptr(), &mut index, &mut exists)
-                .unwrap();
-
-            if !exists.as_bool() {
-                return None;
-            }
-
             let font = self
                 .0
                 .GetFontFamily(index)
@@ -171,6 +187,45 @@ impl FontCollection {
 
             Some(FontFace(font.CreateFontFace().unwrap().cast().unwrap()))
         }
+    }
+
+    /// Returns the index of `family`, resolving typographic family names.
+    fn find_family(&self, family: &str) -> Option<u32> {
+        let name = wide(family);
+
+        if let Some(index) = self.family_index(&name) {
+            return Some(index);
+        }
+
+        unsafe {
+            let property = DWRITE_FONT_PROPERTY {
+                propertyId: DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME,
+                propertyValue: name.as_ptr(),
+                localeName: std::ptr::null(),
+            };
+
+            let families = self
+                .0
+                .GetFontSet()
+                .unwrap()
+                .GetMatchingFonts2(&property, 1)
+                .unwrap()
+                .GetPropertyValues(DWRITE_FONT_PROPERTY_ID_WEIGHT_STRETCH_STYLE_FAMILY_NAME)
+                .unwrap();
+
+            self.family_index(&wide(&strings(&families).next()?))
+        }
+    }
+
+    fn family_index(&self, name: &[u16]) -> Option<u32> {
+        let mut index = 0;
+        let mut exists = BOOL::default();
+        unsafe {
+            self.0
+                .FindFamilyName(name.as_ptr(), &mut index, &mut exists)
+                .unwrap();
+        }
+        exists.as_bool().then_some(index)
     }
 
     /// Borrows the underlying `IDWriteFontCollection1` as `T` without a `QueryInterface` call.

@@ -53,6 +53,8 @@
     DWRITE_LINE_SPACING_METHOD_UNIFORM
     DWRITE_LINE_SPACING_METHOD_PROPORTIONAL
     DWRITE_FONT_LINE_GAP_USAGE_DEFAULT
+    DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME
+    DWRITE_FONT_PROPERTY_ID_WEIGHT_STRETCH_STYLE_FAMILY_NAME
     DWRITE_TEXT_METRICS1
     DWRITE_TEXT_RANGE
     DWRITE_LINE_METRICS
@@ -88,8 +90,10 @@
     IDWriteFontFace3::{GetFamilyNames, GetRecommendedRenderingMode, GetStyle, GetWeight}
     IDWriteFontFallbackBuilder::{AddMapping, AddMappings, CreateFontFallback}
     IDWriteFontFamily::{GetFamilyNames, GetFirstMatchingFont}
+    IDWriteFontSet::{GetMatchingFonts2, GetPropertyValues, GetPropertyValues2}
     IDWriteFontSetBuilder::{AddFontSet, CreateFontSet}
     IDWriteFontSetBuilder1::AddFontFile
+    IDWriteStringList::{GetCount, GetString, GetStringLength}
     IDWriteGlyphRunAnalysis::{CreateAlphaTexture, GetAlphaTextureBounds}
     IDWriteInMemoryFontFileLoader::CreateInMemoryFontFileReference
     IDWriteLocalizedStrings::{FindLocaleName, GetString, GetStringLength}

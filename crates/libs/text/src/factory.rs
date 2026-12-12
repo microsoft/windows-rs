@@ -64,6 +64,18 @@ pub(crate) fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+/// Returns the strings in `list`.
+pub(crate) fn strings(list: &IDWriteStringList) -> impl Iterator<Item = String> + '_ {
+    (0..unsafe { list.GetCount() }).map(|index| unsafe {
+        let mut len = 0;
+        list.GetStringLength(index, &mut len).unwrap();
+        let mut buffer = vec![0; len as usize + 1];
+        list.GetString(index, buffer.as_mut_ptr(), buffer.len() as u32)
+            .unwrap();
+        String::from_utf16_lossy(&buffer[..len as usize])
+    })
+}
+
 /// Returns the string in `strings` for the user's locale, falling back to US English and then
 /// the first string.
 pub(crate) fn localized(strings: &IDWriteLocalizedStrings) -> String {
