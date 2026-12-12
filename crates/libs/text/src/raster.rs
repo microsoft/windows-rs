@@ -23,6 +23,23 @@ pub struct GlyphImage {
     pub data: Vec<u8>,
 }
 
+/// The bounds of a rasterized glyph image, in physical pixels relative to the pen position on
+/// the baseline, with y pointing down.
+///
+/// Returned by [`FontFace::raster_bounds`] and [`FontFace::raster_bounds_cleartype`].
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub struct GlyphBounds {
+    /// Left edge of the image relative to the pen.
+    pub left: i32,
+    /// Top edge of the image relative to the baseline.
+    pub top: i32,
+    /// Width of the image in pixels.
+    pub width: u32,
+    /// Height of the image in pixels.
+    pub height: u32,
+}
+
 /// One layer of a color glyph, such as an emoji.
 ///
 /// Returned by [`FontFace::color_layers`]. Draw the layers in order, each as the coverage of its
@@ -203,6 +220,24 @@ impl FontFace {
         self.rasterize_with(glyph, size, offset, true)
     }
 
+    /// Returns the bounds of the image [`rasterize`](Self::rasterize) produces for the same
+    /// arguments, without rasterizing the glyph, or `None` for a glyph with no ink. Use it to
+    /// reserve space for a glyph before rasterizing it.
+    pub fn raster_bounds(&self, glyph: u16, size: f32, offset: Vector2) -> Option<GlyphBounds> {
+        self.analysis(glyph, size, offset, false).1
+    }
+
+    /// Returns the bounds of the image [`rasterize_cleartype`](Self::rasterize_cleartype)
+    /// produces for the same arguments, as [`raster_bounds`](Self::raster_bounds) does.
+    pub fn raster_bounds_cleartype(
+        &self,
+        glyph: u16,
+        size: f32,
+        offset: Vector2,
+    ) -> Option<GlyphBounds> {
+        self.analysis(glyph, size, offset, true).1
+    }
+
     fn rasterize_with(
         &self,
         glyph: u16,
@@ -210,6 +245,54 @@ impl FontFace {
         offset: Vector2,
         cleartype: bool,
     ) -> Option<GlyphImage> {
+        let (analysis, bounds) = self.analysis(glyph, size, offset, cleartype);
+        let GlyphBounds {
+            left,
+            top,
+            width,
+            height,
+        } = bounds?;
+        let (texture, channels) = if cleartype {
+            (DWRITE_TEXTURE_CLEARTYPE_3x1, 3)
+        } else {
+            (DWRITE_TEXTURE_ALIASED_1x1, 1)
+        };
+        let mut data = vec![0; width as usize * height as usize * channels];
+        let rect = RECT {
+            left,
+            top,
+            right: left + width as i32,
+            bottom: top + height as i32,
+        };
+
+        unsafe {
+            analysis
+                .CreateAlphaTexture(
+                    texture,
+                    &rect,
+                    data.as_mut_ptr(),
+                    data.len().try_into().unwrap(),
+                )
+                .unwrap();
+        }
+
+        Some(GlyphImage {
+            left,
+            top,
+            width,
+            height,
+            data,
+        })
+    }
+
+    // Analyzes `glyph` for rasterization and returns its texture bounds, or `None` for no ink.
+    fn analysis(
+        &self,
+        glyph: u16,
+        size: f32,
+        offset: Vector2,
+        cleartype: bool,
+    ) -> (IDWriteGlyphRunAnalysis, Option<GlyphBounds>) {
         let run = self.run(&glyph, size);
         let mut bounds = RECT::default();
         let mut mode = DWRITE_RENDERING_MODE1::default();
@@ -270,33 +353,15 @@ impl FontFace {
                 .unwrap();
         }
 
-        if bounds.right <= bounds.left || bounds.bottom <= bounds.top {
-            return None;
-        }
+        let bounds =
+            (bounds.right > bounds.left && bounds.bottom > bounds.top).then(|| GlyphBounds {
+                left: bounds.left,
+                top: bounds.top,
+                width: (bounds.right - bounds.left) as u32,
+                height: (bounds.bottom - bounds.top) as u32,
+            });
 
-        let width = (bounds.right - bounds.left) as u32;
-        let height = (bounds.bottom - bounds.top) as u32;
-        let channels = if cleartype { 3 } else { 1 };
-        let mut data = vec![0; width as usize * height as usize * channels];
-
-        unsafe {
-            analysis
-                .CreateAlphaTexture(
-                    texture,
-                    &bounds,
-                    data.as_mut_ptr(),
-                    data.len().try_into().unwrap(),
-                )
-                .unwrap();
-        }
-
-        Some(GlyphImage {
-            left: bounds.left,
-            top: bounds.top,
-            width,
-            height,
-            data,
-        })
+        (analysis, bounds)
     }
 
     /// Returns the color layers of `glyph` from the font's default palette, or `None` if the
