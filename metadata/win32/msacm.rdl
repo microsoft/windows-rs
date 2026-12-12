@@ -249,19 +249,19 @@ mod Windows {
         const ACMFORMATTAGDETAILS_FORMATTAG_CHARS: i32 = 48;
         extern fn ACMFORMATTAGENUMCBA(hadid: HACMDRIVERID, paftd: LPACMFORMATTAGDETAILSA, dwInstance: DWORD_PTR, fdwSupport: DWORD) -> BOOL;
         extern fn ACMFORMATTAGENUMCBW(hadid: HACMDRIVERID, paftd: LPACMFORMATTAGDETAILSW, dwInstance: DWORD_PTR, fdwSupport: DWORD) -> BOOL;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const ACMHELPMSGCONTEXTHELP: String = "acmchoose_contexthelp";
         #[encoding("ansi")]
         const ACMHELPMSGCONTEXTHELPA: String = "acmchoose_contexthelp";
         #[encoding("utf-16")]
         const ACMHELPMSGCONTEXTHELPW: String = "acmchoose_contexthelp";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const ACMHELPMSGCONTEXTMENU: String = "acmchoose_contextmenu";
         #[encoding("ansi")]
         const ACMHELPMSGCONTEXTMENUA: String = "acmchoose_contextmenu";
         #[encoding("utf-16")]
         const ACMHELPMSGCONTEXTMENUW: String = "acmchoose_contextmenu";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const ACMHELPMSGSTRING: String = "acmchoose_help";
         #[encoding("ansi")]
         const ACMHELPMSGSTRINGA: String = "acmchoose_help";

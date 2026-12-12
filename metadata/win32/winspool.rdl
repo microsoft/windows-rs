@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        type ADDJOB_INFO_1 = ADDJOB_INFO_1A;
+        type ADDJOB_INFO_1 = ADDJOB_INFO_1W;
         struct ADDJOB_INFO_1A {
             Path: LPSTR,
             JobId: DWORD,
@@ -125,7 +125,7 @@ mod Windows {
             cbBuf: DWORD,
             pData: LPBYTE,
         }
-        type CORE_PRINTER_DRIVER = CORE_PRINTER_DRIVERA;
+        type CORE_PRINTER_DRIVER = CORE_PRINTER_DRIVERW;
         struct CORE_PRINTER_DRIVERA {
             CoreDriverGUID: GUID,
             ftDriverDate: FILETIME,
@@ -154,7 +154,7 @@ mod Windows {
         extern fn CorePrinterDriverInstalledA(#[in] #[opt] #[read_only] pszServer: LPCSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCSTR, #[in] CoreDriverGUID: GUID, #[in] ftDriverDate: FILETIME, #[in] dwlDriverVersion: DWORDLONG, #[out] pbDriverInstalled: *mut BOOL) -> HRESULT;
         #[library("WINSPOOL.DRV")]
         extern fn CorePrinterDriverInstalledW(#[in] #[opt] #[read_only] pszServer: LPCWSTR, #[in] #[opt] #[read_only] pszEnvironment: LPCWSTR, #[in] CoreDriverGUID: GUID, #[in] ftDriverDate: FILETIME, #[in] dwlDriverVersion: DWORDLONG, #[out] pbDriverInstalled: *mut BOOL) -> HRESULT;
-        type DATATYPES_INFO_1 = DATATYPES_INFO_1A;
+        type DATATYPES_INFO_1 = DATATYPES_INFO_1W;
         struct DATATYPES_INFO_1A {
             pName: LPSTR,
         }
@@ -165,7 +165,7 @@ mod Windows {
         const DI_CHANNEL: i32 = 1;
         const DI_MEMORYMAP_WRITE: i32 = 1;
         const DI_READ_SPOOL_JOB: i32 = 3;
-        type DOC_INFO_1 = DOC_INFO_1A;
+        type DOC_INFO_1 = DOC_INFO_1W;
         struct DOC_INFO_1A {
             pDocName: LPSTR,
             pOutputFile: LPSTR,
@@ -176,7 +176,7 @@ mod Windows {
             pOutputFile: LPWSTR,
             pDatatype: LPWSTR,
         }
-        type DOC_INFO_2 = DOC_INFO_2A;
+        type DOC_INFO_2 = DOC_INFO_2W;
         struct DOC_INFO_2A {
             pDocName: LPSTR,
             pOutputFile: LPSTR,
@@ -191,7 +191,7 @@ mod Windows {
             dwMode: DWORD,
             JobId: DWORD,
         }
-        type DOC_INFO_3 = DOC_INFO_3A;
+        type DOC_INFO_3 = DOC_INFO_3W;
         struct DOC_INFO_3A {
             pDocName: LPSTR,
             pOutputFile: LPSTR,
@@ -207,14 +207,14 @@ mod Windows {
         const DPD_DELETE_ALL_FILES: i32 = 4;
         const DPD_DELETE_SPECIFIC_VERSION: i32 = 2;
         const DPD_DELETE_UNUSED_FILES: i32 = 1;
-        type DRIVER_INFO_1 = DRIVER_INFO_1A;
+        type DRIVER_INFO_1 = DRIVER_INFO_1W;
         struct DRIVER_INFO_1A {
             pName: LPSTR,
         }
         struct DRIVER_INFO_1W {
             pName: LPWSTR,
         }
-        type DRIVER_INFO_2 = DRIVER_INFO_2A;
+        type DRIVER_INFO_2 = DRIVER_INFO_2W;
         struct DRIVER_INFO_2A {
             cVersion: DWORD,
             pName: LPSTR,
@@ -231,7 +231,7 @@ mod Windows {
             pDataFile: LPWSTR,
             pConfigFile: LPWSTR,
         }
-        type DRIVER_INFO_3 = DRIVER_INFO_3A;
+        type DRIVER_INFO_3 = DRIVER_INFO_3W;
         struct DRIVER_INFO_3A {
             cVersion: DWORD,
             pName: LPSTR,
@@ -256,7 +256,7 @@ mod Windows {
             pMonitorName: LPWSTR,
             pDefaultDataType: LPWSTR,
         }
-        type DRIVER_INFO_4 = DRIVER_INFO_4A;
+        type DRIVER_INFO_4 = DRIVER_INFO_4W;
         struct DRIVER_INFO_4A {
             cVersion: DWORD,
             pName: LPSTR,
@@ -283,7 +283,7 @@ mod Windows {
             pDefaultDataType: LPWSTR,
             pszzPreviousNames: LPWSTR,
         }
-        type DRIVER_INFO_5 = DRIVER_INFO_5A;
+        type DRIVER_INFO_5 = DRIVER_INFO_5W;
         struct DRIVER_INFO_5A {
             cVersion: DWORD,
             pName: LPSTR,
@@ -306,7 +306,7 @@ mod Windows {
             dwConfigVersion: DWORD,
             dwDriverVersion: DWORD,
         }
-        type DRIVER_INFO_6 = DRIVER_INFO_6A;
+        type DRIVER_INFO_6 = DRIVER_INFO_6W;
         struct DRIVER_INFO_6A {
             cVersion: DWORD,
             pName: LPSTR,
@@ -345,7 +345,7 @@ mod Windows {
             pszHardwareID: LPWSTR,
             pszProvider: LPWSTR,
         }
-        type DRIVER_INFO_8 = DRIVER_INFO_8A;
+        type DRIVER_INFO_8 = DRIVER_INFO_8W;
         struct DRIVER_INFO_8A {
             cVersion: DWORD,
             pName: LPSTR,
@@ -568,7 +568,7 @@ mod Windows {
         #[library("WINSPOOL.DRV")]
         extern fn ExtDeviceMode(#[in] #[opt] #[read_only] hWnd: HWND, #[in] #[opt] #[read_only] hInst: HANDLE, #[in] #[opt] #[out] pDevModeOutput: LPDEVMODEA, #[in] #[opt] #[read_only] pDeviceName: LPSTR, #[in] #[opt] #[read_only] pPort: LPSTR, #[in] #[opt] #[read_only] pDevModeInput: LPDEVMODEA, #[in] #[opt] #[read_only] pProfile: LPSTR, fMode: DWORD) -> LONG;
         const FORM_BUILTIN: i32 = 1;
-        type FORM_INFO_1 = FORM_INFO_1A;
+        type FORM_INFO_1 = FORM_INFO_1W;
         struct FORM_INFO_1A {
             Flags: DWORD,
             pName: LPSTR,
@@ -581,7 +581,7 @@ mod Windows {
             Size: SIZEL,
             ImageableArea: RECTL,
         }
-        type FORM_INFO_2 = FORM_INFO_2A;
+        type FORM_INFO_2 = FORM_INFO_2W;
         struct FORM_INFO_2A {
             Flags: DWORD,
             pName: LPCSTR,
@@ -702,7 +702,7 @@ mod Windows {
         const JOB_CONTROL_SEND_TOAST: i32 = 10;
         const JOB_CONTROL_SENT_TO_PRINTER: i32 = 6;
         const JOB_EXECUTE: i32 = 131088;
-        type JOB_INFO_1 = JOB_INFO_1A;
+        type JOB_INFO_1 = JOB_INFO_1W;
         struct JOB_INFO_1A {
             JobId: DWORD,
             pPrinterName: LPSTR,
@@ -733,7 +733,7 @@ mod Windows {
             PagesPrinted: DWORD,
             Submitted: SYSTEMTIME,
         }
-        type JOB_INFO_2 = JOB_INFO_2A;
+        type JOB_INFO_2 = JOB_INFO_2W;
         struct JOB_INFO_2A {
             JobId: DWORD,
             pPrinterName: LPSTR,
@@ -789,7 +789,7 @@ mod Windows {
             NextJobId: DWORD,
             Reserved: DWORD,
         }
-        type JOB_INFO_4 = JOB_INFO_4A;
+        type JOB_INFO_4 = JOB_INFO_4W;
         struct JOB_INFO_4A {
             JobId: DWORD,
             pPrinterName: LPSTR,
@@ -886,7 +886,7 @@ mod Windows {
         const JOB_STATUS_SPOOLING: i32 = 8;
         const JOB_STATUS_USER_INTERVENTION: i32 = 1024;
         const JOB_WRITE: i32 = 131088;
-        type LPADDJOB_INFO_1 = *mut ADDJOB_INFO_1A;
+        type LPADDJOB_INFO_1 = *mut ADDJOB_INFO_1W;
         type LPADDJOB_INFO_1A = *mut ADDJOB_INFO_1A;
         type LPADDJOB_INFO_1W = *mut ADDJOB_INFO_1W;
         type LPBIDI_DATA = *mut BIDI_DATA;
@@ -894,126 +894,126 @@ mod Windows {
         type LPBIDI_REQUEST_DATA = *mut BIDI_REQUEST_DATA;
         type LPBIDI_RESPONSE_CONTAINER = *mut BIDI_RESPONSE_CONTAINER;
         type LPBIDI_RESPONSE_DATA = *mut BIDI_RESPONSE_DATA;
-        type LPDATATYPES_INFO_1 = *mut DATATYPES_INFO_1A;
+        type LPDATATYPES_INFO_1 = *mut DATATYPES_INFO_1W;
         type LPDATATYPES_INFO_1A = *mut DATATYPES_INFO_1A;
         type LPDATATYPES_INFO_1W = *mut DATATYPES_INFO_1W;
-        type LPDOC_INFO_1 = *mut DOC_INFO_1A;
+        type LPDOC_INFO_1 = *mut DOC_INFO_1W;
         type LPDOC_INFO_1A = *mut DOC_INFO_1A;
         type LPDOC_INFO_1W = *mut DOC_INFO_1W;
-        type LPDOC_INFO_2 = *mut DOC_INFO_2A;
+        type LPDOC_INFO_2 = *mut DOC_INFO_2W;
         type LPDOC_INFO_2A = *mut DOC_INFO_2A;
         type LPDOC_INFO_2W = *mut DOC_INFO_2W;
-        type LPDOC_INFO_3 = *mut DOC_INFO_3A;
+        type LPDOC_INFO_3 = *mut DOC_INFO_3W;
         type LPDOC_INFO_3A = *mut DOC_INFO_3A;
         type LPDOC_INFO_3W = *mut DOC_INFO_3W;
-        type LPDRIVER_INFO_1 = *mut DRIVER_INFO_1A;
+        type LPDRIVER_INFO_1 = *mut DRIVER_INFO_1W;
         type LPDRIVER_INFO_1A = *mut DRIVER_INFO_1A;
         type LPDRIVER_INFO_1W = *mut DRIVER_INFO_1W;
-        type LPDRIVER_INFO_2 = *mut DRIVER_INFO_2A;
+        type LPDRIVER_INFO_2 = *mut DRIVER_INFO_2W;
         type LPDRIVER_INFO_2A = *mut DRIVER_INFO_2A;
         type LPDRIVER_INFO_2W = *mut DRIVER_INFO_2W;
-        type LPDRIVER_INFO_3 = *mut DRIVER_INFO_3A;
+        type LPDRIVER_INFO_3 = *mut DRIVER_INFO_3W;
         type LPDRIVER_INFO_3A = *mut DRIVER_INFO_3A;
         type LPDRIVER_INFO_3W = *mut DRIVER_INFO_3W;
-        type LPDRIVER_INFO_4 = *mut DRIVER_INFO_4A;
+        type LPDRIVER_INFO_4 = *mut DRIVER_INFO_4W;
         type LPDRIVER_INFO_4A = *mut DRIVER_INFO_4A;
         type LPDRIVER_INFO_4W = *mut DRIVER_INFO_4W;
-        type LPDRIVER_INFO_5 = *mut DRIVER_INFO_5A;
+        type LPDRIVER_INFO_5 = *mut DRIVER_INFO_5W;
         type LPDRIVER_INFO_5A = *mut DRIVER_INFO_5A;
         type LPDRIVER_INFO_5W = *mut DRIVER_INFO_5W;
-        type LPDRIVER_INFO_6 = *mut DRIVER_INFO_6A;
+        type LPDRIVER_INFO_6 = *mut DRIVER_INFO_6W;
         type LPDRIVER_INFO_6A = *mut DRIVER_INFO_6A;
         type LPDRIVER_INFO_6W = *mut DRIVER_INFO_6W;
-        type LPDRIVER_INFO_8 = *mut DRIVER_INFO_8A;
+        type LPDRIVER_INFO_8 = *mut DRIVER_INFO_8W;
         type LPDRIVER_INFO_8A = *mut DRIVER_INFO_8A;
         type LPDRIVER_INFO_8W = *mut DRIVER_INFO_8W;
-        type LPFORM_INFO_1 = *mut FORM_INFO_1A;
+        type LPFORM_INFO_1 = *mut FORM_INFO_1W;
         type LPFORM_INFO_1A = *mut FORM_INFO_1A;
         type LPFORM_INFO_1W = *mut FORM_INFO_1W;
-        type LPFORM_INFO_2 = *mut FORM_INFO_2A;
+        type LPFORM_INFO_2 = *mut FORM_INFO_2W;
         type LPFORM_INFO_2A = *mut FORM_INFO_2A;
         type LPFORM_INFO_2W = *mut FORM_INFO_2W;
-        type LPJOB_INFO_1 = *mut JOB_INFO_1A;
+        type LPJOB_INFO_1 = *mut JOB_INFO_1W;
         type LPJOB_INFO_1A = *mut JOB_INFO_1A;
         type LPJOB_INFO_1W = *mut JOB_INFO_1W;
-        type LPJOB_INFO_2 = *mut JOB_INFO_2A;
+        type LPJOB_INFO_2 = *mut JOB_INFO_2W;
         type LPJOB_INFO_2A = *mut JOB_INFO_2A;
         type LPJOB_INFO_2W = *mut JOB_INFO_2W;
         type LPJOB_INFO_3 = *mut JOB_INFO_3;
-        type LPJOB_INFO_4 = *mut JOB_INFO_4A;
+        type LPJOB_INFO_4 = *mut JOB_INFO_4W;
         type LPJOB_INFO_4A = *mut JOB_INFO_4A;
         type LPJOB_INFO_4W = *mut JOB_INFO_4W;
-        type LPMONITOR_INFO_1 = *mut MONITOR_INFO_1A;
+        type LPMONITOR_INFO_1 = *mut MONITOR_INFO_1W;
         type LPMONITOR_INFO_1A = *mut MONITOR_INFO_1A;
         type LPMONITOR_INFO_1W = *mut MONITOR_INFO_1W;
-        type LPMONITOR_INFO_2 = *mut MONITOR_INFO_2A;
+        type LPMONITOR_INFO_2 = *mut MONITOR_INFO_2W;
         type LPMONITOR_INFO_2A = *mut MONITOR_INFO_2A;
         type LPMONITOR_INFO_2W = *mut MONITOR_INFO_2W;
-        type LPPORT_INFO_1 = *mut PORT_INFO_1A;
+        type LPPORT_INFO_1 = *mut PORT_INFO_1W;
         type LPPORT_INFO_1A = *mut PORT_INFO_1A;
         type LPPORT_INFO_1W = *mut PORT_INFO_1W;
-        type LPPORT_INFO_2 = *mut PORT_INFO_2A;
+        type LPPORT_INFO_2 = *mut PORT_INFO_2W;
         type LPPORT_INFO_2A = *mut PORT_INFO_2A;
         type LPPORT_INFO_2W = *mut PORT_INFO_2W;
-        type LPPORT_INFO_3 = *mut PORT_INFO_3A;
+        type LPPORT_INFO_3 = *mut PORT_INFO_3W;
         type LPPORT_INFO_3A = *mut PORT_INFO_3A;
         type LPPORT_INFO_3W = *mut PORT_INFO_3W;
-        type LPPRINTER_DEFAULTS = *mut PRINTER_DEFAULTSA;
+        type LPPRINTER_DEFAULTS = *mut PRINTER_DEFAULTSW;
         type LPPRINTER_DEFAULTSA = *mut PRINTER_DEFAULTSA;
         type LPPRINTER_DEFAULTSW = *mut PRINTER_DEFAULTSW;
-        type LPPRINTER_ENUM_VALUES = *mut PRINTER_ENUM_VALUESA;
+        type LPPRINTER_ENUM_VALUES = *mut PRINTER_ENUM_VALUESW;
         type LPPRINTER_ENUM_VALUESA = *mut PRINTER_ENUM_VALUESA;
         type LPPRINTER_ENUM_VALUESW = *mut PRINTER_ENUM_VALUESW;
-        type LPPRINTER_INFO_1 = *mut PRINTER_INFO_1A;
+        type LPPRINTER_INFO_1 = *mut PRINTER_INFO_1W;
         type LPPRINTER_INFO_1A = *mut PRINTER_INFO_1A;
         type LPPRINTER_INFO_1W = *mut PRINTER_INFO_1W;
-        type LPPRINTER_INFO_2 = *mut PRINTER_INFO_2A;
+        type LPPRINTER_INFO_2 = *mut PRINTER_INFO_2W;
         type LPPRINTER_INFO_2A = *mut PRINTER_INFO_2A;
         type LPPRINTER_INFO_2W = *mut PRINTER_INFO_2W;
         type LPPRINTER_INFO_3 = *mut PRINTER_INFO_3;
-        type LPPRINTER_INFO_4 = *mut PRINTER_INFO_4A;
+        type LPPRINTER_INFO_4 = *mut PRINTER_INFO_4W;
         type LPPRINTER_INFO_4A = *mut PRINTER_INFO_4A;
         type LPPRINTER_INFO_4W = *mut PRINTER_INFO_4W;
-        type LPPRINTER_INFO_5 = *mut PRINTER_INFO_5A;
+        type LPPRINTER_INFO_5 = *mut PRINTER_INFO_5W;
         type LPPRINTER_INFO_5A = *mut PRINTER_INFO_5A;
         type LPPRINTER_INFO_5W = *mut PRINTER_INFO_5W;
         type LPPRINTER_INFO_6 = *mut PRINTER_INFO_6;
-        type LPPRINTER_INFO_7 = *mut PRINTER_INFO_7A;
+        type LPPRINTER_INFO_7 = *mut PRINTER_INFO_7W;
         type LPPRINTER_INFO_7A = *mut PRINTER_INFO_7A;
         type LPPRINTER_INFO_7W = *mut PRINTER_INFO_7W;
-        type LPPRINTER_INFO_8 = *mut PRINTER_INFO_8A;
+        type LPPRINTER_INFO_8 = *mut PRINTER_INFO_8W;
         type LPPRINTER_INFO_8A = *mut PRINTER_INFO_8A;
         type LPPRINTER_INFO_8W = *mut PRINTER_INFO_8W;
-        type LPPRINTER_INFO_9 = *mut PRINTER_INFO_9A;
+        type LPPRINTER_INFO_9 = *mut PRINTER_INFO_9W;
         type LPPRINTER_INFO_9A = *mut PRINTER_INFO_9A;
         type LPPRINTER_INFO_9W = *mut PRINTER_INFO_9W;
         type LPPRINTER_NOTIFY_INFO = *mut PRINTER_NOTIFY_INFO;
         type LPPRINTER_NOTIFY_INFO_DATA = *mut PRINTER_NOTIFY_INFO_DATA;
         type LPPRINTER_NOTIFY_OPTIONS = *mut PRINTER_NOTIFY_OPTIONS;
         type LPPRINTER_NOTIFY_OPTIONS_TYPE = *mut PRINTER_NOTIFY_OPTIONS_TYPE;
-        type LPPRINTER_OPTIONS = *mut PRINTER_OPTIONSA;
+        type LPPRINTER_OPTIONS = *mut PRINTER_OPTIONSW;
         type LPPRINTER_OPTIONSA = *mut PRINTER_OPTIONSA;
         type LPPRINTER_OPTIONSW = *mut PRINTER_OPTIONSW;
-        type LPPRINTPROCESSOR_INFO_1 = *mut PRINTPROCESSOR_INFO_1A;
+        type LPPRINTPROCESSOR_INFO_1 = *mut PRINTPROCESSOR_INFO_1W;
         type LPPRINTPROCESSOR_INFO_1A = *mut PRINTPROCESSOR_INFO_1A;
         type LPPRINTPROCESSOR_INFO_1W = *mut PRINTPROCESSOR_INFO_1W;
-        type LPPROVIDOR_INFO_1 = *mut PROVIDOR_INFO_1A;
+        type LPPROVIDOR_INFO_1 = *mut PROVIDOR_INFO_1W;
         type LPPROVIDOR_INFO_1A = *mut PROVIDOR_INFO_1A;
         type LPPROVIDOR_INFO_1W = *mut PROVIDOR_INFO_1W;
-        type LPPROVIDOR_INFO_2 = *mut PROVIDOR_INFO_2A;
+        type LPPROVIDOR_INFO_2 = *mut PROVIDOR_INFO_2W;
         type LPPROVIDOR_INFO_2A = *mut PROVIDOR_INFO_2A;
         type LPPROVIDOR_INFO_2W = *mut PROVIDOR_INFO_2W;
         const MAX_FORM_KEYWORD_LENGTH: i32 = 64;
         const MAX_PRIORITY: i32 = 99;
         const MIN_PRIORITY: i32 = 1;
-        type MONITOR_INFO_1 = MONITOR_INFO_1A;
+        type MONITOR_INFO_1 = MONITOR_INFO_1W;
         struct MONITOR_INFO_1A {
             pName: LPSTR,
         }
         struct MONITOR_INFO_1W {
             pName: LPWSTR,
         }
-        type MONITOR_INFO_2 = MONITOR_INFO_2A;
+        type MONITOR_INFO_2 = MONITOR_INFO_2W;
         struct MONITOR_INFO_2A {
             pName: LPSTR,
             pEnvironment: LPSTR,
@@ -1036,7 +1036,7 @@ mod Windows {
         extern fn OpenPrinterA(#[in] #[opt] #[read_only] pPrinterName: LPSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] #[read_only] pDefault: LPPRINTER_DEFAULTSA) -> BOOL;
         #[library("WINSPOOL.DRV")]
         extern fn OpenPrinterW(#[in] #[opt] #[read_only] pPrinterName: LPWSTR, #[out] phPrinter: LPHANDLE, #[in] #[opt] #[read_only] pDefault: LPPRINTER_DEFAULTSW) -> BOOL;
-        type PADDJOB_INFO_1 = *mut ADDJOB_INFO_1A;
+        type PADDJOB_INFO_1 = *mut ADDJOB_INFO_1W;
         type PADDJOB_INFO_1A = *mut ADDJOB_INFO_1A;
         type PADDJOB_INFO_1W = *mut ADDJOB_INFO_1W;
         type PBIDI_DATA = *mut BIDI_DATA;
@@ -1045,72 +1045,72 @@ mod Windows {
         type PBIDI_RESPONSE_CONTAINER = *mut BIDI_RESPONSE_CONTAINER;
         type PBIDI_RESPONSE_DATA = *mut BIDI_RESPONSE_DATA;
         type PBINARY_CONTAINER = *mut BINARY_CONTAINER;
-        type PCORE_PRINTER_DRIVER = *mut CORE_PRINTER_DRIVERA;
+        type PCORE_PRINTER_DRIVER = *mut CORE_PRINTER_DRIVERW;
         type PCORE_PRINTER_DRIVERA = *mut CORE_PRINTER_DRIVERA;
         type PCORE_PRINTER_DRIVERW = *mut CORE_PRINTER_DRIVERW;
-        type PDATATYPES_INFO_1 = *mut DATATYPES_INFO_1A;
+        type PDATATYPES_INFO_1 = *mut DATATYPES_INFO_1W;
         type PDATATYPES_INFO_1A = *mut DATATYPES_INFO_1A;
         type PDATATYPES_INFO_1W = *mut DATATYPES_INFO_1W;
-        type PDOC_INFO_1 = *mut DOC_INFO_1A;
+        type PDOC_INFO_1 = *mut DOC_INFO_1W;
         type PDOC_INFO_1A = *mut DOC_INFO_1A;
         type PDOC_INFO_1W = *mut DOC_INFO_1W;
-        type PDOC_INFO_2 = *mut DOC_INFO_2A;
+        type PDOC_INFO_2 = *mut DOC_INFO_2W;
         type PDOC_INFO_2A = *mut DOC_INFO_2A;
         type PDOC_INFO_2W = *mut DOC_INFO_2W;
-        type PDOC_INFO_3 = *mut DOC_INFO_3A;
+        type PDOC_INFO_3 = *mut DOC_INFO_3W;
         type PDOC_INFO_3A = *mut DOC_INFO_3A;
         type PDOC_INFO_3W = *mut DOC_INFO_3W;
-        type PDRIVER_INFO_1 = *mut DRIVER_INFO_1A;
+        type PDRIVER_INFO_1 = *mut DRIVER_INFO_1W;
         type PDRIVER_INFO_1A = *mut DRIVER_INFO_1A;
         type PDRIVER_INFO_1W = *mut DRIVER_INFO_1W;
-        type PDRIVER_INFO_2 = *mut DRIVER_INFO_2A;
+        type PDRIVER_INFO_2 = *mut DRIVER_INFO_2W;
         type PDRIVER_INFO_2A = *mut DRIVER_INFO_2A;
         type PDRIVER_INFO_2W = *mut DRIVER_INFO_2W;
-        type PDRIVER_INFO_3 = *mut DRIVER_INFO_3A;
+        type PDRIVER_INFO_3 = *mut DRIVER_INFO_3W;
         type PDRIVER_INFO_3A = *mut DRIVER_INFO_3A;
         type PDRIVER_INFO_3W = *mut DRIVER_INFO_3W;
-        type PDRIVER_INFO_4 = *mut DRIVER_INFO_4A;
+        type PDRIVER_INFO_4 = *mut DRIVER_INFO_4W;
         type PDRIVER_INFO_4A = *mut DRIVER_INFO_4A;
         type PDRIVER_INFO_4W = *mut DRIVER_INFO_4W;
-        type PDRIVER_INFO_5 = *mut DRIVER_INFO_5A;
+        type PDRIVER_INFO_5 = *mut DRIVER_INFO_5W;
         type PDRIVER_INFO_5A = *mut DRIVER_INFO_5A;
         type PDRIVER_INFO_5W = *mut DRIVER_INFO_5W;
-        type PDRIVER_INFO_6 = *mut DRIVER_INFO_6A;
+        type PDRIVER_INFO_6 = *mut DRIVER_INFO_6W;
         type PDRIVER_INFO_6A = *mut DRIVER_INFO_6A;
         type PDRIVER_INFO_6W = *mut DRIVER_INFO_6W;
-        type PDRIVER_INFO_8 = *mut DRIVER_INFO_8A;
+        type PDRIVER_INFO_8 = *mut DRIVER_INFO_8W;
         type PDRIVER_INFO_8A = *mut DRIVER_INFO_8A;
         type PDRIVER_INFO_8W = *mut DRIVER_INFO_8W;
-        type PFORM_INFO_1 = *mut FORM_INFO_1A;
+        type PFORM_INFO_1 = *mut FORM_INFO_1W;
         type PFORM_INFO_1A = *mut FORM_INFO_1A;
         type PFORM_INFO_1W = *mut FORM_INFO_1W;
-        type PFORM_INFO_2 = *mut FORM_INFO_2A;
+        type PFORM_INFO_2 = *mut FORM_INFO_2W;
         type PFORM_INFO_2A = *mut FORM_INFO_2A;
         type PFORM_INFO_2W = *mut FORM_INFO_2W;
-        type PJOB_INFO_1 = *mut JOB_INFO_1A;
+        type PJOB_INFO_1 = *mut JOB_INFO_1W;
         type PJOB_INFO_1A = *mut JOB_INFO_1A;
         type PJOB_INFO_1W = *mut JOB_INFO_1W;
-        type PJOB_INFO_2 = *mut JOB_INFO_2A;
+        type PJOB_INFO_2 = *mut JOB_INFO_2W;
         type PJOB_INFO_2A = *mut JOB_INFO_2A;
         type PJOB_INFO_2W = *mut JOB_INFO_2W;
         type PJOB_INFO_3 = *mut JOB_INFO_3;
-        type PJOB_INFO_4 = *mut JOB_INFO_4A;
+        type PJOB_INFO_4 = *mut JOB_INFO_4W;
         type PJOB_INFO_4A = *mut JOB_INFO_4A;
         type PJOB_INFO_4W = *mut JOB_INFO_4W;
-        type PMONITOR_INFO_1 = *mut MONITOR_INFO_1A;
+        type PMONITOR_INFO_1 = *mut MONITOR_INFO_1W;
         type PMONITOR_INFO_1A = *mut MONITOR_INFO_1A;
         type PMONITOR_INFO_1W = *mut MONITOR_INFO_1W;
-        type PMONITOR_INFO_2 = *mut MONITOR_INFO_2A;
+        type PMONITOR_INFO_2 = *mut MONITOR_INFO_2W;
         type PMONITOR_INFO_2A = *mut MONITOR_INFO_2A;
         type PMONITOR_INFO_2W = *mut MONITOR_INFO_2W;
-        type PORT_INFO_1 = PORT_INFO_1A;
+        type PORT_INFO_1 = PORT_INFO_1W;
         struct PORT_INFO_1A {
             pName: LPSTR,
         }
         struct PORT_INFO_1W {
             pName: LPWSTR,
         }
-        type PORT_INFO_2 = PORT_INFO_2A;
+        type PORT_INFO_2 = PORT_INFO_2W;
         struct PORT_INFO_2A {
             pPortName: LPSTR,
             pMonitorName: LPSTR,
@@ -1125,7 +1125,7 @@ mod Windows {
             fPortType: DWORD,
             Reserved: DWORD,
         }
-        type PORT_INFO_3 = PORT_INFO_3A;
+        type PORT_INFO_3 = PORT_INFO_3W;
         struct PORT_INFO_3A {
             dwStatus: DWORD,
             pszStatus: LPSTR,
@@ -1164,63 +1164,63 @@ mod Windows {
         const PPCAPS_REVERSE_PAGES_FOR_REVERSE_DUPLEX: i32 = 1;
         const PPCAPS_RIGHT_THEN_DOWN: i32 = 1;
         const PPCAPS_SQUARE_SCALING: i32 = 1;
-        type PPORT_INFO_1 = *mut PORT_INFO_1A;
+        type PPORT_INFO_1 = *mut PORT_INFO_1W;
         type PPORT_INFO_1A = *mut PORT_INFO_1A;
         type PPORT_INFO_1W = *mut PORT_INFO_1W;
-        type PPORT_INFO_2 = *mut PORT_INFO_2A;
+        type PPORT_INFO_2 = *mut PORT_INFO_2W;
         type PPORT_INFO_2A = *mut PORT_INFO_2A;
         type PPORT_INFO_2W = *mut PORT_INFO_2W;
-        type PPORT_INFO_3 = *mut PORT_INFO_3A;
+        type PPORT_INFO_3 = *mut PORT_INFO_3W;
         type PPORT_INFO_3A = *mut PORT_INFO_3A;
         type PPORT_INFO_3W = *mut PORT_INFO_3W;
-        type PPRINTER_CONNECTION_INFO_1 = *mut PRINTER_CONNECTION_INFO_1A;
+        type PPRINTER_CONNECTION_INFO_1 = *mut PRINTER_CONNECTION_INFO_1W;
         type PPRINTER_CONNECTION_INFO_1A = *mut PRINTER_CONNECTION_INFO_1A;
         type PPRINTER_CONNECTION_INFO_1W = *mut PRINTER_CONNECTION_INFO_1W;
-        type PPRINTER_DEFAULTS = *mut PRINTER_DEFAULTSA;
+        type PPRINTER_DEFAULTS = *mut PRINTER_DEFAULTSW;
         type PPRINTER_DEFAULTSA = *mut PRINTER_DEFAULTSA;
         type PPRINTER_DEFAULTSW = *mut PRINTER_DEFAULTSW;
-        type PPRINTER_ENUM_VALUES = *mut PRINTER_ENUM_VALUESA;
+        type PPRINTER_ENUM_VALUES = *mut PRINTER_ENUM_VALUESW;
         type PPRINTER_ENUM_VALUESA = *mut PRINTER_ENUM_VALUESA;
         type PPRINTER_ENUM_VALUESW = *mut PRINTER_ENUM_VALUESW;
-        type PPRINTER_INFO_1 = *mut PRINTER_INFO_1A;
+        type PPRINTER_INFO_1 = *mut PRINTER_INFO_1W;
         type PPRINTER_INFO_1A = *mut PRINTER_INFO_1A;
         type PPRINTER_INFO_1W = *mut PRINTER_INFO_1W;
-        type PPRINTER_INFO_2 = *mut PRINTER_INFO_2A;
+        type PPRINTER_INFO_2 = *mut PRINTER_INFO_2W;
         type PPRINTER_INFO_2A = *mut PRINTER_INFO_2A;
         type PPRINTER_INFO_2W = *mut PRINTER_INFO_2W;
         type PPRINTER_INFO_3 = *mut PRINTER_INFO_3;
-        type PPRINTER_INFO_4 = *mut PRINTER_INFO_4A;
+        type PPRINTER_INFO_4 = *mut PRINTER_INFO_4W;
         type PPRINTER_INFO_4A = *mut PRINTER_INFO_4A;
         type PPRINTER_INFO_4W = *mut PRINTER_INFO_4W;
-        type PPRINTER_INFO_5 = *mut PRINTER_INFO_5A;
+        type PPRINTER_INFO_5 = *mut PRINTER_INFO_5W;
         type PPRINTER_INFO_5A = *mut PRINTER_INFO_5A;
         type PPRINTER_INFO_5W = *mut PRINTER_INFO_5W;
         type PPRINTER_INFO_6 = *mut PRINTER_INFO_6;
-        type PPRINTER_INFO_7 = *mut PRINTER_INFO_7A;
+        type PPRINTER_INFO_7 = *mut PRINTER_INFO_7W;
         type PPRINTER_INFO_7A = *mut PRINTER_INFO_7A;
         type PPRINTER_INFO_7W = *mut PRINTER_INFO_7W;
-        type PPRINTER_INFO_8 = *mut PRINTER_INFO_8A;
+        type PPRINTER_INFO_8 = *mut PRINTER_INFO_8W;
         type PPRINTER_INFO_8A = *mut PRINTER_INFO_8A;
         type PPRINTER_INFO_8W = *mut PRINTER_INFO_8W;
-        type PPRINTER_INFO_9 = *mut PRINTER_INFO_9A;
+        type PPRINTER_INFO_9 = *mut PRINTER_INFO_9W;
         type PPRINTER_INFO_9A = *mut PRINTER_INFO_9A;
         type PPRINTER_INFO_9W = *mut PRINTER_INFO_9W;
         type PPRINTER_NOTIFY_INFO = *mut PRINTER_NOTIFY_INFO;
         type PPRINTER_NOTIFY_INFO_DATA = *mut PRINTER_NOTIFY_INFO_DATA;
         type PPRINTER_NOTIFY_OPTIONS = *mut PRINTER_NOTIFY_OPTIONS;
         type PPRINTER_NOTIFY_OPTIONS_TYPE = *mut PRINTER_NOTIFY_OPTIONS_TYPE;
-        type PPRINTER_OPTIONS = *mut PRINTER_OPTIONSA;
+        type PPRINTER_OPTIONS = *mut PRINTER_OPTIONSW;
         type PPRINTER_OPTIONSA = *mut PRINTER_OPTIONSA;
         type PPRINTER_OPTIONSW = *mut PRINTER_OPTIONSW;
         type PPRINTPROCESSOR_CAPS_1 = *mut PRINTPROCESSOR_CAPS_1;
         type PPRINTPROCESSOR_CAPS_2 = *mut PRINTPROCESSOR_CAPS_2;
-        type PPRINTPROCESSOR_INFO_1 = *mut PRINTPROCESSOR_INFO_1A;
+        type PPRINTPROCESSOR_INFO_1 = *mut PRINTPROCESSOR_INFO_1W;
         type PPRINTPROCESSOR_INFO_1A = *mut PRINTPROCESSOR_INFO_1A;
         type PPRINTPROCESSOR_INFO_1W = *mut PRINTPROCESSOR_INFO_1W;
-        type PPROVIDOR_INFO_1 = *mut PROVIDOR_INFO_1A;
+        type PPROVIDOR_INFO_1 = *mut PROVIDOR_INFO_1W;
         type PPROVIDOR_INFO_1A = *mut PROVIDOR_INFO_1A;
         type PPROVIDOR_INFO_1W = *mut PROVIDOR_INFO_1W;
-        type PPROVIDOR_INFO_2 = *mut PROVIDOR_INFO_2A;
+        type PPROVIDOR_INFO_2 = *mut PROVIDOR_INFO_2W;
         type PPROVIDOR_INFO_2A = *mut PROVIDOR_INFO_2A;
         type PPROVIDOR_INFO_2W = *mut PROVIDOR_INFO_2W;
         const PRINTER_ACCESS_ADMINISTER: i32 = 4;
@@ -1278,7 +1278,7 @@ mod Windows {
         const PRINTER_CHANGE_SET_PRINTER_DRIVER: i32 = 536870912;
         const PRINTER_CHANGE_TIMEOUT: u32 = 2147483648;
         const PRINTER_CHANGE_WRITE_JOB: i32 = 2048;
-        type PRINTER_CONNECTION_INFO_1 = PRINTER_CONNECTION_INFO_1A;
+        type PRINTER_CONNECTION_INFO_1 = PRINTER_CONNECTION_INFO_1W;
         struct PRINTER_CONNECTION_INFO_1A {
             dwFlags: DWORD,
             pszDriverName: LPSTR,
@@ -1293,7 +1293,7 @@ mod Windows {
         const PRINTER_CONTROL_PURGE: i32 = 3;
         const PRINTER_CONTROL_RESUME: i32 = 2;
         const PRINTER_CONTROL_SET_STATUS: i32 = 4;
-        type PRINTER_DEFAULTS = PRINTER_DEFAULTSA;
+        type PRINTER_DEFAULTS = PRINTER_DEFAULTSW;
         struct PRINTER_DEFAULTSA {
             pDatatype: LPSTR,
             pDevMode: LPDEVMODEA,
@@ -1340,7 +1340,7 @@ mod Windows {
         const PRINTER_ENUM_NETWORK: i32 = 64;
         const PRINTER_ENUM_REMOTE: i32 = 16;
         const PRINTER_ENUM_SHARED: i32 = 32;
-        type PRINTER_ENUM_VALUES = PRINTER_ENUM_VALUESA;
+        type PRINTER_ENUM_VALUES = PRINTER_ENUM_VALUESW;
         struct PRINTER_ENUM_VALUESA {
             pValueName: LPSTR,
             cbValueName: DWORD,
@@ -1362,7 +1362,7 @@ mod Windows {
         const PRINTER_ERROR_SEVERE: i32 = 536870912;
         const PRINTER_ERROR_WARNING: i32 = 1073741824;
         const PRINTER_EXECUTE: i32 = 131080;
-        type PRINTER_INFO_1 = PRINTER_INFO_1A;
+        type PRINTER_INFO_1 = PRINTER_INFO_1W;
         struct PRINTER_INFO_1A {
             Flags: DWORD,
             pDescription: LPSTR,
@@ -1375,7 +1375,7 @@ mod Windows {
             pName: LPWSTR,
             pComment: LPWSTR,
         }
-        type PRINTER_INFO_2 = PRINTER_INFO_2A;
+        type PRINTER_INFO_2 = PRINTER_INFO_2W;
         struct PRINTER_INFO_2A {
             pServerName: LPSTR,
             pPrinterName: LPSTR,
@@ -1425,7 +1425,7 @@ mod Windows {
         struct PRINTER_INFO_3 {
             pSecurityDescriptor: PSECURITY_DESCRIPTOR,
         }
-        type PRINTER_INFO_4 = PRINTER_INFO_4A;
+        type PRINTER_INFO_4 = PRINTER_INFO_4W;
         struct PRINTER_INFO_4A {
             pPrinterName: LPSTR,
             pServerName: LPSTR,
@@ -1436,7 +1436,7 @@ mod Windows {
             pServerName: LPWSTR,
             Attributes: DWORD,
         }
-        type PRINTER_INFO_5 = PRINTER_INFO_5A;
+        type PRINTER_INFO_5 = PRINTER_INFO_5W;
         struct PRINTER_INFO_5A {
             pPrinterName: LPSTR,
             pPortName: LPSTR,
@@ -1454,7 +1454,7 @@ mod Windows {
         struct PRINTER_INFO_6 {
             dwStatus: DWORD,
         }
-        type PRINTER_INFO_7 = PRINTER_INFO_7A;
+        type PRINTER_INFO_7 = PRINTER_INFO_7W;
         struct PRINTER_INFO_7A {
             pszObjectGUID: LPSTR,
             dwAction: DWORD,
@@ -1463,14 +1463,14 @@ mod Windows {
             pszObjectGUID: LPWSTR,
             dwAction: DWORD,
         }
-        type PRINTER_INFO_8 = PRINTER_INFO_8A;
+        type PRINTER_INFO_8 = PRINTER_INFO_8W;
         struct PRINTER_INFO_8A {
             pDevMode: LPDEVMODEA,
         }
         struct PRINTER_INFO_8W {
             pDevMode: LPDEVMODEW,
         }
-        type PRINTER_INFO_9 = PRINTER_INFO_9A;
+        type PRINTER_INFO_9 = PRINTER_INFO_9W;
         struct PRINTER_INFO_9A {
             pDevMode: LPDEVMODEA,
         }
@@ -1544,7 +1544,7 @@ mod Windows {
             pFields: PWORD,
         }
         const PRINTER_NOTIFY_TYPE: i32 = 0;
-        type PRINTER_OPTIONS = PRINTER_OPTIONSA;
+        type PRINTER_OPTIONS = PRINTER_OPTIONSW;
         struct PRINTER_OPTIONSA {
             cbSize: UINT,
             dwFlags: DWORD,
@@ -1606,7 +1606,7 @@ mod Windows {
             dwBookletHandlingCaps: DWORD,
             dwScalingCaps: DWORD,
         }
-        type PRINTPROCESSOR_INFO_1 = PRINTPROCESSOR_INFO_1A;
+        type PRINTPROCESSOR_INFO_1 = PRINTPROCESSOR_INFO_1W;
         struct PRINTPROCESSOR_INFO_1A {
             pName: LPSTR,
         }
@@ -1625,7 +1625,7 @@ mod Windows {
             context: PRINT_EXECUTION_CONTEXT,
             clientAppPID: DWORD,
         }
-        type PROVIDOR_INFO_1 = PROVIDOR_INFO_1A;
+        type PROVIDOR_INFO_1 = PROVIDOR_INFO_1W;
         struct PROVIDOR_INFO_1A {
             pName: LPSTR,
             pEnvironment: LPSTR,
@@ -1636,7 +1636,7 @@ mod Windows {
             pEnvironment: LPWSTR,
             pDLLName: LPWSTR,
         }
-        type PROVIDOR_INFO_2 = PROVIDOR_INFO_2A;
+        type PROVIDOR_INFO_2 = PROVIDOR_INFO_2W;
         struct PROVIDOR_INFO_2A {
             pOrder: LPSTR,
         }
@@ -1687,174 +1687,174 @@ mod Windows {
         const SERVER_NOTIFY_TYPE: i32 = 2;
         const SERVER_READ: i32 = 131074;
         const SERVER_WRITE: i32 = 131075;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_ASSET_NUMBER: String = "assetNumber";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_BYTES_PER_MINUTE: String = "bytesPerMinute";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_DESCRIPTION: String = "description";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_DRIVER_KEY: String = "DsDriver";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_DRIVER_NAME: String = "driverName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_DRIVER_VERSION: String = "driverVersion";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_FLAGS: String = "flags";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_LOCATION: String = "location";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PORT_NAME: String = "portName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINTER_CLASS: String = "printQueue";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINTER_LOCATIONS: String = "printerLocations";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINTER_MODEL: String = "printerModel";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINTER_NAME: String = "printerName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINTER_NAME_ALIASES: String = "printerNameAliases";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_ATTRIBUTES: String = "printAttributes";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_BIN_NAMES: String = "printBinNames";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_COLLATE: String = "printCollate";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_COLOR: String = "printColor";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_DUPLEX_SUPPORTED: String = "printDuplexSupported";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_END_TIME: String = "printEndTime";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_IPP_COMPRESSION_SUPPORTED: String = "ippCompressionSupported";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_KEEP_PRINTED_JOBS: String = "printKeepPrintedJobs";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_LANGUAGE: String = "printLanguage";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MAC_ADDRESS: String = "printMACAddress";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MAX_RESOLUTION_SUPPORTED: String = "printMaxResolutionSupported";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MAX_X_EXTENT: String = "printMaxXExtent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MAX_Y_EXTENT: String = "printMaxYExtent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MEDIA_READY: String = "printMediaReady";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MEDIA_SUPPORTED: String = "printMediaSupported";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MEMORY: String = "printMemory";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MIN_X_EXTENT: String = "printMinXExtent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_MIN_Y_EXTENT: String = "printMinYExtent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_NETWORK_ADDRESS: String = "printNetworkAddress";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_NOTIFY: String = "printNotify";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_NUMBER_UP: String = "printNumberUp";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_ORIENTATIONS_SUPPORTED: String = "printOrientationsSupported";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_OWNER: String = "printOwner";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_PAGES_PER_MINUTE: String = "printPagesPerMinute";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_RATE: String = "printRate";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_RATE_UNIT: String = "printRateUnit";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_SEPARATOR_FILE: String = "printSeparatorFile";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_SHARE_NAME: String = "printShareName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_SPOOLING: String = "printSpooling";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_STAPLING_SUPPORTED: String = "printStaplingSupported";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_START_TIME: String = "printStartTime";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRINT_STATUS: String = "printStatus";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_PRIORITY: String = "priority";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_SERVER_NAME: String = "serverName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_SHORT_SERVER_NAME: String = "shortServerName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_SPOOLER_KEY: String = "DsSpooler";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_UNC_NAME: String = "uNCName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_URL: String = "url";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_USER_KEY: String = "DsUser";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLDS_VERSION_NUMBER: String = "versionNumber";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_ALLOW_USER_MANAGEFORMS: String = "AllowUserManageForms";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_ARCHITECTURE: String = "Architecture";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_BEEP_ENABLED: String = "BeepEnabled";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_DEFAULT_SPOOL_DIRECTORY: String = "DefaultSpoolDirectory";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_DNS_MACHINE_NAME: String = "DNSMachineName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_DS_PRESENT: String = "DsPresent";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_DS_PRESENT_FOR_USER: String = "DsPresentForUser";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_EVENT_LOG: String = "EventLog";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_MAJOR_VERSION: String = "MajorVersion";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_MINOR_VERSION: String = "MinorVersion";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_NET_POPUP: String = "NetPopup";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_NET_POPUP_TO_COMPUTER: String = "NetPopupToComputer";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_OS_VERSION: String = "OSVersion";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_OS_VERSIONEX: String = "OSVersionEx";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PORT_THREAD_PRIORITY: String = "PortThreadPriority";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PORT_THREAD_PRIORITY_DEFAULT: String = "PortThreadPriorityDefault";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_DRIVER_ISOLATION_EXECUTION_POLICY: String = "PrintDriverIsolationExecutionPolicy";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_DRIVER_ISOLATION_GROUPS: String = "PrintDriverIsolationGroups";
         const SPLREG_PRINT_DRIVER_ISOLATION_GROUPS_SEPARATOR: u16 = 92;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_DRIVER_ISOLATION_IDLE_TIMEOUT: String = "PrintDriverIsolationIdleTimeout";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_DRIVER_ISOLATION_MAX_OBJECTS_BEFORE_RECYCLE: String = "PrintDriverIsolationMaxobjsBeforeRecycle";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_DRIVER_ISOLATION_OVERRIDE_POLICY: String = "PrintDriverIsolationOverrideCompat";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_DRIVER_ISOLATION_TIME_BEFORE_RECYCLE: String = "PrintDriverIsolationTimeBeforeRecycle";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_PRINT_QUEUE_V4_DRIVER_DIRECTORY: String = "PrintQueueV4DriverDirectory";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_REMOTE_FAX: String = "RemoteFax";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_RESTART_JOB_ON_POOL_ENABLED: String = "RestartJobOnPoolEnabled";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_RESTART_JOB_ON_POOL_ERROR: String = "RestartJobOnPoolError";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_RETRY_POPUP: String = "RetryPopup";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_SCHEDULER_THREAD_PRIORITY: String = "SchedulerThreadPriority";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_SCHEDULER_THREAD_PRIORITY_DEFAULT: String = "SchedulerThreadPriorityDefault";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SPLREG_WEBSHAREMGMT: String = "WebShareMgmt";
         const SPOOL_FILE_PERSISTENT: i32 = 1;
         const SPOOL_FILE_TEMPORARY: i32 = 2;

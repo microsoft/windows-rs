@@ -62,7 +62,7 @@ mod Windows {
         type PMAGCOLOREFFECT = *mut MAGCOLOREFFECT;
         type PMAGIMAGEHEADER = *mut MAGIMAGEHEADER;
         type PMAGTRANSFORM = *mut MAGTRANSFORM;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_MAGNIFIER: String = "Magnifier";
         #[encoding("ansi")]
         const WC_MAGNIFIERA: String = "Magnifier";

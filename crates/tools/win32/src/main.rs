@@ -917,6 +917,8 @@ fn sdk_arguments(include: &Path, resource: &Path) -> Result<Vec<String>, std::io
             .to_string(),
         "-resource-dir".into(),
         std::fs::canonicalize(resource)?.display().to_string(),
+        "-DUNICODE".into(),
+        "-D_UNICODE".into(),
     ];
     for directory in ["ucrt", "um", "shared", "winrt", "cppwinrt"] {
         arguments.extend([
@@ -927,9 +929,9 @@ fn sdk_arguments(include: &Path, resource: &Path) -> Result<Vec<String>, std::io
     Ok(arguments)
 }
 
-/// Headers parse without UNICODE; this variant identifies the macros that switch A/W declarations.
+/// Headers parse with UNICODE; this variant identifies the macros that switch A/W declarations.
 fn alias_variants() -> Vec<Vec<String>> {
-    vec![vec!["-DUNICODE".into(), "-D_UNICODE".into()]]
+    vec![vec!["-UUNICODE".into(), "-U_UNICODE".into()]]
 }
 
 fn guid_inputs(headers: &[String], arguments: &[String]) -> Vec<Input> {

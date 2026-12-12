@@ -456,7 +456,7 @@ mod Windows {
         #[encoding("utf-16")]
         const LDAP_TTL_EXTENDED_OP_OID_W: String = "1.3.6.1.4.1.1466.101.119.1";
         const LDAP_UNBIND_CMD: i32 = 66;
-        const LDAP_UNICODE: i32 = 0;
+        const LDAP_UNICODE: i32 = 1;
         #[encoding("ansi")]
         const LDAP_VENDOR_NAME: String = "Microsoft Corporation.";
         #[encoding("utf-16")]
@@ -516,45 +516,31 @@ mod Windows {
             bv_val: PCHAR,
         }
         #[library("WLDAP32.dll")]
-        extern "C" fn cldap_open(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG) -> *mut LDAP;
-        #[library("WLDAP32.dll")]
         extern "C" fn cldap_openA(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG) -> *mut LDAP;
         #[library("WLDAP32.dll")]
         extern "C" fn cldap_openW(#[in] #[read_only] HostName: PWSTR, PortNumber: ULONG) -> *mut LDAP;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_abandon(ld: *mut LDAP, msgid: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_add(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, attrs: *mut *mut LDAPModA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_addA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, attrs: *mut *mut LDAPModA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_addW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, attrs: *mut *mut LDAPModW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_add_ext(ld: *mut LDAP, dn: PSTR, attrs: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_add_extA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, attrs: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_add_extW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, attrs: *mut *mut LDAPModW, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_add_ext_s(ld: *mut LDAP, dn: PSTR, attrs: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_add_ext_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, attrs: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_add_ext_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, attrs: *mut *mut LDAPModW, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_add_s(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, attrs: *mut *mut LDAPModA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_add_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, attrs: *mut *mut LDAPModA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_add_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, attrs: *mut *mut LDAPModW) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_bind(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] cred: PCHAR, method: ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_bindA(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] cred: PCHAR, method: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_bindW(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PWSTR, #[in] #[opt] #[read_only] cred: PWCHAR, method: ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_bind_s(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] cred: PCHAR, method: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_bind_sA(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] cred: PCHAR, method: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -568,25 +554,17 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_close_extended_op(ld: *mut LDAP, MessageNumber: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_compare(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] attr: PSTR, #[in] #[read_only] value: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_compareA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] attr: PSTR, #[in] #[read_only] value: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_compareW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, #[in] #[read_only] attr: PWSTR, #[in] #[read_only] value: PWSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_compare_ext(ld: *mut LDAP, dn: PSTR, Attr: PSTR, Value: PSTR, Data: *mut berval, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_compare_extA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] Attr: PSTR, #[in] #[opt] #[read_only] Value: PSTR, #[in] #[opt] #[read_only] Data: *mut berval, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_compare_extW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, #[in] #[read_only] Attr: PWSTR, #[in] #[opt] #[read_only] Value: PWSTR, #[in] #[opt] #[read_only] Data: *mut berval, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_compare_ext_s(ld: *mut LDAP, dn: PSTR, Attr: PSTR, Value: PSTR, Data: *mut berval, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_compare_ext_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] Attr: PSTR, #[in] #[opt] #[read_only] Value: PSTR, #[in] #[opt] #[read_only] Data: *mut berval, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_compare_ext_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, #[in] #[read_only] Attr: PWSTR, #[in] #[opt] #[read_only] Value: PWSTR, #[in] #[opt] #[read_only] Data: *mut berval, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_compare_s(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] attr: PSTR, #[in] #[read_only] value: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_compare_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] attr: PSTR, #[in] #[read_only] value: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -596,13 +574,9 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_connect(ld: *mut LDAP, timeout: *mut LDAP_TIMEVAL) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_control_free(Control: *mut LDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_control_freeA(Controls: *mut LDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_control_freeW(Control: *mut LDAPControlW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_controls_free(Controls: *mut *mut LDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_controls_freeA(Controls: *mut *mut LDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -612,21 +586,15 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_count_references(ld: *mut LDAP, res: *mut LDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_count_values(#[in] #[null_terminated] #[opt] #[read_only] vals: *mut PCHAR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_count_valuesA(#[in] #[null_terminated] #[opt] #[read_only] vals: *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_count_valuesW(#[in] #[null_terminated] #[opt] #[read_only] vals: *mut PWCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_count_values_len(vals: *mut *mut berval) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_create_page_control(ExternalHandle: PLDAP, PageSize: ULONG, Cookie: *mut berval, IsCritical: UCHAR, Control: *mut PLDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_create_page_controlA(ExternalHandle: PLDAP, PageSize: ULONG, Cookie: *mut berval, IsCritical: UCHAR, Control: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_create_page_controlW(ExternalHandle: PLDAP, PageSize: ULONG, Cookie: *mut berval, IsCritical: UCHAR, Control: *mut PLDAPControlW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_create_sort_control(ExternalHandle: PLDAP, SortKeys: *mut PLDAPSortKeyA, IsCritical: UCHAR, Control: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_create_sort_controlA(ExternalHandle: PLDAP, SortKeys: *mut PLDAPSortKeyA, IsCritical: UCHAR, Control: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -636,31 +604,21 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_create_vlv_controlW(ExternalHandle: PLDAP, VlvInfo: PLDAPVLVInfo, IsCritical: UCHAR, Control: *mut PLDAPControlW) -> INT;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_delete(ld: *mut LDAP, #[in] #[read_only] dn: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_deleteA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_deleteW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_delete_ext(ld: *mut LDAP, dn: PSTR, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_delete_extA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_delete_extW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_delete_ext_s(ld: *mut LDAP, dn: PSTR, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_delete_ext_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_delete_ext_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_delete_s(ld: *mut LDAP, #[in] #[read_only] dn: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_delete_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_delete_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_dn2ufn(#[in] #[read_only] dn: PSTR) -> PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_dn2ufnA(#[in] #[read_only] dn: PSTR) -> PCHAR;
         #[library("WLDAP32.dll")]
@@ -670,25 +628,17 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_encode_sort_controlW(ExternalHandle: PLDAP, SortKeys: *mut PLDAPSortKeyW, Control: PLDAPControlW, Criticality: BOOLEAN) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_err2string(err: ULONG) -> PCHAR;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_err2stringA(err: ULONG) -> PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_err2stringW(err: ULONG) -> PWCHAR;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_escape_filter_element(#[buffer(bytes(sourceLength))] #[in] #[read_only] sourceFilterElement: PCHAR, sourceLength: ULONG, #[buffer(bytes(destLength))] #[opt] #[out] destFilterElement: PCHAR, destLength: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_escape_filter_elementA(#[buffer(bytes(sourceLength))] #[in] #[read_only] sourceFilterElement: PCHAR, sourceLength: ULONG, #[buffer(bytes(destLength))] #[opt] #[out] destFilterElement: PCHAR, destLength: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_escape_filter_elementW(#[buffer(bytes(sourceLength))] #[in] #[read_only] sourceFilterElement: PCHAR, sourceLength: ULONG, #[buffer(bytes(destLength))] #[opt] #[out] destFilterElement: PWCHAR, destLength: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_explode_dn(#[in] #[read_only] dn: PSTR, notypes: ULONG) -> *mut PCHAR;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_explode_dnA(#[in] #[read_only] dn: PSTR, notypes: ULONG) -> *mut PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_explode_dnW(#[in] #[read_only] dn: PWSTR, notypes: ULONG) -> *mut PWCHAR;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_extended_operation(ld: *mut LDAP, Oid: PSTR, Data: *mut berval, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_extended_operationA(ld: *mut LDAP, #[in] #[read_only] Oid: PSTR, Data: *mut berval, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -698,8 +648,6 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_extended_operation_sW(ExternalHandle: *mut LDAP, #[in] #[read_only] Oid: PWSTR, Data: *mut berval, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, #[out] ReturnedOid: *mut PWCHAR, ReturnedData: *mut *mut berval) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_first_attribute(ld: *mut LDAP, entry: *mut LDAPMessage, ptr: *mut *mut BerElement) -> PCHAR;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_first_attributeA(ld: *mut LDAP, entry: *mut LDAPMessage, ptr: *mut *mut BerElement) -> PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_first_attributeW(ld: *mut LDAP, entry: *mut LDAPMessage, ptr: *mut *mut BerElement) -> PWCHAR;
@@ -708,13 +656,9 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_first_reference(ld: *mut LDAP, res: *mut LDAPMessage) -> *mut LDAPMessage;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_free_controls(Controls: *mut *mut LDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_free_controlsA(Controls: *mut *mut LDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_free_controlsW(Controls: *mut *mut LDAPControlW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_get_dn(ld: *mut LDAP, entry: *mut LDAPMessage) -> PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_get_dnA(ld: *mut LDAP, entry: *mut LDAPMessage) -> PCHAR;
         #[library("WLDAP32.dll")]
@@ -730,63 +674,41 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_get_paged_count(ExternalHandle: PLDAP, SearchBlock: PLDAPSearch, TotalCount: *mut ULONG, Results: PLDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_get_values(ld: *mut LDAP, entry: *mut LDAPMessage, #[in] #[read_only] attr: PSTR) -> *mut PCHAR;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_get_valuesA(ld: *mut LDAP, entry: *mut LDAPMessage, #[in] #[read_only] attr: PSTR) -> *mut PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_get_valuesW(ld: *mut LDAP, entry: *mut LDAPMessage, #[in] #[read_only] attr: PWSTR) -> *mut PWCHAR;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_get_values_len(ExternalHandle: *mut LDAP, Message: *mut LDAPMessage, #[in] #[read_only] attr: PSTR) -> *mut *mut berval;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_get_values_lenA(ExternalHandle: *mut LDAP, Message: *mut LDAPMessage, #[in] #[read_only] attr: PSTR) -> *mut *mut berval;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_get_values_lenW(ExternalHandle: *mut LDAP, Message: *mut LDAPMessage, #[in] #[read_only] attr: PWSTR) -> *mut *mut berval;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_init(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG) -> *mut LDAP;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_initA(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG) -> *mut LDAP;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_initW(#[in] #[read_only] HostName: PWSTR, PortNumber: ULONG) -> *mut LDAP;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_memfree(#[in] #[read_only] Block: PCHAR);
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_memfreeA(#[in] #[read_only] Block: PCHAR);
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_memfreeW(#[in] #[read_only] Block: PWCHAR);
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modify(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, mods: *mut *mut LDAPModA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_modifyA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, mods: *mut *mut LDAPModA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modifyW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, mods: *mut *mut LDAPModW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modify_ext(ld: *mut LDAP, dn: PSTR, mods: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modify_extA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, mods: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modify_extW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, mods: *mut *mut LDAPModW, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modify_ext_s(ld: *mut LDAP, dn: PSTR, mods: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_modify_ext_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, mods: *mut *mut LDAPModA, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modify_ext_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, mods: *mut *mut LDAPModW, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modify_s(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, mods: *mut *mut LDAPModA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modify_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, mods: *mut *mut LDAPModA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modify_sW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, mods: *mut *mut LDAPModW) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modrdn(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modrdn2(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR, DeleteOldRdn: INT) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_modrdn2A(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR, DeleteOldRdn: INT) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modrdn2W(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PWSTR, #[in] #[read_only] NewDistinguishedName: PWSTR, DeleteOldRdn: INT) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modrdn2_s(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR, DeleteOldRdn: INT) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modrdn2_sA(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR, DeleteOldRdn: INT) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -796,15 +718,11 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modrdnW(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PWSTR, #[in] #[read_only] NewDistinguishedName: PWSTR) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_modrdn_s(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_modrdn_sA(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PSTR, #[in] #[read_only] NewDistinguishedName: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_modrdn_sW(ExternalHandle: *mut LDAP, #[in] #[read_only] DistinguishedName: PWSTR, #[in] #[read_only] NewDistinguishedName: PWSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_msgfree(res: *mut LDAPMessage) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_next_attribute(ld: *mut LDAP, entry: *mut LDAPMessage, ptr: *mut BerElement) -> PCHAR;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_next_attributeA(ld: *mut LDAP, entry: *mut LDAPMessage, ptr: *mut BerElement) -> PCHAR;
         #[library("WLDAP32.dll")]
@@ -814,8 +732,6 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_next_reference(ld: *mut LDAP, entry: *mut LDAPMessage) -> *mut LDAPMessage;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_open(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG) -> *mut LDAP;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_openA(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG) -> *mut LDAP;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_openW(#[in] #[read_only] HostName: PWSTR, PortNumber: ULONG) -> *mut LDAP;
@@ -824,25 +740,17 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_extended_resultW(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, #[opt] #[out] ResultOID: *mut PWSTR, ResultData: *mut *mut berval, Freeit: BOOLEAN) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_parse_page_control(ExternalHandle: PLDAP, ServerControls: *mut PLDAPControlA, TotalCount: *mut ULONG, Cookie: *mut *mut berval) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_page_controlA(ExternalHandle: PLDAP, ServerControls: *mut PLDAPControlA, TotalCount: *mut ULONG, Cookie: *mut *mut berval) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_page_controlW(ExternalHandle: PLDAP, ServerControls: *mut PLDAPControlW, TotalCount: *mut ULONG, Cookie: *mut *mut berval) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_parse_reference(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, Referrals: *mut *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_referenceA(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, #[out] Referrals: *mut *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_referenceW(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, #[out] Referrals: *mut *mut PWCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_parse_result(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, #[opt] ReturnCode: *mut ULONG, #[opt] #[out] MatchedDNs: *mut PSTR, #[opt] #[out] ErrorMessage: *mut PSTR, #[opt] #[out] Referrals: *mut *mut PSTR, #[opt] ServerControls: *mut *mut PLDAPControlA, Freeit: BOOLEAN) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_resultA(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, ReturnCode: *mut ULONG, #[opt] #[out] MatchedDNs: *mut PSTR, #[opt] #[out] ErrorMessage: *mut PSTR, #[opt] #[out] Referrals: *mut PZPSTR, ServerControls: *mut *mut PLDAPControlA, Freeit: BOOLEAN) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_resultW(Connection: *mut LDAP, ResultMessage: *mut LDAPMessage, ReturnCode: *mut ULONG, #[opt] #[out] MatchedDNs: *mut PWSTR, #[opt] #[out] ErrorMessage: *mut PWSTR, #[opt] #[out] Referrals: *mut PZPWSTR, ServerControls: *mut *mut PLDAPControlW, Freeit: BOOLEAN) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_parse_sort_control(ExternalHandle: PLDAP, Control: *mut PLDAPControlA, Result: *mut ULONG, Attribute: *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_parse_sort_controlA(ExternalHandle: PLDAP, Control: *mut PLDAPControlA, Result: *mut ULONG, #[opt] #[out] Attribute: *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -854,13 +762,9 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_perror(ld: *mut LDAP, #[in] #[read_only] msg: PCHAR);
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_rename_ext(ld: *mut LDAP, dn: PSTR, NewRDN: PSTR, NewParent: PSTR, DeleteOldRdn: INT, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_rename_extA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] NewRDN: PSTR, #[in] #[opt] #[read_only] NewParent: PSTR, DeleteOldRdn: INT, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_rename_extW(ld: *mut LDAP, #[in] #[read_only] dn: PWSTR, #[in] #[read_only] NewRDN: PWSTR, #[in] #[opt] #[read_only] NewParent: PWSTR, DeleteOldRdn: INT, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, MessageNumber: *mut ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_rename_ext_s(ld: *mut LDAP, dn: PSTR, NewRDN: PSTR, NewParent: PSTR, DeleteOldRdn: INT, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_rename_ext_sA(ld: *mut LDAP, #[in] #[read_only] dn: PSTR, #[in] #[read_only] NewRDN: PSTR, #[in] #[opt] #[read_only] NewParent: PSTR, DeleteOldRdn: INT, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -878,39 +782,27 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_sasl_bind_sW(ExternalHandle: *mut LDAP, #[in] #[read_only] DistName: PWSTR, #[in] #[read_only] AuthMechanism: PWSTR, cred: *const BERVAL, ServerCtrls: *mut PLDAPControlW, ClientCtrls: *mut PLDAPControlW, ServerData: *mut PBERVAL) -> INT;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_search(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_searchA(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_searchW(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PWSTR, scope: ULONG, #[in] #[read_only] filter: PWSTR, #[in] #[read_only] attrs: PZPWSTR, attrsonly: ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_abandon_page(ExternalHandle: PLDAP, SearchBlock: PLDAPSearch) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_search_ext(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, #[in] #[opt] #[read_only] ServerControls: *mut PLDAPControlA, #[in] #[opt] #[read_only] ClientControls: *mut PLDAPControlA, TimeLimit: ULONG, SizeLimit: ULONG, MessageNumber: *mut ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_extA(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, #[in] #[opt] #[read_only] ServerControls: *mut PLDAPControlA, #[in] #[opt] #[read_only] ClientControls: *mut PLDAPControlA, TimeLimit: ULONG, SizeLimit: ULONG, MessageNumber: *mut ULONG) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_extW(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PWSTR, scope: ULONG, #[in] #[read_only] filter: PWSTR, #[in] #[read_only] attrs: PZPWSTR, attrsonly: ULONG, #[in] #[opt] #[read_only] ServerControls: *mut PLDAPControlW, #[in] #[opt] #[read_only] ClientControls: *mut PLDAPControlW, TimeLimit: ULONG, SizeLimit: ULONG, MessageNumber: *mut ULONG) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_search_ext_s(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, #[in] #[opt] #[read_only] ServerControls: *mut PLDAPControlA, #[in] #[opt] #[read_only] ClientControls: *mut PLDAPControlA, timeout: *mut LDAP_TIMEVAL, SizeLimit: ULONG, #[out] res: *mut PLDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_ext_sA(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, #[in] #[opt] #[read_only] ServerControls: *mut PLDAPControlA, #[in] #[opt] #[read_only] ClientControls: *mut PLDAPControlA, timeout: *mut LDAP_TIMEVAL, SizeLimit: ULONG, #[out] res: *mut PLDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_ext_sW(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PWSTR, scope: ULONG, #[in] #[read_only] filter: PWSTR, #[in] #[read_only] attrs: PZPWSTR, attrsonly: ULONG, #[in] #[opt] #[read_only] ServerControls: *mut PLDAPControlW, #[in] #[opt] #[read_only] ClientControls: *mut PLDAPControlW, timeout: *mut LDAP_TIMEVAL, SizeLimit: ULONG, #[out] res: *mut PLDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_search_init_page(ExternalHandle: PLDAP, DistinguishedName: PSTR, ScopeOfSearch: ULONG, SearchFilter: PSTR, AttributeList: PZPSTR, AttributesOnly: ULONG, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, PageTimeLimit: ULONG, TotalSizeLimit: ULONG, SortKeys: *mut PLDAPSortKeyA) -> PLDAPSearch;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_init_pageA(ExternalHandle: PLDAP, #[in] #[read_only] DistinguishedName: PSTR, ScopeOfSearch: ULONG, #[in] #[read_only] SearchFilter: PSTR, #[in] #[read_only] AttributeList: PZPSTR, AttributesOnly: ULONG, ServerControls: *mut PLDAPControlA, ClientControls: *mut PLDAPControlA, PageTimeLimit: ULONG, TotalSizeLimit: ULONG, SortKeys: *mut PLDAPSortKeyA) -> PLDAPSearch;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_init_pageW(ExternalHandle: PLDAP, #[in] #[read_only] DistinguishedName: PWSTR, ScopeOfSearch: ULONG, #[in] #[read_only] SearchFilter: PWSTR, #[in] #[read_only] AttributeList: PZPWSTR, AttributesOnly: ULONG, ServerControls: *mut PLDAPControlW, ClientControls: *mut PLDAPControlW, PageTimeLimit: ULONG, TotalSizeLimit: ULONG, SortKeys: *mut PLDAPSortKeyW) -> PLDAPSearch;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_search_s(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, #[out] res: *mut PLDAPMessage) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_sA(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, #[out] res: *mut *mut LDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_sW(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PWSTR, scope: ULONG, #[in] #[read_only] filter: PWSTR, #[in] #[read_only] attrs: PZPWSTR, attrsonly: ULONG, #[out] res: *mut *mut LDAPMessage) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_search_st(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, timeout: *mut LDAP_TIMEVAL, #[out] res: *mut PLDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_search_stA(ld: *mut LDAP, #[in] #[opt] #[read_only] base: PSTR, scope: ULONG, #[in] #[read_only] filter: PSTR, #[in] #[read_only] attrs: PZPSTR, attrsonly: ULONG, timeout: *mut LDAP_TIMEVAL, #[out] res: *mut PLDAPMessage) -> ULONG;
         #[library("WLDAP32.dll")]
@@ -922,19 +814,13 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_set_optionW(ld: *mut LDAP, option: i32, invalue: *const void) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_simple_bind(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] passwd: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_simple_bindA(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] passwd: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_simple_bindW(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PWSTR, #[in] #[opt] #[read_only] passwd: PWSTR) -> ULONG;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_simple_bind_s(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] passwd: PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_simple_bind_sA(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PSTR, #[in] #[opt] #[read_only] passwd: PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_simple_bind_sW(ld: *mut LDAP, #[in] #[opt] #[read_only] dn: PWSTR, #[in] #[opt] #[read_only] passwd: PWSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_sslinit(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG, secure: i32) -> *mut LDAP;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_sslinitA(#[in] #[read_only] HostName: PSTR, PortNumber: ULONG, secure: i32) -> *mut LDAP;
         #[library("WLDAP32.dll")]
@@ -948,8 +834,6 @@ mod Windows {
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_stop_tls_s(#[in] ExternalHandle: PLDAP) -> BOOLEAN;
         #[library("WLDAP32.dll")]
-        extern "C" fn ldap_ufn2dn(#[in] #[read_only] ufn: PSTR, #[out] pDn: *mut PSTR) -> ULONG;
-        #[library("WLDAP32.dll")]
         extern "C" fn ldap_ufn2dnA(#[in] #[read_only] ufn: PSTR, #[out] pDn: *mut PSTR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_ufn2dnW(#[in] #[read_only] ufn: PWSTR, #[out] pDn: *mut PWSTR) -> ULONG;
@@ -957,8 +841,6 @@ mod Windows {
         extern "C" fn ldap_unbind(ld: *mut LDAP) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_unbind_s(ld: *mut LDAP) -> ULONG;
-        #[library("WLDAP32.dll")]
-        extern "C" fn ldap_value_free(#[in] #[null_terminated] #[opt] #[read_only] vals: *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]
         extern "C" fn ldap_value_freeA(#[in] #[null_terminated] #[opt] #[read_only] vals: *mut PCHAR) -> ULONG;
         #[library("WLDAP32.dll")]

@@ -204,7 +204,7 @@ mod Windows {
         const STI_TRACE_INFORMATION: i32 = 1;
         const STI_TRACE_WARNING: i32 = 2;
         const STI_UNICODE: i32 = 1;
-        const STI_VERSION: i32 = 2;
+        const STI_VERSION: i32 = 16777218;
         const STI_VERSION_3: i32 = 16777219;
         const STI_VERSION_FLAG_MASK: u32 = 4278190080;
         const STI_VERSION_FLAG_UNICODE: i32 = 16777216;

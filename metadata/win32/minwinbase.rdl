@@ -181,7 +181,7 @@ mod Windows {
         extern fn LPTHREAD_START_ROUTINE(lpThreadParameter: LPVOID) -> DWORD;
         const LPTR: i32 = 64;
         type LPUNLOAD_DLL_DEBUG_INFO = *mut UNLOAD_DLL_DEBUG_INFO;
-        type LPWIN32_FIND_DATA = *mut WIN32_FIND_DATAA;
+        type LPWIN32_FIND_DATA = *mut WIN32_FIND_DATAW;
         type LPWIN32_FIND_DATAA = *mut WIN32_FIND_DATAA;
         type LPWIN32_FIND_DATAW = *mut WIN32_FIND_DATAW;
         const NONZEROLHND: i32 = 2;
@@ -247,7 +247,7 @@ mod Windows {
         type PSECURITY_ATTRIBUTES = *mut SECURITY_ATTRIBUTES;
         type PSYSTEMTIME = *mut SYSTEMTIME;
         extern fn PTHREAD_START_ROUTINE(lpThreadParameter: LPVOID) -> DWORD;
-        type PWIN32_FIND_DATA = *mut WIN32_FIND_DATAA;
+        type PWIN32_FIND_DATA = *mut WIN32_FIND_DATAW;
         type PWIN32_FIND_DATAA = *mut WIN32_FIND_DATAA;
         type PWIN32_FIND_DATAW = *mut WIN32_FIND_DATAW;
         #[repr(i32)]
@@ -295,7 +295,7 @@ mod Windows {
         struct UNLOAD_DLL_DEBUG_INFO {
             lpBaseOfDll: LPVOID,
         }
-        type WIN32_FIND_DATA = WIN32_FIND_DATAA;
+        type WIN32_FIND_DATA = WIN32_FIND_DATAW;
         struct WIN32_FIND_DATAA {
             dwFileAttributes: DWORD,
             ftCreationTime: FILETIME,

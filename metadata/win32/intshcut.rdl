@@ -44,10 +44,10 @@ mod Windows {
         enum MIMEASSOCIATIONDIALOG_IN_FLAGS {
             MIMEASSOCDLG_FL_REGISTER_ASSOC = 1,
         }
-        type PCIUniformResourceLocator = IUniformResourceLocatorA;
+        type PCIUniformResourceLocator = IUniformResourceLocatorW;
         type PCURLINVOKECOMMANDINFOA = *const URLINVOKECOMMANDINFOA;
         type PCURLINVOKECOMMANDINFOW = *const URLINVOKECOMMANDINFOW;
-        type PIUniformResourceLocator = IUniformResourceLocatorA;
+        type PIUniformResourceLocator = IUniformResourceLocatorW;
         type PURLINVOKECOMMANDINFOA = *mut URLINVOKECOMMANDINFOA;
         type PURLINVOKECOMMANDINFOW = *mut URLINVOKECOMMANDINFOW;
         #[repr(i32)]

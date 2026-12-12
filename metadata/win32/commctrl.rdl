@@ -2,7 +2,7 @@
 mod Windows {
     mod Win32 {
         const ACM_ISPLAYING: i32 = 1128;
-        const ACM_OPEN: i32 = 1124;
+        const ACM_OPEN: i32 = 1127;
         const ACM_OPENA: i32 = 1124;
         const ACM_OPENW: i32 = 1127;
         const ACM_PLAY: i32 = 1125;
@@ -13,7 +13,7 @@ mod Windows {
         const ACS_CENTER: i32 = 1;
         const ACS_TIMER: i32 = 8;
         const ACS_TRANSPARENT: i32 = 2;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const ANIMATE_CLASS: String = "SysAnimate32";
         #[encoding("ansi")]
         const ANIMATE_CLASSA: String = "SysAnimate32";
@@ -91,18 +91,18 @@ mod Windows {
         const CBEM_GETEXSTYLE: i32 = 1033;
         const CBEM_GETEXTENDEDSTYLE: i32 = 1033;
         const CBEM_GETIMAGELIST: i32 = 1027;
-        const CBEM_GETITEM: i32 = 1028;
+        const CBEM_GETITEM: i32 = 1037;
         const CBEM_GETITEMA: i32 = 1028;
         const CBEM_GETITEMW: i32 = 1037;
         const CBEM_GETUNICODEFORMAT: i32 = 8198;
         const CBEM_HASEDITCHANGED: i32 = 1034;
-        const CBEM_INSERTITEM: i32 = 1025;
+        const CBEM_INSERTITEM: i32 = 1035;
         const CBEM_INSERTITEMA: i32 = 1025;
         const CBEM_INSERTITEMW: i32 = 1035;
         const CBEM_SETEXSTYLE: i32 = 1032;
         const CBEM_SETEXTENDEDSTYLE: i32 = 1038;
         const CBEM_SETIMAGELIST: i32 = 1026;
-        const CBEM_SETITEM: i32 = 1029;
+        const CBEM_SETITEM: i32 = 1036;
         const CBEM_SETITEMA: i32 = 1029;
         const CBEM_SETITEMW: i32 = 1036;
         const CBEM_SETUNICODEFORMAT: i32 = 8197;
@@ -113,14 +113,14 @@ mod Windows {
         const CBENF_RETURN: i32 = 2;
         const CBEN_BEGINEDIT: u32 = 4294966492;
         const CBEN_DELETEITEM: u32 = 4294966494;
-        const CBEN_DRAGBEGIN: u32 = 4294966488;
+        const CBEN_DRAGBEGIN: u32 = 4294966487;
         const CBEN_DRAGBEGINA: u32 = 4294966488;
         const CBEN_DRAGBEGINW: u32 = 4294966487;
-        const CBEN_ENDEDIT: u32 = 4294966491;
+        const CBEN_ENDEDIT: u32 = 4294966490;
         const CBEN_ENDEDITA: u32 = 4294966491;
         const CBEN_ENDEDITW: u32 = 4294966490;
         const CBEN_FIRST: u32 = 4294966496;
-        const CBEN_GETDISPINFO: u32 = 4294966496;
+        const CBEN_GETDISPINFO: u32 = 4294966489;
         const CBEN_GETDISPINFOA: u32 = 4294966496;
         const CBEN_GETDISPINFOW: u32 = 4294966489;
         const CBEN_INSERTITEM: u32 = 4294966495;
@@ -248,7 +248,7 @@ mod Windows {
             hwndUD: HWND,
             hwndDropDown: HWND,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DATETIMEPICK_CLASS: String = "SysDateTimePick32";
         #[encoding("ansi")]
         const DATETIMEPICK_CLASSA: String = "SysDateTimePick32";
@@ -267,7 +267,7 @@ mod Windows {
             hWnd: HWND,
             ptCursor: POINT,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DRAGLISTMSGSTRING: String = "commctrl_DragListMsg";
         const DTM_CLOSEMONTHCAL: i32 = 4109;
         const DTM_FIRST: i32 = 4096;
@@ -279,7 +279,7 @@ mod Windows {
         const DTM_GETMONTHCAL: i32 = 4104;
         const DTM_GETRANGE: i32 = 4099;
         const DTM_GETSYSTEMTIME: i32 = 4097;
-        const DTM_SETFORMAT: i32 = 4101;
+        const DTM_SETFORMAT: i32 = 4146;
         const DTM_SETFORMATA: i32 = 4101;
         const DTM_SETFORMATW: i32 = 4146;
         const DTM_SETMCCOLOR: i32 = 4102;
@@ -292,18 +292,18 @@ mod Windows {
         const DTN_DROPDOWN: u32 = 4294966542;
         const DTN_FIRST: u32 = 4294966556;
         const DTN_FIRST2: u32 = 4294966543;
-        const DTN_FORMAT: u32 = 4294966540;
+        const DTN_FORMAT: u32 = 4294966553;
         const DTN_FORMATA: u32 = 4294966540;
-        const DTN_FORMATQUERY: u32 = 4294966541;
+        const DTN_FORMATQUERY: u32 = 4294966554;
         const DTN_FORMATQUERYA: u32 = 4294966541;
         const DTN_FORMATQUERYW: u32 = 4294966554;
         const DTN_FORMATW: u32 = 4294966553;
         const DTN_LAST: u32 = 4294966551;
         const DTN_LAST2: u32 = 4294966497;
-        const DTN_USERSTRING: u32 = 4294966538;
+        const DTN_USERSTRING: u32 = 4294966551;
         const DTN_USERSTRINGA: u32 = 4294966538;
         const DTN_USERSTRINGW: u32 = 4294966551;
-        const DTN_WMKEYDOWN: u32 = 4294966539;
+        const DTN_WMKEYDOWN: u32 = 4294966552;
         const DTN_WMKEYDOWNA: u32 = 4294966539;
         const DTN_WMKEYDOWNW: u32 = 4294966552;
         const DTS_APPCANPARSE: i32 = 16;
@@ -504,7 +504,7 @@ mod Windows {
         const HDM_GETBITMAPMARGIN: i32 = 4629;
         const HDM_GETFOCUSEDITEM: i32 = 4635;
         const HDM_GETIMAGELIST: i32 = 4617;
-        const HDM_GETITEM: i32 = 4611;
+        const HDM_GETITEM: i32 = 4619;
         const HDM_GETITEMA: i32 = 4611;
         const HDM_GETITEMCOUNT: i32 = 4608;
         const HDM_GETITEMDROPDOWNRECT: i32 = 4633;
@@ -514,7 +514,7 @@ mod Windows {
         const HDM_GETOVERFLOWRECT: i32 = 4634;
         const HDM_GETUNICODEFORMAT: i32 = 8198;
         const HDM_HITTEST: i32 = 4614;
-        const HDM_INSERTITEM: i32 = 4609;
+        const HDM_INSERTITEM: i32 = 4618;
         const HDM_INSERTITEMA: i32 = 4609;
         const HDM_INSERTITEMW: i32 = 4618;
         const HDM_LAYOUT: i32 = 4613;
@@ -524,48 +524,48 @@ mod Windows {
         const HDM_SETFOCUSEDITEM: i32 = 4636;
         const HDM_SETHOTDIVIDER: i32 = 4627;
         const HDM_SETIMAGELIST: i32 = 4616;
-        const HDM_SETITEM: i32 = 4612;
+        const HDM_SETITEM: i32 = 4620;
         const HDM_SETITEMA: i32 = 4612;
         const HDM_SETITEMW: i32 = 4620;
         const HDM_SETORDERARRAY: i32 = 4626;
         const HDM_SETUNICODEFORMAT: i32 = 8197;
         const HDN_BEGINDRAG: u32 = 4294966986;
         const HDN_BEGINFILTEREDIT: u32 = 4294966982;
-        const HDN_BEGINTRACK: u32 = 4294966990;
+        const HDN_BEGINTRACK: u32 = 4294966970;
         const HDN_BEGINTRACKA: u32 = 4294966990;
         const HDN_BEGINTRACKW: u32 = 4294966970;
-        const HDN_DIVIDERDBLCLICK: u32 = 4294966991;
+        const HDN_DIVIDERDBLCLICK: u32 = 4294966971;
         const HDN_DIVIDERDBLCLICKA: u32 = 4294966991;
         const HDN_DIVIDERDBLCLICKW: u32 = 4294966971;
         const HDN_DROPDOWN: u32 = 4294966978;
         const HDN_ENDDRAG: u32 = 4294966985;
         const HDN_ENDFILTEREDIT: u32 = 4294966981;
-        const HDN_ENDTRACK: u32 = 4294966989;
+        const HDN_ENDTRACK: u32 = 4294966969;
         const HDN_ENDTRACKA: u32 = 4294966989;
         const HDN_ENDTRACKW: u32 = 4294966969;
         const HDN_FILTERBTNCLICK: u32 = 4294966983;
         const HDN_FILTERCHANGE: u32 = 4294966984;
         const HDN_FIRST: u32 = 4294966996;
-        const HDN_GETDISPINFO: u32 = 4294966987;
+        const HDN_GETDISPINFO: u32 = 4294966967;
         const HDN_GETDISPINFOA: u32 = 4294966987;
         const HDN_GETDISPINFOW: u32 = 4294966967;
-        const HDN_ITEMCHANGED: u32 = 4294966995;
+        const HDN_ITEMCHANGED: u32 = 4294966975;
         const HDN_ITEMCHANGEDA: u32 = 4294966995;
         const HDN_ITEMCHANGEDW: u32 = 4294966975;
-        const HDN_ITEMCHANGING: u32 = 4294966996;
+        const HDN_ITEMCHANGING: u32 = 4294966976;
         const HDN_ITEMCHANGINGA: u32 = 4294966996;
         const HDN_ITEMCHANGINGW: u32 = 4294966976;
-        const HDN_ITEMCLICK: u32 = 4294966994;
+        const HDN_ITEMCLICK: u32 = 4294966974;
         const HDN_ITEMCLICKA: u32 = 4294966994;
         const HDN_ITEMCLICKW: u32 = 4294966974;
-        const HDN_ITEMDBLCLICK: u32 = 4294966993;
+        const HDN_ITEMDBLCLICK: u32 = 4294966973;
         const HDN_ITEMDBLCLICKA: u32 = 4294966993;
         const HDN_ITEMDBLCLICKW: u32 = 4294966973;
         const HDN_ITEMKEYDOWN: u32 = 4294966979;
         const HDN_ITEMSTATEICONCLICK: u32 = 4294966980;
         const HDN_LAST: u32 = 4294966897;
         const HDN_OVERFLOWCLICK: u32 = 4294966977;
-        const HDN_TRACK: u32 = 4294966988;
+        const HDN_TRACK: u32 = 4294966968;
         const HDN_TRACKA: u32 = 4294966988;
         const HDN_TRACKW: u32 = 4294966968;
         const HDSIL_NORMAL: i32 = 0;
@@ -636,7 +636,7 @@ mod Windows {
         const HOTKEYF_CONTROL: i32 = 2;
         const HOTKEYF_EXT: i32 = 8;
         const HOTKEYF_SHIFT: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const HOTKEY_CLASS: String = "msctls_hotkey32";
         #[encoding("ansi")]
         const HOTKEY_CLASSA: String = "msctls_hotkey32";
@@ -984,7 +984,7 @@ mod Windows {
         type LPREBARBANDINFOA = *mut REBARBANDINFOA;
         type LPREBARBANDINFOW = *mut REBARBANDINFOW;
         type LPREBARINFO = *mut REBARINFO;
-        const LPSTR_TEXTCALLBACK: LPSTR = -1;
+        const LPSTR_TEXTCALLBACK: LPWSTR = -1;
         const LPSTR_TEXTCALLBACKA: LPSTR = -1;
         const LPSTR_TEXTCALLBACKW: LPWSTR = -1;
         type LPTBADDBITMAP = *mut TBADDBITMAP;
@@ -1009,7 +1009,7 @@ mod Windows {
         type LPTVINSERTSTRUCTA = *mut TVINSERTSTRUCTA;
         type LPTVINSERTSTRUCTW = *mut TVINSERTSTRUCTW;
         type LPTVITEMA = *mut TVITEMA;
-        type LPTVITEMEX = *mut TVITEMEXA;
+        type LPTVITEMEX = *mut TVITEMEXW;
         type LPTVITEMEXA = *mut TVITEMEXA;
         type LPTVITEMEXW = *mut TVITEMEXW;
         type LPTVITEMW = *mut TVITEMW;
@@ -1369,21 +1369,21 @@ mod Windows {
         const LVM_DELETEALLITEMS: i32 = 4105;
         const LVM_DELETECOLUMN: i32 = 4124;
         const LVM_DELETEITEM: i32 = 4104;
-        const LVM_EDITLABEL: i32 = 4119;
+        const LVM_EDITLABEL: i32 = 4214;
         const LVM_EDITLABELA: i32 = 4119;
         const LVM_EDITLABELW: i32 = 4214;
         const LVM_ENABLEGROUPVIEW: i32 = 4253;
         const LVM_ENSUREVISIBLE: i32 = 4115;
-        const LVM_FINDITEM: i32 = 4109;
+        const LVM_FINDITEM: i32 = 4179;
         const LVM_FINDITEMA: i32 = 4109;
         const LVM_FINDITEMW: i32 = 4179;
         const LVM_FIRST: i32 = 4096;
         const LVM_GETBKCOLOR: i32 = 4096;
-        const LVM_GETBKIMAGE: i32 = 4165;
+        const LVM_GETBKIMAGE: i32 = 4235;
         const LVM_GETBKIMAGEA: i32 = 4165;
         const LVM_GETBKIMAGEW: i32 = 4235;
         const LVM_GETCALLBACKMASK: i32 = 4106;
-        const LVM_GETCOLUMN: i32 = 4121;
+        const LVM_GETCOLUMN: i32 = 4191;
         const LVM_GETCOLUMNA: i32 = 4121;
         const LVM_GETCOLUMNORDERARRAY: i32 = 4155;
         const LVM_GETCOLUMNW: i32 = 4191;
@@ -1411,10 +1411,10 @@ mod Windows {
         const LVM_GETINSERTMARK: i32 = 4263;
         const LVM_GETINSERTMARKCOLOR: i32 = 4267;
         const LVM_GETINSERTMARKRECT: i32 = 4265;
-        const LVM_GETISEARCHSTRING: i32 = 4148;
+        const LVM_GETISEARCHSTRING: i32 = 4213;
         const LVM_GETISEARCHSTRINGA: i32 = 4148;
         const LVM_GETISEARCHSTRINGW: i32 = 4213;
-        const LVM_GETITEM: i32 = 4101;
+        const LVM_GETITEM: i32 = 4171;
         const LVM_GETITEMA: i32 = 4101;
         const LVM_GETITEMCOUNT: i32 = 4100;
         const LVM_GETITEMINDEXRECT: i32 = 4305;
@@ -1422,7 +1422,7 @@ mod Windows {
         const LVM_GETITEMRECT: i32 = 4110;
         const LVM_GETITEMSPACING: i32 = 4147;
         const LVM_GETITEMSTATE: i32 = 4140;
-        const LVM_GETITEMTEXT: i32 = 4141;
+        const LVM_GETITEMTEXT: i32 = 4211;
         const LVM_GETITEMTEXTA: i32 = 4141;
         const LVM_GETITEMTEXTW: i32 = 4211;
         const LVM_GETITEMW: i32 = 4171;
@@ -1434,7 +1434,7 @@ mod Windows {
         const LVM_GETSELECTEDCOLUMN: i32 = 4270;
         const LVM_GETSELECTEDCOUNT: i32 = 4146;
         const LVM_GETSELECTIONMARK: i32 = 4162;
-        const LVM_GETSTRINGWIDTH: i32 = 4113;
+        const LVM_GETSTRINGWIDTH: i32 = 4183;
         const LVM_GETSTRINGWIDTHA: i32 = 4113;
         const LVM_GETSTRINGWIDTHW: i32 = 4183;
         const LVM_GETSUBITEMRECT: i32 = 4152;
@@ -1450,12 +1450,12 @@ mod Windows {
         const LVM_GETWORKAREAS: i32 = 4166;
         const LVM_HASGROUP: i32 = 4257;
         const LVM_HITTEST: i32 = 4114;
-        const LVM_INSERTCOLUMN: i32 = 4123;
+        const LVM_INSERTCOLUMN: i32 = 4193;
         const LVM_INSERTCOLUMNA: i32 = 4123;
         const LVM_INSERTCOLUMNW: i32 = 4193;
         const LVM_INSERTGROUP: i32 = 4241;
         const LVM_INSERTGROUPSORTED: i32 = 4255;
-        const LVM_INSERTITEM: i32 = 4103;
+        const LVM_INSERTITEM: i32 = 4173;
         const LVM_INSERTITEMA: i32 = 4103;
         const LVM_INSERTITEMW: i32 = 4173;
         const LVM_INSERTMARKHITTEST: i32 = 4264;
@@ -1470,11 +1470,11 @@ mod Windows {
         const LVM_REMOVEGROUP: i32 = 4246;
         const LVM_SCROLL: i32 = 4116;
         const LVM_SETBKCOLOR: i32 = 4097;
-        const LVM_SETBKIMAGE: i32 = 4164;
+        const LVM_SETBKIMAGE: i32 = 4234;
         const LVM_SETBKIMAGEA: i32 = 4164;
         const LVM_SETBKIMAGEW: i32 = 4234;
         const LVM_SETCALLBACKMASK: i32 = 4107;
-        const LVM_SETCOLUMN: i32 = 4122;
+        const LVM_SETCOLUMN: i32 = 4192;
         const LVM_SETCOLUMNA: i32 = 4122;
         const LVM_SETCOLUMNORDERARRAY: i32 = 4154;
         const LVM_SETCOLUMNW: i32 = 4192;
@@ -1490,14 +1490,14 @@ mod Windows {
         const LVM_SETINFOTIP: i32 = 4269;
         const LVM_SETINSERTMARK: i32 = 4262;
         const LVM_SETINSERTMARKCOLOR: i32 = 4266;
-        const LVM_SETITEM: i32 = 4102;
+        const LVM_SETITEM: i32 = 4172;
         const LVM_SETITEMA: i32 = 4102;
         const LVM_SETITEMCOUNT: i32 = 4143;
         const LVM_SETITEMINDEXSTATE: i32 = 4306;
         const LVM_SETITEMPOSITION: i32 = 4111;
         const LVM_SETITEMPOSITION32: i32 = 4145;
         const LVM_SETITEMSTATE: i32 = 4139;
-        const LVM_SETITEMTEXT: i32 = 4142;
+        const LVM_SETITEMTEXT: i32 = 4212;
         const LVM_SETITEMTEXTA: i32 = 4142;
         const LVM_SETITEMTEXTW: i32 = 4212;
         const LVM_SETITEMW: i32 = 4172;
@@ -1536,7 +1536,7 @@ mod Windows {
         const LVNSCH_ERROR: i32 = -2;
         const LVNSCH_IGNORE: i32 = -3;
         const LVN_BEGINDRAG: u32 = 4294967187;
-        const LVN_BEGINLABELEDIT: u32 = 4294967191;
+        const LVN_BEGINLABELEDIT: u32 = 4294967121;
         const LVN_BEGINLABELEDITA: u32 = 4294967191;
         const LVN_BEGINLABELEDITW: u32 = 4294967121;
         const LVN_BEGINRDRAG: u32 = 4294967185;
@@ -1546,20 +1546,20 @@ mod Windows {
         const LVN_COLUMNOVERFLOWCLICK: u32 = 4294967130;
         const LVN_DELETEALLITEMS: u32 = 4294967192;
         const LVN_DELETEITEM: u32 = 4294967193;
-        const LVN_ENDLABELEDIT: u32 = 4294967190;
+        const LVN_ENDLABELEDIT: u32 = 4294967120;
         const LVN_ENDLABELEDITA: u32 = 4294967190;
         const LVN_ENDLABELEDITW: u32 = 4294967120;
         const LVN_ENDSCROLL: u32 = 4294967115;
         const LVN_FIRST: u32 = 4294967196;
-        const LVN_GETDISPINFO: u32 = 4294967146;
+        const LVN_GETDISPINFO: u32 = 4294967119;
         const LVN_GETDISPINFOA: u32 = 4294967146;
         const LVN_GETDISPINFOW: u32 = 4294967119;
         const LVN_GETEMPTYMARKUP: u32 = 4294967109;
-        const LVN_GETINFOTIP: u32 = 4294967139;
+        const LVN_GETINFOTIP: u32 = 4294967138;
         const LVN_GETINFOTIPA: u32 = 4294967139;
         const LVN_GETINFOTIPW: u32 = 4294967138;
         const LVN_HOTTRACK: u32 = 4294967175;
-        const LVN_INCREMENTALSEARCH: u32 = 4294967134;
+        const LVN_INCREMENTALSEARCH: u32 = 4294967133;
         const LVN_INCREMENTALSEARCHA: u32 = 4294967134;
         const LVN_INCREMENTALSEARCHW: u32 = 4294967133;
         const LVN_INSERTITEM: u32 = 4294967194;
@@ -1571,11 +1571,11 @@ mod Windows {
         const LVN_LINKCLICK: u32 = 4294967112;
         const LVN_MARQUEEBEGIN: u32 = 4294967140;
         const LVN_ODCACHEHINT: u32 = 4294967183;
-        const LVN_ODFINDITEM: u32 = 4294967144;
+        const LVN_ODFINDITEM: u32 = 4294967117;
         const LVN_ODFINDITEMA: u32 = 4294967144;
         const LVN_ODFINDITEMW: u32 = 4294967117;
         const LVN_ODSTATECHANGED: u32 = 4294967181;
-        const LVN_SETDISPINFO: u32 = 4294967145;
+        const LVN_SETDISPINFO: u32 = 4294967118;
         const LVN_SETDISPINFOA: u32 = 4294967145;
         const LVN_SETDISPINFOW: u32 = 4294967118;
         const LVSCW_AUTOSIZE: i32 = -1;
@@ -1813,7 +1813,7 @@ mod Windows {
         const MCS_SHORTDAYSOFWEEK: i32 = 128;
         const MCS_WEEKNUMBERS: i32 = 4;
         const MINSYSCOMMAND: i32 = 61440;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MONTHCAL_CLASS: String = "SysMonthCal32";
         #[encoding("ansi")]
         const MONTHCAL_CLASSA: String = "SysMonthCal32";
@@ -2360,9 +2360,9 @@ mod Windows {
         #[arch(X86)]
         const NMTTDISPINFOW_V1_SIZE: u32 = 184;
         #[arch(X64 | Arm64)]
-        const NMTTDISPINFO_V1_SIZE: u64 = 124;
+        const NMTTDISPINFO_V1_SIZE: u64 = 204;
         #[arch(X86)]
-        const NMTTDISPINFO_V1_SIZE: u32 = 104;
+        const NMTTDISPINFO_V1_SIZE: u32 = 184;
         struct NMTVASYNCDRAW {
             hdr: NMHDR,
             pimldp: *mut IMAGELISTDRAWPARAMS,
@@ -2568,7 +2568,7 @@ mod Windows {
         type PNMLINK = *mut NMLINK;
         type PNMLVLINK = *mut NMLVLINK;
         type PPBRANGE = *mut PBRANGE;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const PROGRESS_CLASS: String = "msctls_progress32";
         #[encoding("ansi")]
         const PROGRESS_CLASSA: String = "msctls_progress32";
@@ -2651,7 +2651,7 @@ mod Windows {
         const RB_ENDDRAG: i32 = 1049;
         const RB_GETBANDBORDERS: i32 = 1058;
         const RB_GETBANDCOUNT: i32 = 1036;
-        const RB_GETBANDINFO: i32 = 1053;
+        const RB_GETBANDINFO: i32 = 1052;
         const RB_GETBANDINFOA: i32 = 1053;
         const RB_GETBANDINFOW: i32 = 1052;
         const RB_GETBANDMARGINS: i32 = 1064;
@@ -2670,14 +2670,14 @@ mod Windows {
         const RB_GETUNICODEFORMAT: i32 = 8198;
         const RB_HITTEST: i32 = 1032;
         const RB_IDTOINDEX: i32 = 1040;
-        const RB_INSERTBAND: i32 = 1025;
+        const RB_INSERTBAND: i32 = 1034;
         const RB_INSERTBANDA: i32 = 1025;
         const RB_INSERTBANDW: i32 = 1034;
         const RB_MAXIMIZEBAND: i32 = 1055;
         const RB_MINIMIZEBAND: i32 = 1054;
         const RB_MOVEBAND: i32 = 1063;
         const RB_PUSHCHEVRON: i32 = 1067;
-        const RB_SETBANDINFO: i32 = 1030;
+        const RB_SETBANDINFO: i32 = 1035;
         const RB_SETBANDINFOA: i32 = 1030;
         const RB_SETBANDINFOW: i32 = 1035;
         const RB_SETBANDWIDTH: i32 = 1068;
@@ -2765,7 +2765,7 @@ mod Windows {
         const REBARBANDINFO_V6_SIZE: u64 = 108;
         #[arch(X86)]
         const REBARBANDINFO_V6_SIZE: u32 = 80;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const REBARCLASSNAME: String = "ReBarWindow32";
         #[encoding("ansi")]
         const REBARCLASSNAMEA: String = "ReBarWindow32";
@@ -2793,13 +2793,13 @@ mod Windows {
         const SB_GETICON: i32 = 1044;
         const SB_GETPARTS: i32 = 1030;
         const SB_GETRECT: i32 = 1034;
-        const SB_GETTEXT: i32 = 1026;
+        const SB_GETTEXT: i32 = 1037;
         const SB_GETTEXTA: i32 = 1026;
-        const SB_GETTEXTLENGTH: i32 = 1027;
+        const SB_GETTEXTLENGTH: i32 = 1036;
         const SB_GETTEXTLENGTHA: i32 = 1027;
         const SB_GETTEXTLENGTHW: i32 = 1036;
         const SB_GETTEXTW: i32 = 1037;
-        const SB_GETTIPTEXT: i32 = 1042;
+        const SB_GETTIPTEXT: i32 = 1043;
         const SB_GETTIPTEXTA: i32 = 1042;
         const SB_GETTIPTEXTW: i32 = 1043;
         const SB_GETUNICODEFORMAT: i32 = 8198;
@@ -2808,16 +2808,16 @@ mod Windows {
         const SB_SETICON: i32 = 1039;
         const SB_SETMINHEIGHT: i32 = 1032;
         const SB_SETPARTS: i32 = 1028;
-        const SB_SETTEXT: i32 = 1025;
+        const SB_SETTEXT: i32 = 1035;
         const SB_SETTEXTA: i32 = 1025;
         const SB_SETTEXTW: i32 = 1035;
-        const SB_SETTIPTEXT: i32 = 1040;
+        const SB_SETTIPTEXT: i32 = 1041;
         const SB_SETTIPTEXTA: i32 = 1040;
         const SB_SETTIPTEXTW: i32 = 1041;
         const SB_SETUNICODEFORMAT: i32 = 8197;
         const SB_SIMPLE: i32 = 1033;
         const SB_SIMPLEID: i32 = 255;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const STATUSCLASSNAME: String = "msctls_statusbar32";
         #[encoding("ansi")]
         const STATUSCLASSNAMEA: String = "msctls_statusbar32";
@@ -3069,13 +3069,13 @@ mod Windows {
         const TBN_ENDADJUST: u32 = 4294966592;
         const TBN_ENDDRAG: u32 = 4294966594;
         const TBN_FIRST: u32 = 4294966596;
-        const TBN_GETBUTTONINFO: u32 = 4294966596;
+        const TBN_GETBUTTONINFO: u32 = 4294966576;
         const TBN_GETBUTTONINFOA: u32 = 4294966596;
         const TBN_GETBUTTONINFOW: u32 = 4294966576;
-        const TBN_GETDISPINFO: u32 = 4294966580;
+        const TBN_GETDISPINFO: u32 = 4294966579;
         const TBN_GETDISPINFOA: u32 = 4294966580;
         const TBN_GETDISPINFOW: u32 = 4294966579;
-        const TBN_GETINFOTIP: u32 = 4294966578;
+        const TBN_GETINFOTIP: u32 = 4294966577;
         const TBN_GETINFOTIPA: u32 = 4294966578;
         const TBN_GETINFOTIPW: u32 = 4294966577;
         const TBN_GETOBJECT: u32 = 4294966584;
@@ -3160,10 +3160,10 @@ mod Windows {
         const TBTS_RIGHT: i32 = 3;
         const TBTS_TOP: i32 = 0;
         const TB_ADDBITMAP: i32 = 1043;
-        const TB_ADDBUTTONS: i32 = 1044;
+        const TB_ADDBUTTONS: i32 = 1092;
         const TB_ADDBUTTONSA: i32 = 1044;
         const TB_ADDBUTTONSW: i32 = 1092;
-        const TB_ADDSTRING: i32 = 1052;
+        const TB_ADDSTRING: i32 = 1101;
         const TB_ADDSTRINGA: i32 = 1052;
         const TB_ADDSTRINGW: i32 = 1101;
         const TB_AUTOSIZE: i32 = 1057;
@@ -3181,11 +3181,11 @@ mod Windows {
         const TB_GETBITMAP: i32 = 1068;
         const TB_GETBITMAPFLAGS: i32 = 1065;
         const TB_GETBUTTON: i32 = 1047;
-        const TB_GETBUTTONINFO: i32 = 1089;
+        const TB_GETBUTTONINFO: i32 = 1087;
         const TB_GETBUTTONINFOA: i32 = 1089;
         const TB_GETBUTTONINFOW: i32 = 1087;
         const TB_GETBUTTONSIZE: i32 = 1082;
-        const TB_GETBUTTONTEXT: i32 = 1069;
+        const TB_GETBUTTONTEXT: i32 = 1099;
         const TB_GETBUTTONTEXTA: i32 = 1069;
         const TB_GETBUTTONTEXTW: i32 = 1099;
         const TB_GETCOLORSCHEME: i32 = 8195;
@@ -3208,7 +3208,7 @@ mod Windows {
         const TB_GETRECT: i32 = 1075;
         const TB_GETROWS: i32 = 1064;
         const TB_GETSTATE: i32 = 1042;
-        const TB_GETSTRING: i32 = 1116;
+        const TB_GETSTRING: i32 = 1115;
         const TB_GETSTRINGA: i32 = 1116;
         const TB_GETSTRINGW: i32 = 1115;
         const TB_GETSTYLE: i32 = 1081;
@@ -3219,7 +3219,7 @@ mod Windows {
         const TB_HIDEBUTTON: i32 = 1028;
         const TB_HITTEST: i32 = 1093;
         const TB_INDETERMINATE: i32 = 1029;
-        const TB_INSERTBUTTON: i32 = 1045;
+        const TB_INSERTBUTTON: i32 = 1091;
         const TB_INSERTBUTTONA: i32 = 1045;
         const TB_INSERTBUTTONW: i32 = 1091;
         const TB_INSERTMARKHITTEST: i32 = 1105;
@@ -3232,7 +3232,7 @@ mod Windows {
         const TB_LINEDOWN: i32 = 1;
         const TB_LINEUP: i32 = 0;
         const TB_LOADIMAGES: i32 = 1074;
-        const TB_MAPACCELERATOR: i32 = 1102;
+        const TB_MAPACCELERATOR: i32 = 1114;
         const TB_MAPACCELERATORA: i32 = 1102;
         const TB_MAPACCELERATORW: i32 = 1114;
         const TB_MARKBUTTON: i32 = 1030;
@@ -3241,13 +3241,13 @@ mod Windows {
         const TB_PAGEUP: i32 = 2;
         const TB_PRESSBUTTON: i32 = 1027;
         const TB_REPLACEBITMAP: i32 = 1070;
-        const TB_SAVERESTORE: i32 = 1050;
+        const TB_SAVERESTORE: i32 = 1100;
         const TB_SAVERESTOREA: i32 = 1050;
         const TB_SAVERESTOREW: i32 = 1100;
         const TB_SETANCHORHIGHLIGHT: i32 = 1097;
         const TB_SETBITMAPSIZE: i32 = 1056;
         const TB_SETBOUNDINGSIZE: i32 = 1117;
-        const TB_SETBUTTONINFO: i32 = 1090;
+        const TB_SETBUTTONINFO: i32 = 1088;
         const TB_SETBUTTONINFOA: i32 = 1090;
         const TB_SETBUTTONINFOW: i32 = 1088;
         const TB_SETBUTTONSIZE: i32 = 1055;
@@ -3337,7 +3337,7 @@ mod Windows {
         const TCM_GETCURSEL: i32 = 4875;
         const TCM_GETEXTENDEDSTYLE: i32 = 4917;
         const TCM_GETIMAGELIST: i32 = 4866;
-        const TCM_GETITEM: i32 = 4869;
+        const TCM_GETITEM: i32 = 4924;
         const TCM_GETITEMA: i32 = 4869;
         const TCM_GETITEMCOUNT: i32 = 4868;
         const TCM_GETITEMRECT: i32 = 4874;
@@ -3347,7 +3347,7 @@ mod Windows {
         const TCM_GETUNICODEFORMAT: i32 = 8198;
         const TCM_HIGHLIGHTITEM: i32 = 4915;
         const TCM_HITTEST: i32 = 4877;
-        const TCM_INSERTITEM: i32 = 4871;
+        const TCM_INSERTITEM: i32 = 4926;
         const TCM_INSERTITEMA: i32 = 4871;
         const TCM_INSERTITEMW: i32 = 4926;
         const TCM_REMOVEIMAGE: i32 = 4906;
@@ -3355,7 +3355,7 @@ mod Windows {
         const TCM_SETCURSEL: i32 = 4876;
         const TCM_SETEXTENDEDSTYLE: i32 = 4916;
         const TCM_SETIMAGELIST: i32 = 4867;
-        const TCM_SETITEM: i32 = 4870;
+        const TCM_SETITEM: i32 = 4925;
         const TCM_SETITEMA: i32 = 4870;
         const TCM_SETITEMEXTRA: i32 = 4878;
         const TCM_SETITEMSIZE: i32 = 4905;
@@ -3397,19 +3397,19 @@ mod Windows {
         const TD_INFORMATION_ICON: LPWSTR = 65533;
         const TD_SHIELD_ICON: LPWSTR = 65532;
         const TD_WARNING_ICON: LPWSTR = 65535;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TOOLBARCLASSNAME: String = "ToolbarWindow32";
         #[encoding("ansi")]
         const TOOLBARCLASSNAMEA: String = "ToolbarWindow32";
         #[encoding("utf-16")]
         const TOOLBARCLASSNAMEW: String = "ToolbarWindow32";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TOOLTIPS_CLASS: String = "tooltips_class32";
         #[encoding("ansi")]
         const TOOLTIPS_CLASSA: String = "tooltips_class32";
         #[encoding("utf-16")]
         const TOOLTIPS_CLASSW: String = "tooltips_class32";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TRACKBAR_CLASS: String = "msctls_trackbar32";
         #[encoding("ansi")]
         const TRACKBAR_CLASSA: String = "msctls_trackbar32";
@@ -3455,37 +3455,37 @@ mod Windows {
         const TTI_WARNING: i32 = 2;
         const TTI_WARNING_LARGE: i32 = 5;
         const TTM_ACTIVATE: i32 = 1025;
-        const TTM_ADDTOOL: i32 = 1028;
+        const TTM_ADDTOOL: i32 = 1074;
         const TTM_ADDTOOLA: i32 = 1028;
         const TTM_ADDTOOLW: i32 = 1074;
         const TTM_ADJUSTRECT: i32 = 1055;
-        const TTM_DELTOOL: i32 = 1029;
+        const TTM_DELTOOL: i32 = 1075;
         const TTM_DELTOOLA: i32 = 1029;
         const TTM_DELTOOLW: i32 = 1075;
-        const TTM_ENUMTOOLS: i32 = 1038;
+        const TTM_ENUMTOOLS: i32 = 1082;
         const TTM_ENUMTOOLSA: i32 = 1038;
         const TTM_ENUMTOOLSW: i32 = 1082;
         const TTM_GETBUBBLESIZE: i32 = 1054;
-        const TTM_GETCURRENTTOOL: i32 = 1039;
+        const TTM_GETCURRENTTOOL: i32 = 1083;
         const TTM_GETCURRENTTOOLA: i32 = 1039;
         const TTM_GETCURRENTTOOLW: i32 = 1083;
         const TTM_GETDELAYTIME: i32 = 1045;
         const TTM_GETMARGIN: i32 = 1051;
         const TTM_GETMAXTIPWIDTH: i32 = 1049;
-        const TTM_GETTEXT: i32 = 1035;
+        const TTM_GETTEXT: i32 = 1080;
         const TTM_GETTEXTA: i32 = 1035;
         const TTM_GETTEXTW: i32 = 1080;
         const TTM_GETTIPBKCOLOR: i32 = 1046;
         const TTM_GETTIPTEXTCOLOR: i32 = 1047;
         const TTM_GETTITLE: i32 = 1059;
         const TTM_GETTOOLCOUNT: i32 = 1037;
-        const TTM_GETTOOLINFO: i32 = 1032;
+        const TTM_GETTOOLINFO: i32 = 1077;
         const TTM_GETTOOLINFOA: i32 = 1032;
         const TTM_GETTOOLINFOW: i32 = 1077;
-        const TTM_HITTEST: i32 = 1034;
+        const TTM_HITTEST: i32 = 1079;
         const TTM_HITTESTA: i32 = 1034;
         const TTM_HITTESTW: i32 = 1079;
-        const TTM_NEWTOOLRECT: i32 = 1030;
+        const TTM_NEWTOOLRECT: i32 = 1076;
         const TTM_NEWTOOLRECTA: i32 = 1030;
         const TTM_NEWTOOLRECTW: i32 = 1076;
         const TTM_POP: i32 = 1052;
@@ -3496,27 +3496,27 @@ mod Windows {
         const TTM_SETMAXTIPWIDTH: i32 = 1048;
         const TTM_SETTIPBKCOLOR: i32 = 1043;
         const TTM_SETTIPTEXTCOLOR: i32 = 1044;
-        const TTM_SETTITLE: i32 = 1056;
+        const TTM_SETTITLE: i32 = 1057;
         const TTM_SETTITLEA: i32 = 1056;
         const TTM_SETTITLEW: i32 = 1057;
-        const TTM_SETTOOLINFO: i32 = 1033;
+        const TTM_SETTOOLINFO: i32 = 1078;
         const TTM_SETTOOLINFOA: i32 = 1033;
         const TTM_SETTOOLINFOW: i32 = 1078;
         const TTM_SETWINDOWTHEME: i32 = 8203;
         const TTM_TRACKACTIVATE: i32 = 1041;
         const TTM_TRACKPOSITION: i32 = 1042;
         const TTM_UPDATE: i32 = 1053;
-        const TTM_UPDATETIPTEXT: i32 = 1036;
+        const TTM_UPDATETIPTEXT: i32 = 1081;
         const TTM_UPDATETIPTEXTA: i32 = 1036;
         const TTM_UPDATETIPTEXTW: i32 = 1081;
         const TTM_WINDOWFROMPOINT: i32 = 1040;
         const TTN_FIRST: u32 = 4294966776;
-        const TTN_GETDISPINFO: u32 = 4294966776;
+        const TTN_GETDISPINFO: u32 = 4294966766;
         const TTN_GETDISPINFOA: u32 = 4294966776;
         const TTN_GETDISPINFOW: u32 = 4294966766;
         const TTN_LAST: u32 = 4294966747;
         const TTN_LINKCLICK: u32 = 4294966773;
-        const TTN_NEEDTEXT: u32 = 4294966776;
+        const TTN_NEEDTEXT: u32 = 4294966766;
         const TTN_NEEDTEXTA: u32 = 4294966776;
         const TTN_NEEDTEXTW: u32 = 4294966766;
         const TTN_POP: u32 = 4294966774;
@@ -3685,7 +3685,7 @@ mod Windows {
             cChildren: i32,
             lParam: LPARAM,
         }
-        type TVITEMEX = TVITEMEXA;
+        type TVITEMEX = TVITEMEXW;
         struct TVITEMEXA {
             mask: UINT,
             hItem: HTREEITEM,
@@ -3742,7 +3742,7 @@ mod Windows {
         const TVI_SORT: HTREEITEM = -65533;
         const TVM_CREATEDRAGIMAGE: i32 = 4370;
         const TVM_DELETEITEM: i32 = 4353;
-        const TVM_EDITLABEL: i32 = 4366;
+        const TVM_EDITLABEL: i32 = 4417;
         const TVM_EDITLABELA: i32 = 4366;
         const TVM_EDITLABELW: i32 = 4417;
         const TVM_ENDEDITLABELNOW: i32 = 4374;
@@ -3755,10 +3755,10 @@ mod Windows {
         const TVM_GETIMAGELIST: i32 = 4360;
         const TVM_GETINDENT: i32 = 4358;
         const TVM_GETINSERTMARKCOLOR: i32 = 4390;
-        const TVM_GETISEARCHSTRING: i32 = 4375;
+        const TVM_GETISEARCHSTRING: i32 = 4416;
         const TVM_GETISEARCHSTRINGA: i32 = 4375;
         const TVM_GETISEARCHSTRINGW: i32 = 4416;
-        const TVM_GETITEM: i32 = 4364;
+        const TVM_GETITEM: i32 = 4414;
         const TVM_GETITEMA: i32 = 4364;
         const TVM_GETITEMHEIGHT: i32 = 4380;
         const TVM_GETITEMPARTRECT: i32 = 4424;
@@ -3774,7 +3774,7 @@ mod Windows {
         const TVM_GETUNICODEFORMAT: i32 = 8198;
         const TVM_GETVISIBLECOUNT: i32 = 4368;
         const TVM_HITTEST: i32 = 4369;
-        const TVM_INSERTITEM: i32 = 4352;
+        const TVM_INSERTITEM: i32 = 4402;
         const TVM_INSERTITEMA: i32 = 4352;
         const TVM_INSERTITEMW: i32 = 4402;
         const TVM_MAPACCIDTOHTREEITEM: i32 = 4394;
@@ -3789,7 +3789,7 @@ mod Windows {
         const TVM_SETINDENT: i32 = 4359;
         const TVM_SETINSERTMARK: i32 = 4378;
         const TVM_SETINSERTMARKCOLOR: i32 = 4389;
-        const TVM_SETITEM: i32 = 4365;
+        const TVM_SETITEM: i32 = 4415;
         const TVM_SETITEMA: i32 = 4365;
         const TVM_SETITEMHEIGHT: i32 = 4379;
         const TVM_SETITEMW: i32 = 4415;
@@ -3805,49 +3805,49 @@ mod Windows {
         const TVNRET_SKIPNEW: i32 = 2;
         const TVNRET_SKIPOLD: i32 = 1;
         const TVN_ASYNCDRAW: u32 = 4294966876;
-        const TVN_BEGINDRAG: u32 = 4294966889;
+        const TVN_BEGINDRAG: u32 = 4294966840;
         const TVN_BEGINDRAGA: u32 = 4294966889;
         const TVN_BEGINDRAGW: u32 = 4294966840;
-        const TVN_BEGINLABELEDIT: u32 = 4294966886;
+        const TVN_BEGINLABELEDIT: u32 = 4294966837;
         const TVN_BEGINLABELEDITA: u32 = 4294966886;
         const TVN_BEGINLABELEDITW: u32 = 4294966837;
-        const TVN_BEGINRDRAG: u32 = 4294966888;
+        const TVN_BEGINRDRAG: u32 = 4294966839;
         const TVN_BEGINRDRAGA: u32 = 4294966888;
         const TVN_BEGINRDRAGW: u32 = 4294966839;
-        const TVN_DELETEITEM: u32 = 4294966887;
+        const TVN_DELETEITEM: u32 = 4294966838;
         const TVN_DELETEITEMA: u32 = 4294966887;
         const TVN_DELETEITEMW: u32 = 4294966838;
-        const TVN_ENDLABELEDIT: u32 = 4294966885;
+        const TVN_ENDLABELEDIT: u32 = 4294966836;
         const TVN_ENDLABELEDITA: u32 = 4294966885;
         const TVN_ENDLABELEDITW: u32 = 4294966836;
         const TVN_FIRST: u32 = 4294966896;
-        const TVN_GETDISPINFO: u32 = 4294966893;
+        const TVN_GETDISPINFO: u32 = 4294966844;
         const TVN_GETDISPINFOA: u32 = 4294966893;
         const TVN_GETDISPINFOW: u32 = 4294966844;
-        const TVN_GETINFOTIP: u32 = 4294966883;
+        const TVN_GETINFOTIP: u32 = 4294966882;
         const TVN_GETINFOTIPA: u32 = 4294966883;
         const TVN_GETINFOTIPW: u32 = 4294966882;
-        const TVN_ITEMCHANGED: u32 = 4294966878;
+        const TVN_ITEMCHANGED: u32 = 4294966877;
         const TVN_ITEMCHANGEDA: u32 = 4294966878;
         const TVN_ITEMCHANGEDW: u32 = 4294966877;
-        const TVN_ITEMCHANGING: u32 = 4294966880;
+        const TVN_ITEMCHANGING: u32 = 4294966879;
         const TVN_ITEMCHANGINGA: u32 = 4294966880;
         const TVN_ITEMCHANGINGW: u32 = 4294966879;
-        const TVN_ITEMEXPANDED: u32 = 4294966890;
+        const TVN_ITEMEXPANDED: u32 = 4294966841;
         const TVN_ITEMEXPANDEDA: u32 = 4294966890;
         const TVN_ITEMEXPANDEDW: u32 = 4294966841;
-        const TVN_ITEMEXPANDING: u32 = 4294966891;
+        const TVN_ITEMEXPANDING: u32 = 4294966842;
         const TVN_ITEMEXPANDINGA: u32 = 4294966891;
         const TVN_ITEMEXPANDINGW: u32 = 4294966842;
         const TVN_KEYDOWN: u32 = 4294966884;
         const TVN_LAST: u32 = 4294966797;
-        const TVN_SELCHANGED: u32 = 4294966894;
+        const TVN_SELCHANGED: u32 = 4294966845;
         const TVN_SELCHANGEDA: u32 = 4294966894;
         const TVN_SELCHANGEDW: u32 = 4294966845;
-        const TVN_SELCHANGING: u32 = 4294966895;
+        const TVN_SELCHANGING: u32 = 4294966846;
         const TVN_SELCHANGINGA: u32 = 4294966895;
         const TVN_SELCHANGINGW: u32 = 4294966846;
-        const TVN_SETDISPINFO: u32 = 4294966892;
+        const TVN_SETDISPINFO: u32 = 4294966843;
         const TVN_SETDISPINFOA: u32 = 4294966892;
         const TVN_SETDISPINFOW: u32 = 4294966843;
         const TVN_SINGLEEXPAND: u32 = 4294966881;
@@ -3927,7 +3927,7 @@ mod Windows {
         const UDS_WRAP: i32 = 1;
         const UD_MAXVAL: i32 = 32767;
         const UD_MINVAL: i32 = -32767;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const UPDOWN_CLASS: String = "msctls_updown32";
         #[encoding("ansi")]
         const UPDOWN_CLASSA: String = "msctls_updown32";
@@ -3948,17 +3948,17 @@ mod Windows {
         const VIEW_SORTSIZE: i32 = 5;
         const VIEW_SORTTYPE: i32 = 7;
         const VIEW_VIEWMENU: i32 = 12;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_BUTTON: String = "Button";
         #[encoding("ansi")]
         const WC_BUTTONA: String = "Button";
         #[encoding("utf-16")]
         const WC_BUTTONW: String = "Button";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_COMBOBOX: String = "ComboBox";
         #[encoding("ansi")]
         const WC_COMBOBOXA: String = "ComboBox";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_COMBOBOXEX: String = "ComboBoxEx32";
         #[encoding("ansi")]
         const WC_COMBOBOXEXA: String = "ComboBoxEx32";
@@ -3966,19 +3966,19 @@ mod Windows {
         const WC_COMBOBOXEXW: String = "ComboBoxEx32";
         #[encoding("utf-16")]
         const WC_COMBOBOXW: String = "ComboBox";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_EDIT: String = "Edit";
         #[encoding("ansi")]
         const WC_EDITA: String = "Edit";
         #[encoding("utf-16")]
         const WC_EDITW: String = "Edit";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_HEADER: String = "SysHeader32";
         #[encoding("ansi")]
         const WC_HEADERA: String = "SysHeader32";
         #[encoding("utf-16")]
         const WC_HEADERW: String = "SysHeader32";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_IPADDRESS: String = "SysIPAddress32";
         #[encoding("ansi")]
         const WC_IPADDRESSA: String = "SysIPAddress32";
@@ -3986,49 +3986,49 @@ mod Windows {
         const WC_IPADDRESSW: String = "SysIPAddress32";
         #[encoding("utf-16")]
         const WC_LINK: String = "SysLink";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_LISTBOX: String = "ListBox";
         #[encoding("ansi")]
         const WC_LISTBOXA: String = "ListBox";
         #[encoding("utf-16")]
         const WC_LISTBOXW: String = "ListBox";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_LISTVIEW: String = "SysListView32";
         #[encoding("ansi")]
         const WC_LISTVIEWA: String = "SysListView32";
         #[encoding("utf-16")]
         const WC_LISTVIEWW: String = "SysListView32";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_NATIVEFONTCTL: String = "NativeFontCtl";
         #[encoding("ansi")]
         const WC_NATIVEFONTCTLA: String = "NativeFontCtl";
         #[encoding("utf-16")]
         const WC_NATIVEFONTCTLW: String = "NativeFontCtl";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_PAGESCROLLER: String = "SysPager";
         #[encoding("ansi")]
         const WC_PAGESCROLLERA: String = "SysPager";
         #[encoding("utf-16")]
         const WC_PAGESCROLLERW: String = "SysPager";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_SCROLLBAR: String = "ScrollBar";
         #[encoding("ansi")]
         const WC_SCROLLBARA: String = "ScrollBar";
         #[encoding("utf-16")]
         const WC_SCROLLBARW: String = "ScrollBar";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_STATIC: String = "Static";
         #[encoding("ansi")]
         const WC_STATICA: String = "Static";
         #[encoding("utf-16")]
         const WC_STATICW: String = "Static";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_TABCONTROL: String = "SysTabControl32";
         #[encoding("ansi")]
         const WC_TABCONTROLA: String = "SysTabControl32";
         #[encoding("utf-16")]
         const WC_TABCONTROLW: String = "SysTabControl32";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const WC_TREEVIEW: String = "SysTreeView32";
         #[encoding("ansi")]
         const WC_TREEVIEWA: String = "SysTreeView32";

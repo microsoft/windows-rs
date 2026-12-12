@@ -53,8 +53,8 @@ pub struct PhysicalCoordinates(DPI_AWARENESS_CONTEXT);
 
 /// Waits until the global cursor is the given system cursor. Shared system cursors keep one
 /// handle, so the handle identifies the shape the target process set.
-pub fn system_cursor(ui: &Automation, name: &str, id: windows_core::PCSTR) -> Result<()> {
-    let expected = unsafe { LoadCursorW(std::ptr::null_mut(), windows_core::PCWSTR(id.0 as _)) };
+pub fn system_cursor(ui: &Automation, name: &str, id: windows_core::PCWSTR) -> Result<()> {
+    let expected = unsafe { LoadCursorW(std::ptr::null_mut(), id) };
     if expected.is_null() {
         return Err(windows_core::Error::from_thread().into());
     }

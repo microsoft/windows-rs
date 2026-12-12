@@ -1,8 +1,8 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        type AUXCAPS = AUXCAPSA;
-        type AUXCAPS2 = AUXCAPS2A;
+        type AUXCAPS = AUXCAPSW;
+        type AUXCAPS2 = AUXCAPS2W;
         #[packed(1)]
         struct AUXCAPS2A {
             wMid: WORD,
@@ -100,8 +100,8 @@ mod Windows {
             unused: i32,
         }
         type KEYARRAY = [u16; 128];
-        type LPAUXCAPS = *mut AUXCAPSA;
-        type LPAUXCAPS2 = *mut AUXCAPS2A;
+        type LPAUXCAPS = *mut AUXCAPSW;
+        type LPAUXCAPS2 = *mut AUXCAPS2W;
         type LPAUXCAPS2A = *mut AUXCAPS2A;
         type LPAUXCAPS2W = *mut AUXCAPS2W;
         type LPAUXCAPSA = *mut AUXCAPSA;
@@ -118,39 +118,39 @@ mod Windows {
         type LPKEYARRAY = *mut u16;
         extern fn LPMIDICALLBACK(hdrvr: HDRVR, uMsg: UINT, dwUser: DWORD_PTR, dw1: DWORD_PTR, dw2: DWORD_PTR);
         type LPMIDIHDR = *mut MIDIHDR;
-        type LPMIDIINCAPS = *mut MIDIINCAPSA;
-        type LPMIDIINCAPS2 = *mut MIDIINCAPS2A;
+        type LPMIDIINCAPS = *mut MIDIINCAPSW;
+        type LPMIDIINCAPS2 = *mut MIDIINCAPS2W;
         type LPMIDIINCAPS2A = *mut MIDIINCAPS2A;
         type LPMIDIINCAPS2W = *mut MIDIINCAPS2W;
         type LPMIDIINCAPSA = *mut MIDIINCAPSA;
         type LPMIDIINCAPSW = *mut MIDIINCAPSW;
-        type LPMIDIOUTCAPS = *mut MIDIOUTCAPSA;
-        type LPMIDIOUTCAPS2 = *mut MIDIOUTCAPS2A;
+        type LPMIDIOUTCAPS = *mut MIDIOUTCAPSW;
+        type LPMIDIOUTCAPS2 = *mut MIDIOUTCAPS2W;
         type LPMIDIOUTCAPS2A = *mut MIDIOUTCAPS2A;
         type LPMIDIOUTCAPS2W = *mut MIDIOUTCAPS2W;
         type LPMIDIOUTCAPSA = *mut MIDIOUTCAPSA;
         type LPMIDIOUTCAPSW = *mut MIDIOUTCAPSW;
         type LPMIDIPROPTEMPO = *mut MIDIPROPTEMPO;
         type LPMIDIPROPTIMEDIV = *mut MIDIPROPTIMEDIV;
-        type LPMIXERCAPS = *mut MIXERCAPSA;
-        type LPMIXERCAPS2 = *mut MIXERCAPS2A;
+        type LPMIXERCAPS = *mut MIXERCAPSW;
+        type LPMIXERCAPS2 = *mut MIXERCAPS2W;
         type LPMIXERCAPS2A = *mut MIXERCAPS2A;
         type LPMIXERCAPS2W = *mut MIXERCAPS2W;
         type LPMIXERCAPSA = *mut MIXERCAPSA;
         type LPMIXERCAPSW = *mut MIXERCAPSW;
-        type LPMIXERCONTROL = *mut MIXERCONTROLA;
+        type LPMIXERCONTROL = *mut MIXERCONTROLW;
         type LPMIXERCONTROLA = *mut MIXERCONTROLA;
         type LPMIXERCONTROLDETAILS = *mut MIXERCONTROLDETAILS;
         type LPMIXERCONTROLDETAILS_BOOLEAN = *mut MIXERCONTROLDETAILS_BOOLEAN;
-        type LPMIXERCONTROLDETAILS_LISTTEXT = *mut MIXERCONTROLDETAILS_LISTTEXTA;
+        type LPMIXERCONTROLDETAILS_LISTTEXT = *mut MIXERCONTROLDETAILS_LISTTEXTW;
         type LPMIXERCONTROLDETAILS_LISTTEXTA = *mut MIXERCONTROLDETAILS_LISTTEXTA;
         type LPMIXERCONTROLDETAILS_LISTTEXTW = *mut MIXERCONTROLDETAILS_LISTTEXTW;
         type LPMIXERCONTROLDETAILS_SIGNED = *mut MIXERCONTROLDETAILS_SIGNED;
         type LPMIXERCONTROLDETAILS_UNSIGNED = *mut MIXERCONTROLDETAILS_UNSIGNED;
         type LPMIXERCONTROLW = *mut MIXERCONTROLW;
-        type LPMIXERLINE = *mut MIXERLINEA;
+        type LPMIXERLINE = *mut MIXERLINEW;
         type LPMIXERLINEA = *mut MIXERLINEA;
-        type LPMIXERLINECONTROLS = *mut MIXERLINECONTROLSA;
+        type LPMIXERLINECONTROLS = *mut MIXERLINECONTROLSW;
         type LPMIXERLINECONTROLSA = *mut MIXERLINECONTROLSA;
         type LPMIXERLINECONTROLSW = *mut MIXERLINECONTROLSW;
         type LPMIXERLINEW = *mut MIXERLINEW;
@@ -160,14 +160,14 @@ mod Windows {
         type LPWAVEFORMAT = *mut WAVEFORMAT;
         type LPWAVEFORMATEX = *mut WAVEFORMATEX;
         type LPWAVEHDR = *mut WAVEHDR;
-        type LPWAVEINCAPS = *mut WAVEINCAPSA;
-        type LPWAVEINCAPS2 = *mut WAVEINCAPS2A;
+        type LPWAVEINCAPS = *mut WAVEINCAPSW;
+        type LPWAVEINCAPS2 = *mut WAVEINCAPS2W;
         type LPWAVEINCAPS2A = *mut WAVEINCAPS2A;
         type LPWAVEINCAPS2W = *mut WAVEINCAPS2W;
         type LPWAVEINCAPSA = *mut WAVEINCAPSA;
         type LPWAVEINCAPSW = *mut WAVEINCAPSW;
-        type LPWAVEOUTCAPS = *mut WAVEOUTCAPSA;
-        type LPWAVEOUTCAPS2 = *mut WAVEOUTCAPS2A;
+        type LPWAVEOUTCAPS = *mut WAVEOUTCAPSW;
+        type LPWAVEOUTCAPS2 = *mut WAVEOUTCAPS2W;
         type LPWAVEOUTCAPS2A = *mut WAVEOUTCAPS2A;
         type LPWAVEOUTCAPS2W = *mut WAVEOUTCAPS2W;
         type LPWAVEOUTCAPSA = *mut WAVEOUTCAPSA;
@@ -218,8 +218,8 @@ mod Windows {
             dwOffset: DWORD,
             dwReserved: [DWORD_PTR; 8],
         }
-        type MIDIINCAPS = MIDIINCAPSA;
-        type MIDIINCAPS2 = MIDIINCAPS2A;
+        type MIDIINCAPS = MIDIINCAPSW;
+        type MIDIINCAPS2 = MIDIINCAPS2W;
         #[packed(1)]
         struct MIDIINCAPS2A {
             wMid: WORD,
@@ -259,8 +259,8 @@ mod Windows {
             dwSupport: DWORD,
         }
         const MIDIMAPPER: UINT = 4294967295;
-        type MIDIOUTCAPS = MIDIOUTCAPSA;
-        type MIDIOUTCAPS2 = MIDIOUTCAPS2A;
+        type MIDIOUTCAPS = MIDIOUTCAPSW;
+        type MIDIOUTCAPS2 = MIDIOUTCAPS2W;
         #[packed(1)]
         struct MIDIOUTCAPS2A {
             wMid: WORD,
@@ -350,8 +350,8 @@ mod Windows {
         const MIM_LONGERROR: i32 = 966;
         const MIM_MOREDATA: i32 = 972;
         const MIM_OPEN: i32 = 961;
-        type MIXERCAPS = MIXERCAPSA;
-        type MIXERCAPS2 = MIXERCAPS2A;
+        type MIXERCAPS = MIXERCAPSW;
+        type MIXERCAPS2 = MIXERCAPS2W;
         #[packed(1)]
         struct MIXERCAPS2A {
             wMid: WORD,
@@ -394,7 +394,7 @@ mod Windows {
             fdwSupport: DWORD,
             cDestinations: DWORD,
         }
-        type MIXERCONTROL = MIXERCONTROLA;
+        type MIXERCONTROL = MIXERCONTROLW;
         #[packed(1)]
         struct MIXERCONTROLA {
             cbStruct: DWORD,
@@ -437,7 +437,7 @@ mod Windows {
         struct MIXERCONTROLDETAILS_BOOLEAN {
             fValue: LONG,
         }
-        type MIXERCONTROLDETAILS_LISTTEXT = MIXERCONTROLDETAILS_LISTTEXTA;
+        type MIXERCONTROLDETAILS_LISTTEXT = MIXERCONTROLDETAILS_LISTTEXTW;
         #[packed(1)]
         struct MIXERCONTROLDETAILS_LISTTEXTA {
             dwParam1: DWORD,
@@ -542,7 +542,7 @@ mod Windows {
         const MIXERCONTROL_CT_UNITS_PERCENT: i32 = 327680;
         const MIXERCONTROL_CT_UNITS_SIGNED: i32 = 131072;
         const MIXERCONTROL_CT_UNITS_UNSIGNED: i32 = 196608;
-        type MIXERLINE = MIXERLINEA;
+        type MIXERLINE = MIXERLINEW;
         #[packed(1)]
         struct MIXERLINEA {
             cbStruct: DWORD,
@@ -566,7 +566,7 @@ mod Windows {
                 szPname: [CHAR; 32],
             },
         }
-        type MIXERLINECONTROLS = MIXERLINECONTROLSA;
+        type MIXERLINECONTROLS = MIXERLINECONTROLSW;
         #[packed(1)]
         struct MIXERLINECONTROLSA {
             cbStruct: DWORD,
@@ -692,21 +692,21 @@ mod Windows {
         const MOM_DONE: i32 = 969;
         const MOM_OPEN: i32 = 967;
         const MOM_POSITIONCB: i32 = 970;
-        type NPAUXCAPS = *mut AUXCAPSA;
-        type NPAUXCAPS2 = *mut AUXCAPS2A;
+        type NPAUXCAPS = *mut AUXCAPSW;
+        type NPAUXCAPS2 = *mut AUXCAPS2W;
         type NPAUXCAPS2A = *mut AUXCAPS2A;
         type NPAUXCAPS2W = *mut AUXCAPS2W;
         type NPAUXCAPSA = *mut AUXCAPSA;
         type NPAUXCAPSW = *mut AUXCAPSW;
         type NPMIDIHDR = *mut MIDIHDR;
-        type NPMIDIINCAPS = *mut MIDIINCAPSA;
-        type NPMIDIINCAPS2 = *mut MIDIINCAPS2A;
+        type NPMIDIINCAPS = *mut MIDIINCAPSW;
+        type NPMIDIINCAPS2 = *mut MIDIINCAPS2W;
         type NPMIDIINCAPS2A = *mut MIDIINCAPS2A;
         type NPMIDIINCAPS2W = *mut MIDIINCAPS2W;
         type NPMIDIINCAPSA = *mut MIDIINCAPSA;
         type NPMIDIINCAPSW = *mut MIDIINCAPSW;
-        type NPMIDIOUTCAPS = *mut MIDIOUTCAPSA;
-        type NPMIDIOUTCAPS2 = *mut MIDIOUTCAPS2A;
+        type NPMIDIOUTCAPS = *mut MIDIOUTCAPSW;
+        type NPMIDIOUTCAPS2 = *mut MIDIOUTCAPS2W;
         type NPMIDIOUTCAPS2A = *mut MIDIOUTCAPS2A;
         type NPMIDIOUTCAPS2W = *mut MIDIOUTCAPS2W;
         type NPMIDIOUTCAPSA = *mut MIDIOUTCAPSA;
@@ -715,21 +715,21 @@ mod Windows {
         type NPWAVEFORMAT = *mut WAVEFORMAT;
         type NPWAVEFORMATEX = *mut WAVEFORMATEX;
         type NPWAVEHDR = *mut WAVEHDR;
-        type NPWAVEINCAPS = *mut WAVEINCAPSA;
-        type NPWAVEINCAPS2 = *mut WAVEINCAPS2A;
+        type NPWAVEINCAPS = *mut WAVEINCAPSW;
+        type NPWAVEINCAPS2 = *mut WAVEINCAPS2W;
         type NPWAVEINCAPS2A = *mut WAVEINCAPS2A;
         type NPWAVEINCAPS2W = *mut WAVEINCAPS2W;
         type NPWAVEINCAPSA = *mut WAVEINCAPSA;
         type NPWAVEINCAPSW = *mut WAVEINCAPSW;
-        type NPWAVEOUTCAPS = *mut WAVEOUTCAPSA;
-        type NPWAVEOUTCAPS2 = *mut WAVEOUTCAPS2A;
+        type NPWAVEOUTCAPS = *mut WAVEOUTCAPSW;
+        type NPWAVEOUTCAPS2 = *mut WAVEOUTCAPS2W;
         type NPWAVEOUTCAPS2A = *mut WAVEOUTCAPS2A;
         type NPWAVEOUTCAPS2W = *mut WAVEOUTCAPS2W;
         type NPWAVEOUTCAPSA = *mut WAVEOUTCAPSA;
         type NPWAVEOUTCAPSW = *mut WAVEOUTCAPSW;
         type PATCHARRAY = [u16; 128];
-        type PAUXCAPS = *mut AUXCAPSA;
-        type PAUXCAPS2 = *mut AUXCAPS2A;
+        type PAUXCAPS = *mut AUXCAPSW;
+        type PAUXCAPS2 = *mut AUXCAPS2W;
         type PAUXCAPS2A = *mut AUXCAPS2A;
         type PAUXCAPS2W = *mut AUXCAPS2W;
         type PAUXCAPSA = *mut AUXCAPSA;
@@ -740,37 +740,37 @@ mod Windows {
             wBitsPerSample: WORD,
         }
         type PMIDIHDR = *mut MIDIHDR;
-        type PMIDIINCAPS = *mut MIDIINCAPSA;
-        type PMIDIINCAPS2 = *mut MIDIINCAPS2A;
+        type PMIDIINCAPS = *mut MIDIINCAPSW;
+        type PMIDIINCAPS2 = *mut MIDIINCAPS2W;
         type PMIDIINCAPS2A = *mut MIDIINCAPS2A;
         type PMIDIINCAPS2W = *mut MIDIINCAPS2W;
         type PMIDIINCAPSA = *mut MIDIINCAPSA;
         type PMIDIINCAPSW = *mut MIDIINCAPSW;
-        type PMIDIOUTCAPS = *mut MIDIOUTCAPSA;
-        type PMIDIOUTCAPS2 = *mut MIDIOUTCAPS2A;
+        type PMIDIOUTCAPS = *mut MIDIOUTCAPSW;
+        type PMIDIOUTCAPS2 = *mut MIDIOUTCAPS2W;
         type PMIDIOUTCAPS2A = *mut MIDIOUTCAPS2A;
         type PMIDIOUTCAPS2W = *mut MIDIOUTCAPS2W;
         type PMIDIOUTCAPSA = *mut MIDIOUTCAPSA;
         type PMIDIOUTCAPSW = *mut MIDIOUTCAPSW;
-        type PMIXERCAPS = *mut MIXERCAPSA;
-        type PMIXERCAPS2 = *mut MIXERCAPS2A;
+        type PMIXERCAPS = *mut MIXERCAPSW;
+        type PMIXERCAPS2 = *mut MIXERCAPS2W;
         type PMIXERCAPS2A = *mut MIXERCAPS2A;
         type PMIXERCAPS2W = *mut MIXERCAPS2W;
         type PMIXERCAPSA = *mut MIXERCAPSA;
         type PMIXERCAPSW = *mut MIXERCAPSW;
-        type PMIXERCONTROL = *mut MIXERCONTROLA;
+        type PMIXERCONTROL = *mut MIXERCONTROLW;
         type PMIXERCONTROLA = *mut MIXERCONTROLA;
         type PMIXERCONTROLDETAILS = *mut MIXERCONTROLDETAILS;
         type PMIXERCONTROLDETAILS_BOOLEAN = *mut MIXERCONTROLDETAILS_BOOLEAN;
-        type PMIXERCONTROLDETAILS_LISTTEXT = *mut MIXERCONTROLDETAILS_LISTTEXTA;
+        type PMIXERCONTROLDETAILS_LISTTEXT = *mut MIXERCONTROLDETAILS_LISTTEXTW;
         type PMIXERCONTROLDETAILS_LISTTEXTA = *mut MIXERCONTROLDETAILS_LISTTEXTA;
         type PMIXERCONTROLDETAILS_LISTTEXTW = *mut MIXERCONTROLDETAILS_LISTTEXTW;
         type PMIXERCONTROLDETAILS_SIGNED = *mut MIXERCONTROLDETAILS_SIGNED;
         type PMIXERCONTROLDETAILS_UNSIGNED = *mut MIXERCONTROLDETAILS_UNSIGNED;
         type PMIXERCONTROLW = *mut MIXERCONTROLW;
-        type PMIXERLINE = *mut MIXERLINEA;
+        type PMIXERLINE = *mut MIXERLINEW;
         type PMIXERLINEA = *mut MIXERLINEA;
-        type PMIXERLINECONTROLS = *mut MIXERLINECONTROLSA;
+        type PMIXERLINECONTROLS = *mut MIXERLINECONTROLSW;
         type PMIXERLINECONTROLSA = *mut MIXERLINECONTROLSA;
         type PMIXERLINECONTROLSW = *mut MIXERLINECONTROLSW;
         type PMIXERLINEW = *mut MIXERLINEW;
@@ -778,14 +778,14 @@ mod Windows {
         type PWAVEFORMAT = *mut WAVEFORMAT;
         type PWAVEFORMATEX = *mut WAVEFORMATEX;
         type PWAVEHDR = *mut WAVEHDR;
-        type PWAVEINCAPS = *mut WAVEINCAPSA;
-        type PWAVEINCAPS2 = *mut WAVEINCAPS2A;
+        type PWAVEINCAPS = *mut WAVEINCAPSW;
+        type PWAVEINCAPS2 = *mut WAVEINCAPS2W;
         type PWAVEINCAPS2A = *mut WAVEINCAPS2A;
         type PWAVEINCAPS2W = *mut WAVEINCAPS2W;
         type PWAVEINCAPSA = *mut WAVEINCAPSA;
         type PWAVEINCAPSW = *mut WAVEINCAPSW;
-        type PWAVEOUTCAPS = *mut WAVEOUTCAPSA;
-        type PWAVEOUTCAPS2 = *mut WAVEOUTCAPS2A;
+        type PWAVEOUTCAPS = *mut WAVEOUTCAPSW;
+        type PWAVEOUTCAPS2 = *mut WAVEOUTCAPS2W;
         type PWAVEOUTCAPS2A = *mut WAVEOUTCAPS2A;
         type PWAVEOUTCAPS2W = *mut WAVEOUTCAPS2W;
         type PWAVEOUTCAPSA = *mut WAVEOUTCAPSA;
@@ -826,8 +826,8 @@ mod Windows {
             lpNext: *mut WAVEHDR,
             reserved: DWORD_PTR,
         }
-        type WAVEINCAPS = WAVEINCAPSA;
-        type WAVEINCAPS2 = WAVEINCAPS2A;
+        type WAVEINCAPS = WAVEINCAPSW;
+        type WAVEINCAPS2 = WAVEINCAPS2W;
         #[packed(1)]
         struct WAVEINCAPS2A {
             wMid: WORD,
@@ -874,8 +874,8 @@ mod Windows {
             wChannels: WORD,
             wReserved1: WORD,
         }
-        type WAVEOUTCAPS = WAVEOUTCAPSA;
-        type WAVEOUTCAPS2 = WAVEOUTCAPS2A;
+        type WAVEOUTCAPS = WAVEOUTCAPSW;
+        type WAVEOUTCAPS2 = WAVEOUTCAPS2W;
         #[packed(1)]
         struct WAVEOUTCAPS2A {
             wMid: WORD,

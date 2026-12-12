@@ -683,7 +683,7 @@ mod Windows {
             crLine: TF_DA_COLOR,
             bAttr: TF_DA_ATTR_INFO,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TF_ENABLE_PROCESS_ATOM: String = "_CTF_ENABLE_PROCESS_ATOM_";
         const TF_ES_ASYNC: i32 = 8;
         const TF_ES_ASYNCDONTCARE: i32 = 0;
@@ -785,7 +785,7 @@ mod Windows {
             uVKey: UINT,
             uModifiers: UINT,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TF_PROCESS_ATOM: String = "_CTF_PROCESS_ATOM_";
         const TF_PROFILETYPE_INPUTPROCESSOR: i32 = 1;
         const TF_PROFILETYPE_KEYBOARDLAYOUT: i32 = 2;

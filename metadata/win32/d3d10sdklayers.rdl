@@ -1,24 +1,24 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_APPNAME_STRING: String = "Name";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_APPSIZE_STRING: String = "Size";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_BREAKON_CATEGORY: String = "BreakOn_CATEGORY_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_BREAKON_ID_DECIMAL: String = "BreakOn_ID_%d";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_BREAKON_ID_STRING: String = "BreakOn_ID_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_BREAKON_SEVERITY: String = "BreakOn_SEVERITY_%s";
         const D3D10_DEBUG_FEATURE_FINISH_PER_RENDER_OP: i32 = 2;
         const D3D10_DEBUG_FEATURE_FLUSH_PER_RENDER_OP: i32 = 1;
         const D3D10_DEBUG_FEATURE_PRESENT_PER_RENDER_OP: i32 = 4;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_ENABLE_BREAK_ON_MESSAGE: String = "EnableBreakOnMessage";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_INFOQUEUE_STORAGE_FILTER_OVERRIDE: String = "InfoQueueStorageFilterOverride";
         const D3D10_INFO_QUEUE_DEFAULT_MESSAGE_COUNT_LIMIT: i32 = 1024;
         struct D3D10_INFO_QUEUE_FILTER {
@@ -572,20 +572,20 @@ mod Windows {
             D3D10_MESSAGE_SEVERITY_INFO = 3,
             D3D10_MESSAGE_SEVERITY_MESSAGE = 4,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_MUTE_CATEGORY: String = "Mute_CATEGORY_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_MUTE_DEBUG_OUTPUT: String = "MuteDebugOutput";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_MUTE_ID_DECIMAL: String = "Mute_ID_%d";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_MUTE_ID_STRING: String = "Mute_ID_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_MUTE_SEVERITY: String = "Mute_SEVERITY_%s";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_REGKEY_PATH: String = "Software\\Microsoft\\Direct3D";
         const D3D10_SDK_LAYERS_VERSION: i32 = 11;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3D10_UNMUTE_SEVERITY_INFO: String = "Unmute_SEVERITY_INFO";
         const DXGI_DEBUG_D3D10: GUID = 0x243b4c52_3606_4d3a_99d7_a7e7b33ed706;
         #[guid(0x9b7e4e01_342c_4106_a19f_4f2704f689f0)]

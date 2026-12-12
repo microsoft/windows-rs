@@ -17,325 +17,325 @@ mod Windows {
         extern fn ConvertStringSidToSidA(#[in] #[read_only] StringSid: LPCSTR, #[out] Sid: *mut PSID) -> BOOL;
         #[library("ADVAPI32.dll")]
         extern fn ConvertStringSidToSidW(#[in] #[read_only] StringSid: LPCWSTR, #[out] Sid: *mut PSID) -> BOOL;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACCESS_ALLOWED: String = "A";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACCESS_CONTROL_ASSISTANCE_OPS: String = "AA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACCESS_DENIED: String = "D";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACCESS_FILTER: String = "FL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACCOUNT_OPERATORS: String = "AO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACE_BEGIN: String = "(";
-        const SDDL_ACE_BEGINC: i8 = 40;
-        #[encoding("ansi")]
+        const SDDL_ACE_BEGINC: u16 = 40;
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_ATTRIBUTE_PREFIX: String = "@";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_BEGIN: String = "(";
-        const SDDL_ACE_COND_BEGINC: i8 = 40;
-        #[encoding("ansi")]
+        const SDDL_ACE_COND_BEGINC: u16 = 40;
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_BLOB_PREFIX: String = "#";
-        const SDDL_ACE_COND_BLOB_PREFIXC: i8 = 35;
-        const SDDL_ACE_COND_COMPOSITEVALUE_BEGINC: i8 = 123;
-        const SDDL_ACE_COND_COMPOSITEVALUE_ENDC: i8 = 125;
-        const SDDL_ACE_COND_COMPOSITEVALUE_SEPERATORC: i8 = 44;
-        #[encoding("ansi")]
+        const SDDL_ACE_COND_BLOB_PREFIXC: u16 = 35;
+        const SDDL_ACE_COND_COMPOSITEVALUE_BEGINC: u16 = 123;
+        const SDDL_ACE_COND_COMPOSITEVALUE_ENDC: u16 = 125;
+        const SDDL_ACE_COND_COMPOSITEVALUE_SEPERATORC: u16 = 44;
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_DEVICE_ATTRIBUTE_PREFIX: String = "@DEVICE.";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_END: String = ")";
-        const SDDL_ACE_COND_ENDC: i8 = 41;
-        #[encoding("ansi")]
+        const SDDL_ACE_COND_ENDC: u16 = 41;
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_RESOURCE_ATTRIBUTE_PREFIX: String = "@RESOURCE.";
-        const SDDL_ACE_COND_SID_BEGINC: i8 = 40;
-        const SDDL_ACE_COND_SID_ENDC: i8 = 41;
-        #[encoding("ansi")]
+        const SDDL_ACE_COND_SID_BEGINC: u16 = 40;
+        const SDDL_ACE_COND_SID_ENDC: u16 = 41;
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_SID_PREFIX: String = "SID";
-        const SDDL_ACE_COND_STRING_BEGINC: i8 = 34;
-        const SDDL_ACE_COND_STRING_ENDC: i8 = 34;
-        #[encoding("ansi")]
+        const SDDL_ACE_COND_STRING_BEGINC: u16 = 34;
+        const SDDL_ACE_COND_STRING_ENDC: u16 = 34;
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_TOKEN_ATTRIBUTE_PREFIX: String = "@TOKEN.";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACE_COND_USER_ATTRIBUTE_PREFIX: String = "@USER.";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ACE_END: String = ")";
-        const SDDL_ACE_ENDC: i8 = 41;
-        #[encoding("ansi")]
+        const SDDL_ACE_ENDC: u16 = 41;
+        #[encoding("utf-16")]
         const SDDL_ALARM: String = "AL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ALIAS_PREW2KCOMPACC: String = "RU";
         const SDDL_ALIAS_SIZE: i32 = 2;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ALL_APP_PACKAGES: String = "AC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ANONYMOUS: String = "AN";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUDIT: String = "AU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUDIT_FAILURE: String = "FA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUDIT_SUCCESS: String = "SA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUTHENTICATED_USERS: String = "AU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUTHORITY_ASSERTED: String = "AS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUTO_INHERITED: String = "AI";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_AUTO_INHERIT_REQ: String = "AR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_BACKUP_OPERATORS: String = "BO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_BLOB: String = "TX";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_BOOLEAN: String = "TB";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_BUILTIN_ADMINISTRATORS: String = "BA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_BUILTIN_GUESTS: String = "BG";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_BUILTIN_USERS: String = "BU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CALLBACK_ACCESS_ALLOWED: String = "XA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CALLBACK_ACCESS_DENIED: String = "XD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CALLBACK_AUDIT: String = "XU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CALLBACK_OBJECT_ACCESS_ALLOWED: String = "ZA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CERTSVC_DCOM_ACCESS: String = "CD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CERT_SERV_ADMINISTRATORS: String = "CA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CLONEABLE_CONTROLLERS: String = "CN";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CONTAINER_INHERIT: String = "CI";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CONTROL_ACCESS: String = "CR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CREATE_CHILD: String = "CC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CREATOR_GROUP: String = "CG";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CREATOR_OWNER: String = "CO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CRITICAL: String = "CR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CRYPTO_OPERATORS: String = "CY";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_CUA_USERS: String = "CU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DACL: String = "D";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DELETE_CHILD: String = "DC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DELETE_TREE: String = "DT";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DELIMINATOR: String = ":";
-        const SDDL_DELIMINATORC: i8 = 58;
-        #[encoding("ansi")]
+        const SDDL_DELIMINATORC: u16 = 58;
+        #[encoding("utf-16")]
         const SDDL_DOMAIN_ADMINISTRATORS: String = "DA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DOMAIN_COMPUTERS: String = "DC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DOMAIN_DOMAIN_CONTROLLERS: String = "DD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DOMAIN_GUESTS: String = "DG";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_DOMAIN_USERS: String = "DU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ENTERPRISE_ADMINS: String = "EA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ENTERPRISE_DOMAIN_CONTROLLERS: String = "ED";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ENTERPRISE_KEY_ADMINS: String = "EK";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ENTERPRISE_RO_DCs: String = "RO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_EVENT_LOG_READERS: String = "ER";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_EVERYONE: String = "WD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_FILE_ALL: String = "FA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_FILE_EXECUTE: String = "FX";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_FILE_READ: String = "FR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_FILE_WRITE: String = "FW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_GENERIC_ALL: String = "GA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_GENERIC_EXECUTE: String = "GX";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_GENERIC_READ: String = "GR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_GENERIC_WRITE: String = "GW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_GROUP: String = "G";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_GROUP_POLICY_ADMINS: String = "PA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_HYPER_V_ADMINS: String = "HA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_IIS_USERS: String = "IS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_INHERITED: String = "ID";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_INHERIT_ONLY: String = "IO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_INT: String = "TI";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_INTERACTIVE: String = "IU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_KEY_ADMINS: String = "KA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_KEY_ALL: String = "KA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_KEY_EXECUTE: String = "KX";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_KEY_READ: String = "KR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_KEY_WRITE: String = "KW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_LIST_CHILDREN: String = "LC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_LIST_OBJECT: String = "LO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_LOCAL_ADMIN: String = "LA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_LOCAL_GUEST: String = "LG";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_LOCAL_SERVICE: String = "LS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_LOCAL_SYSTEM: String = "SY";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_MANDATORY_LABEL: String = "ML";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ML_HIGH: String = "HI";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ML_LOW: String = "LW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ML_MEDIUM: String = "ME";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ML_MEDIUM_PLUS: String = "MP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_ML_SYSTEM: String = "SI";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NETWORK: String = "NU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NETWORK_CONFIGURATION_OPS: String = "NO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NETWORK_SERVICE: String = "NS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NO_EXECUTE_UP: String = "NX";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NO_PROPAGATE: String = "NP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NO_READ_UP: String = "NR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NO_WRITE_UP: String = "NW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_NULL_ACL: String = "NO_ACCESS_CONTROL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OBJECT_ACCESS_ALLOWED: String = "OA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OBJECT_ACCESS_DENIED: String = "OD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OBJECT_ALARM: String = "OL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OBJECT_AUDIT: String = "OU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OBJECT_INHERIT: String = "OI";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OPENSSH_USERS: String = "SH";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OWNER: String = "O";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_OWNER_RIGHTS: String = "OW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PERFLOG_USERS: String = "LU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PERFMON_USERS: String = "MU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PERSONAL_SELF: String = "PS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_POWER_USERS: String = "PU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PRINTER_OPERATORS: String = "PO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PROCESS_TRUST_LABEL: String = "TL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PROTECTED: String = "P";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_PROTECTED_USERS: String = "AP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_RAS_SERVERS: String = "RS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_RDS_ENDPOINT_SERVERS: String = "ES";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_RDS_MANAGEMENT_SERVERS: String = "MS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_RDS_REMOTE_ACCESS_SERVERS: String = "RA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_READ_CONTROL: String = "RC";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_READ_PROPERTY: String = "RP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_REMOTE_DESKTOP: String = "RD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_REMOTE_MANAGEMENT_USERS: String = "RM";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_REPLICATOR: String = "RE";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_RESOURCE_ATTRIBUTE: String = "RA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_RESTRICTED_CODE: String = "RC";
         const SDDL_REVISION: i32 = 1;
         const SDDL_REVISION_1: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SACL: String = "S";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SCHEMA_ADMINISTRATORS: String = "SA";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SCOPED_POLICY_ID: String = "SP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SELF_WRITE: String = "SW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SEPERATOR: String = ";";
-        const SDDL_SEPERATORC: i8 = 59;
-        #[encoding("ansi")]
+        const SDDL_SEPERATORC: u16 = 59;
+        #[encoding("utf-16")]
         const SDDL_SERVER_OPERATORS: String = "SO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SERVICE: String = "SU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SERVICE_ASSERTED: String = "SS";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SID: String = "TD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_SPACE: String = " ";
-        const SDDL_SPACEC: i8 = 32;
-        #[encoding("ansi")]
+        const SDDL_SPACEC: u16 = 32;
+        #[encoding("utf-16")]
         const SDDL_STANDARD_DELETE: String = "SD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_TRUST_PROTECTED_FILTER: String = "TP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_UINT: String = "TU";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_USER_MODE_DRIVERS: String = "UD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_USER_MODE_HARDWARE_OPERATORS: String = "HO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_WRITE_DAC: String = "WD";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_WRITE_OWNER: String = "WO";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_WRITE_PROPERTY: String = "WP";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_WRITE_RESTRICTED_CODE: String = "WR";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SDDL_WSTRING: String = "TS";
     }
 }

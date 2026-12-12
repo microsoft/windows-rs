@@ -10,22 +10,22 @@ mod Windows {
         extern fn LPOCNCONNPROCA(#[in] param0: SCARDCONTEXT, #[in] #[read_only] param1: LPSTR, #[in] #[read_only] param2: LPSTR, #[in] #[read_only] param3: PVOID) -> SCARDHANDLE;
         extern fn LPOCNCONNPROCW(#[in] param0: SCARDCONTEXT, #[in] #[read_only] param1: LPWSTR, #[in] #[read_only] param2: LPWSTR, #[in] #[read_only] param3: PVOID) -> SCARDHANDLE;
         extern fn LPOCNDSCPROC(#[in] param0: SCARDCONTEXT, #[in] param1: SCARDHANDLE, #[in] #[read_only] param2: PVOID);
-        type LPOPENCARDNAME = *mut OPENCARDNAMEA;
+        type LPOPENCARDNAME = *mut OPENCARDNAMEW;
         type LPOPENCARDNAMEA = *mut OPENCARDNAMEA;
         type LPOPENCARDNAMEW = *mut OPENCARDNAMEW;
-        type LPOPENCARDNAME_EX = *mut OPENCARDNAME_EXA;
+        type LPOPENCARDNAME_EX = *mut OPENCARDNAME_EXW;
         type LPOPENCARDNAME_EXA = *mut OPENCARDNAME_EXA;
         type LPOPENCARDNAME_EXW = *mut OPENCARDNAME_EXW;
-        type LPOPENCARD_SEARCH_CRITERIA = *mut OPENCARD_SEARCH_CRITERIAA;
+        type LPOPENCARD_SEARCH_CRITERIA = *mut OPENCARD_SEARCH_CRITERIAW;
         type LPOPENCARD_SEARCH_CRITERIAA = *mut OPENCARD_SEARCH_CRITERIAA;
         type LPOPENCARD_SEARCH_CRITERIAW = *mut OPENCARD_SEARCH_CRITERIAW;
         type LPSCARDCONTEXT = *mut SCARDCONTEXT;
         type LPSCARDHANDLE = *mut SCARDHANDLE;
         type LPSCARD_ATRMASK = *mut SCARD_ATRMASK;
-        type LPSCARD_READERSTATE = *mut SCARD_READERSTATEA;
+        type LPSCARD_READERSTATE = *mut SCARD_READERSTATEW;
         type LPSCARD_READERSTATEA = *mut SCARD_READERSTATEA;
         type LPSCARD_READERSTATEW = *mut SCARD_READERSTATEW;
-        type OPENCARDNAME = OPENCARDNAMEA;
+        type OPENCARDNAME = OPENCARDNAMEW;
         struct OPENCARDNAMEA {
             dwStructSize: DWORD,
             hwndOwner: HWND,
@@ -76,7 +76,7 @@ mod Windows {
             lpfnDisconnect: LPOCNDSCPROC,
             hCardHandle: SCARDHANDLE,
         }
-        type OPENCARDNAME_EX = OPENCARDNAME_EXA;
+        type OPENCARDNAME_EX = OPENCARDNAME_EXW;
         struct OPENCARDNAME_EXA {
             dwStructSize: DWORD,
             hSCardContext: SCARDCONTEXT,
@@ -117,7 +117,7 @@ mod Windows {
             dwActiveProtocol: DWORD,
             hCardHandle: SCARDHANDLE,
         }
-        type OPENCARD_SEARCH_CRITERIA = OPENCARD_SEARCH_CRITERIAA;
+        type OPENCARD_SEARCH_CRITERIA = OPENCARD_SEARCH_CRITERIAW;
         struct OPENCARD_SEARCH_CRITERIAA {
             dwStructSize: DWORD,
             lpstrGroupNames: LPSTR,
@@ -148,13 +148,13 @@ mod Windows {
             dwShareMode: DWORD,
             dwPreferredProtocols: DWORD,
         }
-        type POPENCARDNAME = *mut OPENCARDNAMEA;
+        type POPENCARDNAME = *mut OPENCARDNAMEW;
         type POPENCARDNAMEA = *mut OPENCARDNAMEA;
         type POPENCARDNAMEW = *mut OPENCARDNAMEW;
-        type POPENCARDNAME_EX = *mut OPENCARDNAME_EXA;
+        type POPENCARDNAME_EX = *mut OPENCARDNAME_EXW;
         type POPENCARDNAME_EXA = *mut OPENCARDNAME_EXA;
         type POPENCARDNAME_EXW = *mut OPENCARDNAME_EXW;
-        type POPENCARD_SEARCH_CRITERIA = *mut OPENCARD_SEARCH_CRITERIAA;
+        type POPENCARD_SEARCH_CRITERIA = *mut OPENCARD_SEARCH_CRITERIAW;
         type POPENCARD_SEARCH_CRITERIAA = *mut OPENCARD_SEARCH_CRITERIAA;
         type POPENCARD_SEARCH_CRITERIAW = *mut OPENCARD_SEARCH_CRITERIAW;
         type PREADER_SEL_REQUEST = *mut READER_SEL_REQUEST;
@@ -162,7 +162,7 @@ mod Windows {
         type PSCARDCONTEXT = *mut SCARDCONTEXT;
         type PSCARDHANDLE = *mut SCARDHANDLE;
         type PSCARD_ATRMASK = *mut SCARD_ATRMASK;
-        type PSCARD_READERSTATE = *mut SCARD_READERSTATEA;
+        type PSCARD_READERSTATE = *mut SCARD_READERSTATEW;
         type PSCARD_READERSTATEA = *mut SCARD_READERSTATEA;
         type PSCARD_READERSTATEW = *mut SCARD_READERSTATEW;
         struct READER_SEL_REQUEST {
@@ -199,7 +199,7 @@ mod Windows {
         }
         type SCARDCONTEXT = usize;
         type SCARDHANDLE = usize;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SCARD_ALL_READERS: String = "SCard$AllReaders\0";
         struct SCARD_ATRMASK {
             cbAtr: DWORD,
@@ -209,16 +209,16 @@ mod Windows {
         const SCARD_AUDIT_CHV_FAILURE: i32 = 0;
         const SCARD_AUDIT_CHV_SUCCESS: i32 = 1;
         const SCARD_AUTOALLOCATE: DWORD = 4294967295;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SCARD_DEFAULT_READERS: String = "SCard$DefaultReaders\0";
         const SCARD_EJECT_CARD: i32 = 3;
         const SCARD_LEAVE_CARD: i32 = 0;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SCARD_LOCAL_READERS: String = "SCard$LocalReaders\0";
         const SCARD_PROVIDER_CSP: i32 = 2;
         const SCARD_PROVIDER_KSP: i32 = 3;
         const SCARD_PROVIDER_PRIMARY: i32 = 1;
-        type SCARD_READERSTATE = SCARD_READERSTATEA;
+        type SCARD_READERSTATE = SCARD_READERSTATEW;
         struct SCARD_READERSTATEA {
             szReader: LPCSTR,
             pvUserData: LPVOID,
@@ -255,7 +255,7 @@ mod Windows {
         const SCARD_STATE_UNAWARE: i32 = 0;
         const SCARD_STATE_UNKNOWN: i32 = 4;
         const SCARD_STATE_UNPOWERED: i32 = 1024;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SCARD_SYSTEM_READERS: String = "SCard$SystemReaders\0";
         const SCARD_UNPOWER_CARD: i32 = 2;
         const SCERR_NOCARDNAME: i32 = 16384;

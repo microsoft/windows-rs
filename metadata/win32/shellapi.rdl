@@ -76,7 +76,7 @@ mod Windows {
         extern fn AssocCreateForClasses(#[buffer(cClasses)] #[in] #[read_only] rgClasses: *const ASSOCIATIONELEMENT, cClasses: ULONG, #[in] riid: &IID, #[iid_is] #[out] ppv: *mut *mut void) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn CommandLineToArgvW(#[in] #[read_only] lpCmdLine: LPCWSTR, #[out] pNumArgs: *mut i32) -> *mut LPWSTR;
-        type DRAGINFO = DRAGINFOA;
+        type DRAGINFO = DRAGINFOW;
         #[arch(X64 | Arm64)]
         struct DRAGINFOA {
             uSize: UINT,
@@ -185,16 +185,16 @@ mod Windows {
         extern fn IsLFNDriveA(#[in] #[opt] #[read_only] pszPath: LPCSTR) -> BOOL;
         #[library("SHELL32.dll")]
         extern fn IsLFNDriveW(#[in] #[opt] #[read_only] pszPath: LPCWSTR) -> BOOL;
-        type LPDRAGINFO = *mut DRAGINFOA;
+        type LPDRAGINFO = *mut DRAGINFOW;
         type LPDRAGINFOA = *mut DRAGINFOA;
         type LPDRAGINFOW = *mut DRAGINFOW;
-        type LPSHELLEXECUTEINFO = *mut SHELLEXECUTEINFOA;
+        type LPSHELLEXECUTEINFO = *mut SHELLEXECUTEINFOW;
         type LPSHELLEXECUTEINFOA = *mut SHELLEXECUTEINFOA;
         type LPSHELLEXECUTEINFOW = *mut SHELLEXECUTEINFOW;
-        type LPSHFILEOPSTRUCT = *mut SHFILEOPSTRUCTA;
+        type LPSHFILEOPSTRUCT = *mut SHFILEOPSTRUCTW;
         type LPSHFILEOPSTRUCTA = *mut SHFILEOPSTRUCTA;
         type LPSHFILEOPSTRUCTW = *mut SHFILEOPSTRUCTW;
-        type LPSHNAMEMAPPING = *mut SHNAMEMAPPINGA;
+        type LPSHNAMEMAPPING = *mut SHNAMEMAPPINGW;
         type LPSHNAMEMAPPINGA = *mut SHNAMEMAPPINGA;
         type LPSHNAMEMAPPINGW = *mut SHNAMEMAPPINGW;
         type LPSHQUERYRBINFO = *mut SHQUERYRBINFO;
@@ -241,7 +241,7 @@ mod Windows {
         const NIN_SELECT: i32 = 1024;
         const NIS_HIDDEN: i32 = 1;
         const NIS_SHAREDICON: i32 = 2;
-        type NOTIFYICONDATA = NOTIFYICONDATAA;
+        type NOTIFYICONDATA = NOTIFYICONDATAW;
         #[arch(X64 | Arm64)]
         struct NOTIFYICONDATAA {
             cbSize: DWORD,
@@ -353,17 +353,17 @@ mod Windows {
         #[arch(X86)]
         const NOTIFYICONDATAW_V3_SIZE: LONG = 952;
         #[arch(X64 | Arm64)]
-        const NOTIFYICONDATA_V1_SIZE: LONG = 104;
+        const NOTIFYICONDATA_V1_SIZE: LONG = 168;
         #[arch(X86)]
-        const NOTIFYICONDATA_V1_SIZE: LONG = 88;
+        const NOTIFYICONDATA_V1_SIZE: LONG = 152;
         #[arch(X64 | Arm64)]
-        const NOTIFYICONDATA_V2_SIZE: LONG = 504;
+        const NOTIFYICONDATA_V2_SIZE: LONG = 952;
         #[arch(X86)]
-        const NOTIFYICONDATA_V2_SIZE: LONG = 488;
+        const NOTIFYICONDATA_V2_SIZE: LONG = 936;
         #[arch(X64 | Arm64)]
-        const NOTIFYICONDATA_V3_SIZE: LONG = 520;
+        const NOTIFYICONDATA_V3_SIZE: LONG = 968;
         #[arch(X86)]
-        const NOTIFYICONDATA_V3_SIZE: LONG = 504;
+        const NOTIFYICONDATA_V3_SIZE: LONG = 952;
         #[arch(X64 | Arm64)]
         struct NOTIFYICONIDENTIFIER {
             cbSize: DWORD,
@@ -384,7 +384,7 @@ mod Windows {
         const OFFLINE_STATUS_INCOMPLETE: i32 = 4;
         const OFFLINE_STATUS_LOCAL: i32 = 1;
         const OFFLINE_STATUS_REMOTE: i32 = 2;
-        type OPEN_PRINTER_PROPS_INFO = OPEN_PRINTER_PROPS_INFOA;
+        type OPEN_PRINTER_PROPS_INFO = OPEN_PRINTER_PROPS_INFOW;
         #[arch(X64 | Arm64)]
         struct OPEN_PRINTER_PROPS_INFOA {
             dwSize: DWORD,
@@ -423,11 +423,11 @@ mod Windows {
         extern fn PFNCANSHAREFOLDERW(#[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         extern fn PFNSHOWSHAREFOLDERUIW(#[in] #[opt] #[read_only] hwndParent: HWND, #[in] #[read_only] pszPath: PCWSTR) -> HRESULT;
         type PNC_ADDRESS = *mut NC_ADDRESS;
-        type PNOTIFYICONDATA = *mut NOTIFYICONDATAA;
+        type PNOTIFYICONDATA = *mut NOTIFYICONDATAW;
         type PNOTIFYICONDATAA = *mut NOTIFYICONDATAA;
         type PNOTIFYICONDATAW = *mut NOTIFYICONDATAW;
         type PNOTIFYICONIDENTIFIER = *mut NOTIFYICONIDENTIFIER;
-        type POPEN_PRINTER_PROPS_INFO = *mut OPEN_PRINTER_PROPS_INFOA;
+        type POPEN_PRINTER_PROPS_INFO = *mut OPEN_PRINTER_PROPS_INFOW;
         type POPEN_PRINTER_PROPS_INFOA = *mut OPEN_PRINTER_PROPS_INFOA;
         type POPEN_PRINTER_PROPS_INFOW = *mut OPEN_PRINTER_PROPS_INFOW;
         const PO_DELETE: i32 = 19;
@@ -524,7 +524,7 @@ mod Windows {
         }
         #[library("SHELL32.dll")]
         extern fn SHCreateProcessAsUserW(#[in] #[out] pscpi: PSHCREATEPROCESSINFOW) -> BOOL;
-        type SHELLEXECUTEINFO = SHELLEXECUTEINFOA;
+        type SHELLEXECUTEINFO = SHELLEXECUTEINFOW;
         #[arch(X64 | Arm64)]
         struct SHELLEXECUTEINFOA {
             cbSize: DWORD,
@@ -622,7 +622,7 @@ mod Windows {
         extern fn SHEnumerateUnreadMailAccountsW(#[in] #[opt] #[read_only] hKeyUser: HKEY, dwIndex: DWORD, #[buffer(cchMailAddress)] #[out] pszMailAddress: LPWSTR, cchMailAddress: i32) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHEvaluateSystemCommandTemplate(#[in] #[read_only] pszCmdTemplate: PCWSTR, #[out] ppszApplication: *mut PWSTR, #[opt] #[out] ppszCommandLine: *mut PWSTR, #[opt] #[out] ppszParameters: *mut PWSTR) -> HRESULT;
-        type SHFILEINFO = SHFILEINFOA;
+        type SHFILEINFO = SHFILEINFOW;
         #[arch(X64 | Arm64)]
         struct SHFILEINFOA {
             hIcon: HICON,
@@ -657,7 +657,7 @@ mod Windows {
             szDisplayName: [WCHAR; 260],
             szTypeName: [WCHAR; 80],
         }
-        type SHFILEOPSTRUCT = SHFILEOPSTRUCTA;
+        type SHFILEOPSTRUCT = SHFILEOPSTRUCTW;
         #[arch(X64 | Arm64)]
         struct SHFILEOPSTRUCTA {
             hwnd: HWND,
@@ -780,7 +780,7 @@ mod Windows {
         extern fn SHIsFileAvailableOffline(#[in] #[read_only] pwszPath: PCWSTR, #[opt] #[out] pdwStatus: *mut DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
         extern fn SHLoadNonloadedIconOverlayIdentifiers() -> HRESULT;
-        type SHNAMEMAPPING = SHNAMEMAPPINGA;
+        type SHNAMEMAPPING = SHNAMEMAPPINGW;
         #[arch(X64 | Arm64)]
         struct SHNAMEMAPPINGA {
             pszOldPath: LPSTR,

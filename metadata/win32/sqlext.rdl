@@ -79,7 +79,7 @@ mod Windows {
         extern fn SQLProcedureColumns(hstmt: SQLHSTMT, #[buffer(cchCatalogName)] #[in] #[opt] #[read_only] szCatalogName: *mut SQLCHAR, cchCatalogName: SQLSMALLINT, #[buffer(cchSchemaName)] #[in] #[opt] #[read_only] szSchemaName: *mut SQLCHAR, cchSchemaName: SQLSMALLINT, #[buffer(cchProcName)] #[in] #[opt] #[read_only] szProcName: *mut SQLCHAR, cchProcName: SQLSMALLINT, #[buffer(cchColumnName)] #[in] #[opt] #[read_only] szColumnName: *mut SQLCHAR, cchColumnName: SQLSMALLINT) -> SQLRETURN;
         #[library("ODBC32.dll")]
         extern fn SQLProcedures(hstmt: SQLHSTMT, #[buffer(cchCatalogName)] #[in] #[opt] #[read_only] szCatalogName: *mut SQLCHAR, cchCatalogName: SQLSMALLINT, #[buffer(cchSchemaName)] #[in] #[opt] #[read_only] szSchemaName: *mut SQLCHAR, cchSchemaName: SQLSMALLINT, #[buffer(cchProcName)] #[in] #[opt] #[read_only] szProcName: *mut SQLCHAR, cchProcName: SQLSMALLINT) -> SQLRETURN;
-        type SQLSTATE = [u8; 6];
+        type SQLSTATE = [u16; 6];
         #[arch(X64 | Arm64)]
         #[library("ODBC32.dll")]
         extern fn SQLSetPos(hstmt: SQLHSTMT, irow: SQLSETPOSIROW, fOption: SQLUSMALLINT, fLock: SQLUSMALLINT) -> SQLRETURN;

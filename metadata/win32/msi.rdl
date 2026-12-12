@@ -83,81 +83,81 @@ mod Windows {
             INSTALLMODE_EXISTING = -1,
             INSTALLMODE_DEFAULT = 0,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_ASSIGNMENTTYPE: String = "AssignmentType";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_AUTHORIZED_LUA_APP: String = "AuthorizedLUAApp";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_DISKPROMPT: String = "DiskPrompt";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_DISPLAYNAME: String = "DisplayName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_HELPLINK: String = "HelpLink";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_HELPTELEPHONE: String = "HelpTelephone";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_INSTALLDATE: String = "InstallDate";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_INSTALLEDLANGUAGE: String = "InstalledLanguage";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_INSTALLEDPRODUCTNAME: String = "InstalledProductName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_INSTALLLOCATION: String = "InstallLocation";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_INSTALLSOURCE: String = "InstallSource";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_INSTANCETYPE: String = "InstanceType";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_LANGUAGE: String = "Language";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_LASTUSEDSOURCE: String = "LastUsedSource";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_LASTUSEDTYPE: String = "LastUsedType";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_LOCALPACKAGE: String = "LocalPackage";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_LUAENABLED: String = "LUAEnabled";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_MEDIAPACKAGEPATH: String = "MediaPackagePath";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_MOREINFOURL: String = "MoreInfoURL";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PACKAGECODE: String = "PackageCode";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PACKAGENAME: String = "PackageName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PATCHSTATE: String = "State";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PATCHTYPE: String = "PatchType";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PRODUCTICON: String = "ProductIcon";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PRODUCTID: String = "ProductID";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PRODUCTNAME: String = "ProductName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PRODUCTSTATE: String = "State";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_PUBLISHER: String = "Publisher";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_REGCOMPANY: String = "RegCompany";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_REGOWNER: String = "RegOwner";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_TRANSFORMS: String = "Transforms";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_UNINSTALLABLE: String = "Uninstallable";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_URLINFOABOUT: String = "URLInfoAbout";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_URLUPDATEINFO: String = "URLUpdateInfo";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_VERSION: String = "Version";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_VERSIONMAJOR: String = "VersionMajor";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_VERSIONMINOR: String = "VersionMinor";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const INSTALLPROPERTY_VERSIONSTRING: String = "VersionString";
         #[repr(i32)]
         enum INSTALLSTATE {
@@ -244,7 +244,7 @@ mod Windows {
             MSIPATCH_DATATYPE_XMLPATH = 1,
             MSIPATCH_DATATYPE_XMLBLOB = 2,
         }
-        type MSIPATCHSEQUENCEINFO = MSIPATCHSEQUENCEINFOA;
+        type MSIPATCHSEQUENCEINFO = MSIPATCHSEQUENCEINFOW;
         struct MSIPATCHSEQUENCEINFOA {
             szPatchData: LPCSTR,
             ePatchDataType: MSIPATCHDATATYPE,
@@ -620,7 +620,7 @@ mod Windows {
         type PMSIFILEHASHINFO = *mut MSIFILEHASHINFO;
         struct PMSIHANDLE {}
         type PMSIPATCHDATATYPE = *mut MSIPATCHDATATYPE;
-        type PMSIPATCHSEQUENCEINFO = *mut MSIPATCHSEQUENCEINFOA;
+        type PMSIPATCHSEQUENCEINFO = *mut MSIPATCHSEQUENCEINFOW;
         type PMSIPATCHSEQUENCEINFOA = *mut MSIPATCHSEQUENCEINFOA;
         type PMSIPATCHSEQUENCEINFOW = *mut MSIPATCHSEQUENCEINFOW;
         #[repr(i32)]

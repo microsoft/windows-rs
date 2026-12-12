@@ -66,31 +66,31 @@ mod Windows {
         const GPO_LIST_FLAG_NO_SECURITYFILTERS: i32 = 8;
         const GPO_LIST_FLAG_NO_WMIFILTERS: i32 = 4;
         const GPO_LIST_FLAG_SITEONLY: i32 = 2;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_DLLNAME: String = "DllName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_ENABLEASYNCHRONOUSPROCESSING: String = "EnableAsynchronousProcessing";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_MAXNOGPOLISTCHANGESINTERVAL: String = "MaxNoGPOListChangesInterval";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_NOBACKGROUNDPOLICY: String = "NoBackgroundPolicy";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_NOGPOLISTCHANGES: String = "NoGPOListChanges";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_NOMACHINEPOLICY: String = "NoMachinePolicy";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_NOSLOWLINK: String = "NoSlowLink";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_NOTIFYLINKTRANSITION: String = "NotifyLinkTransition";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_NOUSERPOLICY: String = "NoUserPolicy";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_PERUSERLOCALSETTINGS: String = "PerUserLocalSettings";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_PROCESSGROUPPOLICY: String = "ProcessGroupPolicy";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const GP_REQUIRESSUCCESSFULREGISTRY: String = "RequiresSuccessfulRegistry";
-        type GROUP_POLICY_OBJECT = GROUP_POLICY_OBJECTA;
+        type GROUP_POLICY_OBJECT = GROUP_POLICY_OBJECTW;
         struct GROUP_POLICY_OBJECTA {
             dwOptions: DWORD,
             dwVersion: DWORD,
@@ -165,7 +165,7 @@ mod Windows {
         extern "C" fn PFNPROCESSGROUPPOLICYEX(#[in] dwFlags: DWORD, #[in] #[read_only] hToken: HANDLE, #[in] #[read_only] hKeyRoot: HKEY, #[in] #[read_only] pDeletedGPOList: PGROUP_POLICY_OBJECT, #[in] #[read_only] pChangedGPOList: PGROUP_POLICY_OBJECT, #[in] pHandle: ASYNCCOMPLETIONHANDLE, #[in] #[out] pbAbort: *mut BOOL, #[in] #[opt] pStatusCallback: PFNSTATUSMESSAGECALLBACK, #[in] #[opt] pWbemServices: IWbemServices, #[out] pRsopStatus: *mut HRESULT) -> DWORD;
         extern "C" fn PFNSTATUSMESSAGECALLBACK(#[in] bVerbose: BOOL, #[in] #[read_only] lpMessage: LPWSTR) -> DWORD;
         type PGPO_LINK = *mut GPO_LINK;
-        type PGROUP_POLICY_OBJECT = *mut GROUP_POLICY_OBJECTA;
+        type PGROUP_POLICY_OBJECT = *mut GROUP_POLICY_OBJECTW;
         type PGROUP_POLICY_OBJECTA = *mut GROUP_POLICY_OBJECTA;
         type PGROUP_POLICY_OBJECTW = *mut GROUP_POLICY_OBJECTW;
         const PI_APPLYPOLICY: i32 = 2;

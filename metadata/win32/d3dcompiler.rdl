@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const D3DCOMPILER_DLL: String = "d3dcompiler_47.dll";
         #[encoding("ansi")]
         const D3DCOMPILER_DLL_A: String = "d3dcompiler_47.dll";

@@ -144,13 +144,13 @@ mod Windows {
             DnsFreeRecordList = 1,
             DnsFreeParsedMessageFields = 2,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DNS_IP4_REVERSE_DOMAIN_STRING: String = "in-addr.arpa.";
         #[encoding("ansi")]
         const DNS_IP4_REVERSE_DOMAIN_STRING_A: String = "in-addr.arpa.";
         #[encoding("utf-16")]
         const DNS_IP4_REVERSE_DOMAIN_STRING_W: String = "in-addr.arpa.";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DNS_IP6_REVERSE_DOMAIN_STRING: String = "ip6.arpa.";
         #[encoding("ansi")]
         const DNS_IP6_REVERSE_DOMAIN_STRING_A: String = "ip6.arpa.";

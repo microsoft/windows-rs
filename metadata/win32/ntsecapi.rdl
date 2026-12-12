@@ -1945,27 +1945,27 @@ mod Windows {
             SeAdtParmTypeLogonIdEx = 35,
         }
         const SE_ADT_PARAMETER_WRITE_SYNCHRONOUS: i32 = 16;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_BATCH_LOGON_NAME: String = "SeBatchLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DENY_BATCH_LOGON_NAME: String = "SeDenyBatchLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DENY_INTERACTIVE_LOGON_NAME: String = "SeDenyInteractiveLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DENY_NETWORK_LOGON_NAME: String = "SeDenyNetworkLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DENY_REMOTE_INTERACTIVE_LOGON_NAME: String = "SeDenyRemoteInteractiveLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DENY_SERVICE_LOGON_NAME: String = "SeDenyServiceLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_INTERACTIVE_LOGON_NAME: String = "SeInteractiveLogonRight";
         const SE_MAX_AUDIT_PARAMETERS: i32 = 32;
         const SE_MAX_GENERIC_AUDIT_PARAMETERS: i32 = 28;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_NETWORK_LOGON_NAME: String = "SeNetworkLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_REMOTE_INTERACTIVE_LOGON_NAME: String = "SeRemoteInteractiveLogonRight";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SERVICE_LOGON_NAME: String = "SeServiceLogonRight";
         #[library("ADVAPI32.dll")]
         extern fn SystemFunction036(#[buffer(bytes(RandomBufferLength))] #[out] RandomBuffer: PVOID, #[in] RandomBufferLength: ULONG) -> BOOLEAN;

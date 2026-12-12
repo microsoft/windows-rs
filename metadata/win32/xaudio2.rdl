@@ -232,7 +232,7 @@ mod Windows {
         const Processor7: i32 = 64;
         const Processor8: i32 = 128;
         const Processor9: i32 = 256;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const XAUDIO2D_DLL: String = "xaudio2_9d.dll";
         #[encoding("ansi")]
         const XAUDIO2D_DLL_A: String = "xaudio2_9d.dll";
@@ -276,7 +276,7 @@ mod Windows {
         const XAUDIO2_DEFAULT_FREQ_RATIO: f32 = 2.0;
         const XAUDIO2_DEFAULT_PROCESSOR: i32 = 1;
         const XAUDIO2_DEFAULT_SAMPLERATE: i32 = 0;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const XAUDIO2_DLL: String = "xaudio2_9.dll";
         #[encoding("ansi")]
         const XAUDIO2_DLL_A: String = "xaudio2_9.dll";

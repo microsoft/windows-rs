@@ -1,7 +1,7 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const DEFAULT_TLS_SSP_NAME: String = "Default TLS SSP";
         #[encoding("ansi")]
         const DEFAULT_TLS_SSP_NAME_A: String = "Default TLS SSP";
@@ -12,7 +12,7 @@ mod Windows {
         const LCRED_CRED_EXISTS: i32 = 1;
         const LCRED_STATUS_NOCRED: i32 = 0;
         const LCRED_STATUS_UNKNOWN_ISSUER: i32 = 2;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const PCT1SP_NAME: String = "Microsoft PCT 1.0";
         #[encoding("ansi")]
         const PCT1SP_NAME_A: String = "Microsoft PCT 1.0";
@@ -107,7 +107,7 @@ mod Windows {
             dwCredFormat: DWORD,
         }
         const SCHANNEL_CRED_VERSION: i32 = 4;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SCHANNEL_NAME: String = "Schannel";
         #[encoding("ansi")]
         const SCHANNEL_NAME_A: String = "Schannel";
@@ -261,20 +261,20 @@ mod Windows {
         const SP_PROT_UNI_SERVER: i32 = 1073741824;
         const SP_PROT_X_CLIENTS: u32 = 2148149930;
         const SP_PROT_X_SERVERS: i32 = 1074074965;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SSL2SP_NAME: String = "Microsoft SSL 2.0";
         #[encoding("ansi")]
         const SSL2SP_NAME_A: String = "Microsoft SSL 2.0";
         #[encoding("utf-16")]
         const SSL2SP_NAME_W: String = "Microsoft SSL 2.0";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SSL3SP_NAME: String = "Microsoft SSL 3.0";
         #[encoding("ansi")]
         const SSL3SP_NAME_A: String = "Microsoft SSL 3.0";
         #[encoding("utf-16")]
         const SSL3SP_NAME_W: String = "Microsoft SSL 3.0";
         extern fn SSL_CRACK_CERTIFICATE_FN(pbCertificate: PUCHAR, cbCertificate: DWORD, VerifySignature: BOOL, ppCertificate: *mut PX509Certificate) -> BOOL;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SSL_CRACK_CERTIFICATE_NAME: String = "SslCrackCertificate";
         struct SSL_CREDENTIAL_CERTIFICATE {
             cbPrivateKey: DWORD,
@@ -286,7 +286,7 @@ mod Windows {
         extern fn SSL_EMPTY_CACHE_FN_A(pszTargetName: LPSTR, dwFlags: DWORD) -> BOOL;
         extern fn SSL_EMPTY_CACHE_FN_W(pszTargetName: LPWSTR, dwFlags: DWORD) -> BOOL;
         extern fn SSL_FREE_CERTIFICATE_FN(pCertificate: PX509Certificate);
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SSL_FREE_CERTIFICATE_NAME: String = "SslFreeCertificate";
         const SSL_SESSION_DISABLE_RECONNECTS: i32 = 2;
         const SSL_SESSION_ENABLE_RECONNECTS: i32 = 1;
@@ -452,7 +452,7 @@ mod Windows {
         #[library("SCHANNEL.dll")]
         extern fn SslGetServerIdentity(#[buffer(bytes(ClientHelloSize))] #[in] #[read_only] ClientHello: PBYTE, #[in] ClientHelloSize: DWORD, #[incomplete] #[out] ServerIdentity: *mut PBYTE, #[out] ServerIdentitySize: PDWORD, #[in] Flags: DWORD) -> SECURITY_STATUS;
         extern fn SslGetServerIdentityFn(#[buffer(bytes(ClientHelloSize))] #[in] #[read_only] ClientHello: PBYTE, #[in] ClientHelloSize: DWORD, #[incomplete] #[out] ServerIdentity: *mut PBYTE, #[out] ServerIdentitySize: PDWORD, #[in] Flags: DWORD) -> SECURITY_STATUS;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TLS1SP_NAME: String = "Microsoft TLS 1.0";
         #[encoding("ansi")]
         const TLS1SP_NAME_A: String = "Microsoft TLS 1.0";
@@ -490,7 +490,7 @@ mod Windows {
             ExtensionType: WORD,
             HandshakeType: WORD,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const UNISP_NAME: String = "Microsoft Unified Security Protocol Provider";
         #[encoding("ansi")]
         const UNISP_NAME_A: String = "Microsoft Unified Security Protocol Provider";

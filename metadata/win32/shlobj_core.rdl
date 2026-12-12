@@ -40,13 +40,13 @@ mod Windows {
         const BFFM_SELCHANGED: i32 = 2;
         const BFFM_SETEXPANDED: i32 = 1130;
         const BFFM_SETOKTEXT: i32 = 1129;
-        const BFFM_SETSELECTION: i32 = 1126;
+        const BFFM_SETSELECTION: i32 = 1127;
         const BFFM_SETSELECTIONA: i32 = 1126;
         const BFFM_SETSELECTIONW: i32 = 1127;
-        const BFFM_SETSTATUSTEXT: i32 = 1124;
+        const BFFM_SETSTATUSTEXT: i32 = 1128;
         const BFFM_SETSTATUSTEXTA: i32 = 1124;
         const BFFM_SETSTATUSTEXTW: i32 = 1128;
-        const BFFM_VALIDATEFAILED: i32 = 3;
+        const BFFM_VALIDATEFAILED: i32 = 4;
         const BFFM_VALIDATEFAILEDA: i32 = 3;
         const BFFM_VALIDATEFAILEDW: i32 = 4;
         const BIF_BROWSEFILEJUNCTIONS: i32 = 65536;
@@ -109,71 +109,71 @@ mod Windows {
         const CABINETSTATE_VERSION: i32 = 2;
         #[library("SHELL32.dll")]
         extern fn CDefFolderMenu_Create2(#[in] #[opt] #[read_only] pidlFolder: LPCITEMIDLIST, #[in] #[opt] #[read_only] hwnd: HWND, cidl: UINT, #[buffer(cidl)] #[in] #[opt] #[read_only] apidl: *mut LPCITEMIDLIST, #[in] #[opt] psf: IShellFolder, #[in] #[opt] pfn: LPFNDFMCALLBACK, nKeys: UINT, #[buffer(nKeys)] #[in] #[opt] #[read_only] ahkeys: *const HKEY, #[out] #[retval] ppcm: *mut IContextMenu) -> HRESULT;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_AUTOPLAY_SHELLIDLISTS: String = "Autoplay Enumerated IDList Array";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_DROPDESCRIPTION: String = "DropDescription";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_FILECONTENTS: String = "FileContents";
-        #[encoding("ansi")]
-        const CFSTR_FILEDESCRIPTOR: String = "FileGroupDescriptor";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
+        const CFSTR_FILEDESCRIPTOR: String = "FileGroupDescriptorW";
+        #[encoding("utf-16")]
         const CFSTR_FILEDESCRIPTORA: String = "FileGroupDescriptor";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_FILEDESCRIPTORW: String = "FileGroupDescriptorW";
-        #[encoding("ansi")]
-        const CFSTR_FILENAME: String = "FileName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
+        const CFSTR_FILENAME: String = "FileNameW";
+        #[encoding("utf-16")]
         const CFSTR_FILENAMEA: String = "FileName";
-        #[encoding("ansi")]
-        const CFSTR_FILENAMEMAP: String = "FileNameMap";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
+        const CFSTR_FILENAMEMAP: String = "FileNameMapW";
+        #[encoding("utf-16")]
         const CFSTR_FILENAMEMAPA: String = "FileNameMap";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_FILENAMEMAPW: String = "FileNameMapW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_FILENAMEW: String = "FileNameW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_FILE_ATTRIBUTES_ARRAY: String = "File Attributes Array";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_INDRAGLOOP: String = "InShellDragLoop";
-        #[encoding("ansi")]
-        const CFSTR_INETURL: String = "UniformResourceLocator";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
+        const CFSTR_INETURL: String = "UniformResourceLocatorW";
+        #[encoding("utf-16")]
         const CFSTR_INETURLA: String = "UniformResourceLocator";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_INETURLW: String = "UniformResourceLocatorW";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_INVOKECOMMAND_DROPPARAM: String = "InvokeCommand DropParam";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_LOGICALPERFORMEDDROPEFFECT: String = "Logical Performed DropEffect";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MOUNTEDVOLUME: String = "MountedVolume";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_NETRESOURCES: String = "Net Resource";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_PASTESUCCEEDED: String = "Paste Succeeded";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_PERFORMEDDROPEFFECT: String = "Performed DropEffect";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_PERSISTEDDATAOBJECT: String = "PersistedDataObject";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_PREFERREDDROPEFFECT: String = "Preferred DropEffect";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_PRINTERGROUP: String = "PrinterFriendlyName";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_SHELLDROPHANDLER: String = "DropHandlerCLSID";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_SHELLIDLIST: String = "Shell IDList Array";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_SHELLIDLISTOFFSET: String = "Shell Object Offsets";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_SHELLURL: String = "UniformResourceLocator";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_TARGETCLSID: String = "TargetCLSID";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_UNTRUSTEDDRAGDROP: String = "UntrustedDragDrop";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_ZONEIDENTIFIER: String = "ZoneIdentifier";
         #[packed(1)]
         struct CIDA {
@@ -1073,7 +1073,7 @@ mod Windows {
         const QITIPF_SINGLELINE: i32 = 16;
         const QITIPF_USENAME: i32 = 1;
         const QITIPF_USESLOWTIP: i32 = 8;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const REGSTR_PATH_SPECIAL_FOLDERS: String = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Folders";
         #[repr(i32)]
         enum RESTRICTIONS {
@@ -1330,10 +1330,10 @@ mod Windows {
         }
         #[packed(1)]
         struct SHARDAPPIDINFOLINK {
-            psl: IShellLinkA,
+            psl: IShellLinkW,
             pszAppID: PCWSTR,
         }
-        const SHARD_PATH: SHARD = 2;
+        const SHARD_PATH: SHARD = 3;
         #[library("SHELL32.dll")]
         extern fn SHAddFromPropSheetExtArray(#[in] #[read_only] hpsxa: HPSXA, #[in] lpfnAddPage: LPFNADDPROPSHEETPAGE, lParam: LPARAM) -> UINT;
         #[library("SHELL32.dll")]
@@ -1387,10 +1387,10 @@ mod Windows {
         const SHCNF_FLUSHNOWAIT: i32 = 12288;
         const SHCNF_IDLIST: i32 = 0;
         const SHCNF_NOTIFYRECURSIVE: i32 = 65536;
-        const SHCNF_PATH: i32 = 1;
+        const SHCNF_PATH: i32 = 5;
         const SHCNF_PATHA: i32 = 1;
         const SHCNF_PATHW: i32 = 5;
-        const SHCNF_PRINTER: i32 = 2;
+        const SHCNF_PRINTER: i32 = 6;
         const SHCNF_PRINTERA: i32 = 2;
         const SHCNF_PRINTERW: i32 = 6;
         const SHCNF_TYPE: i32 = 255;
@@ -1717,7 +1717,7 @@ mod Windows {
         #[library("SHELL32.dll")]
         extern fn SHGetSetFolderCustomSettings(#[in] #[out] pfcs: LPSHFOLDERCUSTOMSETTINGS, #[in] #[read_only] pszPath: PCWSTR, dwReadWrite: DWORD) -> HRESULT;
         #[library("SHELL32.dll")]
-        extern fn SHGetSetSettings(#[in] #[opt] #[out] lpss: LPSHELLSTATEA, dwMask: DWORD, bSet: BOOL);
+        extern fn SHGetSetSettings(#[in] #[opt] #[out] lpss: LPSHELLSTATEW, dwMask: DWORD, bSet: BOOL);
         #[library("SHELL32.dll")]
         extern fn SHGetSettings(#[out] psfs: *mut SHELLFLAGSTATE, dwMask: DWORD);
         #[library("SHELL32.dll")]

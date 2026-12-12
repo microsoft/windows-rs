@@ -49,7 +49,7 @@ mod Windows {
             hwndPartner: HWND,
         }
         const CP_WINANSI: i32 = 1004;
-        const CP_WINNEUTRAL: i32 = 1004;
+        const CP_WINNEUTRAL: i32 = 1200;
         const CP_WINUNICODE: i32 = 1200;
         struct DDEML_MSG_HOOK_DATA {
             uiLo: UINT_PTR,
@@ -228,7 +228,7 @@ mod Windows {
             dwTime: DWORD,
             hTask: HANDLE,
         }
-        type MONHSZSTRUCT = MONHSZSTRUCTA;
+        type MONHSZSTRUCT = MONHSZSTRUCTW;
         struct MONHSZSTRUCTA {
             cb: UINT,
             fsAction: BOOL,
@@ -278,7 +278,7 @@ mod Windows {
         type PMONCBSTRUCT = *mut MONCBSTRUCT;
         type PMONCONVSTRUCT = *mut MONCONVSTRUCT;
         type PMONERRSTRUCT = *mut MONERRSTRUCT;
-        type PMONHSZSTRUCT = *mut MONHSZSTRUCTA;
+        type PMONHSZSTRUCT = *mut MONHSZSTRUCTW;
         type PMONHSZSTRUCTA = *mut MONHSZSTRUCTA;
         type PMONHSZSTRUCTW = *mut MONHSZSTRUCTW;
         type PMONLINKSTRUCT = *mut MONLINKSTRUCT;
@@ -293,21 +293,21 @@ mod Windows {
         const ST_ISLOCAL: i32 = 4;
         const ST_ISSELF: i32 = 256;
         const ST_TERMINATED: i32 = 32;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_ITEM_FORMATS: String = "Formats";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_ITEM_HELP: String = "Help";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_ITEM_RTNMSG: String = "ReturnMessage";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_ITEM_STATUS: String = "Status";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_ITEM_SYSITEMS: String = "SysItems";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_ITEM_TOPICS: String = "Topics";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDESYS_TOPIC: String = "System";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZDDE_ITEM_ITEMLIST: String = "TopicItemList";
         const TIMEOUT_ASYNC: u32 = 4294967295;
         const XCLASS_BOOL: i32 = 4096;

@@ -8,7 +8,7 @@ mod Windows {
             BINDSPEED_IMMEDIATE = 3,
         }
         type BORDERWIDTHS = RECT;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_ENTERPRISE_ID: String = "EnterpriseDataProtectionId";
         const DD_DEFDRAGDELAY: i32 = 200;
         const DD_DEFDRAGMINDIST: i32 = 2;

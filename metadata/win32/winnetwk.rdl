@@ -7,7 +7,7 @@ mod Windows {
         const CONNDLG_PERSIST: i32 = 16;
         const CONNDLG_RO_PATH: i32 = 1;
         const CONNDLG_USE_MRU: i32 = 4;
-        type CONNECTDLGSTRUCT = CONNECTDLGSTRUCTA;
+        type CONNECTDLGSTRUCT = CONNECTDLGSTRUCTW;
         struct CONNECTDLGSTRUCTA {
             cbStructure: DWORD,
             hwndOwner: HWND,
@@ -41,7 +41,7 @@ mod Windows {
         const CONNECT_UPDATE_PROFILE: i32 = 1;
         const CONNECT_UPDATE_RECENT: i32 = 2;
         const CONNECT_WRITE_THROUGH_SEMANTICS: i32 = 65536;
-        type DISCDLGSTRUCT = DISCDLGSTRUCTA;
+        type DISCDLGSTRUCT = DISCDLGSTRUCTW;
         struct DISCDLGSTRUCTA {
             cbStructure: DWORD,
             hwndOwner: HWND,
@@ -58,21 +58,21 @@ mod Windows {
         }
         const DISC_NO_FORCE: i32 = 64;
         const DISC_UPDATE_PROFILE: i32 = 1;
-        type LPCONNECTDLGSTRUCT = *mut CONNECTDLGSTRUCTA;
+        type LPCONNECTDLGSTRUCT = *mut CONNECTDLGSTRUCTW;
         type LPCONNECTDLGSTRUCTA = *mut CONNECTDLGSTRUCTA;
         type LPCONNECTDLGSTRUCTW = *mut CONNECTDLGSTRUCTW;
-        type LPDISCDLGSTRUCT = *mut DISCDLGSTRUCTA;
+        type LPDISCDLGSTRUCT = *mut DISCDLGSTRUCTW;
         type LPDISCDLGSTRUCTA = *mut DISCDLGSTRUCTA;
         type LPDISCDLGSTRUCTW = *mut DISCDLGSTRUCTW;
         type LPNETCONNECTINFOSTRUCT = *mut NETCONNECTINFOSTRUCT;
         type LPNETINFOSTRUCT = *mut NETINFOSTRUCT;
-        type LPNETRESOURCE = *mut NETRESOURCEA;
+        type LPNETRESOURCE = *mut NETRESOURCEW;
         type LPNETRESOURCEA = *mut NETRESOURCEA;
         type LPNETRESOURCEW = *mut NETRESOURCEW;
-        type LPREMOTE_NAME_INFO = *mut REMOTE_NAME_INFOA;
+        type LPREMOTE_NAME_INFO = *mut REMOTE_NAME_INFOW;
         type LPREMOTE_NAME_INFOA = *mut REMOTE_NAME_INFOA;
         type LPREMOTE_NAME_INFOW = *mut REMOTE_NAME_INFOW;
-        type LPUNIVERSAL_NAME_INFO = *mut UNIVERSAL_NAME_INFOA;
+        type LPUNIVERSAL_NAME_INFO = *mut UNIVERSAL_NAME_INFOW;
         type LPUNIVERSAL_NAME_INFOA = *mut UNIVERSAL_NAME_INFOA;
         type LPUNIVERSAL_NAME_INFOW = *mut UNIVERSAL_NAME_INFOW;
         #[library("MPR.dll")]
@@ -102,7 +102,7 @@ mod Windows {
         const NETINFO_DLL16: i32 = 1;
         const NETINFO_PRINTERRED: i32 = 8;
         const NETPROPERTY_PERSISTENT: i32 = 1;
-        type NETRESOURCE = NETRESOURCEA;
+        type NETRESOURCE = NETRESOURCEW;
         struct NETRESOURCEA {
             dwScope: DWORD,
             dwType: DWORD,
@@ -123,7 +123,7 @@ mod Windows {
             lpComment: LPWSTR,
             lpProvider: LPWSTR,
         }
-        type REMOTE_NAME_INFO = REMOTE_NAME_INFOA;
+        type REMOTE_NAME_INFO = REMOTE_NAME_INFOW;
         struct REMOTE_NAME_INFOA {
             lpUniversalName: LPSTR,
             lpConnectionName: LPSTR,
@@ -164,7 +164,7 @@ mod Windows {
         const RESOURCE_GLOBALNET: i32 = 2;
         const RESOURCE_RECENT: i32 = 4;
         const RESOURCE_REMEMBERED: i32 = 3;
-        type UNIVERSAL_NAME_INFO = UNIVERSAL_NAME_INFOA;
+        type UNIVERSAL_NAME_INFO = UNIVERSAL_NAME_INFOW;
         struct UNIVERSAL_NAME_INFOA {
             lpUniversalName: LPSTR,
         }

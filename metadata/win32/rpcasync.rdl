@@ -123,7 +123,7 @@ mod Windows {
         const RPC_ASYNC_VERSION_1_0: u64 = 112;
         #[arch(X86)]
         const RPC_ASYNC_VERSION_1_0: u32 = 68;
-        type RPC_CALL_ATTRIBUTES = RPC_CALL_ATTRIBUTES_V3_A;
+        type RPC_CALL_ATTRIBUTES = RPC_CALL_ATTRIBUTES_V3_W;
         #[arch(X64 | Arm64)]
         #[packed(8)]
         struct RPC_CALL_ATTRIBUTES_V1_A {

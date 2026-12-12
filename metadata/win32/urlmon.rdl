@@ -258,98 +258,98 @@ mod Windows {
             BSCF_SKIPDRAINDATAFORFILEURLS = 32,
             BSCF_64BITLENGTHDOWNLOAD = 64,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_AIFF: String = "audio/aiff";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_APPLICATION_JAVASCRIPT: String = "application/javascript";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_APP_XML: String = "application/xml";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_AVI: String = "video/avi";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_BASICAUDIO: String = "audio/basic";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_BMP: String = "image/bmp";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_DDS: String = "image/vnd.ms-dds";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_FRACTALS: String = "application/fractals";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_GIF: String = "image/gif";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_HTA: String = "application/hta";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_HTML: String = "text/html";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_JPEG: String = "image/jpeg";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_JPEG_XR: String = "image/vnd.ms-photo";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_MANIFEST: String = "text/cache-manifest";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_MPEG: String = "video/mpeg";
         const CFSTR_MIME_NULL: i32 = 0;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_PDF: String = "application/pdf";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_PJPEG: String = "image/pjpeg";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_PNG: String = "image/png";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_POSTSCRIPT: String = "application/postscript";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_QUICKTIME: String = "video/quicktime";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_RAWDATA: String = "application/octet-stream";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_RAWDATASTRM: String = "application/octet-stream";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_RICHTEXT: String = "text/richtext";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_SVG_XML: String = "image/svg+xml";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_TEXT: String = "text/plain";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_TEXT_JSON: String = "text/json";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_TIFF: String = "image/tiff";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_TTAF: String = "application/ttaf+xml";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_TTML: String = "application/ttml+xml";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_WAV: String = "audio/wav";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_WEBVTT: String = "text/vtt";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_XBM: String = "image/xbm";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_XHTML: String = "application/xhtml+xml";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_XML: String = "text/xml";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_AIFF: String = "audio/x-aiff";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_BITMAP: String = "image/x-xbitmap";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_EMF: String = "image/x-emf";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_ICON: String = "image/x-icon";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_JAVASCRIPT: String = "application/x-javascript";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_MIXED_REPLACE: String = "multipart/x-mixed-replace";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_MSVIDEO: String = "video/x-msvideo";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_PNG: String = "image/x-png";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_REALAUDIO: String = "audio/x-pn-realaudio";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_SGI_MOVIE: String = "video/x-sgi-movie";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_WAV: String = "audio/x-wav";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const CFSTR_MIME_X_WMF: String = "image/x-wmf";
         const CF_NULL: i32 = 0;
         #[repr(i32)]

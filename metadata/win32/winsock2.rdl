@@ -104,30 +104,30 @@ mod Windows {
         type LPWSADATA = *mut WSADATA;
         type LPWSAECOMPARATOR = *mut WSAECOMPARATOR;
         type LPWSAESETSERVICEOP = *mut WSAESETSERVICEOP;
-        type LPWSANAMESPACE_INFO = *mut WSANAMESPACE_INFOA;
+        type LPWSANAMESPACE_INFO = *mut WSANAMESPACE_INFOW;
         type LPWSANAMESPACE_INFOA = *mut WSANAMESPACE_INFOA;
-        type LPWSANAMESPACE_INFOEX = *mut WSANAMESPACE_INFOEXA;
+        type LPWSANAMESPACE_INFOEX = *mut WSANAMESPACE_INFOEXW;
         type LPWSANAMESPACE_INFOEXA = *mut WSANAMESPACE_INFOEXA;
         type LPWSANAMESPACE_INFOEXW = *mut WSANAMESPACE_INFOEXW;
         type LPWSANAMESPACE_INFOW = *mut WSANAMESPACE_INFOW;
         type LPWSANETWORKEVENTS = *mut WSANETWORKEVENTS;
-        type LPWSANSCLASSINFO = *mut WSANSCLASSINFOA;
+        type LPWSANSCLASSINFO = *mut WSANSCLASSINFOW;
         type LPWSANSCLASSINFOA = *mut WSANSCLASSINFOA;
         type LPWSANSCLASSINFOW = *mut WSANSCLASSINFOW;
         type LPWSAOVERLAPPED = *mut OVERLAPPED;
         extern fn LPWSAOVERLAPPED_COMPLETION_ROUTINE(dwError: DWORD, cbTransferred: DWORD, lpOverlapped: LPWSAOVERLAPPED, dwFlags: DWORD);
         type LPWSAPOLLFD = *mut WSAPOLLFD;
         type LPWSAPROTOCOLCHAIN = *mut WSAPROTOCOLCHAIN;
-        type LPWSAPROTOCOL_INFO = *mut WSAPROTOCOL_INFOA;
+        type LPWSAPROTOCOL_INFO = *mut WSAPROTOCOL_INFOW;
         type LPWSAPROTOCOL_INFOA = *mut WSAPROTOCOL_INFOA;
         type LPWSAPROTOCOL_INFOW = *mut WSAPROTOCOL_INFOW;
-        type LPWSAQUERYSET = *mut WSAQUERYSETA;
-        type LPWSAQUERYSET2 = *mut WSAQUERYSET2A;
+        type LPWSAQUERYSET = *mut WSAQUERYSETW;
+        type LPWSAQUERYSET2 = *mut WSAQUERYSET2W;
         type LPWSAQUERYSET2A = *mut WSAQUERYSET2A;
         type LPWSAQUERYSET2W = *mut WSAQUERYSET2W;
         type LPWSAQUERYSETA = *mut WSAQUERYSETA;
         type LPWSAQUERYSETW = *mut WSAQUERYSETW;
-        type LPWSASERVICECLASSINFO = *mut WSASERVICECLASSINFOA;
+        type LPWSASERVICECLASSINFO = *mut WSASERVICECLASSINFOW;
         type LPWSASERVICECLASSINFOA = *mut WSASERVICECLASSINFOA;
         type LPWSASERVICECLASSINFOW = *mut WSASERVICECLASSINFOW;
         type LPWSAVERSION = *mut WSAVERSION;
@@ -259,23 +259,23 @@ mod Windows {
         type PWSACOMPLETIONTYPE = *mut WSACOMPLETIONTYPE;
         type PWSAECOMPARATOR = *mut WSAECOMPARATOR;
         type PWSAESETSERVICEOP = *mut WSAESETSERVICEOP;
-        type PWSANAMESPACE_INFO = *mut WSANAMESPACE_INFOA;
+        type PWSANAMESPACE_INFO = *mut WSANAMESPACE_INFOW;
         type PWSANAMESPACE_INFOA = *mut WSANAMESPACE_INFOA;
-        type PWSANAMESPACE_INFOEX = *mut WSANAMESPACE_INFOEXA;
+        type PWSANAMESPACE_INFOEX = *mut WSANAMESPACE_INFOEXW;
         type PWSANAMESPACE_INFOEXA = *mut WSANAMESPACE_INFOEXA;
         type PWSANAMESPACE_INFOEXW = *mut WSANAMESPACE_INFOEXW;
         type PWSANAMESPACE_INFOW = *mut WSANAMESPACE_INFOW;
-        type PWSANSCLASSINFO = *mut WSANSCLASSINFOA;
+        type PWSANSCLASSINFO = *mut WSANSCLASSINFOW;
         type PWSANSCLASSINFOA = *mut WSANSCLASSINFOA;
         type PWSANSCLASSINFOW = *mut WSANSCLASSINFOW;
         type PWSAPOLLFD = *mut WSAPOLLFD;
-        type PWSAQUERYSET = *mut WSAQUERYSETA;
-        type PWSAQUERYSET2 = *mut WSAQUERYSET2A;
+        type PWSAQUERYSET = *mut WSAQUERYSETW;
+        type PWSAQUERYSET2 = *mut WSAQUERYSET2W;
         type PWSAQUERYSET2A = *mut WSAQUERYSET2A;
         type PWSAQUERYSET2W = *mut WSAQUERYSET2W;
         type PWSAQUERYSETA = *mut WSAQUERYSETA;
         type PWSAQUERYSETW = *mut WSAQUERYSETW;
-        type PWSASERVICECLASSINFO = *mut WSASERVICECLASSINFOA;
+        type PWSASERVICECLASSINFO = *mut WSASERVICECLASSINFOW;
         type PWSASERVICECLASSINFOA = *mut WSASERVICECLASSINFOA;
         type PWSASERVICECLASSINFOW = *mut WSASERVICECLASSINFOW;
         type PWSAVERSION = *mut WSAVERSION;
@@ -303,25 +303,25 @@ mod Windows {
         const SERVICE_TYPE_VALUE_IPXPORTA: String = "IpxSocket";
         #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_IPXPORTW: String = "IpxSocket";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_OBJECTID: String = "ObjectId";
         #[encoding("ansi")]
         const SERVICE_TYPE_VALUE_OBJECTIDA: String = "ObjectId";
         #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_OBJECTIDW: String = "ObjectId";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_SAPID: String = "SapId";
         #[encoding("ansi")]
         const SERVICE_TYPE_VALUE_SAPIDA: String = "SapId";
         #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_SAPIDW: String = "SapId";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_TCPPORT: String = "TcpPort";
         #[encoding("ansi")]
         const SERVICE_TYPE_VALUE_TCPPORTA: String = "TcpPort";
         #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_TCPPORTW: String = "TcpPort";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SERVICE_TYPE_VALUE_UDPPORT: String = "UdpPort";
         #[encoding("ansi")]
         const SERVICE_TYPE_VALUE_UDPPORTA: String = "UdpPort";
@@ -386,7 +386,7 @@ mod Windows {
         const SO_LINGER: i32 = 128;
         const SO_MAX_MSG_SIZE: i32 = 8195;
         const SO_OOBINLINE: i32 = 256;
-        const SO_PROTOCOL_INFO: i32 = 8196;
+        const SO_PROTOCOL_INFO: i32 = 8197;
         const SO_PROTOCOL_INFOA: i32 = 8196;
         const SO_PROTOCOL_INFOW: i32 = 8197;
         const SO_RCVBUF: i32 = 4098;
@@ -584,7 +584,7 @@ mod Windows {
         extern fn WSALookupServiceNextA(#[in] #[read_only] hLookup: HANDLE, #[in] dwControlFlags: DWORD, #[in] #[out] lpdwBufferLength: LPDWORD, #[buffer(bytes(*lpdwBufferLength))] #[out] lpqsResults: LPWSAQUERYSETA) -> INT;
         #[library("WS2_32.dll")]
         extern fn WSALookupServiceNextW(#[in] #[read_only] hLookup: HANDLE, #[in] dwControlFlags: DWORD, #[in] #[out] lpdwBufferLength: LPDWORD, #[buffer(bytes(*lpdwBufferLength))] #[opt] #[out] lpqsResults: LPWSAQUERYSETW) -> INT;
-        type WSANAMESPACE_INFO = WSANAMESPACE_INFOA;
+        type WSANAMESPACE_INFO = WSANAMESPACE_INFOW;
         #[deprecated("Use WSANAMESPACE_INFOW instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         struct WSANAMESPACE_INFOA {
             NSProviderId: GUID,
@@ -593,7 +593,7 @@ mod Windows {
             dwVersion: DWORD,
             lpszIdentifier: LPSTR,
         }
-        type WSANAMESPACE_INFOEX = WSANAMESPACE_INFOEXA;
+        type WSANAMESPACE_INFOEX = WSANAMESPACE_INFOEXW;
         #[deprecated("Use WSANAMESPACE_INFOEXW instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         struct WSANAMESPACE_INFOEXA {
             NSProviderId: GUID,
@@ -623,7 +623,7 @@ mod Windows {
             iErrorCode: [i32; 10],
         }
         const WSANO_ADDRESS: i32 = 11004;
-        type WSANSCLASSINFO = WSANSCLASSINFOA;
+        type WSANSCLASSINFO = WSANSCLASSINFOW;
         #[deprecated("Use WSANSCLASSINFOW instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         struct WSANSCLASSINFOA {
             lpszName: LPSTR,
@@ -654,7 +654,7 @@ mod Windows {
             ChainLen: i32,
             ChainEntries: [DWORD; 7],
         }
-        type WSAPROTOCOL_INFO = WSAPROTOCOL_INFOA;
+        type WSAPROTOCOL_INFO = WSAPROTOCOL_INFOW;
         #[deprecated("Use WSAPROTOCOL_INFOW instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         struct WSAPROTOCOL_INFOA {
             dwServiceFlags1: DWORD,
@@ -705,8 +705,8 @@ mod Windows {
         extern fn WSAPoll(#[in] #[out] fdArray: LPWSAPOLLFD, #[in] fds: ULONG, #[in] timeout: INT) -> i32;
         #[library("WS2_32.dll")]
         extern fn WSAProviderConfigChange(#[in] #[out] lpNotificationHandle: LPHANDLE, #[in] #[opt] #[out] lpOverlapped: LPWSAOVERLAPPED, #[in] #[opt] lpCompletionRoutine: LPWSAOVERLAPPED_COMPLETION_ROUTINE) -> INT;
-        type WSAQUERYSET = WSAQUERYSETA;
-        type WSAQUERYSET2 = WSAQUERYSET2A;
+        type WSAQUERYSET = WSAQUERYSETW;
+        type WSAQUERYSET2 = WSAQUERYSET2W;
         #[deprecated("Use WSAQUERYSET2W instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         struct WSAQUERYSET2A {
             dwSize: DWORD,
@@ -786,7 +786,7 @@ mod Windows {
         extern fn WSARemoveServiceClass(#[in] #[read_only] lpServiceClassId: LPGUID) -> INT;
         #[library("WS2_32.dll")]
         extern fn WSAResetEvent(#[in] #[read_only] hEvent: HANDLE) -> BOOL;
-        type WSASERVICECLASSINFO = WSASERVICECLASSINFOA;
+        type WSASERVICECLASSINFO = WSASERVICECLASSINFOW;
         #[deprecated("Use WSASERVICECLASSINFOW instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings")]
         struct WSASERVICECLASSINFOA {
             lpServiceClassId: LPGUID,

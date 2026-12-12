@@ -185,7 +185,7 @@ mod Windows {
         extern fn SQLTablesA(hstmt: SQLHSTMT, #[buffer(cbCatalogName)] #[in] #[opt] #[read_only] szCatalogName: *mut SQLCHAR, cbCatalogName: SQLSMALLINT, #[buffer(cbSchemaName)] #[in] #[opt] #[read_only] szSchemaName: *mut SQLCHAR, cbSchemaName: SQLSMALLINT, #[buffer(cbTableName)] #[in] #[opt] #[read_only] szTableName: *mut SQLCHAR, cbTableName: SQLSMALLINT, #[buffer(cbTableType)] #[in] #[opt] #[read_only] szTableType: *mut SQLCHAR, cbTableType: SQLSMALLINT) -> SQLRETURN;
         #[library("ODBC32.dll")]
         extern fn SQLTablesW(hstmt: SQLHSTMT, #[buffer(cchCatalogName)] #[in] #[opt] #[read_only] szCatalogName: *mut SQLWCHAR, cchCatalogName: SQLSMALLINT, #[buffer(cchSchemaName)] #[in] #[opt] #[read_only] szSchemaName: *mut SQLWCHAR, cchSchemaName: SQLSMALLINT, #[buffer(cchTableName)] #[in] #[opt] #[read_only] szTableName: *mut SQLWCHAR, cchTableName: SQLSMALLINT, #[buffer(cchTableType)] #[in] #[opt] #[read_only] szTableType: *mut SQLWCHAR, cchTableType: SQLSMALLINT) -> SQLRETURN;
-        const SQL_C_TCHAR: i32 = 1;
+        const SQL_C_TCHAR: i32 = -8;
         const SQL_C_WCHAR: i32 = -8;
         const SQL_SQLSTATE_SIZEW: i32 = 10;
         const SQL_WCHAR: i32 = -8;

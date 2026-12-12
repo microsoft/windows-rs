@@ -123,7 +123,7 @@ mod Windows {
             cLineHeight: UINT,
             rcDocument: RECT,
         }
-        type IMEMENUITEMINFO = IMEMENUITEMINFOA;
+        type IMEMENUITEMINFO = IMEMENUITEMINFOW;
         struct IMEMENUITEMINFOA {
             cbSize: UINT,
             fType: UINT,
@@ -385,14 +385,14 @@ mod Windows {
         type LPCOMPOSITIONFORM = *mut COMPOSITIONFORM;
         type LPHKL = *mut *mut HKL__;
         type LPIMECHARPOSITION = *mut IMECHARPOSITION;
-        type LPIMEMENUITEMINFO = *mut IMEMENUITEMINFOA;
+        type LPIMEMENUITEMINFO = *mut IMEMENUITEMINFOW;
         type LPIMEMENUITEMINFOA = *mut IMEMENUITEMINFOA;
         type LPIMEMENUITEMINFOW = *mut IMEMENUITEMINFOW;
         type LPRECONVERTSTRING = *mut RECONVERTSTRING;
-        type LPREGISTERWORD = *mut REGISTERWORDA;
+        type LPREGISTERWORD = *mut REGISTERWORDW;
         type LPREGISTERWORDA = *mut REGISTERWORDA;
         type LPREGISTERWORDW = *mut REGISTERWORDW;
-        type LPSTYLEBUF = *mut STYLEBUFA;
+        type LPSTYLEBUF = *mut STYLEBUFW;
         type LPSTYLEBUFA = *mut STYLEBUFA;
         type LPSTYLEBUFW = *mut STYLEBUFW;
         const MOD_ALT: i32 = 1;
@@ -415,28 +415,28 @@ mod Windows {
         type NPCANDIDATELIST = *mut CANDIDATELIST;
         type NPCOMPOSITIONFORM = *mut COMPOSITIONFORM;
         type NPIMECHARPOSITION = *mut IMECHARPOSITION;
-        type NPIMEMENUITEMINFO = *mut IMEMENUITEMINFOA;
+        type NPIMEMENUITEMINFO = *mut IMEMENUITEMINFOW;
         type NPIMEMENUITEMINFOA = *mut IMEMENUITEMINFOA;
         type NPIMEMENUITEMINFOW = *mut IMEMENUITEMINFOW;
         type NPRECONVERTSTRING = *mut RECONVERTSTRING;
-        type NPREGISTERWORD = *mut REGISTERWORDA;
+        type NPREGISTERWORD = *mut REGISTERWORDW;
         type NPREGISTERWORDA = *mut REGISTERWORDA;
         type NPREGISTERWORDW = *mut REGISTERWORDW;
-        type NPSTYLEBUF = *mut STYLEBUFA;
+        type NPSTYLEBUF = *mut STYLEBUFW;
         type NPSTYLEBUFA = *mut STYLEBUFA;
         type NPSTYLEBUFW = *mut STYLEBUFW;
         type PCANDIDATEFORM = *mut CANDIDATEFORM;
         type PCANDIDATELIST = *mut CANDIDATELIST;
         type PCOMPOSITIONFORM = *mut COMPOSITIONFORM;
         type PIMECHARPOSITION = *mut IMECHARPOSITION;
-        type PIMEMENUITEMINFO = *mut IMEMENUITEMINFOA;
+        type PIMEMENUITEMINFO = *mut IMEMENUITEMINFOW;
         type PIMEMENUITEMINFOA = *mut IMEMENUITEMINFOA;
         type PIMEMENUITEMINFOW = *mut IMEMENUITEMINFOW;
         type PRECONVERTSTRING = *mut RECONVERTSTRING;
-        type PREGISTERWORD = *mut REGISTERWORDA;
+        type PREGISTERWORD = *mut REGISTERWORDW;
         type PREGISTERWORDA = *mut REGISTERWORDA;
         type PREGISTERWORDW = *mut REGISTERWORDW;
-        type PSTYLEBUF = *mut STYLEBUFA;
+        type PSTYLEBUF = *mut STYLEBUFW;
         type PSTYLEBUFA = *mut STYLEBUFA;
         type PSTYLEBUFW = *mut STYLEBUFW;
         struct RECONVERTSTRING {
@@ -449,7 +449,7 @@ mod Windows {
             dwTargetStrLen: DWORD,
             dwTargetStrOffset: DWORD,
         }
-        type REGISTERWORD = REGISTERWORDA;
+        type REGISTERWORD = REGISTERWORDW;
         struct REGISTERWORDA {
             lpReading: LPSTR,
             lpWord: LPSTR,
@@ -472,7 +472,7 @@ mod Windows {
         const SELECT_CAP_SENTENCE: i32 = 2;
         const SOFTKEYBOARD_TYPE_C1: i32 = 2;
         const SOFTKEYBOARD_TYPE_T1: i32 = 1;
-        type STYLEBUF = STYLEBUFA;
+        type STYLEBUF = STYLEBUFW;
         struct STYLEBUFA {
             dwStyle: DWORD,
             szDescription: [CHAR; 32],

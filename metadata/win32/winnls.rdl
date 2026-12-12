@@ -131,7 +131,7 @@ mod Windows {
             DefaultChar: [BYTE; 2],
             LeadByte: [BYTE; 12],
         }
-        type CPINFOEX = CPINFOEXA;
+        type CPINFOEX = CPINFOEXW;
         struct CPINFOEXA {
             MaxCharSize: UINT,
             DefaultChar: [BYTE; 2],
@@ -275,7 +275,7 @@ mod Windows {
         const CT_CTYPE1: i32 = 1;
         const CT_CTYPE2: i32 = 2;
         const CT_CTYPE3: i32 = 4;
-        type CURRENCYFMT = CURRENCYFMTA;
+        type CURRENCYFMT = CURRENCYFMTW;
         struct CURRENCYFMTA {
             NumDigits: UINT,
             LeadingZero: UINT,
@@ -757,15 +757,15 @@ mod Windows {
         const LOW_SURROGATE_END: i32 = 57343;
         const LOW_SURROGATE_START: i32 = 56320;
         type LPCPINFO = *mut CPINFO;
-        type LPCPINFOEX = *mut CPINFOEXA;
+        type LPCPINFOEX = *mut CPINFOEXW;
         type LPCPINFOEXA = *mut CPINFOEXA;
         type LPCPINFOEXW = *mut CPINFOEXW;
-        type LPCURRENCYFMT = *mut CURRENCYFMTA;
+        type LPCURRENCYFMT = *mut CURRENCYFMTW;
         type LPCURRENCYFMTA = *mut CURRENCYFMTA;
         type LPCURRENCYFMTW = *mut CURRENCYFMTW;
         type LPNLSVERSIONINFO = *mut NLSVERSIONINFO;
         type LPNLSVERSIONINFOEX = *mut NLSVERSIONINFOEX;
-        type LPNUMBERFMT = *mut NUMBERFMTA;
+        type LPNUMBERFMT = *mut NUMBERFMTW;
         type LPNUMBERFMTA = *mut NUMBERFMTA;
         type LPNUMBERFMTW = *mut NUMBERFMTW;
         #[library("KERNEL32.dll")]
@@ -843,7 +843,7 @@ mod Windows {
         const NORM_IGNORESYMBOLS: i32 = 4;
         const NORM_IGNOREWIDTH: i32 = 131072;
         const NORM_LINGUISTIC_CASING: i32 = 134217728;
-        type NUMBERFMT = NUMBERFMTA;
+        type NUMBERFMT = NUMBERFMTW;
         struct NUMBERFMTA {
             NumDigits: UINT,
             LeadingZero: UINT,

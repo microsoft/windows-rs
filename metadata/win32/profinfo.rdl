@@ -1,10 +1,10 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        type LPPROFILEINFO = *mut PROFILEINFOA;
+        type LPPROFILEINFO = *mut PROFILEINFOW;
         type LPPROFILEINFOA = *mut PROFILEINFOA;
         type LPPROFILEINFOW = *mut PROFILEINFOW;
-        type PROFILEINFO = PROFILEINFOA;
+        type PROFILEINFO = PROFILEINFOW;
         struct PROFILEINFOA {
             dwSize: DWORD,
             dwFlags: DWORD,

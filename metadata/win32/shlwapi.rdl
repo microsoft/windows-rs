@@ -273,7 +273,7 @@ mod Windows {
         const OS_WINDOWS: i32 = 0;
         const OS_WOW6432: i32 = 30;
         const OS_XPORGREATER: i32 = 18;
-        type PARSEDURL = PARSEDURLA;
+        type PARSEDURL = PARSEDURLW;
         #[packed(8)]
         struct PARSEDURLA {
             cbSize: DWORD,
@@ -300,7 +300,7 @@ mod Windows {
         const PMSF_DONT_STRIP_SPACES: i32 = 65536;
         const PMSF_MULTIPLE: i32 = 1;
         const PMSF_NORMAL: i32 = 0;
-        type PPARSEDURL = *mut PARSEDURLA;
+        type PPARSEDURL = *mut PARSEDURLW;
         type PPARSEDURLA = *mut PARSEDURLA;
         type PPARSEDURLW = *mut PARSEDURLW;
         #[library("SHLWAPI.dll")]
@@ -857,13 +857,13 @@ mod Windows {
         const STIF_DEFAULT: i32 = 0;
         type STIF_FLAGS = i32;
         const STIF_SUPPORT_HEX: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZ_CONTENTTYPE_CDF: String = "application/x-cdf";
         #[encoding("ansi")]
         const SZ_CONTENTTYPE_CDFA: String = "application/x-cdf";
         #[encoding("utf-16")]
         const SZ_CONTENTTYPE_CDFW: String = "application/x-cdf";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SZ_CONTENTTYPE_HTML: String = "text/html";
         #[encoding("ansi")]
         const SZ_CONTENTTYPE_HTMLA: String = "text/html";

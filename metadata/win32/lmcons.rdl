@@ -2,7 +2,7 @@
 mod Windows {
     mod Win32 {
         const ALERTSZ: i32 = 128;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const BACKUP_MSG_FILENAME: String = "BAK.MSG";
         const CLTYPE_LEN: i32 = 12;
         const CNLEN: i32 = 15;
@@ -13,7 +13,7 @@ mod Windows {
         const ENCRYPTED_PWLEN: i32 = 16;
         const EVLEN: i32 = 16;
         const GNLEN: i32 = 256;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const HELP_MSG_FILENAME: String = "NETH";
         const LM20_CNLEN: i32 = 15;
         const LM20_DEVLEN: i32 = 8;
@@ -37,11 +37,11 @@ mod Windows {
         const MAXDEVENTRIES: u32 = 32;
         const MAX_LANMAN_MESSAGE_ID: i32 = 5899;
         const MAX_PREFERRED_LENGTH: DWORD = 4294967295;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const MESSAGE_FILENAME: String = "NETMSG";
         const MIN_LANMAN_MESSAGE_ID: i32 = 2100;
         const NETBIOS_NAME_LEN: i32 = 16;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const OS2MSG_FILENAME: String = "BASE";
         const PARMNUM_ALL: i32 = 0;
         const PARMNUM_BASE_INFOLEVEL: i32 = 1000;

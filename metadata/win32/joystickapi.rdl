@@ -1,8 +1,8 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        type JOYCAPS = JOYCAPSA;
-        type JOYCAPS2 = JOYCAPS2A;
+        type JOYCAPS = JOYCAPSW;
+        type JOYCAPS2 = JOYCAPS2W;
         #[packed(1)]
         struct JOYCAPS2A {
             wMid: WORD,
@@ -219,24 +219,24 @@ mod Windows {
         const JOY_RETURNY: i32 = 2;
         const JOY_RETURNZ: i32 = 4;
         const JOY_USEDEADZONE: i32 = 2048;
-        type LPJOYCAPS = *mut JOYCAPSA;
-        type LPJOYCAPS2 = *mut JOYCAPS2A;
+        type LPJOYCAPS = *mut JOYCAPSW;
+        type LPJOYCAPS2 = *mut JOYCAPS2W;
         type LPJOYCAPS2A = *mut JOYCAPS2A;
         type LPJOYCAPS2W = *mut JOYCAPS2W;
         type LPJOYCAPSA = *mut JOYCAPSA;
         type LPJOYCAPSW = *mut JOYCAPSW;
         type LPJOYINFO = *mut JOYINFO;
         type LPJOYINFOEX = *mut JOYINFOEX;
-        type NPJOYCAPS = *mut JOYCAPSA;
-        type NPJOYCAPS2 = *mut JOYCAPS2A;
+        type NPJOYCAPS = *mut JOYCAPSW;
+        type NPJOYCAPS2 = *mut JOYCAPS2W;
         type NPJOYCAPS2A = *mut JOYCAPS2A;
         type NPJOYCAPS2W = *mut JOYCAPS2W;
         type NPJOYCAPSA = *mut JOYCAPSA;
         type NPJOYCAPSW = *mut JOYCAPSW;
         type NPJOYINFO = *mut JOYINFO;
         type NPJOYINFOEX = *mut JOYINFOEX;
-        type PJOYCAPS = *mut JOYCAPSA;
-        type PJOYCAPS2 = *mut JOYCAPS2A;
+        type PJOYCAPS = *mut JOYCAPSW;
+        type PJOYCAPS2 = *mut JOYCAPS2W;
         type PJOYCAPS2A = *mut JOYCAPS2A;
         type PJOYCAPS2W = *mut JOYCAPS2W;
         type PJOYCAPSA = *mut JOYCAPSA;

@@ -36,7 +36,7 @@ fn main() {
         let window_class = c"window".as_ptr().cast();
 
         let wc = WNDCLASSA {
-            hCursor: LoadCursorW(core::ptr::null_mut(), IDC_ARROW.cast()),
+            hCursor: LoadCursorW(core::ptr::null_mut(), IDC_ARROW),
             hInstance: instance,
             lpszClassName: window_class,
             style: (CS_HREDRAW | CS_VREDRAW) as u32,

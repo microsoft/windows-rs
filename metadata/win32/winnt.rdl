@@ -4758,19 +4758,19 @@ mod Windows {
             RelationProcessorSharedComputeUnit = 8,
             RelationAll = 65535,
         }
+        type LP = *mut u16;
         type LPCCH = *const i8;
         type LPCH = *mut i8;
         type LPCSTR = *const i8;
-        type LPCTCH = *const i8;
-        type LPCTSTR = *const i8;
-        type LPCUTSTR = *const i8;
+        type LPCTCH = *const u16;
+        type LPCTSTR = *const u16;
         type LPCWCH = *const u16;
         type LPCWCHAR = *const u16;
         type LPCWSTR = *const u16;
         extern "C" fn LPENCLAVE_TARGET_FUNCTION(param0: PVOID) -> PVOID;
-        type LPOSVERSIONINFO = *mut OSVERSIONINFOA;
+        type LPOSVERSIONINFO = *mut _OSVERSIONINFOW;
         type LPOSVERSIONINFOA = *mut OSVERSIONINFOA;
-        type LPOSVERSIONINFOEX = *mut OSVERSIONINFOEXA;
+        type LPOSVERSIONINFOEX = *mut _OSVERSIONINFOEXW;
         type LPOSVERSIONINFOEXA = *mut OSVERSIONINFOEXA;
         type LPOSVERSIONINFOEXW = *mut _OSVERSIONINFOEXW;
         type LPOSVERSIONINFOW = *mut _OSVERSIONINFOW;
@@ -4779,9 +4779,8 @@ mod Windows {
         type LPSECURITY_CONTAINMENT_CONFIGURATION = *mut SECURITY_CONTAINMENT_CONFIGURATION;
         type LPSECURITY_ISOLATION_CONFIGURATION = *mut SECURITY_ISOLATION_CONFIGURATION;
         type LPSTR = *mut i8;
-        type LPTCH = *mut i8;
-        type LPTSTR = *mut i8;
-        type LPUTSTR = *mut i8;
+        type LPTCH = *mut u16;
+        type LPTSTR = *mut u16;
         type LPWCH = *mut u16;
         type LPWSTR = *mut u16;
         const LTP_PC_SMT: i32 = 1;
@@ -5146,7 +5145,7 @@ mod Windows {
             Sbz: WORD,
             ObjectType: *mut GUID,
         }
-        type OSVERSIONINFO = OSVERSIONINFOA;
+        type OSVERSIONINFO = _OSVERSIONINFOW;
         struct OSVERSIONINFOA {
             dwOSVersionInfoSize: DWORD,
             dwMajorVersion: DWORD,
@@ -5155,7 +5154,7 @@ mod Windows {
             dwPlatformId: DWORD,
             szCSDVersion: [CHAR; 128],
         }
-        type OSVERSIONINFOEX = OSVERSIONINFOEXA;
+        type OSVERSIONINFOEX = _OSVERSIONINFOEXW;
         struct OSVERSIONINFOEXA {
             dwOSVersionInfoSize: DWORD,
             dwMajorVersion: DWORD,
@@ -5273,7 +5272,7 @@ mod Windows {
         type PCLAIM_SECURITY_ATTRIBUTE_V1 = *mut CLAIM_SECURITY_ATTRIBUTE_V1;
         type PCM_POWER_DATA = *mut CM_POWER_DATA;
         type PCNZCH = *const i8;
-        type PCNZTCH = *const i8;
+        type PCNZTCH = *const u16;
         type PCNZWCH = *const u16;
         type PCOMPARTMENT_ID = *mut COMPARTMENT_ID;
         type PCOMPATIBILITY_CONTEXT_ELEMENT = *mut COMPATIBILITY_CONTEXT_ELEMENT;
@@ -5285,14 +5284,11 @@ mod Windows {
         type PCORRELATION_VECTOR = *mut CORRELATION_VECTOR;
         type PCPU_SET_INFORMATION_TYPE = *mut CPU_SET_INFORMATION_TYPE;
         type PCSTR = *const i8;
-        type PCTCH = *const i8;
-        type PCTSTR = *const i8;
+        type PCTCH = *const u16;
+        type PCTSTR = *const u16;
         type PCUCSCHAR = *const u32;
         type PCUCSSTR = *const u32;
-        type PCUNZTCH = *const i8;
         type PCUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG = *mut CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG;
-        type PCUTSTR = *const i8;
-        type PCUZZTSTR = *const i8;
         type PCWCH = *const u16;
         type PCWCHAR = *const u16;
         type PCWSTR = *const u16;
@@ -5301,7 +5297,7 @@ mod Windows {
         type PCZPSTR = *const *mut i8;
         type PCZPWSTR = *const *mut u16;
         type PCZZSTR = *const i8;
-        type PCZZTSTR = *const i8;
+        type PCZZTSTR = *const u16;
         type PCZZWSTR = *const u16;
         const PDCAP_D0_SUPPORTED: i32 = 1;
         const PDCAP_D1_SUPPORTED: i32 = 2;
@@ -5692,13 +5688,13 @@ mod Windows {
         type PNUMA_NODE_RELATIONSHIP = *mut NUMA_NODE_RELATIONSHIP;
         type PNV_MEMORY_RANGE = *mut NV_MEMORY_RANGE;
         type PNZCH = *mut i8;
-        type PNZTCH = *mut i8;
+        type PNZTCH = *mut u16;
         type PNZWCH = *mut u16;
         type POBJECT_TYPE_LIST = *mut OBJECT_TYPE_LIST;
         const POLICY_AUDIT_SUBCATEGORY_COUNT: i32 = 60;
-        type POSVERSIONINFO = *mut OSVERSIONINFOA;
+        type POSVERSIONINFO = *mut _OSVERSIONINFOW;
         type POSVERSIONINFOA = *mut OSVERSIONINFOA;
-        type POSVERSIONINFOEX = *mut OSVERSIONINFOEXA;
+        type POSVERSIONINFOEX = *mut _OSVERSIONINFOEXW;
         type POSVERSIONINFOEXA = *mut OSVERSIONINFOEXA;
         type POSVERSIONINFOEXW = *mut _OSVERSIONINFOEXW;
         type POSVERSIONINFOW = *mut _OSVERSIONINFOW;
@@ -7134,9 +7130,9 @@ mod Windows {
         type PTAPE_SET_POSITION = *mut TAPE_SET_POSITION;
         type PTAPE_WMI_OPERATIONS = *mut TAPE_WMI_OPERATIONS;
         type PTAPE_WRITE_MARKS = *mut TAPE_WRITE_MARKS;
-        type PTBYTE = *mut u8;
-        type PTCH = *mut i8;
-        type PTCHAR = *mut i8;
+        type PTBYTE = *mut u16;
+        type PTCH = *mut u16;
+        type PTCHAR = *mut u16;
         #[arch(Arm64)]
         extern "C" fn PTERMINATION_HANDLER(AbnormalTermination: BOOLEAN, EstablisherFrame: DWORD64);
         #[arch(X64)]
@@ -7195,7 +7191,7 @@ mod Windows {
         type PTRANSACTION_LIST_INFORMATION = *mut TRANSACTION_LIST_INFORMATION;
         type PTRANSACTION_PROPERTIES_INFORMATION = *mut TRANSACTION_PROPERTIES_INFORMATION;
         type PTRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION = *mut TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION;
-        type PTSTR = *mut i8;
+        type PTSTR = *mut u16;
         type PUCSCHAR = *mut u32;
         type PUCSSTR = *mut u32;
         type PULARGE_INTEGER = *mut ULARGE_INTEGER;
@@ -7205,10 +7201,7 @@ mod Windows {
         type PUNWIND_HISTORY_TABLE = *mut UNWIND_HISTORY_TABLE;
         #[arch(X64 | Arm64)]
         type PUNWIND_HISTORY_TABLE_ENTRY = *mut UNWIND_HISTORY_TABLE_ENTRY;
-        type PUNZTCH = *mut i8;
         type PUSER_ACTIVITY_PRESENCE = *mut USER_ACTIVITY_PRESENCE;
-        type PUTSTR = *mut i8;
-        type PUZZTSTR = *mut i8;
         extern fn PVECTORED_EXCEPTION_HANDLER(ExceptionInfo: *mut EXCEPTION_POINTERS) -> LONG;
         type PVOID = *mut void;
         type PVOID64 = ptr64<*mut void>;
@@ -7235,10 +7228,10 @@ mod Windows {
         type PZPCSTR = *mut *const i8;
         type PZPCWSTR = *mut *const u16;
         type PZPSTR = *mut *mut i8;
-        type PZPTSTR = *mut *mut i8;
+        type PZPTSTR = *mut *mut u16;
         type PZPWSTR = *mut *mut u16;
         type PZZSTR = *mut i8;
-        type PZZTSTR = *mut i8;
+        type PZZTSTR = *mut u16;
         type PZZWSTR = *mut u16;
         #[arch(X86)]
         const PcTeb: i32 = 24;
@@ -8362,38 +8355,38 @@ mod Windows {
         const SE_APP_SILO_USER_PROFILE_MINIMAL_CAPABILITY: String = "isolatedWin32-userProfileMinimal";
         #[encoding("utf-16")]
         const SE_APP_SILO_VOLUME_ROOT_MINIMAL_CAPABILITY: String = "isolatedWin32-volumeRootMinimal";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_ASSIGNPRIMARYTOKEN_NAME: String = "SeAssignPrimaryTokenPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_AUDIT_NAME: String = "SeAuditPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_BACKUP_NAME: String = "SeBackupPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_CHANGE_NOTIFY_NAME: String = "SeChangeNotifyPrivilege";
         #[encoding("utf-16")]
         const SE_CONSTRAINED_IMPERSONATION_CAPABILITY: String = "constrainedImpersonation";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_CREATE_GLOBAL_NAME: String = "SeCreateGlobalPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_CREATE_PAGEFILE_NAME: String = "SeCreatePagefilePrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_CREATE_PERMANENT_NAME: String = "SeCreatePermanentPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_CREATE_SYMBOLIC_LINK_NAME: String = "SeCreateSymbolicLinkPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_CREATE_TOKEN_NAME: String = "SeCreateTokenPrivilege";
         const SE_DACL_AUTO_INHERITED: i32 = 1024;
         const SE_DACL_AUTO_INHERIT_REQ: i32 = 256;
         const SE_DACL_DEFAULTED: i32 = 8;
         const SE_DACL_PRESENT: i32 = 4;
         const SE_DACL_PROTECTED: i32 = 4096;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DEBUG_NAME: String = "SeDebugPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_DELEGATE_SESSION_USER_IMPERSONATE_NAME: String = "SeDelegateSessionUserImpersonatePrivilege";
         #[encoding("utf-16")]
         const SE_DEVELOPMENT_MODE_NETWORK_CAPABILITY: String = "developmentModeNetwork";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_ENABLE_DELEGATION_NAME: String = "SeEnableDelegationPrivilege";
         const SE_GROUP_DEFAULTED: i32 = 2;
         const SE_GROUP_ENABLED: i32 = 4;
@@ -8417,7 +8410,7 @@ mod Windows {
             SeImageSignaturePackageCatalog = 6,
             SeImageSignaturePplMitigated = 7,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_IMPERSONATE_NAME: String = "SeImpersonatePrivilege";
         struct SE_IMPERSONATION_STATE {
             Token: PACCESS_TOKEN,
@@ -8425,21 +8418,21 @@ mod Windows {
             EffectiveOnly: BOOLEAN,
             Level: SECURITY_IMPERSONATION_LEVEL,
         }
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_INCREASE_QUOTA_NAME: String = "SeIncreaseQuotaPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_INC_BASE_PRIORITY_NAME: String = "SeIncreaseBasePriorityPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_INC_WORKING_SET_NAME: String = "SeIncreaseWorkingSetPrivilege";
         #[encoding("utf-16")]
         const SE_LEARNING_MODE_LOGGING_CAPABILITY: String = "learningModeLogging";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_LOAD_DRIVER_NAME: String = "SeLoadDriverPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_LOCK_MEMORY_NAME: String = "SeLockMemoryPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_MACHINE_ACCOUNT_NAME: String = "SeMachineAccountPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_MANAGE_VOLUME_NAME: String = "SeManageVolumePrivilege";
         #[encoding("utf-16")]
         const SE_MUMA_CAPABILITY: String = "muma";
@@ -8451,13 +8444,13 @@ mod Windows {
         const SE_PRIVILEGE_REMOVED: i32 = 4;
         const SE_PRIVILEGE_USED_FOR_ACCESS: u32 = 2147483648;
         const SE_PRIVILEGE_VALID_ATTRIBUTES: u32 = 2147483655;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_PROF_SINGLE_PROCESS_NAME: String = "SeProfileSingleProcessPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_RELABEL_NAME: String = "SeRelabelPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_REMOTE_SHUTDOWN_NAME: String = "SeRemoteShutdownPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_RESTORE_NAME: String = "SeRestorePrivilege";
         const SE_RM_CONTROL_VALID: i32 = 16384;
         const SE_SACL_AUTO_INHERITED: i32 = 2048;
@@ -8474,12 +8467,12 @@ mod Windows {
         const SE_SECURITY_DESCRIPTOR_FLAG_NO_LABEL_ACE: i32 = 2;
         const SE_SECURITY_DESCRIPTOR_FLAG_NO_OWNER_ACE: i32 = 1;
         const SE_SECURITY_DESCRIPTOR_VALID_FLAGS: i32 = 7;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SECURITY_NAME: String = "SeSecurityPrivilege";
         const SE_SELF_RELATIVE: i32 = 32768;
         #[encoding("utf-16")]
         const SE_SESSION_IMPERSONATION_CAPABILITY: String = "sessionImpersonation";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SHUTDOWN_NAME: String = "SeShutdownPrivilege";
         union SE_SID {
             Sid: SID,
@@ -8504,26 +8497,26 @@ mod Windows {
         const SE_SIGNING_LEVEL_UNSIGNED: i32 = 1;
         const SE_SIGNING_LEVEL_WINDOWS: i32 = 12;
         const SE_SIGNING_LEVEL_WINDOWS_TCB: i32 = 14;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SYNC_AGENT_NAME: String = "SeSyncAgentPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SYSTEMTIME_NAME: String = "SeSystemtimePrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SYSTEM_ENVIRONMENT_NAME: String = "SeSystemEnvironmentPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_SYSTEM_PROFILE_NAME: String = "SeSystemProfilePrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_TAKE_OWNERSHIP_NAME: String = "SeTakeOwnershipPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_TCB_NAME: String = "SeTcbPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_TIME_ZONE_NAME: String = "SeTimeZonePrivilege";
         type SE_TOKEN_USER = _SE_TOKEN_USER;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_TRUSTED_CREDMAN_ACCESS_NAME: String = "SeTrustedCredManAccessPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_UNDOCK_NAME: String = "SeUndockPrivilege";
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const SE_UNSOLICITED_INPUT_NAME: String = "SeUnsolicitedInputPrivilege";
         struct SHARED_COMPUTE_UNIT_RELATIONSHIP {
             Type: DWORD,
@@ -9365,8 +9358,8 @@ mod Windows {
             Count: DWORD,
             Immediate: BOOLEAN,
         }
-        type TBYTE = u8;
-        type TCHAR = i8;
+        type TBYTE = u16;
+        type TCHAR = u16;
         const THREAD_ALL_ACCESS: i32 = 2097151;
         const THREAD_BASE_PRIORITY_IDLE: i32 = -15;
         const THREAD_BASE_PRIORITY_LOWRT: i32 = 15;

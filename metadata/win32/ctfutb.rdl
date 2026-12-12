@@ -109,7 +109,7 @@ mod Windows {
             fn GetItemText(&self, #[out] pbstrText: *mut BSTR) -> HRESULT;
         }
         const TF_DTLBI_USEPROFILEICON: i32 = 1;
-        #[encoding("ansi")]
+        #[encoding("utf-16")]
         const TF_FLOATINGLANGBAR_WNDTITLE: String = "TF_FloatingLangBar_WndTitle";
         #[encoding("ansi")]
         const TF_FLOATINGLANGBAR_WNDTITLEA: String = "TF_FloatingLangBar_WndTitle";
