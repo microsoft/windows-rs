@@ -371,11 +371,14 @@ mod tests {
         };
 
         // The character takes the advance of the first listed family that has it.
-        for family in ["Segoe UI Symbol", "Segoe UI Emoji"] {
-            let fallback = FontFallback::new(&system, &["No Such Family", family]);
+        for families in [
+            ["No Such Family", "Segoe UI Symbol", "Segoe UI Emoji"],
+            ["No Such Family", "Segoe UI Emoji", "Segoe UI Symbol"],
+        ] {
+            let fallback = FontFallback::new(&system, &families);
             assert!(
-                (width(Some(&fallback)) - advance(family)).abs() < 0.01,
-                "{family}"
+                (width(Some(&fallback)) - advance(families[1])).abs() < 0.01,
+                "{families:?}"
             );
         }
         assert_ne!(advance("Segoe UI Symbol"), advance("Segoe UI Emoji"));
@@ -384,9 +387,10 @@ mod tests {
         let fallback = FontFallback::new(&system, &["Consolas"]);
         assert_eq!(width(Some(&fallback)), width(None));
 
-        // Families missing from the collection are found among the system fonts.
+        // Families missing from the collection are found among the system fonts, after earlier
+        // families from the collection that lack the character.
         let consolas = FontCollection::from_data([font_data("consola.ttf").as_slice()]).unwrap();
-        let fallback = FontFallback::new(&consolas, &["Segoe UI Symbol"]);
+        let fallback = FontFallback::new(&consolas, &["Consolas", "Segoe UI Symbol"]);
         assert!((width(Some(&fallback)) - advance("Segoe UI Symbol")).abs() < 0.01);
     }
 
