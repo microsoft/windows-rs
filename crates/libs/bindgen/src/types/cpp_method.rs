@@ -219,13 +219,8 @@ impl CppMethod {
         }
     }
 
-    pub fn write(
-        &self,
-        config: &Config,
-        method_names: &mut MethodNames,
-        vname: &TokenStream,
-    ) -> TokenStream {
-        let name = method_names.add(self.def);
+    pub fn write(&self, config: &Config, vname: &TokenStream) -> TokenStream {
+        let name = vname;
 
         let args = self.write_args(config);
         let params = self.write_params(config);
