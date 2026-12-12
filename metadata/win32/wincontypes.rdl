@@ -1,7 +1,6 @@
 #[win32]
 mod Windows {
     mod Win32 {
-        const ALTNUMPAD_BIT: i32 = 67108864;
         const CAPSLOCK_ON: i32 = 128;
         struct CHAR_INFO {
             Char: union {
