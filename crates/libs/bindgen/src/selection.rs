@@ -144,15 +144,24 @@ impl Selection {
                         .iter()
                         .flat_map(|ty| resolve_member(reader, ty, member, !entry.exclude))
                         .collect();
-                    assert!(
-                        !resolved.is_empty(),
-                        "{} `{member}` not found on `{name}`",
-                        if matches!(ty, Type::Enum(_) | Type::CppEnum(_)) {
+                    if resolved.is_empty() {
+                        let kind = if matches!(ty, Type::Enum(_) | Type::CppEnum(_)) {
                             "variant"
                         } else {
                             "method"
-                        }
-                    );
+                        };
+                        let owners: Vec<_> = types
+                            .iter()
+                            .flat_map(|ty| inherited_owners(reader, ty, member))
+                            .map(|owner| format!("`{owner}`"))
+                            .collect();
+                        let declared = if owners.is_empty() {
+                            String::new()
+                        } else {
+                            format!("; it is declared on {}", owners.join(", "))
+                        };
+                        panic!("{kind} `{member}` not found on `{name}`{declared}");
+                    }
                     request.add(resolved, !entry.exclude);
                 }
             } else {
@@ -422,6 +431,31 @@ fn resolve_member(reader: &Reader, ty: &Type, member: &str, include: bool) -> Ve
             ty.type_name()
         ),
     }
+}
+
+/// Inherited interfaces of `ty` that declare `member`, for diagnosing member filters.
+fn inherited_owners(reader: &Reader, ty: &Type, member: &str) -> Vec<TypeName> {
+    let bases: Vec<_> = match ty {
+        Type::CppInterface(interface) => interface
+            .base_interfaces(reader)
+            .into_iter()
+            .filter_map(|base| match base {
+                Type::CppInterface(base) => Some(base.def),
+                _ => None,
+            })
+            .collect(),
+        Type::Interface(interface) => interface
+            .required_interfaces(reader)
+            .into_iter()
+            .map(|interface| interface.def)
+            .collect(),
+        _ => Vec::new(),
+    };
+    bases
+        .into_iter()
+        .filter(|def| !resolve_methods(&def.methods().collect::<Vec<_>>(), member, true).is_empty())
+        .map(|def| def.type_name())
+        .collect()
 }
 
 fn resolve_variant(def: TypeDef, name: &str) -> Vec<Member> {
