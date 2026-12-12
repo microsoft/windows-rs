@@ -12,7 +12,7 @@ Load fonts and lay out, measure, and hit-test text with DirectWrite. The crate d
 
 ```toml
 [dependencies]
-windows-text = "0.101"
+windows-text = "0.102"
 ```
 
 ```rust,no_run

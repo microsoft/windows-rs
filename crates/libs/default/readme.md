@@ -10,7 +10,7 @@ Embedded Windows metadata for build tools, available without locating an SDK or 
 
 ```toml
 [dependencies]
-windows-default = "0.102"
+windows-default = "0.103"
 ```
 
 To write the bundled metadata for a tool that accepts files:
