@@ -493,6 +493,38 @@ fn implemented_base_rejects_member_filters() {
 }
 
 #[test]
+fn inherited_member_filter_names_declaring_interface() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("inherited_member_filter");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let winmd = scratch.join("input.winmd");
+    windows_rdl::reader()
+        .input("input/minimal_interfaces.rdl")
+        .output(&winmd)
+        .write()
+        .unwrap();
+    for (base, derived) in [
+        ("Test.Native.NativeBase", "Test.Native.NativeDerived"),
+        ("Test.Runtime.RuntimeBase", "Test.Runtime.RuntimeDerived"),
+    ] {
+        let error = std::panic::catch_unwind(|| {
+            windows_bindgen::builder()
+                .input(&winmd)
+                .filter(&format!("{derived}::BaseValue"))
+                .output(scratch.join("bindings.rs"))
+                .write();
+        })
+        .unwrap_err();
+        let message = error.downcast::<String>().unwrap();
+        assert!(
+            message.contains(&format!(
+                "method `BaseValue` not found on `{derived}`; it is declared on `{base}`"
+            )),
+            "{message}"
+        );
+    }
+}
+
+#[test]
 fn unmatched_implement_panics() {
     let scratch = std::path::Path::new(env!("OUT_DIR")).join("unmatched_implement");
     std::fs::create_dir_all(&scratch).unwrap();
