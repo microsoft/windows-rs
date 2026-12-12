@@ -42,6 +42,7 @@ impl BindingPlan {
         let (types, implemented) =
             TypeClosure::build(reader, &selection, &references, implements, style);
         if let Some(implements) = implements.filter(|implements| !implements.is_empty()) {
+            implements.assert_matched(&implemented);
             for entry in entries {
                 if let filter_parser::ResolvedKind::Members {
                     namespace,

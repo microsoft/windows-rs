@@ -26,6 +26,18 @@ impl Implements {
                 .iter()
                 .any(|rule| match_type_name(rule, namespace, name))
     }
+
+    /// Panics if a rule matches none of the `implemented` interfaces.
+    pub fn assert_matched(&self, implemented: &HashSet<TypeName>) {
+        for rule in &self.0 {
+            assert!(
+                implemented
+                    .iter()
+                    .any(|name| match_type_name(rule, name.namespace(), name.name())),
+                "`--implement` matches no interface in the bindings: `{rule}`"
+            );
+        }
+    }
 }
 
 /// Returns true when `rule` selects `namespace.name`.
