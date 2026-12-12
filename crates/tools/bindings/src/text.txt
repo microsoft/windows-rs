@@ -81,13 +81,14 @@
     IDWriteColorGlyphRunEnumerator::{GetCurrentRun, MoveNext}
     IDWriteFont::CreateFontFace
     IDWriteFontCollection::{FindFamilyName, GetFontFamily, GetFontFamilyCount}
+    IDWriteFontCollection1::GetFontSet
     IDWriteFontFace::{GetDesignGlyphMetrics, GetGlyphIndices}
-    IDWriteFontFace1::GetMetrics
+    IDWriteFontFace1::{GetMetrics, IsMonospacedFont}
     IDWriteFontFace2::IsColorFont
     IDWriteFontFace3::{GetFamilyNames, GetRecommendedRenderingMode, GetStyle, GetWeight}
     IDWriteFontFallbackBuilder::{AddMapping, AddMappings, CreateFontFallback}
     IDWriteFontFamily::{GetFamilyNames, GetFirstMatchingFont}
-    IDWriteFontSetBuilder::CreateFontSet
+    IDWriteFontSetBuilder::{AddFontSet, CreateFontSet}
     IDWriteFontSetBuilder1::AddFontFile
     IDWriteGlyphRunAnalysis::{CreateAlphaTexture, GetAlphaTextureBounds}
     IDWriteInMemoryFontFileLoader::CreateInMemoryFontFileReference

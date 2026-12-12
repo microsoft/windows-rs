@@ -242,6 +242,35 @@ mod tests {
         assert!(FontCollection::from_data([b"not a font".as_slice()]).is_err());
     }
 
+    fn font_data(file: &str) -> Vec<u8> {
+        std::fs::read(std::env::var("WINDIR").unwrap() + r"\Fonts\" + file).unwrap()
+    }
+
+    #[test]
+    fn collection_with_data_adds_fonts() {
+        let consolas = FontCollection::from_data([font_data("consola.ttf").as_slice()]).unwrap();
+        let both = consolas
+            .with_data([font_data("segoeui.ttf").as_slice()])
+            .unwrap();
+
+        assert_eq!(consolas.family_names(), ["Consolas"]);
+        let mut names = both.family_names();
+        names.sort();
+        assert_eq!(names, ["Consolas", "Segoe UI"]);
+        assert!(
+            both.find("Consolas", FontWeight::NORMAL, FontStyle::Normal)
+                .is_some()
+        );
+
+        assert!(consolas.with_data([b"not a font".as_slice()]).is_err());
+    }
+
+    #[test]
+    fn monospaced_faces() {
+        assert!(face("Consolas").is_monospaced());
+        assert!(!segoe().is_monospaced());
+    }
+
     #[test]
     fn format_style_and_locale() {
         let width = |format: &TextFormat| {

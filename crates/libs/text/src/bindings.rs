@@ -975,10 +975,25 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IUnknown,
     IDWriteFontCollection
 );
+impl IDWriteFontCollection1 {
+    pub(crate) unsafe fn GetFontSet(&self) -> windows_core::Result<IDWriteFontSet> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetFontSet)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+}
 #[repr(C)]
 pub struct IDWriteFontCollection1_Vtbl {
     pub base__: IDWriteFontCollection_Vtbl,
-    GetFontSet: usize,
+    pub GetFontSet: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     GetFontFamily: usize,
 }
 windows_core::imp::define_interface!(
@@ -1072,6 +1087,13 @@ impl IDWriteFontFace1 {
             );
         }
     }
+    pub(crate) unsafe fn IsMonospacedFont(&self) -> windows_core::BOOL {
+        unsafe {
+            (windows_core::Interface::vtable(self).IsMonospacedFont)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
 }
 #[repr(C)]
 pub struct IDWriteFontFace1_Vtbl {
@@ -1080,7 +1102,7 @@ pub struct IDWriteFontFace1_Vtbl {
     GetGdiCompatibleMetrics: usize,
     GetCaretMetrics: usize,
     GetUnicodeRanges: usize,
-    IsMonospacedFont: usize,
+    pub IsMonospacedFont: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::BOOL,
     GetDesignGlyphAdvances: usize,
     GetGdiCompatibleGlyphAdvances: usize,
     GetKerningPairAdjustments: usize,
@@ -1442,6 +1464,17 @@ windows_core::imp::define_interface!(
 );
 windows_core::imp::interface_hierarchy!(IDWriteFontSetBuilder, windows_core::IUnknown);
 impl IDWriteFontSetBuilder {
+    pub(crate) unsafe fn AddFontSet<P0>(&self, fontset: P0) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<IDWriteFontSet>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).AddFontSet)(
+                windows_core::Interface::as_raw(self),
+                fontset.param().abi(),
+            )
+        }
+    }
     pub(crate) unsafe fn CreateFontSet(&self) -> windows_core::Result<IDWriteFontSet> {
         unsafe {
             let mut result__ = core::mem::zeroed();
@@ -1458,7 +1491,10 @@ pub struct IDWriteFontSetBuilder_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
     AddFontFaceReference: usize,
     AddFontFaceReference2: usize,
-    AddFontSet: usize,
+    pub AddFontSet: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     pub CreateFontSet: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut *mut core::ffi::c_void,

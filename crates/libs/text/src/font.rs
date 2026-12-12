@@ -95,8 +95,25 @@ impl FontCollection {
     /// The data is copied and kept until the process exits, so load each font once and reuse the
     /// collection.
     pub fn from_data<'a>(fonts: impl IntoIterator<Item = &'a [u8]>) -> Result<Self> {
+        Self::build(None, fonts)
+    }
+
+    /// Creates a collection with this collection's fonts and the fonts in `fonts`, as
+    /// [`from_data`](Self::from_data) does. This collection's fonts are shared, not copied.
+    pub fn with_data<'a>(&self, fonts: impl IntoIterator<Item = &'a [u8]>) -> Result<Self> {
+        Self::build(Some(self), fonts)
+    }
+
+    fn build<'a>(
+        existing: Option<&Self>,
+        fonts: impl IntoIterator<Item = &'a [u8]>,
+    ) -> Result<Self> {
         unsafe {
             let builder = factory().CreateFontSetBuilder()?;
+
+            if let Some(existing) = existing {
+                builder.AddFontSet(&existing.0.GetFontSet()?).ok()?;
+            }
 
             for data in fonts {
                 let file = memory_loader().CreateInMemoryFontFileReference(
@@ -202,6 +219,11 @@ impl FontFace {
     /// Returns `true` if the face has color glyphs, such as emoji.
     pub fn is_color_font(&self) -> bool {
         unsafe { self.0.IsColorFont().as_bool() }
+    }
+
+    /// Returns `true` if the face's designers marked it as monospaced.
+    pub fn is_monospaced(&self) -> bool {
+        unsafe { self.0.IsMonospacedFont().as_bool() }
     }
 
     /// Returns the face's metrics in design units.
