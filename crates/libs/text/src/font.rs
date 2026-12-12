@@ -168,24 +168,27 @@ impl FontCollection {
         }
     }
 
-    /// Finds the face in `family` that best matches `weight` and `style`, or `None` if the
-    /// collection has no such family. Family names match in any locale, ignoring case.
+    /// Finds the face in `family` that best matches `weight` and `style`. Family names match in
+    /// any locale, ignoring case.
     ///
     /// `family` is a family name or a typographic family name. Fonts with design axes other than
     /// weight, stretch, and style, such as optical size, split a typographic family into several
     /// families; a typographic name finds one of them.
-    pub fn find(&self, family: &str, weight: FontWeight, style: FontStyle) -> Option<FontFace> {
-        let (index, _) = self.find_family(family)?;
+    ///
+    /// Fails with [`Error::empty`] if the collection has no such family, or with DirectWrite's
+    /// error if the font cannot be loaded, such as when an installed font's file has been removed
+    /// since the collection was created.
+    pub fn find(&self, family: &str, weight: FontWeight, style: FontStyle) -> Result<FontFace> {
+        let (index, _) = self.find_family(family).ok_or_else(Error::empty)?;
 
         unsafe {
-            let font = self
-                .0
-                .GetFontFamily(index)
-                .unwrap()
-                .GetFirstMatchingFont(weight.0.into(), DWRITE_FONT_STRETCH_NORMAL, style.to_abi())
-                .unwrap();
+            let font = self.0.GetFontFamily(index).unwrap().GetFirstMatchingFont(
+                weight.0.into(),
+                DWRITE_FONT_STRETCH_NORMAL,
+                style.to_abi(),
+            )?;
 
-            Some(FontFace(font.CreateFontFace().unwrap().cast().unwrap()))
+            Ok(FontFace(font.CreateFontFace()?.cast().unwrap()))
         }
     }
 

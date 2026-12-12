@@ -176,10 +176,11 @@ mod tests {
         let system = FontCollection::system();
         let names = system.family_names();
         assert!(names.iter().any(|name| name == "Segoe UI"));
-        assert!(
+        assert_eq!(
             system
                 .find("No Such Family", FontWeight::NORMAL, FontStyle::Normal)
-                .is_none()
+                .unwrap_err(),
+            windows_core::Error::empty()
         );
 
         let bold = system
@@ -224,7 +225,7 @@ mod tests {
         assert!(
             collection
                 .find("Segoe UI", FontWeight::NORMAL, FontStyle::Normal)
-                .is_none()
+                .is_err()
         );
 
         // A format that uses the collection lays out with its font: Consolas is monospaced.
@@ -259,7 +260,7 @@ mod tests {
         assert_eq!(names, ["Consolas", "Segoe UI"]);
         assert!(
             both.find("Consolas", FontWeight::NORMAL, FontStyle::Normal)
-                .is_some()
+                .is_ok()
         );
 
         assert!(consolas.with_data([b"not a font".as_slice()]).is_err());
@@ -293,7 +294,7 @@ mod tests {
             assert!(
                 variable
                     .find(&name, FontWeight::NORMAL, FontStyle::Normal)
-                    .is_some(),
+                    .is_ok(),
                 "{name}"
             );
         }
