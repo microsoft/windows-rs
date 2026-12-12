@@ -266,6 +266,40 @@ mod tests {
     }
 
     #[test]
+    fn collection_finds_typographic_family_names() {
+        // The optical size axis splits Segoe UI Variable into families such as
+        // "Segoe UI Variable Text", so no family has the typographic name.
+        let variable = FontCollection::from_data([font_data("SegUIVar.ttf").as_slice()]).unwrap();
+        let names = variable.family_names();
+        assert!(names.iter().any(|name| name == "Segoe UI Variable Text"));
+        assert_eq!(
+            names
+                .iter()
+                .filter(|name| *name == "Segoe UI Variable")
+                .count(),
+            1
+        );
+
+        for weight in [FontWeight::NORMAL, FontWeight::BOLD] {
+            let face = variable
+                .find("segoe ui variable", weight, FontStyle::Normal)
+                .unwrap();
+            assert!(face.family_name().starts_with("Segoe UI Variable "));
+            assert_eq!(face.weight(), weight);
+        }
+
+        // Every listed name is found.
+        for name in names {
+            assert!(
+                variable
+                    .find(&name, FontWeight::NORMAL, FontStyle::Normal)
+                    .is_some(),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
     fn monospaced_faces() {
         assert!(face("Consolas").is_monospaced());
         assert!(!segoe().is_monospaced());

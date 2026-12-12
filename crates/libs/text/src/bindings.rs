@@ -120,6 +120,21 @@ pub struct DWRITE_FONT_METRICS1 {
     pub superscriptSizeY: INT16,
     pub hasTypographicMetrics: windows_core::BOOL,
 }
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DWRITE_FONT_PROPERTY {
+    pub propertyId: DWRITE_FONT_PROPERTY_ID,
+    pub propertyValue: *const WCHAR,
+    pub localeName: *const WCHAR,
+}
+impl Default for DWRITE_FONT_PROPERTY {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+pub type DWRITE_FONT_PROPERTY_ID = i32;
+pub const DWRITE_FONT_PROPERTY_ID_TYPOGRAPHIC_FAMILY_NAME: DWRITE_FONT_PROPERTY_ID = 2;
+pub const DWRITE_FONT_PROPERTY_ID_WEIGHT_STRETCH_STYLE_FAMILY_NAME: DWRITE_FONT_PROPERTY_ID = 1;
 pub type DWRITE_FONT_STRETCH = i32;
 pub const DWRITE_FONT_STRETCH_NORMAL: DWRITE_FONT_STRETCH = 5;
 pub type DWRITE_FONT_STYLE = i32;
@@ -1443,6 +1458,54 @@ windows_core::imp::define_interface!(
     0x53585141_d9f8_4095_8321_d73cf6bd116b
 );
 windows_core::imp::interface_hierarchy!(IDWriteFontSet, windows_core::IUnknown);
+impl IDWriteFontSet {
+    pub(crate) unsafe fn GetPropertyValues(
+        &self,
+        propertyid: DWRITE_FONT_PROPERTY_ID,
+    ) -> windows_core::Result<IDWriteStringList> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetPropertyValues)(
+                windows_core::Interface::as_raw(self),
+                propertyid,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub(crate) unsafe fn GetPropertyValues2(
+        &self,
+        propertyid: DWRITE_FONT_PROPERTY_ID,
+        preferredlocalenames: *const WCHAR,
+    ) -> windows_core::Result<IDWriteStringList> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetPropertyValues2)(
+                windows_core::Interface::as_raw(self),
+                propertyid,
+                preferredlocalenames,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub(crate) unsafe fn GetMatchingFonts2(
+        &self,
+        properties: *const DWRITE_FONT_PROPERTY,
+        propertycount: UINT32,
+    ) -> windows_core::Result<Self> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetMatchingFonts2)(
+                windows_core::Interface::as_raw(self),
+                properties,
+                propertycount,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+}
 #[repr(C)]
 pub struct IDWriteFontSet_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
@@ -1450,12 +1513,26 @@ pub struct IDWriteFontSet_Vtbl {
     GetFontFaceReference: usize,
     FindFontFaceReference: usize,
     FindFontFace: usize,
-    GetPropertyValues: usize,
-    GetPropertyValues2: usize,
+    pub GetPropertyValues: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        DWRITE_FONT_PROPERTY_ID,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub GetPropertyValues2: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        DWRITE_FONT_PROPERTY_ID,
+        *const WCHAR,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     GetPropertyValues3: usize,
     GetPropertyOccurrenceCount: usize,
     GetMatchingFonts: usize,
-    GetMatchingFonts2: usize,
+    pub GetMatchingFonts2: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *const DWRITE_FONT_PROPERTY,
+        UINT32,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     IDWriteFontSetBuilder,
@@ -1957,6 +2034,65 @@ impl IDWriteRenderingParams1 {
 pub struct IDWriteRenderingParams1_Vtbl {
     pub base__: IDWriteRenderingParams_Vtbl,
     pub GetGrayscaleEnhancedContrast: unsafe extern "system" fn(*mut core::ffi::c_void) -> FLOAT,
+}
+windows_core::imp::define_interface!(
+    IDWriteStringList,
+    IDWriteStringList_Vtbl,
+    0xcfee3140_1157_47ca_8b85_31bfcf3f2d0e
+);
+windows_core::imp::interface_hierarchy!(IDWriteStringList, windows_core::IUnknown);
+impl IDWriteStringList {
+    pub(crate) unsafe fn GetCount(&self) -> UINT32 {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetCount)(windows_core::Interface::as_raw(self))
+        }
+    }
+    pub(crate) unsafe fn GetStringLength(
+        &self,
+        listindex: UINT32,
+        length: *mut UINT32,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetStringLength)(
+                windows_core::Interface::as_raw(self),
+                listindex,
+                length as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn GetString(
+        &self,
+        listindex: UINT32,
+        stringbuffer: *mut WCHAR,
+        stringbuffersize: UINT32,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetString)(
+                windows_core::Interface::as_raw(self),
+                listindex,
+                stringbuffer as _,
+                stringbuffersize,
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct IDWriteStringList_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub GetCount: unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT32,
+    GetLocaleNameLength: usize,
+    GetLocaleName: usize,
+    pub GetStringLength: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT32,
+        *mut UINT32,
+    ) -> windows_core::HRESULT,
+    pub GetString: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT32,
+        *mut WCHAR,
+        UINT32,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     IDWriteTextFormat,

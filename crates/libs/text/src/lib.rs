@@ -18,7 +18,7 @@ mod offsets;
 mod raster;
 
 use bindings::*;
-use factory::{factory, localized, memory_loader, user_locale, wide};
+use factory::{factory, localized, memory_loader, strings, user_locale, wide};
 use glyph_run::Collector;
 use offsets::Offsets;
 use windows_core::*;
