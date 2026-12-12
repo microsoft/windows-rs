@@ -815,6 +815,39 @@ mod tests {
     }
 
     #[test]
+    fn raster_bounds_match_images() {
+        let bounds = |image: GlyphImage| (image.left, image.top, image.width, image.height);
+        let expected = |bounds: GlyphBounds| (bounds.left, bounds.top, bounds.width, bounds.height);
+
+        for family in ["Segoe UI", "Consolas"] {
+            let face = face(family);
+            for ch in ['H', 'g', 'j', '.', ' '] {
+                let glyph = face.glyph_index(ch).unwrap();
+                // Large sizes take DirectWrite's outline rendering mode.
+                for size in [9.0, 16.0, 31.5, 300.0] {
+                    for offset in [
+                        Vector2::zero(),
+                        Vector2::new(0.25, 0.5),
+                        Vector2::new(3.0, 2.0),
+                    ] {
+                        assert_eq!(
+                            face.raster_bounds(glyph, size, offset).map(expected),
+                            face.rasterize(glyph, size, offset).map(bounds),
+                            "{family} {ch:?} {size} {offset:?}"
+                        );
+                        assert_eq!(
+                            face.raster_bounds_cleartype(glyph, size, offset)
+                                .map(expected),
+                            face.rasterize_cleartype(glyph, size, offset).map(bounds),
+                            "{family} {ch:?} {size} {offset:?} cleartype"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn color_layers() {
         let text = face("Segoe UI");
         assert_eq!(text.color_layers(text.glyph_index('A').unwrap()), None);
