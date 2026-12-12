@@ -433,44 +433,61 @@ fn resolve_variant(def: TypeDef, name: &str) -> Vec<Member> {
 }
 
 fn resolve_methods(defs: &[MethodDef], member: &str, include: bool) -> Vec<MethodDef> {
-    let mut names = expand_method_part(member, defs);
+    let keys = method_filter_names(defs);
+    let mut names = expand_method_part(member, &keys);
     if include {
         names.extend(names.clone().iter().filter_map(|name| {
             name.strip_prefix("add_")
                 .map(|name| format!("remove_{name}"))
-                .filter(|name| defs.iter().any(|def| def.name() == name))
+                .filter(|name| keys.contains(name))
         }));
     }
     defs.iter()
-        .copied()
-        .filter(|method| {
+        .zip(&keys)
+        .filter(|(_, key)| names.contains(key))
+        .map(|(method, _)| *method)
+        .collect()
+}
+
+/// Names that select each method: native names for properties, events, and native slot
+/// overrides, and metadata overload names otherwise. Overloads without metadata names are
+/// numbered in declaration order as `Name`, `Name2`, and so on, like the methods that are emitted.
+fn method_filter_names(defs: &[MethodDef]) -> Vec<String> {
+    let mut overloads = HashMap::<String, u32>::new();
+    defs.iter()
+        .map(|method| {
+            if method.flags().contains(MethodAttributes::SpecialName)
+                || method
+                    .find_attribute("NativeOverrideSlotAttribute")
+                    .is_some()
+            {
+                return method.name().to_string();
+            }
             let name = method_overload_name(*method);
-            names
-                .iter()
-                .any(|selected| selected == name.as_deref().unwrap_or(method.name()))
+            let count = overloads.entry(name.clone()).or_default();
+            *count += 1;
+            if *count > 1 {
+                format!("{name}{count}")
+            } else {
+                name
+            }
         })
         .collect()
 }
 
-fn expand_method_part(member: &str, defs: &[MethodDef]) -> Vec<String> {
-    if defs.iter().any(|method| method.name() == member) {
+fn expand_method_part(member: &str, keys: &[String]) -> Vec<String> {
+    if keys.iter().any(|key| key == member) {
         return vec![member.to_string()];
     }
     for prefixes in [["get_", "put_"], ["add_", "remove_"]] {
         let names: Vec<_> = prefixes
             .into_iter()
             .map(|prefix| format!("{prefix}{member}"))
-            .filter(|name| defs.iter().any(|method| method.name() == name))
+            .filter(|name| keys.contains(name))
             .collect();
         if !names.is_empty() {
             return names;
         }
-    }
-    if defs
-        .iter()
-        .any(|method| method_overload_name(*method).as_deref() == Some(member))
-    {
-        return vec![member.to_string()];
     }
     Vec::new()
 }

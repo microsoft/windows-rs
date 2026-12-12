@@ -259,7 +259,7 @@ fn main() {
     let raw = native.as_raw();
     // Both projections describe the same vtable; the scoped owner outlives the borrow.
     let native = unsafe { selected::NativeProbe::from_raw_borrowed(&raw).unwrap() };
-    let values = [probe.Value().unwrap(), widget.Value().unwrap(), unsafe { native.Value() }];
+    let values = [probe.Value().unwrap(), widget.Value().unwrap(), unsafe { native.Value2() }];
     assert_eq!(values, [2; 3]);
 "#,
         );

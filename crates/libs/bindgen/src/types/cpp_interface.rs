@@ -247,15 +247,13 @@ impl CppInterface {
             let mut methods_tokens = quote! {};
 
             if !suppress_methods {
-                let method_names = &mut MethodNames::new();
-
                 // These methods live in `impl #name`, so references to this
                 // interface are emitted as `Self` (clippy::use_self).
                 let self_config = config.with_self_ty(self.type_name(), &[]);
 
                 for (method, vname) in named_methods(&methods) {
                     let cfg = method.write_cfg(config, &class_cfg, false);
-                    let method = method.write(&self_config, method_names, &vname);
+                    let method = method.write(&self_config, &vname);
 
                     methods_tokens.combine(quote! {
                         #cfg

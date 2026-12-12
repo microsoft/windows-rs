@@ -261,9 +261,12 @@ impl Bindgen {
     ///
     /// A bare type selects all its members. Use `Type::Member` or `Type::{Member, OtherMember}`
     /// for a subset. Members may be methods, properties, events, or enum variants.
-    /// Use native member or overload names, not renamed Rust methods. Property and event names
-    /// select their accessor pairs; requesting an event's `add_` method also selects its `remove_`
-    /// method. `Class::CreateInstance` selects a WinRT class's default constructor.
+    /// Use native member or overload names, not renamed Rust methods. Overloads without metadata
+    /// names are selected by their generated names: `Name`, `Name2`, and so on, in declaration
+    /// order. Selected COM methods keep the names they have when the whole interface is selected.
+    /// Property and event names select their accessor pairs; requesting an event's `add_` method
+    /// also selects its `remove_` method. `Class::CreateInstance` selects a WinRT class's default
+    /// constructor.
     ///
     /// Signature dependencies are included automatically, but interfaces reached only through
     /// signatures can be name-only declarations. Select their methods explicitly to call them.

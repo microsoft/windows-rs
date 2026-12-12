@@ -1,30 +1,5 @@
 use super::*;
 
-/// Returns the filterable overload-disambiguated Rust name, if any.
-pub fn method_overload_name(row: MethodDef) -> Option<String> {
-    if row.flags().contains(MethodAttributes::SpecialName) {
-        return None;
-    }
-    let attribute = row.find_attribute("OverloadAttribute")?;
-    let name = row.name();
-    for (_, arg) in attribute.value() {
-        if let Value::Utf8(overload) = arg {
-            if let Some(suffix) = overload.strip_prefix(name)
-                && suffix.parse::<u32>().is_ok()
-            {
-                // Generated `Name2`/`Name3` overload - not a real
-                // rename, so no disambiguated handle to filter on.
-                return None;
-            }
-            if overload == name {
-                return None;
-            }
-            return Some(overload);
-        }
-    }
-    None
-}
-
 #[derive(Default)]
 pub struct MethodNames {
     map: HashMap<String, u32>,
@@ -74,20 +49,26 @@ fn method_def_special_name(row: MethodDef) -> String {
             name.to_string()
         }
     } else {
-        if let Some(attribute) = row.find_attribute("OverloadAttribute") {
-            for (_, arg) in attribute.value() {
-                if let Value::Utf8(overload) = arg {
-                    // Detect generated overload and revert back to original name.
-                    if let Some(suffix) = overload.strip_prefix(name)
-                        && suffix.parse::<u32>().is_ok()
-                    {
-                        return name.to_string();
-                    }
+        method_overload_name(row)
+    }
+}
 
-                    return overload;
+/// Returns the metadata overload name, or the native name for positional overloads.
+pub fn method_overload_name(row: MethodDef) -> String {
+    let name = row.name();
+    if let Some(attribute) = row.find_attribute("OverloadAttribute") {
+        for (_, arg) in attribute.value() {
+            if let Value::Utf8(overload) = arg {
+                // Detect generated overload and revert back to original name.
+                if let Some(suffix) = overload.strip_prefix(name)
+                    && suffix.parse::<u32>().is_ok()
+                {
+                    return name.to_string();
                 }
+
+                return overload;
             }
         }
-        name.to_string()
     }
+    name.to_string()
 }

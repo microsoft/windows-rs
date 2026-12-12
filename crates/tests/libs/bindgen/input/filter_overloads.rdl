@@ -1,0 +1,27 @@
+//! --filter Test::IOverloads::{Get,Get3} Test::IDerived::Get
+#[win32]
+mod Windows {
+    mod Win32 {
+        mod Metadata {
+            attribute NativeOverrideSlotAttribute {
+                fn(#[in] slot: u32);
+            }
+        }
+    }
+}
+#[win32]
+mod Test {
+    #[guid(auto)]
+    interface IOverloads {
+        fn Get(&self, #[out] value: *mut i32) -> i32;
+        fn Get(&self, #[in] index: u32, #[out] value: *mut i32) -> i32;
+        fn Get(&self, #[in] index: u32, #[in] flags: u32, #[out] value: *mut i32) -> i32;
+        fn Other(&self) -> i32;
+    }
+    #[guid(auto)]
+    interface IDerived: IOverloads {
+        #[override_slot(0)]
+        fn Get(&self, #[out] value: *mut i32) -> i32;
+        fn Get(&self, #[in] key: u64) -> i32;
+    }
+}
