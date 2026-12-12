@@ -3,6 +3,7 @@ mod Windows {
     mod Win32 {
         type ACCESS_MASK = u32;
         type ALG_ID = u32;
+        const ALTNUMPAD_BIT: i32 = 67108864;
         type BOOLEAN = u8;
         #[library("OLEAUT32.dll")]
         extern fn BSTR_UserFree(#[in] param0: *mut u32, #[in] param1: *mut BSTR);

@@ -1,0 +1,475 @@
+#[win32]
+mod Windows {
+    mod Win32 {
+        const ACUTE: i32 = 769;
+        const AX_KBD_DESKTOP_TYPE: i32 = 1;
+        const BREVE: i32 = 774;
+        const CAPLOK: i32 = 1;
+        const CAPLOKALTGR: i32 = 4;
+        const CEDILLA: i32 = 807;
+        const CIRCUMFLEX: i32 = 770;
+        struct DEADKEY {
+            dwBoth: DWORD,
+            wchComposed: WCHAR,
+            uFlags: USHORT,
+        }
+        type DEADKEY_LPWSTR = *mut u16;
+        const DEC_KBD_ANSI_LAYOUT_TYPE: i32 = 1;
+        const DEC_KBD_JIS_LAYOUT_TYPE: i32 = 2;
+        const DIARESIS: i32 = 776;
+        const DIARESIS_TONOS: i32 = 901;
+        const DKF_DEAD: i32 = 1;
+        const DONTCARE_BIT: i32 = 33554432;
+        const DOT_ABOVE: i32 = 775;
+        const DOUBLE_ACUTE: i32 = 779;
+        const EXTENDED_BIT: i32 = 16777216;
+        const FAKE_KEYSTROKE: i32 = 33554432;
+        const FMR_KBD_JIS_TYPE: i32 = 0;
+        const FMR_KBD_OASYS_TYPE: i32 = 1;
+        const FMV_KBD_OASYS_TYPE: i32 = 2;
+        const GRAVE: i32 = 768;
+        const GRPSELTAP: i32 = 128;
+        const HACEK: i32 = 780;
+        const HOOK_ABOVE: i32 = 777;
+        const KANALOK: i32 = 8;
+        const KBDALT: i32 = 4;
+        const KBDBASE: i32 = 0;
+        const KBDBREAK: USHORT = 32768;
+        const KBDCTRL: i32 = 2;
+        const KBDEXT: USHORT = 256;
+        const KBDGRPSELTAP: i32 = 128;
+        const KBDINJECTEDVK: USHORT = 8192;
+        const KBDKANA: i32 = 8;
+        const KBDLOYA: i32 = 32;
+        const KBDMAPPEDVK: USHORT = 16384;
+        const KBDMULTIVK: USHORT = 512;
+        struct KBDNLSTABLES {
+            OEMIdentifier: USHORT,
+            LayoutInformation: USHORT,
+            NumOfVkToF: UINT,
+            pVkToF: PVK_F,
+            NumOfMouseVKey: INT,
+            pusMouseVKey: *mut USHORT,
+        }
+        const KBDNLS_ALPHANUM: i32 = 5;
+        const KBDNLS_CODEINPUT: i32 = 10;
+        const KBDNLS_CONV_OR_NONCONV: i32 = 15;
+        const KBDNLS_HELP_OR_END: i32 = 11;
+        const KBDNLS_HIRAGANA: i32 = 6;
+        const KBDNLS_HOME_OR_CLEAR: i32 = 12;
+        const KBDNLS_INDEX_ALT: i32 = 2;
+        const KBDNLS_INDEX_NORMAL: i32 = 1;
+        const KBDNLS_KANAEVENT: i32 = 14;
+        const KBDNLS_KANALOCK: i32 = 4;
+        const KBDNLS_KATAKANA: i32 = 7;
+        const KBDNLS_NOEVENT: i32 = 1;
+        const KBDNLS_NULL: i32 = 0;
+        const KBDNLS_NUMPAD: i32 = 13;
+        const KBDNLS_ROMAN: i32 = 9;
+        const KBDNLS_SBCSDBCS: i32 = 8;
+        const KBDNLS_SEND_BASE_VK: i32 = 2;
+        const KBDNLS_SEND_PARAM_VK: i32 = 3;
+        const KBDNLS_TYPE_NORMAL: i32 = 1;
+        const KBDNLS_TYPE_NULL: i32 = 0;
+        const KBDNLS_TYPE_TOGGLE: i32 = 2;
+        const KBDNUMPAD: USHORT = 2048;
+        const KBDROYA: i32 = 16;
+        const KBDSHIFT: i32 = 1;
+        const KBDSPECIAL: USHORT = 1024;
+        struct KBDTABLE_DESC {
+            wszDllName: [WCHAR; 32],
+            dwType: DWORD,
+            dwSubType: DWORD,
+        }
+        struct KBDTABLE_MULTI {
+            nTables: UINT,
+            aKbdTables: [KBDTABLE_DESC; 8],
+        }
+        const KBDTABLE_MULTI_MAX: i32 = 8;
+        const KBDUNICODE: USHORT = 4096;
+        const KBD_TYPE: i32 = 4;
+        struct KBD_TYPE_INFO {
+            dwVersion: DWORD,
+            dwType: DWORD,
+            dwSubType: DWORD,
+        }
+        const KBD_VERSION: i32 = 1;
+        const KEYBOARD_TYPE_GENERIC_101: i32 = 4;
+        const KEYBOARD_TYPE_JAPAN: i32 = 7;
+        const KEYBOARD_TYPE_KOREA: i32 = 8;
+        const KEYBOARD_TYPE_UNKNOWN: i32 = 81;
+        const KLLF_ALTGR: i32 = 1;
+        const KLLF_GLOBAL_ATTRS: i32 = 2;
+        const KLLF_LAYOUT_ATTRS: i32 = 7;
+        const KLLF_LRM_RLM: i32 = 4;
+        const KLLF_SHIFTLOCK: i32 = 2;
+        struct LIGATURE1 {
+            VirtualKey: BYTE,
+            ModificationNumber: WORD,
+            wch: [WCHAR; 1],
+        }
+        struct LIGATURE2 {
+            VirtualKey: BYTE,
+            ModificationNumber: WORD,
+            wch: [WCHAR; 2],
+        }
+        struct LIGATURE3 {
+            VirtualKey: BYTE,
+            ModificationNumber: WORD,
+            wch: [WCHAR; 3],
+        }
+        struct LIGATURE4 {
+            VirtualKey: BYTE,
+            ModificationNumber: WORD,
+            wch: [WCHAR; 4],
+        }
+        struct LIGATURE5 {
+            VirtualKey: BYTE,
+            ModificationNumber: WORD,
+            wch: [WCHAR; 5],
+        }
+        const MACRON: i32 = 772;
+        const MICROSOFT_KBD_001_TYPE: i32 = 4;
+        const MICROSOFT_KBD_002_TYPE: i32 = 3;
+        const MICROSOFT_KBD_101A_TYPE: i32 = 0;
+        const MICROSOFT_KBD_101B_TYPE: i32 = 4;
+        const MICROSOFT_KBD_101C_TYPE: i32 = 5;
+        const MICROSOFT_KBD_101_TYPE: i32 = 0;
+        const MICROSOFT_KBD_103_TYPE: i32 = 6;
+        const MICROSOFT_KBD_106_TYPE: i32 = 2;
+        const MICROSOFT_KBD_AX_TYPE: i32 = 1;
+        const MICROSOFT_KBD_FUNC: i32 = 12;
+        const NEC_KBD_106_TYPE: i32 = 5;
+        const NEC_KBD_H_MODE_TYPE: i32 = 3;
+        const NEC_KBD_LAPTOP_TYPE: i32 = 4;
+        const NEC_KBD_NORMAL_TYPE: i32 = 1;
+        const NEC_KBD_N_MODE_TYPE: i32 = 2;
+        const NLSKBD_INFO_ACCESSIBILITY_KEYMAP: i32 = 2;
+        const NLSKBD_INFO_EMURATE_101_KEYBOARD: i32 = 16;
+        const NLSKBD_INFO_EMURATE_106_KEYBOARD: i32 = 32;
+        const NLSKBD_INFO_SEND_IME_NOTIFICATION: i32 = 1;
+        const NLSKBD_OEM_AX: i32 = 1;
+        const NLSKBD_OEM_DEC: i32 = 24;
+        const NLSKBD_OEM_EPSON: i32 = 4;
+        const NLSKBD_OEM_FUJITSU: i32 = 5;
+        const NLSKBD_OEM_IBM: i32 = 7;
+        const NLSKBD_OEM_MATSUSHITA: i32 = 10;
+        const NLSKBD_OEM_MICROSOFT: i32 = 0;
+        const NLSKBD_OEM_NEC: i32 = 13;
+        const NLSKBD_OEM_TOSHIBA: i32 = 18;
+        const OGONEK: i32 = 808;
+        const OVERSCORE: i32 = 773;
+        type PDEADKEY = *mut DEADKEY;
+        type PKBDNLSTABLES = *mut KBDNLSTABLES;
+        type PKBDTABLE_DESC = *mut KBDTABLE_DESC;
+        type PKBDTABLE_MULTI = *mut KBDTABLE_MULTI;
+        type PKBD_TYPE_INFO = *mut KBD_TYPE_INFO;
+        type PLIGATURE1 = *mut LIGATURE1;
+        type PLIGATURE2 = *mut LIGATURE2;
+        type PLIGATURE3 = *mut LIGATURE3;
+        type PLIGATURE4 = *mut LIGATURE4;
+        type PLIGATURE5 = *mut LIGATURE5;
+        type PVK_F = *mut VK_F;
+        type PVK_FPARAM = *mut VK_FPARAM;
+        type PVK_TO_BIT = *mut VK_TO_BIT;
+        type PVK_TO_WCHARS1 = *mut VK_TO_WCHARS1;
+        type PVK_TO_WCHARS10 = *mut VK_TO_WCHARS10;
+        type PVK_TO_WCHARS2 = *mut VK_TO_WCHARS2;
+        type PVK_TO_WCHARS3 = *mut VK_TO_WCHARS3;
+        type PVK_TO_WCHARS4 = *mut VK_TO_WCHARS4;
+        type PVK_TO_WCHARS5 = *mut VK_TO_WCHARS5;
+        type PVK_TO_WCHARS6 = *mut VK_TO_WCHARS6;
+        type PVK_TO_WCHARS7 = *mut VK_TO_WCHARS7;
+        type PVK_TO_WCHARS8 = *mut VK_TO_WCHARS8;
+        type PVK_TO_WCHARS9 = *mut VK_TO_WCHARS9;
+        type PVK_TO_WCHAR_TABLE = *mut VK_TO_WCHAR_TABLE;
+        type PVK_VSC = *mut VK_VSC;
+        type PVSC_LPWSTR = *mut VSC_LPWSTR;
+        type PVSC_VK = *mut VSC_VK;
+        const RING: i32 = 778;
+        const SCANCODE_ALT: i32 = 56;
+        const SCANCODE_CTRL: i32 = 29;
+        const SCANCODE_LSHIFT: i32 = 42;
+        const SCANCODE_LWIN: i32 = 91;
+        const SCANCODE_NUMPAD_FIRST: i32 = 71;
+        const SCANCODE_NUMPAD_LAST: i32 = 82;
+        const SCANCODE_RSHIFT: i32 = 54;
+        const SCANCODE_RWIN: i32 = 92;
+        const SCANCODE_SIMULATED: i32 = 512;
+        const SCANCODE_THAI_LAYOUT_TOGGLE: i32 = 41;
+        const SGCAPS: i32 = 2;
+        const SHFT_INVALID: i32 = 15;
+        const T00: i32 = 255;
+        const T01: i32 = 27;
+        const T0C: i32 = 189;
+        const T0D: i32 = 187;
+        const T0E: i32 = 8;
+        const T0F: i32 = 9;
+        const T1A: i32 = 219;
+        const T1B: i32 = 221;
+        const T1C: i32 = 13;
+        const T1D: i32 = 162;
+        const T27: i32 = 186;
+        const T28: i32 = 222;
+        const T29: i32 = 192;
+        const T2A: i32 = 160;
+        const T2B: i32 = 220;
+        const T33: i32 = 188;
+        const T34: i32 = 190;
+        const T35: i32 = 191;
+        const T36: i32 = 161;
+        const T37: i32 = 106;
+        const T38: i32 = 164;
+        const T3A: i32 = 20;
+        const T3B: i32 = 112;
+        const T3C: i32 = 113;
+        const T3D: i32 = 114;
+        const T3E: i32 = 115;
+        const T3F: i32 = 116;
+        const T40: i32 = 117;
+        const T41: i32 = 118;
+        const T42: i32 = 119;
+        const T43: i32 = 120;
+        const T44: i32 = 121;
+        const T45: i32 = 144;
+        const T46: i32 = 145;
+        const T47: i32 = 36;
+        const T48: i32 = 38;
+        const T49: i32 = 33;
+        const T4A: i32 = 109;
+        const T4B: i32 = 37;
+        const T4C: i32 = 12;
+        const T4D: i32 = 39;
+        const T4E: i32 = 107;
+        const T4F: i32 = 35;
+        const T50: i32 = 40;
+        const T51: i32 = 34;
+        const T52: i32 = 45;
+        const T53: i32 = 46;
+        const T54: i32 = 44;
+        const T55: i32 = 255;
+        const T56: i32 = 226;
+        const T57: i32 = 122;
+        const T58: i32 = 123;
+        const T59: i32 = 12;
+        const T5A: i32 = 238;
+        const T5B: i32 = 241;
+        const T5C: i32 = 234;
+        const T5D: i32 = 249;
+        const T5E: i32 = 245;
+        const T5F: i32 = 243;
+        const T60: i32 = 255;
+        const T61: i32 = 255;
+        const T62: i32 = 251;
+        const T63: i32 = 47;
+        const T64: i32 = 124;
+        const T65: i32 = 125;
+        const T66: i32 = 126;
+        const T67: i32 = 127;
+        const T68: i32 = 128;
+        const T69: i32 = 129;
+        const T6A: i32 = 130;
+        const T6B: i32 = 131;
+        const T6C: i32 = 132;
+        const T6D: i32 = 133;
+        const T6E: i32 = 134;
+        const T6F: i32 = 237;
+        const T70: i32 = 255;
+        const T71: i32 = 233;
+        const T72: i32 = 255;
+        const T73: i32 = 193;
+        const T74: i32 = 255;
+        const T75: i32 = 255;
+        const T76: i32 = 135;
+        const T77: i32 = 255;
+        const T78: i32 = 255;
+        const T79: i32 = 255;
+        const T7A: i32 = 255;
+        const T7B: i32 = 235;
+        const T7C: i32 = 9;
+        const T7D: i32 = 255;
+        const T7E: i32 = 194;
+        const T7F: i32 = 236;
+        const TILDE: i32 = 771;
+        const TONOS: i32 = 900;
+        const TOSHIBA_KBD_DESKTOP_TYPE: i32 = 13;
+        const TOSHIBA_KBD_LAPTOP_TYPE: i32 = 15;
+        const UMLAUT: i32 = 776;
+        const VK_ABNT_C1: i32 = 193;
+        const VK_ABNT_C2: i32 = 194;
+        const VK_DBE_ALPHANUMERIC: i32 = 240;
+        const VK_DBE_CODEINPUT: i32 = 250;
+        const VK_DBE_DBCSCHAR: i32 = 244;
+        const VK_DBE_DETERMINESTRING: i32 = 252;
+        const VK_DBE_ENTERDLGCONVERSIONMODE: i32 = 253;
+        const VK_DBE_ENTERIMECONFIGMODE: i32 = 248;
+        const VK_DBE_ENTERWORDREGISTERMODE: i32 = 247;
+        const VK_DBE_FLUSHSTRING: i32 = 249;
+        const VK_DBE_HIRAGANA: i32 = 242;
+        const VK_DBE_KATAKANA: i32 = 241;
+        const VK_DBE_NOCODEINPUT: i32 = 251;
+        const VK_DBE_NOROMAN: i32 = 246;
+        const VK_DBE_ROMAN: i32 = 245;
+        const VK_DBE_SBCSCHAR: i32 = 243;
+        struct VK_F {
+            Vk: BYTE,
+            NLSFEProcType: BYTE,
+            NLSFEProcCurrent: BYTE,
+            NLSFEProcSwitch: BYTE,
+            NLSFEProc: [VK_FPARAM; 8],
+            NLSFEProcAlt: [VK_FPARAM; 8],
+        }
+        struct VK_FPARAM {
+            NLSFEProcIndex: BYTE,
+            NLSFEProcParam: ULONG,
+        }
+        struct VK_TO_BIT {
+            Vk: BYTE,
+            ModBits: BYTE,
+        }
+        struct VK_TO_WCHARS1 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 1],
+        }
+        struct VK_TO_WCHARS10 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 10],
+        }
+        struct VK_TO_WCHARS2 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 2],
+        }
+        struct VK_TO_WCHARS3 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 3],
+        }
+        struct VK_TO_WCHARS4 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 4],
+        }
+        struct VK_TO_WCHARS5 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 5],
+        }
+        struct VK_TO_WCHARS6 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 6],
+        }
+        struct VK_TO_WCHARS7 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 7],
+        }
+        struct VK_TO_WCHARS8 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 8],
+        }
+        struct VK_TO_WCHARS9 {
+            VirtualKey: BYTE,
+            Attributes: BYTE,
+            wch: [WCHAR; 9],
+        }
+        struct VK_TO_WCHAR_TABLE {
+            pVkToWchars: PVK_TO_WCHARS1,
+            nModifications: BYTE,
+            cbSize: BYTE,
+        }
+        struct VK_VSC {
+            Vk: BYTE,
+            Vsc: BYTE,
+        }
+        const VK__none_: i32 = 255;
+        struct VSC_LPWSTR {
+            vsc: BYTE,
+            pwsz: *mut WCHAR,
+        }
+        struct VSC_VK {
+            Vsc: BYTE,
+            Vk: USHORT,
+        }
+        const WCH_DEAD: i32 = 61441;
+        const WCH_LGTR: i32 = 61442;
+        const WCH_NONE: i32 = 61440;
+        const X10: i32 = 177;
+        const X19: i32 = 176;
+        const X1C: i32 = 13;
+        const X1D: i32 = 163;
+        const X20: i32 = 173;
+        const X21: i32 = 183;
+        const X22: i32 = 179;
+        const X24: i32 = 178;
+        const X2E: i32 = 174;
+        const X30: i32 = 175;
+        const X32: i32 = 172;
+        const X35: i32 = 111;
+        const X37: i32 = 44;
+        const X38: i32 = 165;
+        const X46: i32 = 3;
+        const X47: i32 = 36;
+        const X48: i32 = 38;
+        const X49: i32 = 33;
+        const X4B: i32 = 37;
+        const X4D: i32 = 39;
+        const X4F: i32 = 35;
+        const X50: i32 = 40;
+        const X51: i32 = 34;
+        const X52: i32 = 45;
+        const X53: i32 = 46;
+        const X5B: i32 = 91;
+        const X5C: i32 = 92;
+        const X5D: i32 = 93;
+        const X5F: i32 = 95;
+        const X65: i32 = 170;
+        const X66: i32 = 171;
+        const X67: i32 = 168;
+        const X68: i32 = 169;
+        const X69: i32 = 167;
+        const X6A: i32 = 166;
+        const X6B: i32 = 182;
+        const X6C: i32 = 180;
+        const X6D: i32 = 181;
+        const Y1D: i32 = 19;
+        #[encoding("utf-16")]
+        const wszACUTE: String = "\u{301}";
+        #[encoding("utf-16")]
+        const wszBREVE: String = "\u{306}";
+        #[encoding("utf-16")]
+        const wszCEDILLA: String = "\u{327}";
+        #[encoding("utf-16")]
+        const wszCIRCUMFLEX: String = "\u{302}";
+        #[encoding("utf-16")]
+        const wszDIARESIS_TONOS: String = "΅";
+        #[encoding("utf-16")]
+        const wszDOT_ABOVE: String = "\u{307}";
+        #[encoding("utf-16")]
+        const wszDOUBLE_ACUTE: String = "\u{30b}";
+        #[encoding("utf-16")]
+        const wszGRAVE: String = "\u{300}";
+        #[encoding("utf-16")]
+        const wszHACEK: String = "\u{30c}";
+        #[encoding("utf-16")]
+        const wszHOOK_ABOVE: String = "\u{309}";
+        #[encoding("utf-16")]
+        const wszMACRON: String = "\u{304}";
+        #[encoding("utf-16")]
+        const wszOGONEK: String = "\u{328}";
+        #[encoding("utf-16")]
+        const wszOVERSCORE: String = "\u{305}";
+        #[encoding("utf-16")]
+        const wszRING: String = "\u{30a}";
+        #[encoding("utf-16")]
+        const wszTILDE: String = "\u{303}";
+        #[encoding("utf-16")]
+        const wszTONOS: String = "΄";
+        #[encoding("utf-16")]
+        const wszUMLAUT: String = "\u{308}";
+    }
+}

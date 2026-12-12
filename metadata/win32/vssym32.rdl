@@ -1,0 +1,600 @@
+#[win32]
+mod Windows {
+    mod Win32 {
+        #[repr(i32)]
+        enum BGTYPE {
+            BT_IMAGEFILE = 0,
+            BT_BORDERFILL = 1,
+            BT_NONE = 2,
+        }
+        #[repr(i32)]
+        enum BORDERTYPE {
+            BT_RECT = 0,
+            BT_ROUNDRECT = 1,
+            BT_ELLIPSE = 2,
+        }
+        #[repr(i32)]
+        enum CLOCKPARTS {
+            CLP_TIME = 1,
+        }
+        #[repr(i32)]
+        enum CLOCKSTATES {
+            CLS_NORMAL = 1,
+            CLS_HOT = 2,
+            CLS_PRESSED = 3,
+        }
+        #[repr(i32)]
+        enum CONTENTALIGNMENT {
+            CA_LEFT = 0,
+            CA_CENTER = 1,
+            CA_RIGHT = 2,
+        }
+        #[repr(i32)]
+        enum EMPTYMARKUPPARTS {
+            EMP_MARKUPTEXT = 1,
+        }
+        #[repr(i32)]
+        enum FILLTYPE {
+            FT_SOLID = 0,
+            FT_VERTGRADIENT = 1,
+            FT_HORZGRADIENT = 2,
+            FT_RADIALGRADIENT = 3,
+            FT_TILEIMAGE = 4,
+        }
+        #[repr(i32)]
+        enum GLYPHFONTSIZINGTYPE {
+            GFST_NONE = 0,
+            GFST_SIZE = 1,
+            GFST_DPI = 2,
+        }
+        #[repr(i32)]
+        enum GLYPHTYPE {
+            GT_NONE = 0,
+            GT_IMAGEGLYPH = 1,
+            GT_FONTGLYPH = 2,
+        }
+        #[repr(i32)]
+        enum GRIDCELLBACKGROUNDSTATES {
+            MCGCB_SELECTED = 1,
+            MCGCB_HOT = 2,
+            MCGCB_SELECTEDHOT = 3,
+            MCGCB_SELECTEDNOTFOCUSED = 4,
+            MCGCB_TODAY = 5,
+            MCGCB_TODAYSELECTED = 6,
+        }
+        #[repr(i32)]
+        enum GRIDCELLSTATES {
+            MCGC_HOT = 1,
+            MCGC_HASSTATE = 2,
+            MCGC_HASSTATEHOT = 3,
+            MCGC_TODAY = 4,
+            MCGC_TODAYSELECTED = 5,
+            MCGC_SELECTED = 6,
+            MCGC_SELECTEDHOT = 7,
+        }
+        #[repr(i32)]
+        enum GRIDCELLUPPERSTATES {
+            MCGCU_HOT = 1,
+            MCGCU_HASSTATE = 2,
+            MCGCU_HASSTATEHOT = 3,
+            MCGCU_SELECTED = 4,
+            MCGCU_SELECTEDHOT = 5,
+        }
+        #[repr(i32)]
+        enum HALIGN {
+            HA_LEFT = 0,
+            HA_CENTER = 1,
+            HA_RIGHT = 2,
+        }
+        #[repr(i32)]
+        enum HYPERLINKSTATES {
+            HLS_NORMALTEXT = 1,
+            HLS_LINKTEXT = 2,
+        }
+        #[repr(i32)]
+        enum ICONEFFECT {
+            ICE_NONE = 0,
+            ICE_GLOW = 1,
+            ICE_SHADOW = 2,
+            ICE_PULSE = 3,
+            ICE_ALPHA = 4,
+        }
+        #[repr(i32)]
+        enum IMAGELAYOUT {
+            IL_VERTICAL = 0,
+            IL_HORIZONTAL = 1,
+        }
+        #[repr(i32)]
+        enum IMAGESELECTTYPE {
+            IST_NONE = 0,
+            IST_SIZE = 1,
+            IST_DPI = 2,
+        }
+        #[repr(i32)]
+        enum LINKPARTS {
+            LP_HYPERLINK = 1,
+        }
+        #[repr(i32)]
+        enum LOGOFFBUTTONSSTATES {
+            SPLS_NORMAL = 1,
+            SPLS_HOT = 2,
+            SPLS_PRESSED = 3,
+        }
+        #[repr(i32)]
+        enum MARKUPTEXTSTATES {
+            EMT_NORMALTEXT = 1,
+            EMT_LINKTEXT = 2,
+        }
+        #[repr(i32)]
+        enum MENUBANDPARTS {
+            MDP_NEWAPPBUTTON = 1,
+            MDP_SEPERATOR = 2,
+        }
+        #[repr(i32)]
+        enum MENUBANDSTATES {
+            MDS_NORMAL = 1,
+            MDS_HOT = 2,
+            MDS_PRESSED = 3,
+            MDS_DISABLED = 4,
+            MDS_CHECKED = 5,
+            MDS_HOTCHECKED = 6,
+        }
+        #[repr(i32)]
+        enum MONTHCALPARTS {
+            MC_BACKGROUND = 1,
+            MC_BORDERS = 2,
+            MC_GRIDBACKGROUND = 3,
+            MC_COLHEADERSPLITTER = 4,
+            MC_GRIDCELLBACKGROUND = 5,
+            MC_GRIDCELL = 6,
+            MC_GRIDCELLUPPER = 7,
+            MC_TRAILINGGRIDCELL = 8,
+            MC_TRAILINGGRIDCELLUPPER = 9,
+            MC_NAVNEXT = 10,
+            MC_NAVPREV = 11,
+        }
+        #[repr(i32)]
+        enum MOREPROGRAMSARROWBACKSTATES {
+            SPSB_NORMAL = 1,
+            SPSB_HOT = 2,
+            SPSB_PRESSED = 3,
+        }
+        #[repr(i32)]
+        enum MOREPROGRAMSARROWSTATES {
+            SPS_NORMAL = 1,
+            SPS_HOT = 2,
+            SPS_PRESSED = 3,
+        }
+        #[repr(i32)]
+        enum MOREPROGRAMSTABSTATES {
+            SPMPT_NORMAL = 1,
+            SPMPT_HOT = 2,
+            SPMPT_SELECTED = 3,
+            SPMPT_DISABLED = 4,
+            SPMPT_FOCUSED = 5,
+        }
+        #[repr(i32)]
+        enum NAVNEXTSTATES {
+            MCNN_NORMAL = 1,
+            MCNN_HOT = 2,
+            MCNN_PRESSED = 3,
+            MCNN_DISABLED = 4,
+        }
+        #[repr(i32)]
+        enum NAVPREVSTATES {
+            MCNP_NORMAL = 1,
+            MCNP_HOT = 2,
+            MCNP_PRESSED = 3,
+            MCNP_DISABLED = 4,
+        }
+        #[repr(i32)]
+        enum OFFSETTYPE {
+            OT_TOPLEFT = 0,
+            OT_TOPRIGHT = 1,
+            OT_TOPMIDDLE = 2,
+            OT_BOTTOMLEFT = 3,
+            OT_BOTTOMRIGHT = 4,
+            OT_BOTTOMMIDDLE = 5,
+            OT_MIDDLELEFT = 6,
+            OT_MIDDLERIGHT = 7,
+            OT_LEFTOFCAPTION = 8,
+            OT_RIGHTOFCAPTION = 9,
+            OT_LEFTOFLASTBUTTON = 10,
+            OT_RIGHTOFLASTBUTTON = 11,
+            OT_ABOVELASTBUTTON = 12,
+            OT_BELOWLASTBUTTON = 13,
+        }
+        #[repr(i32)]
+        enum OPENBOXSTATES {
+            SPOB_NORMAL = 1,
+            SPOB_HOT = 2,
+            SPOB_SELECTED = 3,
+            SPOB_DISABLED = 4,
+            SPOB_FOCUSED = 5,
+        }
+        #[repr(i32)]
+        enum PAGEPARTS {
+            PGRP_UP = 1,
+            PGRP_DOWN = 2,
+            PGRP_UPHORZ = 3,
+            PGRP_DOWNHORZ = 4,
+        }
+        #[repr(i32)]
+        enum SIZINGTYPE {
+            ST_TRUESIZE = 0,
+            ST_STRETCH = 1,
+            ST_TILE = 2,
+        }
+        #[repr(i32)]
+        enum SOFTWAREEXPLORERSTATES {
+            SPSE_NORMAL = 1,
+            SPSE_HOT = 2,
+            SPSE_SELECTED = 3,
+            SPSE_DISABLED = 4,
+            SPSE_FOCUSED = 5,
+        }
+        #[repr(i32)]
+        enum STARTPANELPARTS {
+            SPP_USERPANE = 1,
+            SPP_MOREPROGRAMS = 2,
+            SPP_MOREPROGRAMSARROW = 3,
+            SPP_PROGLIST = 4,
+            SPP_PROGLISTSEPARATOR = 5,
+            SPP_PLACESLIST = 6,
+            SPP_PLACESLISTSEPARATOR = 7,
+            SPP_LOGOFF = 8,
+            SPP_LOGOFFBUTTONS = 9,
+            SPP_USERPICTURE = 10,
+            SPP_PREVIEW = 11,
+            SPP_MOREPROGRAMSTAB = 12,
+            SPP_NSCHOST = 13,
+            SPP_SOFTWAREEXPLORER = 14,
+            SPP_OPENBOX = 15,
+            SPP_SEARCHVIEW = 16,
+            SPP_MOREPROGRAMSARROWBACK = 17,
+            SPP_TOPMATCH = 18,
+            SPP_LOGOFFSPLITBUTTONDROPDOWN = 19,
+        }
+        #[repr(i32)]
+        enum STATICPARTS {
+            STAT_TEXT = 1,
+        }
+        #[repr(i32)]
+        enum TASKBANDPARTS {
+            TDP_GROUPCOUNT = 1,
+            TDP_FLASHBUTTON = 2,
+            TDP_FLASHBUTTONGROUPMENU = 3,
+        }
+        #[repr(i32)]
+        enum TASKBARPARTS {
+            TBP_BACKGROUNDBOTTOM = 1,
+            TBP_BACKGROUNDRIGHT = 2,
+            TBP_BACKGROUNDTOP = 3,
+            TBP_BACKGROUNDLEFT = 4,
+            TBP_SIZINGBARBOTTOM = 5,
+            TBP_SIZINGBARRIGHT = 6,
+            TBP_SIZINGBARTOP = 7,
+            TBP_SIZINGBARLEFT = 8,
+        }
+        #[repr(i32)]
+        enum TEXTSHADOWTYPE {
+            TST_NONE = 0,
+            TST_SINGLE = 1,
+            TST_CONTINUOUS = 2,
+        }
+        const TMT_ACCENTCOLORHINT: i32 = 3823;
+        const TMT_ACTIVEBORDER: i32 = 1611;
+        const TMT_ACTIVECAPTION: i32 = 1603;
+        const TMT_ALIAS: i32 = 1404;
+        const TMT_ALPHALEVEL: i32 = 2402;
+        const TMT_ALPHATHRESHOLD: i32 = 2415;
+        const TMT_ALWAYSSHOWSIZINGBAR: i32 = 2208;
+        const TMT_ANIMATIONBUTTONRECT: i32 = 5005;
+        const TMT_ANIMATIONDELAY: i32 = 2428;
+        const TMT_ANIMATIONDURATION: i32 = 5006;
+        const TMT_APPWORKSPACE: i32 = 1613;
+        const TMT_ATLASIMAGE: i32 = 8000;
+        const TMT_ATLASINPUTIMAGE: i32 = 8001;
+        const TMT_ATLASRECT: i32 = 8002;
+        const TMT_AUTHOR: i32 = 604;
+        const TMT_AUTOSIZE: i32 = 2202;
+        const TMT_BACKGROUND: i32 = 1602;
+        const TMT_BGFILL: i32 = 2205;
+        const TMT_BGTYPE: i32 = 4001;
+        const TMT_BITMAPREF: i32 = 215;
+        const TMT_BLENDCOLOR: i32 = 5003;
+        const TMT_BODYFONT: i32 = 809;
+        const TMT_BODYTEXTCOLOR: i32 = 3827;
+        const TMT_BOOL: i32 = 203;
+        const TMT_BORDERCOLOR: i32 = 3801;
+        const TMT_BORDERCOLORHINT: i32 = 3822;
+        const TMT_BORDERONLY: i32 = 2203;
+        const TMT_BORDERSIZE: i32 = 2403;
+        const TMT_BORDERTYPE: i32 = 4002;
+        const TMT_BTNFACE: i32 = 1616;
+        const TMT_BTNHIGHLIGHT: i32 = 1621;
+        const TMT_BTNSHADOW: i32 = 1617;
+        const TMT_BTNTEXT: i32 = 1619;
+        const TMT_BUTTONALTERNATEFACE: i32 = 1626;
+        const TMT_CAPTIONBARHEIGHT: i32 = 1205;
+        const TMT_CAPTIONBARWIDTH: i32 = 1204;
+        const TMT_CAPTIONFONT: i32 = 801;
+        const TMT_CAPTIONMARGINS: i32 = 3603;
+        const TMT_CAPTIONTEXT: i32 = 1610;
+        const TMT_CHARSET: i32 = 403;
+        const TMT_CLASSICVALUE: i32 = 3202;
+        const TMT_COLOR: i32 = 204;
+        const TMT_COLORIZATIONCOLOR: i32 = 2431;
+        const TMT_COLORIZATIONOPACITY: i32 = 2432;
+        const TMT_COLORSCHEMES: i32 = 401;
+        const TMT_COMPANY: i32 = 603;
+        const TMT_COMPOSITED: i32 = 2204;
+        const TMT_COMPOSITEDOPAQUE: i32 = 2219;
+        const TMT_CONTENTALIGNMENT: i32 = 4006;
+        const TMT_CONTENTMARGINS: i32 = 3602;
+        const TMT_COPYRIGHT: i32 = 605;
+        const TMT_CSSNAME: i32 = 1401;
+        const TMT_CUSTOMSPLITRECT: i32 = 5004;
+        const TMT_DEFAULTPANESIZE: i32 = 5002;
+        const TMT_DESCRIPTION: i32 = 608;
+        const TMT_DIBDATA: i32 = 2;
+        const TMT_DISKSTREAM: i32 = 213;
+        const TMT_DISPLAYNAME: i32 = 601;
+        const TMT_DKSHADOW3D: i32 = 1622;
+        const TMT_DRAWBORDERS: i32 = 2214;
+        const TMT_EDGEDKSHADOWCOLOR: i32 = 3807;
+        const TMT_EDGEFILLCOLOR: i32 = 3808;
+        const TMT_EDGEHIGHLIGHTCOLOR: i32 = 3805;
+        const TMT_EDGELIGHTCOLOR: i32 = 3804;
+        const TMT_EDGESHADOWCOLOR: i32 = 3806;
+        const TMT_ENUM: i32 = 200;
+        const TMT_FILENAME: i32 = 206;
+        const TMT_FILLCOLOR: i32 = 3802;
+        const TMT_FILLCOLORHINT: i32 = 3821;
+        const TMT_FILLTYPE: i32 = 4003;
+        const TMT_FIRSTBOOL: i32 = 1001;
+        const TMT_FIRSTCOLOR: i32 = 1601;
+        const TMT_FIRSTFONT: i32 = 801;
+        const TMT_FIRSTINT: i32 = 1301;
+        const TMT_FIRSTSIZE: i32 = 1201;
+        const TMT_FIRSTSTRING: i32 = 1401;
+        const TMT_FIRST_RCSTRING_NAME: i32 = 601;
+        const TMT_FLATMENUS: i32 = 1001;
+        const TMT_FLOAT: i32 = 216;
+        const TMT_FLOATLIST: i32 = 217;
+        const TMT_FONT: i32 = 210;
+        const TMT_FRAMESPERSECOND: i32 = 2426;
+        const TMT_FROMCOLOR1: i32 = 2001;
+        const TMT_FROMCOLOR2: i32 = 2002;
+        const TMT_FROMCOLOR3: i32 = 2003;
+        const TMT_FROMCOLOR4: i32 = 2004;
+        const TMT_FROMCOLOR5: i32 = 2005;
+        const TMT_FROMHUE1: i32 = 1801;
+        const TMT_FROMHUE2: i32 = 1802;
+        const TMT_FROMHUE3: i32 = 1803;
+        const TMT_FROMHUE4: i32 = 1804;
+        const TMT_FROMHUE5: i32 = 1805;
+        const TMT_GLOWCOLOR: i32 = 3816;
+        const TMT_GLOWINTENSITY: i32 = 2429;
+        const TMT_GLYPHDIBDATA: i32 = 8;
+        const TMT_GLYPHFONT: i32 = 2601;
+        const TMT_GLYPHFONTSIZINGTYPE: i32 = 4014;
+        const TMT_GLYPHIMAGEFILE: i32 = 3008;
+        const TMT_GLYPHINDEX: i32 = 2418;
+        const TMT_GLYPHONLY: i32 = 2207;
+        const TMT_GLYPHTEXTCOLOR: i32 = 3819;
+        const TMT_GLYPHTRANSPARENT: i32 = 2206;
+        const TMT_GLYPHTRANSPARENTCOLOR: i32 = 3820;
+        const TMT_GLYPHTYPE: i32 = 4012;
+        const TMT_GRADIENTACTIVECAPTION: i32 = 1628;
+        const TMT_GRADIENTCOLOR1: i32 = 3810;
+        const TMT_GRADIENTCOLOR2: i32 = 3811;
+        const TMT_GRADIENTCOLOR3: i32 = 3812;
+        const TMT_GRADIENTCOLOR4: i32 = 3813;
+        const TMT_GRADIENTCOLOR5: i32 = 3814;
+        const TMT_GRADIENTINACTIVECAPTION: i32 = 1629;
+        const TMT_GRADIENTRATIO1: i32 = 2406;
+        const TMT_GRADIENTRATIO2: i32 = 2407;
+        const TMT_GRADIENTRATIO3: i32 = 2408;
+        const TMT_GRADIENTRATIO4: i32 = 2409;
+        const TMT_GRADIENTRATIO5: i32 = 2410;
+        const TMT_GRAYTEXT: i32 = 1618;
+        const TMT_HALIGN: i32 = 4005;
+        const TMT_HBITMAP: i32 = 212;
+        const TMT_HEADING1FONT: i32 = 807;
+        const TMT_HEADING1TEXTCOLOR: i32 = 3825;
+        const TMT_HEADING2FONT: i32 = 808;
+        const TMT_HEADING2TEXTCOLOR: i32 = 3826;
+        const TMT_HEIGHT: i32 = 2417;
+        const TMT_HIGHLIGHT: i32 = 1614;
+        const TMT_HIGHLIGHTTEXT: i32 = 1615;
+        const TMT_HOTTRACKING: i32 = 1627;
+        const TMT_ICONEFFECT: i32 = 4009;
+        const TMT_ICONTITLEFONT: i32 = 806;
+        const TMT_IMAGECOUNT: i32 = 2401;
+        const TMT_IMAGEFILE: i32 = 3001;
+        const TMT_IMAGEFILE1: i32 = 3002;
+        const TMT_IMAGEFILE2: i32 = 3003;
+        const TMT_IMAGEFILE3: i32 = 3004;
+        const TMT_IMAGEFILE4: i32 = 3005;
+        const TMT_IMAGEFILE5: i32 = 3006;
+        const TMT_IMAGEFILE6: i32 = 3009;
+        const TMT_IMAGEFILE7: i32 = 3010;
+        const TMT_IMAGELAYOUT: i32 = 4011;
+        const TMT_IMAGESELECTTYPE: i32 = 4013;
+        const TMT_INACTIVEBORDER: i32 = 1612;
+        const TMT_INACTIVECAPTION: i32 = 1604;
+        const TMT_INACTIVECAPTIONTEXT: i32 = 1620;
+        const TMT_INFOBK: i32 = 1625;
+        const TMT_INFOTEXT: i32 = 1624;
+        const TMT_INT: i32 = 202;
+        const TMT_INTEGRALSIZING: i32 = 2211;
+        const TMT_INTLIST: i32 = 211;
+        const TMT_LASTBOOL: i32 = 1001;
+        const TMT_LASTCOLOR: i32 = 1631;
+        const TMT_LASTFONT: i32 = 809;
+        const TMT_LASTINT: i32 = 1301;
+        const TMT_LASTSIZE: i32 = 1210;
+        const TMT_LASTSTRING: i32 = 1404;
+        const TMT_LASTUPDATED: i32 = 1403;
+        const TMT_LAST_RCSTRING_NAME: i32 = 608;
+        const TMT_LIGHT3D: i32 = 1623;
+        const TMT_LOCALIZEDMIRRORIMAGE: i32 = 2220;
+        const TMT_MARGINS: i32 = 205;
+        const TMT_MENU: i32 = 1605;
+        const TMT_MENUBAR: i32 = 1631;
+        const TMT_MENUBARHEIGHT: i32 = 1209;
+        const TMT_MENUBARWIDTH: i32 = 1208;
+        const TMT_MENUFONT: i32 = 803;
+        const TMT_MENUHILIGHT: i32 = 1630;
+        const TMT_MENUTEXT: i32 = 1608;
+        const TMT_MINCOLORDEPTH: i32 = 1301;
+        const TMT_MINDPI1: i32 = 2420;
+        const TMT_MINDPI2: i32 = 2421;
+        const TMT_MINDPI3: i32 = 2422;
+        const TMT_MINDPI4: i32 = 2423;
+        const TMT_MINDPI5: i32 = 2424;
+        const TMT_MINDPI6: i32 = 2433;
+        const TMT_MINDPI7: i32 = 2434;
+        const TMT_MINSIZE: i32 = 3403;
+        const TMT_MINSIZE1: i32 = 3404;
+        const TMT_MINSIZE2: i32 = 3405;
+        const TMT_MINSIZE3: i32 = 3406;
+        const TMT_MINSIZE4: i32 = 3407;
+        const TMT_MINSIZE5: i32 = 3408;
+        const TMT_MINSIZE6: i32 = 3410;
+        const TMT_MINSIZE7: i32 = 3411;
+        const TMT_MIRRORIMAGE: i32 = 2209;
+        const TMT_MSGBOXFONT: i32 = 805;
+        const TMT_NAME: i32 = 600;
+        const TMT_NOETCHEDEFFECT: i32 = 2215;
+        const TMT_NORMALSIZE: i32 = 3409;
+        const TMT_OFFSET: i32 = 3401;
+        const TMT_OFFSETTYPE: i32 = 4008;
+        const TMT_OPACITY: i32 = 2430;
+        const TMT_PADDEDBORDERWIDTH: i32 = 1210;
+        const TMT_PIXELSPERFRAME: i32 = 2427;
+        const TMT_POSITION: i32 = 208;
+        const TMT_PROGRESSCHUNKSIZE: i32 = 2411;
+        const TMT_PROGRESSSPACESIZE: i32 = 2412;
+        const TMT_RECT: i32 = 209;
+        const TMT_RESERVEDHIGH: i32 = 7999;
+        const TMT_RESERVEDLOW: i32 = 0;
+        const TMT_ROUNDCORNERHEIGHT: i32 = 2405;
+        const TMT_ROUNDCORNERWIDTH: i32 = 2404;
+        const TMT_SATURATION: i32 = 2413;
+        const TMT_SCALEDBACKGROUND: i32 = 7001;
+        const TMT_SCROLLBAR: i32 = 1601;
+        const TMT_SCROLLBARHEIGHT: i32 = 1203;
+        const TMT_SCROLLBARWIDTH: i32 = 1202;
+        const TMT_SHADOWCOLOR: i32 = 3815;
+        const TMT_SIZE: i32 = 207;
+        const TMT_SIZES: i32 = 402;
+        const TMT_SIZINGBORDERWIDTH: i32 = 1201;
+        const TMT_SIZINGMARGINS: i32 = 3601;
+        const TMT_SIZINGTYPE: i32 = 4004;
+        const TMT_SMALLCAPTIONFONT: i32 = 802;
+        const TMT_SMCAPTIONBARHEIGHT: i32 = 1207;
+        const TMT_SMCAPTIONBARWIDTH: i32 = 1206;
+        const TMT_SOURCEGROW: i32 = 2212;
+        const TMT_SOURCESHRINK: i32 = 2213;
+        const TMT_STATUSFONT: i32 = 804;
+        const TMT_STREAM: i32 = 214;
+        const TMT_STRING: i32 = 201;
+        const TMT_TEXT: i32 = 3201;
+        const TMT_TEXTAPPLYOVERLAY: i32 = 2216;
+        const TMT_TEXTBORDERCOLOR: i32 = 3817;
+        const TMT_TEXTBORDERSIZE: i32 = 2414;
+        const TMT_TEXTCOLOR: i32 = 3803;
+        const TMT_TEXTCOLORHINT: i32 = 3824;
+        const TMT_TEXTGLOW: i32 = 2217;
+        const TMT_TEXTGLOWSIZE: i32 = 2425;
+        const TMT_TEXTITALIC: i32 = 2218;
+        const TMT_TEXTSHADOWCOLOR: i32 = 3818;
+        const TMT_TEXTSHADOWOFFSET: i32 = 3402;
+        const TMT_TEXTSHADOWTYPE: i32 = 4010;
+        const TMT_TOCOLOR1: i32 = 2006;
+        const TMT_TOCOLOR2: i32 = 2007;
+        const TMT_TOCOLOR3: i32 = 2008;
+        const TMT_TOCOLOR4: i32 = 2009;
+        const TMT_TOCOLOR5: i32 = 2010;
+        const TMT_TOHUE1: i32 = 1806;
+        const TMT_TOHUE2: i32 = 1807;
+        const TMT_TOHUE3: i32 = 1808;
+        const TMT_TOHUE4: i32 = 1809;
+        const TMT_TOHUE5: i32 = 1810;
+        const TMT_TOOLTIP: i32 = 602;
+        const TMT_TRANSITIONDURATIONS: i32 = 6000;
+        const TMT_TRANSPARENT: i32 = 2201;
+        const TMT_TRANSPARENTCOLOR: i32 = 3809;
+        const TMT_TRUESIZESCALINGTYPE: i32 = 4015;
+        const TMT_TRUESIZESTRETCHMARK: i32 = 2419;
+        const TMT_UNIFORMSIZING: i32 = 2210;
+        const TMT_URL: i32 = 606;
+        const TMT_USERPICTURE: i32 = 5001;
+        const TMT_VALIGN: i32 = 4007;
+        const TMT_VERSION: i32 = 607;
+        const TMT_WIDTH: i32 = 2416;
+        const TMT_WINDOW: i32 = 1606;
+        const TMT_WINDOWFRAME: i32 = 1607;
+        const TMT_WINDOWTEXT: i32 = 1609;
+        const TMT_XMLNAME: i32 = 1402;
+        #[repr(i32)]
+        enum TRAILINGGRIDCELLSTATES {
+            MCTGC_HOT = 1,
+            MCTGC_HASSTATE = 2,
+            MCTGC_HASSTATEHOT = 3,
+            MCTGC_TODAY = 4,
+            MCTGC_TODAYSELECTED = 5,
+            MCTGC_SELECTED = 6,
+            MCTGC_SELECTEDHOT = 7,
+        }
+        #[repr(i32)]
+        enum TRAILINGGRIDCELLUPPERSTATES {
+            MCTGCU_HOT = 1,
+            MCTGCU_HASSTATE = 2,
+            MCTGCU_HASSTATEHOT = 3,
+            MCTGCU_SELECTED = 4,
+            MCTGCU_SELECTEDHOT = 5,
+        }
+        #[repr(i32)]
+        enum TRAYNOTIFYPARTS {
+            TNP_BACKGROUND = 1,
+            TNP_ANIMBACKGROUND = 2,
+        }
+        #[repr(i32)]
+        enum TRUESIZESCALINGTYPE {
+            TSST_NONE = 0,
+            TSST_SIZE = 1,
+            TSST_DPI = 2,
+        }
+        #[repr(i32)]
+        enum VALIGN {
+            VA_TOP = 0,
+            VA_CENTER = 1,
+            VA_BOTTOM = 2,
+        }
+        #[encoding("utf-16")]
+        const VSCLASS_CLOCK: String = "CLOCK";
+        #[encoding("utf-16")]
+        const VSCLASS_EMPTYMARKUP: String = "EMPTYMARKUP";
+        #[encoding("utf-16")]
+        const VSCLASS_LINK: String = "LINK";
+        #[encoding("utf-16")]
+        const VSCLASS_MENUBAND: String = "MENUBAND";
+        #[encoding("utf-16")]
+        const VSCLASS_MONTHCAL: String = "MONTHCAL";
+        #[encoding("utf-16")]
+        const VSCLASS_PAGE: String = "PAGE";
+        #[encoding("utf-16")]
+        const VSCLASS_STARTPANEL: String = "STARTPANEL";
+        #[encoding("utf-16")]
+        const VSCLASS_STATIC: String = "STATIC";
+        #[encoding("utf-16")]
+        const VSCLASS_TASKBAND: String = "TASKBAND";
+        #[encoding("utf-16")]
+        const VSCLASS_TASKBAR: String = "TASKBAR";
+        #[encoding("utf-16")]
+        const VSCLASS_TRAYNOTIFY: String = "TRAYNOTIFY";
+    }
+}
