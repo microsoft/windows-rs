@@ -493,6 +493,41 @@ fn implemented_base_rejects_member_filters() {
 }
 
 #[test]
+fn unmatched_implement_panics() {
+    let scratch = std::path::Path::new(env!("OUT_DIR")).join("unmatched_implement");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let winmd = scratch.join("input.winmd");
+    windows_rdl::reader()
+        .input("input/minimal_interfaces.rdl")
+        .output(&winmd)
+        .write()
+        .unwrap();
+    for rule in [
+        "Test.Native.Nested.NativeDerived",
+        "Test.Runtime.RuntimeDerived",
+        "Test.Missing",
+    ] {
+        let error = std::panic::catch_unwind(|| {
+            windows_bindgen::builder()
+                .input(&winmd)
+                .filter("Test.Native.NativeDerived::{}")
+                .implement("Test.Native.NativeDerived")
+                .implement(rule)
+                .output(scratch.join("bindings.rs"))
+                .write();
+        })
+        .unwrap_err();
+        let message = error.downcast::<String>().unwrap();
+        assert!(
+            message.contains(&format!(
+                "`--implement` matches no interface in the bindings: `{rule}`"
+            )),
+            "{message}"
+        );
+    }
+}
+
+#[test]
 #[should_panic(expected = "failed to open file")]
 fn missing_filter_file_panics() {
     let missing = std::env::temp_dir().join("test_bindgen_missing_filter_file.txt");
@@ -615,6 +650,7 @@ fn implemented_factory_does_not_select_composition_factory() {
         .input(winmd)
         .output(scratch.join("out.rs"))
         .filter("Test.Base::{}")
+        .filter("Test.IBaseFactory::{}")
         .implement("Test.IBaseFactory")
         .compose("Test.Base")
         .write();
