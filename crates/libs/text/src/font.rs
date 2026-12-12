@@ -175,7 +175,7 @@ impl FontCollection {
     /// weight, stretch, and style, such as optical size, split a typographic family into several
     /// families; a typographic name finds one of them.
     pub fn find(&self, family: &str, weight: FontWeight, style: FontStyle) -> Option<FontFace> {
-        let index = self.find_family(family)?;
+        let (index, _) = self.find_family(family)?;
 
         unsafe {
             let font = self
@@ -189,12 +189,13 @@ impl FontCollection {
         }
     }
 
-    /// Returns the index of `family`, resolving typographic family names.
-    fn find_family(&self, family: &str) -> Option<u32> {
+    /// Returns the index of `family` and the null-terminated family name that DirectWrite matches
+    /// it with, resolving typographic family names.
+    pub(crate) fn find_family(&self, family: &str) -> Option<(u32, Vec<u16>)> {
         let name = wide(family);
 
         if let Some(index) = self.family_index(&name) {
-            return Some(index);
+            return Some((index, name));
         }
 
         unsafe {
@@ -213,7 +214,8 @@ impl FontCollection {
                 .GetPropertyValues(DWRITE_FONT_PROPERTY_ID_WEIGHT_STRETCH_STYLE_FAMILY_NAME)
                 .unwrap();
 
-            self.family_index(&wide(&strings(&families).next()?))
+            let name = wide(&strings(&families).next()?);
+            Some((self.family_index(&name)?, name))
         }
     }
 

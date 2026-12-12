@@ -12,27 +12,34 @@ unsafe impl Send for FontFallback {}
 unsafe impl Sync for FontFallback {}
 
 impl FontFallback {
-    /// Creates a fallback that tries `families` from `collection`, in order. A family is used for a
-    /// character only if the face matching the text's weight and style can display it. Families
-    /// that the collection does not contain are skipped.
+    /// Creates a fallback that tries `families`, in order. A family is used for a character only
+    /// if the face matching the text's weight and style can display it.
+    ///
+    /// Each family is looked up in `collection` and then among the system fonts, using the names
+    /// that [`FontCollection::find`] accepts. Families found in neither are skipped.
     pub fn new(collection: &FontCollection, families: &[&str]) -> Self {
         unsafe {
             let builder = factory().CreateFontFallbackBuilder().unwrap();
+            let system = FontCollection::system();
+            let all = DWRITE_UNICODE_RANGE {
+                first: 0,
+                last: 0x10FFFF,
+            };
 
-            if !families.is_empty() {
-                let names: Vec<Vec<u16>> = families.iter().map(|family| wide(family)).collect();
-                let names: Vec<*const u16> = names.iter().map(|name| name.as_ptr()).collect();
-                let all = DWRITE_UNICODE_RANGE {
-                    first: 0,
-                    last: 0x10FFFF,
+            for family in families {
+                let Some((collection, (_, name))) = [collection, &system]
+                    .into_iter()
+                    .find_map(|collection| Some((collection, collection.find_family(family)?)))
+                else {
+                    continue;
                 };
 
                 builder
                     .AddMapping(
                         &all,
                         1,
-                        names.as_ptr(),
-                        names.len().try_into().unwrap(),
+                        &name.as_ptr(),
+                        1,
                         collection.raw(),
                         None,
                         None,

@@ -326,6 +326,24 @@ mod tests {
     }
 
     #[test]
+    fn fallback_finds_typographic_family_names() {
+        let system = FontCollection::system();
+        let variable = system
+            .find("Segoe UI Variable", FontWeight::NORMAL, FontStyle::Normal)
+            .unwrap();
+        let glyph = variable.glyph_index('W').unwrap();
+        let advance = variable.glyph_metrics(glyph).advance_width as f32 * 100.0
+            / variable.metrics().design_units_per_em as f32;
+
+        let fallback = FontFallback::new(&system, &["Segoe UI Variable"]);
+        let format = TextFormat::new("No Such Family", 100.0).with_fallback(&fallback);
+        let width = TextLayout::new("W", &format, 1000.0, 1000.0)
+            .metrics()
+            .width;
+        assert!((width - advance).abs() < 0.01, "{width} {advance}");
+    }
+
+    #[test]
     fn fallback_selects_preferred_family() {
         const SNOWMAN: char = '\u{2603}';
         let system = FontCollection::system();
@@ -365,6 +383,11 @@ mod tests {
         // Families without the character leave it to the system fallback.
         let fallback = FontFallback::new(&system, &["Consolas"]);
         assert_eq!(width(Some(&fallback)), width(None));
+
+        // Families missing from the collection are found among the system fonts.
+        let consolas = FontCollection::from_data([font_data("consola.ttf").as_slice()]).unwrap();
+        let fallback = FontFallback::new(&consolas, &["Segoe UI Symbol"]);
+        assert!((width(Some(&fallback)) - advance("Segoe UI Symbol")).abs() < 0.01);
     }
 
     fn ranges(clusters: &[ClusterMetrics]) -> Vec<(usize, usize)> {
