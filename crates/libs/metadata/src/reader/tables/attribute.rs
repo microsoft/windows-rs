@@ -54,7 +54,11 @@ impl<'a> Attribute<'a> {
     }
 
     pub fn value(&self) -> Vec<(String, Value)> {
-        let signature = self.ctor().signature(&[]);
+        self.value_with(&self.ctor().signature(&[]))
+    }
+
+    /// Decodes the value given the constructor's signature, which callers may have cached.
+    pub(crate) fn value_with(&self, signature: &Signature) -> Vec<(String, Value)> {
         debug_assert_eq!(signature.flags, MethodCallAttributes::HASTHIS);
         debug_assert_eq!(signature.return_type, Type::Void);
 

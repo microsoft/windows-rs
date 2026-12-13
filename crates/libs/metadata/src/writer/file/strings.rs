@@ -1,7 +1,7 @@
 use super::*;
 
 pub struct Strings {
-    map: HashMap<String, StringId>,
+    map: Interner,
     stream: Vec<u8>,
     offsets: Vec<u32>,
 }
@@ -28,36 +28,59 @@ impl Strings {
             return StringId(0);
         }
 
-        if let Some(pos) = self.map.get(value) {
-            return *pos;
+        let value = value.as_bytes();
+        let hash = Interner::hash(value);
+        let matches = |id: u32| self.entry(id as usize) == value;
+
+        if let Some(id) = self.map.get(hash, matches) {
+            return StringId(id);
         }
 
-        let pos = StringId(self.offsets.len().try_into().unwrap());
+        let id = self.offsets.len().try_into().unwrap();
         self.offsets.push(self.stream.len().try_into().unwrap());
-        self.map.insert(value.to_string(), pos);
-        self.stream.extend_from_slice(value.as_bytes());
+        self.map.insert(hash, id);
+        self.stream.extend_from_slice(value);
         self.stream.push(0);
-        pos
+        StringId(id)
+    }
+
+    /// Returns the bytes of an entry, excluding its null terminator.
+    fn entry(&self, id: usize) -> &[u8] {
+        let start = self.offsets[id] as usize;
+        let end = self
+            .offsets
+            .get(id + 1)
+            .map_or(self.stream.len(), |end| *end as usize);
+        &self.stream[start..end - 1]
     }
 
     pub fn into_stream(mut self) -> (Vec<u8>, Vec<u32>) {
-        let mut strings: Vec<_> = self.map.into_iter().collect();
-        // Reverse-byte order groups suffixes, with each containing string first.
-        strings
-            .sort_unstable_by(|(left, _), (right, _)| right.bytes().rev().cmp(left.bytes().rev()));
+        // Sort reversed copies so that comparisons are plain slice comparisons. Reverse-byte order
+        // groups suffixes, with each containing string first.
+        let mut reversed = Vec::with_capacity(self.stream.len());
+        let mut strings: Vec<_> = (1..self.offsets.len())
+            .map(|id| {
+                let begin = reversed.len();
+                reversed.extend(self.entry(id).iter().rev());
+                (begin..reversed.len(), id)
+            })
+            .collect();
+        strings.sort_unstable_by(|(left, _), (right, _)| {
+            reversed[right.clone()].cmp(&reversed[left.clone()])
+        });
 
-        self.stream.clear();
-        self.stream.push(0);
-        let mut previous = "";
-        for (name, id) in &strings {
-            if !previous.ends_with(name.as_str()) {
-                self.stream.extend_from_slice(name.as_bytes());
-                self.stream.push(0);
+        let mut stream = vec![0];
+        let mut previous: &[u8] = &[];
+        for (range, id) in strings {
+            let name = &reversed[range];
+            if !previous.starts_with(name) {
+                stream.extend(name.iter().rev());
+                stream.push(0);
                 previous = name;
             }
-            self.offsets[id.0 as usize] = (self.stream.len() - name.len() - 1).try_into().unwrap();
+            self.offsets[id] = (stream.len() - name.len() - 1).try_into().unwrap();
         }
-        (self.stream.into_stream(), self.offsets)
+        (stream.into_stream(), self.offsets)
     }
 }
 
@@ -96,6 +119,18 @@ mod tests {
             .map(|name| name.len() + 1)
             .sum::<usize>();
         assert_eq!(stream.len(), (size + 3) & !3);
+    }
+
+    #[test]
+    fn embedded_nulls() {
+        let mut strings = Strings::default();
+        let ids: Vec<_> = ["a\0b", "a", "b", "a\0"]
+            .iter()
+            .map(|name| strings.insert(name))
+            .collect();
+        for (index, id) in ids.iter().enumerate() {
+            assert!(!ids[..index].contains(id));
+        }
     }
 
     #[test]

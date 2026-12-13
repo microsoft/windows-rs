@@ -111,7 +111,7 @@ impl Merger {
         let files = read_inputs(&self.input)?;
         let index = reader::Index::new(files);
 
-        let mut file = writer::File::new(name);
+        let mut file = Output::new(name);
         let module_name = self
             .output
             .file_name()
@@ -169,7 +169,7 @@ impl Merger {
             }
         } else {
             let mut types: Vec<reader::TypeDef<'_>> = index.types().collect();
-            types.sort_by(|a, b| (a.namespace(), a.name()).cmp(&(b.namespace(), b.name())));
+            types.sort_by_cached_key(|ty| (ty.namespace(), ty.name()));
 
             for ty in types {
                 write_type(&mut file, &index, ty, None, None, None);
@@ -227,9 +227,73 @@ impl Merger {
             }
         }
 
-        let bytes = file.into_stream();
+        let bytes = file.file.into_stream();
         std::fs::write(&self.output, bytes)
             .map_err(|e| Error::new(format!("failed to write `{}`: {e}", self.output.display())))
+    }
+}
+
+/// The output file along with lookups that span the merged types.
+struct Output {
+    file: writer::File,
+    // Maps an input attribute constructor, keyed by its index address and row, to its output
+    // `MemberRef` and signature. Every input index outlives the output.
+    ctors: FxHashMap<(usize, usize, usize, usize), (writer::MemberRef, Signature)>,
+}
+
+impl Output {
+    fn new(name: &str) -> Self {
+        Self {
+            file: writer::File::new(name),
+            ctors: Default::default(),
+        }
+    }
+
+    /// Copies an input attribute, converting its constructor once per input row.
+    fn attribute(&mut self, parent: writer::HasAttribute, attribute: reader::Attribute) {
+        let ctor = attribute.ctor();
+        let row = match ctor {
+            reader::AttributeType::MethodDef(row) => row.to_row(),
+            reader::AttributeType::MemberRef(row) => row.to_row(),
+        };
+        let key = (
+            std::ptr::from_ref(row.index) as usize,
+            ctor.encode(),
+            row.file,
+            row.pos,
+        );
+
+        let (ctor_ref, signature) = match self.ctors.entry(key) {
+            hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            hash_map::Entry::Vacant(entry) => {
+                let ty = ctor.parent();
+                let parent =
+                    writer::MemberRefParent::TypeRef(self.file.TypeRef(ty.namespace(), ty.name()));
+                let signature = ctor.signature(&[]);
+                let ctor_ref = self.file.MemberRef(".ctor", &signature, parent);
+                entry.insert((ctor_ref, signature))
+            }
+        };
+
+        self.file.Attribute(
+            parent,
+            writer::AttributeType::MemberRef(*ctor_ref),
+            &attribute.value_with(signature),
+        );
+    }
+}
+
+impl std::ops::Deref for Output {
+    type Target = writer::File;
+
+    fn deref(&self) -> &Self::Target {
+        &self.file
+    }
+}
+
+impl std::ops::DerefMut for Output {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.file
     }
 }
 
@@ -280,7 +344,7 @@ fn read_inputs(inputs: &[PathBuf]) -> Result<Vec<reader::File>, Error> {
 
 /// Writes a `TypeDef`, using `arch_override` to replace any existing arch attribute.
 fn write_type(
-    file: &mut writer::File,
+    file: &mut Output,
     index: &reader::Index,
     def: reader::TypeDef,
     outer: Option<writer::TypeDef>,
@@ -374,7 +438,7 @@ fn write_type(
     }
 }
 
-fn write_field(file: &mut writer::File, field: reader::Field, arch_override: Option<i32>) {
+fn write_field(file: &mut Output, field: reader::Field, arch_override: Option<i32>) {
     let field_def = file.Field(field.name(), &field.ty(), field.flags());
     if let Some(offset) = field.offset() {
         file.FieldLayout(field_def, offset);
@@ -422,7 +486,7 @@ fn enum_member_i64(value: &Value) -> Option<i64> {
 /// Unions same-named class copies (the per-namespace `Apis` container) into one, combining every
 /// copy's fields and methods. Each member keeps its own attributes, including any arch tag the
 /// input winmd already applied, so the `um` and `km` function/constant surfaces both survive.
-fn write_class_union(file: &mut writer::File, index: &reader::Index, copies: &[reader::TypeDef]) {
+fn write_class_union(file: &mut Output, index: &reader::Index, copies: &[reader::TypeDef]) {
     let def = copies[0];
 
     let extends = def
@@ -489,7 +553,7 @@ fn is_max_sentinel(name: &str) -> bool {
 /// shared by two copies must agree on its value, except for the trailing `Max*` count sentinel,
 /// whose value legitimately grows with the member count. Any other disagreement is a real
 /// metadata conflict and is rejected.
-fn write_enum_union(file: &mut writer::File, copies: &[reader::TypeDef]) -> Result<(), Error> {
+fn write_enum_union(file: &mut Output, copies: &[reader::TypeDef]) -> Result<(), Error> {
     let base = *copies
         .iter()
         .max_by_key(|copy| copy.fields().count())
@@ -588,7 +652,7 @@ fn write_enum_union(file: &mut writer::File, copies: &[reader::TypeDef]) -> Resu
 }
 
 fn write_method(
-    file: &mut writer::File,
+    file: &mut Output,
     method: reader::MethodDef,
     generics: &[Type],
     arch_override: Option<i32>,
@@ -831,7 +895,7 @@ fn pointer_width(bits: i32) -> Option<u8> {
 
 /// Unions arch-specific Apis members and tags members absent from some arches.
 fn write_type_arch_merged(
-    file: &mut writer::File,
+    file: &mut Output,
     index: &reader::Index,
     def: reader::TypeDef,
     copies: &[(&reader::Index, reader::TypeDef, i32)],
@@ -935,21 +999,9 @@ fn type_sig(index: &reader::Index, def: reader::TypeDef) -> String {
     )
 }
 
-fn write_attribute(
-    file: &mut writer::File,
-    parent: writer::HasAttribute,
-    ty: &TypeName,
-    signature: &Signature,
-    values: &[(String, Value)],
-) {
-    let attribute_ref = writer::MemberRefParent::TypeRef(file.TypeRef(&ty.namespace, &ty.name));
-    let ctor_ref = file.MemberRef(".ctor", signature, attribute_ref);
-    file.Attribute(parent, writer::AttributeType::MemberRef(ctor_ref), values);
-}
-
 /// Copies attributes, optionally replacing `SupportedArchitectureAttribute`.
 fn write_attributes<'a, R: HasAttributes<'a>>(
-    file: &mut writer::File,
+    file: &mut Output,
     parent: writer::HasAttribute,
     row: R,
     arch_override: Option<i32>,
@@ -965,13 +1017,7 @@ fn write_attributes<'a, R: HasAttributes<'a>>(
             continue;
         }
 
-        write_attribute(
-            file,
-            parent,
-            &TypeName::named(ty.namespace(), ty.name()),
-            &ctor.signature(&[]),
-            &attribute.value(),
-        );
+        file.attribute(parent, attribute);
     }
 
     if let Some(arch_bits) = arch_override
@@ -982,7 +1028,7 @@ fn write_attributes<'a, R: HasAttributes<'a>>(
 }
 
 fn write_supported_architecture_attr(
-    file: &mut writer::File,
+    file: &mut Output,
     parent: writer::HasAttribute,
     arch_bits: i32,
 ) {
