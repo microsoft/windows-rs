@@ -47,9 +47,11 @@ jobs:
         with:
           key: miri-${{ matrix.target }}
       - name: Check metadata reader and writer
+        # Loading the full default metadata validates every string and key column, which takes
+        # minutes under Miri; the fixtures cover the same reader paths.
         run: >-
           cargo +nightly miri test --target ${{ matrix.target }} -p test_metadata --test reader --
-          endian:: in_memory_roundtrip boundaries blobs
+          endian:: in_memory_roundtrip boundaries blobs --skip endian::read_default_metadata
       - name: Check string literals and termination
         if: contains(matrix.target, 'windows')
         run: cargo +nightly miri test --target ${{ matrix.target }} -p test_strings --test literals --test encoding
