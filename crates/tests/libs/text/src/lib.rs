@@ -75,17 +75,38 @@ mod tests {
     }
 
     #[test]
-    fn invalid_formats_panic_on_use() {
-        let formats = [
-            TextFormat::new("Segoe UI", 0.0),
-            TextFormat::new("Segoe UI", 24.0).with_weight(FontWeight(1000)),
-            TextFormat::new("Segoe UI", 24.0).with_tab_width(0.0),
-        ];
-        for format in formats {
-            assert!(
-                std::panic::catch_unwind(|| TextLayout::new("Hi", &format, 400.0, 200.0)).is_err()
-            );
+    fn invalid_format_settings_panic() {
+        fn base() -> TextFormat {
+            TextFormat::new("Segoe UI", 24.0)
         }
+        let settings: [fn() -> TextFormat; 9] = [
+            || TextFormat::new("Segoe UI", 0.0),
+            || TextFormat::new("Segoe UI", f32::NAN),
+            || base().with_weight(FontWeight(0)),
+            || base().with_weight(FontWeight(1000)),
+            || base().with_tab_width(0.0),
+            || base().with_line_spacing(LineSpacing::Proportional(-1.0)),
+            || base().with_line_spacing(LineSpacing::Proportional(f32::NAN)),
+            || {
+                base().with_line_spacing(LineSpacing::Uniform {
+                    height: -1.0,
+                    baseline: 0.0,
+                })
+            },
+            || {
+                base().with_line_spacing(LineSpacing::Uniform {
+                    height: 10.0,
+                    baseline: f32::NAN,
+                })
+            },
+        ];
+        for setting in settings {
+            assert!(std::panic::catch_unwind(setting).is_err());
+        }
+
+        // DirectWrite validates the locale when the format is first used.
+        let format = base().with_locale("en us");
+        assert!(std::panic::catch_unwind(|| TextLayout::new("Hi", &format, 400.0, 200.0)).is_err());
     }
 
     #[test]

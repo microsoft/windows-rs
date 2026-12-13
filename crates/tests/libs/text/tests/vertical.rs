@@ -164,6 +164,30 @@ fn compare(layout: &TextLayout, case: &str) {
 }
 
 #[test]
+fn rtl_combining_marks_match_native_drawing() {
+    let format = TextFormat::new("Times New Roman", 16.0);
+    for text in ["\u{0621}\u{0654}", "a \u{0621}\u{0654} b"] {
+        let layout = TextLayout::new(text, &format, 240.0, 240.0);
+        compare(&layout, "horizontal RTL combining mark");
+        let layout = TextLayout::new(text, &format, 240.0, 240.0);
+        configure(
+            &layout,
+            DWRITE_READING_DIRECTION_TOP_TO_BOTTOM,
+            DWRITE_FLOW_DIRECTION_RIGHT_TO_LEFT,
+            false,
+        );
+        // Without vertical metrics, DirectWrite rotates the run rather than drawing it sideways.
+        assert!(
+            layout
+                .glyph_runs()
+                .iter()
+                .all(|run| !run.is_sideways && run.orientation == GlyphOrientation::Degrees90)
+        );
+        compare(&layout, "rotated RTL combining mark");
+    }
+}
+
+#[test]
 fn vertical_extraction_matches_native_drawing() {
     let text = include_str!(r"fixtures\vertical.txt");
     let format = TextFormat::new("Yu Gothic", 24.0).with_locale("ja-jp");

@@ -809,11 +809,33 @@ windows_core::imp::interface_hierarchy!(
     IDWriteFactory2,
     IDWriteFactory3
 );
+impl IDWriteFactory4 {
+    pub(crate) unsafe fn ComputeGlyphOrigins(
+        &self,
+        glyphrun: *const DWRITE_GLYPH_RUN,
+        baselineorigin: windows_numerics::Vector2,
+        glyphorigins: *mut windows_numerics::Vector2,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).ComputeGlyphOrigins)(
+                windows_core::Interface::as_raw(self),
+                glyphrun,
+                baselineorigin,
+                glyphorigins as _,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct IDWriteFactory4_Vtbl {
     pub base__: IDWriteFactory3_Vtbl,
     TranslateColorGlyphRun: usize,
-    ComputeGlyphOrigins: usize,
+    pub ComputeGlyphOrigins: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *const DWRITE_GLYPH_RUN,
+        windows_numerics::Vector2,
+        *mut windows_numerics::Vector2,
+    ) -> windows_core::HRESULT,
     ComputeGlyphOrigins2: usize,
 }
 windows_core::imp::define_interface!(

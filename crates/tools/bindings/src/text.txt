@@ -79,6 +79,7 @@
     }
     IDWriteFactory2::{CreateFontFallbackBuilder, GetSystemFontFallback, TranslateColorGlyphRun}
     IDWriteFactory3::{CreateFontCollectionFromFontSet, CreateGlyphRunAnalysis, GetSystemFontCollection}
+    IDWriteFactory4::ComputeGlyphOrigins
     IDWriteFactory5::{CreateFontSetBuilder, CreateInMemoryFontFileLoader}
     IDWriteColorGlyphRunEnumerator::{GetCurrentRun, MoveNext}
     IDWriteFont::CreateFontFace

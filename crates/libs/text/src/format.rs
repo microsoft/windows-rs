@@ -109,8 +109,8 @@ pub enum LineSpacing {
 ///
 /// Cloning is cheap and a clone is independent: the `with_*` methods on one value never change
 /// another. Layouts copy the format when they are created, so later changes do not affect them.
-/// The native format is created and validated on first use, including interface access. Invalid
-/// settings panic at that point.
+/// Settings that DirectWrite would reject panic when they are set. The native format is created on
+/// first use, including interface access; a malformed locale panics at that point.
 #[derive(Clone)]
 pub struct TextFormat(Arc<Inner>);
 
@@ -157,6 +157,7 @@ impl TextFormat {
     /// normal weight and style from the system fonts. If the family is not installed, text uses
     /// the fallback fonts. `size` must be positive.
     pub fn new(family: &str, size: f32) -> Self {
+        assert!(size > 0.0);
         let settings = Settings {
             family: wide(family),
             size,
@@ -182,6 +183,7 @@ impl TextFormat {
 
     /// Sets the font weight, which must be from 1 to 999.
     pub fn with_weight(self, weight: FontWeight) -> Self {
+        assert!((1..=999).contains(&weight.0));
         self.update(|settings| settings.weight = weight)
     }
 
@@ -196,7 +198,7 @@ impl TextFormat {
     }
 
     /// Sets the locale, such as `"en-us"`, used for language-specific shaping and line breaking.
-    /// The default is the user's locale.
+    /// The default is the user's locale. A malformed locale panics when the format is first used.
     pub fn with_locale(self, locale: &str) -> Self {
         self.update(|settings| settings.locale = Some(wide(locale)))
     }
@@ -232,14 +234,23 @@ impl TextFormat {
         self.update(|settings| settings.trimming = trimming)
     }
 
-    /// Sets the distance between lines.
+    /// Sets the distance between lines. A proportion or uniform height must not be negative, and
+    /// a uniform baseline must not be NaN.
     pub fn with_line_spacing(self, spacing: LineSpacing) -> Self {
+        match spacing {
+            LineSpacing::Default => {}
+            LineSpacing::Proportional(height) => assert!(height >= 0.0),
+            LineSpacing::Uniform { height, baseline } => {
+                assert!(height >= 0.0 && !baseline.is_nan());
+            }
+        }
         self.update(|settings| settings.line_spacing = spacing)
     }
 
     /// Sets the distance between tab stops in device-independent pixels. The default is four
     /// times the font size. `width` must be positive.
     pub fn with_tab_width(self, width: f32) -> Self {
+        assert!(width > 0.0);
         self.update(|settings| settings.tab_width = Some(width))
     }
 
