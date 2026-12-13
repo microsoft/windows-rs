@@ -23,6 +23,7 @@ impl TypeClosure {
     ) -> (TypeMap, HashSet<TypeName>) {
         let mut types = TypeMap::new();
         let mut implemented = HashSet::default();
+        let mut retained = TypeMap::new();
         let cx = Walk {
             reader,
             references,
@@ -30,15 +31,15 @@ impl TypeClosure {
             style,
         };
 
-        for name in &filter.roots {
+        for name in &filter.sorted_roots() {
             for ty in reader.with_full_name(name.namespace(), name.name()) {
                 if filter.excludes_type_name(ty.type_name()) {
                     continue;
                 }
                 // Legacy Win32metadata packages drop items that depend on excluded types.
                 if reader.legacy()
-                    && ty.dependencies(reader).keys().any(|tn| {
-                        filter.excludes_type_name(*tn) && references.contains(*tn).is_none()
+                    && retained.reaches(&ty, reader, |tn| {
+                        filter.excludes_type_name(tn) && references.contains(tn).is_none()
                     })
                 {
                     continue;

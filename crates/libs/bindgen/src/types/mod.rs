@@ -240,10 +240,14 @@ impl Type {
         row.map(|r| (r.file, r.pos)).unwrap_or_default()
     }
 
-    /// Total ordering used when inserting into the codegen `BTreeSet`.
-    pub(crate) fn dedup_cmp(&self, other: &Self) -> Ordering {
-        self.sort_cmp(other)
-            .then_with(|| self.row_key().cmp(&other.row_key()))
+    /// Key matching `Ord` (the first element) followed by a stable tie-breaker for same-name
+    /// definitions within a namespace.
+    pub(crate) fn dedup_key(&self) -> ((bool, TypeName, i32, i32), (usize, usize)) {
+        let kind = self.sort_kind();
+        (
+            (kind != 0, self.type_name(), self.arches(), kind),
+            self.row_key(),
+        )
     }
 
     pub(crate) fn is_intrinsic(&self) -> bool {

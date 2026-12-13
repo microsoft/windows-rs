@@ -1,7 +1,12 @@
 use super::*;
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
-pub struct TypeMap(HashMap<TypeName, HashSet<Type>>, HashMap<Type, i32>);
+pub struct TypeMap(
+    HashMap<TypeName, HashSet<Type>>,
+    HashMap<Type, i32>,
+    // Types added while journaling; see `TypeMap::reaches`.
+    Option<Vec<Type>>,
+);
 
 pub trait Dependencies {
     fn combine(&self, dependencies: &mut TypeMap, reader: &Reader);
@@ -69,7 +74,44 @@ impl TypeMap {
     /// Adds `ty` and returns whether its dependencies still need to be walked.
     pub fn insert(&mut self, ty: Type) -> bool {
         let name = ty.type_name();
-        self.0.entry(name).or_default().insert(ty)
+        let set = self.0.entry(name).or_default();
+        if let Some(journal) = &mut self.2 {
+            if !set.insert(ty.clone()) {
+                return false;
+            }
+            journal.push(ty);
+            true
+        } else {
+            set.insert(ty)
+        }
+    }
+
+    /// Returns whether the dependencies of `ty` include a name matching `rejected`.
+    ///
+    /// This map holds types whose dependencies are known not to match, so their dependencies are
+    /// not walked again. Dependency walks do not depend on the map's other contents, so the result
+    /// is the same as checking `ty.dependencies(reader)`. A matching walk is rolled back.
+    pub fn reaches(
+        &mut self,
+        ty: &Type,
+        reader: &Reader,
+        rejected: impl Fn(TypeName) -> bool,
+    ) -> bool {
+        self.2 = Some(Vec::new());
+        ty.combine(self, reader);
+        let added = self.2.take().unwrap();
+        if !added.iter().any(|ty| rejected(ty.type_name())) {
+            return false;
+        }
+        for ty in added {
+            let name = ty.type_name();
+            let set = self.0.get_mut(&name).unwrap();
+            set.remove(&ty);
+            if set.is_empty() {
+                self.0.remove(&name);
+            }
+        }
+        true
     }
 
     /// Adds `ty` as reached from items on `arches` and returns whether any architecture is new.
@@ -99,7 +141,11 @@ impl TypeMap {
                 {
                     self.1.insert(ty.clone(), *arches);
                 }
-                set.insert(ty.clone());
+                if set.insert(ty.clone())
+                    && let Some(journal) = &mut self.2
+                {
+                    journal.push(ty.clone());
+                }
             }
         }
     }

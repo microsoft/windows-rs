@@ -5,7 +5,7 @@ pub struct CppStruct {
     pub def: TypeDef,
     pub name: &'static str,
     pub enclosing: Option<TypeName>,
-    pub nested: BTreeMap<&'static str, Self>,
+    pub nested: std::sync::Arc<BTreeMap<&'static str, Self>>,
 }
 
 impl Ord for CppStruct {

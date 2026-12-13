@@ -13,16 +13,22 @@ impl TypeTree {
         validate_nested_names(dependencies, flat);
         let mut tree = Self::with_namespace("");
 
-        for (tn, types) in dependencies.iter() {
-            let tree = tree.insert_namespace(tn.namespace());
-            // Insert in a deterministic total order so that when two distinct
-            // types compare equal by `Ord` (same-name collisions in `--flat` layouts),
-            // the `BTreeSet` keeps a stable winner (first insert wins on ties).
-            let mut sorted: Vec<&Type> = types.iter().collect();
-            sorted.sort_by(|a, b| a.dedup_cmp(b));
-            sorted.into_iter().for_each(|ty| {
-                tree.types.insert(ty.clone());
-            });
+        // Sort once by precomputed `Type::dedup_key` keys, grouped by namespace. When distinct
+        // types compare equal by `Ord`, keep the first so that the winner is deterministic.
+        let mut sorted: Vec<_> = dependencies
+            .iter()
+            .flat_map(|(tn, types)| {
+                types
+                    .iter()
+                    .map(|ty| ((tn.namespace(), ty.dedup_key()), ty))
+            })
+            .collect();
+        sorted.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        sorted.dedup_by(|b, a| a.0.0 == b.0.0 && a.0.1.0 == b.0.1.0);
+
+        for group in sorted.chunk_by(|a, b| a.0.0 == b.0.0) {
+            tree.insert_namespace(group[0].0.0).types =
+                group.iter().map(|(_, ty)| (*ty).clone()).collect();
         }
 
         fn validate_nested_names(dependencies: &TypeMap, flat: bool) {
