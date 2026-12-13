@@ -51,7 +51,7 @@ jobs:
         # minutes under Miri; the fixtures cover the same reader paths.
         run: >-
           cargo +nightly miri test --target ${{ matrix.target }} -p test_metadata --test reader --
-          endian:: in_memory_roundtrip boundaries blobs --skip endian::read_default_metadata
+          endian:: in_memory_roundtrip boundaries blobs keyed_lookups --skip endian::read_default_metadata
       - name: Check string literals and termination
         if: contains(matrix.target, 'windows')
         run: cargo +nightly miri test --target ${{ matrix.target }} -p test_strings --test literals --test encoding
