@@ -3,11 +3,14 @@
 #![allow(missing_docs)]
 
 use std::cmp::Ordering;
+#[cfg(feature = "writer")]
 use std::collections::*;
 
 mod attributes;
 mod buffer_info;
+mod hash;
 pub use buffer_info::*;
+use hash::*;
 pub mod reader;
 mod value;
 #[cfg(feature = "writer")]

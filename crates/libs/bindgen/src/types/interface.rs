@@ -785,7 +785,7 @@ mod tests {
         right.generics = vec![Type::U32];
         assert_eq!(left.cmp(&right), Ordering::Equal);
         assert_eq!(left, right);
-        assert_eq!(HashSet::from([left.clone(), right.clone()]).len(), 1);
+        assert_eq!(HashSet::from_iter([left.clone(), right.clone()]).len(), 1);
         assert_eq!(BTreeSet::from([left, right]).len(), 1);
     }
 }

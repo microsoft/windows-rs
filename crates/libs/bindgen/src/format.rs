@@ -9,7 +9,8 @@ impl Config<'_> {
     }
 
     fn rustfmt(&self, tokens: &str) -> Option<String> {
-        let mut cmd = std::process::Command::new("rustfmt");
+        let path = self.bindgen.rustfmt_path.get_or_init(rustfmt_path);
+        let mut cmd = std::process::Command::new(path);
         cmd.stdin(std::process::Stdio::piped());
         cmd.stdout(std::process::Stdio::piped());
         cmd.stderr(std::process::Stdio::null());
@@ -27,6 +28,23 @@ impl Config<'_> {
 
         String::from_utf8(output.stdout).ok()
     }
+}
+
+// Each `rustfmt` launch through the rustup proxy starts a second process to select the toolchain,
+// roughly doubling the cost of formatting a file. Ask rustup once for the binary it would run;
+// child processes inherit the same directory and environment, so the selection is unchanged.
+// Without rustup, `rustfmt` is found on the path as usual.
+fn rustfmt_path() -> std::ffi::OsString {
+    std::process::Command::new("rustup")
+        .args(["which", "rustfmt"])
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .map(|path| path.trim().into())
+        .filter(|path: &std::ffi::OsString| !path.is_empty())
+        .unwrap_or_else(|| "rustfmt".into())
 }
 
 fn rustfmt_args(config: Option<&str>) -> Vec<&str> {

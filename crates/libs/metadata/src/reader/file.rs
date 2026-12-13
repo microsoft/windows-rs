@@ -3,8 +3,14 @@ use super::*;
 pub struct File {
     bytes: Vec<u8>,
     strings: std::ops::Range<usize>,
+    strings_utf8: bool,
     blobs: std::ops::Range<usize>,
     tables: [Table; 25],
+    // `(parent, row)` pairs sorted by parent, since these tables need not be sorted.
+    property_maps: Vec<(usize, usize)>,
+    event_maps: Vec<(usize, usize)>,
+    // Lookups for the key column of each sorted table; `None` if unsorted or not a keyed table.
+    key_ranges: [Option<KeyRanges>; 25],
 }
 
 impl File {
@@ -19,8 +25,12 @@ impl File {
         let mut result = Self {
             bytes,
             strings: 0..0,
+            strings_utf8: false,
             blobs: 0..0,
             tables: Default::default(),
+            property_maps: Vec::new(),
+            event_maps: Vec::new(),
+            key_ranges: Default::default(),
         };
 
         let dos = result.bytes.copy_as::<IMAGE_DOS_HEADER>(0)?;
@@ -492,20 +502,37 @@ impl File {
             return None;
         }
 
+        result.strings_utf8 = std::str::from_utf8(&result.bytes[result.strings.clone()]).is_ok();
+        result.property_maps = result.map_parents(PropertyMap::TABLE);
+        result.event_maps = result.map_parents(EventMap::TABLE);
+
+        for table in 0..result.tables.len() {
+            if let Some((column, bits)) = key_column(table) {
+                result.key_ranges[table] = result.key_ranges(table, column, bits);
+            }
+        }
+
         Some(result)
     }
 
+    #[inline]
     pub(crate) fn usize(&self, row: usize, table: usize, column: usize) -> usize {
         let table = &self.tables[table];
         assert!(row < table.len, "metadata row is out of bounds");
         let column = &table.columns[column];
         let offset = table.offset + row * table.width + column.offset;
-        match column.width {
-            1 => self.bytes.copy_as::<u8>(offset).unwrap() as usize,
-            2 => u16::from_le(self.bytes.copy_as::<u16>(offset).unwrap()) as usize,
-            4 => u32::from_le(self.bytes.copy_as::<u32>(offset).unwrap()) as usize,
-            8 => u64::from_le(self.bytes.copy_as::<u64>(offset).unwrap()) as usize,
-            _ => unreachable!(),
+
+        // SAFETY: `File::new` checks that every table's rows lie within `bytes`, and each column
+        // lies within its row, so `row < table.len` bounds the read.
+        unsafe {
+            let ptr = self.bytes.as_ptr().add(offset);
+            match column.width {
+                2 => u16::from_le((ptr as *const u16).read_unaligned()) as usize,
+                4 => u32::from_le((ptr as *const u32).read_unaligned()) as usize,
+                1 => *ptr as usize,
+                8 => u64::from_le((ptr as *const u64).read_unaligned()) as usize,
+                _ => unreachable!(),
+            }
         }
     }
 
@@ -517,7 +544,16 @@ impl File {
             .iter()
             .position(|&c| c == 0)
             .expect("expected null-terminated C-string");
-        std::str::from_utf8(&bytes[..nul_pos]).expect("expected valid utf-8 C-string")
+        let bytes = &bytes[..nul_pos];
+
+        // A string starting at a character boundary of a valid UTF-8 heap and ending before a
+        // null byte is itself valid UTF-8.
+        if self.strings_utf8 && bytes.first().is_none_or(|byte| (*byte as i8) >= -0x40) {
+            // SAFETY: the heap was validated in `File::new` and the bounds are checked above.
+            unsafe { std::str::from_utf8_unchecked(bytes) }
+        } else {
+            std::str::from_utf8(bytes).expect("expected valid utf-8 C-string")
+        }
     }
 
     pub(crate) fn blob(&self, row: usize, table: usize, column: usize) -> &[u8] {
@@ -565,85 +601,88 @@ impl File {
         column: usize,
         value: usize,
     ) -> std::ops::Range<usize> {
-        let mut first = 0;
-        let mut last = self.tables[table].len;
-        let mut count = last;
-
-        loop {
-            if count == 0 {
-                last = first;
-                break;
-            }
-
-            let count2 = count / 2;
-            let middle = first + count2;
-            let middle_value = self.usize(middle, table, column);
-
-            match middle_value.cmp(&value) {
-                Ordering::Less => {
-                    first = middle + 1;
-                    count -= count2 + 1;
-                }
-                Ordering::Greater => count = count2,
-                Ordering::Equal => {
-                    let first2 = self.lower_bound(table, first, middle, column, value);
-                    first += count;
-                    last = self.upper_bound(table, middle + 1, first, column, value);
-                    first = first2;
-                    break;
-                }
-            }
+        if let Some((key_column, _)) = key_column(table)
+            && key_column == column
+            && let Some(ranges) = &self.key_ranges[table]
+        {
+            return ranges.get(value);
         }
 
-        first..last
+        match self.tables[table].columns[column].width {
+            2 => self.column::<2>(table, column).equal_range(value),
+            4 => self.column::<4>(table, column).equal_range(value),
+            1 => self.column::<1>(table, column).equal_range(value),
+            8 => self.column::<8>(table, column).equal_range(value),
+            _ => unreachable!(),
+        }
+    }
+
+    fn key_ranges(&self, table: usize, column: usize, bits: u32) -> Option<KeyRanges> {
+        match self.tables[table].columns[column].width {
+            2 => self
+                .column::<2>(table, column)
+                .key_ranges(&self.tables, bits),
+            4 => self
+                .column::<4>(table, column)
+                .key_ranges(&self.tables, bits),
+            1 => self
+                .column::<1>(table, column)
+                .key_ranges(&self.tables, bits),
+            8 => self
+                .column::<8>(table, column)
+                .key_ranges(&self.tables, bits),
+            _ => unreachable!(),
+        }
+    }
+
+    fn map_parents(&self, table: usize) -> Vec<(usize, usize)> {
+        let mut maps: Vec<_> = self
+            .rows(table)
+            .map(|row| (self.usize(row, table, 0), row))
+            .collect();
+        maps.sort_unstable();
+        maps
+    }
+
+    /// Returns the first `PropertyMap` or `EventMap` row whose parent is the `TypeDef` at `parent`.
+    pub(crate) fn map_row(&self, table: usize, parent: usize) -> Option<usize> {
+        let maps = if table == PropertyMap::TABLE {
+            &self.property_maps
+        } else {
+            debug_assert_eq!(table, EventMap::TABLE);
+            &self.event_maps
+        };
+        let parent = parent + 1;
+        let first = maps.partition_point(|(value, _)| *value < parent);
+        maps.get(first)
+            .filter(|(value, _)| *value == parent)
+            .map(|(_, row)| *row)
     }
 
     pub(crate) fn parent(&self, row: usize, table: usize, column: usize) -> usize {
-        self.upper_bound(table, 0, self.tables[table].len, column, row + 1) - 1
+        let len = self.tables[table].len;
+        let value = row + 1;
+        let upper = match self.tables[table].columns[column].width {
+            2 => self.column::<2>(table, column).upper_bound(0, len, value),
+            4 => self.column::<4>(table, column).upper_bound(0, len, value),
+            1 => self.column::<1>(table, column).upper_bound(0, len, value),
+            8 => self.column::<8>(table, column).upper_bound(0, len, value),
+            _ => unreachable!(),
+        };
+        upper - 1
     }
 
-    fn lower_bound(
-        &self,
-        table: usize,
-        mut first: usize,
-        last: usize,
-        column: usize,
-        value: usize,
-    ) -> usize {
-        let mut count = last - first;
-        while count > 0 {
-            let count2 = count / 2;
-            let middle = first + count2;
-            if self.usize(middle, table, column) < value {
-                first = middle + 1;
-                count -= count2 + 1;
-            } else {
-                count = count2;
-            }
-        }
-        first
-    }
+    fn column<const WIDTH: usize>(&self, table: usize, column: usize) -> ColumnReader<'_, WIDTH> {
+        let table = &self.tables[table];
+        let column = &table.columns[column];
+        debug_assert_eq!(column.width, WIDTH);
 
-    fn upper_bound(
-        &self,
-        table: usize,
-        mut first: usize,
-        last: usize,
-        column: usize,
-        value: usize,
-    ) -> usize {
-        let mut count = last - first;
-        while count > 0 {
-            let count2 = count / 2;
-            let middle = first + count2;
-            if value < self.usize(middle, table, column) {
-                count = count2;
-            } else {
-                first = middle + 1;
-                count -= count2 + 1;
-            }
+        ColumnReader {
+            bytes: &self.bytes,
+            offset: table.offset + column.offset,
+            stride: table.width,
+            len: table.len,
         }
-        first
     }
 
     pub fn assembly_name(&self) -> Option<&str> {
@@ -769,6 +808,162 @@ impl Table {
             *offset = next;
         }
         Some(())
+    }
+}
+
+// Returns the sorted key column of a table and the tag bits of its coded index.
+fn key_column(table: usize) -> Option<(usize, u32)> {
+    match table {
+        Attribute::TABLE => Some((0, 5)),
+        ClassLayout::TABLE => Some((2, 0)),
+        Constant::TABLE => Some((1, 2)),
+        FieldLayout::TABLE => Some((1, 0)),
+        GenericParam::TABLE => Some((2, 1)),
+        ImplMap::TABLE => Some((1, 1)),
+        InterfaceImpl::TABLE => Some((0, 0)),
+        MethodImpl::TABLE => Some((0, 0)),
+        MethodSemantics::TABLE => Some((2, 1)),
+        NestedClass::TABLE => Some((0, 0)),
+        _ => None,
+    }
+}
+
+// The row ranges of a sorted table's key column, split by coded index tag and indexed by row.
+struct KeyRanges {
+    bits: u32,
+    ranges: Vec<Vec<(u32, u32)>>,
+}
+
+impl KeyRanges {
+    fn get(&self, value: usize) -> std::ops::Range<usize> {
+        let tag = value & ((1 << self.bits) - 1);
+        let (start, end) = self.ranges[tag]
+            .get(value >> self.bits)
+            .copied()
+            .unwrap_or_default();
+        start as usize..end as usize
+    }
+}
+
+// Reads one fixed-width column of a table, for searching sorted columns.
+struct ColumnReader<'a, const WIDTH: usize> {
+    bytes: &'a [u8],
+    offset: usize,
+    stride: usize,
+    len: usize,
+}
+
+impl<const WIDTH: usize> ColumnReader<'_, WIDTH> {
+    #[inline(always)]
+    fn get(&self, row: usize) -> usize {
+        debug_assert!(row < self.len);
+        let offset = self.offset + row * self.stride;
+
+        // SAFETY: `File::new` checks that every table's rows lie within `bytes`, and callers only
+        // pass rows below the table's length.
+        unsafe {
+            let ptr = self.bytes.as_ptr().add(offset);
+            match WIDTH {
+                1 => *ptr as usize,
+                2 => u16::from_le((ptr as *const u16).read_unaligned()) as usize,
+                4 => u32::from_le((ptr as *const u32).read_unaligned()) as usize,
+                _ => u64::from_le((ptr as *const u64).read_unaligned()) as usize,
+            }
+        }
+    }
+
+    // Builds the row range of each key value, or returns `None` if the column is unsorted or a
+    // key cannot be a row of any table.
+    fn key_ranges(&self, tables: &[Table], bits: u32) -> Option<KeyRanges> {
+        let max_key = tables.iter().map(|table| table.len).max().unwrap_or(0) + 1;
+        let mask = (1 << bits) - 1;
+        let mut ranges: Vec<Vec<(u32, u32)>> = vec![Vec::new(); 1 << bits];
+        let mut row = 0;
+
+        while row < self.len {
+            let value = self.get(row);
+            let start = row;
+            row += 1;
+
+            while row < self.len && self.get(row) == value {
+                row += 1;
+            }
+
+            if row < self.len && self.get(row) < value {
+                return None;
+            }
+
+            let key = value >> bits;
+
+            if key > max_key {
+                return None;
+            }
+
+            let tag = &mut ranges[value & mask];
+
+            if tag.len() <= key {
+                tag.resize(key + 1, (0, 0));
+            }
+
+            tag[key] = (start as u32, row as u32);
+        }
+
+        Some(KeyRanges { bits, ranges })
+    }
+
+    fn equal_range(&self, value: usize) -> std::ops::Range<usize> {
+        let mut first = 0;
+        let mut count = self.len;
+
+        while count > 0 {
+            let count2 = count / 2;
+            let middle = first + count2;
+
+            match self.get(middle).cmp(&value) {
+                Ordering::Less => {
+                    first = middle + 1;
+                    count -= count2 + 1;
+                }
+                Ordering::Greater => count = count2,
+                Ordering::Equal => {
+                    let lower = self.lower_bound(first, middle, value);
+                    let upper = self.upper_bound(middle + 1, first + count, value);
+                    return lower..upper;
+                }
+            }
+        }
+
+        first..first
+    }
+
+    fn lower_bound(&self, mut first: usize, last: usize, value: usize) -> usize {
+        let mut count = last - first;
+        while count > 0 {
+            let count2 = count / 2;
+            let middle = first + count2;
+            if self.get(middle) < value {
+                first = middle + 1;
+                count -= count2 + 1;
+            } else {
+                count = count2;
+            }
+        }
+        first
+    }
+
+    fn upper_bound(&self, mut first: usize, last: usize, value: usize) -> usize {
+        let mut count = last - first;
+        while count > 0 {
+            let count2 = count / 2;
+            let middle = first + count2;
+            if value < self.get(middle) {
+                count = count2;
+            } else {
+                first = middle + 1;
+                count -= count2 + 1;
+            }
+        }
+        first
     }
 }
 

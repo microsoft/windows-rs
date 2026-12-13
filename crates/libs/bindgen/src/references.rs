@@ -41,7 +41,7 @@ impl References {
                 }
             })
             .collect();
-        let mut provided = HashMap::new();
+        let mut provided = HashMap::default();
         for namespace in reader.namespaces() {
             let candidates: Vec<_> = entries
                 .iter()

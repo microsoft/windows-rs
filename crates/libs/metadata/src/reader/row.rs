@@ -184,6 +184,10 @@ impl<'a, R: AsRow<'a> + Into<HasAttribute<'a>>> HasAttributes<'a> for R {
         let mut arches = 0;
 
         if let Some(attribute) = self.find_attribute("SupportedArchitectureAttribute") {
+            if let Some(value) = attribute.first_i32() {
+                return value;
+            }
+
             arches = match attribute.value().first() {
                 Some((_, Value::I32(v))) => *v,
                 Some((_, Value::EnumValue(_, inner))) => {

@@ -2,11 +2,11 @@ use super::*;
 
 /// Indexes metadata as raw types and as Win32 `Apis`-expanded items.
 pub struct Index {
+    // Keys borrow from the string heaps of `files`; see `Index::name`.
+    types: FxHashMap<&'static str, FxHashMap<&'static str, Vec<(usize, usize)>>>,
+    items: FxHashMap<&'static str, FxHashMap<&'static str, Vec<RawItem>>>,
+    nested: FxHashMap<(usize, usize), Vec<usize>>,
     files: Vec<File>,
-    types: HashMap<String, HashMap<String, Vec<(usize, usize)>>>,
-    items: HashMap<String, HashMap<String, Vec<RawItem>>>,
-    nested: HashMap<(usize, usize), Vec<usize>>,
-    architecture: i32,
 }
 
 #[derive(Copy, Clone)]
@@ -41,25 +41,42 @@ impl Index {
     /// preserves all architecture-specific rows.
     #[must_use]
     pub fn new_for_architecture(files: Vec<File>, architecture: i32) -> Self {
+        let mut index = Self {
+            types: FxHashMap::default(),
+            items: FxHashMap::default(),
+            nested: FxHashMap::default(),
+            files,
+        };
+
+        let supported = |row: &dyn HasAttributes| {
+            if architecture == 0 {
+                return true;
+            }
+            let arches = row.arches();
+            arches == 0 || arches & architecture != 0
+        };
+
         // Build types first so `Apis` detection can inspect synthesized `TypeDef` values.
         // Most names have one row, so per-name vectors start with capacity one.
-        let mut types: HashMap<String, HashMap<String, Vec<(usize, usize)>>> = HashMap::new();
-        let mut nested: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+        let mut types: FxHashMap<&'static str, FxHashMap<&'static str, Vec<(usize, usize)>>> =
+            FxHashMap::default();
+        let mut nested: FxHashMap<(usize, usize), Vec<usize>> = FxHashMap::default();
 
-        for (file_pos, file) in files.iter().enumerate() {
+        for (file_pos, file) in index.files.iter().enumerate() {
             for def_pos in file.TypeDef() {
                 let namespace = file.str(def_pos, TypeDef::TABLE, 2);
 
-                if namespace.is_empty() {
+                if namespace.is_empty() || !supported(&TypeDef(Row::new(&index, file_pos, def_pos)))
+                {
                     continue;
                 }
 
-                let name = file.str(def_pos, TypeDef::TABLE, 1);
+                let name = trim_tick(file.str(def_pos, TypeDef::TABLE, 1));
 
                 types
-                    .entry(namespace.to_string())
+                    .entry(Self::name(namespace))
                     .or_default()
-                    .entry(trim_tick(name).to_string())
+                    .entry(Self::name(name))
                     .or_insert_with(|| Vec::with_capacity(1))
                     .push((file_pos, def_pos));
             }
@@ -67,61 +84,60 @@ impl Index {
             for map in file.NestedClass() {
                 let inner = file.usize(map, NestedClass::TABLE, 0) - 1;
                 let outer = file.usize(map, NestedClass::TABLE, 1) - 1;
-                nested.entry((file_pos, outer)).or_default().push(inner);
+
+                if supported(&TypeDef(Row::new(&index, file_pos, inner))) {
+                    nested.entry((file_pos, outer)).or_default().push(inner);
+                }
             }
         }
 
-        let mut index = Self {
-            files,
-            types,
-            items: HashMap::new(),
-            nested,
-            architecture,
-        };
+        index.types = types;
+        index.nested = nested;
 
         // Expand Win32 `Apis` into function/constant items.
-        let mut items: HashMap<String, HashMap<String, Vec<RawItem>>> = HashMap::new();
+        let mut items: FxHashMap<&'static str, FxHashMap<&'static str, Vec<RawItem>>> =
+            FxHashMap::default();
 
         for (namespace, name, ty) in index.iter() {
             let apis = !ty.flags().contains(TypeAttributes::WindowsRuntime)
                 && ty.category() == TypeCategory::Class
                 && name == "Apis";
 
+            let namespace = items.entry(Self::name(namespace)).or_default();
+
             if apis {
-                for method in ty
-                    .methods()
-                    .filter(|method| index.supports_architecture(*method))
-                {
-                    items
-                        .entry(namespace.to_string())
-                        .or_default()
-                        .entry(method.name().to_string())
+                for method in ty.methods().filter(|method| supported(method)) {
+                    namespace
+                        .entry(Self::name(method.name()))
                         .or_insert_with(|| Vec::with_capacity(1))
                         .push(RawItem::Fn(ty.0.file, method.0.pos));
                 }
-                for field in ty
-                    .fields()
-                    .filter(|field| index.supports_architecture(*field))
-                {
-                    items
-                        .entry(namespace.to_string())
-                        .or_default()
-                        .entry(field.name().to_string())
+                for field in ty.fields().filter(|field| supported(field)) {
+                    namespace
+                        .entry(Self::name(field.name()))
                         .or_insert_with(|| Vec::with_capacity(1))
                         .push(RawItem::Const(ty.0.file, field.0.pos));
                 }
             } else {
-                items
-                    .entry(namespace.to_string())
-                    .or_default()
-                    .entry(name.to_string())
+                namespace
+                    .entry(Self::name(name))
                     .or_insert_with(|| Vec::with_capacity(1))
                     .push(RawItem::Type(ty.0.file, ty.0.pos));
             }
         }
 
+        items.retain(|_, names| !names.is_empty());
         index.items = items;
         index
+    }
+
+    // Extends a string read from one of the index's files to the index's own lifetime.
+    fn name(name: &str) -> &'static str {
+        // SAFETY: every key comes from the string heap of a `File` owned by the `Index`. A
+        // `File` never mutates or reallocates its bytes, the `Index` never removes or mutates its
+        // files, and the heap allocation does not move when the `Index` moves. Keys are only
+        // exposed through borrows of the `Index`.
+        unsafe { std::mem::transmute::<&str, &'static str>(name) }
     }
 
     /// Leaks `self` for consumers that need `'static` metadata rows.
@@ -147,13 +163,12 @@ impl Index {
             .flat_map(|(namespace, types)| {
                 types
                     .iter()
-                    .map(move |(name, types)| (namespace.as_str(), name.as_str(), types))
+                    .map(move |(name, types)| (*namespace, *name, types))
             })
             .flat_map(|(namespace, name, types)| types.iter().map(move |ty| (namespace, name, ty)))
             .map(|(namespace, name, (file, pos))| {
                 (namespace, name, TypeDef(Row::new(self, *file, *pos)))
             })
-            .filter(|(_, _, def)| self.supports_architecture(*def))
     }
 
     /// Iterates every `TypeDef` in the index.
@@ -163,7 +178,6 @@ impl Index {
             .flat_map(|types| types.values())
             .flatten()
             .map(|(file, pos)| TypeDef(Row::new(self, *file, *pos)))
-            .filter(|def| self.supports_architecture(*def))
     }
 
     /// Iterates the `TypeDef`s matching `(namespace, name)`.
@@ -174,17 +188,11 @@ impl Index {
             .into_iter()
             .flatten()
             .map(|(file, pos)| TypeDef(Row::new(self, *file, *pos)))
-            .filter(|def| self.supports_architecture(*def))
     }
 
     /// Returns whether any type lives in `namespace`.
     pub fn contains_namespace(&self, namespace: &str) -> bool {
-        self.types.get(namespace).is_some_and(|types| {
-            types
-                .values()
-                .flatten()
-                .any(|(file, pos)| self.supports_architecture(TypeDef(Row::new(self, *file, *pos))))
-        })
+        self.types.contains_key(namespace)
     }
 
     /// Returns whether the `(namespace, name)` type exists.
@@ -197,11 +205,7 @@ impl Index {
         self.types
             .get(namespace)
             .and_then(|types| types.get(name))
-            .and_then(|types| {
-                types.iter().find(|(file, pos)| {
-                    self.supports_architecture(TypeDef(Row::new(self, *file, *pos)))
-                })
-            })
+            .and_then(|types| types.first())
             .map(|(file, _)| self.files(*file))
             .and_then(|file| file.assembly_name())
     }
@@ -237,7 +241,6 @@ impl Index {
                     pos,
                 })
             })
-            .filter(|def| self.supports_architecture(*def))
     }
 
     /// Depth-first walk of every type nested directly or transitively inside `ty`.
@@ -254,17 +257,9 @@ impl Index {
         }
     }
 
-    fn supports_architecture<'a, R: HasAttributes<'a>>(&self, row: R) -> bool {
-        if self.architecture == 0 {
-            return true;
-        }
-        let arches = row.arches();
-        arches == 0 || arches & self.architecture != 0
-    }
-
     /// Iterates every namespace that contains at least one item.
     pub fn namespaces(&self) -> impl Iterator<Item = &str> + '_ {
-        self.items.keys().map(String::as_str)
+        self.items.keys().copied()
     }
 
     /// Iterates `(namespace, name, Item)` triples over every item in the index.
@@ -274,7 +269,7 @@ impl Index {
             .flat_map(|(namespace, items)| {
                 items
                     .iter()
-                    .map(move |(name, items)| (namespace.as_str(), name.as_str(), items))
+                    .map(move |(name, items)| (*namespace, *name, items))
             })
             .flat_map(move |(namespace, name, items)| {
                 items
@@ -298,11 +293,7 @@ impl Index {
             .get(namespace)
             .into_iter()
             .flatten()
-            .flat_map(move |(name, items)| {
-                items
-                    .iter()
-                    .map(move |raw| (name.as_str(), self.item(*raw)))
-            })
+            .flat_map(move |(name, items)| items.iter().map(move |raw| (*name, self.item(*raw))))
     }
 
     /// Iterates the `Item`s matching `(namespace, name)`.

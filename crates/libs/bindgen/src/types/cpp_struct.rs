@@ -936,7 +936,7 @@ fn bitfield_member_type(
 fn bitfield_scalar(ty: &Type, config: &Config, arch: i32) -> (Type, Vec<TokenStream>) {
     let mut scalar = ty.clone();
     let mut wrappers = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     loop {
         let def = match &scalar {
             Type::CppEnum(ty) => Some(ty.def),

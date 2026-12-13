@@ -132,7 +132,7 @@ impl FunctionPointer {
 
 impl Ord for Type {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.sort_key().cmp(&(other.sort_key()))
+        self.sort_cmp(other)
     }
 }
 
@@ -181,10 +181,20 @@ impl Type {
         }
     }
 
-    fn sort_key(&self) -> (bool, TypeName, i32, i32) {
-        // Sort functions first, then by name, namespace, architecture, and kind.
+    // Sorts functions first, then by name, namespace, architecture, and kind. Later keys are only
+    // read when earlier keys are equal, since architecture requires an attribute lookup.
+    fn sort_cmp(&self, other: &Self) -> Ordering {
+        let (kind, other_kind) = (self.sort_kind(), other.sort_kind());
 
-        let kind = match self {
+        (kind != 0)
+            .cmp(&(other_kind != 0))
+            .then_with(|| self.type_name().cmp(&other.type_name()))
+            .then_with(|| self.arches().cmp(&other.arches()))
+            .then(kind.cmp(&other_kind))
+    }
+
+    fn sort_kind(&self) -> i32 {
+        match self {
             Self::CppFn(..) => 0,
             Self::Class(..) => 1,
             Self::Interface(..) => 2,
@@ -197,9 +207,7 @@ impl Type {
             Self::CppStruct(..) => 9,
             Self::CppConst(..) => 10,
             _ => -1,
-        };
-
-        (kind != 0, self.type_name(), self.arches(), kind)
+        }
     }
 
     pub fn arches(&self) -> i32 {
@@ -234,8 +242,7 @@ impl Type {
 
     /// Total ordering used when inserting into the codegen `BTreeSet`.
     pub(crate) fn dedup_cmp(&self, other: &Self) -> Ordering {
-        self.sort_key()
-            .cmp(&other.sort_key())
+        self.sort_cmp(other)
             .then_with(|| self.row_key().cmp(&other.row_key()))
     }
 

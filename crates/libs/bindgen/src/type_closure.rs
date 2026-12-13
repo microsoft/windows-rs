@@ -22,7 +22,7 @@ impl TypeClosure {
         style: Style,
     ) -> (TypeMap, HashSet<TypeName>) {
         let mut types = TypeMap::new();
-        let mut implemented = HashSet::new();
+        let mut implemented = HashSet::default();
         let cx = Walk {
             reader,
             references,
@@ -83,7 +83,7 @@ impl TypeClosure {
 
         // Implementation signatures can introduce more interfaces to implement.
         if let Some(implements) = implements {
-            let mut visited = HashSet::new();
+            let mut visited = HashSet::default();
             loop {
                 let pending: Vec<_> = types
                     .values()

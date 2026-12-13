@@ -16,7 +16,7 @@ impl TypeTree {
         for (tn, types) in dependencies.iter() {
             let tree = tree.insert_namespace(tn.namespace());
             // Insert in a deterministic total order so that when two distinct
-            // types share a `sort_key` (same-name collisions in `--flat` layouts),
+            // types compare equal by `Ord` (same-name collisions in `--flat` layouts),
             // the `BTreeSet` keeps a stable winner (first insert wins on ties).
             let mut sorted: Vec<&Type> = types.iter().collect();
             sorted.sort_by(|a, b| a.dedup_cmp(b));
@@ -31,7 +31,7 @@ impl TypeTree {
                 .flatten()
                 .map(|ty| (ty.clone(), arch_mask(ty.arches())))
                 .collect();
-            let mut seen = HashSet::new();
+            let mut seen = HashSet::default();
             let mut names: BTreeMap<_, Vec<(windows_metadata::TypeName, i32, bool)>> =
                 BTreeMap::new();
             while let Some((ty, emitted_arches)) = pending.pop() {
