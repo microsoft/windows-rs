@@ -31,7 +31,7 @@ impl Config<'_> {
             }
         }
 
-        let mut names = HashSet::new();
+        let mut names = HashSet::default();
         for ty in types.values().flatten() {
             if let Type::CppStruct(record) = ty {
                 collect(record, &mut names);

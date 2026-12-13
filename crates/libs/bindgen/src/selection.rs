@@ -115,7 +115,7 @@ impl Selection {
     #[track_caller]
     pub fn resolve(reader: &Reader, entries: &[ResolvedFilter], references: &References) -> Self {
         let mut rules = NameRules::new(entries);
-        let mut requests = HashMap::<TypeName, Request>::new();
+        let mut requests = HashMap::<TypeName, Request>::default();
         let mut selection = Self::default();
 
         for entry in entries {
@@ -487,7 +487,7 @@ fn resolve_methods(defs: &[MethodDef], member: &str, include: bool) -> Vec<Metho
 /// overrides, and metadata overload names otherwise. Overloads without metadata names are
 /// numbered in declaration order as `Name`, `Name2`, and so on, like the methods that are emitted.
 fn method_filter_names(defs: &[MethodDef]) -> Vec<String> {
-    let mut overloads = HashMap::<String, u32>::new();
+    let mut overloads = HashMap::<String, u32>::default();
     defs.iter()
         .map(|method| {
             if method.flags().contains(MethodAttributes::SpecialName)

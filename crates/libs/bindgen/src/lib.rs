@@ -8,6 +8,7 @@ mod derive;
 mod derive_writer;
 mod format;
 mod guid;
+mod hash;
 mod implements;
 mod io;
 mod package_writer;
@@ -32,6 +33,7 @@ use config::*;
 use derive::*;
 use derive_writer::*;
 use guid::*;
+use hash::{HashMap, HashSet};
 use implements::*;
 use io::*;
 use package_writer::*;
@@ -85,6 +87,7 @@ pub struct Bindgen {
     implement: Option<Vec<String>>,
     compose: Vec<String>,
     rustfmt: Option<String>,
+    rustfmt_path: std::sync::OnceLock<std::ffi::OsString>,
     layout: Layout,
     style: Style,
     extern_fns: bool,
@@ -754,7 +757,7 @@ impl Bindgen {
             link,
             namespace: "",
             shadowed_prelude: &shadowed_prelude,
-            event_only_delegates: &HashSet::new(),
+            event_only_delegates: &HashSet::default(),
             self_ty: None,
             self_generics: Vec::new(),
             prunable: std::sync::Arc::new(BTreeSet::new()),
@@ -901,8 +904,8 @@ fn expand_input(input: &[Input], input_default: bool) -> Vec<File> {
 
 /// Finds delegates used only as event-handler parameters.
 fn compute_event_only_delegates(config: &Config) -> HashSet<TypeName> {
-    let mut event_delegates: HashSet<TypeName> = HashSet::new();
-    let mut non_event_delegates: HashSet<TypeName> = HashSet::new();
+    let mut event_delegates: HashSet<TypeName> = HashSet::default();
+    let mut non_event_delegates: HashSet<TypeName> = HashSet::default();
 
     for type_set in config.plan.types.values() {
         for ty in type_set {

@@ -179,9 +179,9 @@ impl Reader {
 
         let mut reader = Self {
             index,
-            namespaces: HashSet::new(),
-            enum_members: HashMap::new(),
-            cache: RwLock::new(HashMap::new()),
+            namespaces: HashSet::default(),
+            enum_members: HashMap::default(),
+            cache: RwLock::new(HashMap::default()),
             project_numerics,
             legacy,
         };
@@ -329,7 +329,7 @@ impl Reader {
     }
 
     pub fn type_names(&self, namespace: &str) -> impl Iterator<Item = TypeName> {
-        let mut names = HashSet::new();
+        let mut names = HashSet::default();
         if let Some(namespace) = self.namespaces.get(namespace) {
             for (_, item) in self.index.namespace_items(namespace) {
                 if let Some(name) = self.item_name(item) {

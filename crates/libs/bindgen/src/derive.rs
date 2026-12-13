@@ -4,7 +4,7 @@ pub struct Derive(HashMap<TypeName, Vec<String>>);
 
 impl Derive {
     pub fn new(reader: &Reader, types: &TypeMap, derive: &[&str]) -> Self {
-        let mut map = HashMap::new();
+        let mut map = HashMap::default();
 
         for derive in derive {
             let Some((name, derive)) = derive.split_once('=') else {

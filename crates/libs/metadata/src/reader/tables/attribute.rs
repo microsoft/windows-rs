@@ -25,6 +25,34 @@ impl<'a> Attribute<'a> {
         self.decode(1)
     }
 
+    /// Reads the first fixed argument without decoding the whole value, when the constructor's
+    /// first parameter is `int32` or a value type (an enum) and so is stored as an `int32`.
+    pub(crate) fn first_i32(&self) -> Option<i32> {
+        let signature = match self.ctor() {
+            AttributeType::MethodDef(row) => row.file().blob(row.pos(), MethodDef::TABLE, 4),
+            AttributeType::MemberRef(row) => row.file().blob(row.pos(), MemberRef::TABLE, 2),
+        };
+
+        // HASTHIS, one parameter, a void return type, and an i32 or enum parameter.
+        let [
+            0x20,
+            1,
+            ELEMENT_TYPE_VOID,
+            ELEMENT_TYPE_I4 | ELEMENT_TYPE_VALUETYPE,
+            ..,
+        ] = *signature
+        else {
+            return None;
+        };
+
+        // The prolog, the fixed argument, and no named arguments. Other layouts use `value`.
+        let [1, 0, a, b, c, d, 0, 0] = *self.file().blob(self.pos(), Self::TABLE, 2) else {
+            return None;
+        };
+
+        Some(i32::from_le_bytes([a, b, c, d]))
+    }
+
     pub fn value(&self) -> Vec<(String, Value)> {
         let signature = self.ctor().signature(&[]);
         debug_assert_eq!(signature.flags, MethodCallAttributes::HASTHIS);

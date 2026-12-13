@@ -69,16 +69,16 @@ impl BindingPlan {
             types,
             external,
             implemented,
-            methods: HashMap::new(),
+            methods: HashMap::default(),
         };
 
-        let mut interfaces = HashMap::new();
+        let mut interfaces = HashMap::default();
         let mut include = |interface: Interface| {
             interfaces
                 .entry((interface.def, GenericType::arguments(&interface.generics)))
                 .or_insert(interface);
         };
-        let mut native = HashSet::new();
+        let mut native = HashSet::default();
         for ty in plan.types.values().flatten() {
             let required = match ty {
                 Type::Interface(interface) => {

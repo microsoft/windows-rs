@@ -8,7 +8,7 @@ pub struct MethodNames {
 impl MethodNames {
     pub fn new() -> Self {
         Self {
-            map: HashMap::new(),
+            map: HashMap::default(),
         }
     }
 

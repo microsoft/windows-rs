@@ -85,22 +85,20 @@ impl<'a> TypeDef<'a> {
     }
 
     pub fn properties(&self) -> RowIterator<'a, Property<'a>> {
-        // PropertyMap is not a sorted table, so find the type's row by scanning.
-        self.map_rows::<PropertyMap>()
-            .find(|map| map.parent() == *self)
+        self.map_row::<PropertyMap>()
             .map_or_else(|| self.empty_rows(), |map| map.properties())
     }
 
     pub fn events(&self) -> RowIterator<'a, Event<'a>> {
-        // EventMap is not a sorted table, so find the type's row by scanning.
-        self.map_rows::<EventMap>()
-            .find(|map| map.parent() == *self)
+        self.map_row::<EventMap>()
             .map_or_else(|| self.empty_rows(), |map| map.events())
     }
 
-    fn map_rows<R: AsRow<'a>>(&self) -> RowIterator<'a, R> {
+    fn map_row<R: AsRow<'a>>(&self) -> Option<R> {
         let row = self.to_row();
-        RowIterator::new(row.index, row.file, self.file().rows(R::TABLE))
+        self.file()
+            .map_row(R::TABLE, row.pos)
+            .map(|pos| R::from_row(Row::new(row.index, row.file, pos)))
     }
 
     fn empty_rows<R: AsRow<'a>>(&self) -> RowIterator<'a, R> {

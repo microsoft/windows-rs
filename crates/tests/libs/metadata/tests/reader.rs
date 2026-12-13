@@ -332,6 +332,101 @@ fn in_memory_roundtrip() {
 }
 
 #[test]
+fn keyed_lookups() {
+    let mut file = writer::File::new("test");
+    let object = file.TypeRef("System", "Object");
+    let first = file.TypeRef("Test", "FirstAttribute");
+    let second = file.TypeRef("Test", "SecondAttribute");
+    let signature = Signature {
+        flags: MethodCallAttributes::HASTHIS,
+        types: vec![Type::I32],
+        ..Default::default()
+    };
+    let first = file.MemberRef(".ctor", &signature, writer::MemberRefParent::TypeRef(first));
+    let second = file.MemberRef(
+        ".ctor",
+        &signature,
+        writer::MemberRefParent::TypeRef(second),
+    );
+    let attribute = |file: &mut writer::File, parent, ctor, value| {
+        file.Attribute(
+            parent,
+            writer::AttributeType::MemberRef(ctor),
+            &[(String::new(), Value::I32(value))],
+        );
+    };
+
+    let outer = file.TypeDef(
+        "Test",
+        "Outer",
+        writer::TypeDefOrRef::TypeRef(object),
+        TypeAttributes::Public,
+    );
+    let a = file.Field("A", &Type::I32, FieldAttributes::Public);
+    let b = file.Field("B", &Type::I32, FieldAttributes::Public);
+    let method = file.MethodDef(
+        "Method",
+        &Signature::default(),
+        MethodAttributes::Public,
+        MethodImplAttributes::default(),
+    );
+    let inner = file.TypeDef(
+        "Test",
+        "Inner",
+        writer::TypeDefOrRef::TypeRef(object),
+        TypeAttributes::NestedPublic,
+    );
+    file.NestedClass(inner, outer);
+    file.GenericParam(
+        "T",
+        writer::TypeOrMethodDef::TypeDef(outer),
+        0,
+        GenericParamAttributes::default(),
+    );
+    file.Constant(writer::HasConstant::Field(a), &Value::I32(1));
+    file.Constant(writer::HasConstant::Field(b), &Value::I32(2));
+    attribute(&mut file, writer::HasAttribute::TypeDef(outer), first, 1);
+    attribute(&mut file, writer::HasAttribute::TypeDef(outer), second, 2);
+    attribute(&mut file, writer::HasAttribute::TypeDef(inner), first, 3);
+    attribute(&mut file, writer::HasAttribute::Field(b), second, 4);
+    attribute(&mut file, writer::HasAttribute::MethodDef(method), first, 5);
+
+    fn values<'a>(row: impl HasAttributes<'a>) -> Vec<(&'a str, Value)> {
+        row.attributes()
+            .map(|attribute| (attribute.name(), attribute.value().remove(0).1))
+            .collect()
+    }
+
+    let index = reader::Index::new(vec![reader::File::new(file.into_stream()).unwrap()]);
+    let outer = index.expect("Test", "Outer");
+    let inner: Vec<_> = index.nested(outer).collect();
+    let [inner] = inner[..] else {
+        panic!("expected one nested type");
+    };
+    let fields: Vec<_> = outer.fields().collect();
+    let method = outer.methods().next().unwrap();
+
+    assert_eq!(inner.name(), "Inner");
+    assert_eq!(
+        values(outer),
+        [
+            ("FirstAttribute", Value::I32(1)),
+            ("SecondAttribute", Value::I32(2))
+        ]
+    );
+    assert_eq!(values(inner), [("FirstAttribute", Value::I32(3))]);
+    assert_eq!(values(fields[0]), []);
+    assert_eq!(values(fields[1]), [("SecondAttribute", Value::I32(4))]);
+    assert_eq!(values(method), [("FirstAttribute", Value::I32(5))]);
+    assert_eq!(fields[0].constant().unwrap().value(), Value::I32(1));
+    assert_eq!(fields[1].constant().unwrap().value(), Value::I32(2));
+    let params: Vec<_> = outer.generic_params().collect();
+    assert_eq!(params.len(), 1);
+    assert_eq!(params[0].name(), "T");
+    assert!(inner.generic_params().next().is_none());
+}
+
+#[test]
 fn type_index() {
     let index = reader::Index::new(vec![
         reader::File::new(windows_default::WINRT.to_vec()).unwrap(),

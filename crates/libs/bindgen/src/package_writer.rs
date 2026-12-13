@@ -280,15 +280,25 @@ impl Config<'_> {
     }
 }
 
+// Runs `f` on a fixed set of workers that pull items from a shared iterator. Each item writes
+// and formats its own file, so a thread per item only adds contention.
 fn for_each<I, F, T>(i: I, f: F)
 where
-    I: Iterator<Item = T>,
+    I: Iterator<Item = T> + Send,
     F: Fn(T) + Sync,
     T: Send,
 {
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let items = std::sync::Mutex::new(i);
+    let next = || items.lock().unwrap().next();
+
     std::thread::scope(|s| {
-        for item in i {
-            s.spawn(|| f(item));
+        for _ in 0..workers {
+            s.spawn(|| {
+                while let Some(item) = next() {
+                    f(item);
+                }
+            });
         }
     });
 }
