@@ -5,7 +5,7 @@ use filter_parser::{ResolvedFilter, ResolvedKind};
 /// class rather than their declaring interface.
 #[derive(Debug, Default)]
 pub struct Selection {
-    pub roots: BTreeSet<TypeName>,
+    roots: HashSet<TypeName>,
     pub methods: HashMap<TypeName, HashSet<MethodDef>>,
     explicit: HashSet<TypeName>,
     excluded: HashSet<TypeName>,
@@ -323,6 +323,13 @@ impl Selection {
 
     pub fn selects_type(&self, name: TypeName) -> bool {
         self.roots.contains(&name)
+    }
+
+    /// Returns the selected roots in `TypeName` order.
+    pub fn sorted_roots(&self) -> Vec<TypeName> {
+        let mut roots: Vec<_> = self.roots.iter().copied().collect();
+        roots.sort_unstable();
+        roots
     }
 
     pub fn names_type(&self, namespace: &'static str, name: &'static str) -> bool {

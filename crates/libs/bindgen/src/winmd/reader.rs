@@ -59,7 +59,7 @@ fn make_struct(
         def,
         name,
         enclosing,
-        nested: BTreeMap::new(),
+        nested: Default::default(),
     };
     let mut anonymous = BTreeMap::new();
     for child in index.nested(def) {
@@ -77,6 +77,7 @@ fn make_struct(
         .map(|(index, child)| (child, index))
         .collect();
 
+    let mut nested = BTreeMap::new();
     for (position, nested_def) in index.nested(def).enumerate() {
         if nested_def.category() == TypeCategory::Struct {
             let name = if legacy {
@@ -87,7 +88,7 @@ fn make_struct(
                     None => format!("{}_{}", ty.name, nested_def.name()),
                 }
             };
-            ty.nested.insert(
+            nested.insert(
                 nested_def.name(),
                 make_struct(
                     nested_def,
@@ -98,6 +99,7 @@ fn make_struct(
             );
         }
     }
+    ty.nested = Arc::new(nested);
     ty
 }
 
@@ -129,6 +131,45 @@ fn has_numerics(index: &windows_metadata::reader::Index) -> bool {
 }
 
 type CachedTypes = Arc<OnceLock<Arc<[Type]>>>;
+
+/// Looks up cached names by borrowed strings. Hashing and equality match `TypeName`.
+trait NameKey {
+    fn key(&self) -> (&str, &str);
+}
+
+impl NameKey for TypeName {
+    fn key(&self) -> (&str, &str) {
+        (self.0, self.1)
+    }
+}
+
+impl NameKey for (&str, &str) {
+    fn key(&self) -> (&str, &str) {
+        *self
+    }
+}
+
+impl<'a> std::borrow::Borrow<dyn NameKey + 'a> for TypeName {
+    fn borrow(&self) -> &(dyn NameKey + 'a) {
+        self
+    }
+}
+
+impl std::hash::Hash for dyn NameKey + '_ {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let (namespace, name) = self.key();
+        namespace.hash(state);
+        name.hash(state);
+    }
+}
+
+impl PartialEq for dyn NameKey + '_ {
+    fn eq(&self, other: &Self) -> bool {
+        self.key() == other.key()
+    }
+}
+
+impl Eq for dyn NameKey + '_ {}
 
 pub struct Reader {
     index: &'static windows_metadata::reader::Index,
@@ -429,10 +470,19 @@ impl Reader {
             (root, Some(nested.to_string()))
         });
         let name = windows_metadata::trim_tick(name);
-        let types = self
-            .find_name(namespace, name)
-            .map(|name| self.types(name))
-            .unwrap_or_default();
+        // A name resolves to cached types exactly when `find_name` finds it, so a resolved entry
+        // can skip `find_name`.
+        let cached = self
+            .cache
+            .read()
+            .unwrap()
+            .get(&(namespace, name) as &dyn NameKey)
+            .and_then(|cached| cached.get().cloned());
+        let types = cached.unwrap_or_else(|| {
+            self.find_name(namespace, name)
+                .map(|name| self.types(name))
+                .unwrap_or_default()
+        });
         (0..types.len()).filter_map(move |index| {
             let mut ty = types[index].clone();
             if let Some(nested) = &nested {
