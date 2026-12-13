@@ -3032,6 +3032,12 @@ pub struct PROPVARIANT {
     pub Anonymous: PROPVARIANT_0,
 }
 #[cfg(all(feature = "Win32_Foundation", feature = "Win32_System_Variant"))]
+impl Clone for PROPVARIANT {
+    fn clone(&self) -> Self {
+        unsafe { core::mem::transmute_copy(self) }
+    }
+}
+#[cfg(all(feature = "Win32_Foundation", feature = "Win32_System_Variant"))]
 impl Default for PROPVARIANT {
     fn default() -> Self {
         unsafe { core::mem::zeroed() }

@@ -214,13 +214,6 @@ pub fn module_name(def: MethodDef) -> String {
     }
 }
 
-/// The legacy `windows` crate implements `Clone`, `Drop`, and conversions for these variant
-/// types by hand, since they own the values they hold.
-pub fn is_variant(name: TypeName) -> bool {
-    name == TypeName("Windows.Win32.System.Variant", "VARIANT")
-        || name == TypeName("Windows.Win32.System.Com.StructuredStorage", "PROPVARIANT")
-}
-
 /// Resolves the enum named by a legacy `AssociatedEnumAttribute` in the method's namespace.
 pub fn associated_enum(param: MethodParam, namespace: &str, reader: &Reader) -> Option<Type> {
     let attribute = param

@@ -412,8 +412,6 @@ impl CppStruct {
 
         if config.bindgen.style.is_sys() || is_copyable {
             derive.extend(["Clone", "Copy"]);
-        } else if config.reader.legacy() && legacy::is_variant(self.type_name()) {
-            // The `windows` crate extensions implement `Clone`.
         } else if has_explicit_layout {
             manual_clone = Some(quote! {
                 #cfg
