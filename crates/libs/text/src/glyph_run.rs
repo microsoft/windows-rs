@@ -103,9 +103,9 @@ pub struct GlyphRun {
 pub struct Glyph {
     /// The glyph id in the run's font face.
     pub id: u16,
-    /// The native glyph origin in layout coordinates, with its advance and shaping offset
-    /// applied. Draw a zero-advance glyph at this point using the run's orientation and
-    /// sideways flag. For horizontal non-sideways text this is the left end of its advance.
+    /// The glyph origin in layout coordinates, with the preceding advances and the glyph's
+    /// shaping offset applied, as DirectWrite computes it. Draw a zero-advance glyph at this
+    /// point using the run's orientation and sideways flag.
     pub position: Vector2,
     /// The advance of the glyph along the run's baseline.
     pub advance: f32,
@@ -149,6 +149,9 @@ pub(crate) struct Collector<'a> {
     // drawing runs whose text is not part of the layout's text.
     end: usize,
     inline: Option<(Vector2, GlyphOrientation)>,
+    // Scratch buffers for the glyph origins of the current run, reused across runs.
+    origins: Vec<Vector2>,
+    zero_advances: Vec<f32>,
 }
 
 impl<'a> Collector<'a> {
@@ -160,6 +163,8 @@ impl<'a> Collector<'a> {
             face: None,
             end: 0,
             inline: None,
+            origins: Vec::new(),
+            zero_advances: Vec::new(),
         };
         collector.draw(layout);
         collector.runs.unwrap()
@@ -173,6 +178,8 @@ impl<'a> Collector<'a> {
             face: None,
             end: 0,
             inline: None,
+            origins: Vec::new(),
+            zero_advances: Vec::new(),
         };
         collector.draw(layout);
         collector.decorations.unwrap()
@@ -211,43 +218,55 @@ fn glyph_run(
 ) -> GlyphRun {
     let count = run.glyphCount as usize;
     let is_right_to_left = run.bidiLevel & 1 == 1;
-    let (ids, advances, offsets) = unsafe {
+    let (ids, advances) = unsafe {
         (
             slice(run.glyphIndices, count),
             slice(run.glyphAdvances, count),
-            slice(run.glyphOffsets, count),
         )
     };
 
     let is_sideways = run.isSideways.as_bool();
+    let origins = &mut collector.origins;
+    origins.clear();
+    origins.resize(count * if is_sideways { 2 } else { 1 }, Vector2::zero());
+    let (origins, intrinsic) = origins.split_at_mut(count);
+    if count != 0 {
+        unsafe {
+            factory()
+                .ComputeGlyphOrigins(run, Vector2::zero(), origins.as_mut_ptr())
+                .unwrap();
+        }
+        if is_sideways {
+            // A sideways draw applies each glyph's intrinsic vertical origin itself, so
+            // subtract the origins of the same glyphs without advances, offsets, or bidi level.
+            // The copy borrows the run's font face and is never dropped.
+            let mut unshaped = unsafe { std::ptr::read(run) };
+            collector.zero_advances.resize(count, 0.0);
+            unshaped.glyphAdvances = collector.zero_advances.as_ptr();
+            unshaped.glyphOffsets = std::ptr::null();
+            unshaped.bidiLevel = 0;
+            unsafe {
+                factory()
+                    .ComputeGlyphOrigins(&unshaped, Vector2::zero(), intrinsic.as_mut_ptr())
+                    .unwrap();
+            }
+            for (origin, intrinsic) in origins.iter_mut().zip(intrinsic.iter()) {
+                *origin = *origin - *intrinsic;
+            }
+        }
+    }
+
     let (origin, orientation) = match collector.inline {
         Some((offset, rotation)) => (offset + rotation.rotate(origin), rotation.add(orientation)),
         None => (origin, orientation),
     };
     let rotation = orientation.with_sideways(is_sideways);
-    let mut pen = 0.0;
     let mut glyphs: Vec<Glyph> = (0..count)
-        .map(|index| {
-            let advance = advances[index];
-            let offset = offsets.get(index).copied().unwrap_or_default();
-
-            // A right-to-left glyph occupies the advance to the left of the pen, and its
-            // offset moves it in the reading direction.
-            let x = if is_right_to_left {
-                pen -= advance;
-                pen - offset.advanceOffset
-            } else {
-                let x = pen + offset.advanceOffset;
-                pen += advance;
-                x
-            };
-
-            Glyph {
-                id: ids[index],
-                position: origin + rotation.rotate(Vector2::new(x, -offset.ascenderOffset)),
-                advance,
-                text_position: 0,
-            }
+        .map(|index| Glyph {
+            id: ids[index],
+            position: origin + rotation.rotate(collector.origins[index]),
+            advance: advances[index],
+            text_position: 0,
         })
         .collect();
 
