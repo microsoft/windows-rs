@@ -1,7 +1,7 @@
 use super::*;
 
 pub struct Blobs {
-    map: HashMap<Vec<u8>, BlobId>,
+    map: Interner,
     stream: Vec<u8>,
 }
 
@@ -38,12 +38,13 @@ impl Blobs {
             return BlobId(0);
         }
 
-        if let Some(pos) = self.map.get(value) {
-            return *pos;
+        let hash = Interner::hash(value);
+        if let Some(id) = self.map.get(hash, |id| self.get(BlobId(id)) == value) {
+            return BlobId(id);
         }
 
         let pos = BlobId(self.stream.len().try_into().unwrap());
-        self.map.insert(value.to_vec(), pos);
+        self.map.insert(hash, pos.0);
         let len = value.len();
 
         match len {

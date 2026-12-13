@@ -180,7 +180,14 @@ fn merge(reps: usize) {
                 .merge()
                 .unwrap();
         });
-        println!(" {}", std::fs::metadata(&out).unwrap().len());
+        let bytes = std::fs::read(&out).unwrap();
+        let mut hasher = std::hash::DefaultHasher::new();
+        std::hash::Hash::hash(&bytes, &mut hasher);
+        println!(
+            " {} {:016x}",
+            bytes.len(),
+            std::hash::Hasher::finish(&hasher)
+        );
     }
 
     let _ = std::fs::remove_file(out);

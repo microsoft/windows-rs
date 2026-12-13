@@ -63,20 +63,29 @@ impl File {
             })
             .collect();
 
-        // Row IDs and heap offsets depend on insertion order; compare their contents instead.
-        for attributes in self.Attribute.values_mut() {
-            attributes.sort_by_key(|attribute| {
-                let AttributeType::MemberRef(ctor) = attribute.Type;
-                (
-                    constructors[ctor.0 as usize],
-                    self.blobs.get(attribute.Value),
-                )
-            });
+        // Rank constructors by content so attributes can be compared by rank.
+        let mut order: Vec<_> = (0..constructors.len()).collect();
+        order.sort_by_key(|index| constructors[*index]);
+        let mut ranks = vec![0; constructors.len()];
+        for pair in order.windows(2) {
+            let [previous, next] = *pair else {
+                unreachable!()
+            };
+            ranks[next] =
+                ranks[previous] + usize::from(constructors[previous] != constructors[next]);
         }
 
-        self.records
-            .Attribute
-            .extend(self.Attribute.values().flatten());
+        // Row IDs and heap offsets depend on insertion order; compare their contents instead.
+        let mut attributes = std::mem::take(&mut self.Attribute);
+        attributes.sort_by(|left, right| {
+            let AttributeType::MemberRef(left_ctor) = left.Type;
+            let AttributeType::MemberRef(right_ctor) = right.Type;
+            left.Parent
+                .cmp(&right.Parent)
+                .then_with(|| ranks[left_ctor.0 as usize].cmp(&ranks[right_ctor.0 as usize]))
+                .then_with(|| self.blobs.get(left.Value).cmp(self.blobs.get(right.Value)))
+        });
+        self.records.Attribute.extend(attributes);
 
         self.records
             .GenericParam

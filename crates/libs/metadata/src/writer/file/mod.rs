@@ -6,6 +6,9 @@ mod rec;
 mod blobs;
 use blobs::*;
 
+mod interner;
+use interner::*;
+
 mod strings;
 use strings::*;
 
@@ -20,17 +23,20 @@ pub struct File {
     records: rec::Records,
     reference: Option<std::sync::Arc<reader::Index>>,
 
-    TypeRef: HashMap<String, HashMap<String, TypeRef>>,
-    TypeSpec: HashMap<BlobId, TypeSpec>,
-    AssemblyRef: HashMap<String, AssemblyRef>,
-    ModuleRef: HashMap<String, ModuleRef>,
-    MemberRef: HashMap<rec::MemberRef, MemberRef>,
+    TypeRef: FxHashMap<String, FxHashMap<String, TypeRef>>,
+    TypeSpec: FxHashMap<BlobId, TypeSpec>,
+    AssemblyRef: FxHashMap<String, AssemblyRef>,
+    ModuleRef: FxHashMap<String, ModuleRef>,
+    MemberRef: FxHashMap<rec::MemberRef, MemberRef>,
     member_ref_signatures: Vec<Signature>,
 
-    // Sorted staging keeps deferred tables reproducible.
+    // Sorted staging keeps deferred tables reproducible. Attributes are sorted when written.
     Constant: BTreeMap<HasConstant, rec::Constant>,
-    Attribute: BTreeMap<HasAttribute, Vec<rec::Attribute>>,
+    Attribute: Vec<rec::Attribute>,
     GenericParam: BTreeMap<TypeOrMethodDef, Vec<rec::GenericParam>>,
+
+    // Reused to encode blobs before they are interned.
+    scratch: Vec<u8>,
 }
 
 impl File {
@@ -201,7 +207,7 @@ impl File {
         debug_assert!(!generics.is_empty());
         let type_ref = self.GenericTypeRef(namespace, name, generics.len());
 
-        let mut buffer = vec![];
+        let mut buffer = self.scratch();
         buffer.push(ELEMENT_TYPE_GENERICINST);
         buffer.push(ELEMENT_TYPE_CLASS);
         buffer.write_compressed(TypeDefOrRef::TypeRef(type_ref).encode() as usize);
@@ -211,7 +217,7 @@ impl File {
             self.Type(ty, &mut buffer);
         }
 
-        let signature = self.blobs.insert(&buffer);
+        let signature = self.blob(buffer);
 
         if let Some(pos) = self.TypeSpec.get(&signature) {
             return *pos;
@@ -385,14 +391,11 @@ impl File {
     ) {
         let value = self.AttributeValue(value);
 
-        self.Attribute
-            .entry(parent)
-            .or_default()
-            .push(rec::Attribute {
-                Parent: parent,
-                Type: ty,
-                Value: value,
-            });
+        self.Attribute.push(rec::Attribute {
+            Parent: parent,
+            Type: ty,
+            Value: value,
+        });
     }
 
     pub fn Constant(&mut self, parent: HasConstant, value: &Value) {
@@ -628,16 +631,17 @@ impl File {
     /// Writes the `Type` into a `FileSig` buffer and stores it in the file, returning the blob
     /// offset.
     fn FieldSig(&mut self, ty: &Type) -> BlobId {
-        let mut buffer = vec![0x6]; // FIELD
+        let mut buffer = self.scratch();
+        buffer.push(0x6); // FIELD
         self.Type(ty, &mut buffer);
-        self.blobs.insert(&buffer)
+        self.blob(buffer)
     }
 
     /// Stores a method signature and returns its blob offset.
     fn MethodDefSig(&mut self, signature: &Signature) -> BlobId {
-        let mut buffer = Vec::new();
+        let mut buffer = self.scratch();
         self.Signature(signature, &mut buffer);
-        self.blobs.insert(&buffer)
+        self.blob(buffer)
     }
 
     fn Signature(&mut self, signature: &Signature, buffer: &mut Vec<u8>) {
@@ -651,13 +655,26 @@ impl File {
     }
 
     fn ConstantValue(&mut self, value: &Value) -> BlobId {
-        let mut buffer = vec![];
+        let mut buffer = self.scratch();
         buffer.write_value(value);
-        self.blobs.insert(&buffer)
+        self.blob(buffer)
+    }
+
+    fn scratch(&mut self) -> Vec<u8> {
+        let mut buffer = std::mem::take(&mut self.scratch);
+        buffer.clear();
+        buffer
+    }
+
+    /// Stores the blob encoded in a buffer from `scratch` and returns the buffer for reuse.
+    fn blob(&mut self, buffer: Vec<u8>) -> BlobId {
+        let id = self.blobs.insert(&buffer);
+        self.scratch = buffer;
+        id
     }
 
     fn AttributeValue(&mut self, values: &[(String, Value)]) -> BlobId {
-        let mut buffer = vec![];
+        let mut buffer = self.scratch();
         buffer.write_u16(1); // prolog
 
         let mut count = 0;
@@ -699,6 +716,6 @@ impl File {
             buffer.write_value(value);
         }
 
-        self.blobs.insert(&buffer)
+        self.blob(buffer)
     }
 }
