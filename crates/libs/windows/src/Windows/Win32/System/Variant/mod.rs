@@ -746,6 +746,12 @@ pub struct VARIANT {
     pub Anonymous: VARIANT_0,
 }
 #[cfg(all(feature = "Win32_Foundation", feature = "Win32_System_Com", feature = "Win32_System_Ole"))]
+impl Clone for VARIANT {
+    fn clone(&self) -> Self {
+        unsafe { core::mem::transmute_copy(self) }
+    }
+}
+#[cfg(all(feature = "Win32_Foundation", feature = "Win32_System_Com", feature = "Win32_System_Ole"))]
 impl Default for VARIANT {
     fn default() -> Self {
         unsafe { core::mem::zeroed() }

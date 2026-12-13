@@ -54,9 +54,10 @@ fn const_ptr_path() {
 #[test]
 fn const_ptr_variant() -> Result<()> {
     unsafe {
-        let variant = InitPropVariantFromStringVector(Some(&[w!("first"), w!("second")]))?;
+        let mut variant = InitPropVariantFromStringVector(Some(&[w!("first"), w!("second")]))?;
         let result = PropVariantToBSTR(&variant)?;
         assert_eq!(result, "first; second");
+        PropVariantClear(&mut variant)?;
         Ok(())
     }
 }
