@@ -69,9 +69,36 @@ impl Rgba {
     pub const fn from_rgb8(r: u8, g: u8, b: u8) -> Self {
         Self::from_rgba8(r, g, b, 0xFF)
     }
+
+    const TRANSPARENT: Self = Self::from_rgba8(0, 0, 0, 0);
+
+    /// Mixes toward `to` by `t` from 0 to 1. Mixing premultiplied components keeps a fade to or
+    /// from transparent at one hue rather than passing through black.
+    pub fn mix(self, to: Self, t: f32) -> Self {
+        let a = self.a + (to.a - self.a) * t;
+        if a <= 0.0 {
+            return Self { a: 0.0, ..to };
+        }
+        let mix = |x: f32, y: f32| (x * self.a + (y * to.a - x * self.a) * t) / a;
+        Self {
+            r: mix(self.r, to.r),
+            g: mix(self.g, to.g),
+            b: mix(self.b, to.b),
+            a,
+        }
+    }
 }
 
 impl theme::Palette {
+    /// Resolves a color partway through a transition, where a missing color is transparent.
+    pub fn blend(&self, from: Option<Color>, to: Option<Color>, t: f32) -> Option<Rgba> {
+        if from == to {
+            return to.map(|color| self.resolve(color));
+        }
+        let resolve = |color: Option<Color>| color.map_or(Rgba::TRANSPARENT, |c| self.resolve(c));
+        Some(resolve(from).mix(resolve(to), t))
+    }
+
     pub fn resolve(&self, color: Color) -> Rgba {
         match color {
             Color::Rgba(r, g, b, a) => Rgba::from_rgba8(r, g, b, a),
@@ -161,8 +188,9 @@ impl Style {
 /// The interaction state used to choose a stack's style. A stack with a click handler has its
 /// own state; other stacks take the state of the nearest such ancestor, so the parts of a control
 /// respond together.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Interaction {
+    #[default]
     Rest,
     Hover,
     Pressed,
@@ -186,5 +214,41 @@ impl Styles {
             Interaction::Pressed => self.pressed.over(self.rest),
             Interaction::Disabled => self.disabled.over(self.rest),
         }
+    }
+}
+
+/// A stack's change from one interaction style to the next.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Fade {
+    /// The state painted last, or `None` before the first frame.
+    shown: Option<Interaction>,
+    from: Interaction,
+    /// When the change started, or `None` when there is none.
+    start: Option<Instant>,
+}
+
+impl Fade {
+    /// The length of control color changes, as in Fluent's fast control animations.
+    pub const DURATION: Duration = Duration::from_millis(83);
+
+    /// Records the state painted at `now`, starting a change if it differs from the state painted
+    /// last. Returns the state changing from and the progress toward `to`, from 0 to 1.
+    pub fn step(&mut self, to: Interaction, now: Instant, animate: bool) -> (Interaction, f32) {
+        if self.shown != Some(to) {
+            if let Some(shown) = self.shown {
+                self.from = shown;
+                self.start = Some(now);
+            }
+            self.shown = Some(to);
+        }
+        let Some(start) = self.start else {
+            return (to, 1.0);
+        };
+        let t = (now - start).as_secs_f32() / Self::DURATION.as_secs_f32();
+        if t >= 1.0 || !animate {
+            self.start = None;
+            return (to, 1.0);
+        }
+        (self.from, t)
     }
 }

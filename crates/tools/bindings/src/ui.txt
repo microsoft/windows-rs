@@ -9,25 +9,37 @@
     CloseClipboard
     COMPOSITIONFORM
     CPS_CANCEL
+    CREATESTRUCTW
+    CreateWindowExW
+    CS_HREDRAW
+    CS_VREDRAW
+    CW_USEDEFAULT
     DefWindowProcW
+    DestroyWindow
+    DispatchMessageW
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
     DwmSetWindowAttribute
     DWMWA_USE_IMMERSIVE_DARK_MODE
     EmptyClipboard
     GCS_COMPSTR
     GCS_CURSORPOS
     GCS_RESULTSTR
+    GetCaretBlinkTime
     GetClientRect
     GetClipboardData
     GetDpiForWindow
     GetKeyState
+    GetWindowLongPtrW
     GetWindowRect
     GlobalAlloc
     GlobalFree
     GlobalLock
     GlobalUnlock
     GMEM_MOVEABLE
+    GWLP_USERDATA
     HKEY_CURRENT_USER
     IACE_DEFAULT
+    IDC_ARROW
     ImmAssociateContextEx
     ImmGetCompositionStringW
     ImmGetContext
@@ -37,16 +49,31 @@
     ImmSetCompositionWindow
     ISC_SHOWUICOMPOSITIONWINDOW
     IsClipboardFormatAvailable
+    KillTimer
+    LoadCursorW
+    MSG
+    MsgWaitForMultipleObjectsEx
+    MWMO_INPUTAVAILABLE
     NI_COMPOSITIONSTR
     OpenClipboard
+    PeekMessageW
+    PM_REMOVE
+    PostMessageW
+    PostQuitMessage
+    QS_ALLINPUT
     RegGetValueW
+    RegisterClassW
     ReleaseCapture
     RRF_RT_REG_DWORD
     ScreenToClient
     SetCapture
     SetClipboardData
+    SetProcessDpiAwarenessContext
+    SetTimer
+    SetWindowLongPtrW
     SetWindowPos
     ShowWindow
+    SPI_GETCLIENTAREAANIMATION
     SPI_GETWHEELSCROLLLINES
     SW_SHOWNORMAL
     SWP_NOACTIVATE
@@ -55,6 +82,7 @@
     SystemParametersInfoW
     TME_LEAVE
     TrackMouseEvent
+    TranslateMessage
     VK_BACK
     VK_CONTROL
     VK_DELETE
@@ -72,8 +100,10 @@
     VK_SPACE
     VK_TAB
     VK_UP
+    WAIT_FAILED
     WHEEL_DELTA
     WHEEL_PAGESCROLL
+    WM_APP
     WM_CAPTURECHANGED
     WM_CHAR
     WM_DESTROY
@@ -91,7 +121,13 @@
     WM_MOUSELEAVE
     WM_MOUSEMOVE
     WM_MOUSEWHEEL
+    WM_NCCREATE
+    WM_NCDESTROY
     WM_PAINT
+    WM_QUIT
     WM_SETFOCUS
     WM_SETTINGCHANGE
     WM_SIZE
+    WM_TIMER
+    WNDCLASSW
+    WS_OVERLAPPEDWINDOW

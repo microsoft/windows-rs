@@ -244,40 +244,13 @@ bounded experiment that can disprove the claimed improvement.
   control toolkit. Keep its missing accessibility and input capabilities explicit. An owned
   Direct3D backend remains unproven: rendering/text primitives do not settle editing, IME, focus,
   or accessibility.
-- **Standalone Canvas toolkit: bounded experiment, in progress.** Reopens the owned-backend
-  question. Changed premise: dense workloads showed WinUI layout and per-element rendering, not
-  Reactor or ABI calls, dominate Reactor's cost, while a Canvas surface scaled with visible area.
-  The experiment builds a single-line text field, buttons, and a virtualized list on
-  `windows-window`, Canvas, and windows-text, without WinUI. It passes only if IME composition
-  (Japanese IME, candidate window placement), selection, clipboard, focus and keyboard
-  navigation, and visible-row scrolling work without framework workarounds in application code;
-  the application is no larger than its Reactor equivalent; and startup, working set, and CPU per
-  update are measured against the composition and Reactor baselines on a quiet machine. UI
-  Automation providers are deferred, but widgets carry stable identity, role, name, submitted
-  bounds, and actions so accessibility is an adapter rather than a redesign. Stop if the text field
-  or focus model needs application workarounds or keeps growing without converging. A pass does not
-  establish accessibility, TSF, touch, or cross-platform support. Evidence so far, from the same
-  10k-row Contacts app in both (`crates/samples/ui/contacts`, `crates/samples/reactor/contacts`,
-  release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192 lines; startup to idle 0.3 vs
-  1.2-1.4 s; working set 52 vs 258-283 MB (empty counters: 46 vs 90 MB); filter CPU under 8 vs
-  about 95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. Reactor declares every
-  `ListView` item per update and WinUI animates scrolling, so these are not per-frame costs. Not
-  yet verified: Japanese IME end to end, high-DPI candidate placement, and the composition
-  baseline. Controls are composites of public styled stacks and labels (`controls.rs`): theme
-  color roles resolve at paint time, and stacks with a click handler give their subtree a shared
-  interaction state. A new control touches one file and no internal match sites; keep it that
-  way rather than adding built-in node kinds. Scroll views clip content and hit targets, take the
-  wheel innermost-first until a view reaches its end, and reveal keyboard focus. A popup owns its
-  open state like a scroll offset: its anchor toggles it; an invoked item, Escape, an outside
-  press, or window deactivation closes it. Its content is drawn over everything, and only the
-  topmost popup takes input and Tab/arrow focus. Not built: popup shadows, initial focus on the
-  selected item, and side placement. The crate stays in windows-rs as Windows-first, not
-  Windows-only. The platform contract is `src/backend/mod.rs`: a backend supplies `run`, a
-  `TextSystem` that shapes single lines, `TextLine`, and a `Surface` with fill, stroke, clip, and
-  text. Only `src/backend/windows` names Canvas, windows-text, windows-window, or Win32; those are
-  `cfg(windows)` dependencies, and the Linux check in `no-default-features.yml` builds the core
-  against the uninhabited `unsupported` backend to keep it that way. Theme font names and icon
-  code points are still Windows strings, so another backend needs a font mapping.
+- **windows-ui: adopted direction, experimental.** A Reactor-style toolkit that draws its own
+  controls with Canvas and windows-text instead of hosting WinUI. Changed premise: dense workloads
+  showed WinUI layout and per-element rendering, not Reactor or ABI calls, dominate Reactor's
+  cost, and each Reactor control accumulated workarounds without becoming reliable. Same-app
+  measurements favor it by 4x or more on startup, memory, and CPU (see the windows-ui section).
+  Reopen Reactor-first only if accessibility or text editing cannot be built without the same
+  workaround growth. Plan, rules, and progress live in the windows-ui section below.
 When an experiment ends, update its decision, evidence, limitations, and reopening condition here
 before shelving or replacing it. Keep executable regressions in the owning test crate and unresolved
 reproductions in Focused Investigations or focused issues. Preserve the resulting invariant after
@@ -303,6 +276,88 @@ Keep this section to current decisions, not a chronological account of rewrites.
   or teardown, which cancel pending occurrences and can mask a replacement bug. Preserve
   the native submitted-input and routing fixtures described in the `test-reactor` README; neither
   submission nor their injected callback device loss proves physical display or native removal.
+
+### windows-ui
+
+`crates/libs/ui` (unpublished, branch `ui-experiment`) is treated as a potential product but kept
+experimental so the design can change quickly. It is Windows-first, not Windows-only, and stays in
+windows-rs. Samples are in `crates/samples/ui`. This section is the plan tracker: update the status
+and roadmap as milestones land, and keep it to current state rather than a history.
+
+Design rules:
+
+- Component/update/view with messages; declarations are diffed into a retained tree by key and
+  position. Nodes own focus, caret, selection, scroll offset, and popup open state.
+- Controls are composites of public styled stacks and labels (`controls.rs`). A new control
+  touches one file and no internal match sites; do not add built-in node kinds for controls.
+  Theme color roles resolve at paint time; a stack with a click handler gives its subtree a shared
+  interaction state.
+- Input hit-tests the last submitted geometry. Scroll views clip paint and hit targets, take the
+  wheel innermost-first until a view reaches its end, and reveal keyboard focus. A popup's anchor
+  toggles it; an invoked item, Escape, an outside press, or deactivation closes it; its content
+  draws over everything and only the topmost popup takes input and Tab/arrow focus.
+- The text field is controlled: the declaration decides the value, a rejected edit restores text
+  and caret and drops its undo step. Text offsets are UTF-8 bytes. IME uses IMM32 inline
+  composition.
+- Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`
+  that cancels on drop), `timer`, and `background`. The single-threaded executor in `task.rs`
+  runs on a clock the host passes to `Ui::tick`; the core never reads the real clock, so tests
+  use virtual instants. The Windows host ticks in each frame, posts `WM_APP` from wakers, and
+  sets a Win32 timer for `Ui::deadline`. Drop removed futures outside executor borrows.
+- The Windows backend owns its window class, window procedure, and frame loop
+  (`backend/windows/window.rs`), not windows-window: the host receives messages from
+  `WM_NCCREATE`, and the loop renders after every message. It waits with
+  `MsgWaitForMultipleObjectsEx(QS_ALLINPUT)` because `GetMessageW` handles messages sent from
+  other threads (the theme's `WM_SETTINGCHANGE` "ImmersiveColorSet") without returning, so they
+  would not be drawn until the next input. Messages a handler causes, such as `WM_SIZE` from
+  `SetWindowPos`, get default processing rather than reentering the host. `WM_DESTROY` posts
+  `WM_QUIT` unless `run` destroyed the window after a failure.
+- Motion: caret blink (system rate, focused window, no selection, restarts on typing), wheel
+  glides (150 ms ease-out toward a target; chaining uses targets; keyboard, scrollbar, and reveal
+  moves are immediate and cancel it), and 83 ms state-style fades on stacks. Animations start at
+  the next tick, not the event, and fades store only the from-state, so both ends follow live
+  theme changes. The host follows the system animation setting and keeps presenting while
+  `Ui::animating`; with animation off, everything is immediate.
+- The platform contract is `src/backend/mod.rs`: `run`, `spawn_background`, a `TextSystem`,
+  `TextLine`, and a `Surface` (fill, stroke, clip, text). Only `src/backend/windows` names
+  Canvas, windows-text, windows-threading, or Win32; they are `cfg(windows)` dependencies. The
+  Linux check in `no-default-features.yml` builds the core against the uninhabited
+  `unsupported` backend.
+- Lean on the platform text engine (DirectWrite, later CoreText) for shaping, wrapping, bidi,
+  fallback, and rendering instead of reimplementing GPUI's line wrapper and glyph atlas. The
+  retained tree is the layout cache.
+- Tests are headless WARP tests in `src/tests.rs` that drive `Ui` directly; check that each new
+  contract's tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo check -p
+  windows-ui --target x86_64-unknown-linux-gnu`, and Clippy with `-D warnings` on the crate and
+  samples.
+
+Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
+`crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
+lines; startup to idle 0.3 vs 1.2-1.4 s; working set 52 vs 258-283 MB; filter CPU under 8 vs about
+95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. The library is about 5.5k lines
+(4.6k without blanks and comments), excluding tests and generated bindings.
+
+Roadmap:
+
+| Milestone | Status |
+| --- | --- |
+| M1-M3: window, layout, buttons, focus, virtualized list, single-line text field with IME | Done |
+| M4: Contacts comparison with Reactor | Done |
+| M5: styled primitives, composite controls, light/dark theme, gallery | Done |
+| M6: scroll view, popups and ComboBox, platform seam | Done (accessibility deferred) |
+| M7: time - tasks, timers, background work, caret blink, smooth wheel, state fades | Done |
+| M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Next |
+| Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
+| Accessibility (one adapter shape for UIA and NSAccessibility) | Later |
+| Native-window popups, TSF, touch, images, multi-window | Later |
+
+Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
+high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel
+of M7 motion (glide length, fade length, frame pacing). Known gaps: no accessibility, high
+contrast, images, tooltips, multi-line text, popup shadows, initial focus on the selected item,
+side placement, or fades for text field and list row states. Fading label text colors has no
+pixel test. Precision touchpads glide each small delta; they may need direct scrolling. Theme
+font names and icon code points are Windows strings; another backend needs a font mapping.
 
 ## Conventions
 

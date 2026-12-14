@@ -64,6 +64,8 @@ pub(crate) enum Event {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Scroll {
+    /// Glides by a distance when animations are on.
+    Wheel(f64),
     By(f64),
     To(f64),
     Reveal(usize),
@@ -460,7 +462,7 @@ impl Input {
             }
             Event::Wheel { point, amount } => {
                 if let Some((id, distance)) = self.wheel_target(point, amount, root) {
-                    effects.scroll.push((id, Scroll::By(distance)));
+                    effects.scroll.push((id, Scroll::Wheel(distance)));
                 }
             }
             Event::KeyDown { key, shift, ctrl } => self.key_down(key, shift, ctrl, root, effects),
@@ -701,10 +703,13 @@ fn navigate(list: &ListState, viewport: f32, key: VirtualKey) -> Option<usize> {
 fn click(root: &Node, id: NodeId, effects: &mut Effects) {
     if let Some(Node {
         kind:
-            NodeKind::Stack(StackProps {
-                on_click: Some(callback),
-                ..
-            }),
+            NodeKind::Stack(
+                StackProps {
+                    on_click: Some(callback),
+                    ..
+                },
+                _,
+            ),
         ..
     }) = root.find(id)
     {

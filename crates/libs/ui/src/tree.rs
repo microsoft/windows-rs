@@ -18,7 +18,8 @@ pub(crate) struct Node {
 }
 
 pub(crate) enum NodeKind {
-    Stack(StackProps),
+    /// A stack and the transition between its interaction styles.
+    Stack(StackProps, Fade),
     Label {
         text: Text,
         color: Option<Color>,
@@ -41,6 +42,7 @@ pub(crate) struct PopupState {
 #[derive(Default)]
 pub(crate) struct ScrollState {
     pub offset: f64,
+    pub glide: Option<Glide>,
     /// The height of the child as last arranged.
     pub extent: f32,
 }
@@ -52,6 +54,33 @@ impl ScrollState {
 
     pub fn scrollbar(&self, bounds: Rect) -> Option<Scrollbar> {
         scrollbar(bounds, self.extent as f64, self.offset)
+    }
+}
+
+/// A wheel scroll easing a viewport's offset toward a target.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Glide {
+    pub from: f64,
+    pub to: f64,
+    /// When the glide started, or `None` until the next tick.
+    pub start: Option<Instant>,
+}
+
+impl Glide {
+    pub const DURATION: Duration = Duration::from_millis(150);
+    /// The longest wait between glide steps.
+    pub const FRAME: Duration = Duration::from_millis(16);
+
+    /// The offset at `now`, and whether the glide has finished. Ease-out cubic: fast at first,
+    /// so the content responds to the wheel at once.
+    pub fn step(&mut self, now: Instant) -> (f64, bool) {
+        let start = *self.start.get_or_insert(now);
+        let t = (now - start).as_secs_f64() / Self::DURATION.as_secs_f64();
+        if t >= 1.0 {
+            return (self.to, true);
+        }
+        let eased = 1.0 - (1.0 - t).powi(3);
+        (self.from + (self.to - self.from) * eased, false)
     }
 }
 
@@ -88,6 +117,7 @@ pub(crate) struct ListState {
     /// Distance from the top of the first row to the top of the viewport. `f64` keeps row
     /// positions exact for row counts where `f32` would lose whole pixels.
     pub offset: f64,
+    pub glide: Option<Glide>,
     /// The rows currently built as children, or `None` when they must be rebuilt.
     pub realized: Option<Range<usize>>,
 }
@@ -126,7 +156,7 @@ impl NodeKind {
     fn same_kind(&self, kind: &Kind) -> bool {
         matches!(
             (self, kind),
-            (Self::Stack(_), Kind::Stack(_))
+            (Self::Stack(..), Kind::Stack(_))
                 | (Self::Label { .. }, Kind::Label(_))
                 | (Self::List(_), Kind::List(_))
                 | (Self::TextField(_), Kind::TextField(_))
@@ -137,7 +167,7 @@ impl NodeKind {
 
     /// Whether the node responds to clicks and Space or Enter.
     pub fn is_pressable(&self) -> bool {
-        matches!(self, Self::Stack(props) if props.is_interactive() && props.enabled)
+        matches!(self, Self::Stack(props, _) if props.is_interactive() && props.enabled)
     }
 
     /// Whether the node can be hovered or pressed: focusable nodes and scroll views, whose
@@ -148,7 +178,7 @@ impl NodeKind {
 
     pub fn is_focusable(&self) -> bool {
         match self {
-            Self::Stack(_) => self.is_pressable(),
+            Self::Stack(..) => self.is_pressable(),
             Self::List(_) | Self::TextField(_) => true,
             Self::Label { .. } | Self::Scroll(_) | Self::Popup(_) => false,
         }
@@ -222,7 +252,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
             min_width,
             min_height,
             kind: match &kind {
-                Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical)),
+                Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical), Fade::default()),
                 Kind::Label(_) => NodeKind::Label {
                     text: Text::new(String::new(), 0.0),
                     color: None,
@@ -234,6 +264,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
                     selected: None,
                     on_select: None,
                     offset: 0.0,
+                    glide: None,
                     realized: None,
                 }),
                 Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
@@ -253,7 +284,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
     node.min_height = min_height;
 
     match (kind, &mut node.kind) {
-        (Kind::Stack(data), NodeKind::Stack(props)) => {
+        (Kind::Stack(data), NodeKind::Stack(props, _)) => {
             *props = data.props;
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, data.children, ids);
@@ -344,11 +375,29 @@ impl Node {
     }
 
     /// The current offset and maximum offset of a list or scroll view.
+    /// The offset a viewport is at or gliding to, and its maximum.
     pub fn scroll_range(&self) -> Option<(f64, f64)> {
         let viewport = self.bounds.height();
-        match &self.kind {
-            NodeKind::List(list) => Some((list.offset, list.max_offset(viewport))),
-            NodeKind::Scroll(scroll) => Some((scroll.offset, scroll.max_offset(viewport))),
+        let (offset, glide, max) = match &self.kind {
+            NodeKind::List(list) => (list.offset, list.glide, list.max_offset(viewport)),
+            NodeKind::Scroll(scroll) => (scroll.offset, scroll.glide, scroll.max_offset(viewport)),
+            _ => return None,
+        };
+        Some((glide.map_or(offset, |glide| glide.to), max))
+    }
+
+    /// A viewport's offset, glide, and maximum offset.
+    pub fn scroller_mut(&mut self) -> Option<(&mut f64, &mut Option<Glide>, f64)> {
+        let viewport = self.bounds.height();
+        match &mut self.kind {
+            NodeKind::List(list) => {
+                let max = list.max_offset(viewport);
+                Some((&mut list.offset, &mut list.glide, max))
+            }
+            NodeKind::Scroll(scroll) => {
+                let max = scroll.max_offset(viewport);
+                Some((&mut scroll.offset, &mut scroll.glide, max))
+            }
             _ => None,
         }
     }

@@ -1,0 +1,145 @@
+//! The top-level window and the frame loop.
+
+use super::*;
+use bindings::*;
+use std::cell::Cell;
+use std::sync::OnceLock;
+use windows_core::{Error, PCWSTR};
+
+/// Receives a window's messages. Returns `None` for default processing.
+pub(super) trait Handler {
+    fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize>;
+}
+
+struct State {
+    handler: Rc<dyn Handler>,
+    /// The window procedure owns a reference from `WM_NCCREATE` until `WM_NCDESTROY`.
+    attached: Cell<bool>,
+    /// A handler is running. Messages it causes, such as `WM_SIZE` from `SetWindowPos`, get
+    /// default processing rather than reentering it.
+    dispatching: Cell<bool>,
+}
+
+/// Creates a hidden top-level window whose messages, from `WM_NCCREATE` on, go to `handler`.
+pub(super) fn create(title: &str, handler: Rc<dyn Handler>) -> Result<HWND> {
+    let state = Rc::new(State {
+        handler,
+        attached: Cell::new(false),
+        dispatching: Cell::new(false),
+    });
+    let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
+    unsafe {
+        // Fails when the manifest or an earlier call already chose the awareness.
+        _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let class = class();
+        let raw = Rc::into_raw(Rc::clone(&state));
+        let hwnd = CreateWindowExW(
+            0,
+            class,
+            PCWSTR(title.as_ptr()),
+            WS_OVERLAPPEDWINDOW as u32,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            raw.cast_mut().cast(),
+        );
+        if hwnd.is_null() {
+            let error = Error::from_thread();
+            // `WM_NCDESTROY` released the reference if `WM_NCCREATE` took it.
+            if !state.attached.get() {
+                drop(Rc::from_raw(raw));
+            }
+            return Err(error);
+        }
+        Ok(hwnd)
+    }
+}
+
+/// Runs the message loop until `WM_QUIT`, calling `render` whenever no messages are pending.
+/// `render` returns `true` to run again immediately or `false` to wait for the next message.
+/// The wait also returns for messages sent from other threads, which it handles internally, so
+/// their effects are drawn.
+pub(super) fn run(mut render: impl FnMut() -> Result<bool>) -> Result<()> {
+    unsafe {
+        let mut message = MSG::default();
+        loop {
+            while PeekMessageW(&mut message, core::ptr::null_mut(), 0, 0, PM_REMOVE as u32)
+                .as_bool()
+            {
+                if message.message == WM_QUIT as u32 {
+                    return Ok(());
+                }
+                _ = TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+            if !render()?
+                && MsgWaitForMultipleObjectsEx(
+                    0,
+                    core::ptr::null(),
+                    u32::MAX,
+                    QS_ALLINPUT as u32,
+                    MWMO_INPUTAVAILABLE as u32,
+                ) == WAIT_FAILED
+            {
+                return Err(Error::from_thread());
+            }
+        }
+    }
+}
+
+fn class() -> PCWSTR {
+    static CLASS: OnceLock<Vec<u16>> = OnceLock::new();
+    let name = CLASS.get_or_init(|| unsafe {
+        let name: Vec<u16> = "windows-ui.Window\0".encode_utf16().collect();
+        let class = WNDCLASSW {
+            style: (CS_HREDRAW | CS_VREDRAW) as u32,
+            lpfnWndProc: Some(window_proc),
+            hCursor: LoadCursorW(core::ptr::null_mut(), IDC_ARROW),
+            lpszClassName: PCWSTR(name.as_ptr()),
+            ..Default::default()
+        };
+        assert_ne!(RegisterClassW(&class), 0, "{}", Error::from_thread());
+        name
+    });
+    PCWSTR(name.as_ptr())
+}
+
+unsafe extern "system" fn window_proc(
+    hwnd: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    unsafe {
+        if message == WM_NCCREATE as u32 {
+            let create = &*(lparam as *const CREATESTRUCTW);
+            let state = create.lpCreateParams as *const State;
+            (*state).attached.set(true);
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, state as _);
+        }
+
+        let state = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const State;
+        let mut result = None;
+        if !state.is_null() && !(*state).dispatching.get() {
+            // Holds the state in case the handler destroys the window.
+            Rc::increment_strong_count(state);
+            let state = Rc::from_raw(state);
+            state.dispatching.set(true);
+            // A panic here unwinds to this `extern "system"` boundary and aborts, rather than
+            // crossing the system frames that called the window procedure.
+            result = state.handler.message(hwnd, message, wparam, lparam);
+            state.dispatching.set(false);
+        }
+
+        if message == WM_NCDESTROY as u32 && !state.is_null() {
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+            drop(Rc::from_raw(state));
+        }
+
+        result.unwrap_or_else(|| DefWindowProcW(hwnd, message, wparam, lparam))
+    }
+}

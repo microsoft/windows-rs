@@ -10,41 +10,45 @@ fn inflate(rect: Rect, amount: f32) -> Rect {
 }
 
 /// Colors and state shared by every node painted in a frame.
-struct Painter<'a> {
-    surface: &'a dyn Surface,
-    palette: &'a theme::Palette,
-    input: &'a Input,
-    text_system: &'a TextSystem,
+pub(crate) struct Painter<'a> {
+    pub surface: &'a dyn Surface,
+    pub palette: &'a theme::Palette,
+    pub input: &'a Input,
+    pub text_system: &'a TextSystem,
+    /// Whether the caret is in the shown half of its blink.
+    pub caret: bool,
+    pub now: Instant,
+    pub animate: bool,
+    /// Whether a style change is still in progress.
+    pub fading: Cell<bool>,
 }
 
 /// State a node takes from its ancestors.
 #[derive(Clone, Copy)]
 struct Inherited {
     interaction: Interaction,
-    foreground: Color,
+    /// The state a change of style is from, and the progress toward `interaction`.
+    from: Interaction,
+    progress: f32,
+    /// The text color before and after the change.
+    foreground: (Color, Color),
 }
 
 const ROOT: Inherited = Inherited {
     interaction: Interaction::Rest,
-    foreground: Color::Text,
+    from: Interaction::Rest,
+    progress: 1.0,
+    foreground: (Color::Text, Color::Text),
 };
 
-pub(crate) fn paint(
-    surface: &dyn Surface,
-    root: &mut Node,
-    input: &Input,
-    palette: &theme::Palette,
-    text_system: &TextSystem,
-) {
-    surface.clear(palette.background);
-    let painter = Painter {
-        surface,
-        palette,
-        input,
-        text_system,
-    };
-    paint_node(&painter, root, ROOT);
-    paint_popups(&painter, root);
+impl Painter<'_> {
+    /// Paints a frame and returns whether a style change is still in progress.
+    pub fn paint(&self, root: &mut Node) -> bool {
+        self.surface.clear(self.palette.background);
+        paint_node(self, root, ROOT);
+        paint_popups(self, root);
+        self.fading.get()
+    }
 }
 
 /// Paints the content of open popups over everything else, in tree order.
@@ -69,13 +73,14 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
         palette,
         input,
         text_system,
+        ..
     } = *painter;
     let bounds = node.bounds;
     let mut ring = None;
     match &mut node.kind {
-        NodeKind::Stack(props) => {
+        NodeKind::Stack(props, fade) => {
             if props.is_interactive() {
-                inherited.interaction = if !props.enabled {
+                let interaction = if !props.enabled {
                     Interaction::Disabled
                 } else if input.is_pressed(node.id) {
                     Interaction::Pressed
@@ -84,13 +89,21 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
                 } else {
                     Interaction::Rest
                 };
+                let (from, progress) = fade.step(interaction, painter.now, painter.animate);
+                painter.fading.set(painter.fading.get() || progress < 1.0);
+                inherited.interaction = interaction;
+                inherited.from = from;
+                inherited.progress = progress;
                 if input.shows_focus(node.id) {
                     ring = Some(props.styles.corner_radius);
                 }
             }
-            let style = props.styles.resolve(inherited.interaction);
-            paint_box(painter, &style, bounds, props.styles.corner_radius);
-            inherited.foreground = style.foreground.unwrap_or(inherited.foreground);
+            let from = props.styles.resolve(inherited.from);
+            let to = props.styles.resolve(inherited.interaction);
+            let radius = props.styles.corner_radius;
+            paint_box(painter, &from, &to, inherited.progress, bounds, radius);
+            let (old, new) = inherited.foreground;
+            inherited.foreground = (from.foreground.unwrap_or(old), to.foreground.unwrap_or(new));
         }
         NodeKind::TextField(field) => {
             let focused = input.focused == Some(node.id);
@@ -115,7 +128,13 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
             return;
         }
         NodeKind::Label { text, color } => {
-            let color = palette.resolve(color.unwrap_or(inherited.foreground));
+            let (from, to) = inherited.foreground;
+            let color = match color {
+                Some(color) => palette.resolve(*color),
+                None => palette
+                    .blend(Some(from), Some(to), inherited.progress)
+                    .unwrap(),
+            };
             let line = text.line(text_system);
             let origin = Vector2::new(
                 bounds.left,
@@ -134,20 +153,20 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
     }
 }
 
-fn paint_box(painter: &Painter, style: &Style, bounds: Rect, radius: f32) {
+/// Paints a stack's box partway from one style to another.
+fn paint_box(painter: &Painter, from: &Style, to: &Style, t: f32, bounds: Rect, radius: f32) {
     let Painter {
         surface, palette, ..
     } = *painter;
-    if let Some(fill) = style.fill {
-        surface.fill(bounds, radius, palette.resolve(fill));
+    if let Some(fill) = palette.blend(from.fill, to.fill, t) {
+        surface.fill(bounds, radius, fill);
     }
     let outline = inflate(bounds, -0.5);
     let outline_radius = (radius - 0.5).max(0.0);
-    if let Some(stroke) = style.stroke {
-        surface.stroke(outline, outline_radius, 1.0, palette.resolve(stroke));
+    if let Some(stroke) = palette.blend(from.stroke, to.stroke, t) {
+        surface.stroke(outline, outline_radius, 1.0, stroke);
     }
-    if let Some(stroke) = style.bottom_stroke {
-        let color = palette.resolve(stroke);
+    if let Some(color) = palette.blend(from.bottom_stroke, to.bottom_stroke, t) {
         let edge = Rect::new(
             bounds.left,
             bounds.bottom - 1.0,
@@ -247,6 +266,7 @@ fn paint_field(
         palette,
         input,
         text_system,
+        ..
     } = *painter;
     let active = focused && input.window_focused;
     let fill = if focused {
@@ -296,7 +316,7 @@ fn paint_field(
             }
         }
 
-        if active && (selection.is_empty() || field.composition.is_some()) {
+        if active && painter.caret && (selection.is_empty() || field.composition.is_some()) {
             let caret = field.caret_bounds(text_system).offset(origin.x, origin.y);
             surface.fill(
                 Rect::new(caret.left, caret.top, caret.left + 1.0, caret.bottom),

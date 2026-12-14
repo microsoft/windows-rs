@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 
+use std::time::{Duration, Instant};
 use windows_ui::*;
 
 const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
@@ -16,6 +17,12 @@ struct Gallery {
     toppings: Vec<usize>,
     crust: Option<usize>,
     action: Option<usize>,
+    /// When the stopwatch started, and the task that refreshes it.
+    stopwatch: Option<(Instant, Task)>,
+    elapsed: Duration,
+    /// The running prime count; dropping the task discards its result.
+    counting: Option<Task>,
+    primes: Option<usize>,
 }
 
 #[derive(Clone)]
@@ -27,12 +34,41 @@ enum Message {
     Topping(usize),
     Crust(usize),
     Action(usize),
+    Stopwatch,
+    Tick,
+    Count,
+    Counted(usize),
+}
+
+const PRIME_LIMIT: usize = 5_000_000;
+
+/// Counts primes with a sieve: enough work to notice on the UI thread.
+fn count_primes(limit: usize) -> usize {
+    let mut composite = vec![false; limit];
+    let mut count = 0;
+    for n in 2..limit {
+        if !composite[n] {
+            count += 1;
+            for multiple in (n * n..limit).step_by(n) {
+                composite[multiple] = true;
+            }
+        }
+    }
+    count
+}
+
+fn tick(cx: &Context<Gallery>) -> Task {
+    let timer = cx.timer(Duration::from_millis(50));
+    cx.spawn(async move {
+        timer.await;
+        Message::Tick
+    })
 }
 
 impl Component for Gallery {
     type Message = Message;
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         match message {
             Message::Click => self.clicks += 1,
             Message::Notify(notify) => self.notify = notify,
@@ -47,6 +83,29 @@ impl Component for Gallery {
             }
             Message::Crust(crust) => self.crust = Some(crust),
             Message::Action(action) => self.action = Some(action),
+            Message::Stopwatch => {
+                if self.stopwatch.take().is_none() {
+                    self.stopwatch = Some((Instant::now(), tick(cx)));
+                    self.elapsed = Duration::ZERO;
+                }
+            }
+            Message::Tick => {
+                if let Some((start, task)) = &mut self.stopwatch {
+                    self.elapsed = start.elapsed();
+                    *task = tick(cx);
+                }
+            }
+            Message::Count => {
+                if self.counting.take().is_none() {
+                    let work = cx.background(|| count_primes(PRIME_LIMIT));
+                    self.counting = Some(cx.spawn(async move { Message::Counted(work.await) }));
+                    self.primes = None;
+                }
+            }
+            Message::Counted(primes) => {
+                self.counting = None;
+                self.primes = Some(primes);
+            }
         }
     }
 
@@ -106,6 +165,43 @@ impl Component for Gallery {
                     .child(label(match self.action {
                         Some(action) => format!("Last action: {}", ACTIONS[action]),
                         None => String::new(),
+                    })),
+            )
+            .child(heading("Tasks"))
+            .child(
+                row()
+                    .spacing(8.0)
+                    .align(Align::Center)
+                    .child(
+                        button(if self.stopwatch.is_some() {
+                            "Stop"
+                        } else {
+                            "Start"
+                        })
+                        .width(Length::Fixed(80.0))
+                        .on_click(cx.message(Message::Stopwatch)),
+                    )
+                    .child(label(format!("{:.1} s", self.elapsed.as_secs_f32()))),
+            )
+            .child(
+                row()
+                    .spacing(8.0)
+                    .align(Align::Center)
+                    .child(
+                        button(if self.counting.is_some() {
+                            "Cancel"
+                        } else {
+                            "Count primes"
+                        })
+                        .width(Length::Fixed(120.0))
+                        .on_click(cx.message(Message::Count)),
+                    )
+                    .child(label(match (self.primes, &self.counting) {
+                        (_, Some(_)) => format!("Counting primes below {PRIME_LIMIT}..."),
+                        (Some(primes), None) => {
+                            format!("{primes} primes below {PRIME_LIMIT}")
+                        }
+                        (None, None) => String::new(),
                     })),
             );
         scroll_view(content).into()
@@ -206,6 +302,6 @@ impl From<Chip> for Element {
 
 fn main() -> Result<()> {
     Application::new("Gallery")
-        .size(560.0, 560.0)
+        .size(560.0, 640.0)
         .run(Gallery::default())
 }

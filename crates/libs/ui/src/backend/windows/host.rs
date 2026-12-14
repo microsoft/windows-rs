@@ -1,13 +1,30 @@
 use super::*;
 use bindings::*;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::task::Wake;
 use windows_canvas::{GpuDevice, SwapChain, is_device_lost};
-use windows_core::{PCWSTR, w};
-use windows_window::{Window, run_with};
+use windows_core::w;
+
+/// Posted by task wakers so the frame loop runs the tasks.
+const WM_WAKE: i32 = WM_APP;
+
+/// The timer that wakes the frame loop at the next task deadline.
+const DEADLINE_TIMER: usize = 1;
 
 /// Shows a window presenting `component` and runs the message loop until it is closed.
 pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
+    let wake = Arc::new(WakeWindow(AtomicUsize::new(0)));
     let host = Rc::new(RefCell::new(Host {
-        ui: Ui::new(TextSystem, component),
+        ui: Ui::new(
+            TextSystem,
+            component,
+            Instant::now(),
+            Arc::clone(&wake).into(),
+        ),
+        hwnd: core::ptr::null_mut(),
+        wake,
+        deadline: None,
         graphics: None,
         pixels: (0, 0),
         dpi: 96,
@@ -16,15 +33,22 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         destroyed: false,
     }));
 
-    let handler = Rc::clone(&host);
-    let window = Window::new(&app.title)
-        .visible(false)
-        .on_message(move |hwnd, message, wparam, lparam| {
-            message_handler(&handler, hwnd.cast(), message, wparam, lparam)
-        })
-        .create()?;
+    let hwnd = window::create(&app.title, host.clone())?;
+    let result =
+        start(&host, hwnd, &app).and_then(|()| window::run(|| host.borrow_mut().render(true)));
+    // A failure ends the loop with the window still open.
+    if !host.borrow().destroyed {
+        host.borrow_mut().destroyed = true;
+        unsafe { DestroyWindow(hwnd).ok()? };
+    }
+    result
+}
 
-    let hwnd: HWND = window.hwnd().cast();
+/// Sizes the window for the application's content, matches it to the system settings, and shows
+/// it after drawing the first frame.
+fn start<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, app: &Application) -> Result<()> {
+    host.borrow_mut().hwnd = hwnd;
+    host.borrow().wake.0.store(hwnd as usize, Ordering::Release);
     host.borrow_mut().ui.clipboard = Rc::new(SystemClipboard(hwnd));
     unsafe {
         // The IME is enabled only while a text field has focus.
@@ -52,13 +76,20 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         .ok()?;
         host.borrow_mut().resize(client_size(hwnd));
         apply_theme(&mut host.borrow_mut().ui, hwnd);
+        host.borrow_mut().ui.set_caret_blink(caret_blink());
+        host.borrow_mut().ui.set_animate(client_animation());
         // Present the first frame before showing the window, so DWM never shows the
         // unpainted redirection surface.
-        host.borrow_mut().render(Some(&window))?;
+        host.borrow_mut().render(true)?;
         _ = ShowWindow(hwnd, SW_SHOWNORMAL);
     }
+    Ok(())
+}
 
-    run_with(|| host.borrow_mut().render(Some(&window)))
+impl<C: Component> window::Handler for RefCell<Host<C>> {
+    fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        message_handler(self, hwnd, message, wparam, lparam)
+    }
 }
 
 struct Graphics {
@@ -66,8 +97,29 @@ struct Graphics {
     chain: SwapChain,
 }
 
+/// Wakes the frame loop from any thread by posting to the window, while it exists.
+struct WakeWindow(AtomicUsize);
+
+impl Wake for WakeWindow {
+    fn wake(self: Arc<Self>) {
+        self.wake_by_ref();
+    }
+
+    fn wake_by_ref(self: &Arc<Self>) {
+        let hwnd = self.0.load(Ordering::Acquire);
+        if hwnd != 0 {
+            // Failure means the window is being destroyed, which ends the tasks anyway.
+            _ = unsafe { PostMessageW(hwnd as HWND, WM_WAKE as u32, 0, 0) };
+        }
+    }
+}
+
 struct Host<C: Component> {
     ui: Ui<C>,
+    hwnd: HWND,
+    wake: Arc<WakeWindow>,
+    /// The deadline the timer is set for.
+    deadline: Option<Instant>,
     graphics: Option<Graphics>,
     pixels: (u32, u32),
     dpi: u32,
@@ -103,11 +155,18 @@ impl<C: Component> Host<C> {
         Vector2::new(point.x as f32 / scale, point.y as f32 / scale)
     }
 
-    /// Draws and presents a frame if one is needed. Graphics are created only when `window` is
-    /// available. Returns `true` if another frame is needed immediately.
-    fn render(&mut self, window: Option<&Window>) -> Result<bool> {
+    /// Draws and presents a frame if one is needed. Graphics are created only when `create` is
+    /// set, since the modal size loop draws before the frame loop has created them. Returns `true`
+    /// if another frame is needed immediately.
+    fn render(&mut self, create: bool) -> Result<bool> {
         let (width, height) = self.pixels;
-        if self.destroyed || width == 0 || height == 0 {
+        if self.destroyed {
+            return Ok(false);
+        }
+
+        self.ui.tick(Instant::now());
+        self.schedule();
+        if width == 0 || height == 0 {
             return Ok(false);
         }
 
@@ -117,11 +176,13 @@ impl<C: Component> Host<C> {
         }
 
         if self.graphics.is_none() {
-            let Some(window) = window else {
+            if !create {
                 return Ok(false);
-            };
+            }
             let device = GpuDevice::new()?;
-            let mut chain = device.create_swap_chain_for_window(window, width, height)?;
+            // SAFETY: the graphics are dropped at `WM_DESTROY`, while the window still exists.
+            let mut chain =
+                unsafe { device.create_swap_chain_for_hwnd(self.hwnd.cast(), width, height)? };
             let dpi = self.dpi as f32;
             chain.set_dpi(dpi, dpi);
             self.graphics = Some(Graphics {
@@ -152,7 +213,30 @@ impl<C: Component> Host<C> {
             Err(error) => return Err(error),
         }
 
-        Ok(self.ui.needs_frame())
+        // Presenting waits for the display, which paces animation frames.
+        Ok(self.ui.needs_frame() || self.ui.animating())
+    }
+
+    /// Sets the timer for the next task deadline, rounding up so it does not fire early.
+    fn schedule(&mut self) {
+        let deadline = self.ui.deadline();
+        if deadline == self.deadline || self.hwnd.is_null() {
+            return;
+        }
+        self.deadline = deadline;
+        unsafe {
+            match deadline {
+                Some(deadline) => {
+                    let wait = deadline.saturating_duration_since(Instant::now());
+                    let ms = wait.as_micros().div_ceil(1000).clamp(1, u32::MAX as u128) as u32;
+                    // A repeating timer: if it fires before the deadline is reached, it fires
+                    // again rather than leaving the deadline unserviced.
+                    let id = SetTimer(self.hwnd, DEADLINE_TIMER, ms, None);
+                    assert_ne!(id, 0, "{}", windows_core::Error::from_thread());
+                }
+                None => _ = KillTimer(self.hwnd, DEADLINE_TIMER),
+            }
+        }
     }
 
     fn device_lost(&mut self) {
@@ -430,6 +514,32 @@ impl Clipboard for SystemClipboard {
     }
 }
 
+/// The user's caret blink interval. `INFINITE` turns blinking off, and zero reports a failure,
+/// which leaves the caret steady too.
+fn caret_blink() -> Option<Duration> {
+    match unsafe { GetCaretBlinkTime() } {
+        0 | u32::MAX => None,
+        ms => Some(Duration::from_millis(ms.into())),
+    }
+}
+
+/// Whether the user allows animation in windows ("Animation effects" in Settings). A failed
+/// query leaves animation on, the system default.
+fn client_animation() -> bool {
+    let mut enabled = 1i32;
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION as u32,
+            0,
+            (&mut enabled as *mut i32).cast(),
+            0,
+        )
+        .ok()
+        .is_err()
+            || enabled != 0
+    }
+}
+
 /// Whether the user chose the dark app mode. Missing or unreadable settings mean light.
 fn system_dark() -> bool {
     let mut value = 1u32;
@@ -464,15 +574,6 @@ fn apply_theme<C: Component>(ui: &mut Ui<C>, hwnd: HWND) {
     };
 }
 
-/// Whether a `WM_SETTINGCHANGE` reports a change to the app color mode.
-fn color_scheme_changed(lparam: isize) -> bool {
-    if lparam == 0 {
-        return false;
-    }
-    let area = PCWSTR(lparam as *const u16);
-    unsafe { area.as_wide() == w!("ImmersiveColorScheme").as_wide() }
-}
-
 fn message_handler<C: Component>(
     host: &RefCell<Host<C>>,
     hwnd: HWND,
@@ -490,7 +591,7 @@ fn message_handler<C: Component>(
             host.resize((width, height));
             // The modal size loop does not return to the frame loop, so draw here to keep the
             // content in step with the frame. Graphics are created by the frame loop.
-            host.render(None).unwrap();
+            host.render(false).unwrap();
             Some(0)
         }
         WM_DPICHANGED => {
@@ -524,10 +625,17 @@ fn message_handler<C: Component>(
             None
         }
         WM_ERASEBKGND => Some(1),
+        // The frame loop renders after each message, which runs the tasks.
+        WM_WAKE | WM_TIMER => Some(0),
         WM_SETTINGCHANGE => {
-            if color_scheme_changed(lparam) {
-                apply_theme(&mut host.borrow_mut().ui, hwnd);
+            let mut host = host.borrow_mut();
+            // The area names differ across Windows versions ("ImmersiveColorSet" on current
+            // builds) and blink rate changes have none, so read the settings for any change.
+            if host.ui.dark() != system_dark() {
+                apply_theme(&mut host.ui, hwnd);
             }
+            host.ui.set_caret_blink(caret_blink());
+            host.ui.set_animate(client_animation());
             None
         }
         WM_MOUSEMOVE => {
@@ -631,7 +739,11 @@ fn message_handler<C: Component>(
         }
         WM_DESTROY => {
             let mut host = host.borrow_mut();
-            host.destroyed = true;
+            // `run` destroys the window itself only after the loop has ended.
+            if !std::mem::replace(&mut host.destroyed, true) {
+                unsafe { PostQuitMessage(0) };
+            }
+            host.wake.0.store(0, Ordering::Release);
             host.graphics = None;
             None
         }

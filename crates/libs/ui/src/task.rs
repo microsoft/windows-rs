@@ -1,0 +1,265 @@
+use super::*;
+use std::collections::{BTreeMap, HashMap};
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+use std::task::{Context as PollContext, Poll, Wake};
+
+type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;
+
+/// Runs a window's futures on its UI thread against a clock the host advances.
+///
+/// Wakers may be called from any thread. They record the task as ready and call the host's
+/// waker, which wakes the UI thread to call [`run`](Executor::run).
+pub(crate) struct Executor(Rc<Shared>);
+
+struct Shared {
+    now: Cell<Instant>,
+    next_id: Cell<u64>,
+    tasks: RefCell<HashMap<u64, Slot>>,
+    timers: RefCell<BTreeMap<(Instant, u64), Waker>>,
+    ready: Arc<Ready>,
+}
+
+enum Slot {
+    Waiting(LocalFuture),
+    /// The future is being polled; `cancelled` is set if its task is dropped meanwhile.
+    Running {
+        cancelled: bool,
+    },
+}
+
+struct Ready {
+    ids: Mutex<Vec<u64>>,
+    host: Waker,
+}
+
+struct TaskWaker {
+    id: u64,
+    ready: Arc<Ready>,
+}
+
+impl Wake for TaskWaker {
+    fn wake(self: Arc<Self>) {
+        self.wake_by_ref();
+    }
+
+    fn wake_by_ref(self: &Arc<Self>) {
+        let mut ids = self.ready.ids.lock().unwrap();
+        let first = ids.is_empty();
+        ids.push(self.id);
+        drop(ids);
+        if first {
+            self.ready.host.wake_by_ref();
+        }
+    }
+}
+
+impl Executor {
+    pub fn new(now: Instant, host: Waker) -> Self {
+        Self(Rc::new(Shared {
+            now: Cell::new(now),
+            next_id: Cell::new(0),
+            tasks: RefCell::default(),
+            timers: RefCell::default(),
+            ready: Arc::new(Ready {
+                ids: Mutex::default(),
+                host,
+            }),
+        }))
+    }
+
+    pub fn now(&self) -> Instant {
+        self.0.now.get()
+    }
+
+    fn next_id(&self) -> u64 {
+        let id = self.0.next_id.get();
+        self.0.next_id.set(id + 1);
+        id
+    }
+
+    pub fn spawn(&self, future: impl Future<Output = ()> + 'static) -> Task {
+        let id = self.next_id();
+        self.0
+            .tasks
+            .borrow_mut()
+            .insert(id, Slot::Waiting(Box::pin(future)));
+        self.0.ready.ids.lock().unwrap().push(id);
+        Task {
+            id,
+            shared: Rc::downgrade(&self.0),
+        }
+    }
+
+    pub fn timer(&self, duration: Duration) -> Timer {
+        Timer {
+            deadline: self.now() + duration,
+            id: self.next_id(),
+            shared: Rc::downgrade(&self.0),
+        }
+    }
+
+    /// The earliest pending timer.
+    pub fn deadline(&self) -> Option<Instant> {
+        self.0.timers.borrow().keys().next().map(|(at, _)| *at)
+    }
+
+    /// Advances the clock, wakes expired timers, and polls ready tasks until none are ready.
+    pub fn run(&self, now: Instant) {
+        self.0.now.set(self.now().max(now));
+        loop {
+            let expired = {
+                let mut timers = self.0.timers.borrow_mut();
+                let later = timers.split_off(&(self.now(), u64::MAX));
+                std::mem::replace(&mut *timers, later)
+            };
+            for waker in expired.into_values() {
+                waker.wake();
+            }
+            let ready = std::mem::take(&mut *self.0.ready.ids.lock().unwrap());
+            if ready.is_empty() {
+                break;
+            }
+            for id in ready {
+                self.poll(id);
+            }
+        }
+    }
+
+    fn poll(&self, id: u64) {
+        let future = {
+            let mut tasks = self.0.tasks.borrow_mut();
+            let Some(slot) = tasks.get_mut(&id) else {
+                return;
+            };
+            match std::mem::replace(slot, Slot::Running { cancelled: false }) {
+                Slot::Waiting(future) => future,
+                // A duplicate wake from inside the task's own poll.
+                running @ Slot::Running { .. } => {
+                    *slot = running;
+                    return;
+                }
+            }
+        };
+        let mut future = future;
+        let waker = Waker::from(Arc::new(TaskWaker {
+            id,
+            ready: Arc::clone(&self.0.ready),
+        }));
+        let poll = future.as_mut().poll(&mut PollContext::from_waker(&waker));
+        let mut tasks = self.0.tasks.borrow_mut();
+        let cancelled = matches!(tasks.get(&id), Some(Slot::Running { cancelled: true }));
+        if poll.is_ready() || cancelled {
+            tasks.remove(&id);
+            drop(tasks);
+            // Dropped without the borrow: the future may own other tasks.
+            drop(future);
+        } else {
+            tasks.insert(id, Slot::Waiting(future));
+        }
+    }
+}
+
+/// A running future. Dropping it cancels the future; [`detach`](Task::detach) lets it run to
+/// completion instead.
+#[must_use = "dropping a task cancels it"]
+pub struct Task {
+    id: u64,
+    shared: std::rc::Weak<Shared>,
+}
+
+impl Task {
+    /// Lets the future run until it completes or the window closes.
+    pub fn detach(self) {
+        std::mem::forget(self);
+    }
+}
+
+impl Drop for Task {
+    fn drop(&mut self) {
+        let Some(shared) = self.shared.upgrade() else {
+            return;
+        };
+        let mut tasks = shared.tasks.borrow_mut();
+        let removed = match tasks.get_mut(&self.id) {
+            Some(Slot::Running { cancelled }) => {
+                *cancelled = true;
+                None
+            }
+            Some(Slot::Waiting(_)) => tasks.remove(&self.id),
+            None => None,
+        };
+        drop(tasks);
+        drop(removed);
+    }
+}
+
+/// Completes once the window's clock reaches a deadline.
+pub struct Timer {
+    deadline: Instant,
+    id: u64,
+    shared: std::rc::Weak<Shared>,
+}
+
+impl Future for Timer {
+    type Output = ();
+
+    fn poll(self: Pin<&mut Self>, cx: &mut PollContext) -> Poll<()> {
+        let Some(shared) = self.shared.upgrade() else {
+            return Poll::Pending;
+        };
+        if shared.now.get() >= self.deadline {
+            return Poll::Ready(());
+        }
+        shared
+            .timers
+            .borrow_mut()
+            .insert((self.deadline, self.id), cx.waker().clone());
+        Poll::Pending
+    }
+}
+
+impl Drop for Timer {
+    fn drop(&mut self) {
+        if let Some(shared) = self.shared.upgrade() {
+            shared.timers.borrow_mut().remove(&(self.deadline, self.id));
+        }
+    }
+}
+
+/// The result of work running on another thread.
+pub struct Background<T> {
+    state: Arc<Mutex<(Option<T>, Option<Waker>)>>,
+}
+
+impl<T: Send + 'static> Background<T> {
+    pub(crate) fn new(work: impl FnOnce() -> T + Send + 'static) -> Self {
+        let state = Arc::new(Mutex::new((None, None::<Waker>)));
+        let shared = Arc::clone(&state);
+        spawn_background(Box::new(move || {
+            let value = work();
+            let waker = {
+                let mut state = shared.lock().unwrap();
+                state.0 = Some(value);
+                state.1.take()
+            };
+            if let Some(waker) = waker {
+                waker.wake();
+            }
+        }));
+        Self { state }
+    }
+}
+
+impl<T> Future for Background<T> {
+    type Output = T;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut PollContext) -> Poll<T> {
+        let mut state = self.state.lock().unwrap();
+        if let Some(value) = state.0.take() {
+            return Poll::Ready(value);
+        }
+        state.1 = Some(cx.waker().clone());
+        Poll::Pending
+    }
+}

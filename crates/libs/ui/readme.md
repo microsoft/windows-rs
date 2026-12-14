@@ -5,7 +5,8 @@ interface with typed builders; the toolkit keeps a retained tree, lays it out, d
 `windows-canvas`, and handles pointer, keyboard, and focus input in one window.
 
 This crate is unpublished while the experiment decides whether the approach is worth pursuing.
-It has buttons, labels, and stacks only. It has no text input, scrolling, or accessibility yet.
+It has common controls, single-line text fields, smooth scrolling, popups, tasks, and state
+fades that follow the system animation setting. It has no multi-line text or accessibility yet.
 
 - 🧩 [Samples](https://github.com/microsoft/windows-rs/tree/master/crates/samples/ui)
 - 📁 [Source](https://github.com/microsoft/windows-rs/tree/master/crates/libs/ui)
@@ -28,7 +29,7 @@ enum Message {
 impl Component for Counter {
     type Message = Message;
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Increment => self.count += 1,
         }
@@ -48,6 +49,10 @@ fn main() -> Result<()> {
     Application::new("Counter").size(400.0, 200.0).run(Counter::default())
 }
 ```
+
+`update` receives a `Context` for asynchronous work. `spawn` runs a future on the UI thread and
+delivers its output as a message; dropping the returned `Task` cancels it. `timer` and
+`background` provide futures for delays and for work on another thread.
 
 Input is resolved against the geometry of the last frame submitted to the swap chain, so a click
 reaches the control that was on screen. Sizes are in device-independent pixels.

@@ -86,7 +86,7 @@ impl Contacts {
 impl Component for Contacts {
     type Message = Message;
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Filter(filter) => self.filter = filter,
             Message::Select(row) => self.selected = Some(self.contacts[self.visible[row]].id),

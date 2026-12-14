@@ -32,7 +32,7 @@ fn length(axis: Axis, node: &Node) -> Length {
 pub(crate) fn measure(node: &mut Node, text_system: &TextSystem) -> Vector2 {
     let content = match &mut node.kind {
         NodeKind::Label { text, .. } => text.line(text_system).size(),
-        NodeKind::Stack(props) => {
+        NodeKind::Stack(props, _) => {
             let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);
             let mut main = 0.0f32;
             let mut cross = 0.0f32;
@@ -116,7 +116,7 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
         return;
     }
 
-    let NodeKind::Stack(props) = &node.kind else {
+    let NodeKind::Stack(props, _) = &node.kind else {
         return;
     };
     let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);

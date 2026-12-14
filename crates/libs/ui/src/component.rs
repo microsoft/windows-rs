@@ -3,14 +3,17 @@ use super::*;
 /// A piece of application state with the view that presents it.
 ///
 /// The framework calls [`view`](Component::view) to describe the current interface and
-/// [`update`](Component::update) for each message raised by that interface. A new view is built
-/// after each batch of messages.
+/// [`update`](Component::update) for each message raised by that interface or by its tasks. A
+/// new view is built after each batch of messages.
 pub trait Component: 'static {
-    /// The message type raised by this component's view.
+    /// The message type raised by this component's view and tasks.
     type Message: 'static;
 
-    /// Applies a message raised by the view.
-    fn update(&mut self, message: Self::Message);
+    /// Called once before the first view, for example to start tasks.
+    fn start(&mut self, _context: &mut Context<Self>) {}
+
+    /// Applies a message raised by the view or a task.
+    fn update(&mut self, message: Self::Message, context: &mut Context<Self>);
 
     /// Describes the current interface.
     fn view(&self, context: &mut ViewContext<Self>) -> Element;
@@ -66,5 +69,44 @@ impl<C: Component + ?Sized> ViewContext<C> {
     pub fn callback<T>(&self, map: impl Fn(T) -> C::Message + 'static) -> Callback<T> {
         let queue = Rc::clone(&self.queue);
         Callback::new(move |value| queue.borrow_mut().push_back(map(value)))
+    }
+}
+
+/// Starts work whose results return to a component as messages.
+///
+/// Tasks run on the window's UI thread, so their futures need not be `Send`. Timers follow the
+/// window's clock, which advances between frames.
+pub struct Context<'a, C: Component + ?Sized> {
+    executor: &'a Executor,
+    queue: &'a Queue<C::Message>,
+}
+
+impl<'a, C: Component + ?Sized> Context<'a, C> {
+    pub(crate) fn new(executor: &'a Executor, queue: &'a Queue<C::Message>) -> Self {
+        Self { executor, queue }
+    }
+
+    /// Runs a future and delivers its output as a message. Dropping the returned task cancels
+    /// the future, so keep it in the component for as long as the result is wanted.
+    pub fn spawn(&self, future: impl Future<Output = C::Message> + 'static) -> Task {
+        let queue = Rc::clone(self.queue);
+        self.executor.spawn(async move {
+            let message = future.await;
+            queue.borrow_mut().push_back(message);
+        })
+    }
+
+    /// Returns a future that completes after `duration` has elapsed on the window's clock.
+    pub fn timer(&self, duration: Duration) -> Timer {
+        self.executor.timer(duration)
+    }
+
+    /// Runs `work` on a background thread and returns a future for its result. Dropping the
+    /// future discards the result; the work still runs to completion.
+    pub fn background<T: Send + 'static>(
+        &self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> Background<T> {
+        Background::new(work)
     }
 }

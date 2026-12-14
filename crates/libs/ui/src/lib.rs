@@ -12,6 +12,7 @@ mod input;
 mod layout;
 mod paint;
 mod style;
+mod task;
 #[cfg(all(test, windows))]
 mod tests;
 mod theme;
@@ -24,17 +25,21 @@ use element::*;
 use field::*;
 use input::*;
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::future::Future;
 use std::ops::Range;
 use std::rc::Rc;
+use std::task::Waker;
+use std::time::{Duration, Instant};
 use style::*;
+use task::*;
 use tree::*;
 use ui::*;
 use windows_numerics::{Rect, Vector2};
 
 pub use application::Application;
-pub use component::{Callback, Component, ViewContext};
+pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
     Button, CheckBox, ComboBox, RadioButton, ToggleSwitch, button, check_box, combo_box,
     radio_button, toggle_switch,
@@ -44,4 +49,5 @@ pub use element::{
     column, icon, label, popup, row, scroll_view, text_field,
 };
 pub use style::{Color, Style};
+pub use task::{Background, Task, Timer};
 pub use windows_core::Result;

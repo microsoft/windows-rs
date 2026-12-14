@@ -20,7 +20,7 @@ enum Message {
 impl Component for Form {
     type Message = Message;
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Name(name) => self.name = name,
             Message::Code(code) => self.code = code.to_uppercase(),

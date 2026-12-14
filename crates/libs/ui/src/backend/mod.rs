@@ -1,6 +1,7 @@
-//! The platform contract. A backend provides `run`, which hosts a [`Ui`] in a window, and the
-//! [`TextSystem`], [`TextLine`], and [`Surface`] implementations below. The rest of the crate uses
-//! only these items, so another platform replaces this module rather than the core.
+//! The platform contract. A backend provides `run`, which hosts a [`Ui`] in a window,
+//! `spawn_background`, which runs work on another thread, and the [`TextSystem`], [`TextLine`],
+//! and [`Surface`] implementations below. The rest of the crate uses only these items, so another
+//! platform replaces this module rather than the core.
 
 use super::*;
 

@@ -5,6 +5,7 @@ pub(crate) struct Ui<C: Component> {
     component: C,
     text_system: TextSystem,
     queue: Queue<C::Message>,
+    executor: Executor,
     root: Option<Node>,
     ids: Ids,
     size: Vector2,
@@ -14,17 +15,27 @@ pub(crate) struct Ui<C: Component> {
     /// Popups opened since the last view, which take focus once their content exists.
     opened: Vec<NodeId>,
     dark: bool,
+    blink: Blink,
+    /// Whether the system allows animation.
+    animate: bool,
+    /// Whether any viewport has a glide.
+    gliding: bool,
+    /// Whether the last frame painted a style change in progress.
+    fading: bool,
     stale_view: bool,
     stale_layout: bool,
     stale_frame: bool,
 }
 
 impl<C: Component> Ui<C> {
-    pub fn new(text_system: TextSystem, component: C) -> Self {
-        Self {
+    /// Creates the core for a window whose clock reads `now`. Tasks call `waker`, from any
+    /// thread, when the host should call [`tick`](Self::tick).
+    pub fn new(text_system: TextSystem, component: C, now: Instant, waker: Waker) -> Self {
+        let mut ui = Self {
             component,
             text_system,
             queue: Rc::default(),
+            executor: Executor::new(now, waker),
             root: None,
             ids: Ids::default(),
             size: Vector2::zero(),
@@ -33,10 +44,131 @@ impl<C: Component> Ui<C> {
             painted: Vec::new(),
             opened: Vec::new(),
             dark: false,
+            blink: Blink::default(),
+            animate: false,
+            gliding: false,
+            fading: false,
             stale_view: true,
             stale_layout: true,
             stale_frame: true,
+        };
+        let mut context = Context::new(&ui.executor, &ui.queue);
+        ui.component.start(&mut context);
+        ui
+    }
+
+    /// Advances the window's clock, runs tasks that are ready, delivers their messages, and
+    /// brings the tree and caret blink up to date.
+    pub fn tick(&mut self, now: Instant) {
+        self.executor.run(now);
+        self.update();
+        self.prepare();
+        if self.gliding {
+            self.glide();
         }
+        if self.fading {
+            self.stale_frame = true;
+        }
+        let caret = self.blinking_caret();
+        if self.blink.tick(caret, self.executor.now()) {
+            self.stale_frame = true;
+        }
+    }
+
+    /// When the host should next call [`tick`](Self::tick) if nothing else wakes it.
+    pub fn deadline(&self) -> Option<Instant> {
+        let now = self.executor.now();
+        // Animations normally advance with each presented frame; this keeps them going when a
+        // frame is not presented.
+        let frame = self.animating().then(|| now + Glide::FRAME);
+        [self.executor.deadline(), self.blink.next(now), frame]
+            .into_iter()
+            .flatten()
+            .min()
+    }
+
+    /// Allows or disables animation, following the system setting.
+    pub fn set_animate(&mut self, animate: bool) {
+        self.animate = animate;
+        if !animate && self.gliding {
+            self.glide();
+        }
+        if !animate && self.fading {
+            self.stale_frame = true;
+        }
+    }
+
+    /// Whether an animation needs another frame as soon as the display can show it.
+    pub fn animating(&self) -> bool {
+        self.gliding || self.fading
+    }
+
+    /// Moves gliding viewports to their offsets for the current time.
+    fn glide(&mut self) {
+        fn walk(node: &mut Node, now: Option<Instant>, active: &mut bool) -> bool {
+            let mut moved = false;
+            if let Some((offset, glide, max)) = node.scroller_mut()
+                && let Some(state) = glide
+            {
+                let (next, done) = now.map_or((state.to, true), |now| state.step(now));
+                if done {
+                    *glide = None;
+                } else {
+                    *active = true;
+                }
+                // The content can shrink during a glide.
+                let next = next.clamp(0.0, max);
+                if next != *offset {
+                    *offset = next;
+                    moved = true;
+                }
+            }
+            for child in &mut node.children {
+                moved |= walk(child, now, active);
+            }
+            moved
+        }
+        // Turning animation off finishes glides at once.
+        let now = self.animate.then(|| self.executor.now());
+        let mut active = false;
+        if let Some(root) = self.root.as_mut()
+            && walk(root, now, &mut active)
+        {
+            self.stale_layout = true;
+            self.prepare();
+        }
+        self.gliding = active;
+    }
+
+    /// Sets the time the caret spends shown, then hidden, or `None` for a steady caret.
+    pub fn set_caret_blink(&mut self, interval: Option<Duration>) {
+        let interval = interval.filter(|interval| !interval.is_zero());
+        if self.blink.interval != interval {
+            self.blink.interval = interval;
+            self.blink.restart();
+            self.stale_frame = true;
+        }
+    }
+
+    /// The caret that blinks: in the focused text field of a focused window, when no selection
+    /// hides it. Its position is part of the key, so moving it restarts the blink.
+    fn blinking_caret(&self) -> Option<BlinkingCaret> {
+        if !self.input.window_focused {
+            return None;
+        }
+        let id = self.input.focused?;
+        let NodeKind::TextField(field) = &self.root.as_ref()?.find(id)?.kind else {
+            return None;
+        };
+        let composing = field
+            .composition
+            .as_ref()
+            .map(|composition| composition.cursor);
+        (field.selection().is_empty() || composing.is_some()).then_some((
+            id,
+            field.caret,
+            composing,
+        ))
     }
 
     /// Sets the client size in device-independent pixels.
@@ -50,6 +182,11 @@ impl<C: Component> Ui<C> {
     /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
     pub fn invalidate(&mut self) {
         self.stale_frame = true;
+    }
+
+    /// Whether the dark palette is in use.
+    pub fn dark(&self) -> bool {
+        self.dark
     }
 
     /// Selects the dark or light palette.
@@ -67,6 +204,13 @@ impl<C: Component> Ui<C> {
     /// Applies an input event. The caller invokes the returned callbacks after releasing any
     /// borrow of this object, then calls [`update`](Self::update).
     pub fn event(&mut self, event: Event) -> Effects {
+        // Typing shows the caret even when it does not move it, as with Delete at the end.
+        if matches!(
+            event,
+            Event::KeyDown { .. } | Event::Char(_) | Event::Compose { .. } | Event::Commit(_)
+        ) {
+            self.blink.restart();
+        }
         let mut effects = Effects::default();
         self.prepare();
         let root = self.root.as_ref().unwrap();
@@ -199,6 +343,7 @@ impl<C: Component> Ui<C> {
             let offset = offset.clamp(0.0, scroll.max_offset(viewport.height()));
             let delta = (offset - scroll.offset) as f32;
             if delta != 0.0 {
+                scroll.glide = None;
                 scroll.offset = offset;
                 rect = rect.offset(0.0, -delta);
                 self.stale_layout = true;
@@ -211,12 +356,36 @@ impl<C: Component> Ui<C> {
         let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
             return;
         };
+        let Some((offset, glide, max)) = node.scroller_mut() else {
+            return;
+        };
+        if let Scroll::Wheel(distance) = scroll {
+            let current = glide.map_or(*offset, |glide| glide.to);
+            let target = (current + distance).clamp(0.0, max);
+            if target == current {
+                return;
+            }
+            if self.animate {
+                *glide = Some(Glide {
+                    from: *offset,
+                    to: target,
+                    start: None,
+                });
+                self.gliding = true;
+                return;
+            }
+            *offset = target;
+            self.stale_layout = true;
+            return;
+        }
+        // Keyboard, scrollbar, and reveal moves are immediate.
+        *glide = None;
         let bounds = node.bounds;
         if let NodeKind::Scroll(state) = &mut node.kind {
             let offset = match scroll {
                 Scroll::By(distance) => state.offset + distance,
                 Scroll::To(offset) => offset,
-                Scroll::Reveal(_) => return,
+                Scroll::Reveal(_) | Scroll::Wheel(_) => return,
             };
             let offset = offset.clamp(0.0, state.max_offset(bounds.height()));
             if offset != state.offset {
@@ -230,6 +399,7 @@ impl<C: Component> Ui<C> {
         };
         let viewport = bounds.height();
         let offset = match scroll {
+            Scroll::Wheel(_) => return,
             Scroll::By(distance) => list.offset + distance,
             Scroll::To(offset) => offset,
             Scroll::Reveal(index) => {
@@ -251,15 +421,21 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Delivers queued messages to the component.
+    /// Delivers queued messages to the component, then runs tasks they started until no more
+    /// messages arrive.
     pub fn update(&mut self) {
         loop {
             let message = self.queue.borrow_mut().pop_front();
-            let Some(message) = message else {
+            if let Some(message) = message {
+                let mut context = Context::new(&self.executor, &self.queue);
+                self.component.update(message, &mut context);
+                self.stale_view = true;
+                continue;
+            }
+            self.executor.run(self.executor.now());
+            if self.queue.borrow().is_empty() {
                 break;
-            };
-            self.component.update(message);
-            self.stale_view = true;
+            }
         }
     }
 
@@ -311,7 +487,17 @@ impl<C: Component> Ui<C> {
         } else {
             &theme::LIGHT
         };
-        paint::paint(surface, root, &self.input, palette, &self.text_system);
+        let painter = paint::Painter {
+            surface,
+            palette,
+            input: &self.input,
+            text_system: &self.text_system,
+            caret: self.blink.visible(),
+            now: self.executor.now(),
+            animate: self.animate,
+            fading: Cell::new(false),
+        };
+        self.fading = painter.paint(root);
         self.painted.clear();
         let clip = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
         collect_targets(root, clip, &mut self.painted);
@@ -349,6 +535,60 @@ impl<C: Component> Ui<C> {
     #[cfg(test)]
     pub fn queue(&self, message: C::Message) {
         self.queue.borrow_mut().push_back(message);
+    }
+}
+
+type BlinkingCaret = (NodeId, usize, Option<usize>);
+
+/// The caret blink cycle. It restarts shown whenever the caret moves or the user types.
+#[derive(Default)]
+struct Blink {
+    interval: Option<Duration>,
+    caret: Option<BlinkingCaret>,
+    /// When the cycle started, or `None` if it restarts at the next tick.
+    start: Option<Instant>,
+    /// Half-cycles elapsed at the last tick; odd means hidden.
+    phase: u128,
+}
+
+impl Blink {
+    fn restart(&mut self) {
+        self.start = None;
+        self.phase = 0;
+    }
+
+    /// Updates the cycle for the clock and returns whether the caret's visibility changed.
+    fn tick(&mut self, caret: Option<BlinkingCaret>, now: Instant) -> bool {
+        if self.caret != caret {
+            self.caret = caret;
+            self.restart();
+        }
+        let (Some(interval), Some(_)) = (self.interval, self.caret) else {
+            return false;
+        };
+        let start = *self.start.get_or_insert(now);
+        let phase = (now - start).as_nanos() / interval.as_nanos();
+        let changed = phase % 2 != self.phase % 2;
+        self.phase = phase;
+        changed
+    }
+
+    fn visible(&self) -> bool {
+        self.phase % 2 == 0
+    }
+
+    /// When the caret next shows or hides.
+    fn next(&self, now: Instant) -> Option<Instant> {
+        let (interval, start, _) = (self.interval?, self.start?, self.caret?);
+        let phase = (now - start).as_nanos() / interval.as_nanos();
+        let nanos = interval.as_nanos() * (phase + 1);
+        Some(
+            start
+                + Duration::new(
+                    (nanos / 1_000_000_000) as u64,
+                    (nanos % 1_000_000_000) as u32,
+                ),
+        )
     }
 }
 

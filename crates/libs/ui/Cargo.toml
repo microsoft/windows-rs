@@ -15,9 +15,9 @@ windows-core = { workspace = true }
 windows-numerics = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-canvas = { workspace = true, features = ["system"] }
+windows-canvas = { workspace = true }
 windows-text = { workspace = true }
-windows-window = { workspace = true }
+windows-threading = { workspace = true }
 
 [lints]
 workspace = true

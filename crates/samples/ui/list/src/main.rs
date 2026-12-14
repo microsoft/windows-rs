@@ -18,7 +18,7 @@ enum Message {
 impl Component for Rows {
     type Message = Message;
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Select(index) => self.selected = Some(index),
             Message::Clear => self.selected = None,

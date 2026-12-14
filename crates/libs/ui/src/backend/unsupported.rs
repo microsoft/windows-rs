@@ -40,6 +40,10 @@ impl Line for TextLine {
     }
 }
 
+pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
+    std::thread::spawn(work);
+}
+
 pub(crate) fn run<C: Component>(_: Application, _: C) -> Result<()> {
     Err(Error::new(
         HRESULT(0x80004001_u32 as i32),

@@ -17,7 +17,7 @@ enum Message {
 impl Component for Counter {
     type Message = Message;
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Increment => self.count += 1,
             Message::Decrement => self.count -= 1,

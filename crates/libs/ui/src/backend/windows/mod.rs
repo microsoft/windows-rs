@@ -7,9 +7,14 @@ use windows_text::{TextFormat, TextLayout, WordWrapping};
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
 mod host;
+mod window;
 
 pub(crate) use host::run;
 
+/// Runs work on the system thread pool.
+pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
+    windows_threading::submit(work);
+}
 /// DirectWrite text. The process shares one DirectWrite factory, so this holds no state.
 #[derive(Default)]
 pub(crate) struct TextSystem;
