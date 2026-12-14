@@ -1,0 +1,23 @@
+[package]
+name = "windows-ui"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Experimental Windows UI toolkit drawn with Canvas"
+repository = "https://github.com/microsoft/windows-rs"
+categories = ["os::windows-apis"]
+readme = "readme.md"
+publish = false
+
+[dependencies]
+windows-core = { workspace = true }
+windows-numerics = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-canvas = { workspace = true, features = ["system"] }
+windows-text = { workspace = true }
+windows-window = { workspace = true }
+
+[lints]
+workspace = true

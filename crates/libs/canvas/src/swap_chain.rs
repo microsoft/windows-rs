@@ -53,6 +53,9 @@ impl SwapChain {
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: 2,
+            // Owners resize the buffers to the client area. Stretching would distort the last
+            // frame while the window is resized ahead of the next present.
+            Scaling: DXGI_SCALING_NONE,
             SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
             ..Default::default()
         };

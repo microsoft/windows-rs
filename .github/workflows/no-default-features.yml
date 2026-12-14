@@ -51,6 +51,8 @@ jobs:
           done
       - name: Test
         run: cargo test --target x86_64-unknown-linux-gnu -p test_linux
+      - name: Check windows-ui core without a Windows backend
+        run: cargo check --target x86_64-unknown-linux-gnu -p windows-ui
       - name: Check diff
         shell: bash
         run: |
@@ -132,6 +134,8 @@ jobs:
         run:  cargo check -p windows-threading --no-default-features
       - name: Check windows-time
         run:  cargo check -p windows-time --no-default-features
+      - name: Check windows-ui
+        run:  cargo check -p windows-ui --no-default-features
       - name: Check windows-version
         run:  cargo check -p windows-version --no-default-features
       - name: Check windows-webview

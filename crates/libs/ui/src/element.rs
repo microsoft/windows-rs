@@ -1,0 +1,600 @@
+use super::*;
+
+/// A size along one axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Length {
+    /// Sized to content.
+    Auto,
+    /// A fixed size in device-independent pixels.
+    Fixed(f32),
+    /// A share of the remaining space in the parent's direction, weighted by the value. Across the
+    /// parent's direction, any `Fill` stretches to the available space.
+    Fill(f32),
+}
+
+/// Placement of children in a stack, set with [`Stack::align`] across its direction and with
+/// [`Stack::justify`] along it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Align {
+    Start,
+    Center,
+    End,
+    /// Across the stack, `Auto`-sized children fill its cross size; `Fill` sizes always fill it
+    /// and `Fixed` sizes are kept. This is the default. Along the stack, the same as `Start`.
+    Stretch,
+}
+
+/// Identifies an element among its siblings, so its state follows it when siblings are inserted,
+/// removed, or reordered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Key(pub u64);
+
+impl From<u64> for Key {
+    fn from(value: u64) -> Self {
+        Self(value)
+    }
+}
+
+impl From<usize> for Key {
+    fn from(value: usize) -> Self {
+        Self(value as u64)
+    }
+}
+
+impl From<u32> for Key {
+    fn from(value: u32) -> Self {
+        Self(value.into())
+    }
+}
+
+/// A description of part of the interface, returned from [`Component::view`].
+pub struct Element {
+    pub(crate) key: Option<Key>,
+    pub(crate) width: Length,
+    pub(crate) height: Length,
+    pub(crate) min_width: f32,
+    pub(crate) min_height: f32,
+    pub(crate) kind: Kind,
+}
+
+pub(crate) enum Kind {
+    Stack(StackData),
+    Label(LabelData),
+    List(ListData),
+    TextField(TextFieldData),
+    Scroll(Box<Element>),
+    Popup(Box<PopupData>),
+}
+
+pub(crate) struct PopupData {
+    pub anchor: Element,
+    pub content: Element,
+}
+
+pub(crate) struct TextFieldData {
+    pub value: String,
+    pub placeholder: String,
+    pub on_change: Option<Callback<String>>,
+}
+
+/// Builds the row at an index from the component that declared the list.
+pub(crate) type RowBuilder = Rc<dyn Fn(&dyn Any, usize) -> Element>;
+
+pub(crate) struct ListData {
+    pub count: usize,
+    pub row_height: f32,
+    pub rows: RowBuilder,
+    pub selected: Option<usize>,
+    pub on_select: Option<Callback<usize>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Axis {
+    Horizontal,
+    Vertical,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Insets {
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+}
+
+/// Everything a stack declares except its children, retained as-is by its node.
+pub(crate) struct StackProps {
+    pub axis: Axis,
+    pub spacing: f32,
+    pub padding: Insets,
+    pub align: Align,
+    pub justify: Align,
+    pub styles: Styles,
+    pub on_click: Option<Callback<()>>,
+    pub enabled: bool,
+}
+
+impl StackProps {
+    pub fn new(axis: Axis) -> Self {
+        Self {
+            axis,
+            spacing: 0.0,
+            padding: Insets::default(),
+            align: Align::Stretch,
+            justify: Align::Start,
+            styles: Styles::default(),
+            on_click: None,
+            enabled: true,
+        }
+    }
+
+    /// Whether the stack has its own interaction state.
+    pub fn is_interactive(&self) -> bool {
+        self.on_click.is_some()
+    }
+}
+
+pub(crate) struct StackData {
+    pub props: StackProps,
+    pub children: Vec<Element>,
+}
+
+pub(crate) struct LabelData {
+    pub text: String,
+    pub size: f32,
+    pub color: Option<Color>,
+    pub font: Option<String>,
+}
+
+/// The size and identity of an element.
+///
+/// Every element builder holds a `Frame` and implements [`Framed`] for its `width`, `height`,
+/// and `key` methods. A control built from other elements does the same and calls
+/// [`apply`](Self::apply) on the element it builds.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Frame {
+    key: Option<Key>,
+    width: Option<Length>,
+    height: Option<Length>,
+    min_width: Option<f32>,
+    min_height: Option<f32>,
+}
+
+impl Frame {
+    /// Applies the properties set on this frame to `element`, keeping the element's own values
+    /// for the rest.
+    pub fn apply(self, element: impl Into<Element>) -> Element {
+        let mut element = element.into();
+        element.key = self.key.or(element.key);
+        element.width = self.width.unwrap_or(element.width);
+        element.height = self.height.unwrap_or(element.height);
+        element.min_width = self.min_width.unwrap_or(element.min_width);
+        element.min_height = self.min_height.unwrap_or(element.min_height);
+        element
+    }
+
+    fn build(self, kind: Kind) -> Element {
+        self.apply(Element {
+            key: None,
+            width: Length::Auto,
+            height: Length::Auto,
+            min_width: 0.0,
+            min_height: 0.0,
+            kind,
+        })
+    }
+}
+
+/// Size and identity methods shared by element builders.
+pub trait Framed: Sized {
+    /// The builder's frame.
+    fn frame(&mut self) -> &mut Frame;
+
+    /// Sets the width.
+    fn width(mut self, width: Length) -> Self {
+        self.frame().width = Some(width);
+        self
+    }
+
+    /// Sets the height.
+    fn height(mut self, height: Length) -> Self {
+        self.frame().height = Some(height);
+        self
+    }
+
+    /// Sets the smallest width the element is given by its content size.
+    fn min_width(mut self, width: f32) -> Self {
+        self.frame().min_width = Some(width);
+        self
+    }
+
+    /// Sets the smallest height the element is given by its content size.
+    fn min_height(mut self, height: f32) -> Self {
+        self.frame().min_height = Some(height);
+        self
+    }
+
+    /// Sets the key that identifies this element among its siblings.
+    fn key(mut self, key: impl Into<Key>) -> Self {
+        self.frame().key = Some(key.into());
+        self
+    }
+}
+
+macro_rules! framed {
+    ($builder:ty) => {
+        impl Framed for $builder {
+            fn frame(&mut self) -> &mut Frame {
+                &mut self.frame
+            }
+        }
+    };
+}
+
+/// Arranges children in a row or column. Created with [`row`] or [`column`].
+///
+/// A stack can also draw a background and outline, and respond to clicks. Controls such as
+/// [`button`] are stacks with styles for each interaction state.
+pub struct Stack {
+    frame: Frame,
+    data: StackData,
+}
+
+framed!(Stack);
+
+/// Creates a stack that arranges children left to right.
+pub fn row() -> Stack {
+    stack(Axis::Horizontal)
+}
+
+/// Creates a stack that arranges children top to bottom.
+pub fn column() -> Stack {
+    stack(Axis::Vertical)
+}
+
+fn stack(axis: Axis) -> Stack {
+    Stack {
+        frame: Frame::default(),
+        data: StackData {
+            props: StackProps::new(axis),
+            children: Vec::new(),
+        },
+    }
+}
+
+impl Stack {
+    /// Sets the gap between adjacent children.
+    pub fn spacing(mut self, spacing: f32) -> Self {
+        self.data.props.spacing = spacing;
+        self
+    }
+
+    /// Sets the space between each of the stack's edges and its children.
+    pub fn padding(self, padding: f32) -> Self {
+        self.padding_xy(padding, padding)
+    }
+
+    /// Sets the space between the stack's left and right edges and its children, and between
+    /// its top and bottom edges and its children.
+    pub fn padding_xy(mut self, x: f32, y: f32) -> Self {
+        self.data.props.padding = Insets {
+            left: x,
+            top: y,
+            right: x,
+            bottom: y,
+        };
+        self
+    }
+
+    /// Sets how children are placed across the stack's direction.
+    pub fn align(mut self, align: Align) -> Self {
+        self.data.props.align = align;
+        self
+    }
+
+    /// Sets where children are placed along the stack's direction when they do not fill it.
+    /// `Stretch` places them at the start; use `Fill` lengths to fill the stack.
+    pub fn justify(mut self, justify: Align) -> Self {
+        self.data.props.justify = justify;
+        self
+    }
+
+    /// Sets the radius of the corners of the background and outline.
+    pub fn corner_radius(mut self, radius: f32) -> Self {
+        self.data.props.styles.corner_radius = radius;
+        self
+    }
+
+    /// Sets the resting style.
+    pub fn style(mut self, style: Style) -> Self {
+        self.data.props.styles.rest = style;
+        self
+    }
+
+    /// Sets the style while the pointer is over the stack, applied over the resting style.
+    pub fn hover(mut self, style: Style) -> Self {
+        self.data.props.styles.hover = style;
+        self
+    }
+
+    /// Sets the style while the stack is pressed, applied over the resting style.
+    pub fn pressed(mut self, style: Style) -> Self {
+        self.data.props.styles.pressed = style;
+        self
+    }
+
+    /// Sets the style while the stack is disabled, applied over the resting style.
+    pub fn disabled(mut self, style: Style) -> Self {
+        self.data.props.styles.disabled = style;
+        self
+    }
+
+    /// Sets the handler invoked when the stack is clicked, or activated with Space or Enter.
+    ///
+    /// A stack with a click handler takes keyboard focus in tree order and has its own
+    /// interaction state; stacks within it use that state to choose their styles.
+    pub fn on_click(mut self, callback: Callback<()>) -> Self {
+        self.data.props.on_click = Some(callback);
+        self
+    }
+
+    /// Sets whether the stack responds to input. A disabled stack is skipped by pointer and
+    /// keyboard input; if it has focus, focus moves to the next focusable element.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.data.props.enabled = enabled;
+        self
+    }
+
+    /// Appends a child.
+    pub fn child(mut self, child: impl Into<Element>) -> Self {
+        self.data.children.push(child.into());
+        self
+    }
+
+    /// Appends children.
+    pub fn children<I>(mut self, children: I) -> Self
+    where
+        I: IntoIterator,
+        I::Item: Into<Element>,
+    {
+        self.data
+            .children
+            .extend(children.into_iter().map(Into::into));
+        self
+    }
+}
+
+impl From<Stack> for Element {
+    fn from(value: Stack) -> Self {
+        value.frame.build(Kind::Stack(value.data))
+    }
+}
+
+/// Displays a single line of text. Created with [`label`] or [`icon`].
+pub struct Label {
+    frame: Frame,
+    data: LabelData,
+}
+
+framed!(Label);
+
+/// Creates a label.
+pub fn label(text: impl Into<String>) -> Label {
+    Label {
+        frame: Frame::default(),
+        data: LabelData {
+            text: text.into(),
+            size: theme::BODY_SIZE,
+            color: None,
+            font: None,
+        },
+    }
+}
+
+/// Creates a label showing a glyph from the system icon font, Segoe Fluent Icons.
+pub fn icon(glyph: char) -> Label {
+    label(glyph).font(theme::ICON_FONT_FAMILY)
+}
+
+impl Label {
+    /// Sets the font size in device-independent pixels.
+    pub fn size(mut self, size: f32) -> Self {
+        self.data.size = size;
+        self
+    }
+
+    /// Sets the text color. By default, text uses the foreground of the nearest stack that sets
+    /// one.
+    pub fn color(mut self, color: Color) -> Self {
+        self.data.color = Some(color);
+        self
+    }
+
+    /// Sets the font family.
+    pub fn font(mut self, family: impl Into<String>) -> Self {
+        self.data.font = Some(family.into());
+        self
+    }
+}
+
+impl From<Label> for Element {
+    fn from(value: Label) -> Self {
+        value.frame.build(Kind::Label(value.data))
+    }
+}
+
+impl From<&str> for Element {
+    fn from(value: &str) -> Self {
+        label(value).into()
+    }
+}
+
+impl From<String> for Element {
+    fn from(value: String) -> Self {
+        label(value).into()
+    }
+}
+/// Scrolls its content vertically. Created with [`scroll_view`].
+///
+/// The content is as tall as it asks to be and as wide as the view. Moving keyboard focus to an
+/// element that is out of view scrolls it into view.
+pub struct ScrollView {
+    frame: Frame,
+    child: Element,
+}
+
+framed!(ScrollView);
+
+/// Creates a scroll view. Give it a `Fill` or `Fixed` height so it is shorter than its content.
+pub fn scroll_view(child: impl Into<Element>) -> ScrollView {
+    ScrollView {
+        frame: Frame::default(),
+        child: child.into(),
+    }
+}
+
+impl From<ScrollView> for Element {
+    fn from(value: ScrollView) -> Self {
+        value.frame.build(Kind::Scroll(Box::new(value.child)))
+    }
+}
+
+/// Shows content over the window next to an anchor. Created with [`popup`].
+///
+/// Invoking a clickable stack in the anchor, such as a button, opens or closes the popup.
+/// Invoking one in the content closes it, along with any popups containing it. Escape, a press
+/// outside it, or the window losing focus also close it. The popup keeps its own open state, like
+/// a scroll view keeps its offset.
+///
+/// While open, the content is drawn over the window and input outside it does not reach the
+/// elements beneath; a press outside only closes it. Focus moves to the first focusable element
+/// in the content, Tab and the arrow keys move within it, and focus returns when it closes.
+///
+/// The content is placed below the anchor, or above it when there is more room there, within the
+/// window. Content with a `Fill` width is at least as wide as the anchor.
+pub struct Popup {
+    frame: Frame,
+    data: PopupData,
+}
+
+framed!(Popup);
+
+/// Creates a popup. Its size and position in the layout are the anchor's.
+pub fn popup(anchor: impl Into<Element>, content: impl Into<Element>) -> Popup {
+    Popup {
+        frame: Frame::default(),
+        data: PopupData {
+            anchor: anchor.into(),
+            content: content.into(),
+        },
+    }
+}
+
+impl From<Popup> for Element {
+    fn from(value: Popup) -> Self {
+        value.frame.build(Kind::Popup(Box::new(value.data)))
+    }
+}
+
+/// A vertically scrolling list of uniform-height rows. Created with [`ViewContext::list`].
+///
+/// Only the rows within the viewport are built and laid out, so cost follows the visible area
+/// rather than the row count. Give the list a `Fill` or `Fixed` size; it has no content size.
+pub struct List {
+    frame: Frame,
+    data: ListData,
+}
+
+framed!(List);
+
+impl List {
+    /// Sets the selected row, which is highlighted and is the starting point for keyboard
+    /// navigation.
+    pub fn selected(mut self, index: Option<usize>) -> Self {
+        self.data.selected = index;
+        self
+    }
+
+    /// Sets the handler invoked when the user selects a row with the pointer or keyboard.
+    pub fn on_select(mut self, callback: Callback<usize>) -> Self {
+        self.data.on_select = Some(callback);
+        self
+    }
+}
+
+impl From<List> for Element {
+    fn from(value: List) -> Self {
+        value.frame.build(Kind::List(value.data))
+    }
+}
+
+impl<C: Component> ViewContext<C> {
+    /// Creates a list of `count` rows, each `row_height` device-independent pixels tall.
+    ///
+    /// `row` is called during layout for each visible row with the component and the row index.
+    /// Rows without a key are identified by their index.
+    pub fn list<F>(&self, count: usize, row_height: f32, row: F) -> List
+    where
+        F: Fn(&C, usize, &Self) -> Element + 'static,
+    {
+        let context = Self::new(self.queue());
+        let rows: RowBuilder = Rc::new(move |component: &dyn Any, index| {
+            row(component.downcast_ref().unwrap(), index, &context)
+        });
+        List {
+            frame: Frame::default(),
+            data: ListData {
+                count,
+                row_height,
+                rows,
+                selected: None,
+                on_select: None,
+            },
+        }
+    }
+}
+
+/// A single-line text field. Created with [`text_field`].
+///
+/// The field displays the declared value. Each edit is reported to the
+/// [`on_change`](Self::on_change) handler, and the next declaration replaces the field's text if
+/// it differs, so the application can accept, normalize, or reject an edit by what it declares.
+/// The caret, selection, undo history, and IME composition belong to the field.
+pub struct TextField {
+    frame: Frame,
+    data: TextFieldData,
+}
+
+framed!(TextField);
+
+/// Creates a text field displaying `value`.
+pub fn text_field(value: impl Into<String>) -> TextField {
+    TextField {
+        frame: Frame::default(),
+        data: TextFieldData {
+            value: value.into(),
+            placeholder: String::new(),
+            on_change: None,
+        },
+    }
+}
+
+impl TextField {
+    /// Sets the text shown while the field is empty.
+    pub fn placeholder(mut self, text: impl Into<String>) -> Self {
+        self.data.placeholder = text.into();
+        self
+    }
+
+    /// Sets the handler that receives the edited text.
+    pub fn on_change(mut self, callback: Callback<String>) -> Self {
+        self.data.on_change = Some(callback);
+        self
+    }
+}
+
+impl From<TextField> for Element {
+    fn from(value: TextField) -> Self {
+        value.frame.build(Kind::TextField(value.data))
+    }
+}

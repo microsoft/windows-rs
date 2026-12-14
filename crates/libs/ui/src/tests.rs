@@ -1,0 +1,1649 @@
+use super::*;
+use windows_canvas::*;
+
+struct Fixture {
+    items: Vec<u64>,
+    clicks: Vec<u64>,
+    disabled: Vec<u64>,
+    fill: bool,
+}
+
+#[derive(Clone)]
+enum Message {
+    Click(u64),
+    Set(Vec<u64>),
+    Disable(Vec<u64>),
+}
+
+impl Component for Fixture {
+    type Message = Message;
+
+    fn update(&mut self, message: Message) {
+        match message {
+            Message::Click(item) => self.clicks.push(item),
+            Message::Set(items) => self.items = items,
+            Message::Disable(items) => self.disabled = items,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        if self.fill {
+            return row()
+                .child(label("fixed").width(Length::Fixed(100.0)))
+                .child(label("one").width(Length::Fill(1.0)))
+                .child(label("two").width(Length::Fill(2.0)))
+                .into();
+        }
+
+        column()
+            .children(self.items.iter().map(|item| {
+                button(format!("Item {item}"))
+                    .key(*item)
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0))
+                    .enabled(!self.disabled.contains(item))
+                    .on_click(cx.message(Message::Click(*item)))
+            }))
+            .into()
+    }
+}
+
+fn fixture(items: &[u64]) -> Ui<Fixture> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Fixture {
+            items: items.to_vec(),
+            clicks: Vec::new(),
+            disabled: Vec::new(),
+            fill: false,
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui
+}
+
+fn present(ui: &mut Ui<impl Component>) {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    target
+        .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
+        .unwrap();
+    ui.submitted();
+}
+
+fn send(ui: &mut Ui<impl Component>, event: Event) {
+    for call in ui.event(event).calls {
+        call();
+    }
+    ui.update();
+}
+
+fn click_at(ui: &mut Ui<impl Component>, point: Vector2) {
+    send(ui, Event::PointerDown(point));
+    send(ui, Event::PointerUp(point));
+}
+
+fn key(ui: &mut Ui<impl Component>, key: VirtualKey, shift: bool) {
+    send(
+        ui,
+        Event::KeyDown {
+            key,
+            shift,
+            ctrl: false,
+        },
+    );
+    send(ui, Event::KeyUp { key });
+}
+
+fn id_of(ui: &Ui<Fixture>, key: u64) -> NodeId {
+    ui.root()
+        .children
+        .iter()
+        .find(|node| node.key == Some(Key(key)))
+        .unwrap()
+        .id
+}
+
+fn queue(ui: &Ui<Fixture>, message: Message) {
+    ui.queue(message);
+}
+
+#[test]
+fn keyed_children_keep_identity_and_focus_when_reordered() {
+    let mut ui = fixture(&[1, 2, 3]);
+    present(&mut ui);
+    let ids = [id_of(&ui, 1), id_of(&ui, 2), id_of(&ui, 3)];
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(ids[1]));
+
+    queue(&ui, Message::Set(vec![3, 2, 1]));
+    ui.update();
+    ui.prepare();
+
+    let order: Vec<_> = ui.root().children.iter().map(|node| node.id).collect();
+    assert_eq!(order, [ids[2], ids[1], ids[0]]);
+    assert_eq!(ui.input.focused, Some(ids[1]));
+
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(ids[0]));
+}
+
+#[test]
+fn removing_focused_or_pressed_node_clears_input_state() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 50.0)));
+    assert_eq!(ui.input.focused, Some(id_of(&ui, 2)));
+    assert!(ui.input.pressed.is_some());
+
+    queue(&ui, Message::Set(vec![1]));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.input.pressed, None);
+
+    send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn fill_divides_remaining_space_by_weight() {
+    let mut ui = fixture(&[]);
+    ui.component_mut().fill = true;
+    ui.prepare();
+
+    let widths: Vec<_> = ui
+        .root()
+        .children
+        .iter()
+        .map(|node| node.bounds.width())
+        .collect();
+    assert_eq!(widths[0], 100.0);
+    assert!((widths[1] - 200.0 / 3.0).abs() < 0.01);
+    assert!((widths[2] - 400.0 / 3.0).abs() < 0.01);
+}
+
+#[test]
+fn tab_traverses_in_tree_order_and_wraps() {
+    let mut ui = fixture(&[1, 2, 3]);
+    present(&mut ui);
+    let ids = [id_of(&ui, 1), id_of(&ui, 2), id_of(&ui, 3)];
+
+    let mut forward = Vec::new();
+    for _ in 0..4 {
+        key(&mut ui, VirtualKey::Tab, false);
+        forward.push(ui.input.focused.unwrap());
+    }
+    assert_eq!(forward, [ids[0], ids[1], ids[2], ids[0]]);
+    assert!(ui.input.focus_visible);
+
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(ui.input.focused, Some(ids[2]));
+}
+
+#[test]
+fn enter_clicks_on_key_down_and_space_on_key_up() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Enter,
+            shift: false,
+            ctrl: false,
+        },
+    );
+    assert_eq!(ui.component().clicks, [1]);
+
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Space,
+            shift: false,
+            ctrl: false,
+        },
+    );
+    assert_eq!(ui.component().clicks, [1]);
+    assert!(ui.input.is_pressed(id_of(&ui, 1)));
+    send(
+        &mut ui,
+        Event::KeyUp {
+            key: VirtualKey::Space,
+        },
+    );
+    assert_eq!(ui.component().clicks, [1, 1]);
+}
+
+#[test]
+fn space_press_is_cancelled_by_focus_moving_away() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Space,
+            shift: false,
+            ctrl: false,
+        },
+    );
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Tab,
+            shift: false,
+            ctrl: false,
+        },
+    );
+    send(
+        &mut ui,
+        Event::KeyUp {
+            key: VirtualKey::Space,
+        },
+    );
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn pointer_click_requires_release_over_pressed_button() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+
+    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 10.0)));
+    send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
+    assert!(ui.component().clicks.is_empty());
+
+    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 10.0)));
+    send(&mut ui, Event::PointerCancel);
+    send(&mut ui, Event::PointerUp(Vector2::new(10.0, 10.0)));
+    assert!(ui.component().clicks.is_empty());
+
+    click_at(&mut ui, Vector2::new(10.0, 50.0));
+    assert_eq!(ui.component().clicks, [2]);
+    assert!(!ui.input.focus_visible);
+}
+
+#[test]
+fn pointer_resolves_against_submitted_geometry() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+
+    queue(&ui, Message::Set(vec![2, 1]));
+    ui.update();
+    ui.prepare();
+
+    // The reordered layout has not been submitted, so the top slot still shows item 1.
+    click_at(&mut ui, Vector2::new(10.0, 10.0));
+    assert_eq!(ui.component().clicks, [1]);
+
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(10.0, 10.0));
+    assert_eq!(ui.component().clicks, [1, 2]);
+}
+
+#[test]
+fn hover_follows_submitted_geometry_under_a_stationary_pointer() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+    send(&mut ui, Event::PointerMove(Vector2::new(10.0, 10.0)));
+    assert_eq!(ui.input.hovered, Some(id_of(&ui, 1)));
+
+    queue(&ui, Message::Set(vec![2, 1]));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.hovered, Some(id_of(&ui, 1)));
+
+    present(&mut ui);
+    assert_eq!(ui.input.hovered, Some(id_of(&ui, 2)));
+}
+
+#[test]
+fn discarded_frame_does_not_publish_geometry() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+
+    queue(&ui, Message::Set(vec![2, 1]));
+    ui.update();
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    target
+        .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
+        .unwrap();
+    ui.discard();
+    assert!(ui.needs_frame());
+
+    click_at(&mut ui, Vector2::new(10.0, 10.0));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+struct Rows {
+    count: usize,
+    selected: Option<usize>,
+    built: Rc<std::cell::Cell<usize>>,
+    buttons: bool,
+}
+
+impl Component for Rows {
+    type Message = usize;
+
+    fn update(&mut self, index: usize) {
+        self.selected = Some(index);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let built = Rc::clone(&self.built);
+        cx.list(self.count, 30.0, move |this: &Self, index, _| {
+            built.set(built.get() + 1);
+            if this.buttons {
+                button(format!("Row {index}"))
+                    .width(Length::Fill(1.0))
+                    .into()
+            } else {
+                label(format!("Row {index}")).into()
+            }
+        })
+        .height(Length::Fill(1.0))
+        .width(Length::Fill(1.0))
+        .selected(self.selected)
+        .on_select(cx.callback(|index| index))
+        .into()
+    }
+}
+
+fn rows(count: usize) -> Ui<Rows> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Rows {
+            count,
+            selected: None,
+            built: Rc::default(),
+            buttons: false,
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui
+}
+
+fn list(ui: &Ui<Rows>) -> &ListState {
+    match &ui.root().kind {
+        NodeKind::List(list) => list,
+        _ => panic!(),
+    }
+}
+
+fn row_ids(ui: &Ui<Rows>) -> Vec<(Key, NodeId)> {
+    ui.root()
+        .children
+        .iter()
+        .map(|node| (node.key.unwrap(), node.id))
+        .collect()
+}
+
+fn wheel(ui: &mut Ui<Rows>, amount: Wheel) {
+    send(
+        ui,
+        Event::Wheel {
+            point: Vector2::new(100.0, 100.0),
+            amount,
+        },
+    );
+}
+
+#[test]
+fn list_builds_and_arranges_only_visible_rows() {
+    for count in [10_000, 1_000_000] {
+        let mut ui = rows(count);
+        present(&mut ui);
+        assert_eq!(ui.root().children.len(), 10);
+        assert_eq!(ui.component().built.get(), 10);
+
+        key(&mut ui, VirtualKey::Tab, false);
+        key(&mut ui, VirtualKey::End, false);
+        present(&mut ui);
+        assert_eq!(ui.component().selected, Some(count - 1));
+        assert_eq!(list(&ui).offset, (count * 30 - 300) as f64);
+        let last = ui.root().children.last().unwrap();
+        assert_eq!(last.key, Some(Key((count - 1) as u64)));
+        assert_eq!(last.bounds.bottom, 300.0);
+        // Selecting rebuilds the view, then the new range is built: one viewport each.
+        assert!(ui.component().built.get() <= 30);
+    }
+}
+
+#[test]
+fn wheel_scrolls_by_lines_or_pages_and_clamps() {
+    let mut ui = rows(100);
+    present(&mut ui);
+
+    wheel(&mut ui, Wheel::Lines(-3.0));
+    assert_eq!(list(&ui).offset, 90.0);
+    wheel(&mut ui, Wheel::Pages(-1.0));
+    assert_eq!(list(&ui).offset, 390.0);
+    wheel(&mut ui, Wheel::Lines(30.0));
+    assert_eq!(list(&ui).offset, 0.0);
+    wheel(&mut ui, Wheel::Pages(-100.0));
+    assert_eq!(list(&ui).offset, 2700.0);
+}
+
+#[test]
+fn keyboard_moves_selection_and_reveals_it() {
+    let mut ui = rows(100);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(ui.component().selected, Some(0));
+    key(&mut ui, VirtualKey::PageDown, false);
+    assert_eq!(ui.component().selected, Some(10));
+    ui.prepare();
+    assert_eq!(list(&ui).offset, 30.0);
+
+    key(&mut ui, VirtualKey::Up, false);
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(ui.component().selected, Some(8));
+    assert_eq!(list(&ui).offset, 30.0);
+
+    key(&mut ui, VirtualKey::PageUp, false);
+    assert_eq!(ui.component().selected, Some(0));
+    assert_eq!(list(&ui).offset, 0.0);
+}
+
+#[test]
+fn row_click_resolves_against_submitted_offset() {
+    let mut ui = rows(100);
+    present(&mut ui);
+
+    wheel(&mut ui, Wheel::Lines(-3.0));
+    click_at(&mut ui, Vector2::new(100.0, 15.0));
+    assert_eq!(ui.component().selected, Some(0));
+
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(100.0, 15.0));
+    assert_eq!(ui.component().selected, Some(3));
+}
+
+#[test]
+fn scrollbar_track_pages_and_thumb_drags() {
+    for buttons in [false, true] {
+        let mut ui = rows(100);
+        ui.component_mut().buttons = buttons;
+        present(&mut ui);
+        scrollbar_track_pages_and_thumb_drags_over(ui);
+    }
+}
+
+fn scrollbar_track_pages_and_thumb_drags_over(mut ui: Ui<Rows>) {
+    // The thumb is 30 high at the top of the track; pressing below it pages down.
+    click_at(&mut ui, Vector2::new(294.0, 200.0));
+    assert_eq!(list(&ui).offset, 300.0);
+    assert_eq!(ui.component().selected, None);
+
+    present(&mut ui);
+    // Thumb top is 300 / 2700 * 270 = 30. Grab it 5 below its top and drag to the middle.
+    send(&mut ui, Event::PointerDown(Vector2::new(294.0, 35.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(294.0, 140.0)));
+    assert_eq!(list(&ui).offset, 1350.0);
+    send(&mut ui, Event::PointerMove(Vector2::new(294.0, 1000.0)));
+    assert_eq!(list(&ui).offset, 2700.0);
+    send(&mut ui, Event::PointerUp(Vector2::new(294.0, 1000.0)));
+    assert_eq!(ui.input.pressed, None);
+    assert_eq!(ui.component().selected, None);
+}
+
+#[test]
+fn rows_keep_identity_across_small_scrolls() {
+    let mut ui = rows(100);
+    present(&mut ui);
+    let before = row_ids(&ui);
+
+    wheel(&mut ui, Wheel::Lines(-1.0));
+    ui.prepare();
+    let after = row_ids(&ui);
+    assert_eq!(after.first().unwrap().0, Key(1));
+    assert_eq!(before[1..], after[..9]);
+}
+
+#[test]
+fn hovered_row_follows_submitted_offset_under_a_stationary_pointer() {
+    let mut ui = rows(100);
+    present(&mut ui);
+    let id = ui.root().id;
+    send(&mut ui, Event::PointerMove(Vector2::new(100.0, 15.0)));
+    assert_eq!(ui.input.hovered_row, Some((id, 0)));
+
+    wheel(&mut ui, Wheel::Lines(-1.0));
+    ui.prepare();
+    assert_eq!(ui.input.hovered_row, Some((id, 0)));
+
+    present(&mut ui);
+    assert_eq!(ui.input.hovered_row, Some((id, 1)));
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Policy {
+    Accept,
+    Digits,
+    Upper,
+}
+
+struct Form {
+    value: String,
+    policy: Policy,
+    changes: usize,
+}
+
+#[derive(Clone)]
+enum FormMessage {
+    Changed(String),
+    Set(String),
+}
+
+impl Component for Form {
+    type Message = FormMessage;
+
+    fn update(&mut self, message: FormMessage) {
+        match message {
+            FormMessage::Changed(value) => {
+                self.changes += 1;
+                match self.policy {
+                    Policy::Accept => self.value = value,
+                    Policy::Digits => {
+                        if value.chars().all(|ch| ch.is_ascii_digit()) {
+                            self.value = value;
+                        }
+                    }
+                    Policy::Upper => self.value = value.to_uppercase(),
+                }
+            }
+            FormMessage::Set(value) => self.value = value,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(text_field(self.value.clone()).on_change(cx.callback(FormMessage::Changed)))
+            .child(button("Next"))
+            .into()
+    }
+}
+
+fn form(policy: Policy) -> Ui<Form> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Form {
+            value: String::new(),
+            policy,
+            changes: 0,
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let bounds = ui.root().children[0].bounds;
+    click_at(&mut ui, Vector2::new(bounds.left + 2.0, bounds.top + 2.0));
+    ui
+}
+
+/// The field after reconciling the latest declaration, as the next frame would.
+fn field(ui: &mut Ui<Form>) -> &FieldState {
+    ui.prepare();
+    match &ui.root().children[0].kind {
+        NodeKind::TextField(field) => field,
+        _ => panic!(),
+    }
+}
+
+fn type_text(ui: &mut Ui<Form>, text: &str) {
+    for ch in text.chars() {
+        send(ui, Event::Char(ch));
+    }
+}
+
+fn ctrl(ui: &mut Ui<Form>, key: VirtualKey) {
+    send(
+        ui,
+        Event::KeyDown {
+            key,
+            shift: false,
+            ctrl: true,
+        },
+    );
+}
+
+/// Changes the value from outside the field, in a later frame than any edit.
+fn set_value(ui: &mut Ui<Form>, value: &str) {
+    ui.prepare();
+    ui.queue(FormMessage::Set(value.to_string()));
+    ui.update();
+    ui.prepare();
+}
+
+#[test]
+fn typing_reports_each_edit_and_the_declaration_decides_the_text() {
+    let mut ui = form(Policy::Accept);
+    assert_eq!(ui.input.focused, Some(ui.root().children[0].id));
+    type_text(&mut ui, "ab");
+    assert_eq!(ui.component().value, "ab");
+    assert_eq!(ui.component().changes, 2);
+    assert_eq!(field(&mut ui).text, "ab");
+    assert_eq!(field(&mut ui).caret, 2);
+}
+
+#[test]
+fn rejected_edit_restores_text_and_caret() {
+    let mut ui = form(Policy::Digits);
+    type_text(&mut ui, "12");
+    key(&mut ui, VirtualKey::Left, false);
+    type_text(&mut ui, "a");
+    assert_eq!(ui.component().changes, 3);
+    assert_eq!(field(&mut ui).text, "12");
+    assert_eq!(field(&mut ui).caret, 1);
+
+    // The rejected edit is not an undo step.
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(ui.component().value, "");
+}
+
+#[test]
+fn normalized_edit_keeps_the_caret() {
+    let mut ui = form(Policy::Upper);
+    type_text(&mut ui, "ab");
+    assert_eq!(field(&mut ui).text, "AB");
+    assert_eq!(field(&mut ui).caret, 2);
+    type_text(&mut ui, "c");
+    assert_eq!(ui.component().value, "ABC");
+}
+
+#[test]
+fn undo_coalesces_typing_and_external_changes_clear_history() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "abc");
+    key(&mut ui, VirtualKey::Backspace, false);
+    key(&mut ui, VirtualKey::Backspace, false);
+    assert_eq!(ui.component().value, "a");
+
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(ui.component().value, "abc");
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(ui.component().value, "");
+    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
+    assert_eq!(ui.component().value, "abc");
+
+    set_value(&mut ui, "xyz");
+    let changes = ui.component().changes;
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(ui.component().value, "xyz");
+    assert_eq!(ui.component().changes, changes);
+}
+
+#[test]
+fn deletion_removes_whole_clusters_and_words() {
+    let mut ui = form(Policy::Accept);
+    set_value(&mut ui, "ae\u{301}\u{1f44d}");
+    key(&mut ui, VirtualKey::End, false);
+    key(&mut ui, VirtualKey::Backspace, false);
+    assert_eq!(ui.component().value, "ae\u{301}");
+    key(&mut ui, VirtualKey::Backspace, false);
+    assert_eq!(ui.component().value, "a");
+
+    set_value(&mut ui, "one two");
+    key(&mut ui, VirtualKey::End, false);
+    ctrl(&mut ui, VirtualKey::Backspace);
+    assert_eq!(ui.component().value, "one ");
+}
+
+#[test]
+fn selection_and_clipboard() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "hello world");
+    key(&mut ui, VirtualKey::Home, false);
+    for _ in 0..5 {
+        key(&mut ui, VirtualKey::Right, true);
+    }
+    ctrl(&mut ui, VirtualKey::Letter(b'C'));
+    assert_eq!(ui.clipboard.get().as_deref(), Some("hello"));
+
+    // Typing replaces the selection.
+    type_text(&mut ui, "J");
+    assert_eq!(ui.component().value, "J world");
+
+    ctrl(&mut ui, VirtualKey::Letter(b'A'));
+    ctrl(&mut ui, VirtualKey::Letter(b'X'));
+    assert_eq!(ui.component().value, "");
+    assert_eq!(ui.clipboard.get().as_deref(), Some("J world"));
+
+    ui.clipboard.set("one\ntwo");
+    ctrl(&mut ui, VirtualKey::Letter(b'V'));
+    assert_eq!(ui.component().value, "one");
+}
+
+#[test]
+fn composition_is_displayed_until_committed() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "ab");
+    key(&mut ui, VirtualKey::Left, true);
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "\u{304b}".to_string(),
+            cursor: 3,
+        },
+    );
+    assert_eq!(ui.component().changes, 2);
+    assert_eq!(ui.component().value, "ab");
+    send(&mut ui, Event::Commit("\u{53ef}".to_string()));
+    assert_eq!(ui.component().value, "a\u{53ef}");
+
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "x".to_string(),
+            cursor: 1,
+        },
+    );
+    let effects = ui.event(Event::KeyDown {
+        key: VirtualKey::Tab,
+        shift: false,
+        ctrl: false,
+    });
+    assert!(effects.cancel_composition);
+    for call in effects.calls {
+        call();
+    }
+    ui.update();
+    assert_eq!(ui.component().value, "a\u{53ef}x");
+    assert!(field(&mut ui).composition.is_none());
+}
+
+#[test]
+fn pointer_drag_selects_against_the_submitted_layout() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "abcdef");
+    present(&mut ui);
+    let field_bounds = ui.root().children[0].bounds;
+    let y = field_bounds.top + field_bounds.height() / 2.0;
+    send(
+        &mut ui,
+        Event::PointerDown(Vector2::new(field_bounds.left + 2.0, y)),
+    );
+    send(
+        &mut ui,
+        Event::PointerMove(Vector2::new(field_bounds.right - 2.0, y)),
+    );
+    send(
+        &mut ui,
+        Event::PointerUp(Vector2::new(field_bounds.right - 2.0, y)),
+    );
+    assert_eq!(field(&mut ui).selection(), 0..6);
+
+    // Before the next frame, the pointer resolves against what is on screen.
+    set_value(&mut ui, "abcdefghijklmnopqrstuvwxyz");
+    click_at(&mut ui, Vector2::new(field_bounds.right - 2.0, y));
+    assert_eq!(field(&mut ui).caret, 6);
+}
+
+#[test]
+fn long_text_scrolls_to_keep_the_caret_visible() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, &"x".repeat(100));
+    let (_, caret) = ui.text_input().unwrap();
+    let bounds = ui.root().children[0].bounds;
+    assert!(field(&mut ui).scroll > 0.0);
+    assert!(caret.left > bounds.left + theme::FIELD_PADDING_X);
+    assert!(caret.left <= bounds.right - theme::FIELD_PADDING_X);
+
+    key(&mut ui, VirtualKey::Home, false);
+    ui.prepare();
+    assert_eq!(field(&mut ui).scroll, 0.0);
+}
+
+#[test]
+fn disabled_buttons_ignore_input() {
+    let mut ui = fixture(&[1, 2]);
+    queue(&ui, Message::Disable(vec![2]));
+    ui.update();
+    present(&mut ui);
+
+    click_at(&mut ui, Vector2::new(10.0, 50.0));
+    assert_eq!(ui.input.hovered, None);
+    assert_eq!(ui.input.focused, None);
+
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(id_of(&ui, 1)));
+    key(&mut ui, VirtualKey::Space, false);
+    assert_eq!(ui.component().clicks, [1]);
+
+    // A pointer press uses the submitted geometry, which predates disabling the first button.
+    queue(&ui, Message::Disable(vec![1, 2]));
+    ui.update();
+    click_at(&mut ui, Vector2::new(10.0, 10.0));
+    assert_eq!(ui.component().clicks, [1]);
+    assert_eq!(ui.input.focused, None);
+}
+
+#[test]
+fn disabling_a_pressed_button_cancels_the_click() {
+    let mut ui = fixture(&[1, 2]);
+    present(&mut ui);
+    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 50.0)));
+    assert!(ui.input.pressed.is_some());
+
+    queue(&ui, Message::Disable(vec![2]));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.pressed, None);
+
+    let effects = ui.event(Event::PointerUp(Vector2::new(10.0, 50.0)));
+    assert_eq!(effects.capture, Some(false));
+    assert!(effects.calls.is_empty());
+
+    queue(&ui, Message::Disable(vec![1]));
+    ui.update();
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Space,
+            shift: false,
+            ctrl: false,
+        },
+    );
+    queue(&ui, Message::Disable(vec![2]));
+    ui.update();
+    send(
+        &mut ui,
+        Event::KeyUp {
+            key: VirtualKey::Space,
+        },
+    );
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn disabling_the_focused_button_moves_focus() {
+    let mut ui = fixture(&[1, 2, 3]);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(id_of(&ui, 2)));
+
+    queue(&ui, Message::Disable(vec![2]));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.focused, Some(id_of(&ui, 3)));
+
+    queue(&ui, Message::Disable(vec![2, 3]));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.focused, Some(id_of(&ui, 1)));
+
+    queue(&ui, Message::Disable(vec![1, 2, 3]));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.focused, None);
+}
+
+struct Nested {
+    align: Option<Align>,
+}
+
+impl Component for Nested {
+    type Message = ();
+
+    fn update(&mut self, _: ()) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let mut column = column();
+        if let Some(align) = self.align {
+            column = column.align(align);
+        }
+        column
+            .child(row().child(label("fill").width(Length::Fill(1.0))))
+            .child(label("fixed").width(Length::Fixed(50.0)))
+            .into()
+    }
+}
+
+#[test]
+fn stacks_stretch_auto_children_across_by_default() {
+    for align in [None, Some(Align::Stretch), Some(Align::Start)] {
+        let mut ui = Ui::new(TextSystem, Nested { align });
+        ui.resize(Vector2::new(300.0, 300.0));
+        ui.prepare();
+        let root = ui.root();
+        let row = &root.children[0];
+        let width = if align == Some(Align::Start) {
+            row.desired.x
+        } else {
+            300.0
+        };
+        assert!(row.desired.x < 300.0);
+        assert_eq!(row.bounds.width(), width);
+        assert_eq!(row.children[0].bounds.width(), width);
+        assert_eq!(root.children[1].bounds.width(), 50.0);
+    }
+}
+
+/// Declares a view from a flag that messages set.
+struct Static {
+    flag: bool,
+    view: fn(bool) -> Element,
+}
+
+impl Component for Static {
+    type Message = bool;
+
+    fn update(&mut self, flag: bool) {
+        self.flag = flag;
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        (self.view)(self.flag)
+    }
+}
+
+fn fixed(ui_view: fn(bool) -> Element) -> Ui<Static> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Static {
+            flag: true,
+            view: ui_view,
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui
+}
+
+/// Presents a frame and returns the RGB color of each requested pixel.
+fn colors<const N: usize>(ui: &mut Ui<impl Component>, points: [(u32, u32); N]) -> [[u8; 3]; N] {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    target
+        .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
+        .unwrap();
+    ui.submitted();
+    let pixels = target.read_pixels().unwrap();
+    points.map(|(x, y)| {
+        let i = ((y * 300 + x) * 4) as usize;
+        [pixels[i + 2], pixels[i + 1], pixels[i]]
+    })
+}
+
+#[test]
+fn state_styles_resolve_from_the_nearest_pressable_stack() {
+    let mut ui = fixed(|enabled| {
+        column()
+            .align(Align::Start)
+            .child(
+                row()
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0))
+                    .padding(5.0)
+                    .align(Align::Start)
+                    .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                    .hover(Style::new().fill(Color::rgb(0, 255, 0)))
+                    .pressed(Style::new().fill(Color::rgb(0, 0, 255)))
+                    .disabled(Style::new().fill(Color::rgb(40, 40, 40)))
+                    .on_click(Callback::new(|()| {}))
+                    .enabled(enabled)
+                    .child(
+                        row()
+                            .width(Length::Fixed(20.0))
+                            .height(Length::Fixed(20.0))
+                            .style(Style::new().fill(Color::rgb(255, 255, 0)))
+                            .hover(Style::new().fill(Color::rgb(0, 255, 255))),
+                    ),
+            )
+            .into()
+    });
+    let points = [(90, 30), (15, 15)];
+    let (red, green, blue) = ([255, 0, 0], [0, 255, 0], [0, 0, 255]);
+    let (yellow, cyan) = ([255, 255, 0], [0, 255, 255]);
+
+    assert_eq!(colors(&mut ui, points), [red, yellow]);
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 30.0)));
+    assert_eq!(colors(&mut ui, points), [green, cyan]);
+    // The inner stack has no pressed style, so it shows its resting style.
+    send(&mut ui, Event::PointerDown(Vector2::new(90.0, 30.0)));
+    assert_eq!(colors(&mut ui, points), [blue, yellow]);
+    send(&mut ui, Event::PointerUp(Vector2::new(90.0, 30.0)));
+
+    ui.queue(false);
+    ui.update();
+    assert_eq!(colors(&mut ui, points), [[40, 40, 40], yellow]);
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Choice {
+    Check(bool),
+    Switch(bool),
+    Radio,
+}
+
+struct Choices {
+    checked: bool,
+    on: bool,
+    selections: usize,
+    enabled: bool,
+}
+
+impl Component for Choices {
+    type Message = Choice;
+
+    fn update(&mut self, message: Choice) {
+        match message {
+            Choice::Check(checked) => self.checked = checked,
+            Choice::Switch(on) => self.on = on,
+            Choice::Radio => self.selections += 1,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .align(Align::Start)
+            .child(
+                check_box(self.checked, "Check")
+                    .enabled(self.enabled)
+                    .on_change(cx.callback(Choice::Check)),
+            )
+            .child(
+                toggle_switch(self.on, "Switch")
+                    .enabled(self.enabled)
+                    .on_change(cx.callback(Choice::Switch)),
+            )
+            .child(
+                radio_button(false, "Radio")
+                    .enabled(self.enabled)
+                    .on_select(cx.message(Choice::Radio)),
+            )
+            .into()
+    }
+}
+
+fn choices(enabled: bool) -> Ui<Choices> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Choices {
+            checked: false,
+            on: false,
+            selections: 0,
+            enabled,
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui
+}
+
+#[test]
+fn selection_controls_report_changes_from_pointer_and_keyboard() {
+    let mut ui = choices(true);
+    present(&mut ui);
+    let centers: Vec<_> = ui
+        .root()
+        .children
+        .iter()
+        .map(|node| {
+            let bounds = node.bounds;
+            Vector2::new(bounds.left + 10.0, (bounds.top + bounds.bottom) / 2.0)
+        })
+        .collect();
+
+    // Clicking the label selects as well as clicking the indicator.
+    click_at(&mut ui, centers[0]);
+    click_at(&mut ui, centers[1]);
+    click_at(&mut ui, centers[2]);
+    let state = ui.component();
+    assert_eq!((state.checked, state.on, state.selections), (true, true, 1));
+
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Space, false);
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Space, false);
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Space, false);
+    let state = ui.component();
+    assert_eq!(
+        (state.checked, state.on, state.selections),
+        (false, false, 2)
+    );
+}
+
+#[test]
+fn disabled_selection_controls_ignore_input() {
+    let mut ui = choices(false);
+    present(&mut ui);
+    for index in 0..3 {
+        let bounds = ui.root().children[index].bounds;
+        click_at(&mut ui, Vector2::new(bounds.left + 10.0, bounds.top + 10.0));
+    }
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Space, false);
+    let state = ui.component();
+    assert_eq!(
+        (state.checked, state.on, state.selections),
+        (false, false, 0)
+    );
+    assert_eq!(ui.input.focused, None);
+}
+
+#[test]
+fn stacks_justify_pad_and_keep_min_sizes() {
+    let mut ui = fixed(|fill| {
+        let inner = label("x").min_width(50.0).min_height(20.0);
+        let justified = row()
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0))
+            .padding_xy(10.0, 5.0)
+            .justify(Align::Center)
+            .align(Align::End)
+            .child(inner);
+        let justified = if fill {
+            justified.child(label("y").width(Length::Fill(1.0)))
+        } else {
+            justified
+        };
+        column()
+            .align(Align::Start)
+            .child(justified)
+            .child(
+                row()
+                    .padding_xy(10.0, 5.0)
+                    .child(label("x").min_width(50.0).min_height(20.0)),
+            )
+            .into()
+    });
+
+    ui.queue(false);
+    ui.update();
+    ui.prepare();
+    let root = ui.root();
+    let child = root.children[0].children[0].bounds;
+    assert_eq!(
+        (child.left, child.top, child.width(), child.height()),
+        (75.0, 75.0, 50.0, 20.0)
+    );
+    assert_eq!(root.children[1].desired, Vector2::new(70.0, 30.0));
+
+    // Justification only places children that do not fill the stack.
+    ui.queue(true);
+    ui.update();
+    ui.prepare();
+    let child = ui.root().children[0].children[0].bounds;
+    assert_eq!(child.left, 10.0);
+}
+
+struct Scroller {
+    nested: bool,
+    count: usize,
+    clicks: Vec<usize>,
+}
+
+#[derive(Clone)]
+enum ScrollerMessage {
+    Click(usize),
+    Count(usize),
+}
+
+impl Component for Scroller {
+    type Message = ScrollerMessage;
+
+    fn update(&mut self, message: ScrollerMessage) {
+        match message {
+            ScrollerMessage::Click(item) => self.clicks.push(item),
+            ScrollerMessage::Count(count) => self.count = count,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let items = |range: Range<usize>, cx: &mut ViewContext<Self>| {
+            column().children(range.map(|item| {
+                button(format!("Item {item}"))
+                    .key(item as u64)
+                    .height(Length::Fixed(40.0))
+                    .on_click(cx.message(ScrollerMessage::Click(item)))
+            }))
+        };
+        let content = if self.nested {
+            column()
+                .child(items(0..10, cx))
+                .child(scroll_view(items(100..105, cx)).height(Length::Fixed(100.0)))
+                .child(items(10..20, cx))
+        } else {
+            items(0..self.count, cx)
+        };
+        column()
+            .child(scroll_view(content).height(Length::Fixed(200.0)))
+            .child(button("After").on_click(cx.message(ScrollerMessage::Click(99))))
+            .into()
+    }
+}
+
+fn scroller(nested: bool) -> Ui<Scroller> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Scroller {
+            nested,
+            count: 20,
+            clicks: Vec::new(),
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    ui
+}
+
+fn offsets(ui: &Ui<Scroller>) -> Vec<f64> {
+    let mut offsets = Vec::new();
+    ui.root().visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offsets.push(scroll.offset);
+        }
+    });
+    offsets
+}
+
+fn wheel_at(ui: &mut Ui<impl Component>, point: Vector2, lines: f32) {
+    send(
+        ui,
+        Event::Wheel {
+            point,
+            amount: Wheel::Lines(lines),
+        },
+    );
+    present(ui);
+}
+
+#[test]
+fn scroll_view_clips_content_and_input_follows_the_submitted_offset() {
+    let mut ui = scroller(false);
+
+    // Items 5 and 6 are laid out under and below the button that follows the view, but clipped.
+    click_at(&mut ui, Vector2::new(50.0, 210.0));
+    click_at(&mut ui, Vector2::new(50.0, 250.0));
+    assert_eq!(ui.component().clicks, [99]);
+
+    wheel_at(&mut ui, Vector2::new(50.0, 100.0), -3.0);
+    assert_eq!(offsets(&ui), [3.0 * theme::SCROLL_LINE as f64]);
+    click_at(&mut ui, Vector2::new(50.0, 100.0));
+    assert_eq!(ui.component().clicks, [99, 3]);
+
+    wheel_at(&mut ui, Vector2::new(50.0, 100.0), -100.0);
+    assert_eq!(offsets(&ui), [600.0]);
+
+    // Removing content keeps the offset within the shorter content.
+    ui.queue(ScrollerMessage::Count(10));
+    ui.update();
+    ui.prepare();
+    assert_eq!(offsets(&ui), [200.0]);
+}
+
+#[test]
+fn keyboard_focus_scrolls_into_view() {
+    let mut ui = scroller(false);
+    for _ in 0..6 {
+        key(&mut ui, VirtualKey::Tab, false);
+    }
+    ui.prepare();
+    assert_eq!(offsets(&ui), [40.0]);
+
+    // Wrapping from the button after the view back to the first item.
+    for _ in 0..15 {
+        key(&mut ui, VirtualKey::Tab, false);
+    }
+    ui.prepare();
+    assert_eq!(offsets(&ui), [600.0]);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    ui.prepare();
+    assert_eq!(offsets(&ui), [0.0]);
+}
+
+#[test]
+fn keyboard_focus_scrolls_nested_views_innermost_first() {
+    let mut ui = scroller(true);
+    // The inner view spans 400 to 500 in the outer content. Its last item is at 160 to 200
+    // in its own content, so it scrolls by 100 and the outer view then shows 300 to 500.
+    for _ in 0..15 {
+        key(&mut ui, VirtualKey::Tab, false);
+    }
+    ui.prepare();
+    assert_eq!(offsets(&ui), [300.0, 100.0]);
+}
+
+#[test]
+fn scroll_view_scrollbar_pages_and_drags() {
+    let mut ui = scroller(false);
+    // The 50-pixel thumb starts at the top of the 200-pixel track.
+    click_at(&mut ui, Vector2::new(295.0, 190.0));
+    present(&mut ui);
+    assert_eq!(offsets(&ui), [200.0]);
+
+    // At offset 200, the thumb spans 50 to 100. Each move lays out again.
+    send(&mut ui, Event::PointerDown(Vector2::new(295.0, 60.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(295.0, 85.0)));
+    ui.prepare();
+    assert_eq!(offsets(&ui), [300.0]);
+    send(&mut ui, Event::PointerMove(Vector2::new(295.0, 160.0)));
+    send(&mut ui, Event::PointerUp(Vector2::new(295.0, 160.0)));
+    ui.prepare();
+    assert_eq!(offsets(&ui), [600.0]);
+    assert!(ui.component().clicks.is_empty());
+    assert_eq!(ui.input.focused, None);
+}
+
+#[test]
+fn wheel_passes_to_the_outer_view_at_the_inner_end() {
+    let mut ui = scroller(true);
+    // At outer offset 400, the 100-pixel inner view fills the top half of the outer view.
+    wheel_at(&mut ui, Vector2::new(50.0, 150.0), -25.0);
+    assert_eq!(offsets(&ui), [400.0, 0.0]);
+
+    // The inner view is at its start, so scrolling up over it moves the outer view.
+    wheel_at(&mut ui, Vector2::new(50.0, 50.0), 1.0);
+    assert_eq!(offsets(&ui), [384.0, 0.0]);
+    wheel_at(&mut ui, Vector2::new(50.0, 50.0), -1.0);
+    assert_eq!(offsets(&ui), [384.0, 16.0]);
+}
+
+struct Popper {
+    view: fn(&mut ViewContext<Self>) -> Element,
+    clicks: Vec<u32>,
+}
+
+impl Component for Popper {
+    type Message = u32;
+
+    fn update(&mut self, message: u32) {
+        self.clicks.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        (self.view)(cx)
+    }
+}
+
+fn popper(view: fn(&mut ViewContext<Popper>) -> Element) -> Ui<Popper> {
+    let mut ui = Ui::new(
+        TextSystem,
+        Popper {
+            view,
+            clicks: Vec::new(),
+        },
+    );
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    ui
+}
+
+fn item(text: &str, message: u32, cx: &mut ViewContext<Popper>) -> Element {
+    button(text)
+        .width(Length::Fixed(120.0))
+        .height(Length::Fixed(40.0))
+        .on_click(cx.message(message))
+        .into()
+}
+
+fn anchor() -> Element {
+    button("Open")
+        .width(Length::Fixed(100.0))
+        .height(Length::Fixed(40.0))
+        .into()
+}
+
+/// Before at 0-40, Open at 40-80, Beneath at 80-120. The menu opens below Open with A at 84-124,
+/// B at 124-164, and More at 164-204, whose own menu has Deep at 208-248.
+fn menu(cx: &mut ViewContext<Popper>) -> Element {
+    let more = popup(item("More", 12, cx), item("Deep", 20, cx));
+    column()
+        .align(Align::Start)
+        .child(item("Before", 1, cx))
+        .child(popup(
+            anchor(),
+            column()
+                .child(item("A", 10, cx))
+                .child(item("B", 11, cx))
+                .child(more),
+        ))
+        .child(item("Beneath", 2, cx))
+        .into()
+}
+
+fn open_popups(ui: &Ui<Popper>) -> usize {
+    ui.root().open_popups().len()
+}
+
+fn label_of(node: &Node) -> String {
+    let mut found = None;
+    node.visit(&mut |node| {
+        if found.is_none()
+            && let NodeKind::Label { text, .. } = &node.kind
+        {
+            found = Some(text.string.clone());
+        }
+    });
+    found.unwrap_or_default()
+}
+
+fn focused_label(ui: &Ui<Popper>) -> String {
+    label_of(ui.root().find(ui.input.focused.unwrap()).unwrap())
+}
+
+fn content_bounds(ui: &Ui<Popper>) -> Rect {
+    let id = *ui.root().open_popups().last().unwrap();
+    ui.root().find(id).unwrap().popup_content().unwrap().bounds
+}
+
+#[test]
+fn popup_opens_from_its_anchor_and_closes_when_an_item_is_invoked() {
+    let mut ui = popper(menu);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "A");
+
+    // A is drawn over Beneath, so it takes the pointer.
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 100.0)));
+    let hovered = ui.root().find(ui.input.hovered.unwrap()).unwrap();
+    assert_eq!(label_of(hovered), "A");
+
+    click_at(&mut ui, Vector2::new(50.0, 140.0));
+    present(&mut ui);
+    assert_eq!(ui.component().clicks, [11]);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+}
+
+#[test]
+fn press_outside_a_popup_only_closes_it() {
+    let mut ui = popper(menu);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+
+    // Between the anchor and the menu, over Beneath.
+    click_at(&mut ui, Vector2::new(50.0, 82.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert!(ui.component().clicks.is_empty());
+    click_at(&mut ui, Vector2::new(50.0, 82.0));
+    assert_eq!(ui.component().clicks, [2]);
+
+    // Pressing the anchor closes the popup rather than opening it again.
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+
+    // Losing window focus closes the popup.
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusOut);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(ui.component().clicks, [2]);
+}
+
+#[test]
+fn popup_keeps_keyboard_focus_until_it_closes() {
+    let mut ui = popper(menu);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "A");
+    assert!(ui.input.focus_visible);
+
+    let mut order = Vec::new();
+    for _ in 0..3 {
+        key(&mut ui, VirtualKey::Tab, false);
+        order.push(focused_label(&ui));
+    }
+    key(&mut ui, VirtualKey::Up, false);
+    order.push(focused_label(&ui));
+    key(&mut ui, VirtualKey::Down, false);
+    order.push(focused_label(&ui));
+    assert_eq!(order, ["B", "More", "A", "More", "A"]);
+
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused_label(&ui), "Beneath");
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn nested_popups_close_innermost_first() {
+    let mut ui = popper(menu);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(50.0, 184.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(focused_label(&ui), "Deep");
+
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "More");
+
+    // A press in the outer menu closes only the inner one.
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    click_at(&mut ui, Vector2::new(50.0, 100.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+
+    // Invoking an item in the inner menu closes both.
+    click_at(&mut ui, Vector2::new(50.0, 184.0));
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(50.0, 228.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+    assert_eq!(ui.component().clicks, [12, 12, 12, 20]);
+}
+
+#[test]
+fn popup_content_is_drawn_over_scroll_views_and_blocks_input_beneath() {
+    // The scroll view ends at 60, Beneath is at 60-100, and the red content at 44-164 ends with
+    // items at 84-124 and 124-164.
+    let mut ui = popper(|cx| {
+        let content = column()
+            .width(Length::Fixed(80.0))
+            .height(Length::Fixed(120.0))
+            .style(Style::new().fill(Color::rgb(255, 0, 0)))
+            .justify(Align::End)
+            .child(item("One", 3, cx))
+            .child(item("Two", 4, cx));
+        let scrolled = column()
+            .align(Align::Start)
+            .child(popup(anchor(), content))
+            .child(row().height(Length::Fixed(100.0)));
+        column()
+            .align(Align::Start)
+            .child(scroll_view(scrolled).height(Length::Fixed(60.0)))
+            .child(item("Beneath", 2, cx))
+            .into()
+    });
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    let [inside, outside] = colors(&mut ui, [(40, 70), (90, 70)]);
+    assert_eq!(content_bounds(&ui), Rect::new(0.0, 44.0, 80.0, 164.0));
+    assert_eq!(inside, [255, 0, 0]);
+    assert_ne!(outside, [255, 0, 0]);
+
+    click_at(&mut ui, Vector2::new(40.0, 70.0));
+    send(&mut ui, Event::PointerMove(Vector2::new(40.0, 70.0)));
+    assert_eq!(ui.input.hovered, None);
+    assert!(ui.component().clicks.is_empty());
+    assert_eq!(open_popups(&ui), 1);
+
+    // Focus within the content does not scroll the view around the popup.
+    key(&mut ui, VirtualKey::Tab, false);
+    ui.prepare();
+    assert_eq!(focused_label(&ui), "Two");
+    let scroll = ui.root().children[0].id;
+    let Some(NodeKind::Scroll(state)) = ui.root().find(scroll).map(|node| &node.kind) else {
+        panic!();
+    };
+    assert_eq!(state.offset, 0.0);
+}
+
+#[test]
+fn popup_opens_above_when_there_is_more_room_and_stays_in_the_window() {
+    // The anchor is at 250-350 by 220-260; 36 pixels remain below it and 216 above.
+    let mut ui = popper(|_| {
+        let content = row()
+            .width(Length::Fixed(80.0))
+            .height(Length::Fixed(120.0));
+        column()
+            .align(Align::Start)
+            .child(row().height(Length::Fixed(220.0)))
+            .child(
+                row()
+                    .child(row().width(Length::Fixed(250.0)))
+                    .child(popup(anchor(), content)),
+            )
+            .into()
+    });
+    click_at(&mut ui, Vector2::new(270.0, 240.0));
+    present(&mut ui);
+    assert_eq!(content_bounds(&ui), Rect::new(220.0, 96.0, 300.0, 216.0));
+}
+
+#[test]
+fn combo_box_lists_its_items_at_least_as_wide_as_itself() {
+    let mut ui = popper(|cx| {
+        column()
+            .align(Align::Start)
+            .child(
+                combo_box(["Red", "Green", "Blue"], Some(0))
+                    .width(Length::Fixed(200.0))
+                    .on_select(cx.callback(|index: usize| 30 + index as u32)),
+            )
+            .into()
+    });
+    click_at(&mut ui, Vector2::new(50.0, 16.0));
+    present(&mut ui);
+    let bounds = content_bounds(&ui);
+    assert_eq!(
+        (bounds.left, bounds.top, bounds.width()),
+        (0.0, 36.0, 200.0)
+    );
+    assert_eq!(focused_label(&ui), "Red");
+
+    // Items are 32 high with 2 between, after 4 of padding: Blue is at 108-140.
+    click_at(&mut ui, Vector2::new(50.0, 120.0));
+    present(&mut ui);
+    assert_eq!(ui.component().clicks, [32]);
+    assert_eq!(open_popups(&ui), 0);
+}

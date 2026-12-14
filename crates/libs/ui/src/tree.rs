@@ -1,0 +1,430 @@
+use super::*;
+use std::collections::HashMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct NodeId(pub u64);
+
+pub(crate) struct Node {
+    pub id: NodeId,
+    pub key: Option<Key>,
+    pub width: Length,
+    pub height: Length,
+    pub min_width: f32,
+    pub min_height: f32,
+    pub kind: NodeKind,
+    pub children: Vec<Self>,
+    pub desired: Vector2,
+    pub bounds: Rect,
+}
+
+pub(crate) enum NodeKind {
+    Stack(StackProps),
+    Label {
+        text: Text,
+        color: Option<Color>,
+    },
+    List(ListState),
+    TextField(Box<FieldState>),
+    Scroll(ScrollState),
+    /// An anchor child, followed by a content child while open.
+    Popup(PopupState),
+}
+
+#[derive(Default)]
+pub(crate) struct PopupState {
+    pub open: bool,
+    /// The focus to restore when the popup closes.
+    pub restore: Option<NodeId>,
+}
+
+/// A vertically scrolling viewport over a single child.
+#[derive(Default)]
+pub(crate) struct ScrollState {
+    pub offset: f64,
+    /// The height of the child as last arranged.
+    pub extent: f32,
+}
+
+impl ScrollState {
+    pub fn max_offset(&self, viewport: f32) -> f64 {
+        (self.extent as f64 - viewport as f64).max(0.0)
+    }
+
+    pub fn scrollbar(&self, bounds: Rect) -> Option<Scrollbar> {
+        scrollbar(bounds, self.extent as f64, self.offset)
+    }
+}
+
+/// Overlay scrollbar geometry for a viewport, or `None` when the content fits. The same geometry
+/// is painted and published for hit testing.
+pub(crate) fn scrollbar(bounds: Rect, content: f64, offset: f64) -> Option<Scrollbar> {
+    let viewport = bounds.height();
+    let max_offset = (content - viewport as f64).max(0.0);
+    if max_offset <= 0.0 || viewport <= 0.0 {
+        return None;
+    }
+    let track = Rect::new(
+        bounds.right - theme::SCROLLBAR_WIDTH,
+        bounds.top,
+        bounds.right,
+        bounds.bottom,
+    );
+    let length = ((viewport as f64 / content) * viewport as f64) as f32;
+    let length = length.clamp(theme::SCROLLBAR_THUMB_MIN.min(viewport), viewport);
+    let top = track.top + ((offset / max_offset) as f32) * (viewport - length);
+    Some(Scrollbar {
+        track,
+        thumb: Rect::new(track.left, top, track.right, top + length),
+        max_offset,
+    })
+}
+
+pub(crate) struct ListState {
+    pub count: usize,
+    pub row_height: f32,
+    pub rows: RowBuilder,
+    pub selected: Option<usize>,
+    pub on_select: Option<Callback<usize>>,
+    /// Distance from the top of the first row to the top of the viewport. `f64` keeps row
+    /// positions exact for row counts where `f32` would lose whole pixels.
+    pub offset: f64,
+    /// The rows currently built as children, or `None` when they must be rebuilt.
+    pub realized: Option<Range<usize>>,
+}
+
+impl ListState {
+    pub fn content_height(&self) -> f64 {
+        self.count as f64 * self.row_height as f64
+    }
+
+    pub fn max_offset(&self, viewport: f32) -> f64 {
+        (self.content_height() - viewport as f64).max(0.0)
+    }
+
+    pub fn scrollbar(&self, bounds: Rect) -> Option<Scrollbar> {
+        scrollbar(bounds, self.content_height(), self.offset)
+    }
+
+    /// Rows that intersect a viewport of the given height at the current offset.
+    pub fn visible(&self, viewport: f32) -> Range<usize> {
+        if self.row_height <= 0.0 || self.count == 0 {
+            return 0..0;
+        }
+        let height = self.row_height as f64;
+        let first = (self.offset / height).floor() as usize;
+        let last = ((self.offset + viewport as f64) / height).ceil() as usize;
+        first.min(self.count)..last.min(self.count)
+    }
+
+    /// Top of a row relative to the top of the viewport.
+    pub fn row_top(&self, index: usize) -> f32 {
+        (index as f64 * self.row_height as f64 - self.offset) as f32
+    }
+}
+
+impl NodeKind {
+    fn same_kind(&self, kind: &Kind) -> bool {
+        matches!(
+            (self, kind),
+            (Self::Stack(_), Kind::Stack(_))
+                | (Self::Label { .. }, Kind::Label(_))
+                | (Self::List(_), Kind::List(_))
+                | (Self::TextField(_), Kind::TextField(_))
+                | (Self::Scroll(_), Kind::Scroll(_))
+                | (Self::Popup(_), Kind::Popup(_))
+        )
+    }
+
+    /// Whether the node responds to clicks and Space or Enter.
+    pub fn is_pressable(&self) -> bool {
+        matches!(self, Self::Stack(props) if props.is_interactive() && props.enabled)
+    }
+
+    /// Whether the node can be hovered or pressed: focusable nodes and scroll views, whose
+    /// scrollbars take the pointer without taking focus.
+    pub fn accepts_pointer(&self) -> bool {
+        self.is_focusable() || matches!(self, Self::Scroll(_))
+    }
+
+    pub fn is_focusable(&self) -> bool {
+        match self {
+            Self::Stack(_) => self.is_pressable(),
+            Self::List(_) | Self::TextField(_) => true,
+            Self::Label { .. } | Self::Scroll(_) | Self::Popup(_) => false,
+        }
+    }
+}
+
+/// Text with a layout that is rebuilt only when the string, size, or font changes.
+pub(crate) struct Text {
+    pub string: String,
+    pub size: f32,
+    pub family: Option<String>,
+    line: Option<TextLine>,
+}
+
+impl Text {
+    pub fn new(string: String, size: f32) -> Self {
+        Self {
+            string,
+            size,
+            family: None,
+            line: None,
+        }
+    }
+
+    pub fn update(&mut self, string: String, size: f32, family: Option<String>) {
+        if self.string != string || self.size != size || self.family != family {
+            self.string = string;
+            self.size = size;
+            self.family = family;
+            self.line = None;
+        }
+    }
+
+    pub fn line(&mut self, text_system: &TextSystem) -> &TextLine {
+        self.line.get_or_insert_with(|| {
+            let family = self.family.as_deref().unwrap_or(theme::FONT_FAMILY);
+            text_system.line(&self.string, family, self.size, None)
+        })
+    }
+}
+
+/// Allocates node identities that are never reused within a window.
+#[derive(Default)]
+pub(crate) struct Ids(u64);
+
+impl Ids {
+    fn next(&mut self) -> NodeId {
+        self.0 += 1;
+        NodeId(self.0)
+    }
+}
+
+/// Builds a retained node from a declaration, reusing `old` when it has the same kind.
+pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> Node {
+    let Element {
+        key,
+        width,
+        height,
+        min_width,
+        min_height,
+        kind,
+    } = element;
+
+    let mut node = match old {
+        Some(node) if node.kind.same_kind(&kind) => node,
+        _ => Node {
+            id: ids.next(),
+            key,
+            width,
+            height,
+            min_width,
+            min_height,
+            kind: match &kind {
+                Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical)),
+                Kind::Label(_) => NodeKind::Label {
+                    text: Text::new(String::new(), 0.0),
+                    color: None,
+                },
+                Kind::List(data) => NodeKind::List(ListState {
+                    count: 0,
+                    row_height: 0.0,
+                    rows: Rc::clone(&data.rows),
+                    selected: None,
+                    on_select: None,
+                    offset: 0.0,
+                    realized: None,
+                }),
+                Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
+                Kind::Scroll(_) => NodeKind::Scroll(ScrollState::default()),
+                Kind::Popup(_) => NodeKind::Popup(PopupState::default()),
+            },
+            children: Vec::new(),
+            desired: Vector2::zero(),
+            bounds: Rect::default(),
+        },
+    };
+
+    node.key = key;
+    node.width = width;
+    node.height = height;
+    node.min_width = min_width;
+    node.min_height = min_height;
+
+    match (kind, &mut node.kind) {
+        (Kind::Stack(data), NodeKind::Stack(props)) => {
+            *props = data.props;
+            let old = std::mem::take(&mut node.children);
+            node.children = reconcile_children(old, data.children, ids);
+        }
+        (Kind::Label(data), NodeKind::Label { text, color }) => {
+            text.update(data.text, data.size, data.font);
+            *color = data.color;
+            node.children.clear();
+        }
+        (Kind::List(data), NodeKind::List(list)) => {
+            list.count = data.count;
+            list.row_height = data.row_height;
+            list.rows = data.rows;
+            list.selected = data.selected;
+            list.on_select = data.on_select;
+            // Rows are rebuilt during layout, when the viewport is known. Existing rows are kept
+            // so the rebuilt rows can reuse them.
+            list.realized = None;
+        }
+        (Kind::Scroll(child), NodeKind::Scroll(_)) => {
+            let old = std::mem::take(&mut node.children);
+            node.children = reconcile_children(old, vec![*child], ids);
+        }
+        (Kind::Popup(data), NodeKind::Popup(state)) => {
+            let PopupData { anchor, content } = *data;
+            let mut elements = vec![anchor];
+            if state.open {
+                elements.push(content);
+            }
+            let old = std::mem::take(&mut node.children);
+            node.children = reconcile_children(old, elements, ids);
+        }
+        (Kind::TextField(data), NodeKind::TextField(field)) => {
+            field.declare(data.value, data.placeholder, data.on_change);
+            node.children.clear();
+        }
+        _ => unreachable!(),
+    }
+
+    node
+}
+
+/// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.
+pub(crate) fn reconcile_children(
+    old: Vec<Node>,
+    elements: Vec<Element>,
+    ids: &mut Ids,
+) -> Vec<Node> {
+    let mut keyed = HashMap::new();
+    let mut unkeyed = VecDeque::new();
+
+    for node in old {
+        match node.key {
+            Some(key) => {
+                keyed.insert(key, node);
+            }
+            None => unkeyed.push_back(node),
+        }
+    }
+
+    elements
+        .into_iter()
+        .map(|element| {
+            let old = match element.key {
+                Some(key) => keyed.remove(&key),
+                None => unkeyed.pop_front(),
+            };
+            reconcile(old, element, ids)
+        })
+        .collect()
+}
+
+impl Node {
+    pub fn visit(&self, f: &mut impl FnMut(&Self)) {
+        f(self);
+        for child in &self.children {
+            child.visit(f);
+        }
+    }
+
+    pub fn find_mut(&mut self, id: NodeId) -> Option<&mut Self> {
+        if self.id == id {
+            return Some(self);
+        }
+        self.children
+            .iter_mut()
+            .find_map(|child| child.find_mut(id))
+    }
+
+    /// The current offset and maximum offset of a list or scroll view.
+    pub fn scroll_range(&self) -> Option<(f64, f64)> {
+        let viewport = self.bounds.height();
+        match &self.kind {
+            NodeKind::List(list) => Some((list.offset, list.max_offset(viewport))),
+            NodeKind::Scroll(scroll) => Some((scroll.offset, scroll.max_offset(viewport))),
+            _ => None,
+        }
+    }
+
+    pub fn find(&self, id: NodeId) -> Option<&Self> {
+        if self.id == id {
+            return Some(self);
+        }
+        self.children.iter().find_map(|child| child.find(id))
+    }
+
+    /// The identities of the nodes containing `id`, outermost first, or `None` if `id` is not
+    /// in the tree.
+    pub fn ancestors(&self, id: NodeId) -> Option<Vec<NodeId>> {
+        if self.id == id {
+            return Some(Vec::new());
+        }
+        self.children.iter().find_map(|child| {
+            let mut path = child.ancestors(id)?;
+            path.insert(0, self.id);
+            Some(path)
+        })
+    }
+
+    /// The content of an open popup.
+    pub fn popup_content(&self) -> Option<&Self> {
+        match &self.kind {
+            NodeKind::Popup(_) => self.children.get(1),
+            _ => None,
+        }
+    }
+
+    /// Open popups in tree order, so a popup follows the popups containing it.
+    pub fn open_popups(&self) -> Vec<NodeId> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if node.popup_content().is_some() {
+                result.push(node.id);
+            }
+        });
+        result
+    }
+
+    /// The content of the innermost open popup, which holds keyboard focus.
+    pub fn top_popup(&self) -> Option<(NodeId, &Self)> {
+        let id = *self.open_popups().last()?;
+        Some((id, self.find(id)?.popup_content()?))
+    }
+
+    /// Returns focusable node identities in tree order.
+    pub fn focusables(&self) -> Vec<NodeId> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if node.kind.is_focusable() {
+                result.push(node.id);
+            }
+        });
+        result
+    }
+
+    /// The first focusable node after `id` in tree order, or else the last one before it.
+    pub fn focusable_near(&self, id: NodeId) -> Option<NodeId> {
+        let mut before = None;
+        let mut after = None;
+        let mut seen = false;
+        self.visit(&mut |node| {
+            if node.id == id {
+                seen = true;
+            } else if node.kind.is_focusable() {
+                if seen {
+                    after = after.or(Some(node.id));
+                } else {
+                    before = Some(node.id);
+                }
+            }
+        });
+        after.or(before)
+    }
+}

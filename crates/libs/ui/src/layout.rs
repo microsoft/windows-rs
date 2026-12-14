@@ -1,0 +1,269 @@
+use super::*;
+
+fn main_of(axis: Axis, v: Vector2) -> f32 {
+    match axis {
+        Axis::Horizontal => v.x,
+        Axis::Vertical => v.y,
+    }
+}
+
+fn cross_of(axis: Axis, v: Vector2) -> f32 {
+    match axis {
+        Axis::Horizontal => v.y,
+        Axis::Vertical => v.x,
+    }
+}
+
+fn vector(axis: Axis, main: f32, cross: f32) -> Vector2 {
+    match axis {
+        Axis::Horizontal => Vector2::new(main, cross),
+        Axis::Vertical => Vector2::new(cross, main),
+    }
+}
+
+fn length(axis: Axis, node: &Node) -> Length {
+    match axis {
+        Axis::Horizontal => node.width,
+        Axis::Vertical => node.height,
+    }
+}
+
+/// Computes each node's desired size bottom-up. `Fill` lengths contribute their content size.
+pub(crate) fn measure(node: &mut Node, text_system: &TextSystem) -> Vector2 {
+    let content = match &mut node.kind {
+        NodeKind::Label { text, .. } => text.line(text_system).size(),
+        NodeKind::Stack(props) => {
+            let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);
+            let mut main = 0.0f32;
+            let mut cross = 0.0f32;
+            for child in &mut node.children {
+                let size = measure(child, text_system);
+                main += main_of(axis, size);
+                cross = cross.max(cross_of(axis, size));
+            }
+            let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
+            vector(axis, main + gaps, cross)
+                + Vector2::new(padding.left + padding.right, padding.top + padding.bottom)
+        }
+        NodeKind::Scroll(_) => measure(&mut node.children[0], text_system),
+        // The content is measured for placement but takes no space in the layout.
+        NodeKind::Popup(_) => {
+            for child in &mut node.children[1..] {
+                measure(child, text_system);
+            }
+            measure(&mut node.children[0], text_system)
+        }
+        // Rows are measured when they are realized during arrange.
+        NodeKind::List(_) => Vector2::zero(),
+        NodeKind::TextField(_) => Vector2::new(theme::FIELD_WIDTH, theme::FIELD_HEIGHT),
+    };
+
+    let resolve = |length, content: f32| match length {
+        Length::Fixed(value) => value,
+        _ => content,
+    };
+
+    node.desired = Vector2::new(
+        resolve(node.width, content.x).max(node.min_width),
+        resolve(node.height, content.y).max(node.min_height),
+    );
+    node.desired
+}
+
+/// State needed to build list rows during layout.
+pub(crate) struct Realize<'a> {
+    pub component: &'a dyn Any,
+    pub ids: &'a mut Ids,
+    pub text_system: &'a TextSystem,
+}
+
+/// Places a measured node and its descendants within `bounds`.
+pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
+    node.bounds = bounds;
+
+    if let NodeKind::List(list) = &mut node.kind {
+        arrange_list(list, &mut node.children, bounds, realize);
+        return;
+    }
+
+    if let NodeKind::Scroll(scroll) = &mut node.kind {
+        let child = &mut node.children[0];
+        let width = match child.width {
+            Length::Fixed(width) => width.min(bounds.width()),
+            _ => bounds.width(),
+        };
+        scroll.extent = child.desired.y.max(bounds.height());
+        scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset(bounds.height()));
+        let top = bounds.top - scroll.offset as f32;
+        arrange(
+            child,
+            Rect::from_xywh(bounds.left, top, width, scroll.extent),
+            realize,
+        );
+        return;
+    }
+
+    if let NodeKind::Popup(_) = &node.kind {
+        arrange(&mut node.children[0], bounds, realize);
+        return;
+    }
+
+    if let NodeKind::TextField(field) = &mut node.kind {
+        field.reveal(
+            bounds.width() - 2.0 * theme::FIELD_PADDING_X,
+            realize.text_system,
+        );
+        return;
+    }
+
+    let NodeKind::Stack(props) = &node.kind else {
+        return;
+    };
+    let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);
+    let (align, justify) = (props.align, props.justify);
+
+    let left = bounds.left + padding.left;
+    let top = bounds.top + padding.top;
+    let inner = Rect::new(
+        left,
+        top,
+        (bounds.right - padding.right).max(left),
+        (bounds.bottom - padding.bottom).max(top),
+    );
+    let inner_size = Vector2::new(inner.width(), inner.height());
+    let available_main = main_of(axis, inner_size);
+    let available_cross = cross_of(axis, inner_size);
+
+    let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
+    let mut fixed = 0.0;
+    let mut weights = 0.0;
+    for child in &node.children {
+        match length(axis, child) {
+            Length::Fill(weight) => weights += weight.max(0.0),
+            _ => fixed += main_of(axis, child.desired),
+        }
+    }
+    let remaining = (available_main - gaps - fixed).max(0.0);
+
+    let mut position = if weights > 0.0 {
+        0.0
+    } else {
+        match justify {
+            Align::Start | Align::Stretch => 0.0,
+            Align::Center => remaining / 2.0,
+            Align::End => remaining,
+        }
+    };
+    for child in &mut node.children {
+        let main = match length(axis, child) {
+            Length::Fill(weight) if weights > 0.0 => remaining * weight.max(0.0) / weights,
+            Length::Fill(_) => 0.0,
+            _ => main_of(axis, child.desired),
+        };
+
+        let desired_cross = cross_of(axis, child.desired).min(available_cross);
+        let stretch = match length(cross_axis(axis), child) {
+            Length::Fill(_) => true,
+            Length::Auto => align == Align::Stretch,
+            Length::Fixed(_) => false,
+        };
+        let (cross_offset, cross) = if stretch {
+            (0.0, available_cross)
+        } else {
+            let free = available_cross - desired_cross;
+            let offset = match align {
+                Align::Start | Align::Stretch => 0.0,
+                Align::Center => free / 2.0,
+                Align::End => free,
+            };
+            (offset, desired_cross)
+        };
+
+        let origin = vector(axis, position, cross_offset);
+        let size = vector(axis, main, cross);
+        arrange(
+            child,
+            Rect::from_xywh(inner.left + origin.x, inner.top + origin.y, size.x, size.y),
+            realize,
+        );
+        position += main + spacing;
+    }
+}
+
+/// Places the content of open popups, in tree order, after the rest of the layout so anchors are
+/// in their final positions.
+pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realize) {
+    if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &mut node.children[..]) {
+        arrange_popups(anchor, window, realize);
+        let bounds = place(anchor.bounds, content, window);
+        arrange(content, bounds, realize);
+        arrange_popups(content, window, realize);
+        return;
+    }
+    for child in &mut node.children {
+        arrange_popups(child, window, realize);
+    }
+}
+
+/// Below the anchor, or above it when the content does not fit below and there is more room
+/// above, limited to the window.
+fn place(anchor: Rect, content: &Node, window: Rect) -> Rect {
+    let desired = content.desired;
+    let width = match content.width {
+        Length::Fill(_) => desired.x.max(anchor.width()),
+        _ => desired.x,
+    }
+    .min(window.width());
+    let below = (window.bottom - anchor.bottom - theme::POPUP_GAP).max(0.0);
+    let above = (anchor.top - window.top - theme::POPUP_GAP).max(0.0);
+    let (top, height) = if desired.y <= below || below >= above {
+        (anchor.bottom + theme::POPUP_GAP, desired.y.min(below))
+    } else {
+        let height = desired.y.min(above);
+        (anchor.top - theme::POPUP_GAP - height, height)
+    };
+    let left = anchor.left.min(window.right - width).max(window.left);
+    Rect::from_xywh(left, top, width, height)
+}
+
+fn cross_axis(axis: Axis) -> Axis {
+    match axis {
+        Axis::Horizontal => Axis::Vertical,
+        Axis::Vertical => Axis::Horizontal,
+    }
+}
+
+fn arrange_list(
+    list: &mut ListState,
+    children: &mut Vec<Node>,
+    bounds: Rect,
+    realize: &mut Realize,
+) {
+    let viewport = bounds.height();
+    list.offset = list.offset.clamp(0.0, list.max_offset(viewport));
+    let visible = list.visible(viewport);
+
+    if list.realized.as_ref() != Some(&visible) {
+        let rows = Rc::clone(&list.rows);
+        let elements = visible
+            .clone()
+            .map(|index| {
+                let mut element = rows(realize.component, index);
+                element.key.get_or_insert(Key(index as u64));
+                element
+            })
+            .collect();
+        *children = reconcile_children(std::mem::take(children), elements, realize.ids);
+        list.realized = Some(visible.clone());
+    }
+
+    for (index, child) in visible.zip(children.iter_mut()) {
+        measure(child, realize.text_system);
+        let top = bounds.top + list.row_top(index);
+        arrange(
+            child,
+            Rect::new(bounds.left, top, bounds.right, top + list.row_height),
+            realize,
+        );
+    }
+}

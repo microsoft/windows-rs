@@ -240,6 +240,7 @@ pub struct DXGI_SAMPLE_DESC {
     pub Quality: UINT,
 }
 pub type DXGI_SCALING = i32;
+pub const DXGI_SCALING_NONE: DXGI_SCALING = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DXGI_SWAP_CHAIN_DESC1 {

@@ -244,7 +244,40 @@ bounded experiment that can disprove the claimed improvement.
   control toolkit. Keep its missing accessibility and input capabilities explicit. An owned
   Direct3D backend remains unproven: rendering/text primitives do not settle editing, IME, focus,
   or accessibility.
-
+- **Standalone Canvas toolkit: bounded experiment, in progress.** Reopens the owned-backend
+  question. Changed premise: dense workloads showed WinUI layout and per-element rendering, not
+  Reactor or ABI calls, dominate Reactor's cost, while a Canvas surface scaled with visible area.
+  The experiment builds a single-line text field, buttons, and a virtualized list on
+  `windows-window`, Canvas, and windows-text, without WinUI. It passes only if IME composition
+  (Japanese IME, candidate window placement), selection, clipboard, focus and keyboard
+  navigation, and visible-row scrolling work without framework workarounds in application code;
+  the application is no larger than its Reactor equivalent; and startup, working set, and CPU per
+  update are measured against the composition and Reactor baselines on a quiet machine. UI
+  Automation providers are deferred, but widgets carry stable identity, role, name, submitted
+  bounds, and actions so accessibility is an adapter rather than a redesign. Stop if the text field
+  or focus model needs application workarounds or keeps growing without converging. A pass does not
+  establish accessibility, TSF, touch, or cross-platform support. Evidence so far, from the same
+  10k-row Contacts app in both (`crates/samples/ui/contacts`, `crates/samples/reactor/contacts`,
+  release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192 lines; startup to idle 0.3 vs
+  1.2-1.4 s; working set 52 vs 258-283 MB (empty counters: 46 vs 90 MB); filter CPU under 8 vs
+  about 95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. Reactor declares every
+  `ListView` item per update and WinUI animates scrolling, so these are not per-frame costs. Not
+  yet verified: Japanese IME end to end, high-DPI candidate placement, and the composition
+  baseline. Controls are composites of public styled stacks and labels (`controls.rs`): theme
+  color roles resolve at paint time, and stacks with a click handler give their subtree a shared
+  interaction state. A new control touches one file and no internal match sites; keep it that
+  way rather than adding built-in node kinds. Scroll views clip content and hit targets, take the
+  wheel innermost-first until a view reaches its end, and reveal keyboard focus. A popup owns its
+  open state like a scroll offset: its anchor toggles it; an invoked item, Escape, an outside
+  press, or window deactivation closes it. Its content is drawn over everything, and only the
+  topmost popup takes input and Tab/arrow focus. Not built: popup shadows, initial focus on the
+  selected item, and side placement. The crate stays in windows-rs as Windows-first, not
+  Windows-only. The platform contract is `src/backend/mod.rs`: a backend supplies `run`, a
+  `TextSystem` that shapes single lines, `TextLine`, and a `Surface` with fill, stroke, clip, and
+  text. Only `src/backend/windows` names Canvas, windows-text, windows-window, or Win32; those are
+  `cfg(windows)` dependencies, and the Linux check in `no-default-features.yml` builds the core
+  against the uninhabited `unsupported` backend to keep it that way. Theme font names and icon
+  code points are still Windows strings, so another backend needs a font mapping.
 When an experiment ends, update its decision, evidence, limitations, and reopening condition here
 before shelving or replacing it. Keep executable regressions in the owning test crate and unresolved
 reproductions in Focused Investigations or focused issues. Preserve the resulting invariant after

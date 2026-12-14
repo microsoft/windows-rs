@@ -1,0 +1,121 @@
+//! The Windows backend: a Win32 window, Direct2D drawing through Canvas, and DirectWrite text.
+
+use super::*;
+use windows_canvas::{Brush, DrawingSession, RoundedRect};
+use windows_text::{TextFormat, TextLayout, WordWrapping};
+
+#[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
+mod bindings;
+mod host;
+
+pub(crate) use host::run;
+
+/// DirectWrite text. The process shares one DirectWrite factory, so this holds no state.
+#[derive(Default)]
+pub(crate) struct TextSystem;
+
+impl Typesetter for TextSystem {
+    fn line(
+        &self,
+        text: &str,
+        family: &str,
+        size: f32,
+        underline: Option<Range<usize>>,
+    ) -> TextLine {
+        let format = TextFormat::new(family, size).with_word_wrapping(WordWrapping::NoWrap);
+        let mut layout = TextLayout::new(text, &format, f32::MAX, f32::MAX);
+        if let Some(range) = underline {
+            layout.set_underline(range, true);
+        }
+        TextLine(layout)
+    }
+}
+
+pub(crate) struct TextLine(TextLayout);
+
+impl Line for TextLine {
+    fn text(&self) -> &str {
+        self.0.text()
+    }
+
+    fn size(&self) -> Vector2 {
+        let metrics = self.0.metrics();
+        Vector2::new(metrics.width_including_trailing_whitespace, metrics.height)
+    }
+
+    fn caret(&self, offset: usize, trailing: bool) -> Rect {
+        self.0.caret_bounds(offset, trailing)
+    }
+
+    fn offset_at(&self, point: Vector2) -> usize {
+        self.0.hit_test_point(point).caret_position()
+    }
+
+    fn range_bounds(&self, range: Range<usize>) -> Vec<Rect> {
+        self.0.range_bounds(range)
+    }
+
+    fn clusters(&self) -> Vec<Cluster> {
+        self.0
+            .cluster_metrics()
+            .into_iter()
+            .map(|cluster| Cluster {
+                range: cluster.text_range,
+                whitespace: cluster.is_whitespace,
+            })
+            .collect()
+    }
+}
+
+/// Draws with a Direct2D session through one brush whose color changes per call.
+pub(crate) struct Direct2D<'a> {
+    session: &'a DrawingSession<'a>,
+    brush: Brush,
+}
+
+impl<'a> Direct2D<'a> {
+    pub fn new(session: &'a DrawingSession<'a>) -> Result<Self> {
+        let brush = session.create_solid_brush(windows_canvas::ColorF::BLACK)?;
+        Ok(Self { session, brush })
+    }
+
+    fn brush(&self, color: Rgba) -> &Brush {
+        self.brush.set_color(windows_canvas::ColorF::new(
+            color.r, color.g, color.b, color.a,
+        ));
+        &self.brush
+    }
+}
+
+impl Surface for Direct2D<'_> {
+    fn clear(&self, color: Rgba) {
+        self.session.clear(windows_canvas::ColorF::new(
+            color.r, color.g, color.b, color.a,
+        ));
+    }
+
+    fn fill(&self, rect: Rect, radius: f32, color: Rgba) {
+        let brush = self.brush(color);
+        if radius > 0.0 {
+            self.session
+                .fill_rounded_rect(&RoundedRect::uniform(rect, radius), brush);
+        } else {
+            self.session.fill_rect(&rect, brush);
+        }
+    }
+
+    fn stroke(&self, rect: Rect, radius: f32, width: f32, color: Rgba) {
+        let brush = self.brush(color);
+        self.session
+            .draw_rounded_rect(&RoundedRect::uniform(rect, radius), brush, width);
+    }
+
+    fn clip(&self, rect: Rect, draw: &mut dyn FnMut()) {
+        self.session.with_clip(&rect, draw);
+    }
+
+    fn text(&self, origin: Vector2, line: &TextLine, color: Rgba) {
+        let brush = self.brush(color);
+        self.session.draw_text_layout(origin, &line.0, brush);
+    }
+}
