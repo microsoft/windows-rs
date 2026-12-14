@@ -62,6 +62,16 @@ fn format_tokens(tokens: TokenStream) -> String {
     output
 }
 
+// The parts of the previous token that decide spacing. Keeping only these, rather than the token,
+// lets a group's stream be moved instead of copied when it is written.
+#[derive(Clone, Copy)]
+enum Previous {
+    Ident,
+    Punct(char),
+    Group(proc_macro2::Delimiter),
+    Literal,
+}
+
 fn write_tokens(tokens: TokenStream, output: &mut String, in_macro: bool) {
     use proc_macro2::{Delimiter, Spacing, TokenTree};
 
@@ -72,22 +82,22 @@ fn write_tokens(tokens: TokenStream, output: &mut String, in_macro: bool) {
     while let Some(token) = tokens.next() {
         let path = matches!(&token, TokenTree::Punct(p) if p.as_char() == ':' && p.spacing() == Spacing::Joint)
             && matches!(tokens.peek(), Some(TokenTree::Punct(p)) if p.as_char() == ':');
-        let macro_group = matches!((&previous, &token),
-            (Some(TokenTree::Punct(p)), TokenTree::Group(_)) if p.as_char() == '!');
-        let compact = match (&previous, &token) {
+        let macro_group = matches!(
+            (previous, &token),
+            (Some(Previous::Punct('!')), TokenTree::Group(_))
+        );
+        let compact = match (previous, &token) {
             (_, TokenTree::Punct(p)) if matches!(p.as_char(), ',' | ';') => in_macro,
-            (Some(TokenTree::Ident(_)), TokenTree::Punct(p)) => p.as_char() == '!',
+            (Some(Previous::Ident), TokenTree::Punct(p)) => p.as_char() == '!',
             (_, TokenTree::Group(_)) if macro_group => true,
-            (Some(TokenTree::Ident(_)), TokenTree::Group(g)) => {
+            (Some(Previous::Ident), TokenTree::Group(g)) => {
                 in_macro && g.delimiter() == Delimiter::Parenthesis
             }
-            (Some(TokenTree::Group(p)), TokenTree::Group(g)) => {
-                in_macro
-                    && p.delimiter() == Delimiter::Parenthesis
-                    && g.delimiter() == Delimiter::Parenthesis
+            (Some(Previous::Group(p)), TokenTree::Group(g)) => {
+                in_macro && p == Delimiter::Parenthesis && g.delimiter() == Delimiter::Parenthesis
             }
-            (Some(TokenTree::Punct(p)), TokenTree::Ident(i)) => {
-                in_macro && p.as_char() == '*' && (i == "mut" || i == "const")
+            (Some(Previous::Punct('*')), TokenTree::Ident(i)) => {
+                in_macro && (i == "mut" || i == "const")
             }
             _ => false,
         };
@@ -100,24 +110,40 @@ fn write_tokens(tokens: TokenStream, output: &mut String, in_macro: bool) {
             output.push_str("::");
             tokens.next();
             joint = true;
-        } else {
-            match &token {
-                TokenTree::Group(group) => {
-                    let (open, close) = match group.delimiter() {
-                        Delimiter::Parenthesis => ("(", ")"),
-                        Delimiter::Bracket => ("[", "]"),
-                        Delimiter::Brace => ("{ ", " }"),
-                        Delimiter::None => ("", ""),
-                    };
-                    output.push_str(open);
-                    write_tokens(group.stream(), output, in_macro || macro_group);
-                    output.push_str(close);
-                }
-                _ => write!(output, "{token}").unwrap(),
-            }
-            joint = matches!(&token, TokenTree::Punct(p) if p.spacing() == Spacing::Joint);
+            previous = Some(Previous::Punct(':'));
+            continue;
         }
-        previous = Some(token);
+
+        joint = matches!(&token, TokenTree::Punct(p) if p.spacing() == Spacing::Joint);
+        previous = Some(match token {
+            TokenTree::Group(group) => {
+                let delimiter = group.delimiter();
+                let (open, close) = match delimiter {
+                    Delimiter::Parenthesis => ("(", ")"),
+                    Delimiter::Bracket => ("[", "]"),
+                    Delimiter::Brace => ("{ ", " }"),
+                    Delimiter::None => ("", ""),
+                };
+                let stream = group.stream();
+                drop(group);
+                output.push_str(open);
+                write_tokens(stream, output, in_macro || macro_group);
+                output.push_str(close);
+                Previous::Group(delimiter)
+            }
+            TokenTree::Ident(ident) => {
+                write!(output, "{ident}").unwrap();
+                Previous::Ident
+            }
+            TokenTree::Punct(punct) => {
+                output.push(punct.as_char());
+                Previous::Punct(punct.as_char())
+            }
+            TokenTree::Literal(literal) => {
+                write!(output, "{literal}").unwrap();
+                Previous::Literal
+            }
+        });
     }
 }
 
