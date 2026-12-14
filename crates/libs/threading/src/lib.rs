@@ -10,7 +10,9 @@ pub use pool::*;
 
 extern crate alloc;
 use alloc::boxed::Box;
+use alloc::vec::Vec;
 use core::ffi::c_void;
+use core::sync::atomic::{AtomicUsize, Ordering};
 use core::time::Duration;
 
 /// Submits a closure to the default thread pool.
@@ -156,18 +158,101 @@ fn ticks_to_duration(ticks: i64) -> Duration {
 
 /// Calls the closure on each item in parallel and waits for completion.
 ///
-/// The closure must be `Sync`, and iterator items must be `Send`.
+/// The calling thread takes items too, and the rest run on the default thread pool, using at most
+/// one thread per active processor. Items are taken in order but may finish in any order. The
+/// closure must be `Sync`, and iterator items must be `Send`.
+///
+/// A panic on a pool thread aborts the process. A panic on the calling thread unwinds once the
+/// running pool threads have finished; items that no thread took are dropped.
 pub fn for_each<I, F, T>(i: I, f: F)
 where
     I: Iterator<Item = T>,
     F: Fn(T) + Sync,
     T: Send,
 {
-    Pool::with_scope(|pool| {
-        for item in i {
-            pool.submit(|| f(item));
+    let mut items: Vec<T> = i.collect();
+    let workers = items.len().min(processors()).saturating_sub(1);
+    if workers == 0 {
+        items.into_iter().for_each(f);
+        return;
+    }
+
+    // The batch owns the items; `Vec` keeps only the allocation.
+    let len = items.len();
+    let batch = Batch {
+        items: items.as_mut_ptr(),
+        len,
+        next: AtomicUsize::new(0),
+        f,
+    };
+    unsafe { items.set_len(0) };
+
+    unsafe extern "system" fn callback<T: Send, F: Fn(T) + Sync>(
+        _: PTP_CALLBACK_INSTANCE,
+        context: *mut c_void,
+        _: PTP_WORK,
+    ) {
+        unsafe { (*(context as *const Batch<T, F>)).run() }
+    }
+
+    // The calling thread takes any items left, so callbacks that have not started are cancelled.
+    // Running callbacks are waited for before the batch is dropped, including while unwinding.
+    struct Wait(PTP_WORK);
+
+    impl Drop for Wait {
+        fn drop(&mut self) {
+            unsafe {
+                WaitForThreadpoolWorkCallbacks(self.0, 1);
+                CloseThreadpoolWork(self.0);
+            }
         }
+    }
+
+    let context = &batch as *const Batch<T, F>;
+    let work = check_ptr(unsafe {
+        CreateThreadpoolWork(Some(callback::<T, F>), context as _, core::ptr::null_mut())
     });
+    let _wait = Wait(work);
+    for _ in 0..workers {
+        unsafe { SubmitThreadpoolWork(work) };
+    }
+    batch.run();
+}
+
+struct Batch<T, F> {
+    items: *mut T,
+    len: usize,
+    next: AtomicUsize,
+    f: F,
+}
+
+// Each item is moved out by exactly one thread, and the closure is shared.
+unsafe impl<T: Send, F: Sync> Sync for Batch<T, F> {}
+
+impl<T, F: Fn(T)> Batch<T, F> {
+    fn run(&self) {
+        loop {
+            let index = self.next.fetch_add(1, Ordering::Relaxed);
+            if index >= self.len {
+                break;
+            }
+            (self.f)(unsafe { self.items.add(index).read() });
+        }
+    }
+}
+
+impl<T, F> Drop for Batch<T, F> {
+    fn drop(&mut self) {
+        // Items no thread took, after a panic on the calling thread or a failure to create the work.
+        let taken = (*self.next.get_mut()).min(self.len);
+        for index in taken..self.len {
+            unsafe { self.items.add(index).drop_in_place() };
+        }
+    }
+}
+
+fn processors() -> usize {
+    unsafe { GetActiveProcessorCount(ALL_PROCESSOR_GROUPS as u16) as usize }
 }
 
 /// The thread identifier of the calling thread.

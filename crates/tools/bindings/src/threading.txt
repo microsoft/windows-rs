@@ -17,6 +17,12 @@
     CreateThreadpoolTimer
     SetThreadpoolTimer
     CloseThreadpoolTimer
+    CreateThreadpoolWork
+    SubmitThreadpoolWork
+    WaitForThreadpoolWorkCallbacks
+    CloseThreadpoolWork
+    GetActiveProcessorCount
+    ALL_PROCESSOR_GROUPS
     GetCurrentThreadId
     QueryPerformanceCounter
     QueryPerformanceFrequency
