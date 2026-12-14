@@ -135,12 +135,17 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
                     .blend(Some(from), Some(to), inherited.progress)
                     .unwrap(),
             };
+            let ranges: Vec<_> = text
+                .runs
+                .iter()
+                .filter_map(|run| Some((run.range.clone(), palette.resolve(run.color?))))
+                .collect();
             let line = text.line(text_system);
             let origin = Vector2::new(
                 bounds.left,
                 bounds.top + (bounds.height() - line.size().y).max(0.0) / 2.0,
             );
-            surface.clip(bounds, &mut || surface.text(origin, line, color));
+            surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
         }
     }
 
@@ -300,10 +305,11 @@ fn paint_field(
                 placeholder_origin,
                 field.placeholder.line(text_system),
                 palette.text_secondary,
+                &[],
             );
         }
 
-        surface.text(origin, &line, palette.text);
+        surface.text(origin, &line, palette.text, &[]);
 
         let selection = field.selection();
         if active && field.composition.is_none() && !selection.is_empty() {
@@ -311,7 +317,7 @@ fn paint_field(
                 let rect = rect.offset(origin.x, origin.y);
                 surface.fill(rect, 0.0, palette.accent);
                 surface.clip(rect, &mut || {
-                    surface.text(origin, &line, palette.text_on_accent);
+                    surface.text(origin, &line, palette.text_on_accent, &[]);
                 });
             }
         }

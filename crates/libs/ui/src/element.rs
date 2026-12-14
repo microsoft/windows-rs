@@ -145,6 +145,32 @@ pub(crate) struct LabelData {
     pub color: Option<Color>,
     pub font: Option<String>,
     pub flow: Flow,
+    pub runs: Vec<Run>,
+}
+
+/// The style of a range of a label's text. Fonts and decorations are set when the text is
+/// shaped; the color is resolved when it is painted.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Run {
+    pub range: Range<usize>,
+    pub font: Option<String>,
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+    pub strikethrough: bool,
+    pub color: Option<Color>,
+}
+
+impl Run {
+    /// Whether two runs shape text the same way, whatever their colors.
+    pub fn same_shape(&self, other: &Self) -> bool {
+        self.range == other.range
+            && self.font == other.font
+            && self.bold == other.bold
+            && self.italic == other.italic
+            && self.underline == other.underline
+            && self.strikethrough == other.strikethrough
+    }
 }
 
 /// The size and identity of an element.
@@ -375,6 +401,12 @@ impl From<Stack> for Element {
 ///
 /// By default the text is one line, clipped to the label. [`wrap`](Label::wrap) breaks it into
 /// lines to fit the width it is given, and the label is as tall as those lines.
+/// [`span`](Label::span) appends text with its own style:
+///
+/// ```no_run
+/// # use windows_ui::*;
+/// let saved = label("Saved to ").span(span("notes.txt").bold()).span(" just now");
+/// ```
 pub struct Label {
     frame: Frame,
     data: LabelData,
@@ -392,6 +424,7 @@ pub fn label(text: impl Into<String>) -> Label {
             color: None,
             font: None,
             flow: Flow::Line,
+            runs: Vec::new(),
         },
     }
 }
@@ -439,6 +472,79 @@ impl Label {
     pub fn ellipsis(mut self) -> Self {
         self.data.flow = Flow::Ellipsis;
         self
+    }
+
+    /// Appends text with its own style. Unstyled parts of the span use the label's style.
+    pub fn span(mut self, span: impl Into<Span>) -> Self {
+        let mut span = span.into();
+        let start = self.data.text.len();
+        self.data.text.push_str(&span.text);
+        if span.run != Run::default() {
+            span.run.range = start..self.data.text.len();
+            self.data.runs.push(span.run);
+        }
+        self
+    }
+}
+
+/// Text with its own style within a label. Created with [`span`] and appended with
+/// [`Label::span`].
+pub struct Span {
+    text: String,
+    run: Run,
+}
+
+/// Creates a span of text.
+pub fn span(text: impl Into<String>) -> Span {
+    Span {
+        text: text.into(),
+        run: Run::default(),
+    }
+}
+
+impl Span {
+    pub fn bold(mut self) -> Self {
+        self.run.bold = true;
+        self
+    }
+
+    pub fn italic(mut self) -> Self {
+        self.run.italic = true;
+        self
+    }
+
+    pub fn underline(mut self) -> Self {
+        self.run.underline = true;
+        self
+    }
+
+    pub fn strikethrough(mut self) -> Self {
+        self.run.strikethrough = true;
+        self
+    }
+
+    /// Sets the text color.
+    pub fn color(mut self, color: Color) -> Self {
+        self.run.color = Some(color);
+        self
+    }
+
+    /// Sets the font family.
+    pub fn font(mut self, family: impl Into<String>) -> Self {
+        self.run.font = Some(family.into());
+        self
+    }
+}
+
+impl From<&str> for Span {
+    fn from(value: &str) -> Self {
+        span(value)
+    }
+}
+
+impl From<String> for Span {
+    fn from(value: String) -> Self {
+        span(value)
     }
 }
 

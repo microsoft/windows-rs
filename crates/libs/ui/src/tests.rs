@@ -959,6 +959,12 @@ fn fixed(ui_view: fn(bool) -> Element) -> Ui<Static> {
 
 /// Presents a frame and returns the RGB color of each requested pixel.
 fn colors<const N: usize>(ui: &mut Ui<impl Component>, points: [(u32, u32); N]) -> [[u8; 3]; N] {
+    let pixels = frame(ui);
+    points.map(|(x, y)| pixels[(y * 300 + x) as usize])
+}
+
+/// Presents a 300 by 300 frame and returns the RGB color of each pixel, row by row.
+fn frame(ui: &mut Ui<impl Component>) -> Vec<[u8; 3]> {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
     target
@@ -966,10 +972,11 @@ fn colors<const N: usize>(ui: &mut Ui<impl Component>, points: [(u32, u32); N]) 
         .unwrap();
     ui.submitted();
     let pixels = target.read_pixels().unwrap();
-    points.map(|(x, y)| {
-        let i = ((y * 300 + x) * 4) as usize;
-        [pixels[i + 2], pixels[i + 1], pixels[i]]
-    })
+    let (pixels, _) = pixels.as_chunks::<4>();
+    pixels
+        .iter()
+        .map(|pixel| [pixel[2], pixel[1], pixel[0]])
+        .collect()
 }
 
 #[test]
@@ -2034,7 +2041,13 @@ const PARAGRAPH: &str =
 
 fn text_size(flow: Flow, width: f32) -> Vector2 {
     let mut text = Text::new(String::new(), 0.0);
-    text.update(PARAGRAPH.to_string(), theme::BODY_SIZE, None, flow);
+    text.update(
+        PARAGRAPH.to_string(),
+        theme::BODY_SIZE,
+        None,
+        flow,
+        Vec::new(),
+    );
     text.measure(&TextSystem, width)
 }
 
@@ -2049,6 +2062,7 @@ fn labels_wrap_trim_and_clamp_within_their_width() {
         theme::BODY_SIZE,
         None,
         Flow::Ellipsis,
+        Vec::new(),
     );
     assert_eq!(text.measure(&TextSystem, 150.0).y, line.y);
     let measured = text.line(&TextSystem).size();
@@ -2117,4 +2131,155 @@ fn wrapped_labels_take_the_height_their_width_needs() {
         text_size(wrap, 400.0).y
     );
     assert_eq!(root.children[1].bounds.height(), text_size(wrap, 600.0).y);
+}
+
+fn shaped(run: impl FnOnce(&mut Run)) -> (Vector2, Text) {
+    let mut styled = Run {
+        range: 6..11,
+        ..Run::default()
+    };
+    run(&mut styled);
+    let mut text = Text::new(String::new(), 0.0);
+    text.update(
+        "Hello World".to_string(),
+        theme::BODY_SIZE,
+        None,
+        Flow::Line,
+        vec![styled],
+    );
+    (text.measure(&TextSystem, f32::INFINITY), text)
+}
+
+#[test]
+fn spans_shape_their_range_and_colors_do_not_reshape() {
+    let mut ui = fixed(|_| label("Hello ").span(span("World").bold()).span("!").into());
+    ui.prepare();
+    let NodeKind::Label { text, .. } = &ui.root().kind else {
+        panic!()
+    };
+    assert_eq!(text.string, "Hello World!");
+    // Unstyled spans add text without a run.
+    assert_eq!(
+        text.runs,
+        [Run {
+            range: 6..11,
+            bold: true,
+            ..Run::default()
+        }]
+    );
+
+    let (plain, _) = shaped(|_| {});
+    assert!(shaped(|run| run.bold = true).0.x > plain.x);
+    assert_ne!(shaped(|run| run.italic = true).0.x, plain.x);
+    assert_ne!(
+        shaped(|run| run.font = Some("Consolas".to_string())).0.x,
+        plain.x
+    );
+
+    let (size, mut text) = shaped(|run| run.bold = true);
+    let recolored = vec![Run {
+        range: 6..11,
+        bold: true,
+        color: Some(Color::rgb(255, 0, 0)),
+        ..Run::default()
+    }];
+    text.update(
+        "Hello World".to_string(),
+        theme::BODY_SIZE,
+        None,
+        Flow::Line,
+        recolored.clone(),
+    );
+    assert!(text.built().is_some());
+    assert_eq!(text.runs, recolored);
+    let mut italic = recolored;
+    italic[0].italic = true;
+    text.update(
+        "Hello World".to_string(),
+        theme::BODY_SIZE,
+        None,
+        Flow::Line,
+        italic,
+    );
+    assert!(text.built().is_none());
+    assert_ne!(text.measure(&TextSystem, f32::INFINITY), size);
+}
+
+const BLUE: [u8; 3] = [0, 0, 255];
+
+/// The columns of pixels close to `color`.
+fn columns_of(pixels: &[[u8; 3]], color: [u8; 3]) -> Vec<usize> {
+    let close = |pixel: &[u8; 3]| (0..3).all(|i| pixel[i].abs_diff(color[i]) < 90);
+    let mut columns: Vec<_> = (0..pixels.len())
+        .filter(|i| close(&pixels[*i]))
+        .map(|i| i % 300)
+        .collect();
+    columns.sort_unstable();
+    columns.dedup();
+    columns
+}
+
+#[test]
+fn span_colors_apply_to_their_range_for_each_frame() {
+    let mut ui = fixed(|colored| {
+        let tail = span("MMM").bold();
+        let tail = if colored {
+            tail.color(Color::rgb(255, 0, 0))
+        } else {
+            tail
+        };
+        column()
+            .align(Align::Start)
+            .child(
+                label("MMM")
+                    .size(40.0)
+                    .color(Color::rgb(0, 0, 255))
+                    .span(tail),
+            )
+            .into()
+    });
+    let red = [255, 0, 0];
+
+    let pixels = frame(&mut ui);
+    let (blue, red) = (columns_of(&pixels, BLUE), columns_of(&pixels, red));
+    assert!(!blue.is_empty() && !red.is_empty());
+    assert!(blue.last() < red.first());
+
+    // Removing the color draws the range in the label's color again.
+    ui.queue(false);
+    ui.update();
+    let pixels = frame(&mut ui);
+    assert!(columns_of(&pixels, [255, 0, 0]).is_empty());
+    assert!(columns_of(&pixels, BLUE).last() > red.first());
+}
+
+#[test]
+fn span_decorations_draw_over_their_range() {
+    // The spaces draw nothing but their decorations, which take the span's color.
+    let mut ui = fixed(|underline| {
+        let spaces = span("      ").color(Color::rgb(0, 0, 255));
+        let spaces = if underline {
+            spaces.underline()
+        } else {
+            spaces.strikethrough()
+        };
+        column()
+            .align(Align::Start)
+            .child(label("x").size(40.0).span(spaces).span("x"))
+            .into()
+    });
+    let rows = |pixels: &[[u8; 3]]| -> Vec<usize> {
+        let rows: Vec<_> = (0..pixels.len())
+            .filter(|i| pixels[*i] == BLUE)
+            .map(|i| i / 300)
+            .collect();
+        assert!(!rows.is_empty());
+        rows
+    };
+
+    let underline = rows(&frame(&mut ui));
+    ui.queue(false);
+    ui.update();
+    let strikethrough = rows(&frame(&mut ui));
+    assert!(strikethrough.iter().max() < underline.iter().min());
 }

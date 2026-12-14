@@ -45,8 +45,8 @@ pub use controls::{
     radio_button, toggle_switch,
 };
 pub use element::{
-    Align, Element, Frame, Framed, Key, Label, Length, List, Popup, ScrollView, Stack, TextField,
-    column, icon, label, popup, row, scroll_view, text_field,
+    Align, Element, Frame, Framed, Key, Label, Length, List, Popup, ScrollView, Span, Stack,
+    TextField, column, icon, label, popup, row, scroll_view, span, text_field,
 };
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer};

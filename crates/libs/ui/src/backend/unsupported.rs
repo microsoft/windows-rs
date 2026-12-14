@@ -7,11 +7,7 @@ use windows_core::{Error, HRESULT};
 pub(crate) enum TextSystem {}
 
 impl Typesetter for TextSystem {
-    fn line(&self, _: &str, _: &str, _: f32, _: Option<Range<usize>>) -> TextLine {
-        match *self {}
-    }
-
-    fn paragraph(&self, _: &str, _: &str, _: f32, _: bool, _: bool) -> TextLine {
+    fn shape(&self, _: &str, _: &Shape, _: &[Run]) -> TextLine {
         match *self {}
     }
 }

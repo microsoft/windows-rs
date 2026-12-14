@@ -124,7 +124,7 @@ impl FieldState {
         on_change: Option<Callback<String>>,
     ) {
         self.placeholder
-            .update(placeholder, theme::BODY_SIZE, None, Flow::Line);
+            .update(placeholder, theme::BODY_SIZE, None, Flow::Line, Vec::new());
         self.on_change = on_change;
 
         if value != self.text {
@@ -176,9 +176,14 @@ impl FieldState {
                     &self.text[selection.end..]
                 );
                 let underline = selection.start..selection.start + composition.text.len();
-                text_system.line(&text, family, size, Some(underline))
+                let runs = [Run {
+                    range: underline,
+                    underline: true,
+                    ..Run::default()
+                }];
+                text_system.shape(&text, &Shape::line(family, size), &runs)
             }
-            None => text_system.line(&self.text, family, size, None),
+            None => text_system.shape(&self.text, &Shape::line(family, size), &[]),
         };
         let line = Rc::new(line);
         self.display = Some(Rc::clone(&line));

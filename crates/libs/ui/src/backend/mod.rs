@@ -15,22 +15,34 @@ mod unsupported;
 #[cfg(not(windows))]
 pub(crate) use unsupported::*;
 
-/// Shapes text into single lines. Held by the [`Ui`] for the life of a window, so a backend can
-/// cache fonts here.
+/// Shapes text. Held by the [`Ui`] for the life of a window, so a backend can cache fonts here.
 pub(crate) trait Typesetter {
-    /// Shapes `text` without wrapping, underlining the `underline` range if one is given.
-    fn line(
-        &self,
-        text: &str,
-        family: &str,
-        size: f32,
-        underline: Option<Range<usize>>,
-    ) -> TextLine;
+    /// Shapes `text` for a box set later with [`Line::set_max_size`], applying the font and
+    /// decorations of each run. The colors of runs are applied when the text is drawn.
+    fn shape(&self, text: &str, shape: &Shape, runs: &[Run]) -> TextLine;
+}
 
-    /// Shapes `text` for a box set later with [`Line::set_max_size`]. Wrapping breaks lines at
-    /// word boundaries within the box width. Trimming ends text that overflows the box with an
-    /// ellipsis: at the width when not wrapping, or at the height when wrapping.
-    fn paragraph(&self, text: &str, family: &str, size: f32, wrap: bool, trim: bool) -> TextLine;
+/// How text is shaped.
+pub(crate) struct Shape<'a> {
+    pub family: &'a str,
+    pub size: f32,
+    /// Breaks lines at word boundaries within the box width.
+    pub wrap: bool,
+    /// Ends text that overflows the box with an ellipsis: at the width when not wrapping, or at
+    /// the height when wrapping.
+    pub trim: bool,
+}
+
+impl<'a> Shape<'a> {
+    /// One line that neither wraps nor trims.
+    pub fn line(family: &'a str, size: f32) -> Self {
+        Self {
+            family,
+            size,
+            wrap: false,
+            trim: false,
+        }
+    }
 }
 
 /// A line of laid-out text, relative to the layout origin.
@@ -85,6 +97,6 @@ pub(crate) trait Surface {
     /// Clips everything drawn by `draw` to a rectangle.
     fn clip(&self, rect: Rect, draw: &mut dyn FnMut());
 
-    /// Draws a line with its top-left corner at `origin`.
-    fn text(&self, origin: Vector2, line: &TextLine, color: Rgba);
+    /// Draws a line with its top-left corner at `origin`, in `color` except for the given ranges.
+    fn text(&self, origin: Vector2, line: &TextLine, color: Rgba, ranges: &[(Range<usize>, Rgba)]);
 }

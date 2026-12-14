@@ -124,6 +124,12 @@ impl Brush {
         let c: D2D1_COLOR_F = color.into();
         unsafe { self.0.SetColor(&c) };
     }
+
+    /// Casts the underlying `ID2D1SolidColorBrush` to `T`, such as `IUnknown` for a text
+    /// layout's drawing effect.
+    pub fn to_interface<T: Interface>(&self) -> Result<T> {
+        self.0.cast()
+    }
 }
 
 impl sealed::Sealed for Brush {}

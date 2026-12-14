@@ -197,13 +197,14 @@ pub(crate) enum Flow {
     Wrap { max_lines: usize },
 }
 
-/// Text with a layout that is rebuilt only when the string, size, font, or flow changes, and
+/// Text with a layout that is rebuilt only when the string, size, font, flow, or runs change, and
 /// broken again only when its width changes.
 pub(crate) struct Text {
     pub string: String,
     pub size: f32,
     pub family: Option<String>,
     pub flow: Flow,
+    pub runs: Vec<Run>,
     line: Option<TextLine>,
     /// The width the layout wraps or trims at.
     width: f32,
@@ -218,14 +219,28 @@ impl Text {
             size,
             family: None,
             flow: Flow::Line,
+            runs: Vec::new(),
             line: None,
             width: f32::INFINITY,
             measured: 0.0,
         }
     }
 
-    pub fn update(&mut self, string: String, size: f32, family: Option<String>, flow: Flow) {
-        if self.string != string || self.size != size || self.family != family || self.flow != flow
+    pub fn update(
+        &mut self,
+        string: String,
+        size: f32,
+        family: Option<String>,
+        flow: Flow,
+        runs: Vec<Run>,
+    ) {
+        // Run colors are applied when painting, so they alone do not change the layout.
+        if self.string != string
+            || self.size != size
+            || self.family != family
+            || self.flow != flow
+            || self.runs.len() != runs.len()
+            || self.runs.iter().zip(&runs).any(|(a, b)| !a.same_shape(b))
         {
             self.string = string;
             self.size = size;
@@ -234,20 +249,22 @@ impl Text {
             self.line = None;
             self.width = f32::INFINITY;
         }
+        self.runs = runs;
     }
 
     pub fn line(&mut self, text_system: &TextSystem) -> &TextLine {
         self.line.get_or_insert_with(|| {
             let family = self.family.as_deref().unwrap_or(theme::FONT_FAMILY);
+            let mut shape = Shape::line(family, self.size);
             match self.flow {
-                Flow::Line => text_system.line(&self.string, family, self.size, None),
-                Flow::Ellipsis => {
-                    text_system.paragraph(&self.string, family, self.size, false, true)
-                }
+                Flow::Line => {}
+                Flow::Ellipsis => shape.trim = true,
                 Flow::Wrap { max_lines } => {
-                    text_system.paragraph(&self.string, family, self.size, true, max_lines > 0)
+                    shape.wrap = true;
+                    shape.trim = max_lines > 0;
                 }
             }
+            text_system.shape(&self.string, &shape, &self.runs)
         })
     }
 
@@ -367,7 +384,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
             node.children = reconcile_children(old, data.children, ids);
         }
         (Kind::Label(data), NodeKind::Label { text, color }) => {
-            text.update(data.text, data.size, data.font, data.flow);
+            text.update(data.text, data.size, data.font, data.flow, data.runs);
             *color = data.color;
             node.children.clear();
         }

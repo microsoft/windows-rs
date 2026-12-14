@@ -2,7 +2,7 @@
 
 use super::*;
 use windows_canvas::{Brush, DrawingSession, RoundedRect};
-use windows_text::{TextFormat, TextLayout, Trimming, WordWrapping};
+use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
@@ -20,34 +20,38 @@ pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
 pub(crate) struct TextSystem;
 
 impl Typesetter for TextSystem {
-    fn line(
-        &self,
-        text: &str,
-        family: &str,
-        size: f32,
-        underline: Option<Range<usize>>,
-    ) -> TextLine {
-        let format = TextFormat::new(family, size).with_word_wrapping(WordWrapping::NoWrap);
-        let mut layout = TextLayout::new(text, &format, f32::MAX, f32::MAX);
-        if let Some(range) = underline {
-            layout.set_underline(range, true);
-        }
-        TextLine(layout)
-    }
-
-    fn paragraph(&self, text: &str, family: &str, size: f32, wrap: bool, trim: bool) -> TextLine {
-        let format = TextFormat::new(family, size)
-            .with_word_wrapping(if wrap {
+    fn shape(&self, text: &str, shape: &Shape, runs: &[Run]) -> TextLine {
+        let format = TextFormat::new(shape.family, shape.size)
+            .with_word_wrapping(if shape.wrap {
                 WordWrapping::Wrap
             } else {
                 WordWrapping::NoWrap
             })
-            .with_trimming(if trim {
+            .with_trimming(if shape.trim {
                 Trimming::Character
             } else {
                 Trimming::None
             });
-        TextLine(TextLayout::new(text, &format, f32::MAX, f32::MAX))
+        let mut layout = TextLayout::new(text, &format, f32::MAX, f32::MAX);
+        for run in runs {
+            let range = run.range.clone();
+            if let Some(family) = &run.font {
+                layout.set_font_family(range.clone(), family);
+            }
+            if run.bold {
+                layout.set_font_weight(range.clone(), FontWeight::BOLD);
+            }
+            if run.italic {
+                layout.set_font_style(range.clone(), FontStyle::Italic);
+            }
+            if run.underline {
+                layout.set_underline(range.clone(), true);
+            }
+            if run.strikethrough {
+                layout.set_strikethrough(range, true);
+            }
+        }
+        TextLine(layout)
     }
 }
 
@@ -151,8 +155,23 @@ impl Surface for Direct2D<'_> {
         self.session.with_clip(&rect, draw);
     }
 
-    fn text(&self, origin: Vector2, line: &TextLine, color: Rgba) {
+    fn text(&self, origin: Vector2, line: &TextLine, color: Rgba, ranges: &[(Range<usize>, Rgba)]) {
+        // Each range draws with its own brush through a drawing effect, removed after drawing
+        // so the layout holds no device resources between frames.
+        for (range, color) in ranges {
+            let brush = self
+                .session
+                .create_solid_brush(windows_canvas::ColorF::new(
+                    color.r, color.g, color.b, color.a,
+                ))
+                .unwrap();
+            line.0
+                .set_drawing_effect(range.clone(), Some(&brush.to_interface().unwrap()));
+        }
         let brush = self.brush(color);
         self.session.draw_text_layout(origin, &line.0, brush);
+        if !ranges.is_empty() {
+            line.0.set_drawing_effect(.., None);
+        }
     }
 }

@@ -210,7 +210,23 @@ impl Component for Gallery {
             .child(heading("Text"))
             .child(label(PARAGRAPH).wrap())
             .child(label(PARAGRAPH).max_lines(2))
-            .child(label(PARAGRAPH).ellipsis());
+            .child(label(PARAGRAPH).ellipsis())
+            .child(
+                label("Spans can be ")
+                    .span(span("bold").bold())
+                    .span(", ")
+                    .span(span("italic").italic())
+                    .span(", ")
+                    .span(span("underlined").underline())
+                    .span(", ")
+                    .span(span("struck").strikethrough())
+                    .span(", ")
+                    .span(span("accented").color(Color::Accent))
+                    .span(", or ")
+                    .span(span("monospaced").font("Consolas"))
+                    .span(", and they wrap with the rest of the text.")
+                    .wrap(),
+            );
         scroll_view(content).into()
     }
 }

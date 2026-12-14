@@ -332,6 +332,10 @@ Design rules:
   ellipsis on the last line), or `ellipsis` (one trimmed line). A label keeps the layout it
   measured unless it is arranged narrower, so wrapping is not repeated with a slightly different
   width on the normal path.
+- `Label::span` appends styled text (bold, italic, underline, strikethrough, font, color). Fonts
+  and decorations are set when shaping; span colors are theme roles resolved at paint and drawn
+  as per-frame DirectWrite drawing effects (`TextLayout::set_drawing_effect` with a Canvas
+  brush), cleared after drawing. Color-only changes do not reshape.
 - Tests are headless WARP tests in `src/tests.rs` that drive `Ui` directly; check that each new
   contract's tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo check -p
   windows-ui --target x86_64-unknown-linux-gnu`, and Clippy with `-D warnings` on the crate and
@@ -357,10 +361,11 @@ Roadmap:
 | Accessibility (one adapter shape for UIA and NSAccessibility) | Later |
 | Native-window popups, TSF, touch, images, multi-window | Later |
 
-M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans; multi-line
-text area (line-aware Up/Down, paging, selection, double-click words with `CS_DBLCLKS`,
-Shift+click, per-line IME placement); a 1 MB document measuring typing and scroll cost before
-any per-paragraph caching; text quality captures against GPUI at 100% and 150%; a notes sample.
+M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans (done; no
+clickable links yet); multi-line text area (line-aware Up/Down, paging, selection, double-click
+words with `CS_DBLCLKS`, Shift+click, per-line IME placement); a 1 MB document measuring typing
+and scroll cost before any per-paragraph caching; text quality captures against GPUI at 100% and
+150%; a notes sample.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel

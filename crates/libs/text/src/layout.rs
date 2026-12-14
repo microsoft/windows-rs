@@ -440,6 +440,15 @@ impl TextLayout {
         unsafe { self.raw.SetStrikethrough(strikethrough, range).unwrap() };
     }
 
+    /// Attaches a drawing effect to `range`, or removes it with `None`. The layout passes the
+    /// effect to whatever draws it: Direct2D draws a range whose effect is an `ID2D1Brush` with
+    /// that brush instead of the default brush. Effects do not change the layout, so a shared
+    /// layout can be drawn with different effects each time.
+    pub fn set_drawing_effect(&self, range: impl RangeBounds<usize>, effect: Option<&IUnknown>) {
+        let range = self.offsets.range(range);
+        unsafe { self.raw.SetDrawingEffect(effect, range).unwrap() };
+    }
+
     /// Sets the locale, such as `"ar-eg"`, used to shape and break lines in `range`.
     pub fn set_locale(&mut self, range: impl RangeBounds<usize>, locale: &str) {
         let range = self.offsets.range(range);
