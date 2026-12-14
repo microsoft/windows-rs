@@ -20,6 +20,7 @@
 #include <clang/Parse/Parser.h>
 #include <clang/Sema/Sema.h>
 #include <llvm/Config/llvm-config.h>
+#include <llvm/ADT/SetVector.h>
 #include <llvm/ADT/SmallPtrSet.h>
 #include <llvm/Support/MemAlloc.h>
 #include <llvm/Support/MemoryBuffer.h>
@@ -1322,10 +1323,31 @@ private:
             + ':' + std::to_string(presumed.getColumn()) + ": ";
     }
 
+    static void declared_names(
+        clang::DeclContext* context, llvm::SmallSetVector<clang::DeclarationName, 8>& names) {
+        for (auto declaration : context->decls()) {
+            if (auto named = llvm::dyn_cast<clang::NamedDecl>(declaration)) {
+                names.insert(named->getDeclName());
+            }
+            if (auto nested = llvm::dyn_cast<clang::DeclContext>(declaration)) {
+                declared_names(nested, names);
+            }
+        }
+    }
+
     // Removes a failed partial TU's declarations from lookup, as clang-repl's CleanUpPTU does.
+    // Only names declared within the unit can have lookup entries owned by it, so this visits
+    // those entries instead of every name in the accumulated translation unit.
     void discard(clang::TranslationUnitDecl* unit) {
         if (auto map = unit->getPrimaryContext()->getLookupPtr()) {
-            for (auto&& [key, list] : *map) {
+            llvm::SmallSetVector<clang::DeclarationName, 8> names;
+            declared_names(unit, names);
+            for (auto name : names) {
+                auto entry = map->find(name);
+                if (entry == map->end()) {
+                    continue;
+                }
+                auto& list = entry->second;
                 std::vector<clang::NamedDecl*> removed;
                 bool all = true;
                 for (auto declaration : list.getLookupResult()) {
@@ -1336,7 +1358,7 @@ private:
                     }
                 }
                 if (all) {
-                    map->erase(key);
+                    map->erase(entry);
                 } else {
                     for (auto declaration : removed) {
                         list.remove(declaration);
