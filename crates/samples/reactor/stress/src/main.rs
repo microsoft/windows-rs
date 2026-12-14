@@ -67,7 +67,9 @@ impl Component for Stress {
         let iteration = self.iteration;
         let next = context.message(Message::Tick);
         context.use_effect("tick", iteration, move || {
-            next.call(());
+            if iteration < ITERATIONS {
+                next.call(());
+            }
             None
         });
         let rows = self.rows.iter().map(|&id| {

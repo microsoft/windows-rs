@@ -104,6 +104,8 @@ fn ascii_prefix() {
     assert!(h != "music");
     assert!(HSTRING::from_wide(&wide[..2]) != text);
     assert!(HSTRING::from_wide(&wide[..8]) != text);
+    assert_eq!(HSTRING::from("€€"), "€€");
+    assert!(HSTRING::new() != "music");
 }
 
 #[test]

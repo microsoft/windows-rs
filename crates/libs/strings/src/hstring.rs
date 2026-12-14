@@ -108,6 +108,11 @@ impl HSTRING {
         bytes: &[u8],
         encode: impl FnOnce(usize) -> I,
     ) -> bool {
+        // Each UTF-16 code unit takes one to three UTF-8 or WTF-8 bytes.
+        if self.len() > bytes.len() || bytes.len() > self.len() * 3 {
+            return false;
+        }
+
         let ascii = ascii_len(bytes);
 
         let Some((head, tail)) = self.split_at_checked(ascii) else {
