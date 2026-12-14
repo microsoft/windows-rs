@@ -26,6 +26,7 @@ struct Gallery {
     /// The running prime count; dropping the task discards its result.
     counting: Option<Task>,
     primes: Option<usize>,
+    notes: String,
 }
 
 #[derive(Clone)]
@@ -41,6 +42,7 @@ enum Message {
     Tick,
     Count,
     Counted(usize),
+    Notes(String),
 }
 
 const PRIME_LIMIT: usize = 5_000_000;
@@ -109,6 +111,7 @@ impl Component for Gallery {
                 self.counting = None;
                 self.primes = Some(primes);
             }
+            Message::Notes(notes) => self.notes = notes,
         }
     }
 
@@ -226,6 +229,10 @@ impl Component for Gallery {
                     .span(span("monospaced").font("Consolas"))
                     .span(", and they wrap with the rest of the text.")
                     .wrap(),
+            )
+            .child(
+                scroll_view(text_area(self.notes.clone()).on_change(cx.callback(Message::Notes)))
+                    .height(Length::Fixed(120.0)),
             );
         scroll_view(content).into()
     }

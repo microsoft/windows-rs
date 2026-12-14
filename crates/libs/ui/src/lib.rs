@@ -35,6 +35,7 @@ use std::time::{Duration, Instant};
 use style::*;
 use task::*;
 use tree::*;
+#[cfg(windows)]
 use ui::*;
 use windows_numerics::{Rect, Vector2};
 
@@ -46,7 +47,7 @@ pub use controls::{
 };
 pub use element::{
     Align, Element, Frame, Framed, Key, Label, Length, List, Popup, ScrollView, Span, Stack,
-    TextField, column, icon, label, popup, row, scroll_view, span, text_field,
+    TextField, column, icon, label, popup, row, scroll_view, span, text_area, text_field,
 };
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer};

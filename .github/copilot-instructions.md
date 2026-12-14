@@ -336,6 +336,13 @@ Design rules:
   and decorations are set when shaping; span colors are theme roles resolved at paint and drawn
   as per-frame DirectWrite drawing effects (`TextLayout::set_drawing_effect` with a Canvas
   brush), cleared after drawing. Color-only changes do not reshape.
+- `text_area(value)` shares the text field's state and editing. It wraps to its width and grows
+  with its lines (at least three); put it in a `scroll_view` to bound its height. Enter inserts
+  `\n`, and paste normalizes CRLF. Up/Down keep a sticky column, Home/End are per visual line, and
+  PageUp/PageDown move by the enclosing scroll view's height and scroll it by the caret's move.
+  The caret is downstream unless End or a pointer hit puts it at the end of a wrapped line
+  (upstream). Edits reveal the caret through enclosing scroll views after layout. Trailing spaces
+  hang past the wrap width, as DirectWrite lays them out.
 - Tests are headless WARP tests in `src/tests.rs` that drive `Ui` directly; check that each new
   contract's tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo check -p
   windows-ui --target x86_64-unknown-linux-gnu`, and Clippy with `-D warnings` on the crate and
@@ -362,15 +369,16 @@ Roadmap:
 | Native-window popups, TSF, touch, images, multi-window | Later |
 
 M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans (done; no
-clickable links yet); multi-line text area (line-aware Up/Down, paging, selection, double-click
-words with `CS_DBLCLKS`, Shift+click, per-line IME placement); a 1 MB document measuring typing
-and scroll cost before any per-paragraph caching; text quality captures against GPUI at 100% and
-150%; a notes sample.
+clickable links yet); multi-line text area with visual-line Home/End, sticky-column Up/Down,
+paging, caret affinity, and caret reveal (done; in the gallery); double- and triple-click word and
+line selection counted in the host (`GetDoubleClickTime`, `SM_CXDOUBLECLK`), Shift+click, and
+per-line IME placement (next); a 1 MB document measuring typing and scroll cost before any
+per-paragraph caching; text quality captures against GPUI at 100% and 150%; a notes sample.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel
-of M7 motion (glide length, fade length, frame pacing).
-Known gaps: no accessibility, high contrast, images, tooltips, multi-line editing, popup shadows,
+of M7 motion (glide length, fade length, frame pacing), the feel of text area editing.
+Known gaps: no accessibility, high contrast, images, tooltips, multi-click selection, popup shadows,
 initial focus on the selected item, side placement, or fades for text field and list row states.
 Fading label text colors has no pixel test. Precision touchpads glide each small delta; they may
 need direct scrolling. Theme font names and icon code points are Windows strings; another backend

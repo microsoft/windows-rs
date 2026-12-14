@@ -32,7 +32,8 @@ impl Typesetter for TextSystem {
             } else {
                 Trimming::None
             });
-        let mut layout = TextLayout::new(text, &format, f32::MAX, f32::MAX);
+        // DirectWrite rejects infinite sizes; the largest finite value is unbounded in practice.
+        let mut layout = TextLayout::new(text, &format, shape.width.min(f32::MAX), f32::MAX);
         for run in runs {
             let range = run.range.clone();
             if let Some(family) = &run.font {
@@ -78,6 +79,8 @@ impl Line for TextLine {
             .line_metrics()
             .into_iter()
             .map(|line| LineBox {
+                range: line.text_range,
+                newline: line.newline_length,
                 top: line.bounds.top,
                 height: line.bounds.height(),
             })
@@ -88,8 +91,11 @@ impl Line for TextLine {
         self.0.caret_bounds(offset, trailing)
     }
 
-    fn offset_at(&self, point: Vector2) -> usize {
-        self.0.hit_test_point(point).caret_position()
+    fn hit(&self, point: Vector2) -> (usize, bool) {
+        // Past the end of a line ending in a newline, DirectWrite hits the leading edge of the
+        // newline, which is the offset before it.
+        let hit = self.0.hit_test_point(point);
+        (hit.caret_position(), hit.is_trailing_hit)
     }
 
     fn range_bounds(&self, range: Range<usize>) -> Vec<Rect> {

@@ -412,7 +412,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
             node.children = reconcile_children(old, elements, ids);
         }
         (Kind::TextField(data), NodeKind::TextField(field)) => {
-            field.declare(data.value, data.placeholder, data.on_change);
+            field.declare(data.value, data.placeholder, data.on_change, data.multiline);
             node.children.clear();
         }
         _ => unreachable!(),

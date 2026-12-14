@@ -22,6 +22,8 @@ pub(crate) struct Ui<C: Component> {
     gliding: bool,
     /// Whether the last frame painted a style change in progress.
     fading: bool,
+    /// A text field whose caret is scrolled into view after the next layout.
+    caret_reveal: Option<NodeId>,
     stale_view: bool,
     stale_layout: bool,
     stale_frame: bool,
@@ -48,6 +50,7 @@ impl<C: Component> Ui<C> {
             animate: false,
             gliding: false,
             fading: false,
+            caret_reveal: None,
             stale_view: true,
             stale_layout: true,
             stale_frame: true,
@@ -273,16 +276,40 @@ impl<C: Component> Ui<C> {
 
     /// Applies an edit to a text field, or commits its composition when `edit` is `None`.
     fn edit(&mut self, id: NodeId, edit: Option<Edit>, effects: &mut Effects) {
+        let Some(root) = self.root.as_mut() else {
+            return;
+        };
+        // A page is the height of the innermost scroll view containing the field.
+        let view = scroll_ancestor(root, id);
+        let page = view
+            .and_then(|view| root.find(view))
+            .map_or(self.size.y, |view| view.bounds.height());
+        let Some(Node {
+            kind: NodeKind::TextField(field),
+            ..
+        }) = root.find_mut(id)
+        else {
+            return;
+        };
+        let outcome = match edit {
+            Some(edit) => {
+                self.caret_reveal = Some(id);
+                field.apply(edit, &*self.clipboard, &self.text_system, page)
+            }
+            None => field.commit_composition(),
+        };
+        // Paging scrolls the view with the caret, so the caret stays where it was on screen.
+        if outcome.paged != 0.0
+            && let Some(view) = view
+        {
+            self.scroll(view, Scroll::By(outcome.paged as f64));
+        }
         let Some(Node {
             kind: NodeKind::TextField(field),
             ..
         }) = self.root.as_mut().and_then(|root| root.find_mut(id))
         else {
             return;
-        };
-        let outcome = match edit {
-            Some(edit) => field.apply(edit, &*self.clipboard, &self.text_system),
-            None => field.commit_composition(),
         };
         if outcome.changed {
             if let Some(callback) = field.on_change.clone() {
@@ -301,22 +328,30 @@ impl<C: Component> Ui<C> {
         self.prepare();
         let id = self.input.focused?;
         let node = self.root.as_mut()?.find_mut(id)?;
-        let NodeKind::TextField(field) = &mut node.kind else {
-            return None;
-        };
-        let caret = field.caret_bounds(&self.text_system);
-        let origin = field_origin(node.bounds, field.scroll, &field.display(&self.text_system));
-        Some((id, caret.offset(origin.x, origin.y)))
+        Some((id, field_caret(node, &self.text_system)?))
     }
 
     /// Scrolls every scroll view containing a node, innermost first, until the node is in view
     /// or as much of it as fits, starting from its top.
     fn reveal(&mut self, id: NodeId) {
+        let Some(rect) = self
+            .root
+            .as_ref()
+            .and_then(|root| root.find(id))
+            .map(|node| node.bounds)
+        else {
+            return;
+        };
+        self.reveal_rect(id, rect);
+    }
+
+    /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
+    /// the node, is in view or as much of it as fits, starting from its top.
+    fn reveal_rect(&mut self, id: NodeId, mut rect: Rect) {
         let root = self.root.as_mut().unwrap();
         let Some(ancestors) = root.ancestors(id) else {
             return;
         };
-        let mut rect = root.find(id).unwrap().bounds;
         let mut child = id;
         for ancestor in ancestors.into_iter().rev() {
             let node = root.find_mut(ancestor).unwrap();
@@ -476,6 +511,26 @@ impl<C: Component> Ui<C> {
             self.input.retain(root);
             self.stale_frame = true;
         }
+
+        if let Some(id) = self.caret_reveal.take()
+            && let Some(caret) = self
+                .root
+                .as_mut()
+                .and_then(|root| root.find_mut(id))
+                .and_then(|node| field_caret(node, &self.text_system))
+        {
+            // Include the field's padding so the first and last lines show their margins.
+            let rect = Rect::new(
+                caret.left,
+                caret.top - theme::FIELD_PADDING_Y,
+                caret.right,
+                caret.bottom + theme::FIELD_PADDING_Y,
+            );
+            self.reveal_rect(id, rect);
+            if self.stale_layout {
+                self.prepare();
+            }
+        }
     }
 
     /// Draws the current tree and records its hit-test geometry for [`submitted`](Self::submitted).
@@ -593,13 +648,36 @@ impl Blink {
     }
 }
 
-/// The window position of a text field's layout origin.
-pub(crate) fn field_origin(bounds: Rect, scroll: f32, layout: &TextLine) -> Vector2 {
-    let height = layout.size().y;
-    Vector2::new(
-        bounds.left + theme::FIELD_PADDING_X - scroll,
-        bounds.top + (bounds.height() - height) / 2.0,
-    )
+/// The window rectangle of a text field's caret.
+fn field_caret(node: &mut Node, text_system: &TextSystem) -> Option<Rect> {
+    let NodeKind::TextField(field) = &mut node.kind else {
+        return None;
+    };
+    let caret = field.caret_bounds(text_system);
+    let layout = field.display(text_system);
+    let origin = field.origin(node.bounds, &layout);
+    Some(caret.offset(origin.x, origin.y))
+}
+
+/// The innermost scroll view that moves a node. Scroll views around a popup do not move its
+/// content.
+fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
+    let ancestors = root.ancestors(id)?;
+    let mut child = id;
+    for ancestor in ancestors.into_iter().rev() {
+        let node = root.find(ancestor)?;
+        let within = std::mem::replace(&mut child, ancestor);
+        if node
+            .popup_content()
+            .is_some_and(|content| content.id == within)
+        {
+            return None;
+        }
+        if let NodeKind::Scroll(_) = node.kind {
+            return Some(ancestor);
+        }
+    }
+    None
 }
 
 fn intersect(a: Rect, b: Rect) -> Rect {
@@ -629,7 +707,7 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
         kind if kind.is_pressable() => push(bounds, TargetKind::Pressable),
         NodeKind::TextField(field) => {
             let layout = field.painted.clone().unwrap();
-            let origin = field_origin(node.bounds, field.scroll, &layout);
+            let origin = field.origin(node.bounds, &layout);
             push(bounds, TargetKind::TextField { layout, origin });
         }
         NodeKind::List(list) => {

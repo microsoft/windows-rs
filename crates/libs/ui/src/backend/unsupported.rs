@@ -35,7 +35,7 @@ impl Line for TextLine {
         match *self {}
     }
 
-    fn offset_at(&self, _: Vector2) -> usize {
+    fn hit(&self, _: Vector2) -> (usize, bool) {
         match *self {}
     }
 

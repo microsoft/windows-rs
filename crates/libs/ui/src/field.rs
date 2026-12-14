@@ -26,9 +26,11 @@ pub(crate) enum Edit {
         shift: bool,
         ctrl: bool,
     },
-    /// Places the caret, or extends the selection to it.
+    /// Places the caret, or extends the selection to it. `upstream` keeps a caret at a line
+    /// break at the end of the earlier line.
     Point {
         offset: usize,
+        upstream: bool,
         extend: bool,
     },
     /// Replaces the IME composition. An empty string ends it.
@@ -47,6 +49,9 @@ pub(crate) struct Outcome {
     pub changed: bool,
     /// The composition was committed locally, so the IME must discard its own.
     pub cancel_composition: bool,
+    /// How far a page key moved the caret down, or up if negative, which the view containing
+    /// the field scrolls by.
+    pub paged: f32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -74,13 +79,22 @@ pub(crate) struct FieldState {
     pub text: String,
     pub anchor: usize,
     pub caret: usize,
+    /// A caret at a soft line break is drawn at the end of the earlier line rather than the start
+    /// of the next.
+    pub upstream: bool,
     pub composition: Option<Composition>,
     pub placeholder: Text,
     pub on_change: Option<Callback<String>>,
+    /// Whether the field wraps, grows with its lines, and accepts newlines.
+    pub multiline: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
     pub scroll: f32,
     /// The layout drawn by the last paint, for hit testing once the frame is submitted.
     pub painted: Option<Rc<TextLine>>,
+    /// The width a multi-line field wraps at.
+    wrap: f32,
+    /// The horizontal position kept by consecutive vertical moves.
+    column: Option<f32>,
     /// An edit was reported and its declaration has not been reconciled yet.
     edited: bool,
     undo: Vec<Snapshot>,
@@ -97,17 +111,37 @@ fn floor_boundary(text: &str, offset: usize) -> usize {
     offset
 }
 
+fn is_newline(ch: char) -> bool {
+    matches!(ch, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
+}
+
+/// The caret rectangle at an offset of a layout. A caret at the end of the text, or `upstream`
+/// of a soft line break, follows the character before it.
+fn caret_rect(line: &TextLine, offset: usize, upstream: bool) -> Rect {
+    let text = line.text();
+    match text[..offset].chars().next_back() {
+        Some(previous) if (upstream || offset == text.len()) && !is_newline(previous) => {
+            line.caret(offset - previous.len_utf8(), true)
+        }
+        _ => line.caret(offset, false),
+    }
+}
+
 impl FieldState {
     pub fn new() -> Self {
         Self {
             text: String::new(),
             anchor: 0,
             caret: 0,
+            upstream: false,
             composition: None,
             placeholder: Text::new(String::new(), theme::BODY_SIZE),
             on_change: None,
+            multiline: false,
             scroll: 0.0,
             painted: None,
+            wrap: f32::INFINITY,
+            column: None,
             edited: false,
             undo: Vec::new(),
             redo: Vec::new(),
@@ -122,10 +156,16 @@ impl FieldState {
         value: String,
         placeholder: String,
         on_change: Option<Callback<String>>,
+        multiline: bool,
     ) {
         self.placeholder
             .update(placeholder, theme::BODY_SIZE, None, Flow::Line, Vec::new());
         self.on_change = on_change;
+        if self.multiline != multiline {
+            self.multiline = multiline;
+            self.scroll = 0.0;
+            self.display = None;
+        }
 
         if value != self.text {
             let mut rejected = None;
@@ -144,6 +184,8 @@ impl FieldState {
                 self.redo.clear();
             }
             self.group = None;
+            self.upstream = false;
+            self.column = None;
             if let Some(snapshot) = rejected {
                 self.restore(snapshot);
             } else {
@@ -165,7 +207,11 @@ impl FieldState {
         if let Some(line) = &self.display {
             return Rc::clone(line);
         }
-        let (family, size) = (theme::FONT_FAMILY, theme::BODY_SIZE);
+        let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+        if self.multiline {
+            shape.wrap = true;
+            shape.width = self.wrap;
+        }
         let line = match &self.composition {
             Some(composition) => {
                 let selection = self.selection();
@@ -181,9 +227,9 @@ impl FieldState {
                     underline: true,
                     ..Run::default()
                 }];
-                text_system.shape(&text, &Shape::line(family, size), &runs)
+                text_system.shape(&text, &shape, &runs)
             }
-            None => text_system.shape(&self.text, &Shape::line(family, size), &[]),
+            None => text_system.shape(&self.text, &shape, &[]),
         };
         let line = Rc::new(line);
         self.display = Some(Rc::clone(&line));
@@ -193,12 +239,43 @@ impl FieldState {
     /// The caret rectangle relative to the displayed line.
     pub fn caret_bounds(&mut self, text_system: &TextSystem) -> Rect {
         let line = self.display(text_system);
-        let offset = self.display_caret();
-        // Ask for the trailing edge of the preceding character so the end of the text, which is
-        // not a character, is never queried.
-        match line.text()[..offset].char_indices().next_back() {
-            Some((previous, _)) => line.caret(previous, true),
-            None => line.caret(0, false),
+        let upstream = self.upstream && self.composition.is_none();
+        caret_rect(&line, self.display_caret(), upstream)
+    }
+
+    /// The window position of the origin of `layout`, the displayed text, in a field placed at
+    /// `bounds`.
+    pub fn origin(&self, bounds: Rect, layout: &TextLine) -> Vector2 {
+        if self.multiline {
+            return Vector2::new(
+                bounds.left + theme::FIELD_PADDING_X,
+                bounds.top + theme::FIELD_PADDING_Y,
+            );
+        }
+        Vector2::new(
+            bounds.left + theme::FIELD_PADDING_X - self.scroll,
+            bounds.top + (bounds.height() - layout.size().y) / 2.0,
+        )
+    }
+
+    /// The height of a multi-line field whose text wraps at `width`: its lines, but at least
+    /// [`theme::AREA_LINES`], and its padding.
+    pub fn height(&mut self, width: f32, text_system: &TextSystem) -> f32 {
+        self.set_wrap(width);
+        let lines = self.display(text_system).lines();
+        let first = lines.first().map_or(0.0, |line| line.height);
+        let content = lines.last().map_or(0.0, |line| line.top + line.height);
+        content.max(first * theme::AREA_LINES as f32) + 2.0 * theme::FIELD_PADDING_Y
+    }
+
+    /// Sets the width a multi-line field wraps at.
+    pub fn set_wrap(&mut self, width: f32) {
+        let width = width.max(0.0);
+        if self.wrap != width {
+            self.wrap = width;
+            if self.multiline {
+                self.display = None;
+            }
         }
     }
 
@@ -228,6 +305,7 @@ impl FieldState {
         edit: Edit,
         clipboard: &dyn Clipboard,
         text_system: &TextSystem,
+        page: f32,
     ) -> Outcome {
         let mut outcome = Outcome::default();
 
@@ -240,16 +318,20 @@ impl FieldState {
             }
             Edit::Key { key, shift, ctrl } => {
                 if self.composition.is_none() {
-                    outcome.changed = self.key(key, shift, ctrl, clipboard, text_system);
+                    let before = self.caret_bounds(text_system).top;
+                    outcome.changed = self.key(key, shift, ctrl, clipboard, text_system, page);
+                    if matches!(key, VirtualKey::PageUp | VirtualKey::PageDown) {
+                        outcome.paged = self.caret_bounds(text_system).top - before;
+                    }
                 }
             }
-            Edit::Point { offset, extend } => {
+            Edit::Point {
+                offset,
+                upstream,
+                extend,
+            } => {
                 outcome = self.commit_composition();
-                self.caret = floor_boundary(&self.text, offset);
-                if !extend {
-                    self.anchor = self.caret;
-                }
-                self.group = None;
+                self.place(floor_boundary(&self.text, offset), upstream, extend);
             }
             Edit::Compose { text, cursor } => {
                 self.composition = (!text.is_empty()).then(|| Composition {
@@ -281,6 +363,7 @@ impl FieldState {
                 Outcome {
                     changed: true,
                     cancel_composition: true,
+                    ..Outcome::default()
                 }
             }
             None => Outcome::default(),
@@ -299,6 +382,8 @@ impl FieldState {
         self.text = snapshot.text;
         self.anchor = snapshot.anchor;
         self.caret = snapshot.caret;
+        self.upstream = false;
+        self.column = None;
         self.display = None;
     }
 
@@ -314,6 +399,8 @@ impl FieldState {
         self.text.replace_range(selection.clone(), text);
         self.caret = selection.start + text.len();
         self.anchor = self.caret;
+        self.upstream = false;
+        self.column = None;
         self.display = None;
         self.edited = true;
     }
@@ -362,11 +449,70 @@ impl FieldState {
     }
 
     fn move_to(&mut self, offset: usize, extend: bool) {
+        self.place(offset, false, extend);
+    }
+
+    fn place(&mut self, offset: usize, upstream: bool, extend: bool) {
         self.caret = offset;
+        self.upstream = upstream;
         if !extend {
             self.anchor = offset;
         }
+        self.column = None;
         self.group = None;
+    }
+
+    /// The displayed lines and the index of the one holding the caret.
+    fn caret_line(&mut self, text_system: &TextSystem) -> (Vec<LineBox>, usize) {
+        let caret = self.caret_bounds(text_system);
+        let middle = (caret.top + caret.bottom) / 2.0;
+        let lines = self.display(text_system).lines();
+        let index = lines
+            .iter()
+            .position(|line| middle < line.top + line.height)
+            .unwrap_or(lines.len().saturating_sub(1));
+        (lines, index)
+    }
+
+    /// The start or end of the line holding the caret. The end of a line that wraps without a
+    /// newline is upstream of the break.
+    fn line_edge(&mut self, end: bool, text_system: &TextSystem) -> (usize, bool) {
+        let (lines, index) = self.caret_line(text_system);
+        let Some(line) = lines.get(index) else {
+            return (0, false);
+        };
+        if !end {
+            (line.range.start, false)
+        } else if line.newline > 0 {
+            (line.range.end - line.newline, false)
+        } else if index + 1 == lines.len() {
+            (self.text.len(), false)
+        } else {
+            (line.range.end, true)
+        }
+    }
+
+    /// Moves the caret distance down, or up if negative, keeping its horizontal position
+    /// across consecutive vertical moves. Moving past the first or last line moves to the start
+    /// or end of the text.
+    fn vertical(&mut self, distance: f32, extend: bool, text_system: &TextSystem) {
+        let caret = self.caret_bounds(text_system);
+        let column = self.column.unwrap_or(caret.left);
+        let line = self.display(text_system);
+        let y = (caret.top + caret.bottom) / 2.0 + distance;
+        let content = line
+            .lines()
+            .last()
+            .map_or(0.0, |last| last.top + last.height);
+        let (offset, upstream) = if y < 0.0 {
+            (0, false)
+        } else if y >= content {
+            (self.text.len(), false)
+        } else {
+            line.hit(Vector2::new(column, y))
+        };
+        self.place(offset, upstream, extend);
+        self.column = Some(column);
     }
 
     /// Applies a key. Returns `true` if the text changed.
@@ -377,6 +523,7 @@ impl FieldState {
         ctrl: bool,
         clipboard: &dyn Clipboard,
         text_system: &TextSystem,
+        page: f32,
     ) -> bool {
         let selection = self.selection();
 
@@ -397,8 +544,37 @@ impl FieldState {
                 };
                 self.move_to(offset, shift);
             }
-            VirtualKey::Home => self.move_to(0, shift),
-            VirtualKey::End => self.move_to(self.text.len(), shift),
+            VirtualKey::Home if ctrl => self.move_to(0, shift),
+            VirtualKey::End if ctrl => self.move_to(self.text.len(), shift),
+            VirtualKey::Home | VirtualKey::End => {
+                let (offset, upstream) = self.line_edge(key == VirtualKey::End, text_system);
+                let column = self.column;
+                self.place(offset, upstream, shift);
+                // Home and End do not change the column that vertical moves return to.
+                self.column = column;
+            }
+            VirtualKey::Up | VirtualKey::Down if self.multiline => {
+                let (lines, index) = self.caret_line(text_system);
+                let caret = self.caret_bounds(text_system);
+                let middle = (caret.top + caret.bottom) / 2.0;
+                let target = if key == VirtualKey::Up {
+                    index.checked_sub(1).and_then(|index| lines.get(index))
+                } else {
+                    lines.get(index + 1)
+                };
+                let distance = match target {
+                    Some(line) => line.top + line.height / 2.0 - middle,
+                    None if key == VirtualKey::Up => f32::NEG_INFINITY,
+                    None => f32::INFINITY,
+                };
+                self.vertical(distance, shift, text_system);
+            }
+            VirtualKey::PageUp if self.multiline => self.vertical(-page, shift, text_system),
+            VirtualKey::PageDown if self.multiline => self.vertical(page, shift, text_system),
+            VirtualKey::Enter if self.multiline => {
+                self.replace("\n", Some(Group::Typing));
+                return true;
+            }
             VirtualKey::Backspace | VirtualKey::Delete => {
                 if selection.is_empty() {
                     let offset = if key == VirtualKey::Backspace {
@@ -416,9 +592,8 @@ impl FieldState {
             }
             VirtualKey::Letter(letter) if ctrl => match letter {
                 b'A' => {
-                    self.anchor = 0;
-                    self.caret = self.text.len();
-                    self.group = None;
+                    self.move_to(0, false);
+                    self.move_to(self.text.len(), true);
                 }
                 b'C' | b'X' if !selection.is_empty() => {
                     clipboard.set(&self.text[selection]);
@@ -429,9 +604,12 @@ impl FieldState {
                 }
                 b'V' => {
                     if let Some(text) = clipboard.get() {
-                        // A single-line field takes the first line.
-                        let line = text.lines().next().unwrap_or_default();
-                        self.replace(line, None);
+                        if self.multiline {
+                            self.replace(&text.replace("\r\n", "\n").replace('\r', "\n"), None);
+                        } else {
+                            // A single-line field takes the first line.
+                            self.replace(text.lines().next().unwrap_or_default(), None);
+                        }
                         return true;
                     }
                 }

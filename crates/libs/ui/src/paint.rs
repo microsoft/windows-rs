@@ -290,7 +290,7 @@ fn paint_field(
     );
 
     let line = field.display(text_system);
-    let origin = field_origin(bounds, field.scroll, &line);
+    let origin = field.origin(bounds, &line);
     let inner = Rect::new(
         bounds.left + 1.0,
         bounds.top,

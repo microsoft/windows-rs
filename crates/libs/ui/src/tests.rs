@@ -538,6 +538,8 @@ struct Form {
     value: String,
     policy: Policy,
     changes: usize,
+    /// A text area in a scroll view of this height instead of a single-line field.
+    area: Option<f32>,
 }
 
 #[derive(Clone)]
@@ -568,18 +570,32 @@ impl Component for Form {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        column()
-            .child(text_field(self.value.clone()).on_change(cx.callback(FormMessage::Changed)))
-            .child(button("Next"))
-            .into()
+        let on_change = cx.callback(FormMessage::Changed);
+        let editor: Element = match self.area {
+            Some(height) => scroll_view(text_area(self.value.clone()).on_change(on_change))
+                .height(Length::Fixed(height))
+                .into(),
+            None => text_field(self.value.clone()).on_change(on_change).into(),
+        };
+        column().child(editor).child(button("Next")).into()
     }
 }
 
 fn form(policy: Policy) -> Ui<Form> {
+    form_with(policy, None)
+}
+
+/// A focused text area in a scroll view of the given height.
+fn notes(height: f32) -> Ui<Form> {
+    form_with(Policy::Accept, Some(height))
+}
+
+fn form_with(policy: Policy, area: Option<f32>) -> Ui<Form> {
     let mut ui = new_ui(Form {
         value: String::new(),
         policy,
         changes: 0,
+        area,
     });
     ui.resize(Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -591,10 +607,235 @@ fn form(policy: Policy) -> Ui<Form> {
 /// The field after reconciling the latest declaration, as the next frame would.
 fn field(ui: &mut Ui<Form>) -> &FieldState {
     ui.prepare();
-    match &ui.root().children[0].kind {
+    match &field_node(ui).kind {
         NodeKind::TextField(field) => field,
         _ => panic!(),
     }
+}
+
+/// The first text field in tree order.
+fn field_node(ui: &Ui<Form>) -> &Node {
+    fn find(node: &Node) -> Option<&Node> {
+        if let NodeKind::TextField(_) = node.kind {
+            return Some(node);
+        }
+        node.children.iter().find_map(find)
+    }
+    find(ui.root()).unwrap()
+}
+
+/// The lines of the field's text as painted in a new frame.
+fn field_lines(ui: &mut Ui<Form>) -> Vec<LineBox> {
+    present(ui);
+    field(ui).painted.as_ref().unwrap().lines()
+}
+
+/// The caret in window coordinates relative to the top left of the field's text.
+fn caret_in_text(ui: &mut Ui<Form>) -> Rect {
+    let (_, caret) = ui.text_input().unwrap();
+    let bounds = field_node(ui).bounds;
+    caret.offset(
+        -(bounds.left + theme::FIELD_PADDING_X),
+        -(bounds.top + theme::FIELD_PADDING_Y),
+    )
+}
+
+fn scroll_offset(ui: &Ui<Form>) -> f64 {
+    let mut offset = None;
+    ui.root().visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offset = Some(scroll.offset);
+        }
+    });
+    offset.unwrap()
+}
+
+fn viewport(ui: &Ui<Form>) -> Rect {
+    ui.root().children[0].bounds
+}
+
+#[test]
+fn text_area_wraps_and_grows_with_its_lines() {
+    let mut ui = notes(40.0);
+    let empty = field_node(&ui).bounds.height();
+    let line = field_lines(&mut ui)[0].height;
+    assert!((empty - (line * theme::AREA_LINES as f32 + 2.0 * theme::FIELD_PADDING_Y)).abs() < 0.5);
+
+    type_text(&mut ui, &"word ".repeat(60));
+    let lines = field_lines(&mut ui);
+    assert!(lines.len() > theme::AREA_LINES);
+    let bounds = field_node(&ui).bounds;
+    let last = lines.last().unwrap();
+    assert!(
+        (bounds.height() - (last.top + last.height + 2.0 * theme::FIELD_PADDING_Y)).abs() < 0.5
+    );
+    let wrap = bounds.width() - 2.0 * theme::FIELD_PADDING_X;
+    let layout = field(&mut ui).painted.clone().unwrap();
+    // Trailing spaces hang past the wrap width, as in other editors.
+    let text = layout.text();
+    for line in &lines {
+        let visible = text[line.range.clone()].trim_end().len();
+        for rect in layout.range_bounds(line.range.start..line.range.start + visible) {
+            assert!(rect.right <= wrap + 0.5);
+        }
+    }
+}
+
+#[test]
+fn enter_inserts_a_newline_and_vertical_moves_keep_the_column() {
+    let mut ui = notes(200.0);
+    type_text(&mut ui, "abcdef");
+    key(&mut ui, VirtualKey::Enter, false);
+    type_text(&mut ui, "xy");
+    key(&mut ui, VirtualKey::Enter, false);
+    type_text(&mut ui, "abcdefgh");
+    assert_eq!(ui.component().value, "abcdef\nxy\nabcdefgh");
+    assert_eq!(field_lines(&mut ui).len(), 3);
+
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(field(&mut ui).caret, 9);
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(field(&mut ui).caret, 6);
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(field(&mut ui).caret, 18);
+
+    // Past the first or last line goes to the start or end of the text.
+    key(&mut ui, VirtualKey::Up, false);
+    key(&mut ui, VirtualKey::Up, false);
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(field(&mut ui).caret, 0);
+    key(&mut ui, VirtualKey::Right, false);
+    key(&mut ui, VirtualKey::Down, true);
+    key(&mut ui, VirtualKey::Down, true);
+    key(&mut ui, VirtualKey::Down, true);
+    assert_eq!(field(&mut ui).selection(), 1..18);
+}
+
+#[test]
+fn end_of_a_wrapped_line_keeps_the_caret_on_that_line() {
+    let mut ui = notes(200.0);
+    type_text(&mut ui, &"word ".repeat(60));
+    let lines = field_lines(&mut ui);
+    ctrl(&mut ui, VirtualKey::Home);
+    key(&mut ui, VirtualKey::End, false);
+    assert_eq!(field(&mut ui).caret, lines[0].range.end);
+    assert!(field(&mut ui).upstream);
+    let caret = caret_in_text(&mut ui);
+    assert!(caret.top < lines[0].top + lines[0].height / 2.0);
+    assert!(caret.left > 0.0);
+
+    // The same offset reached from the next line is at its start.
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::Home, false);
+    assert_eq!(field(&mut ui).caret, lines[1].range.start);
+    assert!(!field(&mut ui).upstream);
+    let caret = caret_in_text(&mut ui);
+    assert!(caret.top >= lines[1].top - 0.5);
+    assert!(caret.left < 1.0);
+}
+
+#[test]
+fn clicking_past_a_line_end_places_the_caret_on_that_line() {
+    let mut ui = notes(200.0);
+    type_text(&mut ui, &"word ".repeat(20));
+    key(&mut ui, VirtualKey::Enter, false);
+    type_text(&mut ui, "xy");
+    let lines = field_lines(&mut ui);
+    let bounds = field_node(&ui).bounds;
+    let text = bounds.top + theme::FIELD_PADDING_Y;
+    let right = bounds.right - 2.0;
+
+    // A wrapped line ends upstream of its break.
+    click_at(&mut ui, Vector2::new(right, text + lines[0].top + 2.0));
+    assert_eq!(field(&mut ui).caret, lines[0].range.end);
+    assert!(field(&mut ui).upstream);
+    assert!(caret_in_text(&mut ui).top < lines[0].top + lines[0].height / 2.0);
+
+    // A line ending in a newline ends before it.
+    let last = lines.len() - 2;
+    click_at(&mut ui, Vector2::new(right, text + lines[last].top + 2.0));
+    assert_eq!(field(&mut ui).caret, lines[last].range.end - 1);
+    assert!(!field(&mut ui).upstream);
+}
+
+#[test]
+fn caret_after_a_trailing_newline_is_on_the_last_line() {
+    let mut ui = notes(200.0);
+    type_text(&mut ui, "ab");
+    key(&mut ui, VirtualKey::Enter, false);
+    let lines = field_lines(&mut ui);
+    assert_eq!(lines.len(), 2);
+    let caret = caret_in_text(&mut ui);
+    assert!((caret.top - lines[1].top).abs() < 0.5);
+    assert!(caret.left < 1.0);
+}
+
+#[test]
+fn page_keys_move_the_caret_and_scroll_the_view_with_it() {
+    let mut ui = notes(100.0);
+    set_value(
+        &mut ui,
+        &(0..30)
+            .map(|line| format!("line {line}\n"))
+            .collect::<String>(),
+    );
+    present(&mut ui);
+    let before = caret_in_text(&mut ui);
+    key(&mut ui, VirtualKey::PageDown, false);
+    let offset = scroll_offset(&ui);
+    let after = caret_in_text(&mut ui);
+    assert!(offset > 0.0);
+    // The caret moves by about a page and stays where it was in the viewport.
+    assert!((after.top - before.top - 100.0).abs() < field_lines(&mut ui)[0].height);
+    assert!(((after.top - before.top) as f64 - offset).abs() < 0.5);
+
+    key(&mut ui, VirtualKey::PageUp, false);
+    assert_eq!(field(&mut ui).caret, 0);
+    assert_eq!(scroll_offset(&ui), 0.0);
+}
+
+#[test]
+fn editing_reveals_the_caret_in_the_scroll_view() {
+    let mut ui = notes(100.0);
+    set_value(&mut ui, &"line\n".repeat(30));
+    present(&mut ui);
+    ctrl(&mut ui, VirtualKey::End);
+    type_text(&mut ui, "end");
+    let (_, caret) = ui.text_input().unwrap();
+    let view = viewport(&ui);
+    assert!(scroll_offset(&ui) > 0.0);
+    assert!(caret.top >= view.top && caret.bottom <= view.bottom);
+
+    ctrl(&mut ui, VirtualKey::Home);
+    ui.prepare();
+    assert_eq!(scroll_offset(&ui), 0.0);
+}
+
+#[test]
+fn paste_keeps_lines_in_a_text_area() {
+    let mut ui = notes(200.0);
+    ui.clipboard.set("one\r\ntwo\rthree");
+    ctrl(&mut ui, VirtualKey::Letter(b'V'));
+    assert_eq!(ui.component().value, "one\ntwo\nthree");
+}
+
+#[test]
+fn single_line_fields_ignore_vertical_keys() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "abc");
+    key(&mut ui, VirtualKey::Left, false);
+    for key_code in [
+        VirtualKey::Up,
+        VirtualKey::Down,
+        VirtualKey::PageUp,
+        VirtualKey::PageDown,
+    ] {
+        key(&mut ui, key_code, false);
+        assert_eq!(field(&mut ui).caret, 2);
+    }
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().value, "abc");
 }
 
 fn type_text(ui: &mut Ui<Form>, text: &str) {

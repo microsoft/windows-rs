@@ -117,6 +117,10 @@ pub const FIELD_HEIGHT: f32 = 32.0;
 /// The distance a scroll view moves for one wheel line, as in WinUI.
 pub const SCROLL_LINE: f32 = 16.0;
 pub const FIELD_PADDING_X: f32 = 10.0;
+/// The space above and below the text of a multi-line field.
+pub const FIELD_PADDING_Y: f32 = 6.0;
+/// The lines a multi-line field shows at least.
+pub const AREA_LINES: usize = 3;
 /// The space between a popup and its anchor.
 pub const POPUP_GAP: f32 = 4.0;
 pub const FIELD_WIDTH: f32 = 200.0;

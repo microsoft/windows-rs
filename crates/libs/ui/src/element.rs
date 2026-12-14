@@ -75,6 +75,7 @@ pub(crate) struct TextFieldData {
     pub value: String,
     pub placeholder: String,
     pub on_change: Option<Callback<String>>,
+    pub multiline: bool,
 }
 
 /// Builds the row at an index from the component that declared the list.
@@ -685,7 +686,7 @@ impl<C: Component> ViewContext<C> {
     }
 }
 
-/// A single-line text field. Created with [`text_field`].
+/// A text field. Created with [`text_field`] for one line or [`text_area`] for several.
 ///
 /// The field displays the declared value. Each edit is reported to the
 /// [`on_change`](Self::on_change) handler, and the next declaration replaces the field's text if
@@ -698,7 +699,7 @@ pub struct TextField {
 
 framed!(TextField);
 
-/// Creates a text field displaying `value`.
+/// Creates a single-line text field displaying `value`.
 pub fn text_field(value: impl Into<String>) -> TextField {
     TextField {
         frame: Frame::default(),
@@ -706,8 +707,17 @@ pub fn text_field(value: impl Into<String>) -> TextField {
             value: value.into(),
             placeholder: String::new(),
             on_change: None,
+            multiline: false,
         },
     }
+}
+
+/// Creates a multi-line text field displaying `value`. Its text wraps to its width, Enter inserts
+/// a newline, and it grows with its lines; place it in a [`scroll_view`] to limit its height.
+pub fn text_area(value: impl Into<String>) -> TextField {
+    let mut field = text_field(value);
+    field.data.multiline = true;
+    field
 }
 
 impl TextField {

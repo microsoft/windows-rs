@@ -180,8 +180,8 @@ pub(crate) enum TargetKind {
 }
 
 /// The caret offset in a submitted text layout nearest a point.
-fn text_offset(layout: &TextLine, origin: Vector2, point: Vector2) -> usize {
-    layout.offset_at(Vector2::new(point.x - origin.x, point.y - origin.y))
+fn text_hit(layout: &TextLine, origin: Vector2, point: Vector2) -> (usize, bool) {
+    layout.hit(Vector2::new(point.x - origin.x, point.y - origin.y))
 }
 
 /// An interactive region from the last submitted frame, clipped by its ancestors.
@@ -361,11 +361,12 @@ impl Input {
                         ..
                     }) = self.submitted.iter().find(|target| target.id == id)
                 {
-                    let offset = text_offset(layout, *origin, point);
+                    let (offset, upstream) = text_hit(layout, *origin, point);
                     effects.edits.push((
                         id,
                         Edit::Point {
                             offset,
+                            upstream,
                             extend: true,
                         },
                     ));
@@ -422,11 +423,12 @@ impl Input {
                         TargetKind::TextField { layout, origin } => {
                             self.pressed = Some(Press::Select(target.id));
                             effects.capture = Some(true);
-                            let offset = text_offset(&layout, origin, point);
+                            let (offset, upstream) = text_hit(&layout, origin, point);
                             effects.edits.push((
                                 target.id,
                                 Edit::Point {
                                     offset,
+                                    upstream,
                                     extend: false,
                                 },
                             ));

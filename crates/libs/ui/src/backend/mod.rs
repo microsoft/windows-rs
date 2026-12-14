@@ -17,8 +17,9 @@ pub(crate) use unsupported::*;
 
 /// Shapes text. Held by the [`Ui`] for the life of a window, so a backend can cache fonts here.
 pub(crate) trait Typesetter {
-    /// Shapes `text` for a box set later with [`Line::set_max_size`], applying the font and
-    /// decorations of each run. The colors of runs are applied when the text is drawn.
+    /// Shapes `text` within `shape.width`, applying the font and decorations of each run.
+    /// [`Line::set_max_size`] changes the box later. The colors of runs are applied when the
+    /// text is drawn.
     fn shape(&self, text: &str, shape: &Shape, runs: &[Run]) -> TextLine;
 }
 
@@ -31,6 +32,8 @@ pub(crate) struct Shape<'a> {
     /// Ends text that overflows the box with an ellipsis: at the width when not wrapping, or at
     /// the height when wrapping.
     pub trim: bool,
+    /// The width of the box. `f32::INFINITY` is unbounded.
+    pub width: f32,
 }
 
 impl<'a> Shape<'a> {
@@ -41,12 +44,17 @@ impl<'a> Shape<'a> {
             size,
             wrap: false,
             trim: false,
+            width: f32::INFINITY,
         }
     }
 }
 
 /// A line of laid-out text, relative to the layout origin.
 pub(crate) struct LineBox {
+    /// The text of the line, including trailing whitespace and the newline.
+    pub range: Range<usize>,
+    /// The length of the newline ending the line, or zero.
+    pub newline: usize,
     pub top: f32,
     pub height: f32,
 }
@@ -65,11 +73,15 @@ pub(crate) trait Line {
     /// The lines in text order.
     fn lines(&self) -> Vec<LineBox>;
 
-    /// The caret at the leading or trailing edge of the character starting at `offset`.
+    /// The caret at the leading or trailing edge of the character starting at `offset`. The
+    /// leading edge of the end of the text is after the last character, on the last line.
     fn caret(&self, offset: usize, trailing: bool) -> Rect;
 
-    /// The caret offset nearest a point.
-    fn offset_at(&self, point: Vector2) -> usize;
+    /// The caret offset nearest a point, and whether the point is on the trailing side of the
+    /// character before that offset. Drawing such a caret after that character keeps it at the
+    /// end of a wrapped line rather than at the start of the next. A point past a newline gives
+    /// the offset before it.
+    fn hit(&self, point: Vector2) -> (usize, bool);
 
     /// The rectangles covering a range of text.
     fn range_bounds(&self, range: Range<usize>) -> Vec<Rect>;

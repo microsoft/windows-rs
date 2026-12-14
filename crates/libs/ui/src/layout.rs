@@ -101,6 +101,15 @@ pub(crate) fn measure(
         }
         // Rows are measured when they are realized during arrange.
         NodeKind::List(_) => Vector2::zero(),
+        NodeKind::TextField(field) if field.multiline => {
+            let width = if available.is_finite() {
+                available
+            } else {
+                theme::FIELD_WIDTH
+            };
+            let inner = width - 2.0 * theme::FIELD_PADDING_X;
+            Vector2::new(width, field.height(inner, text_system))
+        }
         NodeKind::TextField(_) => Vector2::new(theme::FIELD_WIDTH, theme::FIELD_HEIGHT),
     };
 
@@ -156,10 +165,12 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     }
 
     if let NodeKind::TextField(field) = &mut node.kind {
-        field.reveal(
-            bounds.width() - 2.0 * theme::FIELD_PADDING_X,
-            realize.text_system,
-        );
+        let inner = bounds.width() - 2.0 * theme::FIELD_PADDING_X;
+        if field.multiline {
+            field.set_wrap(inner);
+        } else {
+            field.reveal(inner, realize.text_system);
+        }
         return;
     }
 
