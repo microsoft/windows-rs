@@ -2028,3 +2028,93 @@ fn turning_animation_off_finishes_a_fade() {
     assert_eq!(colors(&mut ui, points), [[0, 0, 255]]);
     assert!(!ui.animating());
 }
+
+const PARAGRAPH: &str =
+    "The quick brown fox jumps over the lazy dog and keeps running far beyond the edge";
+
+fn text_size(flow: Flow, width: f32) -> Vector2 {
+    let mut text = Text::new(String::new(), 0.0);
+    text.update(PARAGRAPH.to_string(), theme::BODY_SIZE, None, flow);
+    text.measure(&TextSystem, width)
+}
+
+#[test]
+fn labels_wrap_trim_and_clamp_within_their_width() {
+    let line = text_size(Flow::Line, 150.0);
+    assert!(line.x > 300.0);
+
+    let mut text = Text::new(String::new(), 0.0);
+    text.update(
+        PARAGRAPH.to_string(),
+        theme::BODY_SIZE,
+        None,
+        Flow::Ellipsis,
+    );
+    assert_eq!(text.measure(&TextSystem, 150.0).y, line.y);
+    let measured = text.line(&TextSystem).size();
+    assert!(measured.x <= 150.0);
+    // Given more than it measured, the text keeps its layout; given less, it is trimmed again.
+    text.fit(&TextSystem, 200.0);
+    assert_eq!(text.line(&TextSystem).size(), measured);
+    text.fit(&TextSystem, 100.0);
+    assert!(text.line(&TextSystem).size().x <= 100.0);
+
+    let wrapped = text_size(Flow::Wrap { max_lines: 0 }, 150.0);
+    assert!(wrapped.x <= 150.0);
+    assert!(wrapped.y > 3.0 * line.y);
+    assert!(text_size(Flow::Wrap { max_lines: 0 }, 300.0).y < wrapped.y);
+
+    let clamped = text_size(Flow::Wrap { max_lines: 2 }, 150.0);
+    assert!((clamped.y - 2.0 * line.y).abs() < 0.01);
+    assert_eq!(text_size(Flow::Wrap { max_lines: 9 }, 150.0), wrapped);
+}
+
+#[test]
+fn wrapped_labels_take_the_height_their_width_needs() {
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                row()
+                    .padding_xy(60.0, 0.0)
+                    .child(label("fixed").width(Length::Fixed(80.0)))
+                    .child(label(PARAGRAPH).wrap().width(Length::Fill(1.0))),
+            )
+            .child(label(PARAGRAPH).wrap())
+            .child(
+                column()
+                    .width(Length::Fixed(100.0))
+                    .child(label(PARAGRAPH).ellipsis().min_width(200.0)),
+            )
+            .child(label(PARAGRAPH).wrap().width(Length::Fixed(150.0)))
+            .into()
+    });
+    let wrap = Flow::Wrap { max_lines: 0 };
+
+    ui.prepare();
+    let root = ui.root();
+    // Arranged narrower than it measured, the label trims again to the width it was given.
+    let trimmed = &root.children[2].children[0];
+    let NodeKind::Label { text, .. } = &trimmed.kind else {
+        panic!()
+    };
+    assert_eq!(trimmed.bounds.width(), 100.0);
+    assert!(text.built().unwrap().size().x <= 100.0);
+    let (shared, full) = (root.children[0].children[1].bounds, root.children[1].bounds);
+    assert!(shared.width() <= 100.0);
+    assert_eq!(shared.height(), text_size(wrap, 100.0).y);
+    assert_eq!(root.children[0].bounds.height(), shared.height());
+    assert_eq!(full.top, shared.bottom);
+    assert_eq!(full.height(), text_size(wrap, 300.0).y);
+    assert!(full.width() <= 300.0);
+    assert_eq!(root.children[3].bounds.height(), text_size(wrap, 150.0).y);
+
+    ui.resize(Vector2::new(600.0, 300.0));
+    ui.prepare();
+    let root = ui.root();
+    assert_eq!(
+        root.children[0].children[1].bounds.height(),
+        text_size(wrap, 400.0).y
+    );
+    assert_eq!(root.children[1].bounds.height(), text_size(wrap, 600.0).y);
+}

@@ -2,7 +2,7 @@
 
 use super::*;
 use windows_canvas::{Brush, DrawingSession, RoundedRect};
-use windows_text::{TextFormat, TextLayout, WordWrapping};
+use windows_text::{TextFormat, TextLayout, Trimming, WordWrapping};
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
@@ -34,6 +34,21 @@ impl Typesetter for TextSystem {
         }
         TextLine(layout)
     }
+
+    fn paragraph(&self, text: &str, family: &str, size: f32, wrap: bool, trim: bool) -> TextLine {
+        let format = TextFormat::new(family, size)
+            .with_word_wrapping(if wrap {
+                WordWrapping::Wrap
+            } else {
+                WordWrapping::NoWrap
+            })
+            .with_trimming(if trim {
+                Trimming::Character
+            } else {
+                Trimming::None
+            });
+        TextLine(TextLayout::new(text, &format, f32::MAX, f32::MAX))
+    }
 }
 
 pub(crate) struct TextLine(TextLayout);
@@ -46,6 +61,23 @@ impl Line for TextLine {
     fn size(&self) -> Vector2 {
         let metrics = self.0.metrics();
         Vector2::new(metrics.width_including_trailing_whitespace, metrics.height)
+    }
+
+    fn set_max_size(&mut self, width: f32, height: f32) {
+        // DirectWrite rejects infinite sizes; the largest finite value is unbounded in practice.
+        self.0
+            .set_max_size(width.min(f32::MAX), height.min(f32::MAX));
+    }
+
+    fn lines(&self) -> Vec<LineBox> {
+        self.0
+            .line_metrics()
+            .into_iter()
+            .map(|line| LineBox {
+                top: line.bounds.top,
+                height: line.bounds.height(),
+            })
+            .collect()
     }
 
     fn caret(&self, offset: usize, trailing: bool) -> Rect {

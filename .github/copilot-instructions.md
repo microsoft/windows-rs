@@ -326,6 +326,12 @@ Design rules:
 - Lean on the platform text engine (DirectWrite, later CoreText) for shaping, wrapping, bidi,
   fallback, and rendering instead of reimplementing GPUI's line wrapper and glyph atlas. The
   retained tree is the layout cache.
+- Layout is height-for-width: `measure` passes each node the width its parent can offer
+  (vertical stacks their inner width; rows give non-`Fill` children what is left in order, then
+  split the rest among `Fill` children as arrange does). Labels can `wrap`, `max_lines(n)` (wrap,
+  ellipsis on the last line), or `ellipsis` (one trimmed line). A label keeps the layout it
+  measured unless it is arranged narrower, so wrapping is not repeated with a slightly different
+  width on the normal path.
 - Tests are headless WARP tests in `src/tests.rs` that drive `Ui` directly; check that each new
   contract's tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo check -p
   windows-ui --target x86_64-unknown-linux-gnu`, and Clippy with `-D warnings` on the crate and
@@ -346,18 +352,24 @@ Roadmap:
 | M5: styled primitives, composite controls, light/dark theme, gallery | Done |
 | M6: scroll view, popups and ComboBox, platform seam | Done (accessibility deferred) |
 | M7: time - tasks, timers, background work, caret blink, smooth wheel, state fades | Done |
-| M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Next |
+| M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | In progress |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Accessibility (one adapter shape for UIA and NSAccessibility) | Later |
 | Native-window popups, TSF, touch, images, multi-window | Later |
 
+M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans; multi-line
+text area (line-aware Up/Down, paging, selection, double-click words with `CS_DBLCLKS`,
+Shift+click, per-line IME placement); a 1 MB document measuring typing and scroll cost before
+any per-paragraph caching; text quality captures against GPUI at 100% and 150%; a notes sample.
+
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel
-of M7 motion (glide length, fade length, frame pacing). Known gaps: no accessibility, high
-contrast, images, tooltips, multi-line text, popup shadows, initial focus on the selected item,
-side placement, or fades for text field and list row states. Fading label text colors has no
-pixel test. Precision touchpads glide each small delta; they may need direct scrolling. Theme
-font names and icon code points are Windows strings; another backend needs a font mapping.
+of M7 motion (glide length, fade length, frame pacing).
+Known gaps: no accessibility, high contrast, images, tooltips, multi-line editing, popup shadows,
+initial focus on the selected item, side placement, or fades for text field and list row states.
+Fading label text colors has no pixel test. Precision touchpads glide each small delta; they may
+need direct scrolling. Theme font names and icon code points are Windows strings; another backend
+needs a font mapping.
 
 ## Conventions
 

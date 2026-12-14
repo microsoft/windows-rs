@@ -28,30 +28,76 @@ fn length(axis: Axis, node: &Node) -> Length {
     }
 }
 
-/// Computes each node's desired size bottom-up. `Fill` lengths contribute their content size.
-pub(crate) fn measure(node: &mut Node, text_system: &TextSystem) -> Vector2 {
+/// Computes each node's desired size bottom-up, given the width its parent can offer, so text
+/// can wrap. `available` may be infinite. `Fill` lengths contribute their content size. `window`
+/// is the width popup content is measured against.
+pub(crate) fn measure(
+    node: &mut Node,
+    available: f32,
+    text_system: &TextSystem,
+    window: f32,
+) -> Vector2 {
+    let available = match node.width {
+        Length::Fixed(width) => width,
+        _ => available,
+    }
+    .max(node.min_width);
+
     let content = match &mut node.kind {
-        NodeKind::Label { text, .. } => text.line(text_system).size(),
+        NodeKind::Label { text, .. } => text.measure(text_system, available),
         NodeKind::Stack(props, _) => {
             let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);
+            let inner = (available - padding.left - padding.right).max(0.0);
+            let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
             let mut main = 0.0f32;
             let mut cross = 0.0f32;
-            for child in &mut node.children {
-                let size = measure(child, text_system);
+            let mut add = |size: Vector2| {
                 main += main_of(axis, size);
                 cross = cross.max(cross_of(axis, size));
+            };
+            match axis {
+                Axis::Vertical => {
+                    for child in &mut node.children {
+                        add(measure(child, inner, text_system, window));
+                    }
+                }
+                // Children other than `Fill` take the width they need in order, then `Fill`
+                // children share what remains, as in arrange.
+                Axis::Horizontal => {
+                    let mut used = gaps;
+                    let mut weights = 0.0;
+                    for child in &mut node.children {
+                        if let Length::Fill(weight) = child.width {
+                            weights += weight.max(0.0);
+                        } else {
+                            let size = measure(child, (inner - used).max(0.0), text_system, window);
+                            used += size.x;
+                            add(size);
+                        }
+                    }
+                    let remaining = (inner - used).max(0.0);
+                    for child in &mut node.children {
+                        if let Length::Fill(weight) = child.width {
+                            let share = if weights > 0.0 {
+                                remaining * weight.max(0.0) / weights
+                            } else {
+                                0.0
+                            };
+                            add(measure(child, share, text_system, window));
+                        }
+                    }
+                }
             }
-            let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
             vector(axis, main + gaps, cross)
                 + Vector2::new(padding.left + padding.right, padding.top + padding.bottom)
         }
-        NodeKind::Scroll(_) => measure(&mut node.children[0], text_system),
+        NodeKind::Scroll(_) => measure(&mut node.children[0], available, text_system, window),
         // The content is measured for placement but takes no space in the layout.
         NodeKind::Popup(_) => {
             for child in &mut node.children[1..] {
-                measure(child, text_system);
+                measure(child, window, text_system, window);
             }
-            measure(&mut node.children[0], text_system)
+            measure(&mut node.children[0], available, text_system, window)
         }
         // Rows are measured when they are realized during arrange.
         NodeKind::List(_) => Vector2::zero(),
@@ -75,6 +121,7 @@ pub(crate) struct Realize<'a> {
     pub component: &'a dyn Any,
     pub ids: &'a mut Ids,
     pub text_system: &'a TextSystem,
+    pub window: f32,
 }
 
 /// Places a measured node and its descendants within `bounds`.
@@ -113,6 +160,11 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             bounds.width() - 2.0 * theme::FIELD_PADDING_X,
             realize.text_system,
         );
+        return;
+    }
+
+    if let NodeKind::Label { text, .. } = &mut node.kind {
+        text.fit(realize.text_system, bounds.width());
         return;
     }
 
@@ -258,7 +310,7 @@ fn arrange_list(
     }
 
     for (index, child) in visible.zip(children.iter_mut()) {
-        measure(child, realize.text_system);
+        measure(child, bounds.width(), realize.text_system, realize.window);
         let top = bounds.top + list.row_top(index);
         arrange(
             child,

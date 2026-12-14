@@ -10,6 +10,10 @@ impl Typesetter for TextSystem {
     fn line(&self, _: &str, _: &str, _: f32, _: Option<Range<usize>>) -> TextLine {
         match *self {}
     }
+
+    fn paragraph(&self, _: &str, _: &str, _: f32, _: bool, _: bool) -> TextLine {
+        match *self {}
+    }
 }
 
 pub(crate) enum TextLine {}
@@ -20,6 +24,14 @@ impl Line for TextLine {
     }
 
     fn size(&self) -> Vector2 {
+        match *self {}
+    }
+
+    fn set_max_size(&mut self, _: f32, _: f32) {
+        match *self {}
+    }
+
+    fn lines(&self) -> Vec<LineBox> {
         match *self {}
     }
 

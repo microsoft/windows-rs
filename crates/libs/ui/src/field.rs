@@ -123,7 +123,8 @@ impl FieldState {
         placeholder: String,
         on_change: Option<Callback<String>>,
     ) {
-        self.placeholder.update(placeholder, theme::BODY_SIZE, None);
+        self.placeholder
+            .update(placeholder, theme::BODY_SIZE, None, Flow::Line);
         self.on_change = on_change;
 
         if value != self.text {

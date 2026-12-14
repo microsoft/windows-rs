@@ -26,15 +26,32 @@ pub(crate) trait Typesetter {
         size: f32,
         underline: Option<Range<usize>>,
     ) -> TextLine;
+
+    /// Shapes `text` for a box set later with [`Line::set_max_size`]. Wrapping breaks lines at
+    /// word boundaries within the box width. Trimming ends text that overflows the box with an
+    /// ellipsis: at the width when not wrapping, or at the height when wrapping.
+    fn paragraph(&self, text: &str, family: &str, size: f32, wrap: bool, trim: bool) -> TextLine;
 }
 
-/// A shaped line of text. Offsets are UTF-8 byte offsets into [`text`](Self::text), and positions
-/// are relative to the line origin.
+/// A line of laid-out text, relative to the layout origin.
+pub(crate) struct LineBox {
+    pub top: f32,
+    pub height: f32,
+}
+
+/// Shaped text: one line, or a paragraph broken into lines. Offsets are UTF-8 byte offsets into
+/// [`text`](Self::text), and positions are relative to the layout origin.
 pub(crate) trait Line {
     fn text(&self) -> &str;
 
-    /// The width including trailing whitespace, and the line height.
+    /// The width of the widest line including trailing whitespace, and the height of all lines.
     fn size(&self) -> Vector2;
+
+    /// Sets the box that a paragraph wraps and trims within. `f32::INFINITY` is unbounded.
+    fn set_max_size(&mut self, width: f32, height: f32);
+
+    /// The lines in text order.
+    fn lines(&self) -> Vec<LineBox>;
 
     /// The caret at the leading or trailing edge of the character starting at `offset`.
     fn caret(&self, offset: usize, trailing: bool) -> Rect;

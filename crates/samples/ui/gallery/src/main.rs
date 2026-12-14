@@ -7,6 +7,9 @@ const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
 const TOPPINGS: [&str; 4] = ["Cheese", "Olives", "Peppers", "Basil"];
 const CRUSTS: [&str; 5] = ["Thin", "Hand tossed", "Deep dish", "Stuffed", "Gluten free"];
 const ACTIONS: [&str; 3] = ["Save", "Share", "Reset"];
+const PARAGRAPH: &str = "Labels wrap at word boundaries to fit the width they are given and grow \
+    as tall as their lines need. Resize the window to watch this paragraph reflow, the next one \
+    stop at two lines with an ellipsis, and the last one stay on a single trimmed line.";
 
 #[derive(Default)]
 struct Gallery {
@@ -203,7 +206,11 @@ impl Component for Gallery {
                         }
                         (None, None) => String::new(),
                     })),
-            );
+            )
+            .child(heading("Text"))
+            .child(label(PARAGRAPH).wrap())
+            .child(label(PARAGRAPH).max_lines(2))
+            .child(label(PARAGRAPH).ellipsis());
         scroll_view(content).into()
     }
 }

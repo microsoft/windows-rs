@@ -185,12 +185,30 @@ impl NodeKind {
     }
 }
 
-/// Text with a layout that is rebuilt only when the string, size, or font changes.
+/// How a label's text fits its width.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Flow {
+    /// One line, clipped.
+    #[default]
+    Line,
+    /// One line, ending with an ellipsis when it does not fit.
+    Ellipsis,
+    /// Wrapped at word boundaries, ending with an ellipsis after `max_lines` if it is not zero.
+    Wrap { max_lines: usize },
+}
+
+/// Text with a layout that is rebuilt only when the string, size, font, or flow changes, and
+/// broken again only when its width changes.
 pub(crate) struct Text {
     pub string: String,
     pub size: f32,
     pub family: Option<String>,
+    pub flow: Flow,
     line: Option<TextLine>,
+    /// The width the layout wraps or trims at.
+    width: f32,
+    /// The width last measured, which arrange compares to the width it gives.
+    measured: f32,
 }
 
 impl Text {
@@ -199,24 +217,83 @@ impl Text {
             string,
             size,
             family: None,
+            flow: Flow::Line,
             line: None,
+            width: f32::INFINITY,
+            measured: 0.0,
         }
     }
 
-    pub fn update(&mut self, string: String, size: f32, family: Option<String>) {
-        if self.string != string || self.size != size || self.family != family {
+    pub fn update(&mut self, string: String, size: f32, family: Option<String>, flow: Flow) {
+        if self.string != string || self.size != size || self.family != family || self.flow != flow
+        {
             self.string = string;
             self.size = size;
             self.family = family;
+            self.flow = flow;
             self.line = None;
+            self.width = f32::INFINITY;
         }
     }
 
     pub fn line(&mut self, text_system: &TextSystem) -> &TextLine {
         self.line.get_or_insert_with(|| {
             let family = self.family.as_deref().unwrap_or(theme::FONT_FAMILY);
-            text_system.line(&self.string, family, self.size, None)
+            match self.flow {
+                Flow::Line => text_system.line(&self.string, family, self.size, None),
+                Flow::Ellipsis => {
+                    text_system.paragraph(&self.string, family, self.size, false, true)
+                }
+                Flow::Wrap { max_lines } => {
+                    text_system.paragraph(&self.string, family, self.size, true, max_lines > 0)
+                }
+            }
         })
+    }
+
+    /// The current layout, if one has been built.
+    #[cfg(test)]
+    pub fn built(&self) -> Option<&TextLine> {
+        self.line.as_ref()
+    }
+
+    /// The size of the text within `available` width. Wrapped text is as tall as its lines.
+    pub fn measure(&mut self, text_system: &TextSystem, available: f32) -> Vector2 {
+        self.constrain(text_system, available);
+        let size = self.line(text_system).size();
+        let size = match self.flow {
+            Flow::Line => size,
+            _ => Vector2::new(size.x.min(available), size.y),
+        };
+        self.measured = size.x;
+        size
+    }
+
+    /// Breaks or trims the text again if it is given less width than it measured.
+    pub fn fit(&mut self, text_system: &TextSystem, width: f32) {
+        if width < self.measured {
+            self.constrain(text_system, width);
+        }
+    }
+
+    fn constrain(&mut self, text_system: &TextSystem, width: f32) {
+        if self.flow == Flow::Line || (self.line.is_some() && self.width == width) {
+            return;
+        }
+        self.width = width;
+        let flow = self.flow;
+        self.line(text_system);
+        let line = self.line.as_mut().unwrap();
+        line.set_max_size(width, f32::INFINITY);
+        if let Flow::Wrap { max_lines } = flow
+            && max_lines > 0
+        {
+            let lines = line.lines();
+            if lines.len() > max_lines {
+                let last = &lines[max_lines - 1];
+                line.set_max_size(width, last.top + last.height);
+            }
+        }
     }
 }
 
@@ -290,7 +367,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
             node.children = reconcile_children(old, data.children, ids);
         }
         (Kind::Label(data), NodeKind::Label { text, color }) => {
-            text.update(data.text, data.size, data.font);
+            text.update(data.text, data.size, data.font, data.flow);
             *color = data.color;
             node.children.clear();
         }

@@ -462,11 +462,12 @@ impl<C: Component> Ui<C> {
         if self.stale_layout {
             self.stale_layout = false;
             let root = self.root.as_mut().unwrap();
-            layout::measure(root, &self.text_system);
+            layout::measure(root, self.size.x, &self.text_system, self.size.x);
             let mut realize = layout::Realize {
                 component: &self.component,
                 ids: &mut self.ids,
                 text_system: &self.text_system,
+                window: self.size.x,
             };
             let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
             layout::arrange(root, window, &mut realize);

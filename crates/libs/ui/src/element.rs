@@ -144,6 +144,7 @@ pub(crate) struct LabelData {
     pub size: f32,
     pub color: Option<Color>,
     pub font: Option<String>,
+    pub flow: Flow,
 }
 
 /// The size and identity of an element.
@@ -370,7 +371,10 @@ impl From<Stack> for Element {
     }
 }
 
-/// Displays a single line of text. Created with [`label`] or [`icon`].
+/// Displays text. Created with [`label`] or [`icon`].
+///
+/// By default the text is one line, clipped to the label. [`wrap`](Label::wrap) breaks it into
+/// lines to fit the width it is given, and the label is as tall as those lines.
 pub struct Label {
     frame: Frame,
     data: LabelData,
@@ -387,6 +391,7 @@ pub fn label(text: impl Into<String>) -> Label {
             size: theme::BODY_SIZE,
             color: None,
             font: None,
+            flow: Flow::Line,
         },
     }
 }
@@ -413,6 +418,26 @@ impl Label {
     /// Sets the font family.
     pub fn font(mut self, family: impl Into<String>) -> Self {
         self.data.font = Some(family.into());
+        self
+    }
+
+    /// Wraps the text at word boundaries to fit the label's width.
+    pub fn wrap(mut self) -> Self {
+        self.data.flow = Flow::Wrap { max_lines: 0 };
+        self
+    }
+
+    /// Wraps the text and shows at most `lines` lines, ending the last with an ellipsis if text
+    /// is cut off.
+    pub fn max_lines(mut self, lines: usize) -> Self {
+        assert!(lines > 0);
+        self.data.flow = Flow::Wrap { max_lines: lines };
+        self
+    }
+
+    /// Keeps the text on one line and ends it with an ellipsis if it does not fit.
+    pub fn ellipsis(mut self) -> Self {
+        self.data.flow = Flow::Ellipsis;
         self
     }
 }
