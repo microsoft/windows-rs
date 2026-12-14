@@ -129,8 +129,16 @@ impl Key {
         let (result, mut ty, mut len) = self.query(&name, &mut stack);
 
         let data = if result == ERROR_MORE_DATA {
+            let mut capacity = stack.len();
+
             loop {
-                let mut data = Data::new(len);
+                // `HKEY_PERFORMANCE_DATA` doesn't report the required size, so grow the buffer.
+                if len <= capacity {
+                    len = capacity * 2;
+                }
+
+                capacity = len;
+                let mut data = Data::new(capacity);
                 let result;
                 (result, ty, len) = self.query(&name, &mut data);
 
@@ -139,9 +147,6 @@ impl Key {
                     data.truncate(len);
                     break data;
                 }
-
-                // `HKEY_PERFORMANCE_DATA` doesn't report the required size, so grow the buffer.
-                len = len.max(data.len() * 2);
             }
         } else {
             win32_error(result)?;
