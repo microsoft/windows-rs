@@ -17,6 +17,10 @@ pub enum Color {
     AccentHover,
     AccentPressed,
     AccentDisabled,
+    /// Accent-colored text, such as links.
+    AccentText,
+    AccentTextHover,
+    AccentTextPressed,
     /// The fill of raised controls such as buttons.
     ControlFill,
     ControlFillHover,
@@ -110,6 +114,9 @@ impl theme::Palette {
             Color::AccentHover => self.accent_hover,
             Color::AccentPressed => self.accent_pressed,
             Color::AccentDisabled => self.accent_disabled,
+            Color::AccentText => self.accent_text,
+            Color::AccentTextHover => self.accent_text_hover,
+            Color::AccentTextPressed => self.accent_text_pressed,
             Color::ControlFill => self.control_fill,
             Color::ControlFillHover => self.control_fill_hover,
             Color::ControlFillPressed => self.control_fill_pressed,

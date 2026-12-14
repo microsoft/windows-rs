@@ -343,6 +343,22 @@ Design rules:
   The caret is downstream unless End or a pointer hit puts it at the end of a wrapped line
   (upstream). Edits reveal the caret through enclosing scroll views after layout. Trailing spaces
   hang past the wrap width, as DirectWrite lays them out.
+- Fields select by unit: a double press selects a word (a run of whitespace or non-whitespace
+  clusters, as for Ctrl+Left/Right, never crossing a newline), a triple press the logical line
+  without its newline. Dragging or Shift+pressing then extends by that unit from the original
+  unit; Shift+press extends a plain selection from its anchor. The Windows host counts presses
+  (`GetMessageTime`, `GetDoubleClickTime`, `SM_CXDOUBLECLK`/`SM_CYDOUBLECLK`) because the window
+  class has no `CS_DBLCLKS`; other backends report their native click count. Buttons ignore the
+  count.
+- `span(..).on_click(callback)` makes a link: underlined, in the `AccentText` roles unless the
+  span sets a color. Each link's line rectangles are its hit targets, so the rest of the label
+  does not take the pointer. Each link is a Tab stop (node id plus `Input::focused_link`); Enter
+  invokes it, and a press invokes only on release over the same link. Wherever focus is set
+  outside `input.rs` (popup open and restore), the link index must be set with it.
+- `Ui::cursor` reports the pointer shape: I-beam over fields and while drag-selecting, hand over
+  links, arrow elsewhere, `None` outside the window. The Windows host applies it on
+  `WM_SETCURSOR` (client area only) and after input and frames, since `WM_SETCURSOR` precedes the
+  move it belongs to and stops during capture.
 - Tests are headless WARP tests in `src/tests.rs` that drive `Ui` directly; check that each new
   contract's tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo check -p
   windows-ui --target x86_64-unknown-linux-gnu`, and Clippy with `-D warnings` on the crate and
@@ -368,17 +384,18 @@ Roadmap:
 | Accessibility (one adapter shape for UIA and NSAccessibility) | Later |
 | Native-window popups, TSF, touch, images, multi-window | Later |
 
-M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans (done; no
-clickable links yet); multi-line text area with visual-line Home/End, sticky-column Up/Down,
-paging, caret affinity, and caret reveal (done; in the gallery); double- and triple-click word and
-line selection counted in the host (`GetDoubleClickTime`, `SM_CXDOUBLECLK`), Shift+click, and
-per-line IME placement (next); a 1 MB document measuring typing and scroll cost before any
+M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans (done); clickable
+link spans with keyboard focus and pointer cursors (done; in the gallery); multi-line text area with
+visual-line Home/End, sticky-column Up/Down, paging, caret affinity, and caret reveal (done; in the
+gallery); double- and triple-click word and line selection, drag and Shift+click by unit, and
+per-line IME placement (done); a 1 MB document measuring typing and scroll cost before any
 per-paragraph caching; text quality captures against GPUI at 100% and 150%; a notes sample.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel
-of M7 motion (glide length, fade length, frame pacing), the feel of text area editing.
-Known gaps: no accessibility, high contrast, images, tooltips, multi-click selection, popup shadows,
+of M7 motion (glide length, fade length, frame pacing), the feel of text area editing and
+multi-click selection, IME windows on lines other than the first, link and cursor feel.
+Known gaps: no accessibility, high contrast, images, tooltips, popup shadows, visited links,
 initial focus on the selected item, side placement, or fades for text field and list row states.
 Fading label text colors has no pixel test. Precision touchpads glide each small delta; they may
 need direct scrolling. Theme font names and icon code points are Windows strings; another backend

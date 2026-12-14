@@ -27,11 +27,14 @@ pub(crate) enum Edit {
         ctrl: bool,
     },
     /// Places the caret, or extends the selection to it. `upstream` keeps a caret at a line
-    /// break at the end of the earlier line.
+    /// break at the end of the earlier line, and means a pointer hit the character before
+    /// `offset`. A word or line unit selects the whole unit, and extending keeps the unit first
+    /// selected.
     Point {
         offset: usize,
         upstream: bool,
         extend: bool,
+        unit: Unit,
     },
     /// Replaces the IME composition. An empty string ends it.
     Compose {
@@ -52,6 +55,26 @@ pub(crate) struct Outcome {
     /// How far a page key moved the caret down, or up if negative, which the view containing
     /// the field scrolls by.
     pub paged: f32,
+}
+
+/// What a pointer press selects: one, two, and three clicks select a caret position, a word, and
+/// a line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Unit {
+    #[default]
+    Char,
+    Word,
+    Line,
+}
+
+impl Unit {
+    pub fn from_clicks(clicks: u32) -> Self {
+        match clicks {
+            0 | 1 => Self::Char,
+            2 => Self::Word,
+            _ => Self::Line,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -95,6 +118,8 @@ pub(crate) struct FieldState {
     wrap: f32,
     /// The horizontal position kept by consecutive vertical moves.
     column: Option<f32>,
+    /// The word or line a press selected, which dragging extends from.
+    unit_origin: Option<Range<usize>>,
     /// An edit was reported and its declaration has not been reconciled yet.
     edited: bool,
     undo: Vec<Snapshot>,
@@ -142,6 +167,7 @@ impl FieldState {
             painted: None,
             wrap: f32::INFINITY,
             column: None,
+            unit_origin: None,
             edited: false,
             undo: Vec::new(),
             redo: Vec::new(),
@@ -329,9 +355,29 @@ impl FieldState {
                 offset,
                 upstream,
                 extend,
+                unit,
             } => {
                 outcome = self.commit_composition();
-                self.place(floor_boundary(&self.text, offset), upstream, extend);
+                let offset = floor_boundary(&self.text, offset);
+                if unit == Unit::Char {
+                    self.place(offset, upstream, extend);
+                } else {
+                    let range = self.unit_range(offset, upstream, unit, text_system);
+                    let origin = if extend {
+                        self.unit_origin.clone().unwrap_or(self.anchor..self.anchor)
+                    } else {
+                        range.clone()
+                    };
+                    // The caret is on the side the pointer moved toward.
+                    if range.start < origin.start {
+                        self.place(origin.end, false, false);
+                        self.place(range.start, false, true);
+                    } else {
+                        self.place(origin.start, false, false);
+                        self.place(range.end.max(origin.end), false, true);
+                    }
+                    self.unit_origin = Some(origin);
+                }
             }
             Edit::Compose { text, cursor } => {
                 self.composition = (!text.is_empty()).then(|| Composition {
@@ -384,6 +430,7 @@ impl FieldState {
         self.caret = snapshot.caret;
         self.upstream = false;
         self.column = None;
+        self.unit_origin = None;
         self.display = None;
     }
 
@@ -401,6 +448,7 @@ impl FieldState {
         self.anchor = self.caret;
         self.upstream = false;
         self.column = None;
+        self.unit_origin = None;
         self.display = None;
         self.edited = true;
     }
@@ -459,7 +507,57 @@ impl FieldState {
             self.anchor = offset;
         }
         self.column = None;
+        self.unit_origin = None;
         self.group = None;
+    }
+
+    /// The word or line holding the character at `offset`, or before it if `upstream`. A word
+    /// is a run of whitespace or non-whitespace clusters, as for Ctrl+Left and Ctrl+Right. A
+    /// line runs between newlines and excludes them.
+    fn unit_range(
+        &mut self,
+        offset: usize,
+        upstream: bool,
+        unit: Unit,
+        text_system: &TextSystem,
+    ) -> Range<usize> {
+        let text = &self.text;
+        if unit == Unit::Line {
+            let start = text[..offset]
+                .char_indices()
+                .rfind(|(_, ch)| is_newline(*ch))
+                .map_or(0, |(index, ch)| index + ch.len_utf8());
+            let end = text[offset..]
+                .find(is_newline)
+                .map_or(text.len(), |index| offset + index);
+            return start..end;
+        }
+        let clusters = self.display(text_system).clusters();
+        let text = &self.text;
+        let newline = |index: usize| text[clusters[index].range.clone()].starts_with(is_newline);
+        let after = clusters
+            .iter()
+            .position(|cluster| cluster.range.start == offset);
+        let before = clusters
+            .iter()
+            .position(|cluster| cluster.range.end == offset);
+        // Past the end of a line, the character before the newline is the nearest.
+        let index = match (after, before) {
+            (Some(after), _) if !upstream && !newline(after) => after,
+            (_, Some(before)) if !newline(before) => before,
+            _ => return offset..offset,
+        };
+        let whitespace = clusters[index].whitespace;
+        let same = |index: usize| clusters[index].whitespace == whitespace && !newline(index);
+        let mut start = index;
+        while start > 0 && same(start - 1) {
+            start -= 1;
+        }
+        let mut end = index;
+        while end + 1 < clusters.len() && same(end + 1) {
+            end += 1;
+        }
+        clusters[start].range.start..clusters[end].range.end
     }
 
     /// The displayed lines and the index of the one holding the caret.

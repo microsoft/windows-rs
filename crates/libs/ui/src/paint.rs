@@ -127,7 +127,7 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
             paint_node(painter, &mut node.children[0], inherited);
             return;
         }
-        NodeKind::Label { text, color } => {
+        NodeKind::Label { text, color, links } => {
             let (from, to) = inherited.foreground;
             let color = match color {
                 Some(color) => palette.resolve(*color),
@@ -135,17 +135,32 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
                     .blend(Some(from), Some(to), inherited.progress)
                     .unwrap(),
             };
-            let ranges: Vec<_> = text
+            let mut ranges: Vec<_> = text
                 .runs
                 .iter()
                 .filter_map(|run| Some((run.range.clone(), palette.resolve(run.color?))))
                 .collect();
+            for (index, link) in links.iter().enumerate().filter(|(_, link)| !link.colored) {
+                let role = if input.is_link_pressed(node.id, index) {
+                    Color::AccentTextPressed
+                } else if input.hovered_link == Some((node.id, index)) {
+                    Color::AccentTextHover
+                } else {
+                    Color::AccentText
+                };
+                ranges.push((link.range.clone(), palette.resolve(role)));
+            }
             let line = text.line(text_system);
-            let origin = Vector2::new(
-                bounds.left,
-                bounds.top + (bounds.height() - line.size().y).max(0.0) / 2.0,
-            );
+            let origin = Text::origin(bounds, line);
             surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
+            if let Some(link) = links
+                .get(input.focused_link)
+                .filter(|_| input.shows_link_focus(node.id))
+            {
+                for rect in line.range_bounds(link.range.clone()) {
+                    focus_ring(painter, rect.offset(origin.x, origin.y), 2.0);
+                }
+            }
         }
     }
 

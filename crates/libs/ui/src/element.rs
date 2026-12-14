@@ -147,6 +147,16 @@ pub(crate) struct LabelData {
     pub font: Option<String>,
     pub flow: Flow,
     pub runs: Vec<Run>,
+    pub links: Vec<Link>,
+}
+
+/// A range of a label's text that is clicked like a button.
+#[derive(Clone)]
+pub(crate) struct Link {
+    pub range: Range<usize>,
+    pub on_click: Callback<()>,
+    /// Whether the span sets its own color, which then does not change with its state.
+    pub colored: bool,
 }
 
 /// The style of a range of a label's text. Fonts and decorations are set when the text is
@@ -426,6 +436,7 @@ pub fn label(text: impl Into<String>) -> Label {
             font: None,
             flow: Flow::Line,
             runs: Vec::new(),
+            links: Vec::new(),
         },
     }
 }
@@ -480,8 +491,19 @@ impl Label {
         let mut span = span.into();
         let start = self.data.text.len();
         self.data.text.push_str(&span.text);
+        let range = start..self.data.text.len();
+        // An empty link has nothing to click or show focus on.
+        if let Some(on_click) = span.on_click
+            && !range.is_empty()
+        {
+            self.data.links.push(Link {
+                range: range.clone(),
+                on_click,
+                colored: span.run.color.is_some(),
+            });
+        }
         if span.run != Run::default() {
-            span.run.range = start..self.data.text.len();
+            span.run.range = range;
             self.data.runs.push(span.run);
         }
         self
@@ -493,6 +515,7 @@ impl Label {
 pub struct Span {
     text: String,
     run: Run,
+    on_click: Option<Callback<()>>,
 }
 
 /// Creates a span of text.
@@ -500,10 +523,19 @@ pub fn span(text: impl Into<String>) -> Span {
     Span {
         text: text.into(),
         run: Run::default(),
+        on_click: None,
     }
 }
 
 impl Span {
+    /// Makes the span a link: underlined, in the accent text color unless it sets its own, and
+    /// a Tab stop that Enter or a click invokes.
+    pub fn on_click(mut self, callback: Callback<()>) -> Self {
+        self.on_click = Some(callback);
+        self.run.underline = true;
+        self
+    }
+
     pub fn bold(mut self) -> Self {
         self.run.bold = true;
         self

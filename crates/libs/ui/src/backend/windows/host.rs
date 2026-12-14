@@ -30,6 +30,8 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         dpi: 96,
         high_surrogate: None,
         text_input: None,
+        clicks: Clicks::default(),
+        cursor: None,
         destroyed: false,
     }));
 
@@ -114,6 +116,35 @@ impl Wake for WakeWindow {
     }
 }
 
+/// Counts presses in quick succession at about the same place. Without `CS_DBLCLKS`, Windows
+/// reports each press as `WM_LBUTTONDOWN`, so the host counts them as the system counts double
+/// clicks, which also gives triple clicks.
+#[derive(Default)]
+pub(crate) struct Clicks {
+    /// The time, position, and count of the last press.
+    last: Option<(u32, (i32, i32), u32)>,
+}
+
+impl Clicks {
+    /// Records a press at a message time in milliseconds and a position in pixels, given the
+    /// double-click time and the size of the rectangle around the last press that continues the
+    /// sequence. Returns the press's count in the sequence.
+    pub fn press(&mut self, time: u32, point: (i32, i32), interval: u32, size: (i32, i32)) -> u32 {
+        let count = match self.last {
+            Some((last, at, count))
+                if time.wrapping_sub(last) <= interval
+                    && (point.0 - at.0).abs() <= size.0 / 2
+                    && (point.1 - at.1).abs() <= size.1 / 2 =>
+            {
+                count + 1
+            }
+            _ => 1,
+        };
+        self.last = Some((time, point, count));
+        count
+    }
+}
+
 struct Host<C: Component> {
     ui: Ui<C>,
     hwnd: HWND,
@@ -127,6 +158,9 @@ struct Host<C: Component> {
     high_surrogate: Option<u16>,
     /// The focused text field and caret last given to the IME.
     text_input: Option<(NodeId, Rect)>,
+    clicks: Clicks,
+    /// The cursor last set over the client area, or `None` once the pointer is elsewhere.
+    cursor: Option<Cursor>,
     /// The window is destroyed, and the loop calls `render` once more before it sees the quit.
     destroyed: bool,
 }
@@ -207,7 +241,11 @@ impl<C: Component> Host<C> {
         });
 
         match result {
-            Ok(true) => self.ui.submitted(),
+            Ok(true) => {
+                self.ui.submitted();
+                // A frame can move content under a stationary pointer.
+                self.update_cursor();
+            }
             Ok(false) => self.device_lost(),
             Err(error) if is_device_lost(error.code()) => self.device_lost(),
             Err(error) => return Err(error),
@@ -239,10 +277,30 @@ impl<C: Component> Host<C> {
         }
     }
 
+    /// Sets the cursor if what is under the pointer changed. `WM_SETCURSOR` arrives before the
+    /// pointer move it belongs to and not at all during capture, so input and frames call this.
+    fn update_cursor(&mut self) {
+        if let Some(cursor) = self.ui.cursor()
+            && self.cursor != Some(cursor)
+        {
+            set_cursor(cursor);
+            self.cursor = Some(cursor);
+        }
+    }
+
     fn device_lost(&mut self) {
         self.graphics = None;
         self.ui.discard();
     }
+}
+
+fn set_cursor(cursor: Cursor) {
+    let name = match cursor {
+        Cursor::Arrow => IDC_ARROW,
+        Cursor::IBeam => IDC_IBEAM,
+        Cursor::Hand => IDC_HAND,
+    };
+    unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), name)) };
 }
 
 fn client_size(hwnd: HWND) -> (u32, u32) {
@@ -332,6 +390,7 @@ fn dispatch<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, event: Event) {
     }
 
     host.borrow_mut().ui.update();
+    host.borrow_mut().update_cursor();
     sync_ime(host, hwnd, effects.cancel_composition);
 }
 
@@ -638,6 +697,18 @@ fn message_handler<C: Component>(
             host.ui.set_animate(client_animation());
             None
         }
+        WM_SETCURSOR => {
+            let mut host = host.borrow_mut();
+            if (lparam & 0xffff) as i16 as i32 != HTCLIENT {
+                // The default procedure sets the cursor for the frame and borders.
+                host.cursor = None;
+                return None;
+            }
+            let cursor = host.ui.cursor().unwrap_or(Cursor::Arrow);
+            set_cursor(cursor);
+            host.cursor = Some(cursor);
+            Some(1)
+        }
         WM_MOUSEMOVE => {
             dispatch(host, hwnd, Event::PointerMove(pointer(host)));
             Some(0)
@@ -655,7 +726,29 @@ fn message_handler<C: Component>(
             Some(0)
         }
         WM_LBUTTONDOWN => {
-            dispatch(host, hwnd, Event::PointerDown(pointer(host)));
+            let position = lparam_point(lparam);
+            let clicks = unsafe {
+                host.borrow_mut().clicks.press(
+                    GetMessageTime() as u32,
+                    (position.x, position.y),
+                    GetDoubleClickTime(),
+                    (
+                        GetSystemMetrics(SM_CXDOUBLECLK),
+                        GetSystemMetrics(SM_CYDOUBLECLK),
+                    ),
+                )
+            };
+            let shift = wparam & MK_SHIFT as usize != 0;
+            let point = pointer(host);
+            dispatch(
+                host,
+                hwnd,
+                Event::PointerDown {
+                    point,
+                    clicks,
+                    shift,
+                },
+            );
             Some(0)
         }
         WM_LBUTTONUP => {

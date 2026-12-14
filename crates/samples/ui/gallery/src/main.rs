@@ -231,6 +231,17 @@ impl Component for Gallery {
                     .wrap(),
             )
             .child(
+                label("Links can ")
+                    .span(span("count a click").on_click(cx.message(Message::Click)))
+                    .span(" or ")
+                    .span(
+                        span("clear the notes below")
+                            .on_click(cx.message(Message::Notes(String::new()))),
+                    )
+                    .span(", and each is its own Tab stop.")
+                    .wrap(),
+            )
+            .child(
                 scroll_view(text_area(self.notes.clone()).on_change(cx.callback(Message::Notes)))
                     .height(Length::Fixed(120.0)),
             );

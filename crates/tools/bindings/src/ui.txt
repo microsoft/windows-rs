@@ -27,8 +27,11 @@
     GetCaretBlinkTime
     GetClientRect
     GetClipboardData
+    GetDoubleClickTime
     GetDpiForWindow
     GetKeyState
+    GetMessageTime
+    GetSystemMetrics
     GetWindowLongPtrW
     GetWindowRect
     GlobalAlloc
@@ -38,8 +41,11 @@
     GMEM_MOVEABLE
     GWLP_USERDATA
     HKEY_CURRENT_USER
+    HTCLIENT
     IACE_DEFAULT
     IDC_ARROW
+    IDC_HAND
+    IDC_IBEAM
     ImmAssociateContextEx
     ImmGetCompositionStringW
     ImmGetContext
@@ -51,6 +57,7 @@
     IsClipboardFormatAvailable
     KillTimer
     LoadCursorW
+    MK_SHIFT
     MSG
     MsgWaitForMultipleObjectsEx
     MWMO_INPUTAVAILABLE
@@ -68,10 +75,13 @@
     ScreenToClient
     SetCapture
     SetClipboardData
+    SetCursor
     SetProcessDpiAwarenessContext
     SetTimer
     SetWindowLongPtrW
     SetWindowPos
+    SM_CXDOUBLECLK
+    SM_CYDOUBLECLK
     ShowWindow
     SPI_GETCLIENTAREAANIMATION
     SPI_GETWHEELSCROLLLINES
@@ -125,6 +135,7 @@
     WM_NCDESTROY
     WM_PAINT
     WM_QUIT
+    WM_SETCURSOR
     WM_SETFOCUS
     WM_SETTINGCHANGE
     WM_SIZE

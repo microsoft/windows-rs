@@ -9,6 +9,8 @@ mod bindings;
 mod host;
 mod window;
 
+#[cfg(test)]
+pub(crate) use host::Clicks;
 pub(crate) use host::run;
 
 /// Runs work on the system thread pool.

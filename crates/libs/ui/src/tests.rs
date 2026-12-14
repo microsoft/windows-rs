@@ -86,8 +86,16 @@ fn send(ui: &mut Ui<impl Component>, event: Event) {
     ui.update();
 }
 
+fn down(point: Vector2) -> Event {
+    Event::PointerDown {
+        point,
+        clicks: 1,
+        shift: false,
+    }
+}
+
 fn click_at(ui: &mut Ui<impl Component>, point: Vector2) {
-    send(ui, Event::PointerDown(point));
+    send(ui, down(point));
     send(ui, Event::PointerUp(point));
 }
 
@@ -141,7 +149,7 @@ fn keyed_children_keep_identity_and_focus_when_reordered() {
 fn removing_focused_or_pressed_node_clears_input_state() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
-    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 50.0)));
+    send(&mut ui, down(Vector2::new(10.0, 50.0)));
     assert_eq!(ui.input.focused, Some(id_of(&ui, 2)));
     assert!(ui.input.pressed.is_some());
 
@@ -260,11 +268,11 @@ fn pointer_click_requires_release_over_pressed_button() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
 
-    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 10.0)));
+    send(&mut ui, down(Vector2::new(10.0, 10.0)));
     send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
     assert!(ui.component().clicks.is_empty());
 
-    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 10.0)));
+    send(&mut ui, down(Vector2::new(10.0, 10.0)));
     send(&mut ui, Event::PointerCancel);
     send(&mut ui, Event::PointerUp(Vector2::new(10.0, 10.0)));
     assert!(ui.component().clicks.is_empty());
@@ -488,7 +496,7 @@ fn scrollbar_track_pages_and_thumb_drags_over(mut ui: Ui<Rows>) {
 
     present(&mut ui);
     // Thumb top is 300 / 2700 * 270 = 30. Grab it 5 below its top and drag to the middle.
-    send(&mut ui, Event::PointerDown(Vector2::new(294.0, 35.0)));
+    send(&mut ui, down(Vector2::new(294.0, 35.0)));
     send(&mut ui, Event::PointerMove(Vector2::new(294.0, 140.0)));
     assert_eq!(list(&ui).offset, 1350.0);
     send(&mut ui, Event::PointerMove(Vector2::new(294.0, 1000.0)));
@@ -759,6 +767,146 @@ fn clicking_past_a_line_end_places_the_caret_on_that_line() {
     assert!(!field(&mut ui).upstream);
 }
 
+/// The window position over the middle of the character at `offset` in the painted field.
+fn char_point(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
+    present(ui);
+    let bounds = field_node(ui).bounds;
+    let field = field(ui);
+    let layout = field.painted.clone().unwrap();
+    let origin = field.origin(bounds, &layout);
+    let caret = layout.caret(offset, false);
+    let next = layout.caret(offset, true);
+    Vector2::new(
+        origin.x + (caret.left + next.left) / 2.0,
+        origin.y + (caret.top + caret.bottom) / 2.0,
+    )
+}
+
+/// The window position just inside the leading edge of the character at `offset`.
+fn before_char(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
+    let middle = char_point(ui, offset);
+    let field = field(ui);
+    let layout = field.painted.clone().unwrap();
+    let width = layout.caret(offset, true).left - layout.caret(offset, false).left;
+    Vector2::new(middle.x - width / 2.0 + 1.0, middle.y)
+}
+
+fn press(ui: &mut Ui<Form>, point: Vector2, clicks: u32, shift: bool) {
+    send(
+        ui,
+        Event::PointerDown {
+            point,
+            clicks,
+            shift,
+        },
+    );
+    send(ui, Event::PointerUp(point));
+}
+
+#[test]
+fn repeated_clicks_select_words_and_lines() {
+    let mut ui = notes(200.0);
+    set_value(&mut ui, "hello world\nsecond line here");
+    let world = char_point(&mut ui, 7);
+    press(&mut ui, world, 1, false);
+    press(&mut ui, world, 2, false);
+    assert_eq!(field(&mut ui).selection(), 6..11);
+    press(&mut ui, world, 3, false);
+    assert_eq!(field(&mut ui).selection(), 0..11);
+
+    let space = char_point(&mut ui, 5);
+    press(&mut ui, space, 2, false);
+    assert_eq!(field(&mut ui).selection(), 5..6);
+
+    // Past the end of a line selects the word before the newline.
+    let end = Vector2::new(field_node(&ui).bounds.right - 2.0, world.y);
+    press(&mut ui, end, 2, false);
+    assert_eq!(field(&mut ui).selection(), 6..11);
+
+    let line = char_point(&mut ui, 20);
+    press(&mut ui, line, 3, false);
+    assert_eq!(field(&mut ui).selection(), 12..28);
+
+    press(&mut ui, line, 1, false);
+    assert!(field(&mut ui).selection().is_empty());
+
+    // Whitespace before a newline stops at the newline.
+    set_value(&mut ui, "one two  \n  three");
+    let space = char_point(&mut ui, 8);
+    press(&mut ui, space, 2, false);
+    assert_eq!(field(&mut ui).selection(), 7..9);
+}
+
+#[test]
+fn dragging_after_a_double_click_extends_by_words() {
+    let mut ui = notes(200.0);
+    set_value(&mut ui, "hello world\nsecond line here");
+    let world = char_point(&mut ui, 7);
+    let here = char_point(&mut ui, 25);
+    let hello = char_point(&mut ui, 1);
+    press(&mut ui, world, 1, false);
+    send(
+        &mut ui,
+        Event::PointerDown {
+            point: world,
+            clicks: 2,
+            shift: false,
+        },
+    );
+    send(&mut ui, Event::PointerMove(here));
+    let field_state = field(&mut ui);
+    assert_eq!((field_state.anchor, field_state.caret), (6, 28));
+
+    // Moving before the first word keeps all of it selected, with the caret at the start.
+    send(&mut ui, Event::PointerMove(hello));
+    let field_state = field(&mut ui);
+    assert_eq!((field_state.anchor, field_state.caret), (11, 0));
+    send(&mut ui, Event::PointerUp(hello));
+
+    // Shift+double-click inside a selected line keeps the line, caret at the end.
+    press(&mut ui, world, 3, false);
+    press(&mut ui, hello, 2, true);
+    let field_state = field(&mut ui);
+    assert_eq!((field_state.anchor, field_state.caret), (0, 11));
+}
+
+#[test]
+fn shift_click_extends_the_selection() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "hello world");
+    let point = before_char(&mut ui, 2);
+    press(&mut ui, point, 1, false);
+    let point = before_char(&mut ui, 8);
+    press(&mut ui, point, 1, true);
+    let field_state = field(&mut ui);
+    assert_eq!((field_state.anchor, field_state.caret), (2, 8));
+    let point = before_char(&mut ui, 0);
+    press(&mut ui, point, 1, true);
+    let field_state = field(&mut ui);
+    assert_eq!((field_state.anchor, field_state.caret), (2, 0));
+}
+
+#[test]
+fn clicks_count_presses_close_in_time_and_place() {
+    let mut clicks = Clicks::default();
+    let press = |clicks: &mut Clicks, time, point| clicks.press(time, point, 500, (4, 4));
+    assert_eq!(press(&mut clicks, 1000, (10, 10)), 1);
+    assert_eq!(press(&mut clicks, 1500, (12, 8)), 2);
+    assert_eq!(press(&mut clicks, 1600, (12, 8)), 3);
+    assert_eq!(press(&mut clicks, 2101, (12, 8)), 1);
+    assert_eq!(press(&mut clicks, 2200, (15, 8)), 1);
+    assert_eq!(press(&mut clicks, 2300, (15, 11)), 1);
+
+    // Message times wrap after about 49.7 days.
+    let mut clicks = Clicks::default();
+    assert_eq!(press(&mut clicks, u32::MAX - 100, (0, 0)), 1);
+    assert_eq!(press(&mut clicks, 100, (0, 0)), 2);
+    assert_eq!(press(&mut clicks, 601, (0, 0)), 1);
+    let mut clicks = Clicks::default();
+    assert_eq!(press(&mut clicks, u32::MAX - 100, (0, 0)), 1);
+    assert_eq!(press(&mut clicks, 500, (0, 0)), 1);
+}
+
 #[test]
 fn caret_after_a_trailing_newline_is_on_the_last_line() {
     let mut ui = notes(200.0);
@@ -1007,10 +1155,7 @@ fn pointer_drag_selects_against_the_submitted_layout() {
     present(&mut ui);
     let field_bounds = ui.root().children[0].bounds;
     let y = field_bounds.top + field_bounds.height() / 2.0;
-    send(
-        &mut ui,
-        Event::PointerDown(Vector2::new(field_bounds.left + 2.0, y)),
-    );
+    send(&mut ui, down(Vector2::new(field_bounds.left + 2.0, y)));
     send(
         &mut ui,
         Event::PointerMove(Vector2::new(field_bounds.right - 2.0, y)),
@@ -1071,7 +1216,7 @@ fn disabled_buttons_ignore_input() {
 fn disabling_a_pressed_button_cancels_the_click() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
-    send(&mut ui, Event::PointerDown(Vector2::new(10.0, 50.0)));
+    send(&mut ui, down(Vector2::new(10.0, 50.0)));
     assert!(ui.input.pressed.is_some());
 
     queue(&ui, Message::Disable(vec![2]));
@@ -1255,7 +1400,7 @@ fn state_styles_resolve_from_the_nearest_pressable_stack() {
     send(&mut ui, Event::PointerMove(Vector2::new(90.0, 30.0)));
     assert_eq!(colors(&mut ui, points), [green, cyan]);
     // The inner stack has no pressed style, so it shows its resting style.
-    send(&mut ui, Event::PointerDown(Vector2::new(90.0, 30.0)));
+    send(&mut ui, down(Vector2::new(90.0, 30.0)));
     assert_eq!(colors(&mut ui, points), [blue, yellow]);
     send(&mut ui, Event::PointerUp(Vector2::new(90.0, 30.0)));
 
@@ -1565,7 +1710,7 @@ fn scroll_view_scrollbar_pages_and_drags() {
     assert_eq!(offsets(&ui), [200.0]);
 
     // At offset 200, the thumb spans 50 to 100. Each move lays out again.
-    send(&mut ui, Event::PointerDown(Vector2::new(295.0, 60.0)));
+    send(&mut ui, down(Vector2::new(295.0, 60.0)));
     send(&mut ui, Event::PointerMove(Vector2::new(295.0, 85.0)));
     ui.prepare();
     assert_eq!(offsets(&ui), [300.0]);
@@ -2523,4 +2668,300 @@ fn span_decorations_draw_over_their_range() {
     ui.update();
     let strikethrough = rows(&frame(&mut ui));
     assert!(strikethrough.iter().max() < underline.iter().min());
+}
+
+struct Links {
+    clicks: Vec<usize>,
+    /// The number of links shown, at most two.
+    count: usize,
+}
+
+#[derive(Clone)]
+enum LinkMessage {
+    Click(usize),
+    Count(usize),
+}
+
+impl Component for Links {
+    type Message = LinkMessage;
+
+    fn update(&mut self, message: LinkMessage, _: &mut Context<Self>) {
+        match message {
+            LinkMessage::Click(index) => self.clicks.push(index),
+            LinkMessage::Count(count) => self.count = count,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let link = |text: &str, index: usize| {
+            let text = span(text.to_string());
+            if index < self.count {
+                text.on_click(cx.message(LinkMessage::Click(index)))
+            } else {
+                text
+            }
+        };
+        column()
+            .align(Align::Start)
+            .child(button("A"))
+            .child(
+                label("See ")
+                    .span(link("docs", 0))
+                    .span(" or ")
+                    .span(link("read the help", 1))
+                    .wrap()
+                    .width(Length::Fixed(120.0)),
+            )
+            .child(button("B"))
+            .into()
+    }
+}
+
+fn links() -> Ui<Links> {
+    let mut ui = new_ui(Links {
+        clicks: Vec::new(),
+        count: 2,
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    ui
+}
+
+fn links_label(ui: &Ui<Links>) -> &Node {
+    &ui.root().children[1]
+}
+
+/// The window rectangles of a link's text, one for each line.
+fn link_rects(ui: &Ui<Links>, index: usize) -> Vec<Rect> {
+    let node = links_label(ui);
+    let NodeKind::Label { text, links, .. } = &node.kind else {
+        panic!()
+    };
+    let line = text.built().unwrap();
+    let origin = Text::origin(node.bounds, line);
+    line.range_bounds(links[index].range.clone())
+        .into_iter()
+        .map(|rect| rect.offset(origin.x, origin.y))
+        .collect()
+}
+
+fn center(rect: Rect) -> Vector2 {
+    Vector2::new(
+        (rect.left + rect.right) / 2.0,
+        (rect.top + rect.bottom) / 2.0,
+    )
+}
+
+#[test]
+fn links_are_clicked_where_their_text_is() {
+    let mut ui = links();
+    let docs = center(link_rects(&ui, 0)[0]);
+    let help = link_rects(&ui, 1);
+    // The second link wraps, so it is hit on both lines.
+    assert_eq!(help.len(), 2);
+    let label = links_label(&ui).id;
+
+    send(&mut ui, Event::PointerMove(docs));
+    assert_eq!(ui.input.hovered_link, Some((label, 0)));
+    assert_eq!(ui.cursor(), Some(Cursor::Hand));
+    click_at(&mut ui, docs);
+    click_at(&mut ui, center(help[1]));
+    assert_eq!(ui.component().clicks, [0, 1]);
+    assert_eq!((ui.input.focused, ui.input.focused_link), (Some(label), 1));
+
+    // Text outside the links is not a target.
+    let plain = Vector2::new(links_label(&ui).bounds.left + 4.0, docs.y);
+    send(&mut ui, Event::PointerMove(plain));
+    assert_eq!(ui.input.hovered_link, None);
+    assert_eq!(ui.cursor(), Some(Cursor::Arrow));
+    click_at(&mut ui, plain);
+
+    // A press invokes a link only when released over the same link.
+    send(&mut ui, down(docs));
+    send(&mut ui, Event::PointerUp(center(help[0])));
+    send(&mut ui, down(docs));
+    send(&mut ui, Event::PointerMove(plain));
+    send(&mut ui, Event::PointerUp(plain));
+    assert_eq!(ui.component().clicks, [0, 1]);
+}
+
+#[test]
+fn each_link_is_a_tab_stop_and_enter_invokes_it() {
+    let mut ui = links();
+    let label = links_label(&ui).id;
+    let (a, b) = (ui.root().children[0].id, ui.root().children[2].id);
+    let mut stops = Vec::new();
+    for _ in 0..4 {
+        key(&mut ui, VirtualKey::Tab, false);
+        stops.push((ui.input.focused.unwrap(), ui.input.focused_link));
+    }
+    assert_eq!(stops, [(a, 0), (label, 0), (label, 1), (b, 0)]);
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Space, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().clicks, [1, 0]);
+
+    // Clicking another control starts its own stop, not the link the label had focused.
+    let (help, b) = (
+        center(link_rects(&ui, 1)[0]),
+        center(ui.root().children[2].bounds),
+    );
+    click_at(&mut ui, help);
+    click_at(&mut ui, b);
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!((ui.input.focused, ui.input.focused_link), (Some(label), 1));
+}
+
+#[test]
+fn links_with_their_own_color_keep_it() {
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                label("").size(40.0).span(
+                    span("MMM")
+                        .color(Color::rgb(0, 0, 255))
+                        .on_click(Callback::new(|()| {})),
+                ),
+            )
+            .into()
+    });
+    assert!(!columns_of(&frame(&mut ui), BLUE).is_empty());
+}
+
+fn link_pair(first: &str, second: &str, message: u32, cx: &mut ViewContext<Popper>) -> Label {
+    label("")
+        .span(span(first.to_string()).on_click(cx.message(message)))
+        .span(" ")
+        .span(span(second.to_string()).on_click(cx.message(message + 1)))
+}
+
+#[test]
+fn links_open_popups_and_focus_returns_to_the_same_link() {
+    let mut ui = popper(|cx| {
+        column()
+            .align(Align::Start)
+            .child(popup(
+                link_pair("one", "two", 0, cx),
+                link_pair("three", "four", 2, cx),
+            ))
+            .into()
+    });
+    let focus = |ui: &mut Ui<Popper>| {
+        ui.prepare();
+        (focused_label(ui), ui.input.focused_link, open_popups(ui))
+    };
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    // Focus moves to the first link in the content, not the anchor's link index.
+    assert_eq!(focus(&mut ui), ("three four".to_string(), 0, 1));
+    key(&mut ui, VirtualKey::Escape, false);
+    assert_eq!(focus(&mut ui), ("one two".to_string(), 1, 0));
+
+    // Invoking a link in the content closes the popup.
+    key(&mut ui, VirtualKey::Enter, false);
+    ui.prepare();
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(focus(&mut ui), ("one two".to_string(), 1, 0));
+    assert_eq!(ui.component().clicks, [1, 1, 3]);
+}
+
+#[test]
+fn removing_links_drops_their_focus_hover_and_press() {
+    let mut ui = links();
+    let label = links_label(&ui).id;
+    let help = center(link_rects(&ui, 1)[0]);
+    send(&mut ui, down(help));
+    assert_eq!(ui.input.focused_link, 1);
+    ui.queue(LinkMessage::Count(1));
+    ui.update();
+    ui.prepare();
+    assert_eq!(ui.input.focused, Some(label));
+    assert_eq!(ui.input.focused_link, 0);
+    assert_eq!(ui.input.pressed, None);
+    present(&mut ui);
+    assert_eq!(ui.input.hovered_link, None);
+    send(&mut ui, Event::PointerUp(help));
+
+    // A label without links is not focusable.
+    ui.queue(LinkMessage::Count(0));
+    ui.update();
+    ui.prepare();
+    assert_ne!(ui.input.focused, Some(label));
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn links_show_their_state_in_color_and_focus() {
+    let mut ui = links();
+    let count = |pixels: &[[u8; 3]], color: Rgba| {
+        let color = [color.r, color.g, color.b].map(|c| (c * 255.0).round() as u8);
+        pixels.iter().filter(|pixel| **pixel == color).count()
+    };
+    let palette = &theme::LIGHT;
+    let rest = frame(&mut ui);
+    assert!(count(&rest, palette.accent_text) > 0);
+    assert_eq!(count(&rest, palette.accent_text_hover), 0);
+
+    let docs = center(link_rects(&ui, 0)[0]);
+    send(&mut ui, Event::PointerMove(docs));
+    let hovered = frame(&mut ui);
+    assert!(count(&hovered, palette.accent_text_hover) > 0);
+    assert!(count(&hovered, palette.accent_text) < count(&rest, palette.accent_text));
+
+    send(&mut ui, down(docs));
+    assert!(count(&frame(&mut ui), palette.accent_text_pressed) > 0);
+    send(&mut ui, Event::PointerUp(docs));
+
+    // The focus ring is drawn around the focused link only.
+    send(&mut ui, Event::FocusIn);
+    let rings = |ui: &mut Ui<Links>| {
+        let pixels = frame(ui);
+        (0..pixels.len())
+            .filter(|i| pixels[*i] == [0, 0, 0])
+            .map(|i| Vector2::new((i % 300) as f32, (i / 300) as f32))
+            .collect::<Vec<_>>()
+    };
+    assert!(rings(&mut ui).is_empty());
+    key(&mut ui, VirtualKey::Tab, false);
+    let ring = rings(&mut ui);
+    // The click focused the first link, so Tab moves to the second, which has a ring per line.
+    let help = link_rects(&ui, 1);
+    let near = |rect: &Rect, point: &Vector2| {
+        point.x >= rect.left - 3.0
+            && point.x <= rect.right + 3.0
+            && point.y >= rect.top - 3.0
+            && point.y <= rect.bottom + 3.0
+    };
+    assert!(
+        help.iter()
+            .all(|rect| ring.iter().any(|point| near(rect, point)))
+    );
+    assert!(
+        ring.iter()
+            .all(|point| help.iter().any(|rect| near(rect, point)))
+    );
+}
+#[test]
+fn text_fields_show_the_ibeam_even_while_dragging_away() {
+    let mut ui = form(Policy::Accept);
+    let bounds = field_node(&ui).bounds;
+    let inside = center(bounds);
+    let outside = Vector2::new(bounds.right + 20.0, bounds.bottom + 20.0);
+    // The fixture clicked the field, so the pointer starts inside the window.
+    send(&mut ui, Event::PointerLeave);
+    assert_eq!(ui.cursor(), None);
+    send(&mut ui, Event::PointerMove(inside));
+    assert_eq!(ui.cursor(), Some(Cursor::IBeam));
+    send(&mut ui, down(inside));
+    send(&mut ui, Event::PointerMove(outside));
+    assert_eq!(ui.cursor(), Some(Cursor::IBeam));
+    send(&mut ui, Event::PointerUp(outside));
+    assert_eq!(ui.cursor(), Some(Cursor::Arrow));
+    send(&mut ui, Event::PointerLeave);
+    assert_eq!(ui.cursor(), None);
 }

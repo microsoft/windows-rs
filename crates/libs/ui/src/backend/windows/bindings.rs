@@ -8,8 +8,11 @@ windows_core::link!("user32.dll" "system" fn EmptyClipboard() -> windows_core::B
 windows_core::link!("user32.dll" "system" fn GetCaretBlinkTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetClientRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetClipboardData(uformat : UINT) -> HANDLE);
+windows_core::link!("user32.dll" "system" fn GetDoubleClickTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> UINT);
 windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> SHORT);
+windows_core::link!("user32.dll" "system" fn GetMessageTime() -> LONG);
+windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
 #[cfg(target_arch = "x86")]
 windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG);
 #[cfg(any(
@@ -44,6 +47,7 @@ windows_core::link!("user32.dll" "system" fn ReleaseCapture() -> windows_core::B
 windows_core::link!("user32.dll" "system" fn ScreenToClient(hwnd : HWND, lppoint : LPPOINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetCapture(hwnd : HWND) -> HWND);
 windows_core::link!("user32.dll" "system" fn SetClipboardData(uformat : UINT, hmem : HANDLE) -> HANDLE);
+windows_core::link!("user32.dll" "system" fn SetCursor(hcursor : HCURSOR) -> HCURSOR);
 windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value : DPI_AWARENESS_CONTEXT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetTimer(hwnd : HWND, nidevent : UINT_PTR, uelapse : UINT, lptimerfunc : TIMERPROC) -> UINT_PTR);
 #[cfg(target_arch = "x86")]
@@ -158,6 +162,7 @@ pub type HMENU = *mut HMENU__;
 pub struct HMENU__ {
     pub unused: i32,
 }
+pub const HTCLIENT: i32 = 1;
 pub type HWND = *mut HWND__;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -166,6 +171,8 @@ pub struct HWND__ {
 }
 pub const IACE_DEFAULT: i32 = 16;
 pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
+pub const IDC_HAND: windows_core::PCWSTR = windows_core::PCWSTR(32649 as _);
+pub const IDC_IBEAM: windows_core::PCWSTR = windows_core::PCWSTR(32513 as _);
 pub const ISC_SHOWUICOMPOSITIONWINDOW: u32 = 2147483648;
 pub type LONG = i32;
 #[cfg_attr(target_arch = "x86", allow(dead_code))]
@@ -182,6 +189,7 @@ pub type LPTRACKMOUSEEVENT = *mut TRACKMOUSEEVENT;
 pub type LPVOID = *mut core::ffi::c_void;
 pub type LRESULT = isize;
 pub type LSTATUS = i32;
+pub const MK_SHIFT: i32 = 4;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MSG {
@@ -219,6 +227,8 @@ pub struct RECT {
 pub const RRF_RT_REG_DWORD: i32 = 16;
 pub type SHORT = i16;
 pub type SIZE_T = usize;
+pub const SM_CXDOUBLECLK: i32 = 36;
+pub const SM_CYDOUBLECLK: i32 = 37;
 pub const SPI_GETCLIENTAREAANIMATION: i32 = 4162;
 pub const SPI_GETWHEELSCROLLLINES: i32 = 104;
 pub const SWP_NOACTIVATE: i32 = 16;
@@ -285,6 +295,7 @@ pub const WM_NCCREATE: i32 = 129;
 pub const WM_NCDESTROY: i32 = 130;
 pub const WM_PAINT: i32 = 15;
 pub const WM_QUIT: i32 = 18;
+pub const WM_SETCURSOR: i32 = 32;
 pub const WM_SETFOCUS: i32 = 7;
 pub const WM_SETTINGCHANGE: i32 = 26;
 pub const WM_SIZE: i32 = 5;

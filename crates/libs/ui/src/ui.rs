@@ -247,6 +247,7 @@ impl<C: Component> Ui<C> {
     /// the popup opened.
     fn set_popup(&mut self, id: NodeId, open: bool) {
         let focused = self.input.focused;
+        let focused_link = self.input.focused_link;
         let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
             return;
         };
@@ -258,7 +259,7 @@ impl<C: Component> Ui<C> {
         }
         state.open = open;
         if open {
-            state.restore = focused;
+            state.restore = focused.map(|focused| (focused, focused_link));
             self.opened.push(id);
         } else {
             let restore = state.restore.take();
@@ -268,7 +269,8 @@ impl<C: Component> Ui<C> {
                     .is_some_and(|content| content.find(focused).is_some())
             });
             if inside {
-                self.input.focused = restore;
+                self.input.focused = restore.map(|(id, _)| id);
+                self.input.focused_link = restore.map_or(0, |(_, link)| link);
             }
         }
         self.stale_view = true;
@@ -321,6 +323,11 @@ impl<C: Component> Ui<C> {
         }
         effects.cancel_composition |= outcome.cancel_composition;
         self.stale_layout = true;
+    }
+
+    /// The pointer's shape, or `None` when the pointer is outside the window.
+    pub fn cursor(&self) -> Option<Cursor> {
+        self.input.cursor()
     }
 
     /// The focused text field and its caret, which positions IME windows.
@@ -488,6 +495,7 @@ impl<C: Component> Ui<C> {
                     .and_then(|content| content.focusables().first().copied());
                 if first.is_some() {
                     self.input.focused = first;
+                    self.input.focused_link = 0;
                 }
             }
             self.root = Some(root);
@@ -709,6 +717,16 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
             let layout = field.painted.clone().unwrap();
             let origin = field.origin(node.bounds, &layout);
             push(bounds, TargetKind::TextField { layout, origin });
+        }
+        NodeKind::Label { text, links, .. } if !links.is_empty() => {
+            let line = text.built().unwrap();
+            let origin = Text::origin(node.bounds, line);
+            for (index, link) in links.iter().enumerate() {
+                for rect in line.range_bounds(link.range.clone()) {
+                    let rect = intersect(rect.offset(origin.x, origin.y), bounds);
+                    push(rect, TargetKind::Link(index));
+                }
+            }
         }
         NodeKind::List(list) => {
             let target = ListTarget {

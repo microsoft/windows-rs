@@ -33,7 +33,13 @@ pub(crate) enum Wheel {
 pub(crate) enum Event {
     PointerMove(Vector2),
     PointerLeave,
-    PointerDown(Vector2),
+    /// A primary button press. `clicks` counts presses in quick succession at about the same
+    /// place, starting at one.
+    PointerDown {
+        point: Vector2,
+        clicks: u32,
+        shift: bool,
+    },
     PointerUp(Vector2),
     /// Capture was taken away or the system cancelled the pointer interaction.
     PointerCancel,
@@ -94,16 +100,26 @@ pub(crate) enum Press {
         id: NodeId,
         grab: f32,
     },
-    /// Selecting text in a field by dragging.
-    Select(NodeId),
+    /// Selecting text in a field by dragging, by the unit the press selected.
+    Select {
+        id: NodeId,
+        unit: Unit,
+    },
+    /// Pressing a link in a label.
+    Link {
+        id: NodeId,
+        index: usize,
+    },
 }
 
 impl Press {
     fn id(self) -> NodeId {
         match self {
-            Self::Pointer(id) | Self::Keyboard(id) | Self::Thumb { id, .. } | Self::Select(id) => {
-                id
-            }
+            Self::Pointer(id)
+            | Self::Keyboard(id)
+            | Self::Thumb { id, .. }
+            | Self::Select { id, .. }
+            | Self::Link { id, .. } => id,
         }
     }
 }
@@ -177,6 +193,16 @@ pub(crate) enum TargetKind {
         layout: Rc<TextLine>,
         origin: Vector2,
     },
+    /// The text of a label's link on one line, with the link's index in the label.
+    Link(usize),
+}
+
+/// The pointer's shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cursor {
+    Arrow,
+    IBeam,
+    Hand,
 }
 
 /// The caret offset in a submitted text layout nearest a point.
@@ -200,8 +226,12 @@ pub(crate) fn contains(rect: &Rect, point: Vector2) -> bool {
 pub(crate) struct Input {
     pub hovered: Option<NodeId>,
     pub hovered_row: Option<(NodeId, usize)>,
+    /// The hovered link and its label.
+    pub hovered_link: Option<(NodeId, usize)>,
     pub pressed: Option<Press>,
     pub focused: Option<NodeId>,
+    /// The link that has focus when a label with links is focused, and zero otherwise.
+    pub focused_link: usize,
     pub focus_visible: bool,
     pub window_focused: bool,
     pointer: Option<Vector2>,
@@ -213,8 +243,9 @@ pub(crate) struct Input {
 type VisualState = (
     Option<NodeId>,
     Option<(NodeId, usize)>,
+    Option<(NodeId, usize)>,
     Option<Press>,
-    Option<NodeId>,
+    (Option<NodeId>, usize),
     bool,
     bool,
 );
@@ -224,8 +255,9 @@ impl Input {
         (
             self.hovered,
             self.hovered_row,
+            self.hovered_link,
             self.pressed,
-            self.focused,
+            (self.focused, self.focused_link),
             self.focus_visible,
             self.window_focused,
         )
@@ -299,6 +331,10 @@ impl Input {
             .pointer
             .and_then(|point| Some((point, self.hit(point)?.clone())));
         self.hovered = target.as_ref().map(|(_, target)| target.id);
+        self.hovered_link = target.as_ref().and_then(|(_, target)| match target.kind {
+            TargetKind::Link(index) => Some((target.id, index)),
+            _ => None,
+        });
         self.hovered_row = target.and_then(|(point, target)| match &target.kind {
             TargetKind::List(list) if !list.on_scrollbar(point) => {
                 Some((target.id, list.row_at(point)?))
@@ -329,7 +365,14 @@ impl Input {
         if self.hovered_row.is_some_and(|(id, _)| !live(id)) {
             self.hovered_row = None;
         }
-        if self.pressed.is_some_and(|press| !live(press.id())) {
+        let links = |id: NodeId| match root.find(id).map(|node| &node.kind) {
+            Some(NodeKind::Label { links, .. }) => links.len(),
+            _ => 0,
+        };
+        if self.pressed.is_some_and(|press| match press {
+            Press::Link { id, index } => index >= links(id),
+            _ => !live(press.id()),
+        }) {
             self.pressed = None;
         }
         if let Some(id) = self.focused
@@ -341,6 +384,24 @@ impl Input {
                 None
             };
         }
+        let count = self.focused.map_or(0, links);
+        if self.focused_link >= count {
+            self.focused_link = count.saturating_sub(1);
+        }
+    }
+
+    /// The pointer's shape over the window, or None when the pointer is outside it. Selecting
+    /// text keeps the I-beam wherever the pointer goes.
+    pub fn cursor(&self) -> Option<Cursor> {
+        let point = self.pointer?;
+        if let Some(Press::Select { .. }) = self.pressed {
+            return Some(Cursor::IBeam);
+        }
+        Some(match self.hit(point).map(|target| &target.kind) {
+            Some(TargetKind::TextField { .. }) => Cursor::IBeam,
+            Some(TargetKind::Link(_)) => Cursor::Hand,
+            _ => Cursor::Arrow,
+        })
     }
 
     /// Applies an event. Returns `true` if visual state changed.
@@ -355,7 +416,7 @@ impl Input {
                     self.tracking_leave = true;
                     effects.track_leave = true;
                 }
-                if let Some(Press::Select(id)) = self.pressed
+                if let Some(Press::Select { id, unit }) = self.pressed
                     && let Some(Target {
                         kind: TargetKind::TextField { layout, origin },
                         ..
@@ -368,6 +429,7 @@ impl Input {
                             offset,
                             upstream,
                             extend: true,
+                            unit,
                         },
                     ));
                 }
@@ -389,7 +451,11 @@ impl Input {
                 self.update_hover();
                 self.tracking_leave = false;
             }
-            Event::PointerDown(point) => {
+            Event::PointerDown {
+                point,
+                clicks,
+                shift,
+            } => {
                 self.pointer = Some(point);
                 self.update_hover();
                 self.dismiss_outside(point, effects);
@@ -410,8 +476,17 @@ impl Input {
                         .is_some_and(|node| node.kind.is_focusable())
                 {
                     self.focused = Some(target.id);
+                    self.focused_link = 0;
                     self.focus_visible = false;
                     match target.kind {
+                        TargetKind::Link(index) => {
+                            self.focused_link = index;
+                            self.pressed = Some(Press::Link {
+                                id: target.id,
+                                index,
+                            });
+                            effects.capture = Some(true);
+                        }
                         TargetKind::Pressable => {
                             self.pressed = Some(Press::Pointer(target.id));
                             effects.capture = Some(true);
@@ -421,7 +496,11 @@ impl Input {
                         }
                         TargetKind::Viewport(_) | TargetKind::Scrollbar(_) | TargetKind::Layer => {}
                         TargetKind::TextField { layout, origin } => {
-                            self.pressed = Some(Press::Select(target.id));
+                            let unit = Unit::from_clicks(clicks);
+                            self.pressed = Some(Press::Select {
+                                id: target.id,
+                                unit,
+                            });
                             effects.capture = Some(true);
                             let (offset, upstream) = text_hit(&layout, origin, point);
                             effects.edits.push((
@@ -429,7 +508,8 @@ impl Input {
                                 Edit::Point {
                                     offset,
                                     upstream,
-                                    extend: false,
+                                    extend: shift,
+                                    unit,
                                 },
                             ));
                         }
@@ -447,8 +527,15 @@ impl Input {
                             click(root, id, effects);
                         }
                     }
+                    Some(Press::Link { id, index }) => {
+                        self.pressed = None;
+                        effects.capture = Some(false);
+                        if self.hovered_link == Some((id, index)) {
+                            invoke_link(root, id, index, effects);
+                        }
+                    }
                     // A press dropped by `retain` still holds capture.
-                    Some(Press::Thumb { .. } | Press::Select(_)) | None => {
+                    Some(Press::Thumb { .. } | Press::Select { .. }) | None => {
                         self.pressed = None;
                         effects.capture = Some(false);
                     }
@@ -456,8 +543,12 @@ impl Input {
                 }
             }
             Event::PointerCancel => {
-                if let Some(Press::Pointer(_) | Press::Thumb { .. } | Press::Select(_)) =
-                    self.pressed
+                if let Some(
+                    Press::Pointer(_)
+                    | Press::Thumb { .. }
+                    | Press::Select { .. }
+                    | Press::Link { .. },
+                ) = self.pressed
                 {
                     self.pressed = None;
                 }
@@ -587,23 +678,15 @@ impl Input {
         match key {
             VirtualKey::Tab => {
                 // Focus stays within an open popup.
-                let order = popup.map_or(root, |(_, content)| content).focusables();
+                let order = stops(root, popup.map_or(root, |(_, content)| content));
                 if !order.is_empty() {
-                    let current = self
-                        .focused
-                        .and_then(|id| order.iter().position(|item| *item == id));
-                    let next = match (current, shift) {
+                    let next = match (self.stop_index(&order), shift) {
                         (None, false) => 0,
                         (None, true) => order.len() - 1,
                         (Some(index), false) => (index + 1) % order.len(),
                         (Some(index), true) => (index + order.len() - 1) % order.len(),
                     };
-                    if self.focused != Some(order[next])
-                        && let Some(Press::Keyboard(_)) = self.pressed
-                    {
-                        self.pressed = None;
-                    }
-                    self.focused = Some(order[next]);
+                    self.focus_stop(order[next]);
                 }
                 self.focus_visible = true;
             }
@@ -611,6 +694,14 @@ impl Input {
                 if let Some(node) = focused.filter(|node| node.kind.is_pressable()) {
                     self.focus_visible = true;
                     click(root, node.id, effects);
+                } else if let Some(Node {
+                    id,
+                    kind: NodeKind::Label { .. },
+                    ..
+                }) = focused
+                {
+                    self.focus_visible = true;
+                    invoke_link(root, *id, self.focused_link, effects);
                 }
             }
             VirtualKey::Space => {
@@ -643,12 +734,9 @@ impl Input {
                     && matches!(key, VirtualKey::Up | VirtualKey::Down)
                 {
                     // Like a menu, the arrow keys move focus through the popup and wrap.
-                    let order = content.focusables();
+                    let order = stops(root, content);
                     if !order.is_empty() {
-                        let current = self
-                            .focused
-                            .and_then(|id| order.iter().position(|item| *item == id));
-                        let next = match (current, key) {
+                        let next = match (self.stop_index(&order), key) {
                             (None, _) => 0,
                             (Some(index), VirtualKey::Up) => {
                                 (index + order.len() - 1) % order.len()
@@ -658,13 +746,39 @@ impl Input {
                         if let Some(Press::Keyboard(_)) = self.pressed {
                             self.pressed = None;
                         }
-                        self.focused = Some(order[next]);
+                        self.focused = Some(order[next].0);
+                        self.focused_link = order[next].1;
                         self.focus_visible = true;
                     }
                 }
             }
             _ => {}
         }
+    }
+
+    /// The position of the focused node, or link, in a focus order.
+    fn stop_index(&self, order: &[(NodeId, usize)]) -> Option<usize> {
+        order
+            .iter()
+            .position(|stop| Some(stop.0) == self.focused && stop.1 == self.focused_link)
+    }
+
+    fn focus_stop(&mut self, stop: (NodeId, usize)) {
+        if (self.focused, self.focused_link) != (Some(stop.0), stop.1)
+            && let Some(Press::Keyboard(_)) = self.pressed
+        {
+            self.pressed = None;
+        }
+        self.focused = Some(stop.0);
+        self.focused_link = stop.1;
+    }
+
+    pub fn is_link_pressed(&self, id: NodeId, index: usize) -> bool {
+        self.pressed == Some(Press::Link { id, index }) && self.hovered_link == Some((id, index))
+    }
+
+    pub fn shows_link_focus(&self, id: NodeId) -> bool {
+        self.shows_focus(id)
     }
 
     pub fn is_pressed(&self, id: NodeId) -> bool {
@@ -700,6 +814,34 @@ fn navigate(list: &ListState, viewport: f32, key: VirtualKey) -> Option<usize> {
         _ => return None,
     };
     Some(index.min(last))
+}
+
+/// The focus order within `node`: each focusable node, with each link of a label a stop of its
+/// own.
+fn stops(root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
+    node.focusables()
+        .into_iter()
+        .flat_map(|id| {
+            let count = match root.find(id).map(|node| &node.kind) {
+                Some(NodeKind::Label { links, .. }) => links.len(),
+                _ => 1,
+            };
+            (0..count).map(move |index| (id, index))
+        })
+        .collect()
+}
+
+fn invoke_link(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+    if let Some(Node {
+        kind: NodeKind::Label { links, .. },
+        ..
+    }) = root.find(id)
+        && let Some(link) = links.get(index)
+    {
+        let callback = link.on_click.clone();
+        effects.calls.push(Box::new(move || callback.call(())));
+        invoke_popups(root, id, effects);
+    }
 }
 
 fn click(root: &Node, id: NodeId, effects: &mut Effects) {

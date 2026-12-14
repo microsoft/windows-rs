@@ -23,6 +23,7 @@ pub(crate) enum NodeKind {
     Label {
         text: Text,
         color: Option<Color>,
+        links: Vec<Link>,
     },
     List(ListState),
     TextField(Box<FieldState>),
@@ -34,8 +35,8 @@ pub(crate) enum NodeKind {
 #[derive(Default)]
 pub(crate) struct PopupState {
     pub open: bool,
-    /// The focus to restore when the popup closes.
-    pub restore: Option<NodeId>,
+    /// The focus, and focused link, to restore when the popup closes.
+    pub restore: Option<(NodeId, usize)>,
 }
 
 /// A vertically scrolling viewport over a single child.
@@ -180,7 +181,8 @@ impl NodeKind {
         match self {
             Self::Stack(..) => self.is_pressable(),
             Self::List(_) | Self::TextField(_) => true,
-            Self::Label { .. } | Self::Scroll(_) | Self::Popup(_) => false,
+            Self::Label { links, .. } => !links.is_empty(),
+            Self::Scroll(_) | Self::Popup(_) => false,
         }
     }
 }
@@ -269,9 +271,16 @@ impl Text {
     }
 
     /// The current layout, if one has been built.
-    #[cfg(test)]
     pub fn built(&self) -> Option<&TextLine> {
         self.line.as_ref()
+    }
+
+    /// Where a label draws its layout: at the left, centered vertically.
+    pub fn origin(bounds: Rect, line: &TextLine) -> Vector2 {
+        Vector2::new(
+            bounds.left,
+            bounds.top + (bounds.height() - line.size().y).max(0.0) / 2.0,
+        )
     }
 
     /// The size of the text within `available` width. Wrapped text is as tall as its lines.
@@ -350,6 +359,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
                 Kind::Label(_) => NodeKind::Label {
                     text: Text::new(String::new(), 0.0),
                     color: None,
+                    links: Vec::new(),
                 },
                 Kind::List(data) => NodeKind::List(ListState {
                     count: 0,
@@ -383,9 +393,10 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, data.children, ids);
         }
-        (Kind::Label(data), NodeKind::Label { text, color }) => {
+        (Kind::Label(data), NodeKind::Label { text, color, links }) => {
             text.update(data.text, data.size, data.font, data.flow, data.runs);
             *color = data.color;
+            *links = data.links;
             node.children.clear();
         }
         (Kind::List(data), NodeKind::List(list)) => {
