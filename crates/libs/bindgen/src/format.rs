@@ -9,7 +9,7 @@ impl Config<'_> {
     }
 
     fn rustfmt(&self, tokens: &str) -> Option<String> {
-        let path = self.bindgen.rustfmt_path.get_or_init(rustfmt_path);
+        let path = rustfmt_path(std::env::var_os("CARGO"));
         let mut cmd = std::process::Command::new(path);
         cmd.stdin(std::process::Stdio::piped());
         cmd.stdout(std::process::Stdio::piped());
@@ -30,34 +30,18 @@ impl Config<'_> {
     }
 }
 
-// Each `rustfmt` launch through the rustup proxy starts a second process to select the toolchain,
-// roughly doubling the cost of formatting a file. When the `rustfmt` found on the path is that
-// proxy, ask rustup once for the binary it would run; child processes inherit the same directory
-// and environment, so the selection is unchanged. Any other `rustfmt` is run as found.
-fn rustfmt_path() -> std::ffi::OsString {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-
-    rustup_proxy(&path)
-        .and_then(|rustup| {
-            std::process::Command::new(rustup)
-                .args(["which", "rustfmt"])
-                .stderr(std::process::Stdio::null())
-                .output()
-                .ok()
+// Launching `rustfmt` through the rustup proxy starts a second process to select the toolchain.
+// Cargo sets `CARGO` for build scripts and `cargo run` to the toolchain's own `cargo`, so run the
+// `rustfmt` installed beside it directly. Otherwise run `rustfmt` from the path.
+fn rustfmt_path(cargo: Option<std::ffi::OsString>) -> PathBuf {
+    cargo
+        .and_then(|cargo| {
+            let rustfmt = Path::new(&cargo)
+                .parent()?
+                .join(format!("rustfmt{}", std::env::consts::EXE_SUFFIX));
+            rustfmt.is_file().then_some(rustfmt)
         })
-        .filter(|output| output.status.success())
-        .and_then(|output| String::from_utf8(output.stdout).ok())
-        .map(|path| path.trim().into())
-        .filter(|path: &std::ffi::OsString| !path.is_empty())
         .unwrap_or_else(|| "rustfmt".into())
-}
-
-// Returns `rustup` if the first `rustfmt` on `path` is its proxy, which rustup installs beside it.
-fn rustup_proxy(path: &std::ffi::OsStr) -> Option<PathBuf> {
-    let rustfmt = format!("rustfmt{}", std::env::consts::EXE_SUFFIX);
-    let dir = std::env::split_paths(path).find(|dir| dir.join(&rustfmt).is_file())?;
-    let rustup = dir.join(format!("rustup{}", std::env::consts::EXE_SUFFIX));
-    rustup.is_file().then_some(rustup)
 }
 
 fn rustfmt_args(config: Option<&str>) -> Vec<&str> {
@@ -161,23 +145,23 @@ mod tests {
     }
 
     #[test]
-    fn rustup_proxy_only_for_first_rustfmt_on_path() {
+    fn rustfmt_beside_cargo() {
         let root = std::env::temp_dir().join(format!("bindgen-rustfmt-{}", std::process::id()));
-        let standalone = root.join("standalone");
-        let cargo = root.join("cargo");
         let exe = std::env::consts::EXE_SUFFIX;
-        for dir in [&standalone, &cargo] {
+        let with = root.join("with");
+        let without = root.join("without");
+        for dir in [&with, &without] {
             std::fs::create_dir_all(dir).unwrap();
-            std::fs::write(dir.join(format!("rustfmt{exe}")), "").unwrap();
         }
-        std::fs::write(cargo.join(format!("rustup{exe}")), "").unwrap();
+        std::fs::write(with.join(format!("rustfmt{exe}")), "").unwrap();
 
-        let path = |dirs: [&PathBuf; 2]| std::env::join_paths(dirs).unwrap();
+        let cargo = |dir: &PathBuf| Some(dir.join(format!("cargo{exe}")).into_os_string());
         assert_eq!(
-            rustup_proxy(&path([&cargo, &standalone])),
-            Some(cargo.join(format!("rustup{exe}")))
+            rustfmt_path(cargo(&with)),
+            with.join(format!("rustfmt{exe}"))
         );
-        assert_eq!(rustup_proxy(&path([&standalone, &cargo])), None);
+        assert_eq!(rustfmt_path(cargo(&without)), PathBuf::from("rustfmt"));
+        assert_eq!(rustfmt_path(None), PathBuf::from("rustfmt"));
 
         std::fs::remove_dir_all(root).unwrap();
     }
