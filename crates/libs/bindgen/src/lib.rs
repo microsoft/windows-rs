@@ -87,7 +87,6 @@ pub struct Bindgen {
     implement: Option<Vec<String>>,
     compose: Vec<String>,
     rustfmt: Option<String>,
-    rustfmt_path: std::sync::OnceLock<std::ffi::OsString>,
     layout: Layout,
     style: Style,
     extern_fns: bool,

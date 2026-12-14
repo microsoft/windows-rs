@@ -52,7 +52,7 @@ fn formatting() {
             .env(CASE, case)
             .current_dir(&scratch);
         if case == "missing" {
-            command.env("PATH", "");
+            command.env("PATH", "").env_remove("CARGO");
         }
         let result = command.output().unwrap();
         let stderr = String::from_utf8_lossy(&result.stderr);
