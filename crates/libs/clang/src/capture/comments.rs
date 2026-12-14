@@ -238,21 +238,20 @@ impl Capture<'_> {
                     }
                 }
                 if *kind == CXToken_Identifier {
-                    if let Some(marker) = parameter_marker(unit, *location)? {
+                    let cursor = unsafe { clang_getCursor(unit, *location) };
+                    if cursor.kind != CXCursor_MacroExpansion {
+                        continue;
+                    }
+                    if let Some(marker) = parameter_marker(cursor)? {
                         parameter.attributes.push(Attribute {
                             kind: AttributeKind::ParameterMarker(marker),
                             location: Some(self.location_at(*location)),
                         });
-                    } else {
-                        let cursor = unsafe { clang_getCursor(unit, *location) };
-                        if cursor.kind == CXCursor_MacroExpansion
-                            && macro_parameter_markers(cursor)?
-                        {
-                            return Err(unsupported(
-                                cursors[index],
-                                "macro-generated parameter annotations are unsupported",
-                            ));
-                        }
+                    } else if macro_parameter_markers(cursor)? {
+                        return Err(unsupported(
+                            cursors[index],
+                            "macro-generated parameter annotations are unsupported",
+                        ));
                     }
                 }
             }
@@ -310,14 +309,7 @@ fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
     Ok(false)
 }
 
-fn parameter_marker(
-    unit: CXTranslationUnit,
-    location: CXSourceLocation,
-) -> Result<Option<ParameterMarker>, Error> {
-    let expansion = unsafe { clang_getCursor(unit, location) };
-    if expansion.kind != CXCursor_MacroExpansion {
-        return Ok(None);
-    }
+fn parameter_marker(expansion: CXCursor) -> Result<Option<ParameterMarker>, Error> {
     let definition = unsafe { clang_getCursorReferenced(expansion) };
     if definition.kind != CXCursor_MacroDefinition {
         return Ok(None);
