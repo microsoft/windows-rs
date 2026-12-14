@@ -6,6 +6,7 @@ mod application;
 mod backend;
 mod component;
 mod controls;
+mod document;
 mod element;
 mod field;
 mod input;
@@ -21,6 +22,7 @@ mod ui;
 
 use backend::*;
 use component::*;
+use document::*;
 use element::*;
 use field::*;
 use input::*;
@@ -35,7 +37,6 @@ use std::time::{Duration, Instant};
 use style::*;
 use task::*;
 use tree::*;
-#[cfg(windows)]
 use ui::*;
 use windows_numerics::{Rect, Vector2};
 

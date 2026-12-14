@@ -16,11 +16,26 @@ mod unsupported;
 pub(crate) use unsupported::*;
 
 /// Shapes text. Held by the [`Ui`] for the life of a window, so a backend can cache fonts here.
-pub(crate) trait Typesetter {
+/// Clones share those caches; a document keeps one to shape paragraphs again when needed.
+pub(crate) trait Typesetter: Clone {
     /// Shapes `text` within `shape.width`, applying the font and decorations of each run.
     /// [`Line::set_max_size`] changes the box later. The colors of runs are applied when the
     /// text is drawn.
     fn shape(&self, text: &str, shape: &Shape, runs: &[Run]) -> TextLine;
+
+    /// Shapes several texts in the same way and maps each line, in order. A backend may shape
+    /// and map them in parallel.
+    fn shape_all<T: Send>(
+        &self,
+        texts: &[(&str, Vec<Run>)],
+        shape: &Shape,
+        map: impl Fn(TextLine) -> T + Sync,
+    ) -> Vec<T> {
+        texts
+            .iter()
+            .map(|(text, runs)| map(self.shape(text, shape, runs)))
+            .collect()
+    }
 }
 
 /// How text is shaped.
@@ -88,6 +103,22 @@ pub(crate) trait Line {
 
     /// The grapheme clusters in text order.
     fn clusters(&self) -> Vec<Cluster>;
+
+    /// The text split after each line break opportunity, in text order. Advances come from the
+    /// shaped text, so breaking these segments greedily within a width gives the lines the
+    /// backend would break the same text into.
+    fn segments(&self) -> Vec<Segment>;
+}
+
+/// Text up to and including a line break opportunity.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Segment {
+    /// The end of the segment, relative to the start of the text.
+    pub end: u32,
+    /// The advance of the segment without its trailing whitespace.
+    pub word: f32,
+    /// The advance of the trailing whitespace, including a newline.
+    pub trailing: f32,
 }
 
 /// A grapheme cluster: the unit the caret moves over.

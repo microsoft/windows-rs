@@ -560,6 +560,7 @@ impl<C: Component> Ui<C> {
             now: self.executor.now(),
             animate: self.animate,
             fading: Cell::new(false),
+            clip: Cell::new(Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y)),
         };
         self.fading = painter.paint(root);
         self.painted.clear();
@@ -688,7 +689,7 @@ fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
     None
 }
 
-fn intersect(a: Rect, b: Rect) -> Rect {
+pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
     let left = a.left.max(b.left);
     let top = a.top.max(b.top);
     Rect::new(

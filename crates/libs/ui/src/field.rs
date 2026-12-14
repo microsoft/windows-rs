@@ -83,10 +83,44 @@ enum Group {
     Deleting,
 }
 
-struct Snapshot {
-    text: String,
+/// A replacement of `removed` at `start` with `inserted`.
+struct Change {
+    start: usize,
+    removed: String,
+    inserted: String,
+}
+
+/// An undo step: its changes in the order they were made, and the selection to restore when the
+/// step is undone or redone.
+struct Step {
+    changes: Vec<Change>,
     anchor: usize,
     caret: usize,
+}
+
+impl Step {
+    /// Applies the changes to `text`, or with `undo`, reverses them.
+    fn apply(&self, text: &mut String, undo: bool) {
+        if undo {
+            for change in self.changes.iter().rev() {
+                let range = change.start..change.start + change.inserted.len();
+                text.replace_range(range, &change.removed);
+            }
+        } else {
+            for change in &self.changes {
+                let range = change.start..change.start + change.removed.len();
+                text.replace_range(range, &change.inserted);
+            }
+        }
+    }
+
+    /// The length of `text` after undoing the step.
+    fn undone_len(&self, text: &str) -> usize {
+        let changes = self.changes.iter();
+        changes.fold(text.len(), |len, change| {
+            len + change.removed.len() - change.inserted.len()
+        })
+    }
 }
 
 pub(crate) struct Composition {
@@ -113,7 +147,7 @@ pub(crate) struct FieldState {
     /// Horizontal distance the text is scrolled to keep the caret visible.
     pub scroll: f32,
     /// The layout drawn by the last paint, for hit testing once the frame is submitted.
-    pub painted: Option<Rc<TextLine>>,
+    pub painted: Option<Rc<Document>>,
     /// The width a multi-line field wraps at.
     wrap: f32,
     /// The horizontal position kept by consecutive vertical moves.
@@ -122,10 +156,13 @@ pub(crate) struct FieldState {
     unit_origin: Option<Range<usize>>,
     /// An edit was reported and its declaration has not been reconciled yet.
     edited: bool,
-    undo: Vec<Snapshot>,
-    redo: Vec<Snapshot>,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
     group: Option<Group>,
-    display: Option<Rc<TextLine>>,
+    /// The last displayed layout, whose unchanged paragraphs the next one reuses.
+    display: Option<Rc<Document>>,
+    /// Whether `display` no longer matches the text, composition, or wrap width.
+    stale: bool,
 }
 
 fn floor_boundary(text: &str, offset: usize) -> usize {
@@ -136,13 +173,9 @@ fn floor_boundary(text: &str, offset: usize) -> usize {
     offset
 }
 
-fn is_newline(ch: char) -> bool {
-    matches!(ch, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
-}
-
 /// The caret rectangle at an offset of a layout. A caret at the end of the text, or `upstream`
 /// of a soft line break, follows the character before it.
-fn caret_rect(line: &TextLine, offset: usize, upstream: bool) -> Rect {
+fn caret_rect(line: &Document, offset: usize, upstream: bool) -> Rect {
     let text = line.text();
     match text[..offset].chars().next_back() {
         Some(previous) if (upstream || offset == text.len()) && !is_newline(previous) => {
@@ -173,6 +206,7 @@ impl FieldState {
             redo: Vec::new(),
             group: None,
             display: None,
+            stale: true,
         }
     }
 
@@ -190,7 +224,7 @@ impl FieldState {
         if self.multiline != multiline {
             self.multiline = multiline;
             self.scroll = 0.0;
-            self.display = None;
+            self.stale = true;
         }
 
         if value != self.text {
@@ -198,12 +232,14 @@ impl FieldState {
             if self.edited {
                 // The application normalized or rejected the reported edit. A rejected edit
                 // leaves nothing to undo and returns the selection to where it was.
-                if self
-                    .undo
-                    .last()
-                    .is_some_and(|snapshot| snapshot.text == value)
+                if let Some(step) = self.undo.last()
+                    && step.undone_len(&self.text) == value.len()
                 {
-                    rejected = self.undo.pop();
+                    let mut undone = self.text.clone();
+                    step.apply(&mut undone, true);
+                    if undone == value {
+                        rejected = self.undo.pop();
+                    }
                 }
             } else {
                 self.undo.clear();
@@ -212,13 +248,13 @@ impl FieldState {
             self.group = None;
             self.upstream = false;
             self.column = None;
-            if let Some(snapshot) = rejected {
-                self.restore(snapshot);
+            if let Some(step) = rejected {
+                self.step(&step, true);
             } else {
                 self.text = value;
                 self.anchor = floor_boundary(&self.text, self.anchor);
                 self.caret = floor_boundary(&self.text, self.caret);
-                self.display = None;
+                self.stale = true;
             }
         }
         self.edited = false;
@@ -229,16 +265,13 @@ impl FieldState {
     }
 
     /// The text as displayed: the composition replaces the selection until it is committed.
-    pub fn display(&mut self, text_system: &TextSystem) -> Rc<TextLine> {
-        if let Some(line) = &self.display {
-            return Rc::clone(line);
+    pub fn display(&mut self, text_system: &TextSystem) -> Rc<Document> {
+        if !self.stale
+            && let Some(document) = &self.display
+        {
+            return Rc::clone(document);
         }
-        let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
-        if self.multiline {
-            shape.wrap = true;
-            shape.width = self.wrap;
-        }
-        let line = match &self.composition {
+        let (text, underline) = match &self.composition {
             Some(composition) => {
                 let selection = self.selection();
                 let text = format!(
@@ -248,18 +281,26 @@ impl FieldState {
                     &self.text[selection.end..]
                 );
                 let underline = selection.start..selection.start + composition.text.len();
-                let runs = [Run {
-                    range: underline,
-                    underline: true,
-                    ..Run::default()
-                }];
-                text_system.shape(&text, &shape, &runs)
+                (text, Some(underline))
             }
-            None => text_system.shape(&self.text, &shape, &[]),
+            None => (self.text.clone(), None),
         };
-        let line = Rc::new(line);
-        self.display = Some(Rc::clone(&line));
-        line
+        let (wrap, width) = if self.multiline {
+            (true, self.wrap)
+        } else {
+            (false, f32::INFINITY)
+        };
+        let document = Rc::new(Document::new(
+            self.display.as_deref(),
+            text,
+            underline,
+            wrap,
+            width,
+            text_system,
+        ));
+        self.display = Some(Rc::clone(&document));
+        self.stale = false;
+        document
     }
 
     /// The caret rectangle relative to the displayed line.
@@ -271,7 +312,7 @@ impl FieldState {
 
     /// The window position of the origin of `layout`, the displayed text, in a field placed at
     /// `bounds`.
-    pub fn origin(&self, bounds: Rect, layout: &TextLine) -> Vector2 {
+    pub fn origin(&self, bounds: Rect, layout: &Document) -> Vector2 {
         if self.multiline {
             return Vector2::new(
                 bounds.left + theme::FIELD_PADDING_X,
@@ -288,9 +329,9 @@ impl FieldState {
     /// [`theme::AREA_LINES`], and its padding.
     pub fn height(&mut self, width: f32, text_system: &TextSystem) -> f32 {
         self.set_wrap(width);
-        let lines = self.display(text_system).lines();
-        let first = lines.first().map_or(0.0, |line| line.height);
-        let content = lines.last().map_or(0.0, |line| line.top + line.height);
+        let document = self.display(text_system);
+        let first = document.first_line_height();
+        let content = document.size().y;
         content.max(first * theme::AREA_LINES as f32) + 2.0 * theme::FIELD_PADDING_Y
     }
 
@@ -300,7 +341,7 @@ impl FieldState {
         if self.wrap != width {
             self.wrap = width;
             if self.multiline {
-                self.display = None;
+                self.stale = true;
             }
         }
     }
@@ -384,11 +425,11 @@ impl FieldState {
                     cursor: floor_boundary(&text, cursor),
                     text,
                 });
-                self.display = None;
+                self.stale = true;
             }
             Edit::Commit(text) => {
                 self.composition = None;
-                self.display = None;
+                self.stale = true;
                 self.group = None;
                 if !text.is_empty() {
                     self.replace(&text, None);
@@ -416,84 +457,87 @@ impl FieldState {
         }
     }
 
-    fn snapshot(&self) -> Snapshot {
-        Snapshot {
-            text: self.text.clone(),
-            anchor: self.anchor,
-            caret: self.caret,
-        }
-    }
-
-    fn restore(&mut self, snapshot: Snapshot) {
-        self.text = snapshot.text;
-        self.anchor = snapshot.anchor;
-        self.caret = snapshot.caret;
+    /// Applies or undoes an undo step, restoring its selection.
+    fn step(&mut self, step: &Step, undo: bool) {
+        step.apply(&mut self.text, undo);
+        self.anchor = step.anchor;
+        self.caret = step.caret;
         self.upstream = false;
         self.column = None;
         self.unit_origin = None;
-        self.display = None;
+        self.stale = true;
     }
 
     /// Replaces the selection, coalescing consecutive edits of the same group into one undo step.
     fn replace(&mut self, text: &str, group: Option<Group>) {
         if group.is_none() || self.group != group {
-            self.undo.push(self.snapshot());
+            self.undo.push(Step {
+                changes: Vec::new(),
+                anchor: self.anchor,
+                caret: self.caret,
+            });
         }
         self.redo.clear();
         self.group = group;
 
         let selection = self.selection();
+        let changes = &mut self.undo.last_mut().unwrap().changes;
+        match changes.last_mut() {
+            // Typing extends the previous insertion.
+            Some(last)
+                if selection.is_empty() && last.start + last.inserted.len() == selection.start =>
+            {
+                last.inserted.push_str(text);
+            }
+            _ => changes.push(Change {
+                start: selection.start,
+                removed: self.text[selection.clone()].to_string(),
+                inserted: text.to_string(),
+            }),
+        }
         self.text.replace_range(selection.clone(), text);
         self.caret = selection.start + text.len();
         self.anchor = self.caret;
         self.upstream = false;
         self.column = None;
         self.unit_origin = None;
-        self.display = None;
+        self.stale = true;
         self.edited = true;
     }
 
+    /// The start of the cluster before the caret, or with `word`, of the word before it,
+    /// skipping whitespace.
     fn previous(&mut self, word: bool, text_system: &TextSystem) -> usize {
-        let clusters = self.display(text_system).clusters();
-        let mut index = clusters
-            .iter()
-            .rposition(|cluster| cluster.range.start < self.caret);
+        let document = self.display(text_system);
+        let mut clusters = document.clusters_before(self.caret).peekable();
         if word {
-            while let Some(i) = index
-                && clusters[i].whitespace
-            {
-                index = i.checked_sub(1);
+            while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
+            let Some(mut cluster) = clusters.next() else {
+                return 0;
+            };
+            while let Some(previous) = clusters.next_if(|cluster| !cluster.whitespace) {
+                cluster = previous;
             }
-            while let Some(i) = index
-                && i > 0
-                && !clusters[i - 1].whitespace
-            {
-                index = Some(i - 1);
-            }
+            return cluster.range.start;
         }
-        index.map_or(0, |i| clusters[i].range.start)
+        clusters.next().map_or(0, |cluster| cluster.range.start)
     }
 
+    /// The end of the cluster after the caret, or with `word`, the start of the word after the
+    /// one holding it.
     fn next(&mut self, word: bool, text_system: &TextSystem) -> usize {
-        let clusters = self.display(text_system).clusters();
-        let Some(mut index) = clusters
-            .iter()
-            .position(|cluster| cluster.range.end > self.caret)
-        else {
-            return self.text.len();
-        };
+        let document = self.display(text_system);
+        let mut clusters = document.clusters_after(self.caret).peekable();
         if word {
-            while index < clusters.len() && !clusters[index].whitespace {
-                index += 1;
-            }
-            while index < clusters.len() && clusters[index].whitespace {
-                index += 1;
-            }
+            while clusters.next_if(|cluster| !cluster.whitespace).is_some() {}
+            while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
             return clusters
-                .get(index)
+                .peek()
                 .map_or(self.text.len(), |cluster| cluster.range.start);
         }
-        clusters[index].range.end
+        clusters
+            .next()
+            .map_or(self.text.len(), |cluster| cluster.range.end)
     }
 
     fn move_to(&mut self, offset: usize, extend: bool) {
@@ -532,7 +576,8 @@ impl FieldState {
                 .map_or(text.len(), |index| offset + index);
             return start..end;
         }
-        let clusters = self.display(text_system).clusters();
+        // Words end at newlines, so the paragraph holds the whole word.
+        let clusters = self.display(text_system).paragraph_clusters(offset);
         let text = &self.text;
         let newline = |index: usize| text[clusters[index].range.clone()].starts_with(is_newline);
         let after = clusters
@@ -560,30 +605,25 @@ impl FieldState {
         clusters[start].range.start..clusters[end].range.end
     }
 
-    /// The displayed lines and the index of the one holding the caret.
-    fn caret_line(&mut self, text_system: &TextSystem) -> (Vec<LineBox>, usize) {
+    /// The displayed layout and the line holding the caret.
+    fn caret_line(&mut self, text_system: &TextSystem) -> (Rc<Document>, LineIndex) {
         let caret = self.caret_bounds(text_system);
         let middle = (caret.top + caret.bottom) / 2.0;
-        let lines = self.display(text_system).lines();
-        let index = lines
-            .iter()
-            .position(|line| middle < line.top + line.height)
-            .unwrap_or(lines.len().saturating_sub(1));
-        (lines, index)
+        let document = self.display(text_system);
+        let index = document.line_at(middle);
+        (document, index)
     }
 
     /// The start or end of the line holding the caret. The end of a line that wraps without a
     /// newline is upstream of the break.
     fn line_edge(&mut self, end: bool, text_system: &TextSystem) -> (usize, bool) {
-        let (lines, index) = self.caret_line(text_system);
-        let Some(line) = lines.get(index) else {
-            return (0, false);
-        };
+        let (document, index) = self.caret_line(text_system);
+        let line = document.line(index);
         if !end {
             (line.range.start, false)
         } else if line.newline > 0 {
             (line.range.end - line.newline, false)
-        } else if index + 1 == lines.len() {
+        } else if document.next_line(index).is_none() {
             (self.text.len(), false)
         } else {
             (line.range.end, true)
@@ -596,18 +636,14 @@ impl FieldState {
     fn vertical(&mut self, distance: f32, extend: bool, text_system: &TextSystem) {
         let caret = self.caret_bounds(text_system);
         let column = self.column.unwrap_or(caret.left);
-        let line = self.display(text_system);
+        let document = self.display(text_system);
         let y = (caret.top + caret.bottom) / 2.0 + distance;
-        let content = line
-            .lines()
-            .last()
-            .map_or(0.0, |last| last.top + last.height);
         let (offset, upstream) = if y < 0.0 {
             (0, false)
-        } else if y >= content {
+        } else if y >= document.size().y {
             (self.text.len(), false)
         } else {
-            line.hit(Vector2::new(column, y))
+            document.hit(Vector2::new(column, y))
         };
         self.place(offset, upstream, extend);
         self.column = Some(column);
@@ -652,15 +688,15 @@ impl FieldState {
                 self.column = column;
             }
             VirtualKey::Up | VirtualKey::Down if self.multiline => {
-                let (lines, index) = self.caret_line(text_system);
+                let (document, index) = self.caret_line(text_system);
                 let caret = self.caret_bounds(text_system);
                 let middle = (caret.top + caret.bottom) / 2.0;
                 let target = if key == VirtualKey::Up {
-                    index.checked_sub(1).and_then(|index| lines.get(index))
+                    document.previous_line(index)
                 } else {
-                    lines.get(index + 1)
+                    document.next_line(index)
                 };
-                let distance = match target {
+                let distance = match target.map(|index| document.line(index)) {
                     Some(line) => line.top + line.height / 2.0 - middle,
                     None if key == VirtualKey::Up => f32::NEG_INFINITY,
                     None => f32::INFINITY,
@@ -712,15 +748,14 @@ impl FieldState {
                     }
                 }
                 b'Z' | b'Y' => {
-                    let current = self.snapshot();
-                    let (from, to) = if letter == b'Z' {
-                        (&mut self.undo, &mut self.redo)
-                    } else {
-                        (&mut self.redo, &mut self.undo)
-                    };
-                    if let Some(snapshot) = from.pop() {
-                        to.push(current);
-                        self.restore(snapshot);
+                    let undo = letter == b'Z';
+                    let from = if undo { &mut self.undo } else { &mut self.redo };
+                    if let Some(mut step) = from.pop() {
+                        let selection = (self.anchor, self.caret);
+                        self.step(&step, undo);
+                        (step.anchor, step.caret) = selection;
+                        let to = if undo { &mut self.redo } else { &mut self.undo };
+                        to.push(step);
                         self.group = None;
                         self.edited = true;
                         return true;

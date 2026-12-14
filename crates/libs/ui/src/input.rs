@@ -190,7 +190,7 @@ pub(crate) enum TargetKind {
     Layer,
     /// The submitted text layout and the window position of its origin.
     TextField {
-        layout: Rc<TextLine>,
+        layout: Rc<Document>,
         origin: Vector2,
     },
     /// The text of a label's link on one line, with the link's index in the label.
@@ -206,7 +206,7 @@ pub(crate) enum Cursor {
 }
 
 /// The caret offset in a submitted text layout nearest a point.
-fn text_hit(layout: &TextLine, origin: Vector2, point: Vector2) -> (usize, bool) {
+fn text_hit(layout: &Document, origin: Vector2, point: Vector2) -> (usize, bool) {
     layout.hit(Vector2::new(point.x - origin.x, point.y - origin.y))
 }
 

@@ -4,6 +4,7 @@
 use super::*;
 use windows_core::{Error, HRESULT};
 
+#[derive(Clone)]
 pub(crate) enum TextSystem {}
 
 impl Typesetter for TextSystem {
@@ -44,6 +45,9 @@ impl Line for TextLine {
     }
 
     fn clusters(&self) -> Vec<Cluster> {
+        match *self {}
+    }
+    fn segments(&self) -> Vec<Segment> {
         match *self {}
     }
 }

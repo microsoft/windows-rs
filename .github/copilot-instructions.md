@@ -343,6 +343,25 @@ Design rules:
   The caret is downstream unless End or a pointer hit puts it at the end of a wrapped line
   (upstream). Edits reveal the caret through enclosing scroll views after layout. Trailing spaces
   hang past the wrap width, as DirectWrite lays them out.
+- Text areas lay out a `Document` (`document.rs`): one DirectWrite layout per paragraph (split
+  after each newline; CRLF is one break; the trailing empty line DirectWrite adds after a break is
+  dropped). An edit reshapes only the paragraphs between the unchanged head and tail; paint, hit
+  testing, and navigation touch only the paragraphs they need. Paint culls to the scroll view clip.
+  A width change keeps paragraphs laid out as one line no wider than the new width. Others wrap
+  without shaping: each wrapped paragraph keeps its break opportunities (`Line::segments`: the
+  advance up to each break and of the whitespace after it, from DirectWrite cluster metrics) and
+  breaks them greedily as DirectWrite does. This applies only when every line has the font's own
+  line height (a taller fallback font, as for Myanmar, depends on which line it lands on), no tab
+  is present (its advance depends on its position), and no segment is wider than the box
+  (DirectWrite then breaks inside the word). Those paragraphs are shaped again. Debug builds
+  check predicted breaks against each layout shaped on demand.
+  Batches are split into runs of about 16 KB that at most 8 workers take in turn through
+  `windows_threading::for_each`; beyond about 8, DirectWrite contention adds CPU without saving
+  wall time. Heights are exact: every paragraph is measured. A batch of more than 256
+  paragraphs keeps only line metrics, and `Document::layout` shapes a released paragraph again on
+  demand, keeping at most 256 layouts (oldest released first); a layout costs about 22 KB.
+- Undo steps record their replacements (coalesced typing extends the last insertion) and the
+  selection to restore, not copies of the text.
 - Fields select by unit: a double press selects a word (a run of whitespace or non-whitespace
   clusters, as for Ctrl+Left/Right, never crossing a newline), a triple press the logical line
   without its newline. Dragging or Shift+pressing then extends by that unit from the original
@@ -370,6 +389,60 @@ lines; startup to idle 0.3 vs 1.2-1.4 s; working set 52 vs 258-283 MB; filter CP
 95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. The library is about 5.5k lines
 (4.6k without blanks and comments), excluding tests and generated bindings.
 
+Large documents (text area in an 800x600 scroll view, hardware render target, release, quiet
+machine; medians in ms; paint is UI-thread CPU time, not display):
+
+| Size | Initial layout | Keystroke model + layout | Arrow key model | Paint per frame |
+| --- | --- | --- | --- | --- |
+| 10 KB | 3.5 -> 4.2 | 1.3 -> 0.05 | 0.1 -> 0.00 | 0.3 -> 0.2 |
+| 100 KB | 13 -> 18 | 13 -> 0.08 | 1.6 -> 0.00 | 2.0 -> 0.2 |
+| 1 MB | 210 -> 175 -> 42 | 206 -> 0.8 -> 0.9 | 18 -> 0.00 | 20 -> 0.3 -> 0.4 |
+| 10 MB | - -> 347 | - -> 8.1 | 0.01 | 1.0 |
+
+Before -> per-paragraph layout -> parallel shaping, metrics-only paragraphs, and edit-based undo.
+Prose (4.4k paragraphs per MB): resize 1 MB about 30 ms, 10 MB about 290 ms; working set after
+loading and editing 10 MB about 133 MB (about 1 GB when every paragraph kept its layout).
+Log-style lines (18k paragraphs per MB): initial layout 1 MB 69 ms, 10 MB 620 ms; resize under
+8 ms because one-line paragraphs are kept. Shaping is about 4 MB/s per thread and batching
+paragraphs into one layout saves only about 25%, so exact measurement of 10 MB stays at
+0.3-0.6 s. Shaping runs on `windows_threading::for_each`, 10-25% faster than scoped `std` threads
+in a same-session A/B. Uncapped, a 10 MB prose resize used about 3.8 s CPU for 200 ms wall (24
+logical processors); 8 workers use 1.6 s for 210 ms, and the 10 MB log layout drops from 620 to
+500 ms. Wrapping from kept break opportunities brings a 10 MB resize to 9-13 ms (prose) and 6-7 ms
+(log) headless, for about 18 MB more working set at 10 MB prose; startup layout is unchanged
+within noise.
+The remaining keystroke cost is linear: whole-text copies through the controlled value (display,
+`on_change`, the application model, the declaration) and rebuilding the paragraph list.
+
+Real input against WinUI (Reactor `TextBox`, wrapping) and Zed 1.32 (soft wrap), the same files,
+release, 1200x900 window, 2 runs, uncapped shaping (before the 8-worker cap). Startup to idle in
+ms; CPU ms for 20 typed characters and for 4 window resizes; working set MB:
+
+| File | windows-ui | WinUI TextBox | Zed |
+| --- | --- | --- | --- |
+| Prose 1 MB | 240-360, 94, 1.8-2.0 s, 65 | 1240-1520, 720-780, 930, 116 | 1460-1480, 390-420, 230-330, 200 |
+| Prose 10 MB | 530-580, 200-250, 18-19 s, 114-119 | 8760-10490, 5300, 8900, 195 | 1430-1670, 250-360, 1450-1520, 245 |
+| Log 1 MB | 290-530, 47-78, 0-16, 60-63 | 1540-1560, 312, 1050-1080, 117 | 1410-1660, 390-440, 230-340, 195 |
+| Log 10 MB | 860-880, 270-340, 47-78, 125 | 15880, 1200-1300, 10200, 201 | 1420-1440, 330-340, 1470-1520, 219 |
+
+Zed starts at a fixed cost and wraps in the background, so its 10 MB resize CPU was about a tenth
+of the windows-ui figure at the time, when windows-ui reshaped every prose paragraph before the
+next frame. Startup CPU at 10 MB log was 10-11 s across threads for under 0.9 s wall.
+
+Rerun after the 8-worker cap and wrapping from break opportunities (same harness, 2 runs; startup
+wall ms with total CPU ms, then typing CPU, resize CPU, working set MB):
+
+| File | windows-ui | Zed |
+| --- | --- | --- |
+| Prose 1 MB | 261-363 (391-500), 31-109, 0-62, 64 | 1663-2255 (1219), 391-422, 219-234, 199-202 |
+| Prose 10 MB | 559-579 (2375-2562), 250, 62-94, 131-132 | 1465-1695 (1469-1578), 219-250, 1438-1500, 245-246 |
+| Log 1 MB | 532-554 (594-656), 16-94, 16-47, 65 | 903-2504 (1125-1266), 438, 188-344, 194-195 |
+| Log 10 MB | 817-895 (4328-4594), 281-312, 62-109, 159-160 | 1429-1445 (1578-1797), 219-422, 1516-1531, 218-219 |
+
+windows-ui now wins resize by 15-25x at 10 MB and keeps its startup wall-time, small-document, and
+memory lead. Typing at 10 MB is level. Startup CPU at 10 MB is 1.6-2.7x Zed's, which wraps in
+the background after showing the file.
+
 Roadmap:
 
 | Milestone | Status |
@@ -388,8 +461,11 @@ M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spa
 link spans with keyboard focus and pointer cursors (done; in the gallery); multi-line text area with
 visual-line Home/End, sticky-column Up/Down, paging, caret affinity, and caret reveal (done; in the
 gallery); double- and triple-click word and line selection, drag and Shift+click by unit, and
-per-line IME placement (done); a 1 MB document measuring typing and scroll cost before any
-per-paragraph caching; text quality captures against GPUI at 100% and 150%; a notes sample.
+per-line IME placement (done); a 1 MB document measuring typing and scroll cost (done: linear, see
+above); per-paragraph layout so edits, navigation, and paint scale with the paragraph and the
+viewport rather than the document (done); parallel shaping, width-change reuse, metrics-only
+paragraphs, and edit-based undo (done); text quality captures against GPUI at 100% and 150%; a
+notes sample.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel

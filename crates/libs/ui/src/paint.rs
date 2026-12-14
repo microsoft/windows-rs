@@ -21,6 +21,17 @@ pub(crate) struct Painter<'a> {
     pub animate: bool,
     /// Whether a style change is still in progress.
     pub fading: Cell<bool>,
+    /// The region of the window that drawing is clipped to.
+    pub clip: Cell<Rect>,
+}
+
+impl Painter<'_> {
+    /// Clips everything drawn by `draw` to a rectangle, and records the visible region.
+    fn clipped(&self, rect: Rect, draw: &mut dyn FnMut()) {
+        let outer = self.clip.replace(intersect(self.clip.get(), rect));
+        self.surface.clip(rect, draw);
+        self.clip.set(outer);
+    }
 }
 
 /// State a node takes from its ancestors.
@@ -56,9 +67,9 @@ fn paint_popups(painter: &Painter, node: &mut Node) {
     if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &mut node.children[..]) {
         paint_popups(painter, anchor);
         let bounds = content.bounds;
-        painter
-            .surface
-            .clip(bounds, &mut || paint_node(painter, content, ROOT));
+        let outer = painter.clip.replace(bounds);
+        painter.clipped(bounds, &mut || paint_node(painter, content, ROOT));
+        painter.clip.set(outer);
         paint_popups(painter, content);
         return;
     }
@@ -115,7 +126,7 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
             return;
         }
         NodeKind::Scroll(scroll) => {
-            surface.clip(bounds, &mut || {
+            painter.clipped(bounds, &mut || {
                 paint_node(painter, &mut node.children[0], inherited);
                 if let Some(scrollbar) = scroll.scrollbar(bounds) {
                     paint_scrollbar(painter, &scrollbar);
@@ -304,14 +315,20 @@ fn paint_field(
         palette.control_stroke,
     );
 
-    let line = field.display(text_system);
-    let origin = field.origin(bounds, &line);
+    let document = field.display(text_system);
+    let origin = field.origin(bounds, &document);
     let inner = Rect::new(
         bounds.left + 1.0,
         bounds.top,
         bounds.right - 1.0,
         bounds.bottom,
     );
+    // Only the paragraphs in the visible part of the field are drawn.
+    let visible = intersect(inner, painter.clip.get());
+    let paragraphs: Vec<_> = document
+        .visible(visible.top - origin.y, visible.bottom - origin.y)
+        .map(|index| (&document.paragraphs()[index], document.layout(index)))
+        .collect();
 
     surface.clip(inner, &mut || {
         if field.text.is_empty() && field.composition.is_none() {
@@ -324,16 +341,28 @@ fn paint_field(
             );
         }
 
-        surface.text(origin, &line, palette.text, &[]);
+        for (paragraph, layout) in &paragraphs {
+            let origin = Vector2::new(origin.x, origin.y + paragraph.top);
+            surface.text(origin, layout, palette.text, &[]);
+        }
 
         let selection = field.selection();
-        if active && field.composition.is_none() && !selection.is_empty() {
-            for rect in line.range_bounds(selection.clone()) {
-                let rect = rect.offset(origin.x, origin.y);
-                surface.fill(rect, 0.0, palette.accent);
-                surface.clip(rect, &mut || {
-                    surface.text(origin, &line, palette.text_on_accent, &[]);
-                });
+        if active && field.composition.is_none() {
+            for (paragraph, layout) in &paragraphs {
+                let start = selection.start.max(paragraph.start);
+                let end = selection.end.min(paragraph.start + layout.text().len());
+                if start >= end {
+                    continue;
+                }
+                let origin = Vector2::new(origin.x, origin.y + paragraph.top);
+                let range = start - paragraph.start..end - paragraph.start;
+                for rect in layout.range_bounds(range) {
+                    let rect = rect.offset(origin.x, origin.y);
+                    surface.fill(rect, 0.0, palette.accent);
+                    surface.clip(rect, &mut || {
+                        surface.text(origin, layout, palette.text_on_accent, &[]);
+                    });
+                }
             }
         }
 
@@ -370,5 +399,5 @@ fn paint_field(
         },
     );
 
-    field.painted = Some(line);
+    field.painted = Some(document);
 }

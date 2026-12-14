@@ -1,6 +1,8 @@
 //! The Windows backend: a Win32 window, Direct2D drawing through Canvas, and DirectWrite text.
 
 use super::*;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use windows_canvas::{Brush, DrawingSession, RoundedRect};
 use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
@@ -18,44 +20,100 @@ pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     windows_threading::submit(work);
 }
 /// DirectWrite text. The process shares one DirectWrite factory, so this holds no state.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct TextSystem;
 
 impl Typesetter for TextSystem {
     fn shape(&self, text: &str, shape: &Shape, runs: &[Run]) -> TextLine {
-        let format = TextFormat::new(shape.family, shape.size)
-            .with_word_wrapping(if shape.wrap {
-                WordWrapping::Wrap
-            } else {
-                WordWrapping::NoWrap
-            })
-            .with_trimming(if shape.trim {
-                Trimming::Character
-            } else {
-                Trimming::None
-            });
-        // DirectWrite rejects infinite sizes; the largest finite value is unbounded in practice.
-        let mut layout = TextLayout::new(text, &format, shape.width.min(f32::MAX), f32::MAX);
-        for run in runs {
-            let range = run.range.clone();
-            if let Some(family) = &run.font {
-                layout.set_font_family(range.clone(), family);
-            }
-            if run.bold {
-                layout.set_font_weight(range.clone(), FontWeight::BOLD);
-            }
-            if run.italic {
-                layout.set_font_style(range.clone(), FontStyle::Italic);
-            }
-            if run.underline {
-                layout.set_underline(range.clone(), true);
-            }
-            if run.strikethrough {
-                layout.set_strikethrough(range, true);
+        layout(text, &format(shape), shape, runs)
+    }
+
+    // DirectWrite shapes on the first query, and the shared factory is thread-safe, so large
+    // batches are split into runs of paragraphs that a few pool workers take in turn. Beyond about
+    // eight threads, DirectWrite contention adds CPU time without saving wall time.
+    fn shape_all<T: Send>(
+        &self,
+        texts: &[(&str, Vec<Run>)],
+        shape: &Shape,
+        map: impl Fn(TextLine) -> T + Sync,
+    ) -> Vec<T> {
+        const CHUNK_BYTES: usize = 16 * 1024;
+        const WORKERS: usize = 8;
+        let format = &format(shape);
+        let mut chunks = vec![];
+        let mut start = 0;
+        let mut bytes = 0;
+        for (index, (text, _)) in texts.iter().enumerate() {
+            bytes += text.len();
+            if bytes >= CHUNK_BYTES {
+                chunks.push(&texts[start..=index]);
+                start = index + 1;
+                bytes = 0;
             }
         }
-        TextLine(layout)
+        if start < texts.len() {
+            chunks.push(&texts[start..]);
+        }
+        let next = AtomicUsize::new(0);
+        let results: Vec<Mutex<Vec<T>>> = chunks.iter().map(|_| Mutex::default()).collect();
+        windows_threading::for_each(0..WORKERS.min(chunks.len()), |_| {
+            loop {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                let Some(chunk) = chunks.get(index) else {
+                    break;
+                };
+                *results[index].lock().unwrap() = chunk
+                    .iter()
+                    .map(|(text, runs)| {
+                        let line = layout(text, format, shape, runs);
+                        line.0.metrics();
+                        map(line)
+                    })
+                    .collect();
+            }
+        });
+        results
+            .into_iter()
+            .flat_map(|result| result.into_inner().unwrap())
+            .collect()
     }
+}
+fn format(shape: &Shape) -> TextFormat {
+    TextFormat::new(shape.family, shape.size)
+        .with_word_wrapping(if shape.wrap {
+            WordWrapping::Wrap
+        } else {
+            WordWrapping::NoWrap
+        })
+        .with_trimming(if shape.trim {
+            Trimming::Character
+        } else {
+            Trimming::None
+        })
+}
+
+fn layout(text: &str, format: &TextFormat, shape: &Shape, runs: &[Run]) -> TextLine {
+    // DirectWrite rejects infinite sizes; the largest finite value is unbounded in practice.
+    let mut layout = TextLayout::new(text, format, shape.width.min(f32::MAX), f32::MAX);
+    for run in runs {
+        let range = run.range.clone();
+        if let Some(family) = &run.font {
+            layout.set_font_family(range.clone(), family);
+        }
+        if run.bold {
+            layout.set_font_weight(range.clone(), FontWeight::BOLD);
+        }
+        if run.italic {
+            layout.set_font_style(range.clone(), FontStyle::Italic);
+        }
+        if run.underline {
+            layout.set_underline(range.clone(), true);
+        }
+        if run.strikethrough {
+            layout.set_strikethrough(range, true);
+        }
+    }
+    TextLine(layout)
 }
 
 pub(crate) struct TextLine(TextLayout);
@@ -113,6 +171,31 @@ impl Line for TextLine {
                 whitespace: cluster.is_whitespace,
             })
             .collect()
+    }
+
+    fn segments(&self) -> Vec<Segment> {
+        let clusters = self.0.cluster_metrics();
+        let mut segments = Vec::new();
+        let (mut word, mut trailing) = (0.0, 0.0);
+        for cluster in &clusters {
+            if cluster.is_whitespace {
+                trailing += cluster.width;
+            } else {
+                // Whitespace that no break follows, such as a no-break space, joins the word.
+                word += trailing + cluster.width;
+                trailing = 0.0;
+            }
+            // The last cluster always allows a break, as text ends with one.
+            if cluster.can_wrap_line_after {
+                segments.push(Segment {
+                    end: u32::try_from(cluster.text_range.end).unwrap(),
+                    word,
+                    trailing,
+                });
+                (word, trailing) = (0.0, 0.0);
+            }
+        }
+        segments
     }
 }
 
