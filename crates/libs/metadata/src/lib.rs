@@ -3,7 +3,6 @@
 #![allow(missing_docs)]
 
 use std::cmp::Ordering;
-#[cfg(feature = "writer")]
 use std::collections::*;
 
 mod attributes;
