@@ -1,3 +1,4 @@
+windows_link::link!("kernel32.dll" "system" fn AcquireSRWLockExclusive(srwlock : PSRWLOCK));
 windows_link::link!("kernel32.dll" "system" fn CloseThreadpool(ptpp : PTP_POOL));
 windows_link::link!("kernel32.dll" "system" fn CloseThreadpoolCleanupGroup(ptpcg : PTP_CLEANUP_GROUP));
 windows_link::link!("kernel32.dll" "system" fn CloseThreadpoolCleanupGroupMembers(ptpcg : PTP_CLEANUP_GROUP, fcancelpendingcallbacks : BOOL, pvcleanupcontext : PVOID));
@@ -11,6 +12,7 @@ windows_link::link!("kernel32.dll" "system" fn GetActiveProcessorCount(groupnumb
 windows_link::link!("kernel32.dll" "system" fn GetCurrentThreadId() -> DWORD);
 windows_link::link!("kernel32.dll" "system" fn QueryPerformanceCounter(lpperformancecount : *mut LARGE_INTEGER) -> BOOL);
 windows_link::link!("kernel32.dll" "system" fn QueryPerformanceFrequency(lpfrequency : *mut LARGE_INTEGER) -> BOOL);
+windows_link::link!("kernel32.dll" "system" fn ReleaseSRWLockExclusive(srwlock : PSRWLOCK));
 windows_link::link!("kernel32.dll" "system" fn SetThreadpoolThreadMaximum(ptpp : PTP_POOL, cthrdmost : DWORD));
 windows_link::link!("kernel32.dll" "system" fn SetThreadpoolThreadMinimum(ptpp : PTP_POOL, cthrdmic : DWORD) -> BOOL);
 windows_link::link!("kernel32.dll" "system" fn SetThreadpoolTimer(pti : PTP_TIMER, pftduetime : PFILETIME, msperiod : DWORD, mswindowlength : DWORD));
@@ -54,6 +56,7 @@ pub struct LARGE_INTEGER_1 {
 pub type LONG = i32;
 pub type LONGLONG = i64;
 pub type PFILETIME = *mut FILETIME;
+pub type PSRWLOCK = *mut RTL_SRWLOCK;
 pub type PTP_CALLBACK_ENVIRON = *mut TP_CALLBACK_ENVIRON_V3;
 pub type PTP_CALLBACK_INSTANCE = *mut _TP_CALLBACK_INSTANCE;
 pub type PTP_CLEANUP_GROUP = *mut _TP_CLEANUP_GROUP;
@@ -71,6 +74,16 @@ pub type PTP_WORK_CALLBACK = Option<
     unsafe extern "system" fn(instance: PTP_CALLBACK_INSTANCE, context: PVOID, work: PTP_WORK),
 >;
 pub type PVOID = *mut core::ffi::c_void;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RTL_SRWLOCK {
+    pub Ptr: PVOID,
+}
+impl Default for RTL_SRWLOCK {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TP_CALLBACK_ENVIRON_V3 {
