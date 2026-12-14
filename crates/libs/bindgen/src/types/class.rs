@@ -153,7 +153,7 @@ impl Class {
                         let interface_type = interface.write_name(config);
 
                         let cfg = Cfg::write_any(
-                            methods.iter().map(|method| class_cfg.difference(&method.dependencies, config)),
+                            methods.iter().map(|method| class_cfg.difference(method, config)),
                             config,
                         );
 

@@ -295,7 +295,7 @@ impl CppInterface {
                     for interface in std::iter::once(self).chain(bases) {
                         for method in interface.get_methods(config) {
                             if let MethodOrName::Method(method) = method {
-                                dependencies.combine(&method.dependencies);
+                                method.combine(&mut dependencies, config.reader);
                             }
                         }
                     }

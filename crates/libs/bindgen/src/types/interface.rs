@@ -18,29 +18,22 @@ pub enum MethodOrName<M> {
     Name(MethodDef),
 }
 
-// The two pieces a vtable/`_Impl` writer needs from a projected method, regardless of
+// What a vtable/`_Impl` writer needs from a projected method, regardless of
 // whether it is a WinRT `Method` or a Win32/COM `CppMethod`. Lets the shared emitters
 // below iterate `MethodOrName<M>` without caring which generator produced it.
-pub trait MethodItem {
+pub trait MethodItem: Dependencies {
     fn def(&self) -> MethodDef;
-    fn dependencies(&self) -> &TypeMap;
 }
 
 impl MethodItem for Method {
     fn def(&self) -> MethodDef {
         self.def
     }
-    fn dependencies(&self) -> &TypeMap {
-        &self.dependencies
-    }
 }
 
 impl MethodItem for CppMethod {
     fn def(&self) -> MethodDef {
         self.def
-    }
-    fn dependencies(&self) -> &TypeMap {
-        &self.dependencies
     }
 }
 
@@ -70,7 +63,7 @@ pub fn write_vtbl_methods<M: MethodItem>(
         .iter()
         .map(|method| match method {
             MethodOrName::Method(method) => {
-                let method_cfg = class_cfg.difference(method.dependencies(), config);
+                let method_cfg = class_cfg.difference(method, config);
                 let yes = method_cfg.write(config, false);
                 let name = names.add(method.def());
                 let sig = signature(method);
@@ -473,7 +466,7 @@ impl Interface {
                     for interface in std::iter::once(self).chain(&required_interfaces) {
                         for method in interface.get_methods(config) {
                             if let MethodOrName::Method(method) = method {
-                                dependencies.combine(&method.dependencies);
+                                method.combine(&mut dependencies, config.reader);
                             }
                         }
                     }
