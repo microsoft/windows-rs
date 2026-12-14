@@ -87,7 +87,7 @@ fn gen_original_impl(inputs: &ImplementInputs) -> TokenStream {
 /// Generates the structure definition for the `Foo_Impl` type.
 fn gen_impl_struct(inputs: &ImplementInputs) -> TokenStream {
     let impl_ident = &inputs.impl_ident;
-    let generics = &inputs.generics;
+    let generics = &inputs.original_type.generics;
     let constraints = &inputs.constraints;
     let vis = &inputs.original_type.vis;
     let cell = cell_type(inputs);

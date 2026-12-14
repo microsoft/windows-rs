@@ -161,13 +161,11 @@ fn implement_core(
             let predicates = where_clause.map(|clause| &clause.predicates);
             quote! { #ident #ty_generics: 'static, #predicates }
         },
-        generics: if !original_type.generics.params.is_empty() {
-            let mut params = quote! {};
-            original_type.generics.params.to_tokens(&mut params);
-            quote! { <#params> }
-        } else {
-            quote! { <> }
-        },
+        generics: original_type
+            .generics
+            .split_for_impl()
+            .0
+            .into_token_stream(),
         generics_idents: if !original_type.generics.params.is_empty() {
             let idents: Vec<_> = original_type
                 .generics
@@ -223,8 +221,8 @@ struct ImplementInputs {
     /// The list of constraints needed for this `Foo_Impl` type.
     constraints: proc_macro2::TokenStream,
 
-    /// The list of generic parameters for this `Foo_Impl` type, including `<` and `>`.
-    /// If there are no generics, this contains `<>`.
+    /// The generic parameters for `impl` blocks, without defaults, e.g. `<T: Clone, const N: usize>`.
+    /// Empty if there are no generics.
     generics: proc_macro2::TokenStream,
 
     /// The list of generic parameters without any bounds, e.g. `<T, 'a, THING>`.
