@@ -111,7 +111,7 @@ impl MetadataResolver {
         files.extend(
             [windows_default::WINRT, windows_default::WIN32]
                 .into_iter()
-                .map(|bytes| File::new(bytes.to_vec()).unwrap()),
+                .map(|bytes| File::new(bytes).unwrap()),
         );
 
         let index = Index::new(files);

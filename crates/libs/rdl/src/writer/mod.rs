@@ -157,7 +157,7 @@ impl Writer {
             files.extend(
                 [windows_default::WINRT, windows_default::WIN32]
                     .into_iter()
-                    .map(|bytes| metadata::reader::File::new(bytes.to_vec()).unwrap()),
+                    .map(|bytes| metadata::reader::File::new(bytes).unwrap()),
             );
         }
 
