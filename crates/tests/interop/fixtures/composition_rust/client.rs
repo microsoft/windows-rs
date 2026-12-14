@@ -241,7 +241,7 @@ fn test_inner() -> Result<()> {
 }
 
 // COM objects may be packed, so the base must not assume an aligned outer object. This outer owns
-// one reference, the inner object, and forwards other queries to it.
+// the inner object and forwards queries for other interfaces to it.
 #[repr(C, packed)]
 struct PackedOuter {
     vtable: *const IInspectable_Vtbl,
@@ -298,7 +298,7 @@ unsafe extern "system" fn packed_release(this: *mut c_void) -> u32 {
     state.count.get()
 }
 
-unsafe extern "system" fn packed_not_implemented(_: *mut c_void, _: *mut i32) -> HRESULT {
+unsafe extern "system" fn packed_no_trust_level(_: *mut c_void, _: *mut i32) -> HRESULT {
     E_NOTIMPL
 }
 
@@ -322,7 +322,7 @@ static PACKED_VTABLE: IInspectable_Vtbl = IInspectable_Vtbl {
     },
     GetIids: packed_no_iids,
     GetRuntimeClassName: packed_no_name,
-    GetTrustLevel: packed_not_implemented,
+    GetTrustLevel: packed_no_trust_level,
 };
 
 fn test_packed_outer() -> Result<()> {

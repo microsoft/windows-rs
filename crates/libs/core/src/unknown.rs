@@ -147,10 +147,11 @@ pub trait IUnknownImpl: Send + Sync {
     #[doc(hidden)]
     const COMPOSABLE: bool = false;
 
-    /// Returns the controlling outer of a composed object.
+    /// Returns the controlling outer of a composed object. This is not a method, so it cannot
+    /// shadow a method of the implementation.
     #[doc(hidden)]
     #[inline(always)]
-    fn outer(&self) -> Option<&IInspectable> {
+    fn outer(_: &Self) -> Option<&IInspectable> {
         None
     }
 }

@@ -10,7 +10,8 @@ use core::ptr::null_mut;
 ///
 /// The outer is not counted. It owns the inner object, so it outlives every call that reads this
 /// slot. The outer is written once by [`ComCell::compose_outer`] before the object is published.
-/// `B` is `()`, or [`ComposeBase`](crate::ComposeBase) for an object that also derives from a composable class.
+/// `B` is `()`, or [`ComposeBase`](crate::ComposeBase) for an object that also derives from a
+/// composable class.
 #[doc(hidden)]
 #[repr(C)]
 pub struct ComposableBase<B = ()> {
@@ -152,7 +153,7 @@ pub(crate) unsafe extern "system" fn delegating_get_iids<T: IUnknownImpl, const 
 ) -> HRESULT {
     unsafe {
         let this = (this as *mut *mut c_void).offset(OFFSET) as *mut T;
-        match (*this).outer() {
+        match T::outer(&*this) {
             Some(outer) => (outer.vtable().GetIids)(outer.as_raw(), count, values),
             None => crate::inspectable::get_iids(this.cast(), count, values),
         }
@@ -169,7 +170,7 @@ pub(crate) unsafe extern "system" fn delegating_get_runtime_class_name<
 ) -> HRESULT {
     unsafe {
         let this = (this as *mut *mut c_void).offset(OFFSET) as *mut T;
-        match (*this).outer() {
+        match T::outer(&*this) {
             Some(outer) => (outer.vtable().GetRuntimeClassName)(outer.as_raw(), value),
             None => crate::inspectable::get_runtime_class_name::<T::Identity>(this.cast(), value),
         }

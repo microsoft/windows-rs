@@ -268,8 +268,8 @@ fn gen_iunknown_impl(inputs: &ImplementInputs) -> syn::Item {
         });
         output.items.push(parse_quote! {
             #[inline(always)]
-            fn outer(&self) -> ::core::option::Option<&::windows_core::IInspectable> {
-                self.__com.outer()
+            fn outer(this: &Self) -> ::core::option::Option<&::windows_core::IInspectable> {
+                this.__com.outer()
             }
         });
         output.items.push(parse_quote! {
@@ -580,10 +580,10 @@ fn gen_into_composable(inputs: &ImplementInputs) -> syn::ImplItem {
         /// Creates the object as the base of a composed runtime class, as a composable factory
         /// method does.
         ///
-        /// With a null `outer`, this creates a standalone object and writes it to `inner`. Otherwise
-        /// the object delegates `IUnknown` and `IInspectable` to `outer`, and `inner` receives the
-        /// non-delegating `IInspectable` that the outer uses to query the object's interfaces. The
-        /// result holds a reference on the outer, if any.
+        /// With a null `outer`, this creates a standalone object and writes it to `inner`.
+        /// Otherwise the object delegates `IUnknown` and `IInspectable` to `outer`, and `inner`
+        /// receives the non-delegating `IInspectable` that the outer uses to query the object's
+        /// interfaces. The result holds a reference on the outer, if any.
         #base_doc
         ///
         /// # Safety
