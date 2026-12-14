@@ -92,6 +92,16 @@ pub fn test() -> Result<()> {
     assert_eq!(derived.base::<Base>()?.Value()?, 7);
     assert!(derived.base::<IStringable>().is_err());
 
+    // The base's own identity would not keep this object alive, so it is not exposed.
+    assert_eq!(
+        derived.base::<IUnknown>().unwrap_err().code(),
+        E_NOINTERFACE
+    );
+    assert_eq!(
+        derived.base::<IInspectable>().unwrap_err().code(),
+        E_NOINTERFACE
+    );
+
     assert_eq!(Base::Instances()?, 1);
     assert_eq!(DERIVED.load(Ordering::Relaxed), 1);
     drop(stringable);
@@ -125,6 +135,7 @@ pub fn test() -> Result<()> {
 
     test_failure()?;
     test_inner()?;
+    test_packed_outer()?;
     test_standalone()
 }
 
@@ -229,6 +240,132 @@ fn test_inner() -> Result<()> {
     Ok(())
 }
 
+// COM objects may be packed, so the base must not assume an aligned outer object. This outer owns
+// one reference, the inner object, and forwards other queries to it.
+#[repr(C, packed)]
+struct PackedOuter {
+    vtable: *const IInspectable_Vtbl,
+    state: *const PackedState,
+}
+
+struct PackedState {
+    count: core::cell::Cell<u32>,
+    inner: core::cell::Cell<*mut c_void>,
+}
+
+#[repr(C, align(16))]
+struct PackedStorage {
+    prefix: u8,
+    outer: PackedOuter,
+}
+
+unsafe fn packed_state<'a>(this: *mut c_void) -> &'a PackedState {
+    unsafe { &*this.cast::<PackedOuter>().read_unaligned().state }
+}
+
+unsafe extern "system" fn packed_query(
+    this: *mut c_void,
+    iid: *const GUID,
+    result: *mut *mut c_void,
+) -> HRESULT {
+    unsafe {
+        if *iid == IUnknown::IID || *iid == IInspectable::IID {
+            *result = this;
+            packed_add_ref(this);
+            HRESULT(0)
+        } else {
+            let inner = packed_state(this).inner.get();
+            (IUnknown::from_raw_borrowed(&inner)
+                .unwrap()
+                .vtable()
+                .QueryInterface)(inner, iid, result)
+        }
+    }
+}
+
+unsafe extern "system" fn packed_add_ref(this: *mut c_void) -> u32 {
+    let count = unsafe { &packed_state(this).count };
+    count.set(count.get() + 1);
+    count.get()
+}
+
+unsafe extern "system" fn packed_release(this: *mut c_void) -> u32 {
+    let state = unsafe { packed_state(this) };
+    state.count.set(state.count.get() - 1);
+    if state.count.get() == 0 {
+        drop(unsafe { IInspectable::from_raw(state.inner.replace(null_mut())) });
+    }
+    state.count.get()
+}
+
+unsafe extern "system" fn packed_not_implemented(_: *mut c_void, _: *mut i32) -> HRESULT {
+    E_NOTIMPL
+}
+
+unsafe extern "system" fn packed_no_iids(
+    _: *mut c_void,
+    _: *mut u32,
+    _: *mut *mut GUID,
+) -> HRESULT {
+    E_NOTIMPL
+}
+
+unsafe extern "system" fn packed_no_name(_: *mut c_void, _: *mut *mut c_void) -> HRESULT {
+    E_NOTIMPL
+}
+
+static PACKED_VTABLE: IInspectable_Vtbl = IInspectable_Vtbl {
+    base: IUnknown_Vtbl {
+        QueryInterface: packed_query,
+        AddRef: packed_add_ref,
+        Release: packed_release,
+    },
+    GetIids: packed_no_iids,
+    GetRuntimeClassName: packed_no_name,
+    GetTrustLevel: packed_not_implemented,
+};
+
+fn test_packed_outer() -> Result<()> {
+    let state = PackedState {
+        count: core::cell::Cell::new(1),
+        inner: core::cell::Cell::new(null_mut()),
+    };
+    let mut storage = PackedStorage {
+        prefix: 0,
+        outer: PackedOuter {
+            vtable: &PACKED_VTABLE,
+            state: &state,
+        },
+    };
+    let outer = (&raw mut storage.outer).cast::<c_void>();
+    assert!(!outer.addr().is_multiple_of(align_of::<usize>()));
+
+    let factory = factory::<Base, IBaseFactory>()?;
+    let mut result = null_mut();
+    unsafe {
+        (factory.vtable().WithValue)(
+            factory.as_raw(),
+            6,
+            outer,
+            state.inner.as_ptr(),
+            &mut result,
+        )
+        .ok()?;
+    }
+    let base = unsafe { Base::from_raw(result) };
+    assert_eq!(state.count.get(), 2);
+
+    // `Describe` queries for the overridable interface through the outer object and releases it.
+    assert_eq!(base.Describe()?, "Base(6)");
+    assert_eq!(state.count.get(), 2);
+    drop(base);
+    assert_eq!(state.count.get(), 1);
+
+    unsafe { packed_release(outer) };
+    assert!(state.inner.get().is_null());
+    assert_eq!(Base::Instances()?, 0);
+    Ok(())
+}
 // A base without an outer object behaves like any other object, including weak references.
 fn test_standalone() -> Result<()> {
     // The inner object and the result are both references to the base.
