@@ -176,6 +176,42 @@ pub fn item_names(path: impl AsRef<Path>, namespace: &str) -> Result<Vec<String>
     reader::item_names(path, namespace)
 }
 
+/// Maps each item defined under `namespace` to the stem of the `.rdl` file that defines it, for
+/// use with [`Writer::partition`]. Files are parsed in parallel; earlier paths win duplicates.
+pub fn partition_map(paths: &[PathBuf], namespace: &str) -> Result<HashMap<String, String>, Error> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let chunk = paths.len().div_ceil(threads).max(1);
+    let names = std::thread::scope(|scope| {
+        let handles: Vec<_> = paths
+            .chunks(chunk)
+            .map(|paths| {
+                scope.spawn(move || {
+                    paths
+                        .iter()
+                        .map(|path| reader::item_names(path, namespace))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+
+    let mut map = HashMap::new();
+    for (path, names) in paths.iter().zip(names) {
+        let stem = path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .ok_or_else(|| writer_err!("invalid rdl file name `{}`", path.display()))?;
+        for name in names? {
+            map.entry(name).or_insert_with(|| stem.to_string());
+        }
+    }
+    Ok(map)
+}
+
 /// Returns free function names without resolving types or encoding attributes.
 pub fn function_names(path: impl AsRef<Path>, namespace: &str) -> Result<Vec<String>, Error> {
     reader::function_names(path, namespace)
@@ -249,7 +285,7 @@ pub fn merge_arch_rdl(
         .map_err(|e| writer_err!("arch-merge failed: {e}"))?;
 
     // Recover item-name -> header-stem routing from the per-arch RDL partitions.
-    let mut map = HashMap::<String, String>::new();
+    let mut paths = vec![];
     for input in inputs {
         for entry in std::fs::read_dir(&input.rdl_dir)
             .map_err(|e| writer_err!("failed to read `{}`: {e}", input.rdl_dir.display()))?
@@ -261,14 +297,10 @@ pub fn merge_arch_rdl(
             {
                 continue;
             }
-            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-                continue;
-            };
-            for name in reader::item_names(&path, "Windows.Win32")? {
-                map.entry(name).or_insert_with(|| stem.to_string());
-            }
+            paths.push(path);
         }
     }
+    let map = partition_map(&paths, "Windows.Win32")?;
 
     writer()
         .input(&merged)

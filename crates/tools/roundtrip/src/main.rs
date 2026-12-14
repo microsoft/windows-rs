@@ -1,6 +1,5 @@
-use std::collections::HashMap;
 use std::time::Instant;
-use windows_rdl::{item_names, reader, write_to_file, writer};
+use windows_rdl::{partition_map, reader, write_to_file, writer};
 
 // `tool-roundtrip` re-derives each winmd from its committed RDL, decompiles it back, and relies
 // on `git diff` to catch any drift without re-running the expensive SDK scrape/merge (it needs
@@ -118,20 +117,8 @@ fn partitioned(label: &str, winmd: &str, references: &[&str], rdl_dir: &str, see
         .collect();
     rdl_paths.sort();
 
-    let mut map = HashMap::<String, String>::new();
-    for path in &rdl_paths {
-        let stem = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or_else(|| panic!("invalid rdl file name `{}`", path.display()))
-            .to_string();
-        let path_str = path.to_string_lossy().replace('\\', "/");
-        for name in item_names(&path_str, WIN32_ROOT)
-            .unwrap_or_else(|e| panic!("failed to read item names from `{path_str}`: {e}"))
-        {
-            map.entry(name).or_insert_with(|| stem.clone());
-        }
-    }
+    let map = partition_map(&rdl_paths, WIN32_ROOT)
+        .unwrap_or_else(|e| panic!("failed to read item names from `{rdl_dir}`: {e}"));
 
     writer()
         .input(winmd)
