@@ -51,7 +51,11 @@ impl References {
             if candidates.is_empty() {
                 continue;
             }
-            for name in reader.type_names(namespace) {
+            for name in namespace_candidates(
+                reader,
+                namespace,
+                candidates.iter().map(|(_, reference)| &reference.rules),
+            ) {
                 if let Some((index, _)) = candidates
                     .iter()
                     .find(|(_, reference)| reference.rules.includes(name).is_some())
