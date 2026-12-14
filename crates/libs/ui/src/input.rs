@@ -763,7 +763,7 @@ impl Input {
             .position(|stop| Some(stop.0) == self.focused && stop.1 == self.focused_link)
     }
 
-    fn focus_stop(&mut self, stop: (NodeId, usize)) {
+    pub fn focus_stop(&mut self, stop: (NodeId, usize)) {
         if (self.focused, self.focused_link) != (Some(stop.0), stop.1)
             && let Some(Press::Keyboard(_)) = self.pressed
         {

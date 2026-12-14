@@ -7,6 +7,8 @@ pub(crate) struct NodeId(pub u64);
 pub(crate) struct Node {
     pub id: NodeId,
     pub key: Option<Key>,
+    /// The id that [Context::focus] requests find.
+    pub tag: Option<&'static str>,
     pub width: Length,
     pub height: Length,
     pub min_width: f32,
@@ -338,6 +340,7 @@ impl Ids {
 pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> Node {
     let Element {
         key,
+        tag,
         width,
         height,
         min_width,
@@ -350,6 +353,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
         _ => Node {
             id: ids.next(),
             key,
+            tag,
             width,
             height,
             min_width,
@@ -382,6 +386,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
     };
 
     node.key = key;
+    node.tag = tag;
     node.width = width;
     node.height = height;
     node.min_width = min_width;
@@ -561,6 +566,16 @@ impl Node {
             }
         });
         result
+    }
+
+    /// The first focusable node, in tree order, that is tagged `tag` or inside such a node.
+    pub fn focusable_tagged(&self, tag: &str) -> Option<NodeId> {
+        if self.tag == Some(tag) {
+            return self.focusables().first().copied();
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.focusable_tagged(tag))
     }
 
     /// The first focusable node after `id` in tree order, or else the last one before it.

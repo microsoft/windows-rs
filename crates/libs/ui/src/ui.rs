@@ -24,6 +24,8 @@ pub(crate) struct Ui<C: Component> {
     fading: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
+    /// The id passed to the last `Context::focus` call not yet resolved.
+    focus_request: Cell<Option<&'static str>>,
     stale_view: bool,
     stale_layout: bool,
     stale_frame: bool,
@@ -51,11 +53,12 @@ impl<C: Component> Ui<C> {
             gliding: false,
             fading: false,
             caret_reveal: None,
+            focus_request: Cell::new(None),
             stale_view: true,
             stale_layout: true,
             stale_frame: true,
         };
-        let mut context = Context::new(&ui.executor, &ui.queue);
+        let mut context = Context::new(&ui.executor, &ui.queue, &ui.focus_request);
         ui.component.start(&mut context);
         ui
     }
@@ -241,6 +244,30 @@ impl<C: Component> Ui<C> {
             self.set_popup(id, open);
         }
         effects
+    }
+
+    /// Resolves a `Context::focus` request against the current view and layout, or returns
+    /// `None` if there is none. The caller handles the effects as for [`event`](Self::event).
+    pub fn resolve_focus(&mut self) -> Option<Effects> {
+        let tag = self.focus_request.take()?;
+        let mut effects = Effects::default();
+        self.prepare();
+        let root = self.root.as_ref().unwrap();
+        let scope = root.top_popup().map_or(root, |(_, content)| content);
+        let Some(target) = scope.focusable_tagged(tag) else {
+            return Some(effects);
+        };
+        let focused = self.input.focused;
+        if (focused, self.input.focused_link) != (Some(target), 0) {
+            self.input.focus_stop((target, 0));
+            self.blink.restart();
+            self.stale_frame = true;
+            if let Some(id) = focused.filter(|id| *id != target) {
+                self.edit(id, None, &mut effects);
+            }
+        }
+        self.reveal(target);
+        Some(effects)
     }
 
     /// Opens or closes a popup. Closing returns focus from its content to where it was before
@@ -469,7 +496,7 @@ impl<C: Component> Ui<C> {
         loop {
             let message = self.queue.borrow_mut().pop_front();
             if let Some(message) = message {
-                let mut context = Context::new(&self.executor, &self.queue);
+                let mut context = Context::new(&self.executor, &self.queue, &self.focus_request);
                 self.component.update(message, &mut context);
                 self.stale_view = true;
                 continue;

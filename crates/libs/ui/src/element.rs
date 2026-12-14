@@ -50,6 +50,7 @@ impl From<u32> for Key {
 /// A description of part of the interface, returned from [`Component::view`].
 pub struct Element {
     pub(crate) key: Option<Key>,
+    pub(crate) tag: Option<&'static str>,
     pub(crate) width: Length,
     pub(crate) height: Length,
     pub(crate) min_width: f32,
@@ -192,6 +193,7 @@ impl Run {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Frame {
     key: Option<Key>,
+    tag: Option<&'static str>,
     width: Option<Length>,
     height: Option<Length>,
     min_width: Option<f32>,
@@ -204,6 +206,7 @@ impl Frame {
     pub fn apply(self, element: impl Into<Element>) -> Element {
         let mut element = element.into();
         element.key = self.key.or(element.key);
+        element.tag = self.tag.or(element.tag);
         element.width = self.width.unwrap_or(element.width);
         element.height = self.height.unwrap_or(element.height);
         element.min_width = self.min_width.unwrap_or(element.min_width);
@@ -214,6 +217,7 @@ impl Frame {
     fn build(self, kind: Kind) -> Element {
         self.apply(Element {
             key: None,
+            tag: None,
             width: Length::Auto,
             height: Length::Auto,
             min_width: 0.0,
@@ -255,6 +259,13 @@ pub trait Framed: Sized {
     /// Sets the key that identifies this element among its siblings.
     fn key(mut self, key: impl Into<Key>) -> Self {
         self.frame().key = Some(key.into());
+        self
+    }
+
+    /// Names this element so [Context::focus] can find it. Unlike a key, an id need not be
+    /// unique; requests use the first match in tree order.
+    fn id(mut self, id: &'static str) -> Self {
+        self.frame().tag = Some(id);
         self
     }
 }

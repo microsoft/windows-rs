@@ -79,11 +79,29 @@ impl<C: Component + ?Sized> ViewContext<C> {
 pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     queue: &'a Queue<C::Message>,
+    focus: &'a Cell<Option<&'static str>>,
 }
 
 impl<'a, C: Component + ?Sized> Context<'a, C> {
-    pub(crate) fn new(executor: &'a Executor, queue: &'a Queue<C::Message>) -> Self {
-        Self { executor, queue }
+    pub(crate) fn new(
+        executor: &'a Executor,
+        queue: &'a Queue<C::Message>,
+        focus: &'a Cell<Option<&'static str>>,
+    ) -> Self {
+        Self {
+            executor,
+            queue,
+            focus,
+        }
+    }
+
+    /// Moves keyboard focus to the element with this [id](Framed::id) once the view and layout
+    /// are up to date, so the element may be one this update declares. Focus goes to the first
+    /// focusable element, in tree order, with the id or inside one that has it. While a popup is
+    /// open only its content is searched. A later request replaces an earlier one, and a request
+    /// that finds nothing is dropped.
+    pub fn focus(&self, id: &'static str) {
+        self.focus.set(Some(id));
     }
 
     /// Runs a future and delivers its output as a message. Dropping the returned task cancels

@@ -1,0 +1,329 @@
+#![windows_subsystem = "windows"]
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use windows_ui::*;
+
+type Saved = std::result::Result<(), String>;
+
+const SEPARATOR: char = '\u{1e}';
+const SAVE_DELAY: Duration = Duration::from_millis(500);
+const WELCOME: &str = "Welcome to Notes\nThe first line of a note is its title. Notes are saved \
+as you type, and the most recently edited note moves to the top of the list.";
+
+struct Note {
+    id: u64,
+    text: String,
+}
+
+impl Note {
+    fn title(&self) -> &str {
+        self.text.lines().next().unwrap_or_default()
+    }
+
+    fn preview(&self) -> &str {
+        self.text
+            .lines()
+            .skip(1)
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or_default()
+    }
+}
+
+enum Status {
+    Saved,
+    Saving,
+    Failed(String),
+}
+
+struct Notes {
+    path: PathBuf,
+    notes: Vec<Note>,
+    search: String,
+    visible: Vec<usize>,
+    selected: Option<u64>,
+    next_id: u64,
+    status: Status,
+    // Dropping the task cancels a pending save or discards an older save's result.
+    task: Option<Task>,
+    generation: u64,
+    written: Arc<Mutex<u64>>,
+}
+
+#[derive(Clone)]
+enum Message {
+    Search(String),
+    Select(usize),
+    Edit(String),
+    New,
+    Delete,
+    Flush,
+    Saved(u64, Saved),
+}
+
+impl Notes {
+    fn load(path: PathBuf) -> Self {
+        let notes: Vec<Note> = match std::fs::read_to_string(&path) {
+            Ok(text) if text.is_empty() => Vec::new(),
+            Ok(text) => text
+                .split(SEPARATOR)
+                .enumerate()
+                .map(|(id, text)| Note {
+                    id: id as u64,
+                    text: text.to_string(),
+                })
+                .collect(),
+            Err(_) => vec![Note {
+                id: 0,
+                text: WELCOME.to_string(),
+            }],
+        };
+        let mut app = Self {
+            path,
+            next_id: notes.len() as u64,
+            selected: notes.first().map(|note| note.id),
+            notes,
+            search: String::new(),
+            visible: Vec::new(),
+            status: Status::Saved,
+            task: None,
+            generation: 0,
+            written: Arc::default(),
+        };
+        app.refresh();
+        app
+    }
+
+    fn refresh(&mut self) {
+        let search = self.search.to_lowercase();
+        self.visible = (0..self.notes.len())
+            .filter(|&index| self.notes[index].text.to_lowercase().contains(&search))
+            .collect();
+    }
+
+    fn selected(&self) -> Option<usize> {
+        let id = self.selected?;
+        self.notes.iter().position(|note| note.id == id)
+    }
+
+    fn contents(&self) -> String {
+        let texts: Vec<&str> = self.notes.iter().map(|note| note.text.as_str()).collect();
+        texts.join(&SEPARATOR.to_string())
+    }
+
+    fn changed(&mut self, cx: &Context<Self>) {
+        self.generation += 1;
+        let timer = cx.timer(SAVE_DELAY);
+        self.status = Status::Saving;
+        self.task = Some(cx.spawn(async move {
+            timer.await;
+            Message::Flush
+        }));
+    }
+
+    fn title_label(&self, title: &str) -> Label {
+        let title = if title.trim().is_empty() {
+            "New note"
+        } else {
+            title
+        };
+        let lower = title.to_lowercase();
+        let search = self.search.to_lowercase();
+        // Lowercasing can change byte lengths, so only highlight when offsets still line up.
+        let found = (!search.is_empty() && lower.len() == title.len())
+            .then(|| lower.find(&search))
+            .flatten();
+        let label = match found {
+            Some(start) => {
+                let end = start + search.len();
+                label(&title[..start])
+                    .span(span(&title[start..end]).color(Color::AccentText))
+                    .span(&title[end..])
+            }
+            None => label(title),
+        };
+        label.size(15.0).ellipsis()
+    }
+}
+
+impl Component for Notes {
+    type Message = Message;
+
+    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+        match message {
+            Message::Search(search) => self.search = search,
+            Message::Select(row) => self.selected = Some(self.notes[self.visible[row]].id),
+            Message::Edit(text) => {
+                if let Some(index) = self.selected() {
+                    let mut note = self.notes.remove(index);
+                    note.text = text;
+                    self.notes.insert(0, note);
+                    self.changed(cx);
+                }
+            }
+            Message::New => {
+                let id = self.next_id;
+                self.next_id += 1;
+                self.notes.insert(
+                    0,
+                    Note {
+                        id,
+                        text: String::new(),
+                    },
+                );
+                self.selected = Some(id);
+                self.search.clear();
+                self.changed(cx);
+                cx.focus("editor");
+            }
+            Message::Delete => {
+                if let Some(index) = self.selected() {
+                    self.notes.remove(index);
+                    let next = index.min(self.notes.len().saturating_sub(1));
+                    self.selected = self.notes.get(next).map(|note| note.id);
+                    self.changed(cx);
+                }
+            }
+            Message::Flush => {
+                let (path, written) = (self.path.clone(), Arc::clone(&self.written));
+                let (generation, contents) = (self.generation, self.contents());
+                let work = cx.background(move || save(&path, &written, generation, &contents));
+                self.task = Some(cx.spawn(async move { Message::Saved(generation, work.await) }));
+            }
+            Message::Saved(generation, result) => {
+                if generation == self.generation {
+                    self.task = None;
+                    self.status = match result {
+                        Ok(()) => Status::Saved,
+                        Err(error) => Status::Failed(error),
+                    }
+                }
+            }
+        }
+        self.refresh();
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let selected = self.selected();
+        let selected_row = selected.and_then(|index| self.visible.iter().position(|&i| i == index));
+
+        let sidebar = column()
+            .width(Length::Fixed(280.0))
+            .spacing(8.0)
+            .child(
+                row()
+                    .spacing(8.0)
+                    .child(
+                        text_field(self.search.clone())
+                            .placeholder("Search")
+                            .width(Length::Fill(1.0))
+                            .on_change(cx.callback(Message::Search)),
+                    )
+                    .child(button("New").on_click(cx.message(Message::New))),
+            )
+            .child(
+                cx.list(self.visible.len(), 56.0, |app: &Self, index, _| {
+                    let note = &app.notes[app.visible[index]];
+                    column()
+                        .key(note.id)
+                        .padding_xy(8.0, 6.0)
+                        .spacing(2.0)
+                        .child(app.title_label(note.title()))
+                        .child(label(note.preview()).color(Color::TextSecondary).ellipsis())
+                        .into()
+                })
+                .height(Length::Fill(1.0))
+                .selected(selected_row)
+                .on_select(cx.callback(Message::Select)),
+            );
+
+        let editor = match selected {
+            Some(index) => {
+                let note = &self.notes[index];
+                let text = &note.text;
+                let status = match &self.status {
+                    Status::Saved => "Saved".to_string(),
+                    Status::Saving => "Saving...".to_string(),
+                    Status::Failed(error) => format!("Not saved: {error}"),
+                };
+                column()
+                    .width(Length::Fill(1.0))
+                    .spacing(8.0)
+                    .child(
+                        scroll_view(
+                            text_area(text.clone())
+                                .placeholder("Start typing")
+                                .on_change(cx.callback(Message::Edit)),
+                        )
+                        // Keyed by note, so undo history and scrolling stay with each note.
+                        .key(note.id)
+                        .id("editor")
+                        .height(Length::Fill(1.0)),
+                    )
+                    .child(
+                        row()
+                            .spacing(8.0)
+                            .align(Align::Center)
+                            .child(
+                                label(format!(
+                                    "{} words, {} characters. {status}",
+                                    text.split_whitespace().count(),
+                                    text.chars().count()
+                                ))
+                                .color(Color::TextSecondary)
+                                .width(Length::Fill(1.0))
+                                .ellipsis(),
+                            )
+                            .child(button("Delete").on_click(cx.message(Message::Delete))),
+                    )
+            }
+            None => column().width(Length::Fill(1.0)).child(
+                label("No note selected. ")
+                    .span(span("Create one").on_click(cx.message(Message::New)))
+                    .span(" or pick one from the list.")
+                    .wrap(),
+            ),
+        };
+
+        row()
+            .padding(16.0)
+            .spacing(16.0)
+            .child(sidebar)
+            .child(editor)
+            .into()
+    }
+}
+
+impl Drop for Notes {
+    fn drop(&mut self) {
+        if matches!(self.status, Status::Saving) {
+            let _ = save(&self.path, &self.written, self.generation, &self.contents());
+        }
+    }
+}
+
+/// Writes contents unless a newer generation has already been written. Saves run on background
+/// threads and at exit, so the lock keeps an older save from replacing a newer one.
+fn save(path: &Path, written: &Mutex<u64>, generation: u64, contents: &str) -> Saved {
+    let mut written = written.lock().unwrap();
+    if *written >= generation {
+        return Ok(());
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let temp = path.with_extension("tmp");
+    std::fs::write(&temp, contents).map_err(|error| error.to_string())?;
+    std::fs::rename(&temp, path).map_err(|error| error.to_string())?;
+    *written = generation;
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let folder = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
+    let path = folder.join("windows-ui-notes").join("notes.txt");
+    Application::new("Notes")
+        .size(900.0, 600.0)
+        .run(Notes::load(path))
+}

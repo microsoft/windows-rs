@@ -3486,3 +3486,185 @@ fn text_areas_rewrap_when_their_width_changes() {
     ui.resize(Vector2::new(150.0, 300.0));
     assert!(field_lines(&mut ui).len() > wide);
 }
+
+struct Focuser {
+    value: String,
+    extra: bool,
+    task: Option<Task>,
+}
+
+#[derive(Clone)]
+enum FocusMessage {
+    Changed(String),
+    Focus(&'static str),
+    Add,
+    Later(u64, &'static str),
+}
+
+impl Component for Focuser {
+    type Message = FocusMessage;
+
+    fn update(&mut self, message: FocusMessage, cx: &mut Context<Self>) {
+        match message {
+            FocusMessage::Changed(value) => self.value = value,
+            FocusMessage::Focus(id) => cx.focus(id),
+            FocusMessage::Add => {
+                self.extra = true;
+                cx.focus("extra");
+            }
+            FocusMessage::Later(ms, id) => {
+                let timer = cx.timer(Duration::from_millis(ms));
+                self.task = Some(cx.spawn(async move {
+                    timer.await;
+                    FocusMessage::Focus(id)
+                }));
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let mut column = column()
+            .child(
+                text_field(self.value.clone())
+                    .on_change(cx.callback(FocusMessage::Changed))
+                    .id("name"),
+            )
+            .child(button("Go").id("go"))
+            .child(
+                scroll_view(
+                    column()
+                        .child(label("x").height(Length::Fixed(200.0)))
+                        .child(button("Inner")),
+                )
+                .height(Length::Fixed(60.0))
+                .id("panel"),
+            )
+            .child(popup(
+                button("Open").id("open"),
+                column().child(button("A")).child(button("B").id("b")),
+            ))
+            .child(label("plain").id("plain"));
+        if self.extra {
+            column = column.child(button("Extra").id("extra"));
+        }
+        column.into()
+    }
+}
+
+fn focuser() -> Ui<Focuser> {
+    let mut ui = new_ui(Focuser {
+        value: String::new(),
+        extra: false,
+        task: None,
+    });
+    ui.resize(Vector2::new(300.0, 400.0));
+    present(&mut ui);
+    ui
+}
+
+/// Settles focus requests as the host does after input and tasks.
+fn settle(ui: &mut Ui<impl Component>) {
+    while let Some(effects) = ui.resolve_focus() {
+        for call in effects.calls {
+            call();
+        }
+        ui.update();
+    }
+}
+
+fn request(ui: &mut Ui<Focuser>, message: FocusMessage) {
+    ui.queue(message);
+    ui.update();
+    settle(ui);
+}
+
+/// The focused node's id, or its label for nodes without one.
+fn focused_id(ui: &Ui<Focuser>) -> Option<String> {
+    let node = ui.root().find(ui.input.focused?).unwrap();
+    Some(node.tag.map_or_else(|| label_of(node), str::to_string))
+}
+
+#[test]
+fn focus_requests_find_the_first_focusable_element_with_the_id() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Focus("go"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("go"));
+    assert!(!ui.input.focus_visible);
+
+    // An id on a container focuses the first focusable element inside it.
+    request(&mut ui, FocusMessage::Focus("panel"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("Inner"));
+    let mut offset = 0.0;
+    ui.root().visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offset = scroll.offset;
+        }
+    });
+    assert!(offset > 0.0);
+
+    // Requests that find nothing focusable leave focus alone.
+    request(&mut ui, FocusMessage::Focus("plain"));
+    request(&mut ui, FocusMessage::Focus("missing"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("Inner"));
+    assert!(ui.resolve_focus().is_none());
+}
+
+#[test]
+fn focus_requests_find_elements_declared_by_the_same_update() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Add);
+    assert_eq!(focused_id(&ui).as_deref(), Some("extra"));
+}
+
+#[test]
+fn focus_requests_stay_inside_an_open_popup() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Focus("open"));
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.root().open_popups().len(), 1);
+    assert_eq!(focused_id(&ui).as_deref(), Some("A"));
+
+    request(&mut ui, FocusMessage::Focus("go"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("A"));
+    request(&mut ui, FocusMessage::Focus("b"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("b"));
+}
+
+#[test]
+fn moving_focus_by_request_commits_the_composition() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Focus("name"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("name"));
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "x".to_string(),
+            cursor: 1,
+        },
+    );
+    assert_eq!(ui.component().value, "");
+
+    ui.queue(FocusMessage::Focus("go"));
+    ui.update();
+    let effects = ui.resolve_focus().unwrap();
+    assert!(effects.cancel_composition);
+    for call in effects.calls {
+        call();
+    }
+    ui.update();
+    assert_eq!(ui.component().value, "x");
+    assert_eq!(focused_id(&ui).as_deref(), Some("go"));
+}
+
+#[test]
+fn tasks_request_focus_on_the_window_clock() {
+    let mut ui = focuser();
+    ui.tick(base());
+    request(&mut ui, FocusMessage::Later(100, "go"));
+    ui.tick(at(99));
+    settle(&mut ui);
+    assert_eq!(ui.input.focused, None);
+    ui.tick(at(100));
+    settle(&mut ui);
+    assert_eq!(focused_id(&ui).as_deref(), Some("go"));
+}

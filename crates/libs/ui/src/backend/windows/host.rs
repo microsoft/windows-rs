@@ -36,8 +36,14 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
     }));
 
     let hwnd = window::create(&app.title, host.clone())?;
-    let result =
-        start(&host, hwnd, &app).and_then(|()| window::run(|| host.borrow_mut().render(true)));
+    let result = start(&host, hwnd, &app).and_then(|()| {
+        window::run(|| {
+            // Tasks and timers run first, so focus they request is settled before drawing.
+            host.borrow_mut().tick();
+            settle(&host, hwnd);
+            host.borrow_mut().render(true)
+        })
+    });
     // A failure ends the loop with the window still open.
     if !host.borrow().destroyed {
         host.borrow_mut().destroyed = true;
@@ -80,6 +86,7 @@ fn start<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, app: &Application) -
         apply_theme(&mut host.borrow_mut().ui, hwnd);
         host.borrow_mut().ui.set_caret_blink(caret_blink());
         host.borrow_mut().ui.set_animate(client_animation());
+        settle(host, hwnd);
         // Present the first frame before showing the window, so DWM never shows the
         // unpainted redirection surface.
         host.borrow_mut().render(true)?;
@@ -198,8 +205,7 @@ impl<C: Component> Host<C> {
             return Ok(false);
         }
 
-        self.ui.tick(Instant::now());
-        self.schedule();
+        self.tick();
         if width == 0 || height == 0 {
             return Ok(false);
         }
@@ -253,6 +259,14 @@ impl<C: Component> Host<C> {
 
         // Presenting waits for the display, which paces animation frames.
         Ok(self.ui.needs_frame() || self.ui.animating())
+    }
+
+    /// Advances the clock, running tasks and timers that are due.
+    fn tick(&mut self) {
+        if !self.destroyed {
+            self.ui.tick(Instant::now());
+            self.schedule();
+        }
     }
 
     /// Sets the timer for the next task deadline, rounding up so it does not fire early.
@@ -392,6 +406,22 @@ fn dispatch<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, event: Event) {
     host.borrow_mut().ui.update();
     host.borrow_mut().update_cursor();
     sync_ime(host, hwnd, effects.cancel_composition);
+    settle(host, hwnd);
+}
+
+/// Resolves focus requested by the application, running effects such as a committed composition's
+/// change handler without the host borrowed. Those handlers can request focus again.
+fn settle<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND) {
+    loop {
+        let Some(effects) = host.borrow_mut().ui.resolve_focus() else {
+            return;
+        };
+        for call in effects.calls {
+            call();
+        }
+        host.borrow_mut().ui.update();
+        sync_ime(host, hwnd, effects.cancel_composition);
+    }
 }
 
 /// Enables the IME for a focused text field and positions its windows at the caret. Called
