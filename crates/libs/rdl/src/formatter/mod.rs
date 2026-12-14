@@ -9,7 +9,7 @@ pub fn format(input: &str) -> String {
 /// Formats RDL tokens without first rendering them as text.
 pub fn format_tokens(stream: TokenStream) -> String {
     let mut output = String::new();
-    format_seq(stream.into_iter().collect(), &mut output, 0, false);
+    format_seq(flatten(stream), &mut output, 0, false);
     output
 }
 
@@ -172,11 +172,7 @@ fn format_seq(mut tokens: Vec<TokenTree>, output: &mut String, indent: usize, in
                     trim_space(output);
                     output.push(']');
                 }
-                _ => {
-                    let inner = take_group(&mut tokens, i);
-                    tokens.splice(i..=i, inner);
-                    continue;
-                }
+                Delimiter::None => unreachable!(),
             },
         }
 
@@ -218,12 +214,33 @@ fn take_group(tokens: &mut [TokenTree], index: usize) -> Vec<TokenTree> {
     };
     let stream = group.stream();
     drop(group);
-    stream.into_iter().collect()
+    flatten(stream)
+}
+
+/// Collects tokens, splicing in the contents of delimiterless groups so they format like the
+/// equivalent flat stream.
+fn flatten(stream: TokenStream) -> Vec<TokenTree> {
+    let mut tokens = vec![];
+    flatten_into(stream, &mut tokens);
+    tokens
+}
+
+fn flatten_into(stream: TokenStream, tokens: &mut Vec<TokenTree>) {
+    for token in stream {
+        match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
+                let stream = group.stream();
+                drop(group);
+                flatten_into(stream, tokens);
+            }
+            token => tokens.push(token),
+        }
+    }
 }
 
 fn format_expression(stream: TokenStream, output: &mut String) {
     let mut operand = false;
-    for token in stream {
+    for token in flatten(stream) {
         match &token {
             TokenTree::Ident(_) | TokenTree::Literal(_) => {
                 if operand {

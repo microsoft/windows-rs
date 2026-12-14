@@ -96,4 +96,12 @@ struct Test {
 const X: i32 = 1;
 ";
     assert_eq!(windows_rdl::formatter::format_tokens(tokens), expected);
+
+    let mut tokens: TokenStream = "#[z]".parse().unwrap();
+    tokens.extend([group("#[a]")]);
+    tokens.extend("struct S {}".parse::<TokenStream>().unwrap());
+    assert_eq!(
+        windows_rdl::formatter::format_tokens(tokens),
+        "#[a]\n#[z]\nstruct S {}\n"
+    );
 }
