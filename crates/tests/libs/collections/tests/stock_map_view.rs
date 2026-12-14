@@ -121,6 +121,39 @@ where
 }
 
 #[test]
+fn lookup_many() -> Result<()> {
+    let m: IMapView<i32, i32> = (0..100)
+        .map(|k| (k * 2, k))
+        .collect::<BTreeMap<_, _>>()
+        .into();
+    for k in -1..201 {
+        let present = (0..200).contains(&k) && k % 2 == 0;
+        assert_eq!(m.HasKey(k)?, present);
+        if present {
+            assert_eq!(m.Lookup(k)?, k / 2);
+        } else {
+            assert_eq!(m.Lookup(k).unwrap_err().code(), E_BOUNDS);
+        }
+    }
+
+    let map = IMap::<i32, i32>::from(BTreeMap::new());
+    for k in [5, 1, 4, 2, 3] {
+        map.Insert(k, k * 10)?;
+    }
+    let view = map.GetView()?;
+    map.Insert(0, 0)?;
+    let keys: Vec<i32> = (&view)
+        .into_iter()
+        .map(|pair| pair.Key().unwrap())
+        .collect();
+    assert_eq!(keys, [1, 2, 3, 4, 5]);
+    assert_eq!(view.Lookup(4)?, 40);
+    assert!(!view.HasKey(0)?);
+
+    Ok(())
+}
+
+#[test]
 fn hstring() -> Result<()> {
     let m = IMapView::<HSTRING, i32>::from(BTreeMap::new());
     assert_eq!(m.Lookup(h!("missing")).unwrap_err().code(), E_BOUNDS);
