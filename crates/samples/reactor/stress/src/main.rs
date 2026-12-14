@@ -18,6 +18,7 @@ struct Stress {
 #[derive(Clone)]
 enum Message {
     Tick,
+    Finish,
     Clicked(u64),
 }
 
@@ -35,41 +36,44 @@ impl Component for Stress {
     }
 
     fn update(&mut self, message: Message, context: &ComponentContext<Self>) {
-        if let Message::Clicked(id) = message {
-            self.rows.retain(|row| *row != id);
-            return;
-        }
-        self.iteration += 1;
-        if self.iteration == ITERATIONS {
-            let elapsed = self.start.elapsed();
-            println!(
-                "{ITERATIONS} iterations in {:.0} ms ({:.2} ms/iteration)",
-                elapsed.as_secs_f64() * 1000.0,
-                elapsed.as_secs_f64() * 1000.0 / ITERATIONS as f64
-            );
-            assert!(context.close_window());
-            return;
-        }
-        if self.iteration.is_multiple_of(REBUILD_EVERY) {
-            self.rows = (self.next_id..self.next_id + ROWS).collect();
-            self.next_id += ROWS;
-        } else {
-            self.rows.rotate_left(1);
-            if self.iteration.is_multiple_of(5) {
-                self.rows.drain(..CHURN as usize);
-                self.rows.extend(self.next_id..self.next_id + CHURN);
-                self.next_id += CHURN;
+        match message {
+            Message::Clicked(id) => self.rows.retain(|row| *row != id),
+            Message::Finish => {
+                let elapsed = self.start.elapsed();
+                println!(
+                    "{ITERATIONS} iterations in {:.0} ms ({:.2} ms/iteration)",
+                    elapsed.as_secs_f64() * 1000.0,
+                    elapsed.as_secs_f64() * 1000.0 / ITERATIONS as f64
+                );
+                assert!(context.close_window());
+            }
+            Message::Tick => {
+                self.iteration += 1;
+                if self.iteration.is_multiple_of(REBUILD_EVERY) {
+                    self.rows = (self.next_id..self.next_id + ROWS).collect();
+                    self.next_id += ROWS;
+                } else {
+                    self.rows.rotate_left(1);
+                    if self.iteration.is_multiple_of(5) {
+                        self.rows.drain(..CHURN as usize);
+                        self.rows.extend(self.next_id..self.next_id + CHURN);
+                        self.next_id += CHURN;
+                    }
+                }
             }
         }
     }
 
     fn view(&self, _input: &(), context: &mut ViewContext<Self>) -> View {
         let iteration = self.iteration;
-        let next = context.message(Message::Tick);
+        // Effects run after the native update, so the last one follows every applied iteration.
+        let next = context.message(if iteration < ITERATIONS {
+            Message::Tick
+        } else {
+            Message::Finish
+        });
         context.use_effect("tick", iteration, move || {
-            if iteration < ITERATIONS {
-                next.call(());
-            }
+            next.call(());
             None
         });
         let rows = self.rows.iter().map(|&id| {
