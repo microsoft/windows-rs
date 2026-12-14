@@ -241,7 +241,16 @@ impl File {
 
     pub fn Field(&mut self, name: &str, ty: &Type, flags: FieldAttributes) -> Field {
         let signature = self.FieldSig(ty);
+        self.FieldRow(name, signature, flags)
+    }
 
+    /// Adds a `Field` row with an encoded signature from [`Self::FieldSig`].
+    pub(crate) fn FieldRow(
+        &mut self,
+        name: &str,
+        signature: BlobId,
+        flags: FieldAttributes,
+    ) -> Field {
         Field(self.records.Field.push_pos(rec::Field {
             Name: self.strings.insert(name),
             Flags: flags,
@@ -257,7 +266,17 @@ impl File {
         impl_flags: MethodImplAttributes,
     ) -> MethodDef {
         let signature = self.MethodDefSig(signature);
+        self.MethodDefRow(name, signature, flags, impl_flags)
+    }
 
+    /// Adds a `MethodDef` row with an encoded signature from [`Self::MethodDefSig`].
+    pub(crate) fn MethodDefRow(
+        &mut self,
+        name: &str,
+        signature: BlobId,
+        flags: MethodAttributes,
+        impl_flags: MethodImplAttributes,
+    ) -> MethodDef {
         MethodDef(self.records.MethodDef.push_pos(rec::MethodDef {
             RVA: 0,
             ImplFlags: impl_flags,
@@ -390,7 +409,11 @@ impl File {
         value: &[(String, Value)],
     ) {
         let value = self.AttributeValue(value);
+        self.AttributeRow(parent, ty, value);
+    }
 
+    /// Adds an `Attribute` row with an encoded value from [`Self::AttributeValue`].
+    pub(crate) fn AttributeRow(&mut self, parent: HasAttribute, ty: AttributeType, value: BlobId) {
         self.Attribute.push(rec::Attribute {
             Parent: parent,
             Type: ty,
@@ -630,7 +653,7 @@ impl File {
 
     /// Writes the `Type` into a `FileSig` buffer and stores it in the file, returning the blob
     /// offset.
-    fn FieldSig(&mut self, ty: &Type) -> BlobId {
+    pub(crate) fn FieldSig(&mut self, ty: &Type) -> BlobId {
         let mut buffer = self.scratch();
         buffer.push(0x6); // FIELD
         self.Type(ty, &mut buffer);
@@ -638,7 +661,7 @@ impl File {
     }
 
     /// Stores a method signature and returns its blob offset.
-    fn MethodDefSig(&mut self, signature: &Signature) -> BlobId {
+    pub(crate) fn MethodDefSig(&mut self, signature: &Signature) -> BlobId {
         let mut buffer = self.scratch();
         self.Signature(signature, &mut buffer);
         self.blob(buffer)
@@ -673,7 +696,7 @@ impl File {
         id
     }
 
-    fn AttributeValue(&mut self, values: &[(String, Value)]) -> BlobId {
+    pub(crate) fn AttributeValue(&mut self, values: &[(String, Value)]) -> BlobId {
         let mut buffer = self.scratch();
         buffer.write_u16(1); // prolog
 
