@@ -10,9 +10,9 @@ pub use pool::*;
 
 extern crate alloc;
 use alloc::boxed::Box;
-use alloc::vec::Vec;
+use alloc::collections::VecDeque;
+use core::cell::UnsafeCell;
 use core::ffi::c_void;
-use core::sync::atomic::{AtomicUsize, Ordering};
 use core::time::Duration;
 
 /// Submits a closure to the default thread pool.
@@ -158,9 +158,10 @@ fn ticks_to_duration(ticks: i64) -> Duration {
 
 /// Calls the closure on each item in parallel and waits for completion.
 ///
-/// The calling thread takes items too, and the rest run on the default thread pool, using at most
-/// one thread per active processor. Items are taken in order but may finish in any order. The
-/// closure must be `Sync`, and iterator items must be `Send`.
+/// The calling thread advances the iterator, handing items to the default thread pool as they
+/// arrive, using at most one thread per active processor. Once the iterator is exhausted, the
+/// calling thread takes the remaining items too. Items are taken in order but may finish in any
+/// order. The closure must be `Sync`, and iterator items must be `Send`.
 ///
 /// A panic on a pool thread aborts the process. A panic on the calling thread unwinds once the
 /// running pool threads have finished; items that no thread took are dropped.
@@ -170,29 +171,30 @@ where
     F: Fn(T) + Sync,
     T: Send,
 {
-    let mut items: Vec<T> = i.collect();
-    let workers = items.len().min(processors()).saturating_sub(1);
+    let workers = processors()
+        .min(i.size_hint().1.unwrap_or(usize::MAX))
+        .saturating_sub(1);
     if workers == 0 {
-        items.into_iter().for_each(f);
+        i.for_each(f);
         return;
     }
 
-    // The batch owns the items; `Vec` keeps only the allocation.
-    let len = items.len();
     let batch = Batch {
-        items: items.as_mut_ptr(),
-        len,
-        next: AtomicUsize::new(0),
+        lock: UnsafeCell::new(RTL_SRWLOCK::default()),
+        queue: UnsafeCell::new(Queue {
+            items: VecDeque::new(),
+            running: 0,
+            workers,
+        }),
         f,
     };
-    unsafe { items.set_len(0) };
 
     unsafe extern "system" fn callback<T: Send, F: Fn(T) + Sync>(
         _: PTP_CALLBACK_INSTANCE,
         context: *mut c_void,
         _: PTP_WORK,
     ) {
-        unsafe { (*(context as *const Batch<T, F>)).run() }
+        unsafe { (*(context as *const Batch<T, F>)).work() }
     }
 
     // The calling thread takes any items left, so callbacks that have not started are cancelled.
@@ -208,45 +210,82 @@ where
         }
     }
 
-    let context = &batch as *const Batch<T, F>;
-    let work = check_ptr(unsafe {
-        CreateThreadpoolWork(Some(callback::<T, F>), context as _, core::ptr::null_mut())
-    });
-    let _wait = Wait(work);
-    for _ in 0..workers {
-        unsafe { SubmitThreadpoolWork(work) };
+    let mut wait = None;
+    for item in i {
+        if batch.push(item) {
+            let work = wait.get_or_insert_with(|| {
+                let context = &batch as *const Batch<T, F>;
+                Wait(check_ptr(unsafe {
+                    CreateThreadpoolWork(
+                        Some(callback::<T, F>),
+                        context as _,
+                        core::ptr::null_mut(),
+                    )
+                }))
+            });
+            unsafe { SubmitThreadpoolWork(work.0) };
+        }
     }
     batch.run();
 }
 
 struct Batch<T, F> {
-    items: *mut T,
-    len: usize,
-    next: AtomicUsize,
+    lock: UnsafeCell<RTL_SRWLOCK>,
+    queue: UnsafeCell<Queue<T>>,
     f: F,
 }
 
-// Each item is moved out by exactly one thread, and the closure is shared.
+struct Queue<T> {
+    items: VecDeque<T>,
+    // Pool callbacks submitted and not yet finished.
+    running: usize,
+    workers: usize,
+}
+
+// The queue is only accessed under the lock, and the closure is shared.
 unsafe impl<T: Send, F: Sync> Sync for Batch<T, F> {}
 
 impl<T, F: Fn(T)> Batch<T, F> {
-    fn run(&self) {
-        loop {
-            let index = self.next.fetch_add(1, Ordering::Relaxed);
-            if index >= self.len {
-                break;
+    fn locked<R>(&self, f: impl FnOnce(&mut Queue<T>) -> R) -> R {
+        struct Release(*mut RTL_SRWLOCK);
+
+        impl Drop for Release {
+            fn drop(&mut self) {
+                unsafe { ReleaseSRWLockExclusive(self.0) }
             }
-            (self.f)(unsafe { self.items.add(index).read() });
+        }
+
+        unsafe { AcquireSRWLockExclusive(self.lock.get()) };
+        let _release = Release(self.lock.get());
+        f(unsafe { &mut *self.queue.get() })
+    }
+
+    // Queues an item, returning whether to submit another pool callback.
+    fn push(&self, item: T) -> bool {
+        self.locked(|queue| {
+            queue.items.push_back(item);
+            let submit = queue.running < queue.workers;
+            queue.running += submit as usize;
+            submit
+        })
+    }
+
+    // The calling thread takes the items left once the iterator is exhausted.
+    fn run(&self) {
+        while let Some(item) = self.locked(|queue| queue.items.pop_front()) {
+            (self.f)(item);
         }
     }
-}
 
-impl<T, F> Drop for Batch<T, F> {
-    fn drop(&mut self) {
-        // Items no thread took, after a panic on the calling thread or a failure to create the work.
-        let taken = (*self.next.get_mut()).min(self.len);
-        for index in taken..self.len {
-            unsafe { self.items.add(index).drop_in_place() };
+    // A pool callback stops when the queue is empty, under the same lock as `push`, so an item
+    // queued afterward always submits another callback.
+    fn work(&self) {
+        while let Some(item) = self.locked(|queue| {
+            let item = queue.items.pop_front();
+            queue.running -= item.is_none() as usize;
+            item
+        }) {
+            (self.f)(item);
         }
     }
 }

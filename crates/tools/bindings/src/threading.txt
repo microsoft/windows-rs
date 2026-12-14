@@ -27,3 +27,5 @@
     QueryPerformanceCounter
     QueryPerformanceFrequency
     Sleep
+    AcquireSRWLockExclusive
+    ReleaseSRWLockExclusive

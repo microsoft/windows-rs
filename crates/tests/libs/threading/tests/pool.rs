@@ -292,11 +292,18 @@ fn for_each_nested() {
 
 #[test]
 fn for_each_panic_on_caller_waits_for_items() {
+    if std::thread::available_parallelism().unwrap().get() < 2 {
+        return;
+    }
+
+    // Each thread holds one item at the barrier, so the caller is guaranteed to take one.
     let drops = std::sync::atomic::AtomicUsize::new(0);
+    let barrier = std::sync::Barrier::new(2);
     let caller = windows_threading::thread_id();
 
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        windows_threading::for_each((0..64).map(|index| Tracked(index, &drops)), |item| {
+        windows_threading::for_each((0..2).map(|index| Tracked(index, &drops)), |item| {
+            barrier.wait();
             assert_ne!(windows_threading::thread_id(), caller);
             windows_threading::sleep(5);
             drop(item);
@@ -304,5 +311,34 @@ fn for_each_panic_on_caller_waits_for_items() {
     }));
 
     assert!(result.is_err());
-    assert_eq!(drops.load(std::sync::atomic::Ordering::Relaxed), 64);
+    assert_eq!(drops.load(std::sync::atomic::Ordering::Relaxed), 2);
+}
+
+#[test]
+fn for_each_processes_items_while_iterating() {
+    use std::sync::mpsc::{channel, sync_channel};
+
+    // The producer sends each item only after the previous one was processed.
+    let (done, finished) = channel();
+    std::thread::spawn(move || {
+        let (items, received) = sync_channel(0);
+        let (processed, acknowledged) = channel();
+        let producer = std::thread::spawn(move || {
+            for item in 0..256 {
+                items.send(item).unwrap();
+                acknowledged.recv().unwrap();
+            }
+        });
+        let processed = std::sync::Mutex::new(processed);
+        windows_threading::for_each(received.into_iter(), |item: usize| {
+            processed.lock().unwrap().send(item).unwrap();
+        });
+        producer.join().unwrap();
+        done.send(()).unwrap();
+    });
+
+    // A deadlock leaves the thread blocked, so the test fails rather than hangs.
+    finished
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .unwrap();
 }
