@@ -236,14 +236,13 @@ impl Drop for Tracked<'_> {
 fn for_each_moves_each_item_once() {
     let drops = std::sync::atomic::AtomicUsize::new(0);
     let mut slots = vec![0; 1000];
+    let items: Vec<_> = slots
+        .iter_mut()
+        .enumerate()
+        .map(|(index, slot)| (Tracked(index, &drops), slot))
+        .collect();
 
-    windows_threading::for_each(
-        slots
-            .iter_mut()
-            .enumerate()
-            .map(|(index, slot)| (Tracked(index, &drops), slot)),
-        |(item, slot)| *slot += item.0 + 1,
-    );
+    windows_threading::for_each(items, |(item, slot)| *slot += item.0 + 1);
 
     assert!(
         slots
@@ -252,6 +251,24 @@ fn for_each_moves_each_item_once() {
             .all(|(index, slot)| *slot == index + 1)
     );
     assert_eq!(drops.load(std::sync::atomic::Ordering::Relaxed), 1000);
+}
+
+#[test]
+fn for_each_slices_and_ranges() {
+    let mut values: Vec<usize> = (0..1000).collect();
+    windows_threading::for_each(&mut values[..], |value| *value *= 2);
+
+    let total = std::sync::atomic::AtomicUsize::new(0);
+    windows_threading::for_each(&values[..], |value| {
+        total.fetch_add(*value, std::sync::atomic::Ordering::Relaxed);
+    });
+    assert_eq!(total.into_inner(), (0..1000).sum::<usize>() * 2);
+
+    let total = std::sync::atomic::AtomicUsize::new(0);
+    windows_threading::for_each(500..1000, |value| {
+        total.fetch_add(value, std::sync::atomic::Ordering::Relaxed);
+    });
+    assert_eq!(total.into_inner(), (500..1000).sum());
 }
 
 #[test]
@@ -302,7 +319,8 @@ fn for_each_panic_on_caller_waits_for_items() {
     let caller = windows_threading::thread_id();
 
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        windows_threading::for_each((0..2).map(|index| Tracked(index, &drops)), |item| {
+        let items: Vec<_> = (0..2).map(|index| Tracked(index, &drops)).collect();
+        windows_threading::for_each(items, |item| {
             barrier.wait();
             assert_ne!(windows_threading::thread_id(), caller);
             windows_threading::sleep(5);
@@ -315,30 +333,16 @@ fn for_each_panic_on_caller_waits_for_items() {
 }
 
 #[test]
-fn for_each_processes_items_while_iterating() {
-    use std::sync::mpsc::{channel, sync_channel};
+fn for_each_panic_on_caller_drops_items_not_taken() {
+    // The caller panics on the first item, usually before any pool thread starts, so the
+    // cancelled callbacks leave items that must still be dropped once.
+    let drops = std::sync::atomic::AtomicUsize::new(0);
 
-    // The producer sends each item only after the previous one was processed.
-    let (done, finished) = channel();
-    std::thread::spawn(move || {
-        let (items, received) = sync_channel(0);
-        let (processed, acknowledged) = channel();
-        let producer = std::thread::spawn(move || {
-            for item in 0..256 {
-                items.send(item).unwrap();
-                acknowledged.recv().unwrap();
-            }
-        });
-        let processed = std::sync::Mutex::new(processed);
-        windows_threading::for_each(received.into_iter(), |item: usize| {
-            processed.lock().unwrap().send(item).unwrap();
-        });
-        producer.join().unwrap();
-        done.send(()).unwrap();
-    });
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let items: Vec<_> = (0..1000).map(|index| Tracked(index, &drops)).collect();
+        windows_threading::for_each(items, |item| assert_ne!(item.0, 0));
+    }));
 
-    // A deadlock leaves the thread blocked, so the test fails rather than hangs.
-    finished
-        .recv_timeout(std::time::Duration::from_secs(10))
-        .unwrap();
+    assert!(result.is_err());
+    assert_eq!(drops.load(std::sync::atomic::Ordering::Relaxed), 1000);
 }
