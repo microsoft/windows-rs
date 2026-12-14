@@ -70,3 +70,30 @@ fn qualified_names_and_parameter_boundaries() {
         format("extern fn Call(#[out] #[retval] value: *mut *mut i32);")
     );
 }
+
+#[test]
+fn delimiterless_groups_are_formatted_inline() {
+    use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
+
+    let group = |source: &str| {
+        let stream: TokenStream = source.parse().unwrap();
+        TokenTree::Group(Group::new(Delimiter::None, stream))
+    };
+
+    let field = group("value: u32,");
+    let body: TokenStream = [field].into_iter().collect();
+    let mut tokens: TokenStream = "struct Test".parse().unwrap();
+    tokens.extend([TokenTree::Group(Group::new(Delimiter::Brace, body))]);
+    let tokens: TokenStream = [TokenTree::Group(Group::new(Delimiter::None, tokens))]
+        .into_iter()
+        .chain([group("const X: i32 = 1;")])
+        .collect();
+
+    let expected = "\
+struct Test {
+    value: u32,
+}
+const X: i32 = 1;
+";
+    assert_eq!(windows_rdl::formatter::format_tokens(tokens), expected);
+}

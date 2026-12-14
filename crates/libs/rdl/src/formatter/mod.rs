@@ -172,7 +172,11 @@ fn format_seq(mut tokens: Vec<TokenTree>, output: &mut String, indent: usize, in
                     trim_space(output);
                     output.push(']');
                 }
-                _ => {}
+                _ => {
+                    let inner = take_group(&mut tokens, i);
+                    tokens.splice(i..=i, inner);
+                    continue;
+                }
             },
         }
 
