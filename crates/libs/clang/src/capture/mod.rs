@@ -115,6 +115,7 @@ pub(super) fn read(
         partial,
         external_interfaces: &input.external_interfaces,
         snapshot,
+        expansions: comments::Expansions::new(&declarations),
     };
     let mut names: HashMap<String, Vec<Cursor>> = HashMap::new();
     let mut all = Vec::new();
@@ -517,6 +518,7 @@ struct Capture<'a> {
     partial: bool,
     external_interfaces: &'a BTreeSet<String>,
     snapshot: &'a mut Snapshot,
+    expansions: comments::Expansions,
 }
 
 impl Capture<'_> {
