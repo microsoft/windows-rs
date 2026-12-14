@@ -371,6 +371,9 @@ macro_rules! __implement_decl {
         { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] [$agile:literal] $vis:vis $name:ident $impl_name:ident }
         $first:ty
     ) => {
+        // SAFETY: `ComCell::compose` returns the identity of a new object that owns the slot,
+        // delegates unrecognized queries to it, and releases it on destruction. The object is
+        // agile because it is `Send` and `Sync` and the slot's contents must be agile.
         unsafe impl<$($gp),*> $crate::Compose for $name<$($gp),*> where $($wc)* {
             unsafe fn compose<'a>(
                 implementation: Self,

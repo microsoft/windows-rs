@@ -448,6 +448,9 @@ fn gen_impl_compose(inputs: &ImplementInputs) -> TokenStream {
         lifetime.ident = quote::format_ident!("{}_", lifetime.ident);
     }
 
+    // SAFETY: `ComCell::compose` returns the identity of a new object that owns the slot,
+    // delegates unrecognized queries to it, and releases it on destruction. The object is agile
+    // because it is `Send` and `Sync` and the slot's contents must be agile.
     quote! {
         unsafe impl #generics ::windows_core::Compose for #original_ident::#generics_idents where #constraints {
             unsafe fn compose<#lifetime>(

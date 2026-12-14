@@ -57,7 +57,9 @@ impl ComposeBase {
 /// # Safety
 ///
 /// `compose` must return the identity of a newly allocated object that owns the returned slot,
-/// delegates unrecognized queries to the slot's contents, and releases them on destruction.
+/// delegates unrecognized queries to the slot's contents, and releases them on destruction. The
+/// identity must be agile: it and every interface it returns from `QueryInterface` must be safe to
+/// call from any thread, since a composable base may call them from any thread.
 #[doc(hidden)]
 pub unsafe trait Compose: Sized {
     /// Returns the outer `IInspectable` for `implementation` together with a mutable

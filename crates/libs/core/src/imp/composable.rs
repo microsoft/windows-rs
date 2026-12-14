@@ -59,7 +59,8 @@ impl<'a> ComposeOuter<'a> {
 }
 
 // SAFETY: the identity belongs to an object that owns the slot, delegates queries it does not
-// answer to the slot's contents, and releases them on destruction.
+// answer to the slot's contents, and releases them on destruction. It is agile because the object
+// is `Send` and `Sync` and its construction contract requires an agile outer.
 unsafe impl crate::Compose for ComposeOuter<'_> {
     unsafe fn compose<'b>(implementation: Self) -> (IInspectable, &'b mut Option<IInspectable>) {
         // SAFETY: the caller keeps the identity, and therefore the slot, alive for `'b`.
