@@ -19,8 +19,9 @@ pub struct ComposableBase<B = ()> {
     pub(crate) base: B,
 }
 
-// SAFETY: the outer is an `IInspectable`, which is `Send` and `Sync`, and is only read after
-// publication.
+// SAFETY: the outer is written before the object is published and only read afterward. The
+// construction contract requires the outer to be agile, so it and the interfaces it returns are
+// safe to call from any thread.
 unsafe impl<B: Send> Send for ComposableBase<B> {}
 // SAFETY: as above.
 unsafe impl<B: Sync> Sync for ComposableBase<B> {}

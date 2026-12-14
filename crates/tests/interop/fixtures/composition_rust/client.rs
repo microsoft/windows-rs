@@ -3,7 +3,7 @@ use CompositionRust::*;
 use Windows::Foundation::{IStringable, IStringable_Impl};
 use core::ffi::c_void;
 use core::ptr::{dangling_mut, null_mut};
-use core::sync::atomic::{AtomicI32, Ordering};
+use core::sync::atomic::{AtomicI32, AtomicPtr, AtomicU32, Ordering};
 
 static DERIVED: AtomicI32 = AtomicI32::new(0);
 
@@ -241,7 +241,8 @@ fn test_inner() -> Result<()> {
 }
 
 // COM objects may be packed, so the base must not assume an aligned outer object. This outer owns
-// the inner object and forwards queries for other interfaces to it.
+// the inner object and forwards queries for other interfaces to it. It is agile, as the composable
+// construction contract requires.
 #[repr(C, packed)]
 struct PackedOuter {
     vtable: *const IInspectable_Vtbl,
@@ -249,8 +250,8 @@ struct PackedOuter {
 }
 
 struct PackedState {
-    count: core::cell::Cell<u32>,
-    inner: core::cell::Cell<*mut c_void>,
+    count: AtomicU32,
+    inner: AtomicPtr<c_void>,
 }
 
 #[repr(C, align(16))]
@@ -274,7 +275,7 @@ unsafe extern "system" fn packed_query(
             packed_add_ref(this);
             HRESULT(0)
         } else {
-            let inner = packed_state(this).inner.get();
+            let inner = packed_state(this).inner.load(Ordering::Acquire);
             (IUnknown::from_raw_borrowed(&inner)
                 .unwrap()
                 .vtable()
@@ -284,18 +285,16 @@ unsafe extern "system" fn packed_query(
 }
 
 unsafe extern "system" fn packed_add_ref(this: *mut c_void) -> u32 {
-    let count = unsafe { &packed_state(this).count };
-    count.set(count.get() + 1);
-    count.get()
+    unsafe { packed_state(this).count.fetch_add(1, Ordering::Relaxed) + 1 }
 }
 
 unsafe extern "system" fn packed_release(this: *mut c_void) -> u32 {
     let state = unsafe { packed_state(this) };
-    state.count.set(state.count.get() - 1);
-    if state.count.get() == 0 {
-        drop(unsafe { IInspectable::from_raw(state.inner.replace(null_mut())) });
+    let remaining = state.count.fetch_sub(1, Ordering::AcqRel) - 1;
+    if remaining == 0 {
+        drop(unsafe { IInspectable::from_raw(state.inner.swap(null_mut(), Ordering::AcqRel)) });
     }
-    state.count.get()
+    remaining
 }
 
 unsafe extern "system" fn packed_no_trust_level(_: *mut c_void, _: *mut i32) -> HRESULT {
@@ -327,8 +326,8 @@ static PACKED_VTABLE: IInspectable_Vtbl = IInspectable_Vtbl {
 
 fn test_packed_outer() -> Result<()> {
     let state = PackedState {
-        count: core::cell::Cell::new(1),
-        inner: core::cell::Cell::new(null_mut()),
+        count: AtomicU32::new(1),
+        inner: AtomicPtr::new(null_mut()),
     };
     let mut storage = PackedStorage {
         prefix: 0,
@@ -353,19 +352,20 @@ fn test_packed_outer() -> Result<()> {
         .ok()?;
     }
     let base = unsafe { Base::from_raw(result) };
-    assert_eq!(state.count.get(), 2);
+    assert_eq!(state.count.load(Ordering::Relaxed), 2);
 
     // `Describe` queries for the overridable interface through the outer object and releases it.
     assert_eq!(base.Describe()?, "Base(6)");
-    assert_eq!(state.count.get(), 2);
+    assert_eq!(state.count.load(Ordering::Relaxed), 2);
     drop(base);
-    assert_eq!(state.count.get(), 1);
+    assert_eq!(state.count.load(Ordering::Relaxed), 1);
 
     unsafe { packed_release(outer) };
-    assert!(state.inner.get().is_null());
+    assert!(state.inner.load(Ordering::Relaxed).is_null());
     assert_eq!(Base::Instances()?, 0);
     Ok(())
 }
+
 // A base without an outer object behaves like any other object, including weak references.
 fn test_standalone() -> Result<()> {
     // The inner object and the result are both references to the base.

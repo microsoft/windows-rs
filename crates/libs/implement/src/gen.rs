@@ -582,7 +582,9 @@ fn gen_into_composable(inputs: &ImplementInputs) -> TokenStream {
         /// # Safety
         ///
         /// A non-null `outer` must own the inner object and release it only while being
-        /// destroyed. The object does not hold a reference on the outer.
+        /// destroyed. The object does not hold a reference on the outer. The outer must be agile:
+        /// it and every interface it returns from `QueryInterface` must be safe to call from any
+        /// thread, since this object is `Send` and `Sync` and calls the outer through them.
         pub unsafe fn into_composable #generics(
             self,
             outer: ::windows_core::Ref<'_, ::windows_core::IInspectable>,

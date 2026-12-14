@@ -156,7 +156,8 @@ mod tests;
 /// With a null `outer`, `into_composable` returns an ordinary object and `inner` receives another
 /// reference to it. Otherwise, the object delegates `QueryInterface`, reference counting, and the
 /// `IInspectable` methods to `outer`, and `inner` receives the non-delegating `IInspectable` that
-/// the outer object owns. `From<BaseImpl> for Base` constructs a standalone object.
+/// the outer object owns. The outer must be agile, since the object calls it, and the interfaces
+/// it returns, from any thread. `From<BaseImpl> for Base` constructs a standalone object.
 ///
 /// | Call on `self` | Dispatches to |
 /// | --- | --- |
