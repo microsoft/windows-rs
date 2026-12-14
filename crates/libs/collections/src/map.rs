@@ -27,13 +27,7 @@ where
     K::Default: Ord,
 {
     fn First(&self) -> Result<IIterator<IKeyValuePair<K, S::Value>>> {
-        let snapshot = self
-            .map
-            .read()
-            .unwrap()
-            .iter()
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
+        let snapshot = map_view::snapshot::<K, S>(&self.map.read().unwrap());
         Ok(map_view::iterator::<K, S>(snapshot))
     }
 }
@@ -66,7 +60,7 @@ where
     }
 
     fn GetView(&self) -> Result<IMapView<K, S::Value>> {
-        let snapshot = self.map.read().unwrap().clone();
+        let snapshot = map_view::snapshot::<K, S>(&self.map.read().unwrap());
         Ok(map_view::from_storage::<K, S>(snapshot))
     }
 

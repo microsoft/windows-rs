@@ -1,5 +1,6 @@
 use super::*;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use storage::*;
 use windows_core::*;
@@ -8,7 +9,7 @@ struct StockMapView<K: RuntimeType + 'static, S: Storage>
 where
     K::Default: Ord,
 {
-    map: BTreeMap<K::Default, S::Stored>,
+    entries: Entries<K, S>,
 }
 
 // SAFETY: immutable keys and values retain the factory's threading contract, including in snapshots.
@@ -23,13 +24,33 @@ implement_decl! {
     where K: RuntimeType + 'static, S: Storage, K::Default: Ord
 }
 
+/// Entries sorted by key, shared by a view and its iterators.
+pub(crate) type Entries<K, S> = Arc<[(<K as Type>::Default, <S as Storage>::Stored)]>;
+
+/// Copies a mutable map's entries for a view or iterator.
+pub(crate) fn snapshot<K: RuntimeType, S: Storage>(
+    map: &BTreeMap<K::Default, S::Stored>,
+) -> Entries<K, S> {
+    map.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+}
+
 pub(crate) fn from_storage<K: RuntimeType, S: Storage>(
-    map: BTreeMap<K::Default, S::Stored>,
+    entries: Entries<K, S>,
 ) -> IMapView<K, S::Value>
 where
     K::Default: Ord,
 {
-    ComObject::new(StockMapView::<K, S> { map }).into_interface()
+    ComObject::new(StockMapView::<K, S> { entries }).into_interface()
+}
+
+impl<K: RuntimeType, S: Storage> StockMapView<K, S>
+where
+    K::Default: Ord,
+{
+    fn find(&self, key: &K::Default) -> Option<&S::Stored> {
+        let index = self.entries.binary_search_by(|(k, _)| k.cmp(key)).ok()?;
+        Some(&self.entries[index].1)
+    }
 }
 
 impl<K: RuntimeType, S: Storage> IIterable_Impl<IKeyValuePair<K, S::Value>>
@@ -38,12 +59,7 @@ where
     K::Default: Ord,
 {
     fn First(&self) -> Result<IIterator<IKeyValuePair<K, S::Value>>> {
-        Ok(iterator::<K, S>(
-            self.map
-                .iter()
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect(),
-        ))
+        Ok(iterator::<K, S>(self.entries.clone()))
     }
 }
 
@@ -53,18 +69,17 @@ where
 {
     fn Lookup(&self, key: Ref<K>) -> Result<S::Value> {
         S::get(
-            self.map
-                .get(ref_as_default::<K>(&key))
+            self.find(ref_as_default::<K>(&key))
                 .ok_or_else(|| Error::from(E_BOUNDS))?,
         )
     }
 
     fn Size(&self) -> Result<u32> {
-        Ok(self.map.len().try_into()?)
+        Ok(self.entries.len().try_into()?)
     }
 
     fn HasKey(&self, key: Ref<K>) -> Result<bool> {
-        Ok(self.map.contains_key(ref_as_default::<K>(&key)))
+        Ok(self.find(ref_as_default::<K>(&key)).is_some())
     }
 
     fn Split(
@@ -79,7 +94,7 @@ where
 }
 
 struct StockMapIterator<K: RuntimeType + 'static, S: Storage> {
-    snapshot: Vec<(K::Default, S::Stored)>,
+    snapshot: Entries<K, S>,
     current: AtomicUsize,
 }
 
@@ -95,7 +110,7 @@ implement_decl! {
 }
 
 pub(crate) fn iterator<K: RuntimeType, S: Storage>(
-    snapshot: Vec<(K::Default, S::Stored)>,
+    snapshot: Entries<K, S>,
 ) -> IIterator<IKeyValuePair<K, S::Value>> {
     ComObject::new(StockMapIterator::<K, S> {
         snapshot,
@@ -177,7 +192,7 @@ where
     /// thread and in every apartment where this collection or its derived objects are used. The
     /// caller must enforce this for their complete lifetime. `IAgileObject` does not prove it.
     pub unsafe fn from_unchecked(map: BTreeMap<K::Default, V::Default>) -> Self {
-        from_storage::<K, Direct<V>>(map)
+        from_storage::<K, Direct<V>>(map.into_iter().collect())
     }
 }
 
@@ -191,10 +206,10 @@ where
     /// initialization and apartment dispatch remain the caller's responsibility.
     /// Non-null values require Windows.
     pub fn from_marshaled(map: BTreeMap<K::Default, Option<V>>) -> Result<Self> {
-        let map = map
+        let entries = map
             .into_iter()
             .map(|(key, value)| Ok((key, Marshaled::<V>::prepare(value)?)))
             .collect::<Result<_>>()?;
-        Ok(from_storage::<K, Marshaled<V>>(map))
+        Ok(from_storage::<K, Marshaled<V>>(entries))
     }
 }
