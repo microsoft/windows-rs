@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
-    ComposeBase, DYNAMIC_CAST_IID, GUID, HRESULT, IInspectable, IUnknown, Interface, InterfaceRef,
+    ComposeBase, DYNAMIC_CAST_IID, GUID, HRESULT, IInspectable, IUnknown, IUnknown_Vtbl, Interface,
+    InterfaceRef,
 };
 use core::cell::UnsafeCell;
 use core::ffi::c_void;
@@ -207,6 +208,17 @@ impl<const N: usize, B: ComBase, T> ComCell<N, B, T> {
             E_NOINTERFACE
         }
     }
+
+    /// Queries the inner object of the object's composed base class for `I`.
+    ///
+    /// The inner object does not delegate to the outer object, so overridable methods called
+    /// through the result run the base class's implementation rather than an override.
+    pub fn base<I: Interface>(&self) -> crate::Result<I> {
+        match unsafe { (*self.0.get()).base.get() } {
+            Some(base) => base.cast(),
+            None => Err(E_NOINTERFACE.into()),
+        }
+    }
 }
 
 impl<const N: usize, T> ComCell<N, ComposeBase, T> {
@@ -233,6 +245,174 @@ impl<const N: usize, T> ComCell<N, ComposeBase, T> {
                 core::mem::transmute::<IUnknown, IInspectable>(identity),
                 ComposeBase::slot(base),
             )
+        }
+    }
+}
+
+impl<const N: usize, B: ComBase, T> ComCell<N, ComposableBase<B>, T> {
+    /// Returns the controlling outer, or `None` for a standalone object.
+    #[inline(always)]
+    pub fn outer(&self) -> Option<&IInspectable> {
+        // SAFETY: a nullable interface pointer has the layout of `Option<IInspectable>`.
+        unsafe {
+            (*core::ptr::from_ref(&(*self.0.get()).base.outer).cast::<Option<IInspectable>>())
+                .as_ref()
+        }
+    }
+
+    /// Publishes a heap-allocated composable object and returns its inner object, which owns the
+    /// object's initial reference.
+    ///
+    /// With an outer, the inner object is the non-delegating last interface. Without an outer, it
+    /// is interface 0 of a standalone object.
+    ///
+    /// # Safety
+    ///
+    /// `this` must point to an unpublished object allocated with `object_into_raw` whose last
+    /// interface is the inner vtable. A non-null outer must own the inner object and must not
+    /// release it until the outer is destroyed.
+    pub unsafe fn compose_outer(this: *mut Self, outer: Option<&IInspectable>) -> IInspectable {
+        const {
+            assert!(N > 1, "composable objects require an inner interface");
+        };
+
+        unsafe {
+            let outer = outer.map_or(null_mut(), Interface::as_raw);
+            (*Self::layout(this)).base.outer = outer;
+            let index = if outer.is_null() { 0 } else { N - 1 };
+            IInspectable::from_raw((*this).interface(index))
+        }
+    }
+
+    /// Returns a new reference to the identity of a composable object: a delegating reference
+    /// counted on the outer, if any, or interface 0 of a standalone object.
+    ///
+    /// # Safety
+    ///
+    /// `this` must point to a live object published by [`ComCell::compose_outer`].
+    pub unsafe fn identity<Identity: Interface>(this: *const Self) -> Identity {
+        const {
+            assert!(
+                Identity::INSPECTABLE,
+                "composable objects require an IInspectable identity"
+            );
+        };
+
+        unsafe {
+            Identity::from_raw_borrowed(&(*this).interface(0))
+                .unwrap()
+                .clone()
+        }
+    }
+
+    /// Implements the delegating `QueryInterface` of a composable object.
+    ///
+    /// # Safety
+    ///
+    /// As for [`ComCell::query_interface`].
+    #[inline(always)]
+    pub unsafe fn query_delegating<Identity: Interface>(
+        &self,
+        iid: *const GUID,
+        interface: *mut *mut c_void,
+        agile: bool,
+        find: impl FnOnce(&GUID) -> Option<usize>,
+    ) -> HRESULT {
+        unsafe {
+            match self.outer() {
+                Some(outer) => (outer.vtable().base.QueryInterface)(outer.as_raw(), iid, interface),
+                None => self.query_interface::<Identity>(iid, interface, agile, None, find),
+            }
+        }
+    }
+
+    /// Implements the delegating `AddRef` of a composable object.
+    #[inline(always)]
+    pub fn add_ref_delegating(&self) -> u32 {
+        match self.outer() {
+            Some(outer) => unsafe { (outer.vtable().base.AddRef)(outer.as_raw()) },
+            None => self.count().add_ref(),
+        }
+    }
+
+    /// Releases the outer of a composed object, or returns `None` for a standalone object.
+    ///
+    /// # Safety
+    ///
+    /// `this` must point to a live object. It may be freed when this returns `Some`.
+    #[inline(always)]
+    pub unsafe fn release_outer(this: *const Self) -> Option<u32> {
+        unsafe {
+            // Copy the outer first: releasing it may free this object.
+            let outer = (*Self::layout(this.cast_mut())).base.outer;
+            if outer.is_null() {
+                None
+            } else {
+                Some(((*outer.cast::<*const IUnknown_Vtbl>()).read().Release)(
+                    outer,
+                ))
+            }
+        }
+    }
+
+    /// Implements the non-delegating `QueryInterface` of a composable object.
+    ///
+    /// `IUnknown` and `IInspectable` return the inner object itself. Implemented interfaces are
+    /// counted through the delegating `AddRef`. Other queries go to the object's own composed base,
+    /// if any. Weak references, agility, and dynamic casting belong to the outer and are not
+    /// answered here.
+    ///
+    /// # Safety
+    ///
+    /// As for [`ComCell::query_interface`].
+    #[inline(always)]
+    pub unsafe fn query_inner(
+        &self,
+        iid: *const GUID,
+        interface: *mut *mut c_void,
+        find: impl FnOnce(&GUID) -> Option<usize>,
+    ) -> HRESULT {
+        unsafe {
+            if iid.is_null() || interface.is_null() {
+                return E_POINTER;
+            }
+
+            let iid = &*iid;
+
+            if *iid == IUnknown::IID || *iid == IInspectable::IID {
+                *interface = self.interface(N - 1);
+                self.count().add_ref();
+                return HRESULT(0);
+            }
+
+            if let Some(index) = find(iid) {
+                *interface = self.interface(index);
+                self.add_ref_delegating();
+                return HRESULT(0);
+            }
+
+            if let Some(base) = (*self.0.get()).base.get() {
+                return base.query(iid, interface);
+            }
+
+            *interface = null_mut();
+            E_NOINTERFACE
+        }
+    }
+}
+
+impl<const N: usize, T> ComCell<N, ComposableBase<ComposeBase>, T> {
+    /// Returns the identity and base slot that a composable object passes to its own base class.
+    ///
+    /// # Safety
+    ///
+    /// `this` must point to an object published by [`ComCell::compose_outer`] whose base has not
+    /// been composed, and the returned slot must not outlive the object.
+    pub unsafe fn compose_base<'a>(this: *mut Self) -> ComposeOuter<'a> {
+        unsafe {
+            let identity = Self::identity::<IInspectable>(this);
+            let base = &raw mut (*Self::layout(this)).base.base;
+            ComposeOuter::new(identity, ComposeBase::slot(base))
         }
     }
 }

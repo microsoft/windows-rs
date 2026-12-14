@@ -123,6 +123,87 @@ mod tests;
 /// let interface: IUnknown = object.clone().into_interface();
 /// assert_eq!(interface, object.as_interface::<IUnknown>().to_owned());
 /// ```
+///
+/// # Composable classes
+///
+/// `Composable = true` implements an unsealed WinRT runtime class that other classes can derive
+/// from. The runtime class comes first, followed by its overridable and protected interfaces:
+///
+/// ```ignore
+/// #[implement(Base, IBaseOverrides, IBaseProtected, Composable = true)]
+/// struct BaseImpl(i32);
+///
+/// impl IBase_Impl for BaseImpl_Impl {
+///     fn Describe(&self) -> Result<HSTRING> {
+///         // Calls through the outer object, so a derived override wins.
+///         let name = self.as_interface::<Base>().Name()?;
+///         Ok(format!("{}({})", name.to_string_lossy(), self.0).into())
+///     }
+/// }
+///
+/// impl IBaseFactory_Impl for Factory_Impl {
+///     unsafe fn WithValue(
+///         &self,
+///         value: i32,
+///         outer: Ref<IInspectable>,
+///         inner: OutRef<IInspectable>,
+///     ) -> Result<Base> {
+///         unsafe { BaseImpl(value).into_composable(outer, inner) }
+///     }
+/// }
+/// ```
+///
+/// With a null `outer`, `into_composable` returns an ordinary object and `inner` receives another
+/// reference to it. Otherwise, the object delegates `QueryInterface`, reference counting, and the
+/// `IInspectable` methods to `outer`, and `inner` receives the non-delegating `IInspectable` that
+/// the outer object owns. `From<BaseImpl> for Base` constructs a standalone object.
+///
+/// | Call on `self` | Dispatches to |
+/// | --- | --- |
+/// | `as_interface::<Base>()` | The outer object, including derived overrides |
+/// | `as_interface::<IBaseOverrides>()` | This implementation |
+/// | `to_interface::<I>()` | An owned reference that keeps the outer object alive |
+///
+/// A composable object has no `ComObject`, so `cast_object` cannot find it. The aggregated inner
+/// object answers only `IUnknown`, `IInspectable`, and the declared interfaces; weak references,
+/// `IAgileObject`, and `IMarshal` come from the outer object.
+///
+/// Adding `Compose = true` implements a composable class that derives from another composable
+/// class. `into_composable` then takes a closure that composes the base class, and there is no
+/// `From` conversion. The object declares the base class's overridable interfaces that it
+/// overrides; queries for anything else reach the base:
+///
+/// ```ignore
+/// #[implement(Middle, IMiddleOverrides, IBaseOverrides, Composable = true, Compose = true)]
+/// struct MiddleImpl;
+///
+/// impl IMiddleFactory_Impl for Factory_Impl {
+///     unsafe fn WithValue(
+///         &self,
+///         value: i32,
+///         outer: Ref<IInspectable>,
+///         inner: OutRef<IInspectable>,
+///     ) -> Result<Middle> {
+///         unsafe {
+///             MiddleImpl.into_composable(outer, inner, |base| {
+///                 Base::WithValue_compose(value, base)
+///             })
+///         }
+///     }
+/// }
+/// ```
+///
+/// Any `Compose = true` object can call the base class's implementation of an overridable method
+/// with `base`, which queries the base's inner object and so does not dispatch to an override:
+///
+/// ```ignore
+/// impl IBaseOverrides_Impl for MiddleImpl_Impl {
+///     fn Name(&self) -> Result<HSTRING> {
+///         let base = self.base::<IBaseOverrides>()?.Name()?;
+///         Ok(format!("Middle:{}", base.to_string_lossy()).into())
+///     }
+/// }
+/// ```
 #[proc_macro_attribute]
 pub fn implement(
     attributes: proc_macro::TokenStream,
@@ -147,6 +228,13 @@ fn implement_core(
         return syn::Error::new_spanned(union.union_token, "expected a struct or enum")
             .into_compile_error();
     }
+    if attributes.composable && attributes.implement.is_empty() {
+        return syn::Error::new(
+            proc_macro2::Span::call_site(),
+            "`Composable` requires the runtime class as the first interface",
+        )
+        .into_compile_error();
+    }
 
     let inputs = ImplementInputs {
         original_ident: original_type.ident.clone(),
@@ -154,6 +242,7 @@ fn implement_core(
         trust_level: attributes.trust_level,
         agile: attributes.agile,
         compose: attributes.compose,
+        composable: attributes.composable,
         impl_ident: quote::format_ident!("{}_Impl", &original_type.ident),
         constraints: {
             let ident = &original_type.ident;
@@ -221,6 +310,9 @@ struct ImplementInputs {
     /// Determines whether the object can aggregate a composable WinRT class.
     compose: bool,
 
+    /// Determines whether the object can be the base of a composed WinRT class.
+    composable: bool,
+
     /// The identifier of the `Foo_Impl` type.
     impl_ident: syn::Ident,
 
@@ -277,6 +369,7 @@ struct ImplementAttributes {
     pub trust_level: usize,
     pub agile: bool,
     pub compose: bool,
+    pub composable: bool,
 }
 
 impl syn::parse::Parse for ImplementAttributes {
@@ -331,6 +424,7 @@ impl ImplementAttributes {
             UseTree2::TrustLevel(input) => self.trust_level = *input,
             UseTree2::Agile(agile) => self.agile = *agile,
             UseTree2::Compose(compose) => self.compose = *compose,
+            UseTree2::Composable(composable) => self.composable = *composable,
         }
 
         Ok(())
@@ -344,6 +438,7 @@ enum UseTree2 {
     TrustLevel(usize),
     Agile(bool),
     Compose(bool),
+    Composable(bool),
 }
 
 impl UseTree2 {
@@ -448,6 +543,18 @@ impl syn::parse::Parse for UseTree2 {
                         _ => Err(syn::parse::Error::new(
                             span,
                             "`Compose` must be `true` or `false`",
+                        )),
+                    }
+                } else if ident == "Composable" {
+                    input.parse::<syn::Token![=]>()?;
+                    let span = input.span();
+                    let value = input.call(syn::Ident::parse_any)?;
+                    match value.to_string().as_str() {
+                        "true" => Ok(Self::Composable(true)),
+                        "false" => Ok(Self::Composable(false)),
+                        _ => Err(syn::parse::Error::new(
+                            span,
+                            "`Composable` must be `true` or `false`",
                         )),
                     }
                 } else {

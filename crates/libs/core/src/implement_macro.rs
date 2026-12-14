@@ -371,7 +371,7 @@ macro_rules! __implement_decl {
         { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] [$agile:literal] $vis:vis $name:ident $impl_name:ident }
         $first:ty
     ) => {
-        impl<$($gp),*> $crate::Compose for $name<$($gp),*> where $($wc)* {
+        unsafe impl<$($gp),*> $crate::Compose for $name<$($gp),*> where $($wc)* {
             unsafe fn compose<'a>(
                 implementation: Self,
             ) -> ($crate::IInspectable, &'a mut ::core::option::Option<$crate::IInspectable>) {
@@ -380,6 +380,18 @@ macro_rules! __implement_decl {
                     let this = $crate::Interface::as_raw(&identity) as *mut $impl_name<$($gp),*>;
                     $crate::imp::ComCell::compose::<$first>(&raw mut (*this).__com, identity)
                 }
+            }
+        }
+
+        impl<$($gp),*> $impl_name<$($gp),*> where $($wc)* {
+            /// Queries the inner object of the composed base class for an interface.
+            ///
+            /// Overridable methods called through the result run the base class's
+            /// implementation, not this object's overrides, so an override can extend the base
+            /// behavior.
+            #[allow(dead_code)]
+            pub fn base<__I: $crate::Interface>(&self) -> $crate::Result<__I> {
+                self.__com.base()
             }
         }
     };

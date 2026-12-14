@@ -99,7 +99,7 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IInspectable
 );
 impl IConstructedFactory {
-    pub fn CreateInstance<P0>(
+    pub unsafe fn CreateInstance<P0>(
         &self,
         outer: P0,
         inner: &mut Option<windows_core::IInspectable>,

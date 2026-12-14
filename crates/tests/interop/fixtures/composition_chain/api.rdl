@@ -1,0 +1,85 @@
+use Windows::Foundation::Metadata::*;
+
+#[winrt]
+mod CompositionChain {
+    // A composable base class implemented in Rust.
+    #[unsealed]
+    #[Composable(IBaseFactory, Public, 1)]
+    #[Static(IBaseStatics, 1)]
+    class Base {
+        IBase,
+        #[Overridable]
+        IBaseOverrides,
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBase {
+        #[get]
+        Value: i32;
+
+        // Calls the overridable `Name` through the outermost object.
+        fn Describe(&self) -> String;
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseOverrides {
+        fn Name(&self) -> String;
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseFactory {
+        fn WithValue(
+            &self, #[in] value: i32, #[in] outer: Object, #[out] inner: &mut Object
+        ) -> Base;
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseStatics {
+        #[get]
+        Instances: i32;
+    }
+
+    // A composable class implemented in Rust that derives from `Base` and overrides `Name`, so
+    // that each client can derive from a two-level hierarchy.
+    #[unsealed]
+    #[Composable(IMiddleFactory, Public, 1)]
+    #[Static(IMiddleStatics, 1)]
+    class Middle: Base {
+        IMiddle,
+        #[Overridable]
+        IMiddleOverrides,
+    }
+
+    #[ExclusiveTo(Middle)]
+    #[guid(auto)]
+    interface IMiddle {
+        // Calls the overridable `Title` and the base class's `Describe` through the outermost
+        // object.
+        fn Greet(&self) -> String;
+    }
+
+    #[ExclusiveTo(Middle)]
+    #[guid(auto)]
+    interface IMiddleOverrides {
+        fn Title(&self) -> String;
+    }
+
+    #[ExclusiveTo(Middle)]
+    #[guid(auto)]
+    interface IMiddleFactory {
+        fn WithValue(
+            &self, #[in] value: i32, #[in] outer: Object, #[out] inner: &mut Object
+        ) -> Middle;
+    }
+
+    #[ExclusiveTo(Middle)]
+    #[guid(auto)]
+    interface IMiddleStatics {
+        #[get]
+        MiddleInstances: i32;
+    }
+}

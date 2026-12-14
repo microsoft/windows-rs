@@ -58,39 +58,43 @@ impl RuntimeType for IInspectable {
 
 impl RuntimeName for IInspectable {}
 
+/// Implements `GetIids` for Rust objects, which do not report their interfaces.
+pub(crate) unsafe extern "system" fn get_iids(
+    _: *mut c_void,
+    count: *mut u32,
+    values: *mut *mut GUID,
+) -> HRESULT {
+    unsafe {
+        if count.is_null() || values.is_null() {
+            return imp::E_POINTER;
+        }
+        // Interface IDs are type-specific, so this does not need an instance pointer.
+        *count = 0;
+        *values = null_mut();
+        HRESULT(0)
+    }
+}
+
+/// Implements `GetRuntimeClassName` with the runtime name of `T`.
+pub(crate) unsafe extern "system" fn get_runtime_class_name<T: RuntimeName>(
+    _: *mut c_void,
+    value: *mut *mut c_void,
+) -> HRESULT {
+    unsafe {
+        if value.is_null() {
+            return imp::E_POINTER;
+        }
+
+        let name = T::RUNTIME_CLASS_NAME;
+        let name_str = core::str::from_utf8_unchecked(name.as_slice());
+        *value = core::mem::transmute::<HSTRING, *mut c_void>(name_str.into());
+
+        HRESULT(0)
+    }
+}
+
 impl IInspectable_Vtbl {
     pub const fn new<Identity: IUnknownImpl, const OFFSET: isize>() -> Self {
-        unsafe extern "system" fn GetIids(
-            _: *mut c_void,
-            count: *mut u32,
-            values: *mut *mut GUID,
-        ) -> HRESULT {
-            unsafe {
-                if count.is_null() || values.is_null() {
-                    return imp::E_POINTER;
-                }
-                // Interface IDs are type-specific, so this does not need an instance pointer.
-                *count = 0;
-                *values = null_mut();
-                HRESULT(0)
-            }
-        }
-        unsafe extern "system" fn GetRuntimeClassName<T: RuntimeName>(
-            _: *mut c_void,
-            value: *mut *mut c_void,
-        ) -> HRESULT {
-            unsafe {
-                if value.is_null() {
-                    return imp::E_POINTER;
-                }
-
-                let name = T::RUNTIME_CLASS_NAME;
-                let name_str = core::str::from_utf8_unchecked(name.as_slice());
-                *value = core::mem::transmute::<HSTRING, *mut c_void>(name_str.into());
-
-                HRESULT(0)
-            }
-        }
         unsafe extern "system" fn GetTrustLevel<T: IUnknownImpl, const OFFSET: isize>(
             this: *mut c_void,
             value: *mut i32,
@@ -103,11 +107,21 @@ impl IInspectable_Vtbl {
                 (*this).GetTrustLevel(value)
             }
         }
-        Self {
-            base: IUnknown_Vtbl::new::<Identity, OFFSET>(),
-            GetIids,
-            GetRuntimeClassName: GetRuntimeClassName::<Identity::Identity>,
-            GetTrustLevel: GetTrustLevel::<Identity, OFFSET>,
+        // Only composable objects instantiate the delegating functions.
+        if Identity::COMPOSABLE {
+            Self {
+                base: IUnknown_Vtbl::new::<Identity, OFFSET>(),
+                GetIids: imp::delegating_get_iids::<Identity, OFFSET>,
+                GetRuntimeClassName: imp::delegating_get_runtime_class_name::<Identity, OFFSET>,
+                GetTrustLevel: GetTrustLevel::<Identity, OFFSET>,
+            }
+        } else {
+            Self {
+                base: IUnknown_Vtbl::new::<Identity, OFFSET>(),
+                GetIids: get_iids,
+                GetRuntimeClassName: get_runtime_class_name::<Identity::Identity>,
+                GetTrustLevel: GetTrustLevel::<Identity, OFFSET>,
+            }
         }
     }
 }
