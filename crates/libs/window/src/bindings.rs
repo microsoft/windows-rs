@@ -15,6 +15,7 @@ windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(
 ))]
 windows_core::link!("user32.dll" "system" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG_PTR);
 windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
+windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjectsEx(ncount : DWORD, phandles : *const HANDLE, dwmilliseconds : DWORD, dwwakemask : DWORD, dwflags : DWORD) -> DWORD);
 windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT, wremovemsg : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
 windows_core::link!("user32.dll" "system" fn RegisterClassW(lpwndclass : *const WNDCLASSW) -> ATOM);
@@ -43,6 +44,7 @@ pub struct DPI_AWARENESS_CONTEXT__ {
 }
 pub type DWORD = u32;
 pub const GWLP_USERDATA: i32 = -21;
+pub type HANDLE = *mut core::ffi::c_void;
 pub type HBRUSH = *mut HBRUSH__;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -98,6 +100,7 @@ impl Default for MSG {
         unsafe { core::mem::zeroed() }
     }
 }
+pub const MWMO_INPUTAVAILABLE: i32 = 4;
 pub const PM_REMOVE: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -105,6 +108,7 @@ pub struct POINT {
     pub x: LONG,
     pub y: LONG,
 }
+pub const QS_ALLINPUT: i32 = 7423;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {
@@ -115,6 +119,7 @@ pub struct RECT {
 }
 pub const SW_SHOWNORMAL: i32 = 1;
 pub type UINT = u32;
+pub const WAIT_FAILED: DWORD = 4294967295;
 pub const WM_CLOSE: i32 = 16;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_MOVE: i32 = 3;

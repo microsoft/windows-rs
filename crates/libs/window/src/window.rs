@@ -301,38 +301,38 @@ pub fn run() {
 }
 
 /// Runs a message loop driven by `render`. `render` is called whenever no
-/// messages are pending; return `Ok(true)` to keep rendering immediately (for
-/// continuous animation) or `Ok(false)` to wait for the next message before
-/// rendering again (event-driven, e.g. when occluded or idle). Returns when the
-/// window is closed, or early if `render` returns an error.
+/// messages are pending, including after messages sent from other threads,
+/// which are handled while waiting; return `Ok(true)` to keep rendering
+/// immediately (for continuous animation) or `Ok(false)` to wait for the next
+/// message before rendering again (event-driven, e.g. when occluded or idle).
+/// Returns when the window is closed, or early if `render` returns an error.
 pub fn run_with<F>(mut render: F) -> Result<()>
 where
     F: FnMut() -> Result<bool>,
 {
     unsafe {
         let mut message = MSG::default();
-        let mut animating = true;
         loop {
-            if animating {
-                while PeekMessageW(&mut message, core::ptr::null_mut(), 0, 0, PM_REMOVE as u32)
-                    .as_bool()
-                {
-                    if message.message == WM_QUIT as u32 {
-                        return Ok(());
-                    }
-                    _ = TranslateMessage(&message);
-                    DispatchMessageW(&message);
-                }
-            } else if GetMessageW(&mut message, core::ptr::null_mut(), 0, 0).as_bool() {
+            while PeekMessageW(&mut message, core::ptr::null_mut(), 0, 0, PM_REMOVE as u32)
+                .as_bool()
+            {
                 if message.message == WM_QUIT as u32 {
                     return Ok(());
                 }
                 _ = TranslateMessage(&message);
                 DispatchMessageW(&message);
-            } else {
-                return Ok(());
             }
-            animating = render()?;
+            if !render()?
+                && MsgWaitForMultipleObjectsEx(
+                    0,
+                    core::ptr::null(),
+                    u32::MAX,
+                    QS_ALLINPUT as u32,
+                    MWMO_INPUTAVAILABLE as u32,
+                ) == WAIT_FAILED
+            {
+                return Err(Error::from_thread());
+            }
         }
     }
 }
