@@ -211,8 +211,9 @@ impl<const N: usize, B: ComBase, T> ComCell<N, B, T> {
 
     /// Queries the inner object of the object's composed base class for `I`.
     ///
-    /// The inner object does not delegate to the outer object, so overridable methods called
-    /// through the result run the base class's implementation rather than an override.
+    /// Methods of `I` called through the result run the base class's implementation rather than
+    /// an override. Queries from the result reach the outer object, so a class method from another
+    /// interface may dispatch to an override; request the declaring interface instead.
     pub fn base<I: ComposableInterface>(&self) -> crate::Result<I> {
         match unsafe { (*self.0.get()).base.get() } {
             Some(base) => base.cast(),

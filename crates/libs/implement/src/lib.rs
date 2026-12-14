@@ -196,6 +196,8 @@ mod tests;
 ///
 /// Any `Compose = true` object can call the base class's implementation of an overridable method
 /// with `base`, which queries the base's inner object and so does not dispatch to an override.
+/// Only methods of the requested interface bypass overrides; calling `Name` through
+/// `base::<Base>()` queries the outer object for `IBaseOverrides` and reaches the override again.
 /// `base` accepts the base classes and their exclusive instance interfaces, including protected
 /// interfaces, which bindgen marks with `ComposableInterface`:
 ///

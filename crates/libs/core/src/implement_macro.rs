@@ -389,9 +389,10 @@ macro_rules! __implement_decl {
         impl<$($gp),*> $impl_name<$($gp),*> where $($wc)* {
             /// Queries the inner object of the composed base class for an interface.
             ///
-            /// Overridable methods called through the result run the base class's
-            /// implementation, not this object's overrides, so an override can extend the base
-            /// behavior.
+            /// Methods of the requested interface run the base class's implementation, not this
+            /// object's overrides, so an override can extend the base behavior. Request the
+            /// interface that declares the method: other methods on the result, such as class
+            /// methods from overridable interfaces, query the outer object and can reach an override.
             #[allow(dead_code)]
             pub fn base<__I: $crate::ComposableInterface>(&self) -> $crate::Result<__I> {
                 self.__com.base()
