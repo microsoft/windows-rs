@@ -3,8 +3,8 @@ use super::*;
 #[derive(Default)]
 pub struct Layout {
     modules: BTreeMap<String, Self>,
-    winrt: BTreeMap<String, Vec<String>>,
-    win32: BTreeMap<String, Vec<String>>,
+    winrt: BTreeMap<String, Vec<TokenStream>>,
+    win32: BTreeMap<String, Vec<TokenStream>>,
 }
 
 impl Layout {
@@ -16,7 +16,7 @@ impl Layout {
         }
     }
 
-    pub fn insert(&mut self, namespace: &str, name: &str, winrt: bool, tokens: String) {
+    pub fn insert(&mut self, namespace: &str, name: &str, winrt: bool, tokens: TokenStream) {
         if let Some((first, rest)) = namespace.split_once('.') {
             self.modules
                 .entry(first.to_string())
@@ -49,40 +49,25 @@ impl Layout {
         self.winrt.is_empty() && self.modules.values().all(|m| m.is_all_win32())
     }
 
-    fn to_module_plain(&self, name: &str) -> String {
-        let name = write_ident(name).to_string();
-        let has_content =
-            !self.modules.is_empty() || !self.winrt.is_empty() || !self.win32.is_empty();
-
-        if !has_content {
-            return String::new();
+    fn into_module_plain(self, name: &str) -> TokenStream {
+        if self.modules.is_empty() && self.winrt.is_empty() && self.win32.is_empty() {
+            return TokenStream::new();
         }
 
-        let mut output = String::new();
-        output.push_str("mod ");
-        output.push_str(&name);
-        output.push('{');
+        let mut body = TokenStream::new();
 
-        for (name, module) in &self.modules {
-            output.push_str(&module.to_module_plain(name));
+        for (name, module) in self.modules {
+            body.extend(module.into_module_plain(&name));
         }
 
-        for items in self.winrt.values().chain(self.win32.values()) {
-            let mut items = items.clone();
-            items.sort_by_cached_key(|item| formatter::format(item));
-            for tokens in &items {
-                output.push_str(tokens);
-            }
+        for items in self.winrt.into_values().chain(self.win32.into_values()) {
+            push_items(&mut body, items);
         }
 
-        output.push('}');
-        output
+        module(None, name, body)
     }
 
-    fn to_module(&self, name: &str) -> String {
-        let name = write_ident(name).to_string();
-        let mut output = String::new();
-
+    fn into_module(self, name: &str) -> TokenStream {
         let has_modules = !self.modules.is_empty();
         let has_winrt = !self.winrt.is_empty();
         let has_win32 = !self.win32.is_empty();
@@ -92,102 +77,84 @@ impl Layout {
         // This applies whether the winrt items are direct children or live only in nested
         // modules.
         if !has_win32 && has_modules && self.modules.values().all(|m| m.is_all_winrt()) {
-            output.push_str("#[winrt] mod ");
-            output.push_str(&name);
-            output.push('{');
-
-            for (name, module) in &self.modules {
-                output.push_str(&module.to_module_plain(name));
+            let mut body = TokenStream::new();
+            for (name, module) in self.modules {
+                body.extend(module.into_module_plain(&name));
             }
-
-            for items in self.winrt.values() {
-                let mut items = items.clone();
-                items.sort_by_cached_key(|item| formatter::format(item));
-                for tokens in &items {
-                    output.push_str(tokens);
-                }
+            for items in self.winrt.into_values() {
+                push_items(&mut body, items);
             }
-
-            output.push('}');
-            return output;
+            return module(Some("winrt"), name, body);
         }
 
         // Symmetric case for win32.
         if !has_winrt && has_modules && self.modules.values().all(|m| m.is_all_win32()) {
-            output.push_str("#[win32] mod ");
-            output.push_str(&name);
-            output.push('{');
-
-            for (name, module) in &self.modules {
-                output.push_str(&module.to_module_plain(name));
+            let mut body = TokenStream::new();
+            for (name, module) in self.modules {
+                body.extend(module.into_module_plain(&name));
             }
-
-            for items in self.win32.values() {
-                let mut items = items.clone();
-                items.sort_by_cached_key(|item| formatter::format(item));
-                for tokens in &items {
-                    output.push_str(tokens);
-                }
+            for items in self.win32.into_values() {
+                push_items(&mut body, items);
             }
-
-            output.push('}');
-            return output;
+            return module(Some("win32"), name, body);
         }
 
+        let mut output = TokenStream::new();
+
         if has_modules {
-            output.push_str("mod ");
-            output.push_str(&name);
-            output.push('{');
-
-            for (name, module) in &self.modules {
-                output.push_str(&module.to_module(name));
+            let mut body = TokenStream::new();
+            for (name, module) in self.modules {
+                body.extend(module.into_module(&name));
             }
-
-            output.push('}');
+            output.extend(module(None, name, body));
         }
 
         if has_winrt {
-            output.push_str("#[winrt] mod ");
-            output.push_str(&name);
-            output.push('{');
-
-            for items in self.winrt.values() {
-                let mut items = items.clone();
-                items.sort_by_cached_key(|item| formatter::format(item));
-                for tokens in &items {
-                    output.push_str(tokens);
-                }
+            let mut body = TokenStream::new();
+            for items in self.winrt.into_values() {
+                push_items(&mut body, items);
             }
-
-            output.push('}');
+            output.extend(module(Some("winrt"), name, body));
         }
 
         if has_win32 {
-            output.push_str("#[win32] mod ");
-            output.push_str(&name);
-            output.push('{');
-
-            for items in self.win32.values() {
-                let mut items = items.clone();
-                items.sort_by_cached_key(|item| formatter::format(item));
-                for tokens in &items {
-                    output.push_str(tokens);
-                }
+            let mut body = TokenStream::new();
+            for items in self.win32.into_values() {
+                push_items(&mut body, items);
             }
-
-            output.push('}');
+            output.extend(module(Some("win32"), name, body));
         }
 
         output
     }
+
+    /// Formats the layout as RDL source.
+    pub fn format(self) -> String {
+        let mut output = TokenStream::new();
+        for (name, module) in self.modules {
+            output.extend(module.into_module(&name));
+        }
+        formatter::format_tokens(output)
+    }
 }
 
-impl std::fmt::Display for Layout {
-    fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
-        for (name, module) in &self.modules {
-            write!(fmt, "{}", module.to_module(name))?;
-        }
+/// Appends same-named items in formatted order.
+fn push_items(body: &mut TokenStream, mut items: Vec<TokenStream>) {
+    items.sort_by_cached_key(|item| formatter::format_tokens(item.clone()));
+    body.extend(items);
+}
 
-        Ok(())
+fn module(kind: Option<&str>, name: &str, body: TokenStream) -> TokenStream {
+    let name = write_ident(name);
+    let mut tokens = TokenStream::new();
+    if let Some(kind) = kind {
+        let kind = proc_macro2::Ident::new(kind, Span::call_site());
+        tokens.extend(quote! { #[#kind] });
     }
+    tokens.extend(quote! { mod #name });
+    tokens.extend([proc_macro2::TokenTree::Group(proc_macro2::Group::new(
+        proc_macro2::Delimiter::Brace,
+        body,
+    ))]);
+    tokens
 }
