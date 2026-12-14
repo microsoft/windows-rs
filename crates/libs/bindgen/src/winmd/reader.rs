@@ -130,52 +130,19 @@ fn has_numerics(index: &windows_metadata::reader::Index) -> bool {
     false
 }
 
-type CachedTypes = Arc<OnceLock<Arc<[Type]>>>;
+type Members = HashMap<&'static str, Vec<(Field, i32)>>;
+type Resolved = Arc<OnceLock<Arc<[Type]>>>;
 
-/// Looks up cached names by borrowed strings. Hashing and equality match `TypeName`.
-trait NameKey {
-    fn key(&self) -> (&str, &str);
+#[derive(Default)]
+struct Namespace {
+    // Unscoped enum members, collected on first use.
+    members: OnceLock<Members>,
+    types: RwLock<HashMap<&'static str, Resolved>>,
 }
-
-impl NameKey for TypeName {
-    fn key(&self) -> (&str, &str) {
-        (self.0, self.1)
-    }
-}
-
-impl NameKey for (&str, &str) {
-    fn key(&self) -> (&str, &str) {
-        *self
-    }
-}
-
-impl<'a> std::borrow::Borrow<dyn NameKey + 'a> for TypeName {
-    fn borrow(&self) -> &(dyn NameKey + 'a) {
-        self
-    }
-}
-
-impl std::hash::Hash for dyn NameKey + '_ {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        let (namespace, name) = self.key();
-        namespace.hash(state);
-        name.hash(state);
-    }
-}
-
-impl PartialEq for dyn NameKey + '_ {
-    fn eq(&self, other: &Self) -> bool {
-        self.key() == other.key()
-    }
-}
-
-impl Eq for dyn NameKey + '_ {}
 
 pub struct Reader {
     index: &'static windows_metadata::reader::Index,
-    namespaces: HashSet<&'static str>,
-    enum_members: HashMap<&'static str, HashMap<&'static str, Vec<(Field, i32)>>>,
-    cache: RwLock<HashMap<TypeName, CachedTypes>>,
+    namespaces: HashMap<&'static str, Namespace>,
     project_numerics: bool,
     legacy: bool,
 }
@@ -220,9 +187,7 @@ impl Reader {
 
         let mut reader = Self {
             index,
-            namespaces: HashSet::default(),
-            enum_members: HashMap::default(),
-            cache: RwLock::new(HashMap::default()),
+            namespaces: HashMap::default(),
             project_numerics,
             legacy,
         };
@@ -235,37 +200,40 @@ impl Reader {
                     _ => reader.item_name(item).is_some(),
                 })
             {
-                reader.namespaces.insert(namespace);
-            }
-        }
-
-        for (namespace, name, def) in index.iter() {
-            if reader.remap(namespace, name) != Remap::None
-                || def.flags().contains(TypeAttributes::WindowsRuntime)
-                || def.category() != TypeCategory::Enum
-                || def.has_attribute("ScopedEnumAttribute")
-            {
-                continue;
-            }
-            let arches = def.arches();
-            let members = reader.enum_members.entry(namespace).or_default();
-            for field in def.fields() {
-                if field.flags().contains(FieldAttributes::Literal) {
-                    members
-                        .entry(field.name())
-                        .or_insert_with(|| Vec::with_capacity(1))
-                        .push((
-                            field,
-                            match field.arches() {
-                                0 => arches,
-                                arches => arches,
-                            },
-                        ));
-                }
+                reader.namespaces.insert(namespace, Namespace::default());
             }
         }
 
         reader
+    }
+
+    fn members<'a>(&self, namespace: &'static str, ns: &'a Namespace) -> &'a Members {
+        ns.members.get_or_init(|| {
+            let mut members = Members::default();
+            for (name, item) in self.index.namespace_items(namespace) {
+                if let Item::Type(def) = item
+                    && !def.flags().contains(TypeAttributes::WindowsRuntime)
+                    && def.category() == TypeCategory::Enum
+                    && self.remap(namespace, name) == Remap::None
+                    && !def.has_attribute("ScopedEnumAttribute")
+                {
+                    let arches = def.arches();
+                    for field in def.fields() {
+                        if field.flags().contains(FieldAttributes::Literal) {
+                            let field_arches = match field.arches() {
+                                0 => arches,
+                                field_arches => field_arches,
+                            };
+                            members
+                                .entry(field.name())
+                                .or_default()
+                                .push((field, field_arches));
+                        }
+                    }
+                }
+            }
+            members
+        })
     }
 
     /// Whether the inputs use the legacy Win32 metadata vocabulary, projected as in the `windows`
@@ -343,15 +311,15 @@ impl Reader {
     }
 
     pub fn namespaces(&self) -> impl Iterator<Item = &'static str> + '_ {
-        self.namespaces.iter().copied()
+        self.namespaces.keys().copied()
     }
 
     pub fn contains_namespace(&self, namespace: &str) -> bool {
-        self.namespaces.contains(namespace)
+        self.namespaces.contains_key(namespace)
     }
 
     pub fn find_name(&self, namespace: &str, name: &str) -> Option<TypeName> {
-        let namespace = *self.namespaces.get(namespace)?;
+        let (namespace, ns) = self.namespaces.get_key_value(namespace)?;
         if let Some(name) = self
             .index
             .get_item(namespace, name)
@@ -359,8 +327,7 @@ impl Reader {
         {
             return Some(TypeName(namespace, name));
         }
-        self.enum_members
-            .get(namespace)?
+        self.members(namespace, ns)
             .get_key_value(name)
             .map(|(name, _)| TypeName(namespace, name))
     }
@@ -371,25 +338,36 @@ impl Reader {
 
     pub fn type_names(&self, namespace: &str) -> impl Iterator<Item = TypeName> {
         let mut names = HashSet::default();
-        if let Some(namespace) = self.namespaces.get(namespace) {
+        if let Some((namespace, ns)) = self.namespaces.get_key_value(namespace) {
             for (_, item) in self.index.namespace_items(namespace) {
                 if let Some(name) = self.item_name(item) {
                     names.insert(TypeName(namespace, name));
                 }
             }
-            if let Some(members) = self.enum_members.get(namespace) {
-                names.extend(members.keys().map(|name| TypeName(namespace, name)));
-            }
+            names.extend(
+                self.members(namespace, ns)
+                    .keys()
+                    .map(|name| TypeName(namespace, name)),
+            );
         }
         names.into_iter()
     }
 
     pub fn types(&self, name: TypeName) -> Arc<[Type]> {
-        let cached = self.cache.read().unwrap().get(&name).cloned();
-        let cached =
-            cached.unwrap_or_else(|| self.cache.write().unwrap().entry(name).or_default().clone());
-        // Decode outside the map lock so failures do not poison unrelated lookups.
-        cached
+        let Some(ns) = self.namespaces.get(name.namespace()) else {
+            return Arc::default();
+        };
+        let resolved = ns.types.read().unwrap().get(name.name()).cloned();
+        let resolved = resolved.unwrap_or_else(|| {
+            ns.types
+                .write()
+                .unwrap()
+                .entry(name.name())
+                .or_default()
+                .clone()
+        });
+        // Resolve outside the map lock so failures do not poison unrelated lookups.
+        resolved
             .get_or_init(|| {
                 let mut types = Vec::with_capacity(1);
                 types.extend(
@@ -398,11 +376,7 @@ impl Reader {
                         .filter(|item| self.item_name(*item).is_some())
                         .map(|item| resolve(name, item, self.legacy)),
                 );
-                if let Some(members) = self
-                    .enum_members
-                    .get(name.namespace())
-                    .and_then(|members| members.get(name.name()))
-                {
+                if let Some(members) = self.members(name.namespace(), ns).get(name.name()) {
                     types.extend(members.iter().map(|(field, arches)| {
                         Type::CppConst(CppConst {
                             namespace: name.namespace(),
@@ -473,11 +447,10 @@ impl Reader {
         // A name resolves to cached types exactly when `find_name` finds it, so a resolved entry
         // can skip `find_name`.
         let cached = self
-            .cache
-            .read()
-            .unwrap()
-            .get(&(namespace, name) as &dyn NameKey)
-            .and_then(|cached| cached.get().cloned());
+            .namespaces
+            .get(namespace)
+            .and_then(|ns| ns.types.read().unwrap().get(name).cloned())
+            .and_then(|resolved| resolved.get().cloned());
         let types = cached.unwrap_or_else(|| {
             self.find_name(namespace, name)
                 .map(|name| self.types(name))
@@ -567,7 +540,13 @@ mod tests {
     fn concurrent_first_lookup_shares_the_resolution() {
         let reader = constants();
         let name = TypeName("Test", "Concurrent");
-        assert!(!reader.cache.read().unwrap().contains_key(&name));
+        assert!(
+            !reader.namespaces["Test"]
+                .types
+                .read()
+                .unwrap()
+                .contains_key("Concurrent")
+        );
         let barrier = Barrier::new(4);
         let results = std::thread::scope(|scope| {
             let threads: Vec<_> = (0..4)
