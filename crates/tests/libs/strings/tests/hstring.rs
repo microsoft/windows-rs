@@ -92,6 +92,35 @@ fn from_path() {
 }
 
 #[test]
+fn ascii_prefix() {
+    let text = "music 𝄞 αβ";
+    let wide: Vec<u16> = text.encode_utf16().collect();
+    let h = HSTRING::from(text);
+    assert_eq!(*h, *wide);
+    assert_eq!(h, text);
+    assert_eq!(String::try_from(&h).unwrap(), text);
+    assert_eq!(h.to_string_lossy(), text);
+    assert!(h != "music 𝄞 αγ");
+    assert!(h != "music");
+    assert!(HSTRING::from_wide(&wide[..2]) != text);
+    assert!(HSTRING::from_wide(&wide[..8]) != text);
+}
+
+#[test]
+#[cfg(windows)]
+fn os_str_ascii_prefix() {
+    use std::os::windows::prelude::OsStringExt;
+    let wide_data = &[0x006d, 0x0075, 0xD800, 0x0069, 0xD834, 0xDD1E];
+    let o = std::ffi::OsString::from_wide(wide_data);
+    let h = HSTRING::from(o.as_os_str());
+    assert_eq!(*h, *wide_data);
+    assert_eq!(h, o);
+    assert_eq!(h.to_os_string(), o);
+    assert!(HSTRING::from_wide(&wide_data[..5]) != o);
+    assert!(HSTRING::from_wide(&wide_data[..1]) != o);
+}
+
+#[test]
 fn hstring_to_string() {
     let h = HSTRING::from("test");
     let s = String::try_from(h).unwrap();
