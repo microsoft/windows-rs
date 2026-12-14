@@ -4,7 +4,6 @@ use super::*;
 pub struct CppMethod {
     pub def: MethodDef,
     pub signature: Signature,
-    pub dependencies: TypeMap,
     pub return_hint: ReturnHint,
     pub param_hints: Vec<ParamHint>,
 }
@@ -51,13 +50,18 @@ impl ParamHint {
     }
 }
 
+impl Dependencies for CppMethod {
+    fn combine(&self, dependencies: &mut TypeMap, reader: &Reader) {
+        self.signature.combine(dependencies, reader);
+        for ty in self.def.associated_enums(reader) {
+            ty.combine(dependencies, reader);
+        }
+    }
+}
+
 impl CppMethod {
     pub fn new(def: MethodDef, reader: &Reader) -> Self {
         let signature = def.method_signature(&[], reader);
-        let mut dependencies = signature.dependencies(reader);
-        for ty in def.associated_enums(reader) {
-            ty.combine(&mut dependencies, reader);
-        }
         let mut param_hints = if reader.legacy() {
             legacy::array_hints(&signature)
         } else {
@@ -138,14 +142,14 @@ impl CppMethod {
         Self {
             def,
             signature,
-            dependencies,
             param_hints,
             return_hint,
         }
     }
 
+    // Package output gates methods independently from their parent interface.
     pub fn write_cfg(&self, config: &Config, parent: &Cfg, not: bool) -> TokenStream {
-        write_method_cfg(&self.dependencies, config, parent, not)
+        parent.difference(self, config).write(config, not)
     }
 
     /// Projects `MustUseAttribute` unless the wrapper already returns `()` or a `#[must_use]` type.

@@ -29,12 +29,12 @@ impl Cfg {
         Self { features }
     }
 
-    pub fn difference(&self, dependencies: &TypeMap, config: &Config) -> Self {
+    pub fn difference(&self, item: &impl Dependencies, config: &Config) -> Self {
         if !config.bindgen.layout.is_package() {
             return Self::default();
         }
 
-        let mut difference = Self::new(dependencies, config);
+        let mut difference = Self::new(&item.dependencies(config.reader), config);
 
         for feature in &self.features {
             difference.features.remove(feature);
