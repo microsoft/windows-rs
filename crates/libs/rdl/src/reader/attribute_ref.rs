@@ -59,51 +59,75 @@ fn collect_bitor_variants_inner(expr: &syn::Expr, names: &mut Vec<String>) -> Op
     }
 }
 
+fn is_attribute_property(field: metadata::reader::Field) -> bool {
+    let flags = field.flags();
+    flags.contains(metadata::FieldAttributes::Public)
+        && !flags.contains(metadata::FieldAttributes::Static)
+        && !flags.contains(metadata::FieldAttributes::Literal)
+        && !flags.contains(metadata::FieldAttributes::SpecialName)
+}
+
 impl Encoder<'_> {
     fn find_attribute_type(&self, path: &syn::Path) -> Option<AttributeInfo> {
-        let mut segments: Vec<String> = path
-            .segments
-            .iter()
-            .map(|s| s.ident.unraw_to_string())
-            .collect();
+        let name = self.find_attribute_name(path)?;
+        self.find_in_reference(&name.namespace, &name.name)
+            .or_else(|| self.find_in_index(&name.namespace, &name.name))
+    }
 
-        let name = segments.pop()?;
-        let attr_name = format!("{name}Attribute");
-
-        let explicit_namespace = if segments.is_empty() {
-            None
-        } else {
-            Some(segments.join("."))
+    /// Resolves an attribute path to the attribute type it names, without decoding its members.
+    fn find_attribute_name(&self, path: &syn::Path) -> Option<metadata::TypeName> {
+        let attr_name = format!("{}Attribute", path.segments.last()?.ident.unraw());
+        let found = |namespace: &str| {
+            (self.has_reference_attribute(namespace, &attr_name)
+                || self.has_index_attribute(namespace, &attr_name))
+            .then(|| metadata::TypeName::named(namespace, &attr_name))
         };
 
-        let namespaces: Vec<String> = if let Some(ns) = explicit_namespace {
-            vec![ns]
-        } else {
-            let parts: Vec<&str> = self.namespace.split('.').collect();
-            let mut nss: Vec<String> = (1..=parts.len())
-                .rev()
-                .map(|len| parts[..len].join("."))
+        if path.segments.len() > 1 {
+            let namespace: Vec<String> = path
+                .segments
+                .iter()
+                .take(path.segments.len() - 1)
+                .map(|s| s.ident.unraw_to_string())
                 .collect();
-            for use_item in &self.file.uses {
-                if let Some(ns) = glob_use_namespace(use_item)
-                    && !nss.contains(&ns)
-                {
-                    nss.push(ns);
-                }
-            }
-            nss
-        };
+            return found(&namespace.join("."));
+        }
 
-        for ns in &namespaces {
-            if let Some(info) = self
-                .find_in_reference(ns, &attr_name)
-                .or_else(|| self.find_in_index(ns, &attr_name))
-            {
-                return Some(info);
+        let mut namespace = self.namespace;
+        loop {
+            if let Some(name) = found(namespace) {
+                return Some(name);
+            }
+            match namespace.rsplit_once('.') {
+                Some((parent, _)) => namespace = parent,
+                None => break,
             }
         }
 
-        None
+        self.file
+            .uses
+            .iter()
+            .filter_map(glob_use_namespace)
+            .find_map(|namespace| found(&namespace))
+    }
+
+    fn has_reference_attribute(&self, namespace: &str, attr_name: &str) -> bool {
+        self.output.reference().is_some_and(|reference| {
+            reference.get(namespace, attr_name).any(|typedef| {
+                typedef.category() == metadata::reader::TypeCategory::Attribute
+                    && (typedef.methods().any(|method| method.name() == ".ctor")
+                        || typedef.fields().any(is_attribute_property))
+            })
+        })
+    }
+
+    fn has_index_attribute(&self, namespace: &str, attr_name: &str) -> bool {
+        self.index
+            .namespaces
+            .get(namespace)
+            .and_then(|namespace| namespace.types.get(attr_name))
+            .and_then(|variants| variants.first())
+            .is_some_and(|(_, item)| matches!(item, Item::Attribute(_)))
     }
 
     fn find_in_reference(&self, namespace: &str, attr_name: &str) -> Option<AttributeInfo> {
@@ -120,12 +144,7 @@ impl Encoder<'_> {
                         }
                     }
                     for field in typedef.fields() {
-                        let flags = field.flags();
-                        if flags.contains(metadata::FieldAttributes::Public)
-                            && !flags.contains(metadata::FieldAttributes::Static)
-                            && !flags.contains(metadata::FieldAttributes::Literal)
-                            && !flags.contains(metadata::FieldAttributes::SpecialName)
-                        {
+                        if is_attribute_property(field) {
                             properties.push((field.name().to_string(), field.ty()));
                         }
                     }
@@ -639,33 +658,33 @@ impl Encoder<'_> {
     }
 
     pub fn is_guid_attribute(&self, attr: &syn::Attribute) -> bool {
-        self.find_attribute_type(attr.path())
-            .is_some_and(|info| &info.type_name == ("Windows.Foundation.Metadata", "GuidAttribute"))
+        self.find_attribute_name(attr.path())
+            .is_some_and(|name| &name == ("Windows.Foundation.Metadata", "GuidAttribute"))
     }
 
     pub fn is_bitfield_attribute(&self, attr: &syn::Attribute) -> bool {
-        self.find_attribute_type(attr.path())
-            .is_some_and(|info| &info.type_name == (METADATA_NAMESPACE, "NativeBitfieldAttribute"))
+        self.find_attribute_name(attr.path())
+            .is_some_and(|name| &name == (METADATA_NAMESPACE, "NativeBitfieldAttribute"))
     }
 
     pub fn is_exclusive_to_attribute(&self, attr: &syn::Attribute) -> bool {
-        self.find_attribute_type(attr.path()).is_some_and(|info| {
-            &info.type_name == ("Windows.Foundation.Metadata", "ExclusiveToAttribute")
-        })
+        self.find_attribute_name(attr.path())
+            .is_some_and(|name| &name == ("Windows.Foundation.Metadata", "ExclusiveToAttribute"))
     }
 
     pub fn is_native_override_slot_attribute(&self, attr: &syn::Attribute) -> bool {
         attr.path().is_ident("override_slot")
-            || self.find_attribute_type(attr.path()).is_some_and(|info| {
-                &info.type_name == (METADATA_NAMESPACE, "NativeOverrideSlotAttribute")
-            })
+            || self
+                .find_attribute_name(attr.path())
+                .is_some_and(|name| &name == (METADATA_NAMESPACE, "NativeOverrideSlotAttribute"))
     }
 
     pub fn method_abi_name(&self, name: &str, attrs: &[syn::Attribute]) -> Result<String, Error> {
         for attr in attrs {
-            if self.find_attribute_type(attr.path()).is_some_and(|info| {
-                &info.type_name == ("Windows.Foundation.Metadata", "OverloadAttribute")
-            }) {
+            if self
+                .find_attribute_name(attr.path())
+                .is_some_and(|name| &name == ("Windows.Foundation.Metadata", "OverloadAttribute"))
+            {
                 let attribute = self.resolve_attribute_ref(attr)?;
                 if let Some((_, metadata::Value::Utf8(name))) = attribute.args.first() {
                     return Ok(name.clone());
@@ -679,9 +698,10 @@ impl Encoder<'_> {
     pub fn declaration_arch(&self, attrs: &[syn::Attribute]) -> Result<i32, Error> {
         let mut arch = self.read_arch(attrs)?;
         for attr in attrs {
-            if self.find_attribute_type(attr.path()).is_some_and(|info| {
-                &info.type_name == (METADATA_NAMESPACE, "SupportedArchitectureAttribute")
-            }) {
+            if self
+                .find_attribute_name(attr.path())
+                .is_some_and(|name| &name == (METADATA_NAMESPACE, "SupportedArchitectureAttribute"))
+            {
                 let attribute = self.resolve_attribute_ref(attr)?;
                 let bits = match attribute.args.first().map(|(_, value)| value) {
                     Some(metadata::Value::I32(bits)) => *bits,

@@ -1534,10 +1534,8 @@ pub(crate) fn parse_fn_inputs(
     let mut variadic = None;
 
     while !content.is_empty() {
-        let fork = content.fork();
-        let _ = fork.call(syn::Attribute::parse_outer);
-        if fork.peek(syn::Token![...]) {
-            let attrs = content.call(syn::Attribute::parse_outer)?;
+        let attrs = content.call(syn::Attribute::parse_outer)?;
+        if content.peek(syn::Token![...]) {
             let dots: syn::Token![...] = content.parse()?;
             variadic = Some(syn::Variadic {
                 attrs,
@@ -1552,7 +1550,11 @@ pub(crate) fn parse_fn_inputs(
             break;
         }
 
-        let arg: syn::FnArg = content.parse()?;
+        let mut arg: syn::FnArg = content.parse()?;
+        match &mut arg {
+            syn::FnArg::Receiver(receiver) => receiver.attrs = attrs,
+            syn::FnArg::Typed(typed) => typed.attrs = attrs,
+        }
         args.push_value(arg);
 
         if content.is_empty() {
@@ -1605,8 +1607,11 @@ trait IdentMethods {
 
 impl IdentMethods for syn::Ident {
     fn unraw_to_string(&self) -> String {
-        use syn::ext::IdentExt;
-        self.unraw().to_string()
+        let name = self.to_string();
+        match name.strip_prefix("r#") {
+            Some(name) => name.to_string(),
+            None => name,
+        }
     }
 }
 
