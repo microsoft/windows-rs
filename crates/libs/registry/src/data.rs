@@ -27,6 +27,10 @@ impl Data {
         }
     }
 
+    pub fn truncate(&mut self, len: usize) {
+        self.len = self.len.min(len);
+    }
+
     pub fn from_slice(slice: &[u8]) -> Self {
         unsafe {
             let bytes = Self::alloc(slice.len());

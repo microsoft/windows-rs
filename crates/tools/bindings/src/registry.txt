@@ -7,6 +7,7 @@
     CommitTransaction
     CreateTransaction
     ERROR_INVALID_DATA
+    ERROR_MORE_DATA
     ERROR_NO_MORE_ITEMS
     GetProcessHeap
     HeapAlloc
