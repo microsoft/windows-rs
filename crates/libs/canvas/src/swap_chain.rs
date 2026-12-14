@@ -4,6 +4,7 @@ use super::*;
 pub struct SwapChain {
     pub(crate) swap_chain: IDXGISwapChain1,
     d2d_context: ID2D1DeviceContext,
+    alpha_mode: D2D1_ALPHA_MODE,
     end_draw_result: Cell<HRESULT>,
     width: u32,
     height: u32,
@@ -34,7 +35,13 @@ impl SwapChain {
                 .CreateSwapChainForComposition(device.d3d_device(), &desc, None)?
         };
 
-        Self::from_swap_chain(device, swap_chain, width, height)
+        Self::from_swap_chain(
+            device,
+            swap_chain,
+            D2D1_ALPHA_MODE_PREMULTIPLIED,
+            width,
+            height,
+        )
     }
 
     pub(crate) fn new_for_hwnd(
@@ -70,12 +77,15 @@ impl SwapChain {
             )?
         };
 
-        Self::from_swap_chain(device, swap_chain, width, height)
+        // Window buffers are opaque. On premultiplied targets, Direct2D's default text
+        // antialiasing falls back to grayscale instead of the system ClearType setting.
+        Self::from_swap_chain(device, swap_chain, D2D1_ALPHA_MODE_IGNORE, width, height)
     }
 
     fn from_swap_chain(
         device: &GpuDevice,
         swap_chain: IDXGISwapChain1,
+        alpha_mode: D2D1_ALPHA_MODE,
         width: u32,
         height: u32,
     ) -> Result<Self> {
@@ -88,6 +98,7 @@ impl SwapChain {
         let mut result = Self {
             swap_chain,
             d2d_context,
+            alpha_mode,
             end_draw_result: Cell::new(HRESULT(0)),
             width,
             height,
@@ -206,7 +217,7 @@ impl SwapChain {
             let props = D2D1_BITMAP_PROPERTIES1 {
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+                    alphaMode: self.alpha_mode,
                 },
                 dpiX: self.dpi_x,
                 dpiY: self.dpi_y,

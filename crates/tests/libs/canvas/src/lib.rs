@@ -917,6 +917,85 @@ mod tests {
     }
 
     #[test]
+    fn window_swap_chain_draws_cleartype_text() {
+        // Direct2D downgrades default text antialiasing to grayscale on premultiplied targets. Window
+        // buffers are opaque, so text keeps the system ClearType setting and its color fringes.
+        let window = unsafe {
+            CreateWindowExW(
+                0,
+                windows_core::w!("STATIC"),
+                windows_core::PCWSTR::null(),
+                0,
+                0,
+                0,
+                0,
+                0,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            )
+        };
+        assert!(!window.is_null());
+        let device = GpuDevice::new_warp().unwrap();
+        let mut chain =
+            unsafe { device.create_swap_chain_for_hwnd(window.cast(), 200, 40) }.unwrap();
+        let format = TextFormat::new("Segoe UI", 16.0);
+
+        let session = chain.begin_draw().unwrap();
+        let context: ID2D1DeviceContext = session.as_interface::<ID2D1DeviceContext>().clone();
+        session.clear(ColorF::WHITE);
+        let black = session.create_solid_brush(ColorF::BLACK).unwrap();
+        session.draw_text(
+            "The quick brown fox",
+            &format,
+            &Rect::from_xywh(0.0, 0.0, 200.0, 40.0),
+            &black,
+        );
+        drop(session);
+
+        let fringes = unsafe {
+            let mut image = None;
+            context.GetTarget(&mut image);
+            let target: ID2D1Bitmap1 = image.unwrap().cast().unwrap();
+            let properties = D2D1_BITMAP_PROPERTIES1 {
+                pixelFormat: target.GetPixelFormat(),
+                dpiX: 96.0,
+                dpiY: 96.0,
+                bitmapOptions: D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+                ..Default::default()
+            };
+            let staging = context
+                .CreateBitmap(
+                    D2D_SIZE_U {
+                        width: 200,
+                        height: 40,
+                    },
+                    None,
+                    0,
+                    &properties,
+                )
+                .unwrap();
+            staging.CopyFromBitmap(None, &target, None).unwrap();
+            let mut mapped = D2D1_MAPPED_RECT::default();
+            staging.Map(D2D1_MAP_OPTIONS_READ, &mut mapped).unwrap();
+            let fringes = (0..40)
+                .flat_map(|y| (0..200).map(move |x| (x, y)))
+                .filter(|&(x, y)| {
+                    let pixel = mapped.bits.add(y * mapped.pitch as usize + x * 4);
+                    let [b, g, r] = [*pixel, *pixel.add(1), *pixel.add(2)];
+                    b.max(g).max(r) - b.min(g).min(r) > 24
+                })
+                .count();
+            staging.Unmap().unwrap();
+            fringes
+        };
+        drop(chain);
+        unsafe { DestroyWindow(window).unwrap() };
+        assert!(fringes > 0);
+    }
+
+    #[test]
     fn session_interop_and_create_brush() {
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = device.create_swap_chain(64, 64).unwrap();
