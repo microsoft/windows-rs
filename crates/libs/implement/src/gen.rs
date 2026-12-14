@@ -209,7 +209,7 @@ fn gen_impl_impl(inputs: &ImplementInputs) -> TokenStream {
             /// implementation, not this object's overrides, so an override can extend the base
             /// behavior.
             #[allow(dead_code)]
-            pub fn base<__I: ::windows_core::Interface>(&self) -> ::windows_core::Result<__I> {
+            pub fn base<__I: ::windows_core::ComposableInterface>(&self) -> ::windows_core::Result<__I> {
                 self.__com.base()
             }
         });
@@ -550,13 +550,18 @@ fn gen_query_interface(inputs: &ImplementInputs) -> TokenStream {
 fn gen_into_composable(inputs: &ImplementInputs) -> TokenStream {
     let identity_type = identity_type(inputs);
 
-    let (generics, base_doc, base_param, base_call) = if inputs.compose {
+    let (generics, base_doc, base_safety, base_param, base_call) = if inputs.compose {
         (
             quote! { <__Base> },
             quote! {
                 ///
                 /// `base` must compose the object's own base class by passing its argument to a
                 /// `_compose` factory method of that class. If it fails, the object is released.
+            },
+            quote! {
+                ///
+                /// If `base` fails or panics, no interface it obtained may outlive the call, since
+                /// releasing the object also releases its base.
             },
             quote! {
                 base: impl ::core::ops::FnOnce(
@@ -569,7 +574,7 @@ fn gen_into_composable(inputs: &ImplementInputs) -> TokenStream {
             },
         )
     } else {
-        (quote! {}, quote! {}, quote! {}, quote! {})
+        (quote! {}, quote! {}, quote! {}, quote! {}, quote! {})
     };
 
     quote! {
@@ -588,6 +593,7 @@ fn gen_into_composable(inputs: &ImplementInputs) -> TokenStream {
         /// destroyed. The object does not hold a reference on the outer. The outer must be agile:
         /// it and every interface it returns from `QueryInterface` must be safe to call from any
         /// thread, since this object is `Send` and `Sync` and calls the outer through them.
+        #base_safety
         pub unsafe fn into_composable #generics(
             self,
             outer: ::windows_core::Ref<'_, ::windows_core::IInspectable>,

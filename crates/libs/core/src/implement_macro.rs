@@ -393,7 +393,7 @@ macro_rules! __implement_decl {
             /// implementation, not this object's overrides, so an override can extend the base
             /// behavior.
             #[allow(dead_code)]
-            pub fn base<__I: $crate::Interface>(&self) -> $crate::Result<__I> {
+            pub fn base<__I: $crate::ComposableInterface>(&self) -> $crate::Result<__I> {
                 self.__com.base()
             }
         }

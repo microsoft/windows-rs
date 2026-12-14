@@ -26,11 +26,13 @@ impl windows_core::RuntimeName for DependencyObject {
 }
 unsafe impl Send for DependencyObject {}
 unsafe impl Sync for DependencyObject {}
+unsafe impl windows_core::ComposableInterface for DependencyObject {}
 windows_core::imp::define_winrt_interface!(
     IDependencyObject,
     IDependencyObject_Vtbl,
     0xe7beaee7_160e_50f7_8789_d63463f979fa
 );
+unsafe impl windows_core::ComposableInterface for IDependencyObject {}
 #[repr(C)]
 pub struct IDependencyObject_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -40,6 +42,7 @@ windows_core::imp::define_winrt_interface!(
     IImageSource_Vtbl,
     0x6c2038f6_d6d5_55e9_9b9e_082f12dbff60
 );
+unsafe impl windows_core::ComposableInterface for IImageSource {}
 #[repr(C)]
 pub struct IImageSource_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -49,6 +52,7 @@ windows_core::imp::define_winrt_interface!(
     ISurfaceImageSource_Vtbl,
     0xac078d9c_d0e0_5ff9_b73e_98e82e4c8d36
 );
+unsafe impl windows_core::ComposableInterface for ISurfaceImageSource {}
 #[repr(C)]
 pub struct ISurfaceImageSource_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -161,6 +165,7 @@ impl windows_core::RuntimeName for ImageSource {
 }
 unsafe impl Send for ImageSource {}
 unsafe impl Sync for ImageSource {}
+unsafe impl windows_core::ComposableInterface for ImageSource {}
 pub type LONG = i32;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -236,3 +241,4 @@ impl windows_core::RuntimeName for SurfaceImageSource {
 }
 unsafe impl Send for SurfaceImageSource {}
 unsafe impl Sync for SurfaceImageSource {}
+unsafe impl windows_core::ComposableInterface for SurfaceImageSource {}

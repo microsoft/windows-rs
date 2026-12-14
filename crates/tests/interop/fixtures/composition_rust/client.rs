@@ -88,19 +88,15 @@ pub fn test() -> Result<()> {
     ));
     let derived = base.cast_object::<Derived>()?;
 
-    // The base call reaches only the base class's interfaces.
+    // The base call reaches the base class's interfaces without changing the outer object's count.
+    let count = ref_count(&base);
+    let overrides = derived.base::<IBaseOverrides>()?;
+    assert_eq!(ref_count(&base), count + 1);
+    assert_eq!(overrides.Name()?, "Base");
+    drop(overrides);
+    assert_eq!(ref_count(&base), count);
     assert_eq!(derived.base::<Base>()?.Value()?, 7);
-    assert!(derived.base::<IStringable>().is_err());
-
-    // The base's own identity would not keep this object alive, so it is not exposed.
-    assert_eq!(
-        derived.base::<IUnknown>().unwrap_err().code(),
-        E_NOINTERFACE
-    );
-    assert_eq!(
-        derived.base::<IInspectable>().unwrap_err().code(),
-        E_NOINTERFACE
-    );
+    assert_eq!(ref_count(&base), count);
 
     assert_eq!(Base::Instances()?, 1);
     assert_eq!(DERIVED.load(Ordering::Relaxed), 1);
@@ -394,12 +390,4 @@ fn test_standalone() -> Result<()> {
     assert!(weak.upgrade().is_none());
     assert_eq!(Base::Instances()?, 0);
     Ok(())
-}
-// Returns the reference count after a balanced `AddRef` and `Release`.
-fn ref_count<T: Interface>(object: &T) -> u32 {
-    let unknown: &IUnknown = unsafe { core::mem::transmute(object) };
-    unsafe {
-        (unknown.vtable().AddRef)(unknown.as_raw());
-        (unknown.vtable().Release)(unknown.as_raw())
-    }
 }

@@ -59,6 +59,7 @@ impl core::ops::Deref for Base {
 impl windows_core::RuntimeName for Base {
     const NAME: &'static str = "Test.Base";
 }
+unsafe impl windows_core::ComposableInterface for Base {}
 windows_core::imp::define_winrt_interface!(
     IBase,
     IBase_Vtbl,

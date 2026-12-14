@@ -283,6 +283,13 @@ impl Interface {
             });
             }
 
+            if self.is_composable_instance(config.reader) {
+                result.combine(quote! {
+                    #cfg
+                    unsafe impl windows_core::ComposableInterface for #name {}
+                });
+            }
+
             if !is_exclusive && !required_interfaces.is_empty() {
                 if self.generics.is_empty() {
                     let interfaces: Vec<_> = required_interfaces
@@ -700,6 +707,17 @@ impl Interface {
                 imp.has_attribute("OverridableAttribute")
                     && matches!(imp.ty(&[], reader), Type::Interface(ty) if ty.def == self.def)
             })
+        })
+    }
+
+    // Instance interfaces of composable classes are answered by an inner object counted on its
+    // outer object, so derived classes may query the inner object for them.
+    fn is_composable_instance(&self, reader: &Reader) -> bool {
+        self.exclusive_class(reader).is_some_and(|class| {
+            class.is_composable(reader)
+                && class.def.interface_impls().any(
+                    |imp| matches!(imp.ty(&[], reader), Type::Interface(ty) if ty.def == self.def),
+                )
         })
     }
 

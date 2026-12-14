@@ -195,7 +195,9 @@ mod tests;
 /// ```
 ///
 /// Any `Compose = true` object can call the base class's implementation of an overridable method
-/// with `base`, which queries the base's inner object and so does not dispatch to an override:
+/// with `base`, which queries the base's inner object and so does not dispatch to an override.
+/// `base` accepts the base classes and their exclusive instance interfaces, including protected
+/// interfaces, which bindgen marks with `ComposableInterface`:
 ///
 /// ```ignore
 /// impl IBaseOverrides_Impl for MiddleImpl_Impl {

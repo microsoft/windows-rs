@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
-    ComposeBase, DYNAMIC_CAST_IID, GUID, HRESULT, IInspectable, IUnknown, Interface, InterfaceRef,
+    ComposableInterface, ComposeBase, DYNAMIC_CAST_IID, GUID, HRESULT, IInspectable, IUnknown,
+    Interface, InterfaceRef,
 };
 use core::cell::UnsafeCell;
 use core::ffi::c_void;
@@ -211,14 +212,8 @@ impl<const N: usize, B: ComBase, T> ComCell<N, B, T> {
     /// Queries the inner object of the object's composed base class for `I`.
     ///
     /// The inner object does not delegate to the outer object, so overridable methods called
-    /// through the result run the base class's implementation rather than an override. `IUnknown`
-    /// and `IInspectable` are rejected because they would return the inner object itself, which
-    /// does not keep the outer object alive.
-    pub fn base<I: Interface>(&self) -> crate::Result<I> {
-        if I::IID == IUnknown::IID || I::IID == IInspectable::IID {
-            return Err(E_NOINTERFACE.into());
-        }
-
+    /// through the result run the base class's implementation rather than an override.
+    pub fn base<I: ComposableInterface>(&self) -> crate::Result<I> {
         match unsafe { (*self.0.get()).base.get() } {
             Some(base) => base.cast(),
             None => Err(E_NOINTERFACE.into()),

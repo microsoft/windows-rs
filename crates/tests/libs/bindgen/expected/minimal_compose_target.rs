@@ -52,6 +52,7 @@ impl core::ops::Deref for Base {
 impl windows_core::RuntimeName for Base {
     const NAME: &'static str = "Test.Base";
 }
+unsafe impl windows_core::ComposableInterface for Base {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Derived(windows_core::IUnknown);
@@ -101,6 +102,7 @@ impl core::ops::Deref for Derived {
 impl windows_core::RuntimeName for Derived {
     const NAME: &'static str = "Test.Derived";
 }
+unsafe impl windows_core::ComposableInterface for Derived {}
 windows_core::imp::define_winrt_interface!(
     IBaseFactory,
     IBaseFactory_Vtbl,

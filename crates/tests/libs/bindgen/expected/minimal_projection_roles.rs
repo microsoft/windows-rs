@@ -74,6 +74,7 @@ impl core::ops::Deref for Constructed {
 impl windows_core::RuntimeName for Constructed {
     const NAME: &'static str = "Test.Constructed";
 }
+unsafe impl windows_core::ComposableInterface for Constructed {}
 windows_core::imp::define_winrt_interface!(
     IConstructed,
     IConstructed_Vtbl,
@@ -249,3 +250,4 @@ impl core::ops::Deref for MemberOnly {
 impl windows_core::RuntimeName for MemberOnly {
     const NAME: &'static str = "Test.MemberOnly";
 }
+unsafe impl windows_core::ComposableInterface for MemberOnly {}
