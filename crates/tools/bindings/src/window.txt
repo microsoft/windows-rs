@@ -21,6 +21,10 @@
     IDC_ARROW
     LoadCursorW
     MSG
+    MsgWaitForMultipleObjectsEx
+    MWMO_INPUTAVAILABLE
+    QS_ALLINPUT
+    WAIT_FAILED
     PeekMessageW
     PM_REMOVE
     PostQuitMessage
