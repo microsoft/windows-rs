@@ -121,34 +121,34 @@ impl Key {
 
     /// Gets the value for the name in the registry key.
     pub fn get_value<T: AsRef<str>>(&self, name: T) -> Result<Value> {
+        let (ty, mut data, len) = self.read::<_, Data>(name)?;
+        data.truncate(len);
+        Ok(Value { data, ty })
+    }
+
+    // Most values fit on the stack and need a single query. Larger values, or values that grow
+    // between queries, are read directly into a buffer of the reported size.
+    fn read<T: AsRef<str>, B: Buffer>(&self, name: T) -> Result<(Type, B, usize)> {
         let name = pcwstr(name);
-
-        // Most values fit on the stack and need a single query. Larger values, or values that
-        // grow between queries, are read again with a buffer of the reported size.
         let mut stack = [0; 512];
-        let (result, mut ty, mut len) = self.query(&name, &mut stack);
+        let (mut result, mut ty, mut len) = self.query(&name, &mut stack);
 
-        let data = if result == ERROR_MORE_DATA {
-            loop {
-                let mut data = Data::new(len);
-                let result;
-                (result, ty, len) = self.query(&name, &mut data);
-
-                if result != ERROR_MORE_DATA {
-                    win32_error(result)?;
-                    data.truncate(len);
-                    break data;
-                }
-            }
-        } else {
+        if result != ERROR_MORE_DATA {
             win32_error(result)?;
-            Data::from_slice(&stack[..len])
-        };
+            let mut buffer = B::with_len(len);
+            buffer.bytes()[..len].copy_from_slice(&stack[..len]);
+            return Ok((ty.into(), buffer, len));
+        }
 
-        Ok(Value {
-            data,
-            ty: ty.into(),
-        })
+        loop {
+            let mut buffer = B::with_len(len);
+            (result, ty, len) = self.query(&name, buffer.bytes());
+
+            if result != ERROR_MORE_DATA {
+                win32_error(result)?;
+                return Ok((ty.into(), buffer, len));
+            }
+        }
     }
 
     fn query(&self, name: &OwnedPcwstr, buffer: &mut [u8]) -> (i32, u32, usize) {
@@ -190,7 +190,15 @@ impl Key {
 
     /// Gets a string value as an `HSTRING`.
     pub fn get_hstring<T: AsRef<str>>(&self, name: T) -> Result<HSTRING> {
-        self.get_value(name)?.try_into()
+        let (ty, mut value, _) = self.read::<_, HStringBuilder>(name)?;
+
+        if !matches!(ty, Type::String | Type::ExpandString) {
+            return Err(invalid_data());
+        }
+
+        // Trims the terminator and any space left by a value that shrank between queries.
+        value.trim_end();
+        Ok(value.into())
     }
 
     /// Gets a multi-string value as a `Vec<String>`.
@@ -200,9 +208,12 @@ impl Key {
 
     /// Gets the `REG_BINARY` value for the name in the registry key.
     pub fn get_bytes<T: AsRef<str>>(&self, name: T) -> Result<Vec<u8>> {
-        let value = self.get_value(name)?;
-        match value.ty {
-            Type::Bytes => Ok(value.to_vec()),
+        let (ty, mut value, len) = self.read::<_, Vec<u8>>(name)?;
+        match ty {
+            Type::Bytes => {
+                value.truncate(len);
+                Ok(value)
+            }
             _ => Err(invalid_data()),
         }
     }
@@ -300,5 +311,41 @@ impl Key {
 impl Drop for Key {
     fn drop(&mut self) {
         unsafe { RegCloseKey(self.0) };
+    }
+}
+
+// A buffer that a registry value is read into.
+trait Buffer {
+    fn with_len(len: usize) -> Self;
+    fn bytes(&mut self) -> &mut [u8];
+}
+
+impl Buffer for Data {
+    fn with_len(len: usize) -> Self {
+        Self::new(len)
+    }
+
+    fn bytes(&mut self) -> &mut [u8] {
+        self
+    }
+}
+
+impl Buffer for Vec<u8> {
+    fn with_len(len: usize) -> Self {
+        vec![0; len]
+    }
+
+    fn bytes(&mut self) -> &mut [u8] {
+        self
+    }
+}
+
+impl Buffer for HStringBuilder {
+    fn with_len(len: usize) -> Self {
+        Self::new(len.div_ceil(2))
+    }
+
+    fn bytes(&mut self) -> &mut [u8] {
+        self.as_bytes_mut()
     }
 }
