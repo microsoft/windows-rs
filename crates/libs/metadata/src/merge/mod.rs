@@ -239,14 +239,58 @@ struct Output {
     // Maps an input attribute constructor, keyed by its index address and row, to its output
     // `MemberRef` and signature. Every input index outlives the output.
     ctors: FxHashMap<(usize, usize, usize, usize), (writer::MemberRef, Signature)>,
+    // Maps an input field or method signature, keyed by its index address and blob, to its output
+    // blob. Input files share identical signature blobs, so this avoids decoding and re-encoding
+    // each repeat.
+    signatures: FxHashMap<SignatureKey, writer::BlobId>,
+    // Maps an input attribute value, keyed by its constructor key and blob, to its output blob.
+    values: FxHashMap<(usize, usize, usize, usize), writer::BlobId>,
 }
+
+type SignatureKey = (usize, usize, usize, bool);
 
 impl Output {
     fn new(name: &str) -> Self {
         Self {
             file: writer::File::new(name),
             ctors: Default::default(),
+            signatures: Default::default(),
+            values: Default::default(),
         }
+    }
+
+    fn signature_key<'a, R: AsRow<'a>>(row: R, column: usize, method: bool) -> SignatureKey {
+        let raw = row.to_row();
+        (
+            std::ptr::from_ref(raw.index) as usize,
+            raw.file,
+            row.usize(column),
+            method,
+        )
+    }
+
+    fn field_signature(&mut self, field: reader::Field) -> writer::BlobId {
+        let key = Self::signature_key(field, 2, false);
+        if let Some(signature) = self.signatures.get(&key) {
+            return *signature;
+        }
+        let signature = self.file.FieldSig(&field.ty());
+        self.signatures.insert(key, signature);
+        signature
+    }
+
+    fn method_signature(&mut self, method: reader::MethodDef, generics: &[Type]) -> writer::BlobId {
+        // Generic parameters are substituted while decoding, so only cache non-generic contexts.
+        if !generics.is_empty() {
+            return self.file.MethodDefSig(&method.signature(generics));
+        }
+        let key = Self::signature_key(method, 4, true);
+        if let Some(signature) = self.signatures.get(&key) {
+            return *signature;
+        }
+        let signature = self.file.MethodDefSig(&method.signature(&[]));
+        self.signatures.insert(key, signature);
+        signature
     }
 
     /// Copies an input attribute, converting its constructor once per input row.
@@ -274,12 +318,18 @@ impl Output {
                 entry.insert((ctor_ref, signature))
             }
         };
+        let ctor_ref = writer::AttributeType::MemberRef(*ctor_ref);
 
-        self.file.Attribute(
-            parent,
-            writer::AttributeType::MemberRef(*ctor_ref),
-            &attribute.value_with(signature),
-        );
+        // The value encoding depends only on the constructor and the input blob.
+        let value_key = (key.0, key.1, key.2, attribute.usize(2));
+        let value = match self.values.entry(value_key) {
+            hash_map::Entry::Occupied(entry) => *entry.get(),
+            hash_map::Entry::Vacant(entry) => {
+                *entry.insert(self.file.AttributeValue(&attribute.value_with(signature)))
+            }
+        };
+
+        self.file.AttributeRow(parent, ctor_ref, value);
     }
 }
 
@@ -439,7 +489,8 @@ fn write_type(
 }
 
 fn write_field(file: &mut Output, field: reader::Field, arch_override: Option<i32>) {
-    let field_def = file.Field(field.name(), &field.ty(), field.flags());
+    let signature = file.field_signature(field);
+    let field_def = file.FieldRow(field.name(), signature, field.flags());
     if let Some(offset) = field.offset() {
         file.FieldLayout(field_def, offset);
     }
@@ -658,14 +709,12 @@ fn write_method(
     arch_override: Option<i32>,
     signature_override: Option<&Signature>,
 ) {
-    let signature;
     let signature = if let Some(signature) = signature_override {
-        signature
+        file.MethodDefSig(signature)
     } else {
-        signature = method.signature(generics);
-        &signature
+        file.method_signature(method, generics)
     };
-    let method_def = file.MethodDef(
+    let method_def = file.MethodDefRow(
         method.name(),
         signature,
         method.flags(),

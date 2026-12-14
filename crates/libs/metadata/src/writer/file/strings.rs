@@ -62,25 +62,117 @@ impl Strings {
             .map(|id| {
                 let begin = reversed.len();
                 reversed.extend(self.entry(id).iter().rev());
-                (begin..reversed.len(), id)
+                Suffix {
+                    begin: begin as u32,
+                    end: reversed.len() as u32,
+                    id: id as u32,
+                }
             })
             .collect();
-        strings.sort_unstable_by(|(left, _), (right, _)| {
-            reversed[right.clone()].cmp(&reversed[left.clone()])
-        });
+        sort_descending(&mut strings, &reversed, 0);
 
         let mut stream = vec![0];
         let mut previous: &[u8] = &[];
-        for (range, id) in strings {
-            let name = &reversed[range];
+        for suffix in strings {
+            let name = suffix.bytes(&reversed);
             if !previous.starts_with(name) {
                 stream.extend(name.iter().rev());
                 stream.push(0);
                 previous = name;
             }
-            self.offsets[id] = (stream.len() - name.len() - 1).try_into().unwrap();
+            self.offsets[suffix.id as usize] = (stream.len() - name.len() - 1).try_into().unwrap();
         }
         (stream.into_stream(), self.offsets)
+    }
+}
+
+/// A reversed string within a shared buffer.
+#[derive(Clone, Copy)]
+struct Suffix {
+    begin: u32,
+    end: u32,
+    id: u32,
+}
+
+impl Suffix {
+    fn bytes(self, buffer: &[u8]) -> &[u8] {
+        &buffer[self.begin as usize..self.end as usize]
+    }
+
+    /// Returns the byte at `depth` offset by one, or zero past the end, so that a string sorts
+    /// below every string it prefixes.
+    fn key(self, buffer: &[u8], depth: usize) -> u16 {
+        let position = self.begin as usize + depth;
+        if position < self.end as usize {
+            buffer[position] as u16 + 1
+        } else {
+            0
+        }
+    }
+}
+
+/// Sorts distinct strings in descending order, given that they share their first `depth` bytes.
+///
+/// This is a multikey quicksort: it partitions on one byte at a time, so strings sharing long
+/// prefixes are not compared from the start on each comparison.
+fn sort_descending(mut items: &mut [Suffix], buffer: &[u8], mut depth: usize) {
+    loop {
+        if items.len() < 16 {
+            items.sort_unstable_by(|left, right| {
+                right.bytes(buffer)[depth..].cmp(&left.bytes(buffer)[depth..])
+            });
+            return;
+        }
+
+        let pivot = {
+            let mut keys =
+                [0, items.len() / 2, items.len() - 1].map(|i| items[i].key(buffer, depth));
+            keys.sort_unstable();
+            keys[1]
+        };
+
+        // Three-way partition into greater, equal, and lesser keys.
+        let mut greater = 0;
+        let mut index = 0;
+        let mut lesser = items.len();
+        while index < lesser {
+            let key = items[index].key(buffer, depth);
+            if key > pivot {
+                items.swap(greater, index);
+                greater += 1;
+                index += 1;
+            } else if key < pivot {
+                lesser -= 1;
+                items.swap(index, lesser);
+            } else {
+                index += 1;
+            }
+        }
+
+        let (head, rest) = items.split_at_mut(greater);
+        let (equal, tail) = rest.split_at_mut(lesser - greater);
+
+        // Equal keys of zero are strings that end here; distinct strings leave at most one.
+        let equal_depth = if pivot == 0 { None } else { Some(depth + 1) };
+        let mut parts = [
+            (head, Some(depth)),
+            (equal, equal_depth),
+            (tail, Some(depth)),
+        ];
+
+        // Recurse into the two smaller parts and loop on the largest to bound the stack depth.
+        parts.sort_unstable_by_key(|(part, _)| part.len());
+        let [first, second, (largest, largest_depth)] = parts;
+        for (part, part_depth) in [first, second] {
+            if let Some(part_depth) = part_depth {
+                sort_descending(part, buffer, part_depth);
+            }
+        }
+        let Some(largest_depth) = largest_depth else {
+            return;
+        };
+        items = largest;
+        depth = largest_depth;
     }
 }
 
@@ -119,6 +211,46 @@ mod tests {
             .map(|name| name.len() + 1)
             .sum::<usize>();
         assert_eq!(stream.len(), (size + 3) & !3);
+    }
+
+    #[test]
+    fn many_shared_suffixes() {
+        let mut names = vec![];
+        for prefix in ["", "A", "BA", "Get", "Set", "IUnknown", "\u{e9}"] {
+            for stem in ["", "Value", "alue", "Name", "LongName", "Flags", "_FLAGS"] {
+                for suffix in ["", "A", "W", "Ex", "ExW", "2", "\u{e9}"] {
+                    names.push(format!("{prefix}{stem}{suffix}"));
+                }
+            }
+        }
+
+        let mut strings = Strings::default();
+        let ids: Vec<_> = names.iter().map(|name| strings.insert(name)).collect();
+        let (stream, offsets) = strings.into_stream();
+
+        let mut reversed: Vec<Vec<u8>> = names
+            .iter()
+            .filter(|name| !name.is_empty())
+            .map(|name| name.bytes().rev().collect())
+            .collect();
+        reversed.sort_unstable_by(|left, right| right.cmp(left));
+        reversed.dedup();
+        let mut expected = vec![0];
+        let mut previous: &[u8] = &[];
+        for name in &reversed {
+            if !previous.starts_with(name) {
+                expected.extend(name.iter().rev());
+                expected.push(0);
+                previous = name;
+            }
+        }
+        assert_eq!(stream, expected.into_stream());
+
+        for (name, id) in names.iter().zip(ids) {
+            let bytes = &stream[offsets[id.0 as usize] as usize..];
+            let len = bytes.iter().position(|byte| *byte == 0).unwrap();
+            assert_eq!(name.as_bytes(), &bytes[..len]);
+        }
     }
 
     #[test]
