@@ -58,14 +58,22 @@ impl Request {
     }
 }
 
-/// Name matching is confined to request and reference resolution.
-#[derive(Debug)]
-pub struct NameRules(Vec<(String, bool)>);
+/// Name matching is confined to request and reference resolution. The longest matching rule
+/// wins and exclusions win ties. A rule matches a name either exactly (`namespace.name`) or as a
+/// namespace prefix, so matching needs only hash lookups rather than a scan of every rule.
+#[derive(Debug, Default)]
+pub struct NameRules {
+    rules: Vec<(String, bool)>,
+    /// The winning rule index for each distinct rule string.
+    first: HashMap<String, usize>,
+    /// Rule indices keyed by their last segment, for exact `namespace.name` matches.
+    last: HashMap<String, Vec<usize>>,
+}
 
 impl NameRules {
     pub fn new(entries: &[ResolvedFilter]) -> Self {
-        let mut rules = Self(
-            entries
+        let mut rules = Self {
+            rules: entries
                 .iter()
                 .map(|entry| match &entry.kind {
                     ResolvedKind::Namespace(name) => (name.clone(), !entry.exclude),
@@ -77,27 +85,77 @@ impl NameRules {
                     } => (format!("{namespace}.{name}"), true),
                 })
                 .collect(),
-        );
+            ..Default::default()
+        };
         rules.sort();
         rules
     }
 
     fn sort(&mut self) {
-        self.0.sort_unstable_by(|left, right| {
+        self.rules.sort_unstable_by(|left, right| {
             (right.0.len(), !right.1).cmp(&(left.0.len(), !left.1))
         });
+        self.first.clear();
+        self.last.clear();
+        for (index, (rule, _)) in self.rules.iter().enumerate() {
+            self.first.entry(rule.clone()).or_insert(index);
+            if let Some((_, last)) = rule.rsplit_once('.') {
+                self.last.entry(last.to_string()).or_default().push(index);
+            }
+        }
     }
 
     fn matching(&self, name: TypeName) -> Option<&(String, bool)> {
-        self.0
-            .iter()
-            .find(|rule| match_type_name(&rule.0, name.namespace(), name.name()))
+        let namespace = name.namespace();
+        let name = name.name();
+        let exact = |index: &usize| {
+            let rule = &self.rules[*index].0;
+            rule.len() > namespace.len() && match_type_name(rule, namespace, name)
+        };
+        let exact = if name.contains('.') {
+            (0..self.rules.len()).find(exact)
+        } else {
+            self.last
+                .get(name)
+                .and_then(|indices| indices.iter().copied().find(exact))
+        };
+        exact
+            .or_else(|| self.namespace_rule(namespace))
+            .map(|index| &self.rules[index])
+    }
+
+    /// The longest rule that is `namespace` or one of its parent namespaces.
+    fn namespace_rule(&self, mut namespace: &str) -> Option<usize> {
+        loop {
+            if let Some(index) = self.first.get(namespace) {
+                return Some(*index);
+            }
+            namespace = &namespace[..namespace.rfind('.')?];
+        }
     }
 
     pub fn applies_to_namespace(&self, namespace: &str) -> bool {
-        self.0.iter().any(|(rule, _)| {
+        self.rules.iter().any(|(rule, _)| {
             namespace_starts_with(namespace, rule) || namespace_starts_with(rule, namespace)
         })
+    }
+
+    /// Names in `namespace` that these rules can match. Without a namespace rule only exact
+    /// rules match, so `None` means every name in the namespace must be considered.
+    pub fn candidate_names<'a>(&'a self, namespace: &'a str) -> Option<Vec<&'a str>> {
+        if self.namespace_rule(namespace).is_some() {
+            return None;
+        }
+        Some(
+            self.rules
+                .iter()
+                .filter_map(|(rule, _)| {
+                    rule.strip_prefix(namespace)?
+                        .strip_prefix('.')
+                        .filter(|name| !name.is_empty())
+                })
+                .collect(),
+        )
     }
 
     pub fn includes(&self, name: TypeName) -> Option<&str> {
@@ -181,7 +239,7 @@ impl Selection {
                             && request.includes(Member::Variant(field.name()))
                     }) {
                         rules
-                            .0
+                            .rules
                             .push((format!("{}.{}", name.namespace(), field.name()), true));
                     }
                 }
@@ -193,7 +251,7 @@ impl Selection {
             if !rules.applies_to_namespace(namespace) {
                 continue;
             }
-            for name in reader.type_names(namespace) {
+            for name in namespace_candidates(reader, namespace, [&rules]) {
                 if rules.excludes(name) {
                     selection.excluded.insert(name);
                 }
@@ -531,6 +589,27 @@ fn expand_method_part(member: &str, keys: &[String]) -> Vec<String> {
         }
     }
     Vec::new()
+}
+
+/// The names in `namespace` that any of `rules` can match: every name when a namespace rule
+/// covers it, otherwise only those named by exact rules.
+pub fn namespace_candidates<'a>(
+    reader: &Reader,
+    namespace: &str,
+    rules: impl IntoIterator<Item = &'a NameRules>,
+) -> Vec<TypeName> {
+    let mut names = HashSet::default();
+    for rules in rules {
+        let Some(candidates) = rules.candidate_names(namespace) else {
+            return reader.type_names(namespace).collect();
+        };
+        names.extend(
+            candidates
+                .into_iter()
+                .filter_map(|name| reader.find_name(namespace, name)),
+        );
+    }
+    names.into_iter().collect()
 }
 
 fn match_type_name(rule: &str, namespace: &str, name: &str) -> bool {
