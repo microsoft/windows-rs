@@ -877,7 +877,21 @@ impl<const WIDTH: usize> ColumnReader<'_, WIDTH> {
     fn key_ranges(&self, tables: &[Table], bits: u32) -> Option<KeyRanges> {
         let max_key = tables.iter().map(|table| table.len).max().unwrap_or(0) + 1;
         let mask = (1 << bits) - 1;
-        let mut ranges: Vec<Vec<(u32, u32)>> = vec![Vec::new(); 1 << bits];
+
+        // Check the order and size each tag's ranges up front to avoid growing them.
+        let mut sizes = vec![0; 1 << bits];
+        let mut previous = 0;
+        for row in 0..self.len {
+            let value = self.get(row);
+            if value < previous || value >> bits > max_key {
+                return None;
+            }
+            previous = value;
+            sizes[value & mask] = (value >> bits) + 1;
+        }
+
+        let mut ranges: Vec<Vec<(u32, u32)>> =
+            sizes.into_iter().map(|size| vec![(0, 0); size]).collect();
         let mut row = 0;
 
         while row < self.len {
@@ -889,23 +903,7 @@ impl<const WIDTH: usize> ColumnReader<'_, WIDTH> {
                 row += 1;
             }
 
-            if row < self.len && self.get(row) < value {
-                return None;
-            }
-
-            let key = value >> bits;
-
-            if key > max_key {
-                return None;
-            }
-
-            let tag = &mut ranges[value & mask];
-
-            if tag.len() <= key {
-                tag.resize(key + 1, (0, 0));
-            }
-
-            tag[key] = (start as u32, row as u32);
+            ranges[value & mask][value >> bits] = (start as u32, row as u32);
         }
 
         Some(KeyRanges { bits, ranges })

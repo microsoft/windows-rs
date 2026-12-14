@@ -3,17 +3,60 @@ use super::*;
 /// Indexes metadata as raw types and as Win32 `Apis`-expanded items.
 pub struct Index {
     // Keys borrow from the string heaps of `files`; see `Index::name`.
-    types: FxHashMap<&'static str, FxHashMap<&'static str, Vec<(usize, usize)>>>,
-    items: FxHashMap<&'static str, FxHashMap<&'static str, Vec<RawItem>>>,
+    types: FxHashMap<&'static str, FxHashMap<&'static str, Slots<(u32, u32)>>>,
+    items: FxHashMap<&'static str, FxHashMap<&'static str, Slots<RawItem>>>,
     nested: FxHashMap<(usize, usize), Vec<usize>>,
     files: Vec<File>,
 }
 
 #[derive(Copy, Clone)]
 enum RawItem {
-    Type(usize, usize),  // (file_pos, typedef_pos)
-    Fn(usize, usize),    // (file_pos, methoddef_pos)
-    Const(usize, usize), // (file_pos, field_pos)
+    Type(u32, u32),  // (file_pos, typedef_pos)
+    Fn(u32, u32),    // (file_pos, methoddef_pos)
+    Const(u32, u32), // (file_pos, field_pos)
+}
+
+/// The rows sharing a name. Most names have one row, which is stored inline.
+enum Slots<T> {
+    One(T),
+    Many(Vec<T>),
+}
+
+impl<T: Copy> Slots<T> {
+    fn insert(map: &mut FxHashMap<&'static str, Self>, name: &'static str, value: T) {
+        match map.entry(name) {
+            hash_map::Entry::Vacant(entry) => {
+                entry.insert(Self::One(value));
+            }
+            hash_map::Entry::Occupied(mut entry) => match entry.get_mut() {
+                Self::One(first) => {
+                    let first = *first;
+                    entry.insert(Self::Many(vec![first, value]));
+                }
+                Self::Many(values) => values.push(value),
+            },
+        }
+    }
+}
+
+impl<T> std::ops::Deref for Slots<T> {
+    type Target = [T];
+
+    fn deref(&self) -> &[T] {
+        match self {
+            Self::One(value) => std::slice::from_ref(value),
+            Self::Many(values) => values,
+        }
+    }
+}
+
+impl<'a, T> IntoIterator for &'a Slots<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
 }
 
 /// An individually-addressable item exposed by [`Index::iter_items`] and friends.
@@ -57,8 +100,7 @@ impl Index {
         };
 
         // Build types first so `Apis` detection can inspect synthesized `TypeDef` values.
-        // Most names have one row, so per-name vectors start with capacity one.
-        let mut types: FxHashMap<&'static str, FxHashMap<&'static str, Vec<(usize, usize)>>> =
+        let mut types: FxHashMap<&'static str, FxHashMap<&'static str, Slots<(u32, u32)>>> =
             FxHashMap::default();
         let mut nested: FxHashMap<(usize, usize), Vec<usize>> = FxHashMap::default();
 
@@ -73,12 +115,11 @@ impl Index {
 
                 let name = trim_tick(file.str(def_pos, TypeDef::TABLE, 1));
 
-                types
-                    .entry(Self::name(namespace))
-                    .or_default()
-                    .entry(Self::name(name))
-                    .or_insert_with(|| Vec::with_capacity(1))
-                    .push((file_pos, def_pos));
+                Slots::insert(
+                    types.entry(Self::name(namespace)).or_default(),
+                    Self::name(name),
+                    (file_pos as u32, def_pos as u32),
+                );
             }
 
             for map in file.NestedClass() {
@@ -94,35 +135,51 @@ impl Index {
         index.types = types;
         index.nested = nested;
 
-        // Expand Win32 `Apis` into function/constant items.
-        let mut items: FxHashMap<&'static str, FxHashMap<&'static str, Vec<RawItem>>> =
-            FxHashMap::default();
+        // Expand Win32 `Apis` into function/constant items. Each namespace's map is sized for its
+        // types and `Apis` members to avoid rehashing.
+        let mut items: FxHashMap<&'static str, FxHashMap<&'static str, Slots<RawItem>>> =
+            FxHashMap::with_capacity_and_hasher(index.types.len(), Default::default());
 
-        for (namespace, name, ty) in index.iter() {
-            let apis = !ty.flags().contains(TypeAttributes::WindowsRuntime)
-                && ty.category() == TypeCategory::Class
-                && name == "Apis";
+        for (namespace, names) in &index.types {
+            let row =
+                |(file, pos): &(u32, u32)| TypeDef(Row::new(&index, *file as usize, *pos as usize));
+            let capacity = names.len()
+                + names.get("Apis").map_or(0, |defs| {
+                    defs.iter()
+                        .map(|def| row(def).methods().len() + row(def).fields().len())
+                        .sum()
+                });
+            let namespace = items.entry(*namespace).or_insert_with(|| {
+                FxHashMap::with_capacity_and_hasher(capacity, Default::default())
+            });
 
-            let namespace = items.entry(Self::name(namespace)).or_default();
+            for (name, defs) in names {
+                for def in defs {
+                    let ty = row(def);
+                    let file = def.0;
+                    let apis = *name == "Apis"
+                        && !ty.flags().contains(TypeAttributes::WindowsRuntime)
+                        && ty.category() == TypeCategory::Class;
 
-            if apis {
-                for method in ty.methods().filter(|method| supported(method)) {
-                    namespace
-                        .entry(Self::name(method.name()))
-                        .or_insert_with(|| Vec::with_capacity(1))
-                        .push(RawItem::Fn(ty.0.file, method.0.pos));
+                    if apis {
+                        for method in ty.methods().filter(|method| supported(method)) {
+                            Slots::insert(
+                                namespace,
+                                Self::name(method.name()),
+                                RawItem::Fn(file, method.0.pos as u32),
+                            );
+                        }
+                        for field in ty.fields().filter(|field| supported(field)) {
+                            Slots::insert(
+                                namespace,
+                                Self::name(field.name()),
+                                RawItem::Const(file, field.0.pos as u32),
+                            );
+                        }
+                    } else {
+                        Slots::insert(namespace, name, RawItem::Type(file, def.1));
+                    }
                 }
-                for field in ty.fields().filter(|field| supported(field)) {
-                    namespace
-                        .entry(Self::name(field.name()))
-                        .or_insert_with(|| Vec::with_capacity(1))
-                        .push(RawItem::Const(ty.0.file, field.0.pos));
-                }
-            } else {
-                namespace
-                    .entry(Self::name(name))
-                    .or_insert_with(|| Vec::with_capacity(1))
-                    .push(RawItem::Type(ty.0.file, ty.0.pos));
             }
         }
 
@@ -167,7 +224,11 @@ impl Index {
             })
             .flat_map(|(namespace, name, types)| types.iter().map(move |ty| (namespace, name, ty)))
             .map(|(namespace, name, (file, pos))| {
-                (namespace, name, TypeDef(Row::new(self, *file, *pos)))
+                (
+                    namespace,
+                    name,
+                    TypeDef(Row::new(self, *file as usize, *pos as usize)),
+                )
             })
     }
 
@@ -177,7 +238,7 @@ impl Index {
             .values()
             .flat_map(|types| types.values())
             .flatten()
-            .map(|(file, pos)| TypeDef(Row::new(self, *file, *pos)))
+            .map(|(file, pos)| TypeDef(Row::new(self, *file as usize, *pos as usize)))
     }
 
     /// Iterates the `TypeDef`s matching `(namespace, name)`.
@@ -187,7 +248,7 @@ impl Index {
             .and_then(|types| types.get(name))
             .into_iter()
             .flatten()
-            .map(|(file, pos)| TypeDef(Row::new(self, *file, *pos)))
+            .map(|(file, pos)| TypeDef(Row::new(self, *file as usize, *pos as usize)))
     }
 
     /// Returns whether any type lives in `namespace`.
@@ -206,7 +267,7 @@ impl Index {
             .get(namespace)
             .and_then(|types| types.get(name))
             .and_then(|types| types.first())
-            .map(|(file, _)| self.files(*file))
+            .map(|(file, _)| self.files(*file as usize))
             .and_then(|file| file.assembly_name())
     }
 
@@ -325,9 +386,15 @@ impl Index {
 
     fn item(&self, raw: RawItem) -> Item<'_> {
         match raw {
-            RawItem::Type(file, pos) => Item::Type(TypeDef(Row::new(self, file, pos))),
-            RawItem::Fn(file, pos) => Item::Fn(MethodDef(Row::new(self, file, pos))),
-            RawItem::Const(file, pos) => Item::Const(Field(Row::new(self, file, pos))),
+            RawItem::Type(file, pos) => {
+                Item::Type(TypeDef(Row::new(self, file as usize, pos as usize)))
+            }
+            RawItem::Fn(file, pos) => {
+                Item::Fn(MethodDef(Row::new(self, file as usize, pos as usize)))
+            }
+            RawItem::Const(file, pos) => {
+                Item::Const(Field(Row::new(self, file as usize, pos as usize)))
+            }
         }
     }
 }
