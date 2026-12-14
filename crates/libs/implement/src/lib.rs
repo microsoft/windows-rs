@@ -192,12 +192,8 @@ fn implement_core(
         original_type,
     };
 
-    let items = gen_all(&inputs);
-    let mut tokens = inputs.original_type.into_token_stream();
-    for item in items {
-        tokens.extend(item.into_token_stream());
-    }
-
+    let mut tokens = inputs.original_type.to_token_stream();
+    gen_all(&inputs, &mut tokens);
     tokens
 }
 
@@ -245,6 +241,12 @@ struct InterfaceChain {
     /// e.g. `VTABLE_INTERFACE3_IFOO`.
     vtable_const_ident: syn::Ident,
 
+    /// The interface type, e.g. `IFoo<T>`.
+    ident: proc_macro2::TokenStream,
+
+    /// The interface's vtable type.
+    vtbl: proc_macro2::TokenStream,
+
     implement: ImplementType,
 }
 
@@ -262,12 +264,6 @@ impl ImplementType {
             .expect("Invalid token stream");
         let generics = self.generics.iter().map(|g| g.to_ident());
         quote! { #type_name<#(#generics,)*> }
-    }
-    fn to_vtbl_ident(&self) -> proc_macro2::TokenStream {
-        let ident = self.to_ident();
-        quote! {
-            <#ident as ::windows_core::Interface>::Vtable
-        }
     }
 }
 
@@ -504,9 +500,14 @@ fn convert_implements_to_interface_chains(implements: Vec<ImplementType>) -> Vec
         vtable_const_string.insert_str(0, "VTABLE_");
         let vtable_const_ident = syn::Ident::new(&vtable_const_string, implement.span);
 
+        let ident = implement.to_ident();
+        let vtbl = quote! { <#ident as ::windows_core::Interface>::Vtable };
+
         chains.push(InterfaceChain {
-            implement,
             vtable_const_ident,
+            ident,
+            vtbl,
+            implement,
         });
     }
 

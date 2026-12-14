@@ -2,44 +2,37 @@
 //!
 //! Each function in this module focuses on generating one thing, or one kind of thing.
 //! Each takes `ImplementInputs` as its input. `gen_all` calls all of the `gen_*` functions
-//! and merges them into the final list of output items.
-//!
-//! `parse_quote` is used so that errors point at the specific generator rather than the
-//! entire macro output.
+//! and appends their tokens to the output.
 
 use super::*;
+use proc_macro2::TokenStream;
 use quote::{quote, quote_spanned};
-use syn::{parse_quote, parse_quote_spanned};
 
 /// Generates code for the `#[implements]` macro.
-pub(crate) fn gen_all(inputs: &ImplementInputs) -> Vec<syn::Item> {
-    let mut items: Vec<syn::Item> = Vec::with_capacity(64);
-
-    items.push(gen_original_impl(inputs));
-    items.push(gen_impl_struct(inputs));
-    items.push(gen_impl_deref(inputs));
-    items.push(gen_impl_impl(inputs));
-    items.push(gen_iunknown_impl(inputs));
-    items.push(gen_impl_com_object_inner(inputs));
+pub(crate) fn gen_all(inputs: &ImplementInputs, tokens: &mut TokenStream) {
+    tokens.extend(gen_original_impl(inputs));
+    tokens.extend(gen_impl_struct(inputs));
+    tokens.extend(gen_impl_deref(inputs));
+    tokens.extend(gen_impl_impl(inputs));
+    tokens.extend(gen_iunknown_impl(inputs));
+    tokens.extend(gen_impl_com_object_inner(inputs));
 
     if inputs.compose {
-        items.push(gen_impl_compose(inputs));
+        tokens.extend(gen_impl_compose(inputs));
     }
 
-    items.extend(gen_impl_from(inputs));
-    items.extend(gen_impl_com_object_interfaces(inputs));
+    tokens.extend(gen_impl_from(inputs));
+    tokens.extend(gen_impl_com_object_interfaces(inputs));
 
     for (i, interface_chain) in inputs.interface_chains.iter().enumerate() {
-        items.push(gen_impl_as_impl(inputs, interface_chain, i));
+        tokens.extend(gen_impl_as_impl(inputs, interface_chain, i));
     }
-
-    items
 }
 
 /// The interface at index 0: the first interface chain, or `IInspectable` if there are none.
-fn identity_type(inputs: &ImplementInputs) -> proc_macro2::TokenStream {
+fn identity_type(inputs: &ImplementInputs) -> TokenStream {
     if let Some(first) = inputs.interface_chains.first() {
-        first.implement.to_ident()
+        first.ident.clone()
     } else {
         quote! { ::windows_core::IInspectable }
     }
@@ -50,7 +43,7 @@ fn supports_dynamic_cast(inputs: &ImplementInputs) -> bool {
 }
 
 /// The `ComCell` type wrapped by `Foo_Impl`.
-fn cell_type(inputs: &ImplementInputs) -> proc_macro2::TokenStream {
+fn cell_type(inputs: &ImplementInputs) -> TokenStream {
     let original_ident = &inputs.original_ident;
     let generics_idents = &inputs.generics_idents;
     let count = proc_macro2::Literal::usize_unsuffixed(
@@ -69,35 +62,37 @@ fn cell_type(inputs: &ImplementInputs) -> proc_macro2::TokenStream {
 /// Generates an `impl` block for the original `Foo` type.
 ///
 /// This `impl` block will contain `into_outer` and `into_static` (if applicable).
-fn gen_original_impl(inputs: &ImplementInputs) -> syn::Item {
+fn gen_original_impl(inputs: &ImplementInputs) -> TokenStream {
     let original_ident = &inputs.original_ident;
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
-
-    let mut output: syn::ItemImpl = parse_quote! {
-        impl #generics #original_ident::#generics_idents where #constraints {}
-    };
-
-    output.items.push(gen_into_outer(inputs));
+    let into_outer = gen_into_outer(inputs);
 
     // Static COM objects can't be generic: an open generic type has no known representation.
-    if !inputs.is_generic {
-        output.items.push(gen_into_static(inputs));
-    }
+    let into_static = if !inputs.is_generic {
+        gen_into_static(inputs)
+    } else {
+        quote! {}
+    };
 
-    syn::Item::Impl(output)
+    quote! {
+        impl #generics #original_ident::#generics_idents where #constraints {
+            #into_outer
+            #into_static
+        }
+    }
 }
 
 /// Generates the structure definition for the `Foo_Impl` type.
-fn gen_impl_struct(inputs: &ImplementInputs) -> syn::Item {
+fn gen_impl_struct(inputs: &ImplementInputs) -> TokenStream {
     let impl_ident = &inputs.impl_ident;
     let generics = &inputs.generics;
     let constraints = &inputs.constraints;
     let vis = &inputs.original_type.vis;
     let cell = cell_type(inputs);
 
-    parse_quote! {
+    quote! {
         #[repr(transparent)]
         #[allow(non_camel_case_types)]
         #vis struct #impl_ident #generics where #constraints { __com: #cell }
@@ -105,14 +100,14 @@ fn gen_impl_struct(inputs: &ImplementInputs) -> syn::Item {
 }
 
 /// Generates the implementation of `core::ops::Deref` for the generated `Foo_Impl` type.
-fn gen_impl_deref(inputs: &ImplementInputs) -> syn::Item {
+fn gen_impl_deref(inputs: &ImplementInputs) -> TokenStream {
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
     let original_ident = &inputs.original_type.ident;
     let impl_ident = &inputs.impl_ident;
 
-    parse_quote! {
+    quote! {
         impl #generics ::core::ops::Deref for #impl_ident::#generics_idents where #constraints {
             type Target = #original_ident::#generics_idents;
 
@@ -128,18 +123,16 @@ fn gen_impl_deref(inputs: &ImplementInputs) -> syn::Item {
 ///
 /// Associated constants support generic implementers where local constants cannot refer to
 /// outer generic parameters.
-fn gen_impl_impl(inputs: &ImplementInputs) -> syn::Item {
+fn gen_impl_impl(inputs: &ImplementInputs) -> TokenStream {
     let impl_ident = &inputs.impl_ident;
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
 
-    let mut output: syn::ItemImpl = parse_quote! {
-        impl #generics #impl_ident::#generics_idents where #constraints {}
-    };
+    let mut items = TokenStream::new();
 
     if inputs.interface_chains.is_empty() {
-        output.items.push(parse_quote! {
+        items.extend(quote! {
             const VTABLE_IDENTITY: ::windows_core::IInspectable_Vtbl =
                 ::windows_core::IInspectable_Vtbl::new::<
                     #impl_ident::#generics_idents,
@@ -149,12 +142,12 @@ fn gen_impl_impl(inputs: &ImplementInputs) -> syn::Item {
     }
 
     for (interface_index, interface_chain) in inputs.interface_chains.iter().enumerate() {
-        let vtbl_ty = interface_chain.implement.to_vtbl_ident();
+        let vtbl_ty = &interface_chain.vtbl;
         let vtable_const_ident = &interface_chain.vtable_const_ident;
 
         // Interface `i` is the `i`th pointer of the object.
         let offset: isize = -(interface_index as isize);
-        output.items.push(parse_quote! {
+        items.extend(quote! {
             const #vtable_const_ident: #vtbl_ty = #vtbl_ty::new::<
                 #impl_ident::#generics_idents,
                 #offset,
@@ -164,7 +157,7 @@ fn gen_impl_impl(inputs: &ImplementInputs) -> syn::Item {
 
     if supports_dynamic_cast(inputs) {
         let offset = -(inputs.interface_chains.len().max(1) as isize);
-        output.items.push(parse_quote! {
+        items.extend(quote! {
             const VTABLE_RUST_OBJECT: ::windows_core::imp::IRustObject_Vtbl =
                 ::windows_core::imp::IRustObject_Vtbl::new::<
                     #impl_ident::#generics_idents,
@@ -173,21 +166,26 @@ fn gen_impl_impl(inputs: &ImplementInputs) -> syn::Item {
         });
     }
 
-    syn::Item::Impl(output)
+    quote! {
+        impl #generics #impl_ident::#generics_idents where #constraints {
+            #items
+        }
+    }
 }
 
 /// Generates the `IUnknownImpl` implementation for the `Foo_Impl` type.
-fn gen_iunknown_impl(inputs: &ImplementInputs) -> syn::Item {
+fn gen_iunknown_impl(inputs: &ImplementInputs) -> TokenStream {
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
     let impl_ident = &inputs.impl_ident;
     let original_ident = &inputs.original_type.ident;
     let identity_type = identity_type(inputs);
+    let query_interface = gen_query_interface(inputs);
 
     let trust_level = proc_macro2::Literal::usize_unsuffixed(inputs.trust_level);
 
-    let mut output: syn::ItemImpl = parse_quote! {
+    quote! {
         impl #generics ::windows_core::IUnknownImpl for #impl_ident::#generics_idents where #constraints {
             type Impl = #original_ident::#generics_idents;
             type Identity = #identity_type;
@@ -240,29 +238,26 @@ fn gen_iunknown_impl(inputs: &ImplementInputs) -> syn::Item {
                     ::windows_core::ComObject::from_raw(::core::ptr::NonNull::from(self))
                 }
             }
+
+            #query_interface
         }
-    };
-
-    let query_interface_fn = gen_query_interface(inputs);
-    output.items.push(syn::ImplItem::Fn(query_interface_fn));
-
-    syn::Item::Impl(output)
+    }
 }
 
 /// Generates the implementation of `ComObjectInner`.
-fn gen_impl_com_object_inner(inputs: &ImplementInputs) -> syn::Item {
+fn gen_impl_com_object_inner(inputs: &ImplementInputs) -> TokenStream {
     let original_ident = &inputs.original_type.ident;
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
     let impl_ident = &inputs.impl_ident;
 
-    parse_quote! {
+    // Safe code must get only a `ComObject`, never an owned `Foo_Impl` with direct
+    // reference-count controls.
+    quote! {
         impl #generics ::windows_core::ComObjectInner for #original_ident::#generics_idents where #constraints {
             type Outer = #impl_ident::#generics_idents;
 
-            // Safe code must get only a `ComObject`, never an owned `Foo_Impl` with direct
-            // reference-count controls.
             fn into_object(self) -> ::windows_core::ComObject<Self> {
                 let ptr = ::windows_core::imp::object_into_raw(unsafe { self.into_outer() });
                 unsafe { ::windows_core::ComObject::from_raw(ptr) }
@@ -274,7 +269,7 @@ fn gen_impl_com_object_inner(inputs: &ImplementInputs) -> syn::Item {
 /// Generates `Compose`, letting `Foo` back a composable WinRT runtime class.
 ///
 /// The factory writes the inner non-delegating `IInspectable` into the returned `base` slot.
-fn gen_impl_compose(inputs: &ImplementInputs) -> syn::Item {
+fn gen_impl_compose(inputs: &ImplementInputs) -> TokenStream {
     let original_ident = &inputs.original_type.ident;
     let impl_ident = &inputs.impl_ident;
     let generics = &inputs.generics;
@@ -291,7 +286,7 @@ fn gen_impl_compose(inputs: &ImplementInputs) -> syn::Item {
         lifetime.ident = quote::format_ident!("{}_", lifetime.ident);
     }
 
-    parse_quote! {
+    quote! {
         impl #generics ::windows_core::Compose for #original_ident::#generics_idents where #constraints {
             unsafe fn compose<#lifetime>(
                 implementation: Self,
@@ -307,15 +302,15 @@ fn gen_impl_compose(inputs: &ImplementInputs) -> syn::Item {
 }
 
 /// Generates the `query_interface` method.
-fn gen_query_interface(inputs: &ImplementInputs) -> syn::ImplItemFn {
+fn gen_query_interface(inputs: &ImplementInputs) -> TokenStream {
     let iid = quote! { iid };
     let queries = inputs
         .interface_chains
         .iter()
         .enumerate()
         .map(|(index, interface_chain)| {
-            let chain_ty = interface_chain.implement.to_vtbl_ident();
-            let interface_ty = interface_chain.implement.to_ident();
+            let chain_ty = &interface_chain.vtbl;
+            let interface_ty = &interface_chain.ident;
             quote_spanned! {
                 interface_chain.implement.span =>
                 if #chain_ty::matches(#iid)
@@ -348,7 +343,7 @@ fn gen_query_interface(inputs: &ImplementInputs) -> syn::ImplItemFn {
         }
     };
 
-    parse_quote! {
+    quote! {
         unsafe fn QueryInterface(
             &self,
             iid: *const ::windows_core::GUID,
@@ -369,7 +364,7 @@ fn gen_query_interface(inputs: &ImplementInputs) -> syn::ImplItemFn {
 
 /// Generates the `T::into_outer` function. This function is part of how we construct a
 /// `ComObject<T>` from a `T`.
-fn gen_into_outer(inputs: &ImplementInputs) -> syn::ImplItem {
+fn gen_into_outer(inputs: &ImplementInputs) -> TokenStream {
     let generics_idents = &inputs.generics_idents;
     let impl_ident = &inputs.impl_ident;
 
@@ -410,10 +405,10 @@ fn gen_into_outer(inputs: &ImplementInputs) -> syn::ImplItem {
         quote!(const)
     };
 
-    parse_quote! {
-        // Builds the outer object. Internal only: app code must never own a `Foo_Impl`,
-        // since mutable access to it would shear the refcount. Callers `into_static` and
-        // `into_object` uphold this by only handing out `StaticComObject` / `ComObject`.
+    // Builds the outer object. Internal only: app code must never own a `Foo_Impl`, since
+    // mutable access to it would shear the refcount. Callers `into_static` and `into_object`
+    // uphold this by only handing out `StaticComObject` / `ComObject`.
+    quote! {
         #[inline(always)]
         #maybe_const unsafe fn into_outer(self) -> #impl_ident::#generics_idents {
             #impl_ident { __com: unsafe { ::windows_core::imp::ComCell::new([#(#vtables),*], #base, self) } }
@@ -423,9 +418,9 @@ fn gen_into_outer(inputs: &ImplementInputs) -> syn::ImplItem {
 
 /// Generates the `T::into_static` function. This function is part of how we construct a
 /// `StaticComObject<T>` from a `T`.
-fn gen_into_static(inputs: &ImplementInputs) -> syn::ImplItem {
+fn gen_into_static(inputs: &ImplementInputs) -> TokenStream {
     assert!(!inputs.is_generic);
-    parse_quote! {
+    quote! {
         /// This converts a partially-constructed COM object (containing application state but
         /// without vtable and reference count yet set up) into a `StaticComObject`. This allows
         /// the COM object to be stored in static (global) variables.
@@ -442,7 +437,7 @@ fn gen_into_static(inputs: &ImplementInputs) -> syn::ImplItem {
 /// Only the declared interface chain roots get a conversion - the macro can't see an
 /// interface's parents. For a base interface, go through the child:
 /// `IFoo3::from(value).into()`.
-fn gen_impl_from(inputs: &ImplementInputs) -> Vec<syn::Item> {
+fn gen_impl_from(inputs: &ImplementInputs) -> TokenStream {
     let original_ident = &inputs.original_type.ident;
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
@@ -452,9 +447,9 @@ fn gen_impl_from(inputs: &ImplementInputs) -> Vec<syn::Item> {
         .interface_chains
         .iter()
         .map(|interface_chain| {
-            let interface_ident = interface_chain.implement.to_ident();
+            let interface_ident = &interface_chain.ident;
 
-            parse_quote_spanned! {
+            quote_spanned! {
                 interface_chain.implement.span =>
                 impl #generics ::core::convert::From<#original_ident::#generics_idents> for #interface_ident where #constraints {
                     #[inline(always)]
@@ -473,27 +468,25 @@ fn gen_impl_from(inputs: &ImplementInputs) -> Vec<syn::Item> {
 /// Each of these `impl` blocks says "this COM object implements this COM interface".
 /// It allows the `ComObject` type to do conversions from the `ComObject` to `IFoo` instances,
 /// _without_ doing a `QueryInterface` call. `IInspectable` is provided by `windows-core`.
-fn gen_impl_com_object_interfaces(inputs: &ImplementInputs) -> Vec<syn::Item> {
-    let mut items = Vec::new();
-
+fn gen_impl_com_object_interfaces(inputs: &ImplementInputs) -> TokenStream {
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
     let impl_ident = &inputs.impl_ident;
 
-    items.push(parse_quote! {
+    let mut items = quote! {
         impl #generics ::windows_core::ComObjectInterface<::windows_core::IUnknown> for #impl_ident::#generics_idents where #constraints {
             #[inline(always)]
             fn as_interface_ref(&self) -> ::windows_core::InterfaceRef<'_, ::windows_core::IUnknown> {
                 unsafe { self.__com.interface_ref(0) }
             }
         }
-    });
+    };
 
     for (index, interface_chain) in inputs.interface_chains.iter().enumerate() {
-        let interface_ident = interface_chain.implement.to_ident();
+        let interface_ident = &interface_chain.ident;
 
-        items.push(parse_quote_spanned! {
+        items.extend(quote_spanned! {
             interface_chain.implement.span =>
             #[allow(clippy::needless_lifetimes)]
             impl #generics ::windows_core::ComObjectInterface<#interface_ident> for #impl_ident::#generics_idents where #constraints {
@@ -513,19 +506,19 @@ fn gen_impl_as_impl(
     inputs: &ImplementInputs,
     interface_chain: &InterfaceChain,
     interface_chain_index: usize,
-) -> syn::Item {
+) -> TokenStream {
     let generics = &inputs.generics;
     let generics_idents = &inputs.generics_idents;
     let constraints = &inputs.constraints;
-    let interface_ident = interface_chain.implement.to_ident();
+    let interface_ident = &interface_chain.ident;
     let original_ident = &inputs.original_type.ident;
     let impl_ident = &inputs.impl_ident;
 
-    parse_quote_spanned! {
+    // SAFETY: interface `i` is the `i`th pointer of the object, and the object lives at least
+    // as long as `self`.
+    quote_spanned! {
         interface_chain.implement.span =>
         impl #generics ::windows_core::AsImpl<#original_ident::#generics_idents> for #interface_ident where #constraints {
-            // SAFETY: interface `i` is the `i`th pointer of the object, and the object lives at
-            // least as long as `self`.
             #[inline(always)]
             unsafe fn as_impl_ptr(&self) -> ::core::ptr::NonNull<#original_ident::#generics_idents> {
                 unsafe {
