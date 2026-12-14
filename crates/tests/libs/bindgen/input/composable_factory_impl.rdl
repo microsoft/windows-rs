@@ -1,0 +1,36 @@
+//! --filter Test --implement Test.IBaseFactory
+#[winrt]
+mod Windows {
+    mod Foundation {
+        mod Metadata {
+            #[repr(i32)]
+            enum CompositionType {
+                Protected = 1,
+                Public = 2,
+            }
+            attribute ComposableAttribute {
+                fn(#[in] factory_type: Type, #[in] composition_type: CompositionType, #[in] version: u32);
+            }
+        }
+    }
+}
+#[winrt]
+mod Test {
+    #[unsealed]
+    #[Windows::Foundation::Metadata::Composable(IBaseFactory, Public, 1)]
+    class Base {
+        IBase,
+    }
+    #[guid(auto)]
+    interface IBase {}
+    #[guid(auto)]
+    interface IBaseFactory {
+        fn CreateInstance(&self, #[in] outer: Object, #[out] inner: &mut Object) -> Base;
+        fn CreateWithValue(
+            &self,
+            #[in] value: i32,
+            #[in] outer: Object,
+            #[out] inner: &mut Object,
+        ) -> Base;
+    }
+}

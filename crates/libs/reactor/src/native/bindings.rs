@@ -106,6 +106,7 @@ impl windows_core::RuntimeName for AppBar {
 }
 unsafe impl Send for AppBar {}
 unsafe impl Sync for AppBar {}
+unsafe impl windows_core::ComposableInterface for AppBar {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppBarButton(windows_core::IUnknown);
@@ -192,6 +193,7 @@ impl windows_core::RuntimeName for AppBarButton {
 }
 unsafe impl Send for AppBarButton {}
 unsafe impl Sync for AppBarButton {}
+unsafe impl windows_core::ComposableInterface for AppBarButton {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppBarSeparator(windows_core::IUnknown);
@@ -271,6 +273,7 @@ impl windows_core::RuntimeName for AppBarSeparator {
 }
 unsafe impl Send for AppBarSeparator {}
 unsafe impl Sync for AppBarSeparator {}
+unsafe impl windows_core::ComposableInterface for AppBarSeparator {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppWindow(windows_core::IUnknown);
@@ -467,6 +470,7 @@ impl windows_core::RuntimeName for Application {
 }
 unsafe impl Send for Application {}
 unsafe impl Sync for Application {}
+unsafe impl windows_core::ComposableInterface for Application {}
 windows_core::imp::define_interface!(
     ApplicationInitializationCallback,
     ApplicationInitializationCallback_Vtbl,
@@ -845,6 +849,7 @@ impl windows_core::RuntimeName for AutomationPeer {
 }
 unsafe impl Send for AutomationPeer {}
 unsafe impl Sync for AutomationPeer {}
+unsafe impl windows_core::ComposableInterface for AutomationPeer {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AutomationProperties(windows_core::IUnknown);
@@ -1033,6 +1038,7 @@ impl windows_core::RuntimeName for BitmapIcon {
 }
 unsafe impl Send for BitmapIcon {}
 unsafe impl Sync for BitmapIcon {}
+unsafe impl windows_core::ComposableInterface for BitmapIcon {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BitmapIconSource(windows_core::IUnknown);
@@ -1086,6 +1092,7 @@ impl windows_core::RuntimeName for BitmapIconSource {
 }
 unsafe impl Send for BitmapIconSource {}
 unsafe impl Sync for BitmapIconSource {}
+unsafe impl windows_core::ComposableInterface for BitmapIconSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BitmapImage(windows_core::IUnknown);
@@ -1161,6 +1168,7 @@ impl windows_core::RuntimeName for BitmapSource {
 }
 unsafe impl Send for BitmapSource {}
 unsafe impl Sync for BitmapSource {}
+unsafe impl windows_core::ComposableInterface for BitmapSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Block(windows_core::IUnknown);
@@ -1186,6 +1194,7 @@ impl windows_core::RuntimeName for Block {
 }
 unsafe impl Send for Block {}
 unsafe impl Sync for Block {}
+unsafe impl windows_core::ComposableInterface for Block {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BlockCollection(windows_core::IUnknown);
@@ -1396,6 +1405,7 @@ impl windows_core::RuntimeName for BreadcrumbBar {
 }
 unsafe impl Send for BreadcrumbBar {}
 unsafe impl Sync for BreadcrumbBar {}
+unsafe impl windows_core::ComposableInterface for BreadcrumbBar {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BreadcrumbBarItemClickedEventArgs(windows_core::IUnknown);
@@ -1450,6 +1460,7 @@ impl windows_core::RuntimeName for Brush {
 }
 unsafe impl Send for Brush {}
 unsafe impl Sync for Brush {}
+unsafe impl windows_core::ComposableInterface for Brush {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Button(windows_core::IUnknown);
@@ -1504,6 +1515,7 @@ impl windows_core::RuntimeName for Button {
 }
 unsafe impl Send for Button {}
 unsafe impl Sync for Button {}
+unsafe impl windows_core::ComposableInterface for Button {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ButtonBase(windows_core::IUnknown);
@@ -1540,6 +1552,7 @@ impl windows_core::RuntimeName for ButtonBase {
 }
 unsafe impl Send for ButtonBase {}
 unsafe impl Sync for ButtonBase {}
+unsafe impl windows_core::ComposableInterface for ButtonBase {}
 pub type COINIT = i32;
 pub const COINIT_APARTMENTTHREADED: COINIT = 2;
 pub type COLORREF = u32;
@@ -1676,6 +1689,7 @@ impl windows_core::RuntimeName for CalendarDatePicker {
 }
 unsafe impl Send for CalendarDatePicker {}
 unsafe impl Sync for CalendarDatePicker {}
+unsafe impl windows_core::ComposableInterface for CalendarDatePicker {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CalendarDatePickerDateChangedEventArgs(windows_core::IUnknown);
@@ -1789,6 +1803,7 @@ impl windows_core::RuntimeName for CalendarView {
 }
 unsafe impl Send for CalendarView {}
 unsafe impl Sync for CalendarView {}
+unsafe impl windows_core::ComposableInterface for CalendarView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CalendarViewSelectedDatesChangedEventArgs(windows_core::IUnknown);
@@ -1900,6 +1915,7 @@ impl windows_core::RuntimeName for Canvas {
 }
 unsafe impl Send for Canvas {}
 unsafe impl Sync for Canvas {}
+unsafe impl windows_core::ComposableInterface for Canvas {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CharacterReceivedRoutedEventArgs(windows_core::IUnknown);
@@ -1989,6 +2005,7 @@ impl windows_core::RuntimeName for CheckBox {
 }
 unsafe impl Send for CheckBox {}
 unsafe impl Sync for CheckBox {}
+unsafe impl windows_core::ComposableInterface for CheckBox {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Color {
@@ -2148,6 +2165,7 @@ impl windows_core::RuntimeName for ColorPicker {
 }
 unsafe impl Send for ColorPicker {}
 unsafe impl Sync for ColorPicker {}
+unsafe impl windows_core::ComposableInterface for ColorPicker {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ColumnDefinition(windows_core::IUnknown);
@@ -2312,6 +2330,7 @@ impl windows_core::RuntimeName for ComboBox {
 }
 unsafe impl Send for ComboBox {}
 unsafe impl Sync for ComboBox {}
+unsafe impl windows_core::ComposableInterface for ComboBox {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommandBar(windows_core::IUnknown);
@@ -2387,6 +2406,7 @@ impl windows_core::RuntimeName for CommandBar {
 }
 unsafe impl Send for CommandBar {}
 unsafe impl Sync for CommandBar {}
+unsafe impl windows_core::ComposableInterface for CommandBar {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct CommandBarDefaultLabelPosition(pub i32);
@@ -2459,6 +2479,7 @@ impl windows_core::RuntimeName for CommandBarFlyout {
 }
 unsafe impl Send for CommandBarFlyout {}
 unsafe impl Sync for CommandBarFlyout {}
+unsafe impl windows_core::ComposableInterface for CommandBarFlyout {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CompositionObject(windows_core::IUnknown);
@@ -2645,6 +2666,7 @@ impl windows_core::RuntimeName for ContentControl {
 }
 unsafe impl Send for ContentControl {}
 unsafe impl Sync for ContentControl {}
+unsafe impl windows_core::ComposableInterface for ContentControl {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContentDialog(windows_core::IUnknown);
@@ -2779,6 +2801,7 @@ impl windows_core::RuntimeName for ContentDialog {
 }
 unsafe impl Send for ContentDialog {}
 unsafe impl Sync for ContentDialog {}
+unsafe impl windows_core::ComposableInterface for ContentDialog {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ContentDialogButton(pub i32);
@@ -3026,6 +3049,7 @@ impl windows_core::RuntimeName for Control {
 }
 unsafe impl Send for Control {}
 unsafe impl Sync for Control {}
+unsafe impl windows_core::ComposableInterface for Control {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct CorePhysicalKeyStatus {
@@ -3240,6 +3264,7 @@ impl windows_core::RuntimeName for DataTemplate {
 }
 unsafe impl Send for DataTemplate {}
 unsafe impl Sync for DataTemplate {}
+unsafe impl windows_core::ComposableInterface for DataTemplate {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DatePicker(windows_core::IUnknown);
@@ -3333,6 +3358,7 @@ impl windows_core::RuntimeName for DatePicker {
 }
 unsafe impl Send for DatePicker {}
 unsafe impl Sync for DatePicker {}
+unsafe impl windows_core::ComposableInterface for DatePicker {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DatePickerSelectedValueChangedEventArgs(windows_core::IUnknown);
@@ -3392,6 +3418,7 @@ impl windows_core::RuntimeName for DependencyObject {
 }
 unsafe impl Send for DependencyObject {}
 unsafe impl Sync for DependencyObject {}
+unsafe impl windows_core::ComposableInterface for DependencyObject {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DependencyProperty(windows_core::IUnknown);
@@ -3552,6 +3579,7 @@ impl windows_core::RuntimeName for DesktopAcrylicBackdrop {
 }
 unsafe impl Send for DesktopAcrylicBackdrop {}
 unsafe impl Sync for DesktopAcrylicBackdrop {}
+unsafe impl windows_core::ComposableInterface for DesktopAcrylicBackdrop {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DesktopChildSiteBridge(windows_core::IUnknown);
@@ -3663,6 +3691,7 @@ impl windows_core::RuntimeName for DesktopWindowXamlSource {
 }
 unsafe impl Send for DesktopWindowXamlSource {}
 unsafe impl Sync for DesktopWindowXamlSource {}
+unsafe impl windows_core::ComposableInterface for DesktopWindowXamlSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DispatcherQueue(windows_core::IUnknown);
@@ -4137,6 +4166,7 @@ impl windows_core::RuntimeName for DropDownButton {
 }
 unsafe impl Send for DropDownButton {}
 unsafe impl Sync for DropDownButton {}
+unsafe impl windows_core::ComposableInterface for DropDownButton {}
 pub const ERROR_FILE_NOT_FOUND: i32 = 2;
 pub const ERROR_INSUFFICIENT_BUFFER: i32 = 122;
 pub const ERROR_PATH_NOT_FOUND: i32 = 3;
@@ -4240,6 +4270,7 @@ impl windows_core::RuntimeName for ElementFactoryGetArgs {
 }
 unsafe impl Send for ElementFactoryGetArgs {}
 unsafe impl Sync for ElementFactoryGetArgs {}
+unsafe impl windows_core::ComposableInterface for ElementFactoryGetArgs {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ElementFactoryRecycleArgs(windows_core::IUnknown);
@@ -4268,6 +4299,7 @@ impl windows_core::RuntimeName for ElementFactoryRecycleArgs {
 }
 unsafe impl Send for ElementFactoryRecycleArgs {}
 unsafe impl Sync for ElementFactoryRecycleArgs {}
+unsafe impl windows_core::ComposableInterface for ElementFactoryRecycleArgs {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ElementTheme(pub i32);
@@ -4629,6 +4661,7 @@ impl windows_core::RuntimeName for Expander {
 }
 unsafe impl Send for Expander {}
 unsafe impl Sync for Expander {}
+unsafe impl windows_core::ComposableInterface for Expander {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FlipView(windows_core::IUnknown);
@@ -4687,6 +4720,7 @@ impl windows_core::RuntimeName for FlipView {
 }
 unsafe impl Send for FlipView {}
 unsafe impl Sync for FlipView {}
+unsafe impl windows_core::ComposableInterface for FlipView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Flyout(windows_core::IUnknown);
@@ -4733,6 +4767,7 @@ impl windows_core::RuntimeName for Flyout {
 }
 unsafe impl Send for Flyout {}
 unsafe impl Sync for Flyout {}
+unsafe impl windows_core::ComposableInterface for Flyout {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FlyoutBase(windows_core::IUnknown);
@@ -4762,6 +4797,7 @@ impl windows_core::RuntimeName for FlyoutBase {
 }
 unsafe impl Send for FlyoutBase {}
 unsafe impl Sync for FlyoutBase {}
+unsafe impl windows_core::ComposableInterface for FlyoutBase {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct FlyoutPlacementMode(pub i32);
@@ -4929,6 +4965,7 @@ impl windows_core::RuntimeName for FontFamily {
 }
 unsafe impl Send for FontFamily {}
 unsafe impl Sync for FontFamily {}
+unsafe impl windows_core::ComposableInterface for FontFamily {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FontIcon(windows_core::IUnknown);
@@ -5012,6 +5049,7 @@ impl windows_core::RuntimeName for FontIcon {
 }
 unsafe impl Send for FontIcon {}
 unsafe impl Sync for FontIcon {}
+unsafe impl windows_core::ComposableInterface for FontIcon {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FontIconSource(windows_core::IUnknown);
@@ -5062,6 +5100,7 @@ impl windows_core::RuntimeName for FontIconSource {
 }
 unsafe impl Send for FontIconSource {}
 unsafe impl Sync for FontIconSource {}
+unsafe impl windows_core::ComposableInterface for FontIconSource {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct FontStyle(pub i32);
@@ -5242,6 +5281,7 @@ impl windows_core::RuntimeName for FrameworkElement {
 }
 unsafe impl Send for FrameworkElement {}
 unsafe impl Sync for FrameworkElement {}
+unsafe impl windows_core::ComposableInterface for FrameworkElement {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FrameworkElementAutomationPeer(windows_core::IUnknown);
@@ -5304,6 +5344,7 @@ impl windows_core::RuntimeName for FrameworkElementAutomationPeer {
 }
 unsafe impl Send for FrameworkElementAutomationPeer {}
 unsafe impl Sync for FrameworkElementAutomationPeer {}
+unsafe impl windows_core::ComposableInterface for FrameworkElementAutomationPeer {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FrameworkTemplate(windows_core::IUnknown);
@@ -5333,6 +5374,7 @@ impl windows_core::RuntimeName for FrameworkTemplate {
 }
 unsafe impl Send for FrameworkTemplate {}
 unsafe impl Sync for FrameworkTemplate {}
+unsafe impl windows_core::ComposableInterface for FrameworkTemplate {}
 pub const GWL_EXSTYLE: i32 = -20;
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -5476,6 +5518,7 @@ impl windows_core::RuntimeName for Grid {
 }
 unsafe impl Send for Grid {}
 unsafe impl Sync for Grid {}
+unsafe impl windows_core::ComposableInterface for Grid {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GridLength {
@@ -5568,6 +5611,7 @@ impl windows_core::RuntimeName for GridView {
 }
 unsafe impl Send for GridView {}
 unsafe impl Sync for GridView {}
+unsafe impl windows_core::ComposableInterface for GridView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GridViewItem(windows_core::IUnknown);
@@ -5626,6 +5670,7 @@ impl windows_core::RuntimeName for GridViewItem {
 }
 unsafe impl Send for GridViewItem {}
 unsafe impl Sync for GridViewItem {}
+unsafe impl windows_core::ComposableInterface for GridViewItem {}
 pub type HANDLE = *mut core::ffi::c_void;
 pub type HINSTANCE = *mut HINSTANCE__;
 #[repr(C)]
@@ -5799,6 +5844,7 @@ impl windows_core::RuntimeName for HyperlinkButton {
 }
 unsafe impl Send for HyperlinkButton {}
 unsafe impl Sync for HyperlinkButton {}
+unsafe impl windows_core::ComposableInterface for HyperlinkButton {}
 windows_core::imp::define_winrt_interface!(
     IAddDeleteThemeTransition,
     IAddDeleteThemeTransition_Vtbl,
@@ -5813,6 +5859,7 @@ windows_core::imp::define_winrt_interface!(
     IAppBar_Vtbl,
     0x3d8c2927_5ac5_51bb_8bec_13ff4c1bd6c8
 );
+unsafe impl windows_core::ComposableInterface for IAppBar {}
 #[repr(C)]
 pub struct IAppBar_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -5822,6 +5869,7 @@ windows_core::imp::define_winrt_interface!(
     IAppBarButton_Vtbl,
     0x8ab0e278_b6ae_569e_8dcd_d293552fe4d5
 );
+unsafe impl windows_core::ComposableInterface for IAppBarButton {}
 impl IAppBarButton {
     pub(crate) fn SetLabel(&self, value: &str) -> windows_core::Result<()> {
         unsafe {
@@ -5901,6 +5949,7 @@ windows_core::imp::define_winrt_interface!(
     IAppBarSeparator_Vtbl,
     0x57bb94a3_1e56_5ebe_8a57_3a243c491d67
 );
+unsafe impl windows_core::ComposableInterface for IAppBarSeparator {}
 #[repr(C)]
 pub struct IAppBarSeparator_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -6173,6 +6222,7 @@ windows_core::imp::define_winrt_interface!(
     IApplication_Vtbl,
     0x06a8f4e7_1146_55af_820d_ebd55643b021
 );
+unsafe impl windows_core::ComposableInterface for IApplication {}
 impl IApplication {
     pub(crate) fn Resources(&self) -> windows_core::Result<ResourceDictionary> {
         unsafe {
@@ -6214,6 +6264,7 @@ windows_core::imp::define_winrt_interface!(
     IApplication3_Vtbl,
     0xbe941595_61fe_5b36_a3d3_962a647d7c6f
 );
+unsafe impl windows_core::ComposableInterface for IApplication3 {}
 impl IApplication3 {
     pub(crate) fn SetDispatcherShutdownMode(
         &self,
@@ -6267,6 +6318,7 @@ windows_core::imp::define_winrt_interface!(
     0xa33e81ef_c665_503b_8827_d27ef1720a06,
     b"Microsoft.UI.Xaml.IApplicationOverrides"
 );
+unsafe impl windows_core::ComposableInterface for IApplicationOverrides {}
 impl windows_core::RuntimeName for IApplicationOverrides {
     const NAME: &'static str = "Microsoft.UI.Xaml.IApplicationOverrides";
 }
@@ -6563,6 +6615,7 @@ windows_core::imp::define_winrt_interface!(
     IAutomationPeer_Vtbl,
     0xe51d3e4e_34f0_568c_999f_6277e2afe6d7
 );
+unsafe impl windows_core::ComposableInterface for IAutomationPeer {}
 impl IAutomationPeer {
     pub(crate) fn GetPattern(
         &self,
@@ -6807,6 +6860,7 @@ windows_core::imp::define_winrt_interface!(
     IBitmapIcon_Vtbl,
     0xc370bc29_805b_5bad_b615_ec640e579dbb
 );
+unsafe impl windows_core::ComposableInterface for IBitmapIcon {}
 impl IBitmapIcon {
     pub(crate) fn SetUriSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -6862,6 +6916,7 @@ windows_core::imp::define_winrt_interface!(
     IBitmapIconSource_Vtbl,
     0xa6b6cccc_ea8f_53ca_831f_2abe85cd6d8c
 );
+unsafe impl windows_core::ComposableInterface for IBitmapIconSource {}
 impl IBitmapIconSource {
     pub(crate) fn SetUriSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -7056,6 +7111,7 @@ windows_core::imp::define_winrt_interface!(
     IBitmapSource_Vtbl,
     0x8424269d_9b82_534f_8fea_af5b5ef96bf2
 );
+unsafe impl windows_core::ComposableInterface for IBitmapSource {}
 impl IBitmapSource {
     pub(crate) fn SetSourceAsync<P0>(
         &self,
@@ -7092,6 +7148,7 @@ windows_core::imp::define_winrt_interface!(
     IBlock_Vtbl,
     0x8149d507_672f_5fd5_a10a_351389ba9659
 );
+unsafe impl windows_core::ComposableInterface for IBlock {}
 #[repr(C)]
 pub struct IBlock_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -7175,6 +7232,7 @@ windows_core::imp::define_winrt_interface!(
     IBreadcrumbBar_Vtbl,
     0x2e47b7d6_5fbd_54c7_b0b1_ceff4a19c744
 );
+unsafe impl windows_core::ComposableInterface for IBreadcrumbBar {}
 impl IBreadcrumbBar {
     pub(crate) fn ItemClicked<F>(
         &self,
@@ -7282,6 +7340,7 @@ windows_core::imp::define_winrt_interface!(
     IBrush_Vtbl,
     0x2de3cb83_1329_5679_88f8_c822bc5442cb
 );
+unsafe impl windows_core::ComposableInterface for IBrush {}
 #[repr(C)]
 pub struct IBrush_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -7291,6 +7350,7 @@ windows_core::imp::define_winrt_interface!(
     IButton_Vtbl,
     0x216c183d_d07a_5aa5_b8a4_0300a2683e87
 );
+unsafe impl windows_core::ComposableInterface for IButton {}
 impl IButton {
     pub(crate) fn SetFlyout<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -7319,6 +7379,7 @@ windows_core::imp::define_winrt_interface!(
     IButtonBase_Vtbl,
     0x65714269_2473_5327_a652_0ea6bce7f403
 );
+unsafe impl windows_core::ComposableInterface for IButtonBase {}
 impl IButtonBase {
     pub(crate) fn Click<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
     where
@@ -7391,6 +7452,7 @@ windows_core::imp::define_winrt_interface!(
     ICalendarDatePicker_Vtbl,
     0xe3d9faa1_0fd0_5932_a6db_ff00c003ac21
 );
+unsafe impl windows_core::ComposableInterface for ICalendarDatePicker {}
 impl ICalendarDatePicker {
     pub(crate) fn Date(&self) -> windows_core::Result<windows_time::DateTime> {
         unsafe {
@@ -7597,6 +7659,7 @@ windows_core::imp::define_winrt_interface!(
     ICalendarView_Vtbl,
     0xe786081e_b680_56ab_bfbb_52d5b17c365e
 );
+unsafe impl windows_core::ComposableInterface for ICalendarView {}
 impl ICalendarView {
     pub(crate) fn SelectedDatesChanged<F>(
         &self,
@@ -7853,6 +7916,7 @@ windows_core::imp::define_winrt_interface!(
     ICanvas_Vtbl,
     0x457ba139_1146_51d2_807e_d9d65c927060
 );
+unsafe impl windows_core::ComposableInterface for ICanvas {}
 #[repr(C)]
 pub struct ICanvas_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -7945,6 +8009,7 @@ windows_core::imp::define_winrt_interface!(
     ICheckBox_Vtbl,
     0xc5830000_4c9d_5fdd_9346_674c71cd80c5
 );
+unsafe impl windows_core::ComposableInterface for ICheckBox {}
 #[repr(C)]
 pub struct ICheckBox_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -7993,6 +8058,7 @@ windows_core::imp::define_winrt_interface!(
     IColorPicker_Vtbl,
     0xae72b24b_f93f_5a19_8ce4_a18b73c3356d
 );
+unsafe impl windows_core::ComposableInterface for IColorPicker {}
 impl IColorPicker {
     pub(crate) fn Color(&self) -> windows_core::Result<Color> {
         unsafe {
@@ -8193,6 +8259,7 @@ windows_core::imp::define_winrt_interface!(
     IComboBox_Vtbl,
     0xc77da58b_4fd7_51e0_a431_f84658a83e9e
 );
+unsafe impl windows_core::ComposableInterface for IComboBox {}
 impl IComboBox {
     pub(crate) fn SetHeader<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -8267,6 +8334,7 @@ windows_core::imp::define_winrt_interface!(
     ICommandBar_Vtbl,
     0xb7ca8ee3_a07a_5f69_8ab8_be4e3e4cf0c8
 );
+unsafe impl windows_core::ComposableInterface for ICommandBar {}
 impl ICommandBar {
     pub(crate) fn PrimaryCommands(
         &self,
@@ -8339,6 +8407,7 @@ windows_core::imp::define_winrt_interface!(
     ICommandBarFlyout_Vtbl,
     0x18e2cc40_09cb_5f20_a715_f0b2039c5e18
 );
+unsafe impl windows_core::ComposableInterface for ICommandBarFlyout {}
 impl ICommandBarFlyout {
     pub(crate) fn PrimaryCommands(
         &self,
@@ -8472,6 +8541,7 @@ windows_core::imp::define_winrt_interface!(
     IContentControl_Vtbl,
     0x07e81761_11b2_52ae_8f8b_4d53d2b5900a
 );
+unsafe impl windows_core::ComposableInterface for IContentControl {}
 impl IContentControl {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -8515,6 +8585,7 @@ windows_core::imp::define_winrt_interface!(
     IContentDialog_Vtbl,
     0xac2145a3_4a32_5305_a81d_47509515bfce
 );
+unsafe impl windows_core::ComposableInterface for IContentDialog {}
 impl IContentDialog {
     pub(crate) fn Closed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
     where
@@ -8730,6 +8801,7 @@ windows_core::imp::define_winrt_interface!(
     IControl_Vtbl,
     0x857d6e8a_d45a_5c69_a99c_bf6a5c54fb38
 );
+unsafe impl windows_core::ComposableInterface for IControl {}
 impl IControl {
     pub(crate) fn SetIsEnabled(&self, value: bool) -> windows_core::Result<()> {
         unsafe {
@@ -8986,6 +9058,7 @@ windows_core::imp::define_winrt_interface!(
     IDataTemplate_Vtbl,
     0x08fa70fa_ee75_5e92_a101_f52d0e1e9fab
 );
+unsafe impl windows_core::ComposableInterface for IDataTemplate {}
 #[repr(C)]
 pub struct IDataTemplate_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -8995,6 +9068,7 @@ windows_core::imp::define_winrt_interface!(
     IDatePicker_Vtbl,
     0xca1dc351_3ae3_5247_8263_16bd516c6e72
 );
+unsafe impl windows_core::ComposableInterface for IDatePicker {}
 impl IDatePicker {
     pub(crate) fn SetHeader<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -9158,6 +9232,7 @@ windows_core::imp::define_winrt_interface!(
     IDependencyObject_Vtbl,
     0xe7beaee7_160e_50f7_8789_d63463f979fa
 );
+unsafe impl windows_core::ComposableInterface for IDependencyObject {}
 impl IDependencyObject {
     pub(crate) fn SetValue<P0, P1>(&self, dp: P0, value: P1) -> windows_core::Result<()>
     where
@@ -9264,6 +9339,7 @@ windows_core::imp::define_winrt_interface!(
     IDesktopAcrylicBackdrop_Vtbl,
     0xbfd9915b_82a6_5df6_aff0_a4824ddc1143
 );
+unsafe impl windows_core::ComposableInterface for IDesktopAcrylicBackdrop {}
 #[repr(C)]
 pub struct IDesktopAcrylicBackdrop_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -9322,6 +9398,7 @@ windows_core::imp::define_winrt_interface!(
     IDesktopWindowXamlSource_Vtbl,
     0x553af92c_1381_51d6_bee0_f34beb042ea8
 );
+unsafe impl windows_core::ComposableInterface for IDesktopWindowXamlSource {}
 impl IDesktopWindowXamlSource {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -9383,6 +9460,7 @@ windows_core::imp::define_winrt_interface!(
     IDesktopWindowXamlSource2_Vtbl,
     0xfb02b9f1_8588_5bd3_8951_4664a675d872
 );
+unsafe impl windows_core::ComposableInterface for IDesktopWindowXamlSource2 {}
 impl IDesktopWindowXamlSource2 {
     pub(crate) fn SetShouldConstrainPopupsToWorkArea(
         &self,
@@ -9724,6 +9802,7 @@ windows_core::imp::define_winrt_interface!(
     IDropDownButton_Vtbl,
     0xc1e9fa91_4f95_5796_8a7b_3b7594a12c69
 );
+unsafe impl windows_core::ComposableInterface for IDropDownButton {}
 #[repr(C)]
 pub struct IDropDownButton_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -9862,6 +9941,7 @@ windows_core::imp::define_winrt_interface!(
     IElementFactoryGetArgs_Vtbl,
     0xb7017d68_ec9e_5435_b078_be6f906f0953
 );
+unsafe impl windows_core::ComposableInterface for IElementFactoryGetArgs {}
 impl IElementFactoryGetArgs {
     pub(crate) fn Data(&self) -> windows_core::Result<windows_core::IInspectable> {
         unsafe {
@@ -9887,6 +9967,7 @@ windows_core::imp::define_winrt_interface!(
     IElementFactoryRecycleArgs_Vtbl,
     0x46e444f7_05d3_5c5e_9b7a_5541f63e4ef9
 );
+unsafe impl windows_core::ComposableInterface for IElementFactoryRecycleArgs {}
 impl IElementFactoryRecycleArgs {
     pub(crate) fn Element(&self) -> windows_core::Result<UIElement> {
         unsafe {
@@ -9976,6 +10057,7 @@ windows_core::imp::define_winrt_interface!(
     IExpander_Vtbl,
     0xca633942_e584_55c2_b7ee_cffc73c8127a
 );
+unsafe impl windows_core::ComposableInterface for IExpander {}
 impl IExpander {
     pub(crate) fn SetHeader<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -10051,6 +10133,7 @@ windows_core::imp::define_winrt_interface!(
     IFlipView_Vtbl,
     0x96c35e7f_cc48_5acc_b3b4_8ab4bdf1fe17
 );
+unsafe impl windows_core::ComposableInterface for IFlipView {}
 #[repr(C)]
 pub struct IFlipView_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -10075,6 +10158,7 @@ windows_core::imp::define_winrt_interface!(
     IFlyout_Vtbl,
     0xd4a1eb7d_59b8_5df9_87c3_bd5e3856923f
 );
+unsafe impl windows_core::ComposableInterface for IFlyout {}
 impl IFlyout {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -10103,6 +10187,7 @@ windows_core::imp::define_winrt_interface!(
     IFlyoutBase_Vtbl,
     0xbb6603bf_744d_5c31_a87d_744394634d77
 );
+unsafe impl windows_core::ComposableInterface for IFlyoutBase {}
 impl IFlyoutBase {
     pub(crate) fn SetPlacement(&self, value: FlyoutPlacementMode) -> windows_core::Result<()> {
         unsafe {
@@ -10305,6 +10390,7 @@ windows_core::imp::define_winrt_interface!(
     IFontFamily_Vtbl,
     0x18fa5bc1_7294_527c_bb02_b213e0b3a2a3
 );
+unsafe impl windows_core::ComposableInterface for IFontFamily {}
 #[repr(C)]
 pub struct IFontFamily_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -10330,6 +10416,7 @@ windows_core::imp::define_winrt_interface!(
     IFontIcon_Vtbl,
     0x6eba5ed9_d233_5f5e_91a8_f5134292658a
 );
+unsafe impl windows_core::ComposableInterface for IFontIcon {}
 impl IFontIcon {
     pub(crate) fn SetGlyph(&self, value: &str) -> windows_core::Result<()> {
         unsafe {
@@ -10370,6 +10457,7 @@ windows_core::imp::define_winrt_interface!(
     IFontIconSource_Vtbl,
     0xb89d614c_e9b5_5b6a_9bec_ad78b1a14b74
 );
+unsafe impl windows_core::ComposableInterface for IFontIconSource {}
 impl IFontIconSource {
     pub(crate) fn SetGlyph(&self, value: &str) -> windows_core::Result<()> {
         unsafe {
@@ -10427,6 +10515,7 @@ windows_core::imp::define_winrt_interface!(
     IFrameworkElement_Vtbl,
     0xfe08f13d_dc6a_5495_ad44_c2d8d21863b0
 );
+unsafe impl windows_core::ComposableInterface for IFrameworkElement {}
 impl IFrameworkElement {
     pub(crate) fn Resources(&self) -> windows_core::Result<ResourceDictionary> {
         unsafe {
@@ -10818,6 +10907,7 @@ windows_core::imp::define_winrt_interface!(
     IFrameworkElementAutomationPeer_Vtbl,
     0x7dab4f24_605c_51cb_87db_3eed1b9fb37b
 );
+unsafe impl windows_core::ComposableInterface for IFrameworkElementAutomationPeer {}
 #[repr(C)]
 pub struct IFrameworkElementAutomationPeer_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -10900,6 +10990,7 @@ windows_core::imp::define_winrt_interface!(
     IFrameworkTemplate_Vtbl,
     0x0084c7c2_de48_5b0b_8a5a_e4fb76b7f7d1
 );
+unsafe impl windows_core::ComposableInterface for IFrameworkTemplate {}
 #[repr(C)]
 pub struct IFrameworkTemplate_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -10918,6 +11009,7 @@ windows_core::imp::define_winrt_interface!(
     IGrid_Vtbl,
     0xc4496219_9014_58a1_b4ad_c5044913a5bb
 );
+unsafe impl windows_core::ComposableInterface for IGrid {}
 impl IGrid {
     pub(crate) fn RowDefinitions(&self) -> windows_core::Result<RowDefinitionCollection> {
         unsafe {
@@ -11016,6 +11108,7 @@ windows_core::imp::define_winrt_interface!(
     IGridView_Vtbl,
     0xd495f2fa_594d_5170_b1e8_8629a179f9fb
 );
+unsafe impl windows_core::ComposableInterface for IGridView {}
 #[repr(C)]
 pub struct IGridView_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11040,6 +11133,7 @@ windows_core::imp::define_winrt_interface!(
     IGridViewItem_Vtbl,
     0x9debb4a5_e7b7_5a41_a1ee_f77d8a7b0023
 );
+unsafe impl windows_core::ComposableInterface for IGridViewItem {}
 #[repr(C)]
 pub struct IGridViewItem_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11092,6 +11186,7 @@ windows_core::imp::define_winrt_interface!(
     IHyperlinkButton_Vtbl,
     0x6dbee605_8df0_50cc_9a42_250eb138f0c6
 );
+unsafe impl windows_core::ComposableInterface for IHyperlinkButton {}
 #[repr(C)]
 pub struct IHyperlinkButton_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11130,6 +11225,7 @@ windows_core::imp::define_winrt_interface!(
     IIconElement_Vtbl,
     0x18f69350_279e_50ea_8d23_138e717ed939
 );
+unsafe impl windows_core::ComposableInterface for IIconElement {}
 #[repr(C)]
 pub struct IIconElement_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11152,6 +11248,7 @@ windows_core::imp::define_winrt_interface!(
     IIconSource_Vtbl,
     0x39e6b320_a2af_5ee3_b7e9_4ba4aa80541a
 );
+unsafe impl windows_core::ComposableInterface for IIconSource {}
 #[repr(C)]
 pub struct IIconSource_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11273,6 +11370,7 @@ windows_core::imp::define_winrt_interface!(
     IImageIcon_Vtbl,
     0x78a7b526_e635_59c6_93a1_d7e3c2fac6d5
 );
+unsafe impl windows_core::ComposableInterface for IImageIcon {}
 impl IImageIcon {
     pub(crate) fn SetSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -11316,6 +11414,7 @@ windows_core::imp::define_winrt_interface!(
     IImageIconSource_Vtbl,
     0x67f75be0_c84d_57ff_9f68_039c81ea7896
 );
+unsafe impl windows_core::ComposableInterface for IImageIconSource {}
 impl IImageIconSource {
     pub(crate) fn SetImageSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -11372,6 +11471,7 @@ windows_core::imp::define_winrt_interface!(
     IImageSource_Vtbl,
     0x6c2038f6_d6d5_55e9_9b9e_082f12dbff60
 );
+unsafe impl windows_core::ComposableInterface for IImageSource {}
 #[repr(C)]
 pub struct IImageSource_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11398,6 +11498,7 @@ windows_core::imp::define_winrt_interface!(
     IInfoBadge_Vtbl,
     0x82104d7f_03d4_5ea4_872e_f9ecab758601
 );
+unsafe impl windows_core::ComposableInterface for IInfoBadge {}
 #[repr(C)]
 pub struct IInfoBadge_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11435,6 +11536,7 @@ windows_core::imp::define_winrt_interface!(
     IInfoBar_Vtbl,
     0xc1c3a438_dd79_5d22_9e42_5a3cdf8113a9
 );
+unsafe impl windows_core::ComposableInterface for IInfoBar {}
 impl IInfoBar {
     pub(crate) fn IsOpen(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -11613,6 +11715,7 @@ windows_core::imp::define_winrt_interface!(
     IInline_Vtbl,
     0x813d427a_8980_5a79_a8fa_f27919cfb24f
 );
+unsafe impl windows_core::ComposableInterface for IInline {}
 #[repr(C)]
 pub struct IInline_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -11654,6 +11757,7 @@ windows_core::imp::define_winrt_interface!(
     IItemContainer_Vtbl,
     0x6332a67f_7fd9_53c7_afd8_cfa1237cf6d1
 );
+unsafe impl windows_core::ComposableInterface for IItemContainer {}
 impl IItemContainer {
     pub(crate) fn IsSelected(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -11693,6 +11797,7 @@ windows_core::imp::define_winrt_interface!(
     IItemsControl_Vtbl,
     0xbf1ccb54_83e2_5b98_acbc_736f876c3d35
 );
+unsafe impl windows_core::ComposableInterface for IItemsControl {}
 impl IItemsControl {
     pub(crate) fn Items(&self) -> windows_core::Result<ItemCollection> {
         unsafe {
@@ -11760,6 +11865,7 @@ windows_core::imp::define_winrt_interface!(
     IItemsRepeater_Vtbl,
     0x9dabac84_fe81_53d1_a041_7a3befea505f
 );
+unsafe impl windows_core::ComposableInterface for IItemsRepeater {}
 impl IItemsRepeater {
     pub(crate) fn SetItemsSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -11972,6 +12078,7 @@ windows_core::imp::define_winrt_interface!(
     IKeyboardAccelerator_Vtbl,
     0x6f8bf1e2_4e91_5cf9_a6be_4770caf3d770
 );
+unsafe impl windows_core::ComposableInterface for IKeyboardAccelerator {}
 impl IKeyboardAccelerator {
     pub(crate) fn SetKey(&self, value: VirtualKey) -> windows_core::Result<()> {
         unsafe {
@@ -12174,6 +12281,7 @@ windows_core::imp::define_winrt_interface!(
     IListBox_Vtbl,
     0xf3e7dedf_7a3c_59f1_9e05_ae5026b54293
 );
+unsafe impl windows_core::ComposableInterface for IListBox {}
 #[repr(C)]
 pub struct IListBox_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -12198,6 +12306,7 @@ windows_core::imp::define_winrt_interface!(
     IListBoxItem_Vtbl,
     0xcc67fb35_04f1_5ead_96c5_b2ea67b225c6
 );
+unsafe impl windows_core::ComposableInterface for IListBoxItem {}
 #[repr(C)]
 pub struct IListBoxItem_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -12222,6 +12331,7 @@ windows_core::imp::define_winrt_interface!(
     IListView_Vtbl,
     0xf6015db1_df63_52fd_a164_0df44715ee0a
 );
+unsafe impl windows_core::ComposableInterface for IListView {}
 #[repr(C)]
 pub struct IListView_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -12231,6 +12341,7 @@ windows_core::imp::define_winrt_interface!(
     IListViewBase_Vtbl,
     0x775c57ac_abce_5beb_8e34_3b8158aedd80
 );
+unsafe impl windows_core::ComposableInterface for IListViewBase {}
 impl IListViewBase {
     pub(crate) fn DragItemsCompleted<F>(
         &self,
@@ -12351,6 +12462,7 @@ windows_core::imp::define_winrt_interface!(
     IListViewItem_Vtbl,
     0x05fe41c2_0451_5d38_9c55_5d10cfd08889
 );
+unsafe impl windows_core::ComposableInterface for IListViewItem {}
 #[repr(C)]
 pub struct IListViewItem_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -12375,6 +12487,7 @@ windows_core::imp::define_winrt_interface!(
     IMenuBar_Vtbl,
     0xba97f337_8f1e_5141_b53f_e77a8ba3ebbd
 );
+unsafe impl windows_core::ComposableInterface for IMenuBar {}
 impl IMenuBar {
     pub(crate) fn Items(&self) -> windows_core::Result<windows_collections::IVector<MenuBarItem>> {
         unsafe {
@@ -12415,6 +12528,7 @@ windows_core::imp::define_winrt_interface!(
     IMenuBarItem_Vtbl,
     0xa7900980_51cc_531d_97c5_356b13573398
 );
+unsafe impl windows_core::ComposableInterface for IMenuBarItem {}
 impl IMenuBarItem {
     pub(crate) fn Items(
         &self,
@@ -12472,6 +12586,7 @@ windows_core::imp::define_winrt_interface!(
     IMenuFlyout_Vtbl,
     0xf4c77c6c_1fa5_5d85_8559_5d02b7d4e5e7
 );
+unsafe impl windows_core::ComposableInterface for IMenuFlyout {}
 impl IMenuFlyout {
     pub(crate) fn Items(
         &self,
@@ -12514,6 +12629,7 @@ windows_core::imp::define_winrt_interface!(
     IMenuFlyoutItem_Vtbl,
     0x4252df5a_44f9_5ee8_b1cc_53de9aaa4095
 );
+unsafe impl windows_core::ComposableInterface for IMenuFlyoutItem {}
 impl IMenuFlyoutItem {
     pub(crate) fn SetText(&self, value: &str) -> windows_core::Result<()> {
         unsafe {
@@ -12584,6 +12700,7 @@ windows_core::imp::define_winrt_interface!(
     IMenuFlyoutItemBase_Vtbl,
     0x4bee2715_44a1_5f94_86e8_02ddbe3dc6b9
 );
+unsafe impl windows_core::ComposableInterface for IMenuFlyoutItemBase {}
 #[repr(C)]
 pub struct IMenuFlyoutItemBase_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -12608,6 +12725,7 @@ windows_core::imp::define_winrt_interface!(
     IMenuFlyoutSeparator_Vtbl,
     0x3eaf5fd5_935e_5ed7_8d05_f6bafa936d25
 );
+unsafe impl windows_core::ComposableInterface for IMenuFlyoutSeparator {}
 #[repr(C)]
 pub struct IMenuFlyoutSeparator_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -12673,6 +12791,7 @@ windows_core::imp::define_winrt_interface!(
     IMicaBackdrop_Vtbl,
     0xc156a404_3dac_593a_b1f3_7a33c289dc83
 );
+unsafe impl windows_core::ComposableInterface for IMicaBackdrop {}
 impl IMicaBackdrop {
     pub(crate) fn SetKind(&self, value: MicaKind) -> windows_core::Result<()> {
         unsafe {
@@ -12713,6 +12832,7 @@ windows_core::imp::define_winrt_interface!(
     INavigationView_Vtbl,
     0xe77a4b36_3dd1_53d9_9f97_65dccaa74a5c
 );
+unsafe impl windows_core::ComposableInterface for INavigationView {}
 impl INavigationView {
     pub(crate) fn IsPaneOpen(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -12969,6 +13089,7 @@ windows_core::imp::define_winrt_interface!(
     INavigationView2_Vtbl,
     0x05b428cf_014c_56dd_896a_a3e7089d73b5
 );
+unsafe impl windows_core::ComposableInterface for INavigationView2 {}
 impl INavigationView2 {
     pub(crate) fn SetPaneHeader<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -13072,6 +13193,7 @@ windows_core::imp::define_winrt_interface!(
     INavigationViewItem_Vtbl,
     0x3ab3d503_a37c_5836_8adb_2882062e73a1
 );
+unsafe impl windows_core::ComposableInterface for INavigationViewItem {}
 impl INavigationViewItem {
     pub(crate) fn SetIcon<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -13100,6 +13222,7 @@ windows_core::imp::define_winrt_interface!(
     INavigationViewItem2_Vtbl,
     0x2d5bd889_9dac_5675_b254_68226f077a61
 );
+unsafe impl windows_core::ComposableInterface for INavigationViewItem2 {}
 impl INavigationViewItem2 {
     pub(crate) fn MenuItems(
         &self,
@@ -13135,6 +13258,7 @@ windows_core::imp::define_winrt_interface!(
     INavigationViewItemBase_Vtbl,
     0x33586494_af48_513f_be4d_f645e8c89005
 );
+unsafe impl windows_core::ComposableInterface for INavigationViewItemBase {}
 #[repr(C)]
 pub struct INavigationViewItemBase_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -13144,6 +13268,7 @@ windows_core::imp::define_winrt_interface!(
     INavigationViewItemBase2_Vtbl,
     0xd94ee683_d437_5523_9c5c_11d4804e471e
 );
+unsafe impl windows_core::ComposableInterface for INavigationViewItemBase2 {}
 impl INavigationViewItemBase2 {
     pub(crate) fn IsSelected(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -13291,6 +13416,7 @@ windows_core::imp::define_winrt_interface!(
     INumberBox_Vtbl,
     0xc18eb0e9_29fb_525d_abbc_d6b2110f542e
 );
+unsafe impl windows_core::ComposableInterface for INumberBox {}
 impl INumberBox {
     pub(crate) fn Value(&self) -> windows_core::Result<f64> {
         unsafe {
@@ -13606,6 +13732,7 @@ windows_core::imp::define_winrt_interface!(
     IPanel_Vtbl,
     0x27a1b418_56f3_525e_b883_cefed905eed3
 );
+unsafe impl windows_core::ComposableInterface for IPanel {}
 impl IPanel {
     pub(crate) fn Children(&self) -> windows_core::Result<UIElementCollection> {
         unsafe {
@@ -13812,6 +13939,7 @@ windows_core::imp::define_winrt_interface!(
     IPathIcon_Vtbl,
     0x5c8229db_51cd_5a3b_88ef_1d9a8ac97683
 );
+unsafe impl windows_core::ComposableInterface for IPathIcon {}
 impl IPathIcon {
     pub(crate) fn SetData<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -13855,6 +13983,7 @@ windows_core::imp::define_winrt_interface!(
     IPathIconSource_Vtbl,
     0x7acdc6a5_f9aa_5d7e_8645_3c48989433a0
 );
+unsafe impl windows_core::ComposableInterface for IPathIconSource {}
 impl IPathIconSource {
     pub(crate) fn SetData<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -13911,6 +14040,7 @@ windows_core::imp::define_winrt_interface!(
     IPersonPicture_Vtbl,
     0x30ec982c_0efa_5538_a356_e9ebd5aa363c
 );
+unsafe impl windows_core::ComposableInterface for IPersonPicture {}
 #[repr(C)]
 pub struct IPersonPicture_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -13958,6 +14088,7 @@ windows_core::imp::define_winrt_interface!(
     IPivot_Vtbl,
     0x1c6438e5_ecac_5fb6_8e8e_00de7e922303
 );
+unsafe impl windows_core::ComposableInterface for IPivot {}
 impl IPivot {
     pub(crate) fn SelectedIndex(&self) -> windows_core::Result<i32> {
         unsafe {
@@ -14060,6 +14191,7 @@ windows_core::imp::define_winrt_interface!(
     IPivotItem_Vtbl,
     0x8108c195_63f5_5df9_abcf_418fa2dbfbec
 );
+unsafe impl windows_core::ComposableInterface for IPivotItem {}
 #[repr(C)]
 pub struct IPivotItem_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -14332,6 +14464,7 @@ windows_core::imp::define_winrt_interface!(
     IProgressBar_Vtbl,
     0x87555c8c_0aaf_52c1_8390_0db17f40438e
 );
+unsafe impl windows_core::ComposableInterface for IProgressBar {}
 #[repr(C)]
 pub struct IProgressBar_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -14377,6 +14510,7 @@ windows_core::imp::define_winrt_interface!(
     IProgressRing_Vtbl,
     0x2670d03f_e28c_5652_bee2_b5212ebdf7ff
 );
+unsafe impl windows_core::ComposableInterface for IProgressRing {}
 #[repr(C)]
 pub struct IProgressRing_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -14430,6 +14564,7 @@ windows_core::imp::define_winrt_interface!(
     IRadioButton_Vtbl,
     0x38f30cee_e75a_5ba1_ae64_4474a3abeac7
 );
+unsafe impl windows_core::ComposableInterface for IRadioButton {}
 #[repr(C)]
 pub struct IRadioButton_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -14467,6 +14602,7 @@ windows_core::imp::define_winrt_interface!(
     IRadioButtons_Vtbl,
     0x966daf80_ee85_5d90_b6b3_80bec9134673
 );
+unsafe impl windows_core::ComposableInterface for IRadioButtons {}
 impl IRadioButtons {
     pub(crate) fn SelectedIndex(&self) -> windows_core::Result<i32> {
         unsafe {
@@ -14612,6 +14748,7 @@ windows_core::imp::define_winrt_interface!(
     IRangeBase_Vtbl,
     0x540d6d61_8fac_5d5c_b5b0_e172a7dde103
 );
+unsafe impl windows_core::ComposableInterface for IRangeBase {}
 impl IRangeBase {
     pub(crate) fn Value(&self) -> windows_core::Result<f64> {
         unsafe {
@@ -14731,6 +14868,7 @@ windows_core::imp::define_winrt_interface!(
     IRatingControl_Vtbl,
     0x5488193b_ea4b_52c6_8544_c063219bcd90
 );
+unsafe impl windows_core::ComposableInterface for IRatingControl {}
 impl IRatingControl {
     pub(crate) fn Value(&self) -> windows_core::Result<f64> {
         unsafe {
@@ -14880,6 +15018,7 @@ windows_core::imp::define_winrt_interface!(
     IRelativePanel_Vtbl,
     0xc432fcc4_88f2_59d8_9d0e_a237beaeb07f
 );
+unsafe impl windows_core::ComposableInterface for IRelativePanel {}
 #[repr(C)]
 pub struct IRelativePanel_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -15015,6 +15154,7 @@ windows_core::imp::define_winrt_interface!(
     IResourceDictionary_Vtbl,
     0x1b690975_a710_5783_a6e1_15836f6186c2
 );
+unsafe impl windows_core::ComposableInterface for IResourceDictionary {}
 impl IResourceDictionary {
     pub(crate) fn MergedDictionaries(
         &self,
@@ -15044,6 +15184,7 @@ windows_core::imp::define_winrt_interface!(
     IRichEditBox_Vtbl,
     0x699163db_723d_5514_a8c9_2c64d99e1ea6
 );
+unsafe impl windows_core::ComposableInterface for IRichEditBox {}
 impl IRichEditBox {
     pub(crate) fn IsReadOnly(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -15302,6 +15443,7 @@ windows_core::imp::define_winrt_interface!(
     IRoutedEventArgs_Vtbl,
     0x0908c407_1c7d_5de3_9c50_d971c62ec8ec
 );
+unsafe impl windows_core::ComposableInterface for IRoutedEventArgs {}
 impl IRoutedEventArgs {
     pub(crate) fn OriginalSource(&self) -> windows_core::Result<windows_core::IInspectable> {
         unsafe {
@@ -15395,6 +15537,7 @@ windows_core::imp::define_winrt_interface!(
     IScalarTransition_Vtbl,
     0xc2da2ac8_814c_5889_b2f4_4ebe4b001ee3
 );
+unsafe impl windows_core::ComposableInterface for IScalarTransition {}
 impl IScalarTransition {
     pub(crate) fn SetDuration(&self, value: windows_time::TimeSpan) -> windows_core::Result<()> {
         unsafe {
@@ -15435,6 +15578,7 @@ windows_core::imp::define_winrt_interface!(
     IScrollView_Vtbl,
     0x8c98c86d_378a_5102_a1e3_3352280fa010
 );
+unsafe impl windows_core::ComposableInterface for IScrollView {}
 impl IScrollView {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -15890,6 +16034,7 @@ windows_core::imp::define_winrt_interface!(
     IScrollingScrollOptions_Vtbl,
     0x30b2e77b_2553_5b09_b308_b4b06fc8f9af
 );
+unsafe impl windows_core::ComposableInterface for IScrollingScrollOptions {}
 #[repr(C)]
 pub struct IScrollingScrollOptions_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -15915,6 +16060,7 @@ windows_core::imp::define_winrt_interface!(
     ISelectionChangedEventArgs_Vtbl,
     0xb6c18076_4b76_5416_ad29_e2dc20c46246
 );
+unsafe impl windows_core::ComposableInterface for ISelectionChangedEventArgs {}
 #[repr(C)]
 pub struct ISelectionChangedEventArgs_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -15924,6 +16070,7 @@ windows_core::imp::define_winrt_interface!(
     ISelector_Vtbl,
     0x8f7e2159_e61d_576f_8476_f83fde3d689e
 );
+unsafe impl windows_core::ComposableInterface for ISelector {}
 impl ISelector {
     pub(crate) fn SelectedIndex(&self) -> windows_core::Result<i32> {
         unsafe {
@@ -16025,6 +16172,7 @@ windows_core::imp::define_winrt_interface!(
     ISelectorBar_Vtbl,
     0x7f4ad191_55ea_508e_bf47_7047d8677370
 );
+unsafe impl windows_core::ComposableInterface for ISelectorBar {}
 impl ISelectorBar {
     pub(crate) fn Items(
         &self,
@@ -16135,6 +16283,7 @@ windows_core::imp::define_winrt_interface!(
     ISelectorBarItem_Vtbl,
     0x3cdba1f9_a13a_56a2_b9a9_f954998d3658
 );
+unsafe impl windows_core::ComposableInterface for ISelectorBarItem {}
 impl ISelectorBarItem {
     pub(crate) fn Text(&self) -> windows_core::Result<String> {
         unsafe {
@@ -16218,6 +16367,7 @@ windows_core::imp::define_winrt_interface!(
     ISelectorItem_Vtbl,
     0x5772c4de_60ea_5492_8c5e_b3323d5a3ca6
 );
+unsafe impl windows_core::ComposableInterface for ISelectorItem {}
 impl ISelectorItem {
     pub(crate) fn IsSelected(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -16279,6 +16429,7 @@ windows_core::imp::define_winrt_interface!(
     IShape_Vtbl,
     0x9941aad3_6af2_5ba2_9085_8506d5f2485e
 );
+unsafe impl windows_core::ComposableInterface for IShape {}
 #[repr(C)]
 pub struct IShape_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -16334,6 +16485,7 @@ windows_core::imp::define_winrt_interface!(
     ISlider_Vtbl,
     0xf7418ecf_7c35_5216_8bf1_d82d47cce5df
 );
+unsafe impl windows_core::ComposableInterface for ISlider {}
 impl ISlider {
     pub(crate) fn SetHeader<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -16438,6 +16590,7 @@ windows_core::imp::define_winrt_interface!(
     ISpan_Vtbl,
     0x91b93d4d_4e28_57b9_bffb_3566c2a3c2a1
 );
+unsafe impl windows_core::ComposableInterface for ISpan {}
 impl ISpan {
     pub(crate) fn Inlines(&self) -> windows_core::Result<InlineCollection> {
         unsafe {
@@ -16463,6 +16616,7 @@ windows_core::imp::define_winrt_interface!(
     ISplitButton_Vtbl,
     0xf627202d_d2d7_5ff6_bb05_8c48eb6b1fc6
 );
+unsafe impl windows_core::ComposableInterface for ISplitButton {}
 impl ISplitButton {
     pub(crate) fn SetFlyout<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -16558,6 +16712,7 @@ windows_core::imp::define_winrt_interface!(
     ISplitView_Vtbl,
     0x10ae18f7_1666_5897_bbce_1e687e7784a8
 );
+unsafe impl windows_core::ComposableInterface for ISplitView {}
 impl ISplitView {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -16716,6 +16871,7 @@ windows_core::imp::define_winrt_interface!(
     IStackPanel_Vtbl,
     0x493ab00b_3a6a_5e4a_9452_407cd5197406
 );
+unsafe impl windows_core::ComposableInterface for IStackPanel {}
 #[repr(C)]
 pub struct IStackPanel_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -16852,6 +17008,7 @@ windows_core::imp::define_winrt_interface!(
     ISvgImageSource_Vtbl,
     0xd5b61d3c_b68d_53a2_b07b_ba6adfdd5887
 );
+unsafe impl windows_core::ComposableInterface for ISvgImageSource {}
 impl ISvgImageSource {
     pub(crate) fn SetUriSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -17020,6 +17177,7 @@ windows_core::imp::define_winrt_interface!(
     ISwapChainPanel_Vtbl,
     0x08844f85_aa1b_540d_bef2_b2bb7b257f8c
 );
+unsafe impl windows_core::ComposableInterface for ISwapChainPanel {}
 impl ISwapChainPanel {
     pub(crate) fn CompositionScaleX(&self) -> windows_core::Result<f32> {
         unsafe {
@@ -17162,6 +17320,7 @@ windows_core::imp::define_winrt_interface!(
     ISymbolIconSource_Vtbl,
     0x45120d6b_e868_59f2_a30a_b1915ce374bd
 );
+unsafe impl windows_core::ComposableInterface for ISymbolIconSource {}
 impl ISymbolIconSource {
     pub(crate) fn SetSymbol(&self, value: Symbol) -> windows_core::Result<()> {
         unsafe {
@@ -17213,6 +17372,7 @@ windows_core::imp::define_winrt_interface!(
     ISystemBackdrop_Vtbl,
     0x5aeed5c4_37ac_5852_b73f_1b76ebc3205f
 );
+unsafe impl windows_core::ComposableInterface for ISystemBackdrop {}
 #[repr(C)]
 pub struct ISystemBackdrop_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -17222,6 +17382,7 @@ windows_core::imp::define_winrt_interface!(
     ISystemBackdropElement_Vtbl,
     0x6e741848_7dc4_5fe1_9bfb_942249e62ae1
 );
+unsafe impl windows_core::ComposableInterface for ISystemBackdropElement {}
 #[repr(C)]
 pub struct ISystemBackdropElement_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -17263,6 +17424,7 @@ windows_core::imp::define_winrt_interface!(
     ITabView_Vtbl,
     0x07b509e1_1d38_551b_95f4_4732b049f6a6
 );
+unsafe impl windows_core::ComposableInterface for ITabView {}
 impl ITabView {
     pub(crate) fn TabCloseRequested<F>(
         &self,
@@ -17517,6 +17679,7 @@ windows_core::imp::define_winrt_interface!(
     ITabViewItem_Vtbl,
     0x64980afa_97af_5190_90b3_4ba277b1113d
 );
+unsafe impl windows_core::ComposableInterface for ITabViewItem {}
 #[repr(C)]
 pub struct ITabViewItem_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -17621,6 +17784,7 @@ windows_core::imp::define_winrt_interface!(
     ITeachingTip_Vtbl,
     0xdaebd5f7_3b47_5b12_b804_f4e1442b2113
 );
+unsafe impl windows_core::ComposableInterface for ITeachingTip {}
 impl ITeachingTip {
     pub(crate) fn IsOpen(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -17931,6 +18095,7 @@ windows_core::imp::define_winrt_interface!(
     ITextBox_Vtbl,
     0x873af7c2_ab89_5d76_8dbe_3d6325669df5
 );
+unsafe impl windows_core::ComposableInterface for ITextBox {}
 impl ITextBox {
     pub(crate) fn Text(&self) -> windows_core::Result<String> {
         unsafe {
@@ -18265,6 +18430,7 @@ windows_core::imp::define_winrt_interface!(
     ITextElement_Vtbl,
     0xa122ba22_833f_5220_a47e_6cd507531abe
 );
+unsafe impl windows_core::ComposableInterface for ITextElement {}
 impl ITextElement {
     pub(crate) fn SetFontWeight(&self, value: FontWeight) -> windows_core::Result<()> {
         unsafe {
@@ -18421,6 +18587,7 @@ windows_core::imp::define_winrt_interface!(
     ITimePicker_Vtbl,
     0xed4baa33_c240_5934_9229_82d37b26f846
 );
+unsafe impl windows_core::ComposableInterface for ITimePicker {}
 impl ITimePicker {
     pub(crate) fn SetHeader<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -18562,6 +18729,7 @@ windows_core::imp::define_winrt_interface!(
     ITitleBar_Vtbl,
     0xc552714d_5d30_5a2b_9c7a_d68bea3dde8d
 );
+unsafe impl windows_core::ComposableInterface for ITitleBar {}
 impl ITitleBar {
     pub(crate) fn SetIconSource<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -18749,6 +18917,7 @@ windows_core::imp::define_winrt_interface!(
     ITitleBar2_Vtbl,
     0x55533ac5_80bf_5b29_8be9_4fadb734db0a
 );
+unsafe impl windows_core::ComposableInterface for ITitleBar2 {}
 impl ITitleBar2 {
     pub(crate) fn SetAutoRefreshDragRegions(&self, value: bool) -> windows_core::Result<()> {
         unsafe {
@@ -18820,6 +18989,7 @@ windows_core::imp::define_winrt_interface!(
     ITitleBarTemplateSettings_Vtbl,
     0xbe19011a_4957_5332_98b8_1704401b6a0e
 );
+unsafe impl windows_core::ComposableInterface for ITitleBarTemplateSettings {}
 impl ITitleBarTemplateSettings {
     pub(crate) fn IconElement(&self) -> windows_core::Result<IconElement> {
         unsafe {
@@ -18845,6 +19015,7 @@ windows_core::imp::define_winrt_interface!(
     IToggleButton_Vtbl,
     0x686fbaa4_c866_568b_8f75_481d8d545291
 );
+unsafe impl windows_core::ComposableInterface for IToggleButton {}
 impl IToggleButton {
     pub(crate) fn IsChecked(&self) -> windows_core::Result<bool> {
         unsafe {
@@ -19107,6 +19278,7 @@ windows_core::imp::define_winrt_interface!(
     IToolTip_Vtbl,
     0x67e93d74_5e93_59a1_91bf_413efbeb904c
 );
+unsafe impl windows_core::ComposableInterface for IToolTip {}
 #[repr(C)]
 pub struct IToolTip_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -19175,6 +19347,7 @@ windows_core::imp::define_winrt_interface!(
     ITreeView_Vtbl,
     0x1bef9af4_712c_50ef_9bb4_881b975232ab
 );
+unsafe impl windows_core::ComposableInterface for ITreeView {}
 impl ITreeView {
     pub(crate) fn RootNodes(
         &self,
@@ -19250,6 +19423,7 @@ windows_core::imp::define_winrt_interface!(
     ITreeView2_Vtbl,
     0xb947ca7d_0f6f_594c_83ec_14153d343225
 );
+unsafe impl windows_core::ComposableInterface for ITreeView2 {}
 impl ITreeView2 {
     pub(crate) fn SetItemTemplate<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -19326,6 +19500,7 @@ windows_core::imp::define_winrt_interface!(
     ITreeViewNode_Vtbl,
     0x00378a74_790b_5328_8afa_7d65e22da426
 );
+unsafe impl windows_core::ComposableInterface for ITreeViewNode {}
 impl ITreeViewNode {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -19416,6 +19591,7 @@ windows_core::imp::define_winrt_interface!(
     IUIElement_Vtbl,
     0xc3c01020_320c_5cf6_9d24_d396bbfa4d8b
 );
+unsafe impl windows_core::ComposableInterface for IUIElement {}
 impl IUIElement {
     pub(crate) fn SetAllowDrop(&self, value: bool) -> windows_core::Result<()> {
         unsafe {
@@ -20574,6 +20750,7 @@ windows_core::imp::define_winrt_interface!(
     IUIElementProtected_Vtbl,
     0x8f69b9e9_1f00_5834_9bf1_a9257bed39f0
 );
+unsafe impl windows_core::ComposableInterface for IUIElementProtected {}
 impl IUIElementProtected {
     pub(crate) fn SetProtectedCursor<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -20761,6 +20938,7 @@ windows_core::imp::define_winrt_interface!(
     IVector3Transition_Vtbl,
     0x0c408bb9_f9a2_55d7_8aed_143d36d603f2
 );
+unsafe impl windows_core::ComposableInterface for IVector3Transition {}
 impl IVector3Transition {
     pub(crate) fn SetDuration(&self, value: windows_time::TimeSpan) -> windows_core::Result<()> {
         unsafe {
@@ -20884,6 +21062,7 @@ windows_core::imp::define_winrt_interface!(
     IWebView2_Vtbl,
     0x2b2c76c2_997c_5069_a8f0_9b84cd7e624b
 );
+unsafe impl windows_core::ComposableInterface for IWebView2 {}
 impl IWebView2 {
     pub(crate) fn CoreWebView2(&self) -> windows_core::Result<CoreWebView2> {
         unsafe {
@@ -21004,6 +21183,7 @@ windows_core::imp::define_winrt_interface!(
     IWindow_Vtbl,
     0x61f0ec79_5d52_56b5_86fb_40fa4af288b0
 );
+unsafe impl windows_core::ComposableInterface for IWindow {}
 impl IWindow {
     pub(crate) fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -21139,6 +21319,7 @@ windows_core::imp::define_winrt_interface!(
     IWindow2_Vtbl,
     0x42febaa5_1c32_522a_a591_57618c6f665d
 );
+unsafe impl windows_core::ComposableInterface for IWindow2 {}
 impl IWindow2 {
     pub(crate) fn SetSystemBackdrop<P0>(&self, value: P0) -> windows_core::Result<()>
     where
@@ -21593,6 +21774,7 @@ impl windows_core::RuntimeName for IconElement {
 }
 unsafe impl Send for IconElement {}
 unsafe impl Sync for IconElement {}
+unsafe impl windows_core::ComposableInterface for IconElement {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IconSource(windows_core::IUnknown);
@@ -21622,6 +21804,7 @@ impl windows_core::RuntimeName for IconSource {
 }
 unsafe impl Send for IconSource {}
 unsafe impl Sync for IconSource {}
+unsafe impl windows_core::ComposableInterface for IconSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Image(windows_core::IUnknown);
@@ -21762,6 +21945,7 @@ impl windows_core::RuntimeName for ImageIcon {
 }
 unsafe impl Send for ImageIcon {}
 unsafe impl Sync for ImageIcon {}
+unsafe impl windows_core::ComposableInterface for ImageIcon {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ImageIconSource(windows_core::IUnknown);
@@ -21815,6 +21999,7 @@ impl windows_core::RuntimeName for ImageIconSource {
 }
 unsafe impl Send for ImageIconSource {}
 unsafe impl Sync for ImageIconSource {}
+unsafe impl windows_core::ComposableInterface for ImageIconSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ImageSource(windows_core::IUnknown);
@@ -21844,6 +22029,7 @@ impl windows_core::RuntimeName for ImageSource {
 }
 unsafe impl Send for ImageSource {}
 unsafe impl Sync for ImageSource {}
+unsafe impl windows_core::ComposableInterface for ImageSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InfoBadge(windows_core::IUnknown);
@@ -21917,6 +22103,7 @@ impl windows_core::RuntimeName for InfoBadge {
 }
 unsafe impl Send for InfoBadge {}
 unsafe impl Sync for InfoBadge {}
+unsafe impl windows_core::ComposableInterface for InfoBadge {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InfoBar(windows_core::IUnknown);
@@ -22030,6 +22217,7 @@ impl windows_core::RuntimeName for InfoBar {
 }
 unsafe impl Send for InfoBar {}
 unsafe impl Sync for InfoBar {}
+unsafe impl windows_core::ComposableInterface for InfoBar {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct InfoBarCloseReason(pub i32);
@@ -22119,6 +22307,7 @@ impl windows_core::RuntimeName for Inline {
 }
 unsafe impl Send for Inline {}
 unsafe impl Sync for Inline {}
+unsafe impl windows_core::ComposableInterface for Inline {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InlineCollection(windows_core::IUnknown);
@@ -22349,6 +22538,7 @@ impl windows_core::RuntimeName for ItemContainer {
 }
 unsafe impl Send for ItemContainer {}
 unsafe impl Sync for ItemContainer {}
+unsafe impl windows_core::ComposableInterface for ItemContainer {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ItemsControl(windows_core::IUnknown);
@@ -22413,6 +22603,7 @@ impl windows_core::RuntimeName for ItemsControl {
 }
 unsafe impl Send for ItemsControl {}
 unsafe impl Sync for ItemsControl {}
+unsafe impl windows_core::ComposableInterface for ItemsControl {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ItemsRepeater(windows_core::IUnknown);
@@ -22468,6 +22659,7 @@ impl windows_core::RuntimeName for ItemsRepeater {
 }
 unsafe impl Send for ItemsRepeater {}
 unsafe impl Sync for ItemsRepeater {}
+unsafe impl windows_core::ComposableInterface for ItemsRepeater {}
 windows_core::imp::define_interface!(
     KeyEventHandler,
     KeyEventHandler_Vtbl,
@@ -22607,6 +22799,7 @@ impl windows_core::RuntimeName for KeyboardAccelerator {
 }
 unsafe impl Send for KeyboardAccelerator {}
 unsafe impl Sync for KeyboardAccelerator {}
+unsafe impl windows_core::ComposableInterface for KeyboardAccelerator {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct KeyboardAcceleratorInvokedEventArgs(windows_core::IUnknown);
@@ -22937,6 +23130,7 @@ impl windows_core::RuntimeName for ListBox {
 }
 unsafe impl Send for ListBox {}
 unsafe impl Sync for ListBox {}
+unsafe impl windows_core::ComposableInterface for ListBox {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListBoxItem(windows_core::IUnknown);
@@ -22995,6 +23189,7 @@ impl windows_core::RuntimeName for ListBoxItem {
 }
 unsafe impl Send for ListBoxItem {}
 unsafe impl Sync for ListBoxItem {}
+unsafe impl windows_core::ComposableInterface for ListBoxItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListView(windows_core::IUnknown);
@@ -23054,6 +23249,7 @@ impl windows_core::RuntimeName for ListView {
 }
 unsafe impl Send for ListView {}
 unsafe impl Sync for ListView {}
+unsafe impl windows_core::ComposableInterface for ListView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListViewBase(windows_core::IUnknown);
@@ -23130,6 +23326,7 @@ impl windows_core::RuntimeName for ListViewBase {
 }
 unsafe impl Send for ListViewBase {}
 unsafe impl Sync for ListViewBase {}
+unsafe impl windows_core::ComposableInterface for ListViewBase {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListViewItem(windows_core::IUnknown);
@@ -23188,6 +23385,7 @@ impl windows_core::RuntimeName for ListViewItem {
 }
 unsafe impl Send for ListViewItem {}
 unsafe impl Sync for ListViewItem {}
+unsafe impl windows_core::ComposableInterface for ListViewItem {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ListViewSelectionMode(pub i32);
@@ -23275,6 +23473,7 @@ impl windows_core::RuntimeName for MenuBar {
 }
 unsafe impl Send for MenuBar {}
 unsafe impl Sync for MenuBar {}
+unsafe impl windows_core::ComposableInterface for MenuBar {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MenuBarItem(windows_core::IUnknown);
@@ -23348,6 +23547,7 @@ impl windows_core::RuntimeName for MenuBarItem {
 }
 unsafe impl Send for MenuBarItem {}
 unsafe impl Sync for MenuBarItem {}
+unsafe impl windows_core::ComposableInterface for MenuBarItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MenuFlyout(windows_core::IUnknown);
@@ -23398,6 +23598,7 @@ impl windows_core::RuntimeName for MenuFlyout {
 }
 unsafe impl Send for MenuFlyout {}
 unsafe impl Sync for MenuFlyout {}
+unsafe impl windows_core::ComposableInterface for MenuFlyout {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MenuFlyoutItem(windows_core::IUnknown);
@@ -23455,6 +23656,7 @@ impl windows_core::RuntimeName for MenuFlyoutItem {
 }
 unsafe impl Send for MenuFlyoutItem {}
 unsafe impl Sync for MenuFlyoutItem {}
+unsafe impl windows_core::ComposableInterface for MenuFlyoutItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MenuFlyoutItemBase(windows_core::IUnknown);
@@ -23490,6 +23692,7 @@ impl windows_core::RuntimeName for MenuFlyoutItemBase {
 }
 unsafe impl Send for MenuFlyoutItemBase {}
 unsafe impl Sync for MenuFlyoutItemBase {}
+unsafe impl windows_core::ComposableInterface for MenuFlyoutItemBase {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MenuFlyoutSeparator(windows_core::IUnknown);
@@ -23552,6 +23755,7 @@ impl windows_core::RuntimeName for MenuFlyoutSeparator {
 }
 unsafe impl Send for MenuFlyoutSeparator {}
 unsafe impl Sync for MenuFlyoutSeparator {}
+unsafe impl windows_core::ComposableInterface for MenuFlyoutSeparator {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MenuFlyoutSubItem(windows_core::IUnknown);
@@ -23655,6 +23859,7 @@ impl windows_core::RuntimeName for MicaBackdrop {
 }
 unsafe impl Send for MicaBackdrop {}
 unsafe impl Sync for MicaBackdrop {}
+unsafe impl windows_core::ComposableInterface for MicaBackdrop {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct MicaKind(pub i32);
@@ -23847,6 +24052,7 @@ impl windows_core::RuntimeName for NavigationView {
 }
 unsafe impl Send for NavigationView {}
 unsafe impl Sync for NavigationView {}
+unsafe impl windows_core::ComposableInterface for NavigationView {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct NavigationViewBackButtonVisible(pub i32);
@@ -24012,6 +24218,7 @@ impl windows_core::RuntimeName for NavigationViewItem {
 }
 unsafe impl Send for NavigationViewItem {}
 unsafe impl Sync for NavigationViewItem {}
+unsafe impl windows_core::ComposableInterface for NavigationViewItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct NavigationViewItemBase(windows_core::IUnknown);
@@ -24072,6 +24279,7 @@ impl windows_core::RuntimeName for NavigationViewItemBase {
 }
 unsafe impl Send for NavigationViewItemBase {}
 unsafe impl Sync for NavigationViewItemBase {}
+unsafe impl windows_core::ComposableInterface for NavigationViewItemBase {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct NavigationViewPaneDisplayMode(pub i32);
@@ -24237,6 +24445,7 @@ impl windows_core::RuntimeName for NumberBox {
 }
 unsafe impl Send for NumberBox {}
 unsafe impl Sync for NumberBox {}
+unsafe impl windows_core::ComposableInterface for NumberBox {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct NumberBoxSpinButtonPlacementMode(pub i32);
@@ -24410,6 +24619,7 @@ impl windows_core::RuntimeName for Panel {
 }
 unsafe impl Send for Panel {}
 unsafe impl Sync for Panel {}
+unsafe impl windows_core::ComposableInterface for Panel {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Paragraph(windows_core::IUnknown);
@@ -24637,6 +24847,7 @@ impl windows_core::RuntimeName for PathIcon {
 }
 unsafe impl Send for PathIcon {}
 unsafe impl Sync for PathIcon {}
+unsafe impl windows_core::ComposableInterface for PathIcon {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PathIconSource(windows_core::IUnknown);
@@ -24687,6 +24898,7 @@ impl windows_core::RuntimeName for PathIconSource {
 }
 unsafe impl Send for PathIconSource {}
 unsafe impl Sync for PathIconSource {}
+unsafe impl windows_core::ComposableInterface for PathIconSource {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct PatternInterface(pub i32);
@@ -24787,6 +24999,7 @@ impl windows_core::RuntimeName for PersonPicture {
 }
 unsafe impl Send for PersonPicture {}
 unsafe impl Sync for PersonPicture {}
+unsafe impl windows_core::ComposableInterface for PersonPicture {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Pivot(windows_core::IUnknown);
@@ -24867,6 +25080,7 @@ impl windows_core::RuntimeName for Pivot {
 }
 unsafe impl Send for Pivot {}
 unsafe impl Sync for Pivot {}
+unsafe impl windows_core::ComposableInterface for Pivot {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PivotItem(windows_core::IUnknown);
@@ -24941,6 +25155,7 @@ impl windows_core::RuntimeName for PivotItem {
 }
 unsafe impl Send for PivotItem {}
 unsafe impl Sync for PivotItem {}
+unsafe impl windows_core::ComposableInterface for PivotItem {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct PlacementMode(pub i32);
@@ -25240,6 +25455,7 @@ impl windows_core::RuntimeName for ProgressBar {
 }
 unsafe impl Send for ProgressBar {}
 unsafe impl Sync for ProgressBar {}
+unsafe impl windows_core::ComposableInterface for ProgressBar {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProgressRing(windows_core::IUnknown);
@@ -25353,6 +25569,7 @@ impl windows_core::RuntimeName for ProgressRing {
 }
 unsafe impl Send for ProgressRing {}
 unsafe impl Sync for ProgressRing {}
+unsafe impl windows_core::ComposableInterface for ProgressRing {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct RECT {
@@ -25439,6 +25656,7 @@ impl windows_core::RuntimeName for RadioButton {
 }
 unsafe impl Send for RadioButton {}
 unsafe impl Sync for RadioButton {}
+unsafe impl windows_core::ComposableInterface for RadioButton {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RadioButtons(windows_core::IUnknown);
@@ -25532,6 +25750,7 @@ impl windows_core::RuntimeName for RadioButtons {
 }
 unsafe impl Send for RadioButtons {}
 unsafe impl Sync for RadioButtons {}
+unsafe impl windows_core::ComposableInterface for RadioButtons {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RangeBase(windows_core::IUnknown);
@@ -25606,6 +25825,7 @@ impl windows_core::RuntimeName for RangeBase {
 }
 unsafe impl Send for RangeBase {}
 unsafe impl Sync for RangeBase {}
+unsafe impl windows_core::ComposableInterface for RangeBase {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RangeBaseValueChangedEventArgs(windows_core::IUnknown);
@@ -25805,6 +26025,7 @@ impl windows_core::RuntimeName for RatingControl {
 }
 unsafe impl Send for RatingControl {}
 unsafe impl Sync for RatingControl {}
+unsafe impl windows_core::ComposableInterface for RatingControl {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Rectangle(windows_core::IUnknown);
@@ -26009,6 +26230,7 @@ impl windows_core::RuntimeName for RelativePanel {
 }
 unsafe impl Send for RelativePanel {}
 unsafe impl Sync for RelativePanel {}
+unsafe impl windows_core::ComposableInterface for RelativePanel {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RepeatButton(windows_core::IUnknown);
@@ -26165,6 +26387,7 @@ impl windows_core::RuntimeName for ResourceDictionary {
 }
 unsafe impl Send for ResourceDictionary {}
 unsafe impl Sync for ResourceDictionary {}
+unsafe impl windows_core::ComposableInterface for ResourceDictionary {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RichEditBox(windows_core::IUnknown);
@@ -26248,6 +26471,7 @@ impl windows_core::RuntimeName for RichEditBox {
 }
 unsafe impl Send for RichEditBox {}
 unsafe impl Sync for RichEditBox {}
+unsafe impl windows_core::ComposableInterface for RichEditBox {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RichEditTextDocument(windows_core::IUnknown);
@@ -26392,6 +26616,7 @@ impl windows_core::RuntimeName for RoutedEventArgs {
 }
 unsafe impl Send for RoutedEventArgs {}
 unsafe impl Sync for RoutedEventArgs {}
+unsafe impl windows_core::ComposableInterface for RoutedEventArgs {}
 windows_core::imp::define_interface!(
     RoutedEventHandler,
     RoutedEventHandler_Vtbl,
@@ -26627,6 +26852,7 @@ impl windows_core::RuntimeName for ScalarTransition {
 }
 unsafe impl Send for ScalarTransition {}
 unsafe impl Sync for ScalarTransition {}
+unsafe impl windows_core::ComposableInterface for ScalarTransition {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ScrollBarVisibility(pub i32);
@@ -26762,6 +26988,7 @@ impl windows_core::RuntimeName for ScrollView {
 }
 unsafe impl Send for ScrollView {}
 unsafe impl Sync for ScrollView {}
+unsafe impl windows_core::ComposableInterface for ScrollView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScrollViewer(windows_core::IUnknown);
@@ -26987,6 +27214,7 @@ impl windows_core::RuntimeName for ScrollingScrollOptions {
 }
 unsafe impl Send for ScrollingScrollOptions {}
 unsafe impl Sync for ScrollingScrollOptions {}
+unsafe impl windows_core::ComposableInterface for ScrollingScrollOptions {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectionChangedEventArgs(windows_core::IUnknown);
@@ -27016,6 +27244,7 @@ impl windows_core::RuntimeName for SelectionChangedEventArgs {
 }
 unsafe impl Send for SelectionChangedEventArgs {}
 unsafe impl Sync for SelectionChangedEventArgs {}
+unsafe impl windows_core::ComposableInterface for SelectionChangedEventArgs {}
 windows_core::imp::define_interface!(
     SelectionChangedEventHandler,
     SelectionChangedEventHandler_Vtbl,
@@ -27131,6 +27360,7 @@ impl windows_core::RuntimeName for Selector {
 }
 unsafe impl Send for Selector {}
 unsafe impl Sync for Selector {}
+unsafe impl windows_core::ComposableInterface for Selector {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectorBar(windows_core::IUnknown);
@@ -27187,6 +27417,7 @@ impl windows_core::RuntimeName for SelectorBar {
 }
 unsafe impl Send for SelectorBar {}
 unsafe impl Sync for SelectorBar {}
+unsafe impl windows_core::ComposableInterface for SelectorBar {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectorBarItem(windows_core::IUnknown);
@@ -27267,6 +27498,7 @@ impl windows_core::RuntimeName for SelectorBarItem {
 }
 unsafe impl Send for SelectorBarItem {}
 unsafe impl Sync for SelectorBarItem {}
+unsafe impl windows_core::ComposableInterface for SelectorBarItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SelectorBarSelectionChangedEventArgs(windows_core::IUnknown);
@@ -27351,6 +27583,7 @@ impl windows_core::RuntimeName for SelectorItem {
 }
 unsafe impl Send for SelectorItem {}
 unsafe impl Sync for SelectorItem {}
+unsafe impl windows_core::ComposableInterface for SelectorItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Shape(windows_core::IUnknown);
@@ -27415,6 +27648,7 @@ impl windows_core::RuntimeName for Shape {
 }
 unsafe impl Send for Shape {}
 unsafe impl Sync for Shape {}
+unsafe impl windows_core::ComposableInterface for Shape {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Size {
@@ -27610,6 +27844,7 @@ impl windows_core::RuntimeName for Slider {
 }
 unsafe impl Send for Slider {}
 unsafe impl Sync for Slider {}
+unsafe impl windows_core::ComposableInterface for Slider {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SolidColorBrush(windows_core::IUnknown);
@@ -27681,6 +27916,7 @@ impl windows_core::RuntimeName for Span {
 }
 unsafe impl Send for Span {}
 unsafe impl Sync for Span {}
+unsafe impl windows_core::ComposableInterface for Span {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SplitButton(windows_core::IUnknown);
@@ -27738,6 +27974,7 @@ impl windows_core::RuntimeName for SplitButton {
 }
 unsafe impl Send for SplitButton {}
 unsafe impl Sync for SplitButton {}
+unsafe impl windows_core::ComposableInterface for SplitButton {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SplitButtonClickEventArgs(windows_core::IUnknown);
@@ -27869,6 +28106,7 @@ impl windows_core::RuntimeName for SplitView {
 }
 unsafe impl Send for SplitView {}
 unsafe impl Sync for SplitView {}
+unsafe impl windows_core::ComposableInterface for SplitView {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct SplitViewDisplayMode(pub i32);
@@ -27972,6 +28210,7 @@ impl windows_core::RuntimeName for StackPanel {
 }
 unsafe impl Send for StackPanel {}
 unsafe impl Sync for StackPanel {}
+unsafe impl windows_core::ComposableInterface for StackPanel {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Stretch(pub i32);
@@ -28065,6 +28304,7 @@ impl windows_core::RuntimeName for SvgImageSource {
 }
 unsafe impl Send for SvgImageSource {}
 unsafe impl Sync for SvgImageSource {}
+unsafe impl windows_core::ComposableInterface for SvgImageSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SvgImageSourceFailedEventArgs(windows_core::IUnknown);
@@ -28194,6 +28434,7 @@ impl windows_core::RuntimeName for SwapChainPanel {
 }
 unsafe impl Send for SwapChainPanel {}
 unsafe impl Sync for SwapChainPanel {}
+unsafe impl windows_core::ComposableInterface for SwapChainPanel {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Symbol(pub i32);
@@ -28527,6 +28768,7 @@ impl windows_core::RuntimeName for SymbolIconSource {
 }
 unsafe impl Send for SymbolIconSource {}
 unsafe impl Sync for SymbolIconSource {}
+unsafe impl windows_core::ComposableInterface for SymbolIconSource {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SystemBackdrop(windows_core::IUnknown);
@@ -28556,6 +28798,7 @@ impl windows_core::RuntimeName for SystemBackdrop {
 }
 unsafe impl Send for SystemBackdrop {}
 unsafe impl Sync for SystemBackdrop {}
+unsafe impl windows_core::ComposableInterface for SystemBackdrop {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SystemBackdropElement(windows_core::IUnknown);
@@ -28648,6 +28891,7 @@ impl windows_core::RuntimeName for SystemBackdropElement {
 }
 unsafe impl Send for SystemBackdropElement {}
 unsafe impl Sync for SystemBackdropElement {}
+unsafe impl windows_core::ComposableInterface for SystemBackdropElement {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TabView(windows_core::IUnknown);
@@ -28741,6 +28985,7 @@ impl windows_core::RuntimeName for TabView {
 }
 unsafe impl Send for TabView {}
 unsafe impl Sync for TabView {}
+unsafe impl windows_core::ComposableInterface for TabView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TabViewItem(windows_core::IUnknown);
@@ -28827,6 +29072,7 @@ impl windows_core::RuntimeName for TabViewItem {
 }
 unsafe impl Send for TabViewItem {}
 unsafe impl Sync for TabViewItem {}
+unsafe impl windows_core::ComposableInterface for TabViewItem {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TabViewTabCloseRequestedEventArgs(windows_core::IUnknown);
@@ -28990,6 +29236,7 @@ impl windows_core::RuntimeName for TeachingTip {
 }
 unsafe impl Send for TeachingTip {}
 unsafe impl Sync for TeachingTip {}
+unsafe impl windows_core::ComposableInterface for TeachingTip {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TeachingTipCloseReason(pub i32);
@@ -29382,6 +29629,7 @@ impl windows_core::RuntimeName for TextBox {
 }
 unsafe impl Send for TextBox {}
 unsafe impl Sync for TextBox {}
+unsafe impl windows_core::ComposableInterface for TextBox {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TextChangedEventArgs(windows_core::IUnknown);
@@ -29496,6 +29744,7 @@ impl windows_core::RuntimeName for TextElement {
 }
 unsafe impl Send for TextElement {}
 unsafe impl Sync for TextElement {}
+unsafe impl windows_core::ComposableInterface for TextElement {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TextGetOptions(pub u32);
@@ -29742,6 +29991,7 @@ impl windows_core::RuntimeName for TimePicker {
 }
 unsafe impl Send for TimePicker {}
 unsafe impl Sync for TimePicker {}
+unsafe impl windows_core::ComposableInterface for TimePicker {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TimePickerSelectedValueChangedEventArgs(windows_core::IUnknown);
@@ -29886,6 +30136,7 @@ impl windows_core::RuntimeName for TitleBar {
 }
 unsafe impl Send for TitleBar {}
 unsafe impl Sync for TitleBar {}
+unsafe impl windows_core::ComposableInterface for TitleBar {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TitleBarHeightOption(pub i32);
@@ -29933,6 +30184,7 @@ impl windows_core::RuntimeName for TitleBarTemplateSettings {
 }
 unsafe impl Send for TitleBarTemplateSettings {}
 unsafe impl Sync for TitleBarTemplateSettings {}
+unsafe impl windows_core::ComposableInterface for TitleBarTemplateSettings {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TitleBarTheme(pub i32);
@@ -30026,6 +30278,7 @@ impl windows_core::RuntimeName for ToggleButton {
 }
 unsafe impl Send for ToggleButton {}
 unsafe impl Sync for ToggleButton {}
+unsafe impl windows_core::ComposableInterface for ToggleButton {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ToggleSwitch(windows_core::IUnknown);
@@ -30152,6 +30405,7 @@ impl windows_core::RuntimeName for ToolTip {
 }
 unsafe impl Send for ToolTip {}
 unsafe impl Sync for ToolTip {}
+unsafe impl windows_core::ComposableInterface for ToolTip {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ToolTipService(windows_core::IUnknown);
@@ -30367,6 +30621,7 @@ impl windows_core::RuntimeName for TreeView {
 }
 unsafe impl Send for TreeView {}
 unsafe impl Sync for TreeView {}
+unsafe impl windows_core::ComposableInterface for TreeView {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TreeViewItemInvokedEventArgs(windows_core::IUnknown);
@@ -30445,6 +30700,7 @@ impl windows_core::RuntimeName for TreeViewNode {
 }
 unsafe impl Send for TreeViewNode {}
 unsafe impl Sync for TreeViewNode {}
+unsafe impl windows_core::ComposableInterface for TreeViewNode {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct TreeViewSelectionMode(pub i32);
@@ -30667,6 +30923,7 @@ impl windows_core::RuntimeName for UIElement {
 }
 unsafe impl Send for UIElement {}
 unsafe impl Sync for UIElement {}
+unsafe impl windows_core::ComposableInterface for UIElement {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UIElementCollection(windows_core::IUnknown);
@@ -30914,6 +31171,7 @@ impl windows_core::RuntimeName for Vector3Transition {
 }
 unsafe impl Send for Vector3Transition {}
 unsafe impl Sync for Vector3Transition {}
+unsafe impl windows_core::ComposableInterface for Vector3Transition {}
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct VerticalAlignment(pub i32);
@@ -31398,6 +31656,7 @@ impl windows_core::RuntimeName for WebView2 {
 }
 unsafe impl Send for WebView2 {}
 unsafe impl Sync for WebView2 {}
+unsafe impl windows_core::ComposableInterface for WebView2 {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Window(windows_core::IUnknown);
@@ -31443,6 +31702,7 @@ impl windows_core::RuntimeName for Window {
 }
 unsafe impl Send for Window {}
 unsafe impl Sync for Window {}
+unsafe impl windows_core::ComposableInterface for Window {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WindowEventArgs(windows_core::IUnknown);

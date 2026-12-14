@@ -235,6 +235,13 @@ impl Class {
                 }
             });
 
+            let composable = self.is_composable(config.reader).then(|| {
+                quote! {
+                    #cfg
+                    unsafe impl windows_core::ComposableInterface for #name {}
+                }
+            });
+
             let into_iterator = if config.bindgen.style.emit_iterable_into_iterator() {
                 iterable.map(|(interface, first)| {
                     let ty = interface.generics[0].write_name(config);
@@ -314,6 +321,7 @@ impl Class {
                 #deref
                 #runtime_name
                 #agile
+                #composable
                 #into_iterator
             }
         } else {
@@ -340,6 +348,11 @@ impl Class {
 
     pub fn write_name(&self, config: &Config) -> TokenStream {
         self.type_name().write(config, &[])
+    }
+
+    // Only classes that can be derived from need the base-call marker.
+    pub fn is_composable(&self, reader: &Reader) -> bool {
+        self.def.has_attribute("ComposableAttribute") && reader.is_open_composable(self.def)
     }
 
     fn default_interface(&self, reader: &Reader) -> Option<Type> {

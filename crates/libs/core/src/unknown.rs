@@ -136,7 +136,24 @@ pub trait IUnknownImpl: Send + Sync {
     /// or a `&<Foo>_Impl` that points within a `ComObject`, this is safe.
     fn to_object(&self) -> ComObject<Self::Impl>
     where
-        Self::Impl: ComObjectInner<Outer = Self>;
+        Self::Impl: ComObjectInner<Outer = Self>,
+    {
+        self.AddRef();
+        unsafe { ComObject::from_raw(NonNull::from(self)) }
+    }
+
+    /// `true` for objects generated with `#[implement(..., Composable = true)]`, whose
+    /// `IUnknown` and `IInspectable` methods delegate to a controlling outer object.
+    #[doc(hidden)]
+    const COMPOSABLE: bool = false;
+
+    /// Returns the controlling outer of a composed object. This is not a method, so it cannot
+    /// shadow a method of the implementation.
+    #[doc(hidden)]
+    #[inline(always)]
+    fn outer(_: &Self) -> Option<&IInspectable> {
+        None
+    }
 }
 
 impl IUnknown_Vtbl {

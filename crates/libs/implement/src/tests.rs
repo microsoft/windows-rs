@@ -42,7 +42,22 @@ fn invalid_key_values_are_rejected() {
         "`Agile` must be `true` or `false`"
     );
     assert_eq!(
+        error(quote!(IFoo, Composable = yes), item.clone()),
+        "`Composable` must be `true` or `false`"
+    );
+    assert_eq!(
         error(quote!(IFoo, Unknown = true), item),
         "Unrecognized key-value pair"
+    );
+}
+
+#[test]
+fn composable_requires_a_runtime_class() {
+    let item = quote!(
+        struct Foo;
+    );
+    assert_eq!(
+        error(quote!(Composable = true), item),
+        "`Composable` requires the runtime class as the first interface"
     );
 }
