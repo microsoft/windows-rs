@@ -21,6 +21,7 @@ pub type BOOL = i32;
 pub type BYTE = u8;
 pub type DWORD = u32;
 pub const ERROR_INVALID_DATA: i32 = 13;
+pub const ERROR_MORE_DATA: i32 = 234;
 pub const ERROR_NO_MORE_ITEMS: i32 = 259;
 #[repr(C)]
 #[derive(Clone, Copy, Default)]

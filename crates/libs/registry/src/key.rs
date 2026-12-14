@@ -122,10 +122,51 @@ impl Key {
     /// Gets the value for the name in the registry key.
     pub fn get_value<T: AsRef<str>>(&self, name: T) -> Result<Value> {
         let name = pcwstr(name);
-        let (ty, len) = unsafe { self.raw_get_info(name.as_raw())? };
-        let mut data = Data::new(len);
-        unsafe { self.raw_get_bytes(name.as_raw(), &mut data)? };
-        Ok(Value { data, ty })
+
+        // Most values fit on the stack and need a single query. Larger values, or values that
+        // grow between queries, are read again with a buffer of the reported size.
+        let mut stack = [0; 512];
+        let (result, mut ty, mut len) = self.query(&name, &mut stack);
+
+        let data = if result == ERROR_MORE_DATA {
+            loop {
+                let mut data = Data::new(len);
+                let result;
+                (result, ty, len) = self.query(&name, &mut data);
+
+                if result != ERROR_MORE_DATA {
+                    win32_error(result)?;
+                    data.truncate(len);
+                    break data;
+                }
+            }
+        } else {
+            win32_error(result)?;
+            Data::from_slice(&stack[..len])
+        };
+
+        Ok(Value {
+            data,
+            ty: ty.into(),
+        })
+    }
+
+    fn query(&self, name: &OwnedPcwstr, buffer: &mut [u8]) -> (i32, u32, usize) {
+        let mut ty = 0;
+        let mut len = buffer.len().try_into().unwrap();
+
+        let result = unsafe {
+            RegQueryValueExW(
+                self.0,
+                name.as_ptr(),
+                null_mut(),
+                &mut ty,
+                buffer.as_mut_ptr(),
+                &mut len,
+            )
+        };
+
+        (result, ty, len as usize)
     }
 
     /// Gets an unsigned integer value as `u32`. Accepts `REG_DWORD` and `REG_QWORD`
@@ -149,17 +190,7 @@ impl Key {
 
     /// Gets a string value as an `HSTRING`.
     pub fn get_hstring<T: AsRef<str>>(&self, name: T) -> Result<HSTRING> {
-        let name = pcwstr(name);
-        let (ty, len) = unsafe { self.raw_get_info(name.as_raw())? };
-
-        if !matches!(ty, Type::String | Type::ExpandString) {
-            return Err(invalid_data());
-        }
-
-        let mut value = HStringBuilder::new(len / 2);
-        unsafe { self.raw_get_bytes(name.as_raw(), value.as_bytes_mut())? };
-        value.trim_end();
-        Ok(value.into())
+        self.get_value(name)?.try_into()
     }
 
     /// Gets a multi-string value as a `Vec<String>`.
@@ -169,14 +200,9 @@ impl Key {
 
     /// Gets the `REG_BINARY` value for the name in the registry key.
     pub fn get_bytes<T: AsRef<str>>(&self, name: T) -> Result<Vec<u8>> {
-        let name = pcwstr(name);
-        let (ty, len) = unsafe { self.raw_get_info(name.as_raw())? };
-        match ty {
-            Type::Bytes => {
-                let mut value = vec![0; len];
-                unsafe { self.raw_get_bytes(name.as_raw(), &mut value)? };
-                Ok(value)
-            }
+        let value = self.get_value(name)?;
+        match value.ty {
+            Type::Bytes => Ok(value.to_vec()),
             _ => Err(invalid_data()),
         }
     }
