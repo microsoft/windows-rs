@@ -1,7 +1,7 @@
 use super::*;
 
 pub struct File {
-    bytes: Vec<u8>,
+    bytes: std::borrow::Cow<'static, [u8]>,
     strings: std::ops::Range<usize>,
     strings_utf8: bool,
     blobs: std::ops::Range<usize>,
@@ -20,10 +20,11 @@ impl File {
 
     /// Reads a PE metadata container, checking header, stream, and table extents.
     ///
-    /// Malformed row contents or signatures can still panic during subsequent reads.
-    pub fn new(bytes: Vec<u8>) -> Option<Self> {
+    /// Malformed row contents or signatures can still panic during subsequent reads. Static bytes,
+    /// such as embedded metadata, are borrowed rather than copied.
+    pub fn new(bytes: impl Into<std::borrow::Cow<'static, [u8]>>) -> Option<Self> {
         let mut result = Self {
-            bytes,
+            bytes: bytes.into(),
             strings: 0..0,
             strings_utf8: false,
             blobs: 0..0,
