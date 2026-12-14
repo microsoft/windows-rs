@@ -2,6 +2,7 @@ use super::*;
 
 impl Matrix4x4 {
     /// Returns a matrix that translates by `(x, y, z)`.
+    #[inline]
     pub const fn translation(x: f32, y: f32, z: f32) -> Self {
         Self {
             m11: 1.0,
@@ -24,6 +25,7 @@ impl Matrix4x4 {
     }
     /// Returns a matrix that rotates by `degree` degrees about the y-axis.
     #[cfg(feature = "std")]
+    #[inline]
     pub fn rotation_y(degree: f32) -> Self {
         let (sin, cos) = degree.to_radians().sin_cos();
         Self {
@@ -47,6 +49,7 @@ impl Matrix4x4 {
     }
     /// Returns a perspective projection matrix for the given `depth`. A
     /// non-positive `depth` produces no perspective foreshortening.
+    #[inline]
     pub fn perspective_projection(depth: f32) -> Self {
         let projection = if depth > 0.0 { -1.0 / depth } else { 0.0 };
         Self {
@@ -68,6 +71,7 @@ impl Matrix4x4 {
             m44: 1.0,
         }
     }
+    #[inline]
     fn impl_add(&self, rhs: &Self) -> Self {
         Self {
             m11: self.m11 + rhs.m11,
@@ -88,6 +92,7 @@ impl Matrix4x4 {
             m44: self.m44 + rhs.m44,
         }
     }
+    #[inline]
     fn impl_sub(&self, rhs: &Self) -> Self {
         Self {
             m11: self.m11 - rhs.m11,
@@ -108,6 +113,7 @@ impl Matrix4x4 {
             m44: self.m44 - rhs.m44,
         }
     }
+    #[inline]
     fn impl_mul(&self, rhs: &Self) -> Self {
         Self {
             m11: self.m11 * rhs.m11 + self.m12 * rhs.m21 + self.m13 * rhs.m31 + self.m14 * rhs.m41,
@@ -128,6 +134,7 @@ impl Matrix4x4 {
             m44: self.m41 * rhs.m14 + self.m42 * rhs.m24 + self.m43 * rhs.m34 + self.m44 * rhs.m44,
         }
     }
+    #[inline]
     fn impl_mul_f32(&self, rhs: f32) -> Self {
         Self {
             m11: self.m11 * rhs,
@@ -152,84 +159,98 @@ impl Matrix4x4 {
 
 impl core::ops::Add<Self> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn add(self, rhs: Self) -> Self {
         self.impl_add(&rhs)
     }
 }
 impl core::ops::Add<&Self> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn add(self, rhs: &Self) -> Self {
         self.impl_add(rhs)
     }
 }
 impl core::ops::Add<Matrix4x4> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn add(self, rhs: Matrix4x4) -> Matrix4x4 {
         self.impl_add(&rhs)
     }
 }
 impl core::ops::Add<&Matrix4x4> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn add(self, rhs: &Matrix4x4) -> Matrix4x4 {
         self.impl_add(rhs)
     }
 }
 impl core::ops::Sub<Self> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn sub(self, rhs: Self) -> Self {
         self.impl_sub(&rhs)
     }
 }
 impl core::ops::Sub<&Self> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn sub(self, rhs: &Self) -> Self {
         self.impl_sub(rhs)
     }
 }
 impl core::ops::Sub<Matrix4x4> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn sub(self, rhs: Matrix4x4) -> Matrix4x4 {
         self.impl_sub(&rhs)
     }
 }
 impl core::ops::Sub<&Matrix4x4> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn sub(self, rhs: &Matrix4x4) -> Matrix4x4 {
         self.impl_sub(rhs)
     }
 }
 impl core::ops::Mul<Self> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn mul(self, rhs: Self) -> Self {
         self.impl_mul(&rhs)
     }
 }
 impl core::ops::Mul<&Self> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn mul(self, rhs: &Self) -> Self {
         self.impl_mul(rhs)
     }
 }
 impl core::ops::Mul<Matrix4x4> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn mul(self, rhs: Matrix4x4) -> Matrix4x4 {
         self.impl_mul(&rhs)
     }
 }
 impl core::ops::Mul<&Matrix4x4> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn mul(self, rhs: &Matrix4x4) -> Matrix4x4 {
         self.impl_mul(rhs)
     }
 }
 impl core::ops::Mul<f32> for Matrix4x4 {
     type Output = Self;
+    #[inline]
     fn mul(self, rhs: f32) -> Self {
         self.impl_mul_f32(rhs)
     }
 }
 impl core::ops::Mul<f32> for &Matrix4x4 {
     type Output = Matrix4x4;
+    #[inline]
     fn mul(self, rhs: f32) -> Matrix4x4 {
         self.impl_mul_f32(rhs)
     }
