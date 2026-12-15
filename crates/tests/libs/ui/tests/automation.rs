@@ -158,7 +158,7 @@ fn string(value: &str) -> VARIANT {
 
 /// A running fixture and a UI Automation client attached to its window.
 struct Fixture {
-    child: Child,
+    child: Process,
     client: IUIAutomation,
     window: IUIAutomationElement,
     log: Arc<Log>,
@@ -196,7 +196,7 @@ impl Fixture {
             .unwrap();
             IUIAutomation::from_raw(raw)
         };
-        let mut child = Command::new(path).spawn().unwrap();
+        let child = Process(Command::new(path).spawn().unwrap());
         // The window appears when the fixture shows it; there is no earlier signal to wait on.
         let condition = unsafe {
             client
@@ -209,12 +209,7 @@ impl Fixture {
             if let Ok(window) = unsafe { root.FindFirst(TreeScope_Children, &condition) } {
                 break window;
             }
-            if Instant::now() >= deadline {
-                // Without a fixture to drop, the child would outlive the test and hold its output.
-                _ = child.kill();
-                _ = child.wait();
-                panic!("fixture window not found");
-            }
+            assert!(Instant::now() < deadline, "fixture window not found");
             std::thread::sleep(Duration::from_millis(20));
         };
         let log = Arc::new(Log::default());
@@ -323,10 +318,26 @@ impl Fixture {
     }
 }
 
-impl Drop for Fixture {
+/// A fixture process, killed when dropped so a failed test does not leave it running.
+struct Process(Child);
+
+impl Drop for Process {
     fn drop(&mut self) {
-        _ = self.child.kill();
-        _ = self.child.wait();
+        _ = self.0.kill();
+        _ = self.0.wait();
+    }
+}
+
+impl core::ops::Deref for Process {
+    type Target = Child;
+    fn deref(&self) -> &Child {
+        &self.0
+    }
+}
+
+impl core::ops::DerefMut for Process {
+    fn deref_mut(&mut self) -> &mut Child {
+        &mut self.0
     }
 }
 
@@ -987,7 +998,10 @@ fn declared_windows_open_close_and_share_the_model() {
             UIA_NamePropertyId,
             "Hello Ada".into(),
         ));
-        assert_eq!(named(&inspector, "inspector-name"), "Name [Ada]");
+        // The inspector publishes its own snapshot after the main window's, so wait for its result.
+        wait_until("the inspector shows the edit", &|| {
+            named(&inspector, "inspector-name") == "Name [Ada]"
+        });
 
         // Closing the second window is a request; the app stops declaring it and keeps running.
         let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
