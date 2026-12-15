@@ -93,6 +93,194 @@ fn lines_and_polygons_draw_between_local_points() {
 }
 
 #[test]
+fn ellipses_use_local_centers_radii_and_clipping() {
+    let mut ui = fixed(|_| {
+        placed(|draw| {
+            draw.fill_ellipse(50.0, 50.0, 70.0, 20.0, red());
+            for radius in [-1.0, f32::NAN, f32::INFINITY] {
+                draw.fill_ellipse(50.0, 50.0, radius, 50.0, Color::rgb(0, 255, 0));
+            }
+        })
+    });
+    let [center, left, right, outside, above] = colors(
+        &mut ui,
+        [(100, 100), (55, 100), (145, 100), (45, 100), (100, 75)],
+    );
+    assert_eq!([center, left, right], [RED; 3]);
+    assert_ne!(outside, RED);
+    assert_ne!(above, RED);
+}
+
+#[test]
+fn requested_frames_advance_time_without_rebuilding_view_or_layout() {
+    struct Animated {
+        views: Cell<usize>,
+        rows: Rc<Cell<usize>>,
+        frames: Rc<RefCell<Vec<Instant>>>,
+        running: bool,
+    }
+
+    impl Component for Animated {
+        type Message = bool;
+
+        fn update(&mut self, running: bool, _: &mut Context<Self>) {
+            self.running = running;
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            self.views.set(self.views.get() + 1);
+            let frames = Rc::clone(&self.frames);
+            let running = self.running;
+            let rows = Rc::clone(&self.rows);
+            column()
+                .child(
+                    drawing(move |draw| {
+                        frames.borrow_mut().push(draw.now());
+                        if running {
+                            draw.request_frame();
+                        }
+                    })
+                    .height(Length::Fixed(100.0)),
+                )
+                .child(
+                    cx.list(1, 30.0, move |_: &Self, _, _| {
+                        rows.set(rows.get() + 1);
+                        label("retained").into()
+                    })
+                    .height(Length::Fill(1.0)),
+                )
+                .into()
+        }
+    }
+
+    let frames = Rc::default();
+    let rows = Rc::new(Cell::new(0));
+    let mut ui = new_ui(Animated {
+        views: Cell::new(0),
+        rows: Rc::clone(&rows),
+        frames: Rc::clone(&frames),
+        running: true,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let now = Instant::now();
+    ui.tick(now);
+    frame(&mut ui);
+    let views = ui.component().views.get();
+    let built = rows.get();
+    assert!(built > 0);
+    assert!(ui.animating());
+    assert!(ui.deadline().is_some());
+
+    ui.tick(now + Duration::from_millis(16));
+    assert!(ui.needs_frame(MAIN));
+    frame(&mut ui);
+    assert_eq!(*frames.borrow(), [now, now + Duration::from_millis(16)]);
+    assert_eq!(ui.component().views.get(), views);
+    assert_eq!(rows.get(), built);
+
+    ui.resize(MAIN, Vector2::zero());
+    assert!(!ui.animating());
+    assert!(ui.deadline().is_none());
+    ui.tick(now + Duration::from_millis(32));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    frame(&mut ui);
+    assert!(ui.animating());
+
+    ui.queue(false);
+    ui.tick(now + Duration::from_millis(48));
+    frame(&mut ui);
+    assert!(!ui.animating());
+    assert!(ui.deadline().is_none());
+    ui.tick(now + Duration::from_millis(64));
+    assert!(!ui.needs_frame(MAIN));
+}
+
+#[test]
+fn removed_and_fully_clipped_drawings_stop_requesting_frames() {
+    for remove in [false, true] {
+        let mut ui = new_ui(Static {
+            flag: true,
+            view: if remove {
+                |shown| {
+                    if shown {
+                        drawing(|draw| draw.request_frame()).into()
+                    } else {
+                        label("removed").into()
+                    }
+                }
+            } else {
+                |shown| {
+                    column()
+                        .child(label("spacer").height(Length::Fixed(if shown {
+                            0.0
+                        } else {
+                            300.0
+                        })))
+                        .child(drawing(|draw| draw.request_frame()).height(Length::Fixed(100.0)))
+                        .into()
+                }
+            },
+        });
+        ui.resize(MAIN, Vector2::new(300.0, 300.0));
+        frame(&mut ui);
+        assert!(ui.animating());
+        ui.queue(false);
+        ui.update();
+        frame(&mut ui);
+        assert!(!ui.animating());
+        assert!(ui.deadline().is_none());
+    }
+}
+
+#[test]
+fn drawings_clipped_inside_a_retained_list_row_stop_requesting_frames() {
+    struct List;
+
+    impl Component for List {
+        type Message = ();
+
+        fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(label("spacer").height(Length::Fixed(100.0)))
+                .child(
+                    cx.list(3, 100.0, |_: &Self, index, _| {
+                        if index == 0 {
+                            column()
+                                .child(
+                                    drawing(|draw| draw.request_frame())
+                                        .height(Length::Fixed(20.0)),
+                                )
+                                .into()
+                        } else {
+                            label("row").into()
+                        }
+                    })
+                    .height(Length::Fixed(100.0)),
+                )
+                .into()
+        }
+    }
+
+    let mut ui = new_ui(List);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    frame(&mut ui);
+    assert!(ui.animating());
+    send(
+        &mut ui,
+        Event::Wheel {
+            point: Vector2::new(50.0, 150.0),
+            amount: Wheel::Lines(-0.5),
+        },
+    );
+    frame(&mut ui);
+    assert_eq!(ui.root(MAIN).children[1].children[0].bounds.top, 50.0);
+    assert!(!ui.animating());
+    assert!(ui.deadline().is_none());
+}
+
+#[test]
 fn drawings_repaint_from_each_view_and_resolve_colors_when_painting() {
     let mut ui = fixed(|flag| {
         placed(move |draw| {

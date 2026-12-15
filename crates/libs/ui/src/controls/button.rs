@@ -5,6 +5,7 @@ pub struct Button {
     frame: Frame,
     text: String,
     on_click: Option<Callback<()>>,
+    accent: bool,
 }
 
 /// Creates a button.
@@ -13,6 +14,7 @@ pub fn button(text: impl Into<String>) -> Button {
         frame: Frame::default(),
         text: text.into(),
         on_click: None,
+        accent: false,
     }
 }
 
@@ -28,11 +30,21 @@ impl Button {
         self.on_click = Some(callback);
         self
     }
+
+    /// Draws the button in the accent color, to mark the default or most important action.
+    pub fn accent(mut self) -> Self {
+        self.accent = true;
+        self
+    }
 }
 
 impl From<Button> for Element {
     fn from(value: Button) -> Self {
-        let stack = raised(row().justify(Align::Center)).child(label(value.text));
+        let mut stack = raised(row().justify(Align::Center));
+        if value.accent {
+            stack = accent(stack);
+        }
+        let stack = stack.child(label(value.text));
         value.frame.apply(pressable(stack, value.on_click))
     }
 }

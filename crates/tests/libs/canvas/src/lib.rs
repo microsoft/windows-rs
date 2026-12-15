@@ -59,6 +59,43 @@ mod tests {
     }
 
     #[test]
+    fn render_target_bitmap_shares_storage_and_dpi_controls_drawing() {
+        let device = GpuDevice::new_warp().unwrap();
+        let source = device.create_render_target(16, 16).unwrap();
+        source.set_dpi(192.0, 192.0);
+        let image = source.bitmap();
+        let destination = device.create_render_target(16, 16).unwrap();
+        for color in [ColorF::RED, ColorF::BLUE] {
+            source
+                .draw(|session| {
+                    session.clear(ColorF::BLACK);
+                    let brush = session.create_solid_brush(color)?;
+                    session.fill_rect(&Rect::from_xywh(0.0, 0.0, 4.0, 8.0), &brush);
+                    Ok(())
+                })
+                .unwrap();
+            destination
+                .draw(|session| {
+                    session.draw_bitmap(&image, &Rect::from_xywh(0.0, 0.0, 16.0, 16.0), 1.0);
+                    Ok(())
+                })
+                .unwrap();
+            let pixels = destination.read_pixels().unwrap();
+            let expected = [
+                (color.b * 255.0) as u8,
+                (color.g * 255.0) as u8,
+                (color.r * 255.0) as u8,
+                255,
+            ];
+            assert_eq!(&pixels[(8 * 16 + 6) * 4..(8 * 16 + 7) * 4], &expected);
+            assert_eq!(
+                &pixels[(8 * 16 + 10) * 4..(8 * 16 + 11) * 4],
+                &[0, 0, 0, 255]
+            );
+        }
+    }
+
+    #[test]
     fn create_device() {
         let device = GpuDevice::new_warp().expect("Failed to create WARP device");
         let _d3d = device.d3d_device();

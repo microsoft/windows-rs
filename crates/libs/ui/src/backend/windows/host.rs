@@ -671,7 +671,7 @@ fn wheel(wparam: usize) -> Wheel {
     }
 }
 
-fn virtual_key(wparam: usize) -> VirtualKey {
+pub(crate) fn virtual_key(wparam: usize) -> VirtualKey {
     match wparam as i32 {
         VK_TAB => VirtualKey::Tab,
         VK_RETURN => VirtualKey::Enter,
@@ -689,6 +689,13 @@ fn virtual_key(wparam: usize) -> VirtualKey {
         VK_ESCAPE => VirtualKey::Escape,
         key @ 0x30..=0x39 => VirtualKey::Digit(key as u8),
         key @ 0x41..=0x5a => VirtualKey::Letter(key as u8),
+        // VK_NUMPAD0 through VK_NUMPAD9, then the keypad operators.
+        key @ 0x60..=0x69 => VirtualKey::NumberPad((key - 0x60) as u8),
+        0x6a => VirtualKey::Multiply,
+        0x6b => VirtualKey::Add,
+        0x6d => VirtualKey::Subtract,
+        0x6e => VirtualKey::Decimal,
+        0x6f => VirtualKey::Divide,
         // VK_F1 through VK_F24.
         key @ 0x70..=0x87 => VirtualKey::Function((key - 0x6f) as u8),
         _ => VirtualKey::Other,

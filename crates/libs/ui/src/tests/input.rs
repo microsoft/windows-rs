@@ -1,6 +1,62 @@
 use super::*;
 
 #[test]
+fn native_keypad_shortcuts_reach_the_container_with_a_button_focused() {
+    struct Keypad(Vec<VirtualKey>);
+
+    impl Component for Keypad {
+        type Message = VirtualKey;
+
+        fn update(&mut self, key: VirtualKey, _: &mut Context<Self>) {
+            self.0.push(key);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            let mut keys =
+                column().child(button("Focused button").on_click(cx.message(VirtualKey::Other)));
+            for key in (0..10).map(VirtualKey::NumberPad).chain([
+                VirtualKey::Add,
+                VirtualKey::Subtract,
+                VirtualKey::Multiply,
+                VirtualKey::Divide,
+                VirtualKey::Decimal,
+                VirtualKey::Enter,
+            ]) {
+                keys = keys.on_key(key, cx.message(key));
+            }
+            keys.into()
+        }
+    }
+
+    let mut ui = new_ui(Keypad(Vec::new()));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert!(ui.window(MAIN).input.focused.is_some());
+    for native in (0x60..=0x69).chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d]) {
+        key(&mut ui, virtual_key(native), false);
+    }
+    let expected: Vec<_> = (0..10)
+        .map(VirtualKey::NumberPad)
+        .chain([
+            VirtualKey::Add,
+            VirtualKey::Subtract,
+            VirtualKey::Multiply,
+            VirtualKey::Divide,
+            VirtualKey::Decimal,
+            VirtualKey::Enter,
+        ])
+        .collect();
+    assert_eq!(ui.component().0, expected);
+
+    // Main-keyboard digits and Num Lock-off navigation are not keypad digit shortcuts.
+    key(&mut ui, virtual_key(0x31), false);
+    key(&mut ui, virtual_key(0x23), false);
+    key(&mut ui, virtual_key(0x61), true);
+    assert_eq!(ui.component().0, expected);
+}
+
+#[test]
 fn keyed_children_keep_identity_and_focus_when_reordered() {
     let mut ui = fixture(&[1, 2, 3]);
     present(&mut ui);

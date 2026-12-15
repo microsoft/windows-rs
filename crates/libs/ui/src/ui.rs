@@ -51,6 +51,8 @@ pub(crate) struct WindowState {
     gliding: bool,
     /// Whether the last frame painted a style change in progress.
     fading: bool,
+    /// Whether a drawing requested another paint.
+    redraw: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
     tip: Tip,
@@ -85,6 +87,7 @@ impl WindowState {
             },
             gliding: false,
             fading: false,
+            redraw: false,
             caret_reveal: None,
             tip: Tip::default(),
             title: None,
@@ -167,7 +170,7 @@ impl<C: Component> Ui<C> {
             if self.windows[w].gliding {
                 self.glide(w);
             }
-            if self.windows[w].fading {
+            if self.windows[w].fading || self.windows[w].redraw {
                 self.windows[w].stale_frame = true;
             }
             let caret = self.blinking_caret(w);
@@ -326,7 +329,11 @@ impl<C: Component> Ui<C> {
 
     /// Whether an animation needs another frame as soon as the display can show it.
     pub fn animating(&self) -> bool {
-        (self.windows.iter()).any(|window| window.gliding || window.fading)
+        (self.windows.iter()).any(|window| {
+            window.gliding
+                || window.fading
+                || (window.redraw && window.size.x > 0.0 && window.size.y > 0.0)
+        })
     }
 
     /// Moves gliding viewports to their offsets for the current time.
@@ -1148,11 +1155,14 @@ impl<C: Component> Ui<C> {
             text_system: &self.text_system,
             caret: window.blink.visible(),
             now: self.executor.now(),
+            scale: window.scale,
             animate: self.animate,
             fading: Cell::new(false),
+            redraw: Cell::new(false),
             clip: Cell::new(Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y)),
         };
         window.fading = painter.paint(root, window.tip.node.as_mut());
+        window.redraw = painter.redraw.get();
         window.painted.clear();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
         collect_targets(root, clip, &mut window.painted, window.scale);

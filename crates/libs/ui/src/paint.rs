@@ -18,9 +18,12 @@ pub(crate) struct Painter<'a> {
     /// Whether the caret is in the shown half of its blink.
     pub caret: bool,
     pub now: Instant,
+    /// Device pixels per device-independent pixel.
+    pub scale: f32,
     pub animate: bool,
     /// Whether a style change is still in progress.
     pub fading: Cell<bool>,
+    pub redraw: Cell<bool>,
     /// The region of the window that drawing is clipped to.
     pub clip: Cell<Rect>,
 }
@@ -39,12 +42,38 @@ impl Painter<'_> {
 /// centered on their points, so a one-pixel line on whole coordinates covers two half pixels;
 /// offset it by half its width for a crisp line.
 pub struct Draw<'a> {
-    surface: &'a dyn Surface,
+    pub(crate) surface: &'a dyn Surface,
     palette: &'a theme::Palette,
-    bounds: Rect,
+    pub(crate) bounds: Rect,
+    scale: f32,
+    /// The resources the backend kept at the drawing's last paint, dropped unless taken.
+    #[cfg_attr(not(windows), expect(dead_code))]
+    pub(crate) kept: Cell<Option<Box<dyn Any>>>,
+    #[cfg_attr(not(windows), expect(dead_code))]
+    pub(crate) retained: &'a Retained,
+    now: Instant,
+    redraw: &'a Cell<bool>,
 }
 
 impl Draw<'_> {
+    /// The host's time for this frame.
+    pub fn now(&self) -> Instant {
+        self.now
+    }
+
+    /// The number of device pixels per device-independent pixel.
+    pub fn scale(&self) -> f32 {
+        self.scale
+    }
+
+    /// Requests another paint without rebuilding the view or layout. Call on each frame to
+    /// keep drawing animated content. This is independent of the system's animation preference.
+    /// Fully clipped drawings are not called; a zero-sized window suspends these requests.
+    /// On Windows, native window movement pauses these frames.
+    pub fn request_frame(&self) {
+        self.redraw.set(true);
+    }
+
     /// The width of the drawing.
     pub fn width(&self) -> f32 {
         self.bounds.width()
@@ -59,6 +88,15 @@ impl Draw<'_> {
     pub fn fill(&self, x: f32, y: f32, width: f32, height: f32, color: Color) {
         let rect = self.rect(x, y, width, height);
         self.surface.fill(rect, 0.0, self.palette.resolve(color));
+    }
+
+    /// Fills an ellipse centered at `(x, y)`. Negative or non-finite radii are zero.
+    pub fn fill_ellipse(&self, x: f32, y: f32, radius_x: f32, radius_y: f32, color: Color) {
+        self.surface.ellipse(
+            Vector2::new(self.bounds.left + x, self.bounds.top + y),
+            Vector2::new(extent(radius_x), extent(radius_y)),
+            self.palette.resolve(color),
+        );
     }
 
     /// Strokes the outline of a rectangle with a line `line_width` wide centered on its edge.
@@ -255,14 +293,23 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
                 surface.clip(bounds, &mut || surface.image(source, drawn));
             }
         }
-        NodeKind::Drawing(draw) => {
-            painter.clipped(bounds, &mut || {
-                draw(&Draw {
-                    surface,
-                    palette,
-                    bounds,
+        NodeKind::Drawing(state) => {
+            let mut kept = state.retained.resources.take();
+            let visible = intersect(bounds, painter.clip.get());
+            if visible.width() > 0.0 && visible.height() > 0.0 {
+                painter.clipped(bounds, &mut || {
+                    (state.draw)(&Draw {
+                        surface,
+                        palette,
+                        bounds,
+                        scale: painter.scale,
+                        kept: Cell::new(kept.take()),
+                        retained: &state.retained,
+                        now: painter.now,
+                        redraw: &painter.redraw,
+                    });
                 });
-            });
+            }
         }
         NodeKind::Label { text, color, links } => {
             let (from, to) = inherited.foreground;
@@ -365,7 +412,7 @@ fn paint_list(painter: &Painter, id: NodeId, list: &ListState, bounds: Rect, row
         .and_then(|(row_list, row)| (row_list == id).then_some(row));
     let realized = list.realized.clone().unwrap_or_default();
 
-    surface.clip(bounds, &mut || {
+    painter.clipped(bounds, &mut || {
         for (index, row) in realized.clone().zip(rows.iter_mut()) {
             let selected = list.selected == Some(index);
             let fill = match (selected, hovered == Some(index)) {

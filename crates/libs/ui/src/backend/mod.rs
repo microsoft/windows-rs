@@ -6,7 +6,7 @@
 use super::*;
 
 #[cfg(windows)]
-mod windows;
+pub(crate) mod windows;
 #[cfg(windows)]
 pub(crate) use windows::*;
 
@@ -129,10 +129,16 @@ pub(crate) struct Cluster {
 
 /// Draws a frame in device-independent pixels. Colors have straight, not premultiplied, alpha.
 pub(crate) trait Surface {
+    /// The Direct2D surface itself, for the Windows-only `canvas` element.
+    #[cfg(windows)]
+    fn native(&self) -> &Direct2D<'_>;
+
     fn clear(&self, color: Rgba);
 
     /// Fills a rectangle with corners of the given radius.
     fn fill(&self, rect: Rect, radius: f32, color: Rgba);
+
+    fn ellipse(&self, center: Vector2, radii: Vector2, color: Rgba);
 
     /// Strokes a rounded rectangle, centering the line of the given width on its edge.
     fn stroke(&self, rect: Rect, radius: f32, width: f32, color: Rgba);

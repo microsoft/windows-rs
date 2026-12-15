@@ -1,0 +1,16 @@
+[package]
+name = "sample_ui_clock"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+windows-animation = { workspace = true }
+windows-canvas = { workspace = true }
+windows-core = { workspace = true }
+windows-numerics = { workspace = true, features = ["std"] }
+windows-time = { workspace = true, features = ["std"] }
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[lints]
+workspace = true

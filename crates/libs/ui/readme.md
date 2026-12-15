@@ -70,3 +70,10 @@ closing a request the component decides.
 
 Input is resolved against the geometry of the last frame submitted to the swap chain, so a click
 reaches the control that was on screen. Sizes are in device-independent pixels.
+
+Use `drawing` for small custom controls. On Windows, `windows_ui::canvas::canvas` adds effects,
+styled strokes, and other `windows-canvas` operations. It shares the window's GPU device and
+composites a retained offscreen image. Group related plots in one canvas rather than allocating a
+surface per plot; request frames only while animating. The
+[Clock sample](https://github.com/microsoft/windows-rs/tree/master/crates/samples/ui/clock)
+shows cached resources and a shadow effect.

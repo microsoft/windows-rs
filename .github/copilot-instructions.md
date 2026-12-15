@@ -366,6 +366,14 @@ Design rules:
   Canvas, windows-text, windows-threading, or Win32; they are `cfg(windows)` dependencies. The
   Linux check in `no-default-features.yml` builds the core against the uninhabited
   `unsupported` backend.
+- `drawing(callback)` paints with `Draw` (fills, strokes, ellipses, text) and is called on every
+  paint while any part is visible. `Draw::request_frame` repaints without rebuilding the view or
+  layout; it keeps `Ui::animating` true only while a drawing that asks is visible in a nonempty
+  window. On Windows, `windows_ui::canvas::canvas` draws with a full `windows-canvas` session into
+  a retained offscreen target on the window's device. It draws again only on a new declaration,
+  `request_frame`, or a size, scale, or device change, and otherwise composites the last image.
+  The core holds each drawing's backend resources as an opaque `Retained` slot; a paint that does
+  not take them back, or a fully clipped drawing, drops them.
 - Lean on the platform text engine (DirectWrite, later CoreText) for shaping, wrapping, bidi,
   fallback, and rendering instead of reimplementing GPUI's line wrapper and glyph atlas. The
   retained tree is the layout cache.

@@ -12,6 +12,7 @@ use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, Word
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
+pub mod canvas;
 mod files;
 mod host;
 #[cfg(not(feature = "accessibility"))]
@@ -22,9 +23,9 @@ use no_uia as uia;
 mod uia;
 mod window;
 
-#[cfg(test)]
-pub(crate) use host::Clicks;
 pub(crate) use host::run;
+#[cfg(test)]
+pub(crate) use host::{Clicks, virtual_key};
 
 /// Runs work on the system thread pool.
 pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
@@ -319,6 +320,10 @@ impl<'a> Direct2D<'a> {
 }
 
 impl Surface for Direct2D<'_> {
+    fn native(&self) -> &Direct2D<'_> {
+        self
+    }
+
     fn clear(&self, color: Rgba) {
         self.session.clear(windows_canvas::ColorF::new(
             color.r, color.g, color.b, color.a,
@@ -333,6 +338,13 @@ impl Surface for Direct2D<'_> {
         } else {
             self.session.fill_rect(&rect, brush);
         }
+    }
+
+    fn ellipse(&self, center: Vector2, radii: Vector2, color: Rgba) {
+        self.session.fill_ellipse(
+            &windows_canvas::Ellipse::new(center, radii.x, radii.y),
+            self.brush(color),
+        );
     }
 
     fn stroke(&self, rect: Rect, radius: f32, width: f32, color: Rgba) {

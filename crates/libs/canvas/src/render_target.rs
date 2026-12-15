@@ -50,6 +50,19 @@ impl RenderTarget {
         self.height
     }
 
+    /// Sets the DPI used by drawing coordinates. Pixel dimensions are unchanged.
+    pub fn set_dpi(&self, dpi_x: f32, dpi_y: f32) {
+        unsafe { self.context.SetDpi(dpi_x, dpi_y) };
+    }
+
+    /// Returns the target bitmap for drawing into another target on the same device.
+    ///
+    /// Finish drawing successfully before using it as an image. The bitmap retains the target's
+    /// storage and reflects subsequent draws; it is not a snapshot.
+    pub fn bitmap(&self) -> Bitmap {
+        Bitmap(self.target.clone())
+    }
+
     /// Draws one frame into the target with a [`DrawingSession`].
     ///
     /// Reports deferred native drawing errors as well as errors returned by `f`.

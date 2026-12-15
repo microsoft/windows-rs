@@ -357,3 +357,32 @@ fn sliders_progress_tabs_and_expanders() {
     present(&mut ui);
     assert_eq!(ui.root(MAIN).children[5].children.len(), 1);
 }
+
+#[test]
+fn accent_buttons_fill_with_the_accent_color() {
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                button("OK")
+                    .accent()
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0)),
+            )
+            .child(
+                button("OK")
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0)),
+            )
+            .child(
+                row()
+                    .style(Style::new().fill(Color::Accent))
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0)),
+            )
+            .into()
+    });
+    let [accented, plain, reference] = colors(&mut ui, [(8, 20), (8, 60), (8, 100)]);
+    assert_eq!(accented, reference);
+    assert_ne!(plain, reference);
+}

@@ -48,6 +48,8 @@ use windows_numerics::{Rect, Vector2};
 
 pub use access::{RangeValue, Role};
 pub use application::{Application, Placement};
+#[cfg(windows)]
+pub use backend::windows::canvas;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
     Button, CheckBox, ComboBox, Dialog, Expander, MenuBar, MenuItem, ProgressBar, RadioButton,

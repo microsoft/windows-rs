@@ -21,6 +21,18 @@ pub enum VirtualKey {
     Letter(u8),
     /// A digit key on the main keyboard, as an ASCII digit.
     Digit(u8),
+    /// A numeric keypad digit, from 0 to 9, with Num Lock on.
+    NumberPad(u8),
+    /// The numeric keypad's addition key.
+    Add,
+    /// The numeric keypad's subtraction key.
+    Subtract,
+    /// The numeric keypad's multiplication key.
+    Multiply,
+    /// The numeric keypad's division key.
+    Divide,
+    /// The numeric keypad's decimal key.
+    Decimal,
     /// A function key, numbered from 1.
     Function(u8),
     /// Any other key. Bindings to it never match.

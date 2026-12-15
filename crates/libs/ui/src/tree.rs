@@ -49,7 +49,21 @@ pub(crate) enum NodeKind {
         drawn: Rect,
     },
     /// The callback that paints a drawing.
-    Drawing(Box<dyn Fn(&Draw)>),
+    Drawing(DrawingState),
+}
+
+pub(crate) struct DrawingState {
+    pub draw: Box<dyn Fn(&Draw)>,
+    pub retained: Retained,
+}
+
+/// Resources a backend keeps for a drawing between paints, such as an offscreen image. A paint
+/// that does not keep them again, or a fully clipped drawing, drops them.
+#[derive(Default)]
+pub(crate) struct Retained {
+    pub resources: Cell<Option<Box<dyn Any>>>,
+    /// Whether the drawing was declared again since it was last painted.
+    pub declared: Cell<bool>,
 }
 
 /// A grid's declaration and the column widths last computed for it.
@@ -427,7 +441,10 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                     drawn: Rect::default(),
                 },
                 // The callback is set below.
-                Kind::Drawing(_) => NodeKind::Drawing(Box::new(|_| {})),
+                Kind::Drawing(_) => NodeKind::Drawing(DrawingState {
+                    draw: Box::new(|_| {}),
+                    retained: Retained::default(),
+                }),
                 Kind::Window(_) | Kind::Windows(_) => {
                     panic!("a window must be the root of a view")
                 }
@@ -517,7 +534,10 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             *source = new_source;
             *stretch = new_stretch;
         }
-        (Kind::Drawing(new_draw), NodeKind::Drawing(draw)) => *draw = new_draw,
+        (Kind::Drawing(new_draw), NodeKind::Drawing(state)) => {
+            state.draw = new_draw;
+            state.retained.declared.set(true);
+        }
         _ => unreachable!(),
     }
 
