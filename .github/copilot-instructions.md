@@ -353,6 +353,13 @@ Design rules:
   ellipsis on the last line), or `ellipsis` (one trimmed line). A label keeps the layout it
   measured unless it is arranged narrower, so wrapping is not repeated with a slightly different
   width on the normal path.
+- `grid()` places children in cells (`cell`, `cell_span`) of `Fixed`, `Auto`, and `Fill` column
+  and row tracks. Columns are sized first: `Fixed`, then each `Auto` column from its single-span
+  children against the room left, then spans that touch no `Fill` column (excess to the last
+  `Auto` column spanned), then `Fill` columns share the rest. Rows then take their children's
+  heights at those widths. With unbounded width, `Fill` columns size as `Auto`. Arrange recomputes
+  columns only if the inner width changed. Children stretch in their cell unless `Fixed` and are
+  clipped when they overflow it. Focus follows declaration order.
 - `Label::span` appends styled text (bold, italic, underline, strikethrough, font, color). Fonts
   and decorations are set when shaping; span colors are theme roles resolved at paint and drawn
   as per-frame DirectWrite drawing effects (`TextLayout::set_drawing_effect` with a Canvas
@@ -552,7 +559,8 @@ remains and must be designed in, not patched later:
 | Final placement and closing callback (#5569) | Each window's `on_close` receives close and session-end requests with its final placement; `Context::exit` ends the loop; placement applies before show, and the first frame is drawn before show | Designed in |
 | Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
-| Menus, accelerators, access keys (#5403), grid placement (#5178) | Popups and shortcuts exist; no menu bar, context menu, access keys, or grid | M11 |
+| Grid placement (#5178) | `grid()` with fixed, auto, and fill tracks and spans | Designed in |
+| Menus, accelerators, access keys (#5403) | Popups and shortcuts exist; no menu bar, context menu, or access keys | M11 |
 | Tray icon and notifications (#5404, #5550) | Not started; shell APIs, not drawing | Later |
 
 Window rules that keep #5440-class failures out (implemented in M11a; keep them):
@@ -614,7 +622,7 @@ Roadmap:
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
-| M11c: app essentials - images and custom drawing (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
+| M11c: app essentials - images, custom drawing, and grid layout (done), context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
@@ -623,10 +631,10 @@ Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized
 view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
 controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
 DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
-images, custom drawing, in-window modal dialogs, declared multiple windows, child components.
-Missing, roughly in priority order: grid layout, context menu and menu bar, owned windows,
-shadows, table and tree controls, drag and drop, touch panning, number box and date
-picker, rich text editing, RTL mirroring, macOS.
+images, custom drawing, grid layout, in-window modal dialogs, declared multiple windows, child
+components. Missing, roughly in priority order: context menu and menu bar, owned windows, shadows,
+table and tree controls, drag and drop, touch panning, number box and date picker, rich text
+editing, RTL mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM_DPICHANGED` by

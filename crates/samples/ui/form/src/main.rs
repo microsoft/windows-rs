@@ -40,26 +40,43 @@ impl Component for Form {
             format!("Hello, {}!", self.name)
         };
 
-        column()
+        grid()
+            .columns([Length::Auto, Length::Fill(1.0)])
             .padding(24.0)
             .spacing(12.0)
-            .child(label(greeting).size(28.0))
-            .child(
+            .align(Align::Center)
+            .cell_span(0, 0, 1, 2, label(greeting).size(28.0))
+            .cell(1, 0, label("Name"))
+            .cell(
+                1,
+                1,
                 text_field(self.name.clone())
-                    .placeholder("Name")
+                    .name("Name")
                     .on_change(cx.callback(Message::Name)),
             )
-            .child(
+            .cell(2, 0, label("Code"))
+            .cell(
+                2,
+                1,
                 text_field(self.code.clone())
-                    .placeholder("Code (uppercase)")
+                    .name("Code")
+                    .placeholder("Uppercase")
                     .on_change(cx.callback(Message::Code)),
             )
-            .child(
+            .cell(3, 0, label("Quantity"))
+            .cell(
+                3,
+                1,
                 text_field(self.quantity.clone())
-                    .placeholder("Quantity (digits)")
+                    .name("Quantity")
+                    .placeholder("Digits")
                     .on_change(cx.callback(Message::Quantity)),
             )
-            .child(row().child(button("Clear").on_click(cx.message(Message::Clear))))
+            .cell(
+                4,
+                1,
+                row().child(button("Clear").on_click(cx.message(Message::Clear))),
+            )
             .into()
     }
 }

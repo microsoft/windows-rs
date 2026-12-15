@@ -53,9 +53,9 @@ pub use controls::{
     slider, tabs, toggle_switch,
 };
 pub use element::{
-    Align, Drawing, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup, Roving,
-    ScrollView, Span, Stack, TextField, Window, column, drawing, icon, image, label, modal, popup,
-    popup_with, row, scroll_view, span, text_area, text_field, window, windows,
+    Align, Drawing, Element, Frame, Framed, Grid, Image, Key, Label, Length, List, Modal, Popup,
+    Roving, ScrollView, Span, Stack, TextField, Window, column, drawing, grid, icon, image, label,
+    modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window, windows,
 };
 pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};

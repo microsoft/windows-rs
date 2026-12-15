@@ -31,6 +31,7 @@ pub(crate) struct Node {
 pub(crate) enum NodeKind {
     /// A stack and the transition between its interaction styles.
     Stack(StackProps, Fade),
+    Grid(Box<GridState>),
     Label {
         text: Text,
         color: Option<Color>,
@@ -49,6 +50,15 @@ pub(crate) enum NodeKind {
     },
     /// The callback that paints a drawing.
     Drawing(Box<dyn Fn(&Draw)>),
+}
+
+/// A grid's declaration and the column widths last computed for it.
+pub(crate) struct GridState {
+    pub props: GridProps,
+    pub cells: Vec<GridCell>,
+    pub widths: Vec<f32>,
+    /// The width inside the padding that `widths` were computed for.
+    pub inner: f32,
 }
 
 #[derive(Default)]
@@ -185,6 +195,7 @@ impl NodeKind {
         matches!(
             (self, kind),
             (Self::Stack(..), Kind::Stack(_))
+                | (Self::Grid(_), Kind::Grid(_))
                 | (Self::Label { .. }, Kind::Label(_))
                 | (Self::List(_), Kind::List(_))
                 | (Self::TextField(_), Kind::TextField(_))
@@ -379,6 +390,12 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             max_width,
             kind: match &kind {
                 Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical), Fade::default()),
+                Kind::Grid(data) => NodeKind::Grid(Box::new(GridState {
+                    props: data.props.clone(),
+                    cells: Vec::new(),
+                    widths: Vec::new(),
+                    inner: f32::NAN,
+                })),
                 Kind::Label(_) => NodeKind::Label {
                     text: Text::new(String::new(), 0.0),
                     color: None,
@@ -430,6 +447,12 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
     match (kind, &mut node.kind) {
         (Kind::Stack(data), NodeKind::Stack(props, _)) => {
             *props = data.props;
+            let old = std::mem::take(&mut node.children);
+            node.children = reconcile_children(old, data.children, ids, enabled);
+        }
+        (Kind::Grid(data), NodeKind::Grid(grid)) => {
+            grid.props = data.props;
+            grid.cells = data.cells;
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, data.children, ids, enabled);
         }
@@ -539,7 +562,8 @@ impl Node {
                 NodeKind::Stack(props, _) => props.is_interactive(),
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
-                NodeKind::Scroll(_)
+                NodeKind::Grid(_)
+                | NodeKind::Scroll(_)
                 | NodeKind::Popup(_)
                 | NodeKind::Image { .. }
                 | NodeKind::Drawing(_) => false,

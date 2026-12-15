@@ -61,14 +61,16 @@ impl Fit<'_> {
     /// Padding and spacing in whole pixels, so children are measured against the same widths
     /// they are arranged at.
     fn stack(&self, props: &StackProps) -> (f32, Insets) {
-        let padding = props.padding;
-        let padding = Insets {
+        (self.round(props.spacing), self.insets(props.padding))
+    }
+
+    fn insets(&self, padding: Insets) -> Insets {
+        Insets {
             left: self.round(padding.left),
             top: self.round(padding.top),
             right: self.round(padding.right),
             bottom: self.round(padding.bottom),
-        };
-        (self.round(props.spacing), padding)
+        }
     }
 
     /// Divides `remaining` among `Fill` children in whole pixels by rounding the running total
@@ -149,6 +151,17 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             }
             vector(axis, main + gaps, cross)
                 + Vector2::new(padding.left + padding.right, padding.top + padding.bottom)
+        }
+        NodeKind::Grid(grid) => {
+            let padding = fit.insets(grid.props.padding);
+            let inner = (available - padding.left - padding.right).max(0.0);
+            grid_columns(grid, &mut node.children, inner, fit);
+            let heights = grid_rows(grid, &node.children, fit);
+            let (column_spacing, row_spacing) = grid_spacing(grid, fit);
+            Vector2::new(
+                total(&grid.widths, column_spacing) + padding.left + padding.right,
+                total(&heights, row_spacing) + padding.top + padding.bottom,
+            )
         }
         NodeKind::Scroll(_) => measure(&mut node.children[0], available, fit),
         // The content is measured for placement but takes no space in the layout.
@@ -261,6 +274,11 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
         return;
     }
 
+    if let NodeKind::Grid(grid) = &mut node.kind {
+        arrange_grid(grid, &mut node.children, bounds, realize);
+        return;
+    }
+
     let NodeKind::Stack(props, _) = &node.kind else {
         return;
     };
@@ -362,6 +380,308 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
             ));
         }
         position += main + spacing;
+    }
+}
+
+fn track(tracks: &[Length], index: usize) -> Length {
+    tracks.get(index).copied().unwrap_or(Length::Auto)
+}
+
+/// The number of rows and columns: those declared, and any more the cells of children in flow
+/// use. A modal overlay's cell adds no track, so declaring it does not move the content.
+fn grid_counts(grid: &GridState, children: &[Node]) -> (usize, usize) {
+    let mut rows = grid.props.rows.len();
+    let mut columns = grid.props.columns.len();
+    for (_, cell) in children
+        .iter()
+        .zip(&grid.cells)
+        .filter(|(child, _)| child.in_flow())
+    {
+        rows = rows.max(cell.row.saturating_add(cell.rows));
+        columns = columns.max(cell.column.saturating_add(cell.columns));
+    }
+    (rows, columns)
+}
+
+/// The children laid out in cells, with their cells, leaving out modal overlays.
+fn in_cells<'a>(
+    children: &'a mut [Node],
+    cells: &'a [GridCell],
+) -> impl Iterator<Item = (&'a mut Node, &'a GridCell)> {
+    children
+        .iter_mut()
+        .zip(cells)
+        .filter(|(child, _)| child.in_flow())
+}
+
+fn grid_spacing(grid: &GridState, fit: &Fit) -> (f32, f32) {
+    (
+        fit.round(grid.props.column_spacing),
+        fit.round(grid.props.row_spacing),
+    )
+}
+
+/// The size of a run of tracks and the gaps between them.
+fn total(sizes: &[f32], spacing: f32) -> f32 {
+    sizes.iter().sum::<f32>() + sizes.len().saturating_sub(1) as f32 * spacing
+}
+
+/// Computes the column widths for the width inside the padding, measuring each child against
+/// the width it can have, as a row measures its children: `Fixed` columns first, then `Auto`
+/// columns in order against what remains, then children spanning columns other than `Fill`,
+/// which widen the last `Auto` column they span. `Fill` columns share the rest, and their
+/// children are measured at that width. With no width limit, `Fill` columns are `Auto`.
+fn grid_columns(grid: &mut GridState, children: &mut [Node], inner: f32, fit: &Fit) {
+    let (_, count) = grid_counts(grid, children);
+    let (spacing, _) = grid_spacing(grid, fit);
+    let kinds: Vec<_> = (0..count)
+        .map(|column| match track(&grid.props.columns, column) {
+            Length::Fill(_) if !inner.is_finite() => Length::Auto,
+            length => length,
+        })
+        .collect();
+    let mut widths: Vec<_> = kinds
+        .iter()
+        .map(|kind| match kind {
+            Length::Fixed(width) => fit.ceil(*width),
+            _ => 0.0,
+        })
+        .collect();
+    let mut used = total(&widths, spacing);
+    let cells = &grid.cells;
+    let fills = |cell: &GridCell| {
+        kinds[cell.column..cell.column + cell.columns]
+            .iter()
+            .any(|kind| matches!(kind, Length::Fill(_)))
+    };
+
+    for child in children.iter_mut().filter(|child| !child.in_flow()) {
+        measure(child, inner, fit);
+    }
+
+    for column in 0..count {
+        if kinds[column] != Length::Auto {
+            continue;
+        }
+        let room = (inner - used).max(0.0);
+        let mut width = 0.0f32;
+        for (child, _) in
+            in_cells(children, cells).filter(|(_, cell)| cell.columns == 1 && cell.column == column)
+        {
+            width = width.max(measure(child, room, fit).x);
+        }
+        widths[column] = width;
+        used += width;
+    }
+
+    for (child, cell) in in_cells(children, cells) {
+        if fills(cell) || (cell.columns == 1 && kinds[cell.column] == Length::Auto) {
+            continue;
+        }
+        let span = cell.column..cell.column + cell.columns;
+        let spanned = total(&widths[span.clone()], spacing);
+        match span.rev().find(|&column| kinds[column] == Length::Auto) {
+            Some(last) => {
+                let room = spanned + (inner - used).max(0.0);
+                let excess = (measure(child, room, fit).x - spanned).max(0.0);
+                widths[last] += excess;
+                used += excess;
+            }
+            None => {
+                measure(child, spanned, fit);
+            }
+        }
+    }
+
+    let weights: f32 = kinds
+        .iter()
+        .map(|kind| match kind {
+            Length::Fill(weight) => *weight,
+            _ => 0.0,
+        })
+        .sum();
+    let mut share = fit.shares((inner - used).max(0.0), weights);
+    for (width, kind) in widths.iter_mut().zip(&kinds) {
+        if let Length::Fill(weight) = kind {
+            *width = share(*weight);
+        }
+    }
+    for (child, cell) in in_cells(children, cells).filter(|(_, cell)| fills(cell)) {
+        let span = cell.column..cell.column + cell.columns;
+        measure(child, total(&widths[span], spacing), fit);
+    }
+
+    grid.widths = widths;
+    grid.inner = inner;
+}
+
+/// The height of each row from its children's measured heights. `Fill` rows take their
+/// content's height here; arrange shares out the room. A child spanning rows heightens the last
+/// `Auto` row it spans, or else the last `Fill` row.
+fn grid_rows(grid: &GridState, children: &[Node], fit: &Fit) -> Vec<f32> {
+    let (count, _) = grid_counts(grid, children);
+    let (_, spacing) = grid_spacing(grid, fit);
+    let kinds: Vec<_> = (0..count).map(|row| track(&grid.props.rows, row)).collect();
+    let mut heights: Vec<_> = kinds
+        .iter()
+        .map(|kind| match kind {
+            Length::Fixed(height) => fit.ceil(*height),
+            _ => 0.0,
+        })
+        .collect();
+    let flowing = || {
+        children
+            .iter()
+            .zip(&grid.cells)
+            .filter(|(child, _)| child.in_flow())
+    };
+    for (child, cell) in flowing().filter(|(_, cell)| cell.rows == 1) {
+        if !matches!(kinds[cell.row], Length::Fixed(_)) {
+            heights[cell.row] = heights[cell.row].max(child.desired.y);
+        }
+    }
+    for (child, cell) in flowing().filter(|(_, cell)| cell.rows > 1) {
+        let span = cell.row..cell.row + cell.rows;
+        let excess = child.desired.y - total(&heights[span.clone()], spacing);
+        let target = span
+            .clone()
+            .rev()
+            .find(|&row| kinds[row] == Length::Auto)
+            .or_else(|| {
+                span.rev()
+                    .find(|&row| matches!(kinds[row], Length::Fill(_)))
+            });
+        if let (Some(row), true) = (target, excess > 0.0) {
+            heights[row] += excess;
+        }
+    }
+    heights
+}
+
+/// Where a child goes within the room its cell gives in one direction, as a stack places its
+/// children across its direction.
+fn place_in_cell(
+    length: Length,
+    desired: f32,
+    least: f32,
+    room: f32,
+    align: Align,
+    fit: &Fit,
+) -> (f32, f32) {
+    let stretch = match length {
+        Length::Fill(_) => true,
+        Length::Auto => align == Align::Stretch,
+        Length::Fixed(_) => false,
+    };
+    let (offset, size) = if stretch {
+        (0.0, room)
+    } else {
+        let size = desired.min(room);
+        let offset = match align {
+            Align::Start | Align::Stretch => 0.0,
+            Align::Center => fit.round((room - size) / 2.0),
+            Align::End => room - size,
+        };
+        (offset, size)
+    };
+    (offset, size.max(least))
+}
+
+fn arrange_grid(grid: &mut GridState, children: &mut [Node], bounds: Rect, realize: &mut Realize) {
+    let fit = realize.fit;
+    let padding = fit.insets(grid.props.padding);
+    let left = bounds.left + padding.left;
+    let top = bounds.top + padding.top;
+    let inner = Rect::new(
+        left,
+        top,
+        (bounds.right - padding.right).max(left),
+        (bounds.bottom - padding.bottom).max(top),
+    );
+    // Measured at another width, as when the parent stretches the grid: the columns, and the
+    // heights of children that wrap, change with it.
+    if (inner.width() - grid.inner).abs() > 1e-3 {
+        grid_columns(grid, children, inner.width(), &fit);
+    }
+    let mut heights = grid_rows(grid, children, &fit);
+    let (column_spacing, row_spacing) = grid_spacing(grid, &fit);
+
+    let mut fixed = total(&heights, row_spacing);
+    let mut weights = 0.0;
+    for (row, height) in heights.iter().enumerate() {
+        if let Length::Fill(weight) = track(&grid.props.rows, row) {
+            weights += weight;
+            fixed -= height;
+        }
+    }
+    if weights > 0.0 {
+        let mut share = fit.shares((inner.height() - fixed).max(0.0), weights);
+        for (row, height) in heights.iter_mut().enumerate() {
+            if let Length::Fill(weight) = track(&grid.props.rows, row) {
+                *height = share(weight);
+            }
+        }
+    }
+
+    let starts = |sizes: &[f32], origin: f32, spacing: f32| {
+        let mut at = origin;
+        sizes
+            .iter()
+            .map(|size| {
+                let start = at;
+                at += size + spacing;
+                start
+            })
+            .collect::<Vec<_>>()
+    };
+    let lefts = starts(&grid.widths, inner.left, column_spacing);
+    let tops = starts(&heights, inner.top, row_spacing);
+
+    for (child, cell) in children.iter_mut().zip(&grid.cells) {
+        if !child.in_flow() {
+            arrange(
+                child,
+                Rect::from_xywh(inner.left, inner.top, 0.0, 0.0),
+                realize,
+            );
+            continue;
+        }
+        let last_column = cell.column + cell.columns - 1;
+        let last_row = cell.row + cell.rows - 1;
+        let slot = Rect::new(
+            lefts[cell.column],
+            tops[cell.row],
+            lefts[last_column] + grid.widths[last_column],
+            tops[last_row] + heights[last_row],
+        );
+        let least = |length, desired, min: f32| match length {
+            Length::Fixed(_) => desired,
+            _ => fit.ceil(min),
+        };
+        let (x, width) = place_in_cell(
+            child.width,
+            child.desired.x,
+            least(child.width, child.desired.x, child.min_width),
+            slot.width(),
+            grid.props.justify,
+            &fit,
+        );
+        let (y, height) = place_in_cell(
+            child.height,
+            child.desired.y,
+            least(child.height, child.desired.y, child.min_height),
+            slot.height(),
+            grid.props.align,
+            &fit,
+        );
+        arrange(
+            child,
+            Rect::from_xywh(slot.left + x, slot.top + y, width, height),
+            realize,
+        );
+        if width > slot.width() || height > slot.height() {
+            child.clip = Some(slot);
+        }
     }
 }
 

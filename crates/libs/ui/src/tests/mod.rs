@@ -14,6 +14,7 @@ mod document;
 mod drawing;
 mod expand_access;
 mod focus;
+mod grid;
 mod images;
 mod input;
 mod labels;
