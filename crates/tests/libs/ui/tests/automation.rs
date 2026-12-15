@@ -7,7 +7,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 use windows_core::*;
 
-#[expect(clippy::upper_case_acronyms)]
+#[expect(clippy::upper_case_acronyms, clippy::useless_transmute)]
 mod bindings {
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
@@ -84,6 +84,7 @@ fn text(value: &VARIANT) -> String {
             VT_BSTR => String::from_utf16_lossy(&inner.Anonymous.bstrVal),
             VT_I4 => inner.Anonymous.lVal.to_string(),
             VT_R8 => inner.Anonymous.dblVal.to_string(),
+            VT_BOOL => (inner.Anonymous.boolVal != 0).to_string(),
             vt => format!("vt {vt}"),
         }
     }
@@ -755,6 +756,49 @@ fn links_are_hyperlinks_inside_their_label() {
             UIA_NamePropertyId,
             "Visit the site, visited 1".into(),
         ));
+    }
+    fixture.close();
+}
+
+#[test]
+fn dialogs_are_dialog_panes_and_hide_the_page() {
+    let fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        assert!(!fixture.try_find("dialog"));
+        invoke(&fixture.find("discard"));
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        let dialog = fixture.find("dialog");
+        assert_eq!(dialog.CurrentControlType().unwrap(), UIA_PaneControlTypeId);
+        assert_eq!(dialog.CurrentName().unwrap(), "Discard notes?");
+        let modal = dialog
+            .GetCurrentPropertyValue(UIA_IsDialogPropertyId)
+            .unwrap();
+        assert_eq!(text(&modal), "true");
+        let page = fixture
+            .find("add")
+            .GetCurrentPropertyValue(UIA_IsDialogPropertyId);
+        assert_eq!(text(&page.unwrap()), "false");
+
+        // A request on the page while the dialog is open is ignored. Requests are handled in
+        // order, so it has been handled once the dialog closes.
+        fixture.log.clear();
+        invoke(&fixture.find("add"));
+        let keep = fixture
+            .search(UIA_NamePropertyId, "Keep")
+            .expect("close button not found");
+        invoke(&keep);
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        assert!(!fixture.try_find("dialog"));
+        assert!(!fixture.try_find("extra"));
     }
     fixture.close();
 }

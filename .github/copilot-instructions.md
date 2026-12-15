@@ -396,6 +396,14 @@ Design rules:
   an inverted range collapses to its start. Out-of-range indices select nothing. A panic in
   `update` or `view` aborts through the window procedure, so asserts are reserved for contracts
   no data can produce, such as an `ImageSource::from_rgba` buffer that does not match its size.
+- Modal overlays (`modal(content)`) are out of flow and open while declared; the declaration is
+  the state, so closing means removing it. A new modal closes popups outside it, focuses the
+  first focusable in its content, and restores the previous focus when removed. While shown,
+  pointer, keyboard, shortcut, and UIA requests reach only the top modal's content; Escape calls
+  its `on_dismiss` instead of closing it. A smoke scrim covers the window (transparent in high
+  contrast). `dialog(title, content)` is a card on it (`max_width` 548, `min_width` 320) exposed
+  to UIA as a pane with `IsDialog`, as browsers expose dialogs. `max_width` caps a node's measured
+  and arranged width.
 - Images: `ImageSource` holds decoded premultiplied BGRA pixels in an `Arc` and is cheap to clone
   into declarations. Decoding (`decode`, `open`) is Canvas `ImageData` (WIC) behind the backend
   seam; the Windows backend joins the process MTA once, since windows-ui never initializes COM.
@@ -487,7 +495,7 @@ remains and must be designed in, not patched later:
 | First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | Unverified live (no input fixtures) |
 | Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
-| Dialog vs window destruction crash (#5440) | One window only; no dialogs | Open: design before building |
+| Dialog vs window destruction crash (#5440) | In-window modal dialogs: no second native window, no destruction order; one window only | Dialogs designed in; windows open |
 | Final placement and closing callback (#5569) | No close request, placement, or hidden creation; `WM_DESTROY` quits | Open |
 | Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
@@ -549,7 +557,7 @@ Roadmap:
 | M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
 | M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
-| M11a: windows and lifecycle - declared windows, close requests with placement, in-window modal dialogs, teardown order | Next |
+| M11a: windows and lifecycle - declared windows, close requests with placement, in-window modal dialogs (done), teardown order | In progress |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |
@@ -560,9 +568,9 @@ Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized
 view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
 controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
 DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
-images.
-Missing, roughly in priority order: grid layout, context menu and menu bar, dialogs and multiple
-windows, shadows, table and tree controls, drag and drop, touch panning, number box and date
+images, in-window modal dialogs.
+Missing, roughly in priority order: grid layout, context menu and menu bar, multiple windows,
+shadows, table and tree controls, drag and drop, touch panning, number box and date
 picker, rich text editing, RTL mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
@@ -570,7 +578,8 @@ a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM
 code review only), device loss, touchpad wheel feel, icon font on Windows 10.
 Known gaps: no popup or tooltip shadows, visited links, side popup placement, fades for text field
 and list row states, or clipping of overflow along a stack's own direction; a `Fill` child can get
-less than its minimum. Touch drag does not pan (pen and touch arrive as promoted mouse messages).
+less than its minimum, and a dialog keeps its 320 minimum width in a narrower window (clipped,
+not shrunk). Touch drag does not pan (pen and touch arrive as promoted mouse messages).
 No dirty rectangles: a dense full frame costs about 1.3 ms at 1280x800 and 2.3 ms at 4K of CPU
 record plus `EndDraw`, so revisit only for a measured animation or power workload. Theme font names
 and icon code points are Windows strings; another backend needs a font mapping. Images draw with

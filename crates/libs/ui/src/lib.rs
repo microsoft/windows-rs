@@ -48,14 +48,14 @@ pub use access::{RangeValue, Role};
 pub use application::Application;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
-    Button, CheckBox, ComboBox, Expander, ProgressBar, RadioButton, Slider, Tabs, ToggleSwitch,
-    button, check_box, combo_box, expander, progress_bar, radio_button, slider, tabs,
-    toggle_switch,
+    Button, CheckBox, ComboBox, Dialog, Expander, ProgressBar, RadioButton, Slider, Tabs,
+    ToggleSwitch, button, check_box, combo_box, dialog, expander, progress_bar, radio_button,
+    slider, tabs, toggle_switch,
 };
 pub use element::{
-    Align, Element, Frame, Framed, Image, Key, Label, Length, List, Popup, Roving, ScrollView,
-    Span, Stack, TextField, column, icon, image, label, popup, row, scroll_view, span, text_area,
-    text_field,
+    Align, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup, Roving,
+    ScrollView, Span, Stack, TextField, column, icon, image, label, modal, popup, row, scroll_view,
+    span, text_area, text_field,
 };
 pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};

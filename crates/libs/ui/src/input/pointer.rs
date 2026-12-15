@@ -138,6 +138,10 @@ fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
         let NodeKind::Popup(state) = &node.kind else {
             continue;
         };
+        // A modal overlay stays while it is declared, and so do the popups containing it.
+        if state.modal {
+            return;
+        }
         let child = path.get(depth + 1).copied().unwrap_or(id);
         if node.children[0].id == child {
             // Within an anchor, only the innermost popup responds.

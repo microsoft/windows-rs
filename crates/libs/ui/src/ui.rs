@@ -15,6 +15,8 @@ pub(crate) struct Ui<C: Component> {
     painted: Vec<Target>,
     /// Popups opened since the last view, which take focus once their content exists.
     opened: Vec<NodeId>,
+    /// The modal overlays shown, in tree order, each with the focus to restore when it is removed.
+    modals: Vec<(NodeId, Option<(NodeId, usize)>)>,
     palette: theme::Palette,
     scale: f32,
     blink: Blink,
@@ -54,6 +56,7 @@ impl<C: Component> Ui<C> {
             clipboard: Rc::new(RefCell::new(None::<String>)),
             painted: Vec::new(),
             opened: Vec::new(),
+            modals: Vec::new(),
             palette: theme::LIGHT,
             scale: 1.0,
             blink: Blink::default(),
@@ -356,9 +359,27 @@ impl<C: Component> Ui<C> {
         let NodeKind::Popup(state) = &mut node.kind else {
             return;
         };
-        if state.open == open {
+        // A modal overlay is shown while it is declared, and while one is shown, only popups inside
+        // it open.
+        if state.modal || state.open == open {
             return;
         }
+        if open
+            && let Some(&(modal, _)) = self.modals.last()
+            && let Some(root) = self.root.as_ref()
+            && !root
+                .find(modal)
+                .and_then(Node::popup_content)
+                .is_some_and(|content| content.find(id).is_some())
+        {
+            return;
+        }
+        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+            return;
+        };
+        let NodeKind::Popup(state) = &mut node.kind else {
+            return;
+        };
         state.open = open;
         if open {
             state.restore = focused.map(|focused| (focused, focused_link));
@@ -376,6 +397,45 @@ impl<C: Component> Ui<C> {
             }
         }
         self.stale_view = true;
+    }
+
+    /// Follows the modal overlays a new view declares. Focus moves into one that appears, and
+    /// returns to where it was when one is removed while focus was inside it. Showing a modal
+    /// overlay closes the popups outside it.
+    fn sync_modals(&mut self, root: &mut Node) {
+        let current = root.modals();
+        let mut shown = Vec::new();
+        for (id, restore) in std::mem::take(&mut self.modals).into_iter().rev() {
+            if current.contains(&id) {
+                shown.insert(0, (id, restore));
+            } else if self.input.focused.is_none_or(|id| root.find(id).is_none()) {
+                // Innermost first, so a restore target inside an outer overlay that is also
+                // removed gives way to the outer overlay's.
+                self.input.focused = restore.map(|(id, _)| id);
+                self.input.focused_link = restore.map_or(0, |(_, link)| link);
+            }
+        }
+        for id in current {
+            if shown.iter().any(|(shown, _)| *shown == id) {
+                continue;
+            }
+            let restore = self.input.focused.map(|id| (id, self.input.focused_link));
+            for popup in root.open_popups() {
+                // A popup inside one closed earlier is already gone.
+                let Some(node) = root.find(popup) else {
+                    continue;
+                };
+                let content = root.find(id).and_then(Node::popup_content).unwrap();
+                if !node.is_modal() && content.find(popup).is_none() && node.find(id).is_none() {
+                    close_popup(root.find_mut(popup).unwrap());
+                }
+            }
+            let content = root.find(id).and_then(Node::popup_content).unwrap();
+            self.input.focused = content.focusables().first().copied();
+            self.input.focused_link = 0;
+            shown.push((id, restore));
+        }
+        self.modals = shown;
     }
 
     /// Applies an edit to a text field, or commits its composition when `edit` is `None`.
@@ -592,7 +652,8 @@ impl<C: Component> Ui<C> {
             self.stale_view = false;
             let mut context = ViewContext::new(Rc::clone(&self.queue));
             let element = self.component.view(&mut context);
-            let root = reconcile(self.root.take(), element, &mut self.ids, true);
+            let mut root = reconcile(self.root.take(), element, &mut self.ids, true);
+            self.sync_modals(&mut root);
             for id in std::mem::take(&mut self.opened) {
                 let first = root
                     .find(id)
@@ -847,6 +908,16 @@ fn field_caret(node: &mut Node, text_system: &TextSystem) -> Option<Rect> {
     Some(caret.offset(origin.x, origin.y))
 }
 
+/// Closes a popup outside of input, as when a modal overlay appears: its content is dropped and
+/// focus is not restored, since the overlay takes it.
+fn close_popup(node: &mut Node) {
+    if let NodeKind::Popup(state) = &mut node.kind {
+        state.open = false;
+        state.restore = None;
+    }
+    node.children.truncate(1);
+}
+
 /// The innermost scroll view that moves a node. Scroll views around a popup do not move its
 /// content.
 fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
@@ -980,9 +1051,11 @@ fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f
     if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &node.children[..]) {
         collect_popups(anchor, window, targets, scale);
         let bounds = intersect(content.bounds, window);
+        // A modal overlay's layer covers the window, so presses outside its content stay in it.
+        let layer = if node.is_modal() { window } else { bounds };
         targets.push(Target {
             id: node.id,
-            bounds,
+            bounds: layer,
             kind: TargetKind::Layer,
         });
         collect_targets(content, bounds, targets, scale);

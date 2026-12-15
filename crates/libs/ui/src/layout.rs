@@ -96,6 +96,7 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
         Length::Fixed(width) => width,
         _ => available,
     }
+    .min(node.max_width)
     .max(node.min_width);
 
     let content = match &mut node.kind {
@@ -104,7 +105,7 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             let axis = props.axis;
             let (spacing, padding) = fit.stack(props);
             let inner = (available - padding.left - padding.right).max(0.0);
-            let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
+            let gaps = flowing(&node.children).saturating_sub(1) as f32 * spacing;
             let mut main = 0.0f32;
             let mut cross = 0.0f32;
             let mut add = |size: Vector2| {
@@ -114,7 +115,10 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             match axis {
                 Axis::Vertical => {
                     for child in &mut node.children {
-                        add(measure(child, inner, fit));
+                        let size = measure(child, inner, fit);
+                        if child.in_flow() {
+                            add(size);
+                        }
                     }
                 }
                 // Children other than `Fill` take the width they need in order, then `Fill`
@@ -123,7 +127,9 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
                     let mut used = gaps;
                     let mut weights = 0.0;
                     for child in &mut node.children {
-                        if let Length::Fill(weight) = child.width {
+                        if !child.in_flow() {
+                            measure(child, inner, fit);
+                        } else if let Length::Fill(weight) = child.width {
                             weights += weight.max(0.0);
                         } else {
                             let size = measure(child, (inner - used).max(0.0), fit);
@@ -133,7 +139,9 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
                     }
                     let mut share = fit.shares((inner - used).max(0.0), weights);
                     for child in &mut node.children {
-                        if let Length::Fill(weight) = child.width {
+                        if let Length::Fill(weight) = child.width
+                            && child.in_flow()
+                        {
                             add(measure(child, share(weight), fit));
                         }
                     }
@@ -173,7 +181,11 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
     };
 
     node.desired = Vector2::new(
-        fit.ceil(resolve(node.width, content.x).max(node.min_width)),
+        fit.ceil(
+            resolve(node.width, content.x)
+                .min(node.max_width)
+                .max(node.min_width),
+        ),
         fit.ceil(resolve(node.height, content.y).max(node.min_height)),
     );
     node.desired
@@ -187,7 +199,11 @@ pub(crate) struct Realize<'a> {
 }
 
 /// Places a measured node and its descendants within `bounds`.
-pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
+pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) {
+    let widest = node.max_width.max(node.min_width);
+    if bounds.width() > widest {
+        bounds.right = bounds.left + widest;
+    }
     let bounds = realize.fit.snap(bounds);
     node.bounds = bounds;
     node.clip = None;
@@ -263,10 +279,10 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     let available_main = main_of(axis, inner_size);
     let available_cross = cross_of(axis, inner_size);
 
-    let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
+    let gaps = flowing(&node.children).saturating_sub(1) as f32 * spacing;
     let mut fixed = 0.0;
     let mut weights = 0.0;
-    for child in &node.children {
+    for child in node.children.iter().filter(|child| child.in_flow()) {
         match length(axis, child) {
             Length::Fill(weight) => weights += weight.max(0.0),
             _ => fixed += main_of(axis, child.desired),
@@ -286,6 +302,14 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     let fit = realize.fit;
     let mut share = fit.shares(remaining, weights);
     for child in &mut node.children {
+        if !child.in_flow() {
+            arrange(
+                child,
+                Rect::from_xywh(inner.left, inner.top, 0.0, 0.0),
+                realize,
+            );
+            continue;
+        }
         let main = match length(axis, child) {
             Length::Fill(weight) => share(weight),
             _ => main_of(axis, child.desired),
@@ -343,9 +367,13 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
 /// Places the content of open popups, in tree order, after the rest of the layout so anchors are
 /// in their final positions.
 pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realize) {
-    if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &mut node.children[..]) {
+    if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
         arrange_popups(anchor, window, realize);
-        let bounds = place(anchor.bounds, content, window);
+        let bounds = if state.modal {
+            center(content, window, realize.fit)
+        } else {
+            place(anchor.bounds, content, window)
+        };
         arrange(content, bounds, realize);
         arrange_popups(content, window, realize);
         return;
@@ -374,6 +402,25 @@ pub(crate) fn place(anchor: Rect, content: &Node, window: Rect) -> Rect {
     };
     let left = anchor.left.min(window.right - width).max(window.left);
     Rect::from_xywh(left, top, width, height)
+}
+
+/// The content of a modal overlay, centered in the window at its desired size, limited to the
+/// window. A Fill length fills the window.
+fn center(content: &Node, window: Rect, fit: Fit) -> Rect {
+    let size = |length, desired: f32, room: f32| match length {
+        Length::Fill(_) => room,
+        _ => desired.min(room),
+    };
+    let width = size(content.width, content.desired.x, window.width());
+    let height = size(content.height, content.desired.y, window.height());
+    let left = window.left + fit.round((window.width() - width) / 2.0);
+    let top = window.top + fit.round((window.height() - height) / 2.0);
+    Rect::from_xywh(left, top, width, height)
+}
+
+/// The number of children a stack lays out in a line, leaving out modal overlays.
+fn flowing(children: &[Node]) -> usize {
+    children.iter().filter(|child| child.in_flow()).count()
 }
 
 fn cross_axis(axis: Axis) -> Axis {

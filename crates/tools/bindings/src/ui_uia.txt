@@ -66,6 +66,7 @@
     UIA_InvokePatternId
     UIA_IsContentElementPropertyId
     UIA_IsControlElementPropertyId
+    UIA_IsDialogPropertyId
     UIA_IsEnabledPropertyId
     UIA_IsKeyboardFocusablePropertyId
     UIA_IsOffscreenPropertyId
@@ -73,6 +74,7 @@
     UIA_ListItemControlTypeId
     UIA_LocalizedControlTypePropertyId
     UIA_NamePropertyId
+    UIA_PaneControlTypeId
     UIA_ProgressBarControlTypeId
     UIA_RadioButtonControlTypeId
     UIA_RangeValuePatternId

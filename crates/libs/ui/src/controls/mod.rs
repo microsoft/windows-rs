@@ -3,12 +3,13 @@
 
 use crate::{
     Align, Callback, Color, Drag, DragPhase, Element, Frame, Framed, Length, RangeValue, Role,
-    Roving, Stack, Style, VirtualKey, column, icon, label, popup, row, scroll_view,
+    Roving, Stack, Style, VirtualKey, column, icon, label, modal, popup, row, scroll_view, span,
 };
 
 mod button;
 mod check_box;
 mod combo_box;
+mod dialog;
 mod expander;
 mod progress_bar;
 mod radio_button;
@@ -19,6 +20,7 @@ mod toggle_switch;
 pub use button::*;
 pub use check_box::*;
 pub use combo_box::*;
+pub use dialog::*;
 pub use expander::*;
 pub use progress_bar::*;
 pub use radio_button::*;

@@ -5,6 +5,7 @@ use windows_canvas::*;
 mod access;
 mod contrast;
 mod controls;
+mod dialog;
 mod document;
 mod expand_access;
 mod focus;

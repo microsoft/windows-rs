@@ -100,6 +100,7 @@ pub struct Element {
     pub(crate) height: Length,
     pub(crate) min_width: f32,
     pub(crate) min_height: f32,
+    pub(crate) max_width: f32,
     pub(crate) kind: Kind,
 }
 
@@ -116,6 +117,8 @@ pub(crate) enum Kind {
 pub(crate) struct PopupData {
     pub anchor: Element,
     pub content: Element,
+    pub modal: bool,
+    pub on_dismiss: Option<Callback<()>>,
 }
 
 pub(crate) struct TextFieldData {
@@ -252,6 +255,7 @@ pub struct Frame {
     height: Option<Length>,
     min_width: Option<f32>,
     min_height: Option<f32>,
+    max_width: Option<f32>,
 }
 
 impl Frame {
@@ -269,6 +273,7 @@ impl Frame {
         element.height = self.height.unwrap_or(element.height);
         element.min_width = self.min_width.unwrap_or(element.min_width);
         element.min_height = self.min_height.unwrap_or(element.min_height);
+        element.max_width = self.max_width.unwrap_or(element.max_width);
         element
     }
 
@@ -284,6 +289,7 @@ impl Frame {
             height: Length::Auto,
             min_width: 0.0,
             min_height: 0.0,
+            max_width: f32::INFINITY,
             kind,
         })
     }
@@ -316,6 +322,18 @@ pub trait Framed: Sized {
     /// Sets the smallest height the element is given by its content size.
     fn min_height(mut self, height: f32) -> Self {
         self.frame().min_height = Some(extent(height));
+        self
+    }
+
+    /// Sets the largest width the element measures its content with and is arranged at, so text
+    /// inside it wraps at that width. A minimum width wins over it. Space beyond it in the slot
+    /// the parent gives is left empty at the end. NaN is treated as no limit.
+    fn max_width(mut self, width: f32) -> Self {
+        self.frame().max_width = Some(if width.is_nan() {
+            f32::INFINITY
+        } else {
+            width.max(0.0)
+        });
         self
     }
 
@@ -851,6 +869,8 @@ pub fn popup(anchor: impl Into<Element>, content: impl Into<Element>) -> Popup {
         data: PopupData {
             anchor: anchor.into(),
             content: content.into(),
+            modal: false,
+            on_dismiss: None,
         },
     }
 }
@@ -858,6 +878,67 @@ pub fn popup(anchor: impl Into<Element>, content: impl Into<Element>) -> Popup {
 impl From<Popup> for Element {
     fn from(value: Popup) -> Self {
         value.frame.build(Kind::Popup(Box::new(value.data)))
+    }
+}
+
+/// Shows content centered over the whole window, above a dimming scrim, for as long as it is
+/// declared. Created with [`modal`].
+///
+/// A modal overlay takes no space where it is declared, and it closes only when the view stops
+/// declaring it. While it is shown, input outside it does nothing and key bindings outside it do
+/// not apply. Focus moves to its first focusable element when it appears, Tab and the arrow keys
+/// stay inside it, and focus returns to where it was when it is removed. Escape invokes
+/// [`on_dismiss`](Self::on_dismiss). Modal overlays declared later are drawn over earlier ones,
+/// and opening one closes the popups outside it.
+///
+/// The content is measured against the window width and centered at its desired size, limited to
+/// the window; a `Fill` length fills the window. The key identifies the overlay; other frame
+/// properties, such as size, name, and role, apply to the content. See [`dialog`](crate::dialog)
+/// for a styled dialog.
+pub struct Modal {
+    frame: Frame,
+    data: PopupData,
+}
+
+framed!(Modal);
+
+/// Creates a modal overlay.
+pub fn modal(content: impl Into<Element>) -> Modal {
+    Modal {
+        frame: Frame::default(),
+        data: PopupData {
+            anchor: column().into(),
+            content: content.into(),
+            modal: true,
+            on_dismiss: None,
+        },
+    }
+}
+
+impl Modal {
+    /// Sets the handler invoked when Escape is pressed. The overlay stays until the view removes
+    /// it, so the handler usually raises a message that does.
+    pub fn on_dismiss(mut self, callback: Callback<()>) -> Self {
+        self.data.on_dismiss = Some(callback);
+        self
+    }
+}
+
+impl From<Modal> for Element {
+    fn from(value: Modal) -> Self {
+        // The overlay node keeps only the key; size, name, role, and bindings describe the
+        // content, since the overlay itself takes no space.
+        let Modal {
+            mut frame,
+            mut data,
+        } = value;
+        let key = frame.key.take();
+        data.content = frame.apply(data.content);
+        Frame {
+            key,
+            ..Frame::default()
+        }
+        .build(Kind::Popup(Box::new(data)))
     }
 }
 

@@ -594,6 +594,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             UIA_HasKeyboardFocusPropertyId => boolean(focus == Some(node.id)),
             UIA_IsOffscreenPropertyId => boolean(node.offscreen()),
             UIA_IsControlElementPropertyId | UIA_IsContentElementPropertyId => boolean(true),
+            UIA_IsDialogPropertyId => boolean(node.role == Some(Role::Dialog)),
             _ => VARIANT::default(),
         })
     }
@@ -619,6 +620,8 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::ComboBox) => UIA_ComboBoxControlTypeId,
         Some(Role::Link) => UIA_HyperlinkControlTypeId,
         Some(Role::Image) => UIA_ImageControlTypeId,
+        // As browsers expose a dialog: a pane that reports itself as a dialog.
+        Some(Role::Dialog) => UIA_PaneControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
         _ => UIA_ButtonControlTypeId,
     }

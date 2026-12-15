@@ -18,6 +18,7 @@ pub(crate) struct Node {
     pub height: Length,
     pub min_width: f32,
     pub min_height: f32,
+    pub max_width: f32,
     pub kind: NodeKind,
     pub children: Vec<Self>,
     pub desired: Vector2,
@@ -51,6 +52,11 @@ pub(crate) enum NodeKind {
 #[derive(Default)]
 pub(crate) struct PopupState {
     pub open: bool,
+    /// Whether this is a modal overlay: open while declared, centered over a scrim, and closed
+    /// only by removing its declaration.
+    pub modal: bool,
+    /// What Escape invokes in a modal overlay.
+    pub on_dismiss: Option<Callback<()>>,
     /// The focus, and focused link, to restore when the popup closes.
     pub restore: Option<(NodeId, usize)>,
 }
@@ -171,6 +177,9 @@ impl ListState {
 
 impl NodeKind {
     fn same_kind(&self, kind: &Kind) -> bool {
+        if let (Self::Popup(state), Kind::Popup(data)) = (self, kind) {
+            return state.modal == data.modal;
+        }
         matches!(
             (self, kind),
             (Self::Stack(..), Kind::Stack(_))
@@ -346,6 +355,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
         height,
         min_width,
         min_height,
+        max_width,
         kind,
     } = element;
 
@@ -363,6 +373,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             height,
             min_width,
             min_height,
+            max_width,
             kind: match &kind {
                 Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical), Fade::default()),
                 Kind::Label(_) => NodeKind::Label {
@@ -406,6 +417,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
     node.height = height;
     node.min_width = min_width;
     node.min_height = min_height;
+    node.max_width = max_width;
 
     match (kind, &mut node.kind) {
         (Kind::Stack(data), NodeKind::Stack(props, _)) => {
@@ -434,7 +446,15 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             node.children = reconcile_children(old, vec![*child], ids, enabled);
         }
         (Kind::Popup(data), NodeKind::Popup(state)) => {
-            let PopupData { anchor, content } = *data;
+            let PopupData {
+                anchor,
+                content,
+                modal,
+                on_dismiss,
+            } = *data;
+            state.modal = modal;
+            state.on_dismiss = on_dismiss;
+            state.open |= modal;
             let mut elements = vec![anchor];
             if state.open {
                 elements.push(content);
@@ -584,6 +604,26 @@ impl Node {
             NodeKind::Popup(_) => self.children.get(1),
             _ => None,
         }
+    }
+
+    /// Whether a stack lays the node out among its siblings. A modal overlay takes no space.
+    pub fn in_flow(&self) -> bool {
+        !self.is_modal()
+    }
+
+    pub fn is_modal(&self) -> bool {
+        matches!(&self.kind, NodeKind::Popup(state) if state.modal)
+    }
+
+    /// Open modal overlays in tree order.
+    pub fn modals(&self) -> Vec<NodeId> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if node.is_modal() {
+                result.push(node.id);
+            }
+        });
+        result
     }
 
     /// Open popups in tree order, so a popup follows the popups containing it.

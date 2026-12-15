@@ -31,6 +31,7 @@ struct Gallery {
     volume: f64,
     tab: usize,
     expanded: bool,
+    confirming: bool,
     sunset: Sunset,
 }
 
@@ -69,6 +70,8 @@ enum Message {
     Volume(f64),
     Tab(usize),
     Expand(bool),
+    Confirm(bool),
+    Reset,
 }
 
 const PRIME_LIMIT: usize = 5_000_000;
@@ -141,6 +144,11 @@ impl Component for Gallery {
             Message::Volume(volume) => self.volume = volume,
             Message::Tab(tab) => self.tab = tab,
             Message::Expand(expanded) => self.expanded = expanded,
+            Message::Confirm(confirming) => self.confirming = confirming,
+            Message::Reset => {
+                self.clicks = 0;
+                self.confirming = false;
+            }
         }
     }
 
@@ -237,6 +245,26 @@ impl Component for Gallery {
                         None => String::new(),
                     })),
             )
+            .child(heading("Dialogs"))
+            .child(
+                button("Reset clicks...")
+                    .enabled(self.clicks > 0)
+                    .on_click(cx.message(Message::Confirm(true))),
+            )
+            .children(self.confirming.then(|| {
+                dialog(
+                    "Reset clicks?",
+                    label(format!(
+                        "The count of {} clicks goes back to zero. Clicking the button again \
+                         starts a new count.",
+                        self.clicks
+                    ))
+                    .wrap(),
+                )
+                .primary_button("Reset", cx.message(Message::Reset))
+                .close_button("Cancel")
+                .on_close(cx.message(Message::Confirm(false)))
+            }))
             .child(heading("Tasks"))
             .child(
                 row()

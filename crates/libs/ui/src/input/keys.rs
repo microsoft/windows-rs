@@ -89,7 +89,15 @@ impl Input {
         if key == VirtualKey::Escape
             && let Some((id, _)) = popup
         {
-            effects.popups.push((id, false));
+            // Escape asks a modal overlay's owner to dismiss it; the view decides.
+            match root.find(id).map(|node| &node.kind) {
+                Some(NodeKind::Popup(state)) if state.modal => {
+                    if let Some(callback) = state.on_dismiss.clone() {
+                        effects.calls.push(Box::new(move || callback.call(())));
+                    }
+                }
+                _ => effects.popups.push((id, false)),
+            }
             return;
         }
 
@@ -103,8 +111,10 @@ impl Input {
             return;
         }
 
-        // Bindings on the focused node come first, then on each node containing it.
-        let path = match self.focused.and_then(|id| Some((id, root.ancestors(id)?))) {
+        // Bindings on the focused node come first, then on each node containing it, up to the
+        // innermost modal overlay, which hides the bindings outside it.
+        let start = self.focused.or_else(|| root.modals().last().copied());
+        let path = match start.and_then(|id| Some((id, root.ancestors(id)?))) {
             Some((id, mut path)) => {
                 path.push(id);
                 path
@@ -112,9 +122,15 @@ impl Input {
             None => vec![root.id],
         };
         for id in path.into_iter().rev() {
-            let Some(node) = root.find(id).filter(|node| node.enabled) else {
+            let Some(node) = root.find(id) else {
                 continue;
             };
+            if node.is_modal() {
+                break;
+            }
+            if !node.enabled {
+                continue;
+            }
             if let Some(binding) = node
                 .bindings
                 .iter()

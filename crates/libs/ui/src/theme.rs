@@ -47,6 +47,8 @@ pub(crate) struct Palette {
     pub scrollbar_thumb: Rgba,
     pub surface: Rgba,
     pub surface_stroke: Rgba,
+    /// Dims the window behind a modal overlay.
+    pub smoke: Rgba,
 }
 
 pub(crate) const LIGHT: Palette = Palette {
@@ -86,6 +88,7 @@ pub(crate) const LIGHT: Palette = Palette {
     scrollbar_thumb: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x72),
     surface: Rgba::from_rgb8(0xF9, 0xF9, 0xF9),
     surface_stroke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x24),
+    smoke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x4D),
 };
 
 pub(crate) const DARK: Palette = Palette {
@@ -125,6 +128,7 @@ pub(crate) const DARK: Palette = Palette {
     scrollbar_thumb: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x8B),
     surface: Rgba::from_rgb8(0x2C, 0x2C, 0x2C),
     surface_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x18),
+    smoke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x4D),
 };
 
 /// The system colors of a high contrast theme. Text in the window text color is legible over the
@@ -191,6 +195,8 @@ impl Palette {
             scrollbar_thumb: window_text,
             surface: window,
             surface_stroke: window_text,
+            // The overlay's outline sets it apart; dimming would blend the system colors.
+            smoke: Rgba::TRANSPARENT,
         }
     }
 }

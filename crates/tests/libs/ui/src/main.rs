@@ -12,6 +12,7 @@ struct Controls {
     details: bool,
     visits: u32,
     notes: String,
+    confirming: bool,
 }
 
 #[derive(Clone)]
@@ -24,6 +25,8 @@ enum Message {
     Details(bool),
     Visit,
     Notes(String),
+    Confirm(bool),
+    Discard,
 }
 
 impl Component for Controls {
@@ -39,6 +42,11 @@ impl Component for Controls {
             Message::Details(details) => self.details = details,
             Message::Visit => self.visits += 1,
             Message::Notes(notes) => self.notes = notes,
+            Message::Confirm(confirming) => self.confirming = confirming,
+            Message::Discard => {
+                self.notes.clear();
+                self.confirming = false;
+            }
         }
     }
 
@@ -92,7 +100,19 @@ impl Component for Controls {
                         .on_change(cx.callback(Message::Notes)),
                 )
                 .height(Length::Fixed(60.0)),
-            );
+            )
+            .child(
+                button("Discard notes")
+                    .id("discard")
+                    .on_click(cx.message(Message::Confirm(true))),
+            )
+            .children(self.confirming.then(|| {
+                dialog("Discard notes?", label("The notes are cleared.").wrap())
+                    .id("dialog")
+                    .primary_button("Discard", cx.message(Message::Discard))
+                    .close_button("Keep")
+                    .on_close(cx.message(Message::Confirm(false)))
+            }));
         if self.extra {
             root = root.child(label("Extra").id("extra"));
         }

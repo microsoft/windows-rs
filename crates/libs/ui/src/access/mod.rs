@@ -58,6 +58,8 @@ pub enum Role {
     /// A picture. An [`image`](crate::image) with a name or tooltip has this role; one without
     /// is decorative and not exposed.
     Image,
+    /// A dialog shown over the window, such as a [dialog](crate::dialog), named by its title.
+    Dialog,
 }
 
 impl Role {
@@ -79,7 +81,12 @@ impl Role {
     fn atomic(self) -> bool {
         !matches!(
             self,
-            Self::TabList | Self::List | Self::ListItem(_) | Self::Group | Self::ComboBox
+            Self::TabList
+                | Self::List
+                | Self::ListItem(_)
+                | Self::Group
+                | Self::ComboBox
+                | Self::Dialog
         )
     }
 }

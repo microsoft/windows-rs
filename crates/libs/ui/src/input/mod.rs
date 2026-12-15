@@ -194,7 +194,8 @@ impl Input {
     }
 
     /// Closes the popups a press is outside of, innermost first. The press itself reaches only
-    /// the topmost popup's targets, so it does nothing else outside them.
+    /// the topmost popup's targets, so it does nothing else outside them. A modal overlay's layer
+    /// covers the window, so nothing beneath it closes.
     fn dismiss_outside(&self, point: Vector2, effects: &mut Effects) {
         for target in self.submitted.iter().rev() {
             if let TargetKind::Layer = target.kind {
@@ -564,7 +565,15 @@ impl Input {
     }
 
     /// Performs a request from assistive technology on an element, if it still accepts it.
+    /// Elements outside the innermost modal overlay accept none, as they take no other input.
     fn act(&mut self, id: NodeId, action: Action, root: &Node, effects: &mut Effects) {
+        if let Some(&modal) = root.modals().last() {
+            let target = split_link(id).map_or(id, |(label, _)| label);
+            let content = root.find(modal).and_then(Node::popup_content);
+            if content.is_none_or(|content| content.find(target).is_none()) {
+                return;
+            }
+        }
         if let Some((label, link)) = split_link(id) {
             let exists = root.find(label).is_some_and(|node| {
                 node.enabled
