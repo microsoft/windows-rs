@@ -120,7 +120,7 @@ fn windows_declare_their_title_and_close_requests() {
     assert_eq!(ui.component().log, ["click", "timer"]);
 
     // A view whose root is not a window has neither.
-    let ui = app(App::default());
+    let mut ui = app(App::default());
     assert_eq!(ui.title(MAIN), None);
     assert!(ui.on_close(MAIN).is_none());
 }

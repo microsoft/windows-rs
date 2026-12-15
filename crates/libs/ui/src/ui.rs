@@ -173,8 +173,9 @@ impl<C: Component> Ui<C> {
         self.windows.iter().map(|window| window.id)
     }
 
-    /// Whether the view declares a window.
-    pub fn declares(&self, id: WindowId) -> bool {
+    /// Whether the current view declares a window.
+    pub fn declares(&mut self, id: WindowId) -> bool {
+        self.prepare();
         self.find(id).is_some()
     }
 
@@ -213,6 +214,8 @@ impl<C: Component> Ui<C> {
     /// messages they raise, even after one asks to exit, since each window's state is saved only
     /// now. Returns the component as [`end`](Self::end) does.
     pub fn end_session(&mut self, placement: impl Fn(WindowId) -> Option<Placement>) -> Option<C> {
+        self.component.as_ref()?;
+        self.prepare();
         let component = self.component.as_mut()?;
         let requests: Vec<_> = self
             .windows
@@ -245,9 +248,10 @@ impl<C: Component> Ui<C> {
         self.windows[w].title.as_deref()
     }
 
-    /// The handler for a request to close the window, if the view declares one and the
+    /// The handler for a request to close the window, if the current view declares one and the
     /// application is not exiting.
-    pub fn on_close(&self, id: WindowId) -> Option<Callback<Placement>> {
+    pub fn on_close(&mut self, id: WindowId) -> Option<Callback<Placement>> {
+        self.prepare();
         let w = self.find(id)?;
         self.windows[w]
             .on_close
@@ -411,7 +415,12 @@ impl<C: Component> Ui<C> {
     /// Applies an input event. The caller invokes the returned callbacks after releasing any
     /// borrow of this object, then calls [`update`](Self::update).
     pub fn event(&mut self, id: WindowId, event: Event) -> Effects {
-        let Some(w) = self.find(id).filter(|_| !self.exit.get()) else {
+        if self.exit.get() {
+            return Effects::default();
+        }
+        // The view can remove or reorder windows, so the window is found after it is current.
+        self.prepare();
+        let Some(w) = self.find(id) else {
             return Effects::default();
         };
         // Typing shows the caret even when it does not move it, as with Delete at the end.
@@ -422,7 +431,6 @@ impl<C: Component> Ui<C> {
             self.windows[w].blink.restart();
         }
         let mut effects = Effects::default();
-        self.prepare();
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let focused = window.input.focused;
@@ -1255,7 +1263,7 @@ impl Blink {
     }
 
     fn visible(&self) -> bool {
-        self.phase % 2 == 0
+        self.phase.is_multiple_of(2)
     }
 
     /// When the caret next shows or hides.

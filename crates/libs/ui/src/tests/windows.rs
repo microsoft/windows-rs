@@ -189,6 +189,55 @@ fn input_and_close_requests_belong_to_their_window() {
 }
 
 #[test]
+fn input_before_the_next_frame_finds_its_window_after_the_view_changes() {
+    let (one, two) = (WindowId(1), WindowId(2));
+
+    // A removed window's remaining native events are ignored.
+    let mut ui = app(&[1, 2]);
+    ui.queue(Step::Order(vec![1]));
+    ui.update();
+    send_to(&mut ui, two, Event::FocusOut);
+    assert_eq!(ui.windows().collect::<Vec<_>>(), [MAIN, one]);
+
+    // Reordered windows keep their own input.
+    let mut ui = app(&[1, 2]);
+    ui.queue(Step::Order(vec![2, 1]));
+    ui.update();
+    send_to(&mut ui, one, Event::FocusIn);
+    assert!(ui.window(one).input.window_focused);
+    assert!(!ui.window(two).input.window_focused);
+}
+
+#[test]
+fn close_requests_follow_the_view_before_the_next_frame() {
+    let two = WindowId(2);
+
+    // A close for a window the model has removed is not delivered.
+    let mut ui = app(&[1, 2]);
+    ui.queue(Step::Order(vec![1]));
+    ui.update();
+    assert!(ui.on_close(two).is_none());
+    let mut ui = app(&[1, 2]);
+    ui.queue(Step::Order(vec![1]));
+    ui.update();
+    assert!(!ui.declares(two));
+
+    // Session end asks only the windows the view still declares.
+    let mut ui = app(&[1, 2]);
+    ui.queue(Step::Order(vec![2]));
+    ui.update();
+    assert_eq!(ui.end_session(|_| Some(PLACEMENT)).unwrap().closes, [2]);
+
+    // A newly declared window's handler receives its close. Document 2 is window 1 here.
+    let mut ui = app(&[2]);
+    ui.queue(Step::Order(vec![2, 1]));
+    ui.update();
+    ui.on_close(two).unwrap().call(PLACEMENT);
+    ui.update();
+    assert_eq!(ui.component().closes, [1]);
+}
+
+#[test]
 fn focus_requests_find_the_window_with_the_tag() {
     let mut ui = app(&[1, 2]);
     step(&mut ui, Step::Focus("other"));

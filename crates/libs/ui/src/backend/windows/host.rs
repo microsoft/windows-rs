@@ -196,7 +196,7 @@ fn open<C: Component>(host: &Rc<RefCell<Host<C>>>, id: WindowId) -> Result<()> {
     sync_title(host, id);
     raise_access(host, id);
     let shown = {
-        let host = host.borrow();
+        let mut host = host.borrow_mut();
         !host.ui.exiting() && host.ui.declares(id)
     };
     if shown {
@@ -630,7 +630,7 @@ fn sync_title<C: Component>(host: &RefCell<Host<C>>, id: WindowId) {
 /// window's placement. Returns whether it was delivered.
 fn request_close<C: Component>(host: &RefCell<Host<C>>, id: WindowId) -> bool {
     let (callback, hwnd) = {
-        let host = host.borrow();
+        let mut host = host.borrow_mut();
         let (Some(callback), Some(native)) = (host.ui.on_close(id), host.native(id)) else {
             return false;
         };
@@ -1242,7 +1242,7 @@ fn message_handler<C: Component>(
         // Without a handler, closing any window ends the application. A window the view no
         // longer declares is about to be destroyed, so closing it does nothing.
         WM_CLOSE => {
-            if host.borrow().ui.declares(id) && !request_close(host, id) {
+            if host.borrow_mut().ui.declares(id) && !request_close(host, id) {
                 host.borrow_mut().ui.exit();
             }
             Some(0)

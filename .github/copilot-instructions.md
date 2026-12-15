@@ -462,7 +462,9 @@ Design rules:
   window; each `WindowState` has its own tree, layout, input, focus, popups, modals, blink, and
   UIA snapshot. Removing a declaration drops the tree at once: per-window `Ui` calls ignore an id
   no longer declared, so input to the native window before the frame loop destroys it does
-  nothing. The host (`backend/windows/host.rs`) keeps a `Native` per id, creates and destroys them
+  nothing. Calls whose outcome depends on which windows exist (`event`, `declares`, `on_close`,
+  `end_session`) reconcile pending updates before resolving the id, since a message can remove
+  or reorder windows before the next frame. The host (`backend/windows/host.rs`) keeps a `Native` per id, creates and destroys them
   in the frame loop to follow `Ui::windows` (first frame before `ShowWindow`), and routes each
   window procedure with its id. Declaring no windows ends the app. A focus request moves focus in
   the window with the tag without activating it.
