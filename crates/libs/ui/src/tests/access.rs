@@ -328,3 +328,53 @@ fn hits_find_the_innermost_visible_element() {
     let point = Vector2::new(row.bounds.left + 2.0, row.bounds.top + 2.0);
     assert_eq!(tree.hit(point), Some(row.id));
 }
+
+struct Sizes(usize);
+
+impl Component for Sizes {
+    type Message = usize;
+
+    fn update(&mut self, index: usize, _: &mut Context<Self>) {
+        self.0 = index;
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        row()
+            .roving(Roving::Select)
+            .children(
+                ["Small", "Medium"]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, size)| {
+                        radio_button(self.0 == index, size)
+                            .id(size)
+                            .on_select(cx.message(index))
+                    }),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn focus_is_reported_before_the_state_changes_that_move_it() {
+    let mut ui = new_ui(Sizes(0));
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui.access();
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    present(&mut ui);
+
+    // An arrow moves focus and selection together. Reported the other way around, a screen
+    // reader would read the deselection of the element it still considers focused.
+    key(&mut ui, VirtualKey::Right, false);
+    let (tree, events) = present(&mut ui).unwrap();
+    let (small, medium) = (find(&tree, "Small").id, find(&tree, "Medium").id);
+    assert_eq!(
+        events,
+        [
+            AccessEvent::Focus(medium),
+            AccessEvent::State(small),
+            AccessEvent::State(medium),
+        ]
+    );
+}

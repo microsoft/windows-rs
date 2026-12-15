@@ -411,6 +411,11 @@ impl AccessTree {
     /// What changed since `old`.
     pub fn changes(&self, old: &Self) -> Vec<AccessEvent> {
         let mut events = Vec::new();
+        // Focus comes first, so a change that moves focus and selection together, such as an
+        // arrow key in a radio group, is not read as a change to the element losing focus.
+        if let Some(focus) = self.focus.filter(|focus| old.focus != Some(*focus)) {
+            events.push(AccessEvent::Focus(focus));
+        }
         for node in &self.nodes {
             let Some(before) = old.get(node.id) else {
                 continue;
@@ -447,9 +452,6 @@ impl AccessTree {
                     events.push(AccessEvent::TextSelection(node.id));
                 }
             }
-        }
-        if let Some(focus) = self.focus.filter(|focus| old.focus != Some(*focus)) {
-            events.push(AccessEvent::Focus(focus));
         }
         events
     }

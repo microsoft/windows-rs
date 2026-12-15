@@ -579,11 +579,16 @@ fn combo_boxes_and_expanders_expand_and_collapse() {
         assert_eq!(items.Length().unwrap(), 2);
         let pear = items.GetElement(1).unwrap();
         assert_eq!(pear.CurrentName().unwrap(), "Pear");
+        assert_eq!(
+            pear.CurrentControlType().unwrap(),
+            UIA_ListItemControlTypeId
+        );
 
         fixture.log.clear();
-        let invoke: IUIAutomationInvokePattern =
-            pear.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
-        invoke.Invoke().ok().unwrap();
+        let select: IUIAutomationSelectionItemPattern = pear
+            .GetCurrentPatternAs(UIA_SelectionItemPatternId)
+            .unwrap();
+        select.Select().ok().unwrap();
         fixture
             .log
             .wait(&state("fruit", ExpandCollapseState_Collapsed));

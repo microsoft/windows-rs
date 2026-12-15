@@ -37,6 +37,7 @@ impl Component for Picker {
                     .placeholder("Choose")
                     .on_select(cx.callback(Pick::Fruit)),
             )
+            .child(combo_box(["Thin"], None).placeholder("Pick a crust"))
             .child(
                 expander("Details", self.details, label("Hidden"))
                     .on_toggle(cx.callback(Pick::Details)),
@@ -96,6 +97,11 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
     assert!(fruit.focusable);
     let id = fruit.id;
 
+    // Without a name, the placeholder names the combo box, as it does a text field.
+    let crust = named(&tree, "Pick a crust");
+    assert_eq!(crust.role, Some(Role::ComboBox));
+    assert_eq!(crust.value.as_deref(), Some(""));
+
     // Focusing the combo box focuses its button, which is reported as the combo box.
     send(&mut ui, Event::FocusIn);
     send(
@@ -115,9 +121,10 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
     let items: Vec<_> = fruit
         .children
         .iter()
-        .map(|&index| tree.nodes[index].name.as_str())
+        .map(|&index| (tree.nodes[index].name.as_str(), tree.nodes[index].role))
         .collect();
-    assert_eq!(items, ["Apple", "Pear"]);
+    let item = |selected| Some(Role::ListItem(selected));
+    assert_eq!(items, [("Apple", item(false)), ("Pear", item(false))]);
     assert!(events.contains(&AccessEvent::Expanded(id)), "{events:?}");
 
     // Expanding an expanded combo box leaves it open.
@@ -130,7 +137,7 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
         &mut ui,
         Event::Action {
             id: pear,
-            action: Action::Click,
+            action: Action::Select,
         },
     );
     let (tree, events) = present(&mut ui).unwrap();
@@ -140,7 +147,11 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
     assert!(events.contains(&AccessEvent::Value(id)), "{events:?}");
     assert!(events.contains(&AccessEvent::Expanded(id)), "{events:?}");
 
+    // The chosen item is selected when the list opens again.
     expand(&mut ui, "fruit", true);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "Pear").role, Some(Role::ListItem(true)));
+    assert_eq!(named(&tree, "Apple").role, Some(Role::ListItem(false)));
     expand(&mut ui, "fruit", false);
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "fruit").expanded, Some(false));

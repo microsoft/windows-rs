@@ -50,6 +50,8 @@ impl From<ComboBox> for Element {
         let text = value
             .selected
             .and_then(|index| value.items.get(index).cloned());
+        // Like a text field, the combo box is named by its placeholder unless it is given a name.
+        let name = (!value.placeholder.is_empty()).then(|| value.placeholder.clone());
         let shown = match &text {
             Some(text) => label(text.clone()),
             None => label(value.placeholder).color(Color::TextSecondary),
@@ -87,11 +89,12 @@ impl From<ComboBox> for Element {
                 item
             };
             let on_select = value.on_select.clone();
-            item.on_click(Callback::new(move |()| {
-                if let Some(callback) = &on_select {
-                    callback.call(index);
-                }
-            }))
+            item.role(Role::ListItem(selected))
+                .on_click(Callback::new(move |()| {
+                    if let Some(callback) = &on_select {
+                        callback.call(index);
+                    }
+                }))
         });
         let list = column()
             .width(Length::Fill(1.0))
@@ -106,8 +109,13 @@ impl From<ComboBox> for Element {
                 scroll_view(column().padding(4.0).spacing(2.0).children(items))
                     .height(Length::Fill(1.0)),
             );
-        let popup = popup(button, list).role(Role::ComboBox);
-        value.frame.apply(popup.value(text.unwrap_or_default()))
+        let mut popup = popup(button, list)
+            .role(Role::ComboBox)
+            .value(text.unwrap_or_default());
+        if let Some(name) = name {
+            popup = popup.name(name);
+        }
+        value.frame.apply(popup)
     }
 }
 

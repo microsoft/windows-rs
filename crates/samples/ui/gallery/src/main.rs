@@ -178,6 +178,7 @@ impl Component for Gallery {
                     .child(
                         slider(self.volume, 0.0..=100.0)
                             .step(5.0)
+                            .name("Volume")
                             .width(Length::Fixed(240.0))
                             .on_change(cx.callback(Message::Volume)),
                     )
@@ -381,6 +382,8 @@ impl From<Chip> for Element {
         if let Some(callback) = value.on_click {
             stack = stack.on_click(callback);
         }
+        // Assistive technology reads a chip as a check box, so it can tell whether it is selected.
+        let stack = stack.role(Role::CheckBox(value.selected));
         value.frame.apply(stack.child(label(value.text)))
     }
 }
