@@ -20,6 +20,7 @@ mod text;
 mod text_access;
 mod time;
 mod values;
+mod window;
 
 use list::*;
 use popup::*;

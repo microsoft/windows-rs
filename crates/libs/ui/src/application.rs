@@ -5,6 +5,24 @@ pub struct Application {
     pub(crate) title: String,
     pub(crate) width: f32,
     pub(crate) height: f32,
+    pub(crate) placement: Option<Placement>,
+}
+
+/// Where a window is on the screen, for saving when it closes (see [`Window::on_close`]) and
+/// restoring with [`Application::placement`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Placement {
+    /// The left edge of the window's restored (not maximized or minimized) frame, in physical
+    /// pixels in the coordinates the platform restores windows in.
+    pub x: i32,
+    /// The top edge of the restored frame.
+    pub y: i32,
+    /// The width of the restored frame, in physical pixels.
+    pub width: i32,
+    /// The height of the restored frame, in physical pixels.
+    pub height: i32,
+    /// Whether the window is maximized. A minimized window reports the state it restores to.
+    pub maximized: bool,
 }
 
 impl Application {
@@ -14,7 +32,16 @@ impl Application {
             title: title.to_string(),
             width: 800.0,
             height: 600.0,
+            placement: None,
         }
+    }
+
+    /// Places the window where a [`Placement`] says it was, instead of at the [size](Self::size)
+    /// chosen for its content. The platform moves a window that would be off screen, such as
+    /// one placed on a monitor that is no longer connected.
+    pub fn placement(mut self, placement: Placement) -> Self {
+        self.placement = Some(placement);
+        self
     }
 
     /// Sets the initial client size in device-independent pixels. Negative, NaN, and infinite

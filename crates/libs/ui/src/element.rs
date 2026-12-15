@@ -112,6 +112,13 @@ pub(crate) enum Kind {
     Scroll(Box<Element>),
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
+    Window(Box<WindowData>),
+}
+
+pub(crate) struct WindowData {
+    pub content: Element,
+    pub title: Option<String>,
+    pub on_close: Option<Callback<Placement>>,
 }
 
 pub(crate) struct PopupData {
@@ -939,6 +946,48 @@ impl From<Modal> for Element {
             ..Frame::default()
         }
         .build(Kind::Popup(Box::new(data)))
+    }
+}
+
+/// The application window around the content of a view. Only the root of a view can be a window.
+/// Without one, the window has the [`Application`] title, and closing it ends the application.
+pub struct Window {
+    data: WindowData,
+}
+
+/// Declares the application window around `content`.
+pub fn window(content: impl Into<Element>) -> Window {
+    Window {
+        data: WindowData {
+            content: content.into(),
+            title: None,
+            on_close: None,
+        },
+    }
+}
+
+impl Window {
+    /// Sets the title shown in the title bar and taskbar. Without one, the window shows the
+    /// [`Application`] title.
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.data.title = Some(title.into());
+        self
+    }
+
+    /// Makes closing the window a request. When the user closes the window, `callback` receives
+    /// its placement and the window stays open; call [`Context::exit`] to end the application.
+    /// When the user's session ends, the update for the request runs before the system ends the
+    /// process, which cannot be prevented. Without a handler, closing the window ends the
+    /// application.
+    pub fn on_close(mut self, callback: Callback<Placement>) -> Self {
+        self.data.on_close = Some(callback);
+        self
+    }
+}
+
+impl From<Window> for Element {
+    fn from(value: Window) -> Self {
+        Frame::default().build(Kind::Window(Box::new(value.data)))
     }
 }
 

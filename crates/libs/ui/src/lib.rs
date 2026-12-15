@@ -45,7 +45,7 @@ use ui::*;
 use windows_numerics::{Rect, Vector2};
 
 pub use access::{RangeValue, Role};
-pub use application::Application;
+pub use application::{Application, Placement};
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
     Button, CheckBox, ComboBox, Dialog, Expander, ProgressBar, RadioButton, Slider, Tabs,
@@ -54,8 +54,8 @@ pub use controls::{
 };
 pub use element::{
     Align, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup, Roving,
-    ScrollView, Span, Stack, TextField, column, icon, image, label, modal, popup, row, scroll_view,
-    span, text_area, text_field,
+    ScrollView, Span, Stack, TextField, Window, column, icon, image, label, modal, popup, row,
+    scroll_view, span, text_area, text_field, window,
 };
 pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};

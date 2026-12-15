@@ -404,6 +404,17 @@ Design rules:
   contrast). `dialog(title, content)` is a card on it (`max_width` 548, `min_width` 320) exposed
   to UIA as a pane with `IsDialog`, as browsers expose dialogs. `max_width` caps a node's measured
   and arranged width.
+- Main window: a view may wrap its root in `window(content)` to declare the title and
+  `on_close`; a `window` anywhere else panics. With `on_close`, the X button, Alt+F4, and
+  `WM_CLOSE` are requests carrying the final `Placement` (restore rectangle in physical pixels
+  plus maximized); the app decides, as with confirming unsaved edits. Without it, closing
+  destroys the window. `Context::exit` ends the loop after the current update: later messages,
+  input, ticks, and focus requests are dropped, no further frame is drawn, and `run` destroys the
+  window and drops the component. Session end (`WM_ENDSESSION`) delivers the request, then ends
+  the app and drops the component before returning, since Windows can end the process after.
+  `Application::placement` is applied twice before the window is shown, so a saved size on a
+  monitor with another DPI is not rescaled by `WM_DPICHANGED`. The title is set after the frame
+  is drawn and before its UIA events, falling back to the `Application` title.
 - Images: `ImageSource` holds decoded premultiplied BGRA pixels in an `Arc` and is cheap to clone
   into declarations. Decoding (`decode`, `open`) is Canvas `ImageData` (WIC) behind the backend
   seam; the Windows backend joins the process MTA once, since windows-ui never initializes COM.
@@ -496,7 +507,7 @@ remains and must be designed in, not patched later:
 | Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
 | Dialog vs window destruction crash (#5440) | In-window modal dialogs: no second native window, no destruction order; one window only | Dialogs designed in; windows open |
-| Final placement and closing callback (#5569) | No close request, placement, or hidden creation; `WM_DESTROY` quits | Open |
+| Final placement and closing callback (#5569) | `window().on_close` receives close and session-end requests with the final placement; `Context::exit` ends the loop; `Application::placement` applies before show, and the first frame is drawn before show | Designed in for one window |
 | Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
 | Menus, accelerators, access keys (#5403), grid placement (#5178) | Popups and shortcuts exist; no menu bar, context menu, access keys, or grid | M11 |
@@ -557,7 +568,7 @@ Roadmap:
 | M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
 | M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
-| M11a: windows and lifecycle - declared windows, close requests with placement, in-window modal dialogs (done), teardown order | In progress |
+| M11a: windows and lifecycle - close requests with placement and exit (done), in-window modal dialogs (done), declared multiple windows, teardown order | In progress |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |
@@ -575,7 +586,9 @@ picker, rich text editing, RTL mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM_DPICHANGED` by
-code review only), device loss, touchpad wheel feel, icon font on Windows 10.
+code review only), device loss, touchpad wheel feel, icon font on Windows 10, restoring a
+placement saved on a monitor with a different DPI, and a real session end (the fixture sends
+`WM_ENDSESSION` itself).
 Known gaps: no popup or tooltip shadows, visited links, side popup placement, fades for text field
 and list row states, or clipping of overflow along a stack's own direction; a `Fill` child can get
 less than its minimum, and a dialog keeps its 320 minimum width in a narrower window (clipped,

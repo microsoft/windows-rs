@@ -60,6 +60,7 @@ enum Message {
     Delete,
     Flush,
     Saved(u64, Saved),
+    Close(Placement),
 }
 
 impl Notes {
@@ -191,6 +192,11 @@ impl Component for Notes {
                 let work = cx.background(move || save(&path, &written, generation, &contents));
                 self.task = Some(cx.spawn(async move { Message::Saved(generation, work.await) }));
             }
+            // Pending notes are saved when the component is dropped after exit.
+            Message::Close(placement) => {
+                save_placement(&self.path, placement);
+                cx.exit();
+            }
             Message::Saved(generation, result) => {
                 if generation == self.generation {
                     self.task = None;
@@ -286,11 +292,19 @@ impl Component for Notes {
             ),
         };
 
-        row()
+        let content = row()
             .padding(16.0)
             .spacing(16.0)
             .child(sidebar)
-            .child(editor)
+            .child(editor);
+        let title = match selected.map(|index| self.notes[index].title().trim()) {
+            Some("") => "New note - Notes".to_string(),
+            Some(title) => format!("{title} - Notes"),
+            None => "Notes".to_string(),
+        };
+        window(content)
+            .title(title)
+            .on_close(cx.callback(Message::Close))
             .into()
     }
 }
@@ -320,10 +334,46 @@ fn save(path: &Path, written: &Mutex<u64>, generation: u64, contents: &str) -> S
     Ok(())
 }
 
+fn placement_path(notes: &Path) -> PathBuf {
+    notes.with_file_name("window.txt")
+}
+
+/// Best effort: the window opens at its default size when the placement is missing.
+fn save_placement(notes: &Path, placement: Placement) {
+    let Placement {
+        x,
+        y,
+        width,
+        height,
+        maximized,
+    } = placement;
+    _ = std::fs::write(
+        placement_path(notes),
+        format!("{x} {y} {width} {height} {maximized}"),
+    );
+}
+
+fn load_placement(notes: &Path) -> Option<Placement> {
+    let text = std::fs::read_to_string(placement_path(notes)).ok()?;
+    let mut parts = text.split_whitespace();
+    let mut next = || parts.next()?.parse::<i32>().ok();
+    let (x, y, width, height) = (next()?, next()?, next()?, next()?);
+    let maximized = text.ends_with("true");
+    Some(Placement {
+        x,
+        y,
+        width,
+        height,
+        maximized,
+    })
+}
+
 fn main() -> Result<()> {
     let folder = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
     let path = folder.join("windows-ui-notes").join("notes.txt");
-    Application::new("Notes")
-        .size(900.0, 600.0)
-        .run(Notes::load(path))
+    let mut app = Application::new("Notes").size(900.0, 600.0);
+    if let Some(placement) = load_placement(&path) {
+        app = app.placement(placement);
+    }
+    app.run(Notes::load(path))
 }

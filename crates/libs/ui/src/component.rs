@@ -80,6 +80,7 @@ pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     queue: &'a Queue<C::Message>,
     focus: &'a Cell<Option<&'static str>>,
+    exit: &'a Cell<bool>,
 }
 
 impl<'a, C: Component + ?Sized> Context<'a, C> {
@@ -87,12 +88,20 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         executor: &'a Executor,
         queue: &'a Queue<C::Message>,
         focus: &'a Cell<Option<&'static str>>,
+        exit: &'a Cell<bool>,
     ) -> Self {
         Self {
             executor,
             queue,
             focus,
+            exit,
         }
+    }
+
+    /// Ends the application once this update returns. Messages not yet delivered, input, and
+    /// tasks are dropped, and the window closes without another frame.
+    pub fn exit(&self) {
+        self.exit.set(true);
     }
 
     /// Moves keyboard focus to the element with this [id](Framed::id) once the view and layout

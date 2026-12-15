@@ -13,6 +13,8 @@ struct Controls {
     visits: u32,
     notes: String,
     confirming: bool,
+    edited: bool,
+    closing: bool,
 }
 
 #[derive(Clone)]
@@ -27,12 +29,13 @@ enum Message {
     Notes(String),
     Confirm(bool),
     Discard,
+    Close,
 }
 
 impl Component for Controls {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         match message {
             Message::Check(checked) => self.checked = checked,
             Message::Volume(volume) => self.volume = volume,
@@ -41,12 +44,28 @@ impl Component for Controls {
             Message::Fruit(fruit) => self.fruit = Some(fruit),
             Message::Details(details) => self.details = details,
             Message::Visit => self.visits += 1,
-            Message::Notes(notes) => self.notes = notes,
-            Message::Confirm(confirming) => self.confirming = confirming,
+            Message::Notes(notes) => {
+                self.notes = notes;
+                self.edited = true;
+            }
+            Message::Confirm(confirming) => {
+                self.confirming = confirming;
+                self.closing = false;
+            }
             Message::Discard => {
                 self.notes.clear();
+                self.edited = false;
                 self.confirming = false;
+                if self.closing {
+                    cx.exit();
+                }
             }
+            // Edited notes are confirmed before closing.
+            Message::Close if self.edited => {
+                self.confirming = true;
+                self.closing = true;
+            }
+            Message::Close => cx.exit(),
         }
     }
 
@@ -116,7 +135,12 @@ impl Component for Controls {
         if self.extra {
             root = root.child(label("Extra").id("extra"));
         }
-        root.into()
+        let window = window(root).on_close(cx.callback(|_| Message::Close));
+        if self.edited {
+            window.title("windows-ui test fixture (edited)").into()
+        } else {
+            window.into()
+        }
     }
 }
 

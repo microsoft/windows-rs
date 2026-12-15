@@ -22,6 +22,7 @@ windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(
     target_arch = "x86_64"
 ))]
 windows_core::link!("user32.dll" "system" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG_PTR);
+windows_core::link!("user32.dll" "system" fn GetWindowPlacement(hwnd : HWND, lpwndpl : *mut WINDOWPLACEMENT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetWindowRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn GlobalAlloc(uflags : UINT, dwbytes : SIZE_T) -> HGLOBAL);
 windows_core::link!("kernel32.dll" "system" fn GlobalFree(hmem : HGLOBAL) -> HGLOBAL);
@@ -59,7 +60,9 @@ windows_core::link!("user32.dll" "system" "SetWindowLongW" fn SetWindowLongPtrW(
     target_arch = "x86_64"
 ))]
 windows_core::link!("user32.dll" "system" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG_PTR) -> LONG_PTR);
+windows_core::link!("user32.dll" "system" fn SetWindowPlacement(hwnd : HWND, lpwndpl : *const WINDOWPLACEMENT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetWindowPos(hwnd : HWND, hwndinsertafter : HWND, x : i32, y : i32, cx : i32, cy : i32, uflags : UINT) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn SetWindowTextW(hwnd : HWND, lpstring : windows_core::PCWSTR) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TrackMouseEvent(lpeventtrack : LPTRACKMOUSEEVENT) -> windows_core::BOOL);
@@ -250,6 +253,9 @@ pub const SPI_GETWHEELSCROLLLINES: i32 = 104;
 pub const SWP_NOACTIVATE: i32 = 16;
 pub const SWP_NOMOVE: i32 = 2;
 pub const SWP_NOZORDER: i32 = 4;
+pub const SW_HIDE: i32 = 0;
+pub const SW_SHOWMAXIMIZED: i32 = 3;
+pub const SW_SHOWMINIMIZED: i32 = 2;
 pub const SW_SHOWNORMAL: i32 = 1;
 pub type TIMERPROC =
     Option<unsafe extern "system" fn(param0: HWND, param1: UINT, param2: UINT_PTR, param3: DWORD)>;
@@ -289,11 +295,23 @@ pub const VK_UP: i32 = 38;
 pub const WAIT_FAILED: DWORD = 4294967295;
 pub const WHEEL_DELTA: i32 = 120;
 pub const WHEEL_PAGESCROLL: u32 = 4294967295;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct WINDOWPLACEMENT {
+    pub length: UINT,
+    pub flags: UINT,
+    pub showCmd: UINT,
+    pub ptMinPosition: POINT,
+    pub ptMaxPosition: POINT,
+    pub rcNormalPosition: RECT,
+}
 pub const WM_APP: i32 = 32768;
 pub const WM_CAPTURECHANGED: i32 = 533;
 pub const WM_CHAR: i32 = 258;
+pub const WM_CLOSE: i32 = 16;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DPICHANGED: i32 = 736;
+pub const WM_ENDSESSION: i32 = 22;
 pub const WM_ERASEBKGND: i32 = 20;
 pub const WM_GETOBJECT: i32 = 61;
 pub const WM_IME_COMPOSITION: i32 = 271;
@@ -346,4 +364,5 @@ pub type WNDPROC = Option<
     ) -> LRESULT,
 >;
 pub type WPARAM = usize;
+pub const WPF_RESTORETOMAXIMIZED: i32 = 2;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;

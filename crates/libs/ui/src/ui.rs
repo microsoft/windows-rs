@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 /// The window-independent part of a running component: view, retained tree, layout, and input.
 pub(crate) struct Ui<C: Component> {
-    component: C,
+    /// `None` once [`end`](Self::end) has taken it.
+    component: Option<C>,
     text_system: TextSystem,
     queue: Queue<C::Message>,
     executor: Executor,
@@ -31,6 +32,12 @@ pub(crate) struct Ui<C: Component> {
     tip: Tip,
     /// The id passed to the last `Context::focus` call not yet resolved.
     focus_request: Cell<Option<&'static str>>,
+    /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
+    exit: Cell<bool>,
+    /// The window title declared by the view, if any.
+    title: Option<String>,
+    /// The close request handler declared by the view, if any.
+    on_close: Option<Callback<Placement>>,
     /// The accessibility snapshot last published, once assistive technology has asked for one.
     access: Option<Arc<AccessTree>>,
     /// The snapshot of the last painted frame, published when the frame is submitted.
@@ -45,7 +52,7 @@ impl<C: Component> Ui<C> {
     /// thread, when the host should call [`tick`](Self::tick).
     pub fn new(text_system: TextSystem, component: C, now: Instant, waker: Waker) -> Self {
         let mut ui = Self {
-            component,
+            component: Some(component),
             text_system,
             queue: Rc::default(),
             executor: Executor::new(now, waker),
@@ -66,20 +73,26 @@ impl<C: Component> Ui<C> {
             caret_reveal: None,
             tip: Tip::default(),
             focus_request: Cell::new(None),
+            exit: Cell::new(false),
+            title: None,
+            on_close: None,
             access: None,
             painted_access: None,
             stale_view: true,
             stale_layout: true,
             stale_frame: true,
         };
-        let mut context = Context::new(&ui.executor, &ui.queue, &ui.focus_request);
-        ui.component.start(&mut context);
+        let mut context = Context::new(&ui.executor, &ui.queue, &ui.focus_request, &ui.exit);
+        ui.component.as_mut().unwrap().start(&mut context);
         ui
     }
 
     /// Advances the window's clock, runs tasks that are ready, delivers their messages, and
     /// brings the tree and caret blink up to date.
     pub fn tick(&mut self, now: Instant) {
+        if self.exit.get() {
+            return;
+        }
         self.executor.run(now);
         self.update();
         self.prepare();
@@ -102,6 +115,30 @@ impl<C: Component> Ui<C> {
         if self.blink.tick(caret, self.executor.now()) {
             self.stale_frame = true;
         }
+    }
+
+    /// Whether the component called [`Context::exit`]. The host closes the window without
+    /// drawing another frame.
+    pub fn exiting(&self) -> bool {
+        self.exit.get()
+    }
+
+    /// Ends the app now, as [`Context::exit`] does, and returns the component so the caller can
+    /// drop it without the host borrowed. Later calls return `None`.
+    pub fn end(&mut self) -> Option<C> {
+        self.exit.set(true);
+        self.component.take()
+    }
+
+    /// The window title the view declares, if any.
+    pub fn title(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
+
+    /// The handler for a request to close the window, if the view declares one and the
+    /// application is not exiting.
+    pub fn on_close(&self) -> Option<Callback<Placement>> {
+        self.on_close.clone().filter(|_| !self.exit.get())
     }
 
     /// When the host should next call [`tick`](Self::tick) if nothing else wakes it.
@@ -237,6 +274,9 @@ impl<C: Component> Ui<C> {
     /// Applies an input event. The caller invokes the returned callbacks after releasing any
     /// borrow of this object, then calls [`update`](Self::update).
     pub fn event(&mut self, event: Event) -> Effects {
+        if self.exit.get() {
+            return Effects::default();
+        }
         // Typing shows the caret even when it does not move it, as with Delete at the end.
         if matches!(
             event,
@@ -326,6 +366,9 @@ impl<C: Component> Ui<C> {
     /// Resolves a `Context::focus` request against the current view and layout, or returns
     /// `None` if there is none. The caller handles the effects as for [`event`](Self::event).
     pub fn resolve_focus(&mut self) -> Option<Effects> {
+        if self.exit.get() {
+            return None;
+        }
         let tag = self.focus_request.take()?;
         let mut effects = Effects::default();
         self.prepare();
@@ -632,10 +675,17 @@ impl<C: Component> Ui<C> {
     /// messages arrive.
     pub fn update(&mut self) {
         loop {
+            if self.exit.get() {
+                return;
+            }
             let message = self.queue.borrow_mut().pop_front();
             if let Some(message) = message {
-                let mut context = Context::new(&self.executor, &self.queue, &self.focus_request);
-                self.component.update(message, &mut context);
+                let mut context =
+                    Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
+                self.component
+                    .as_mut()
+                    .unwrap()
+                    .update(message, &mut context);
                 self.stale_view = true;
                 continue;
             }
@@ -648,10 +698,22 @@ impl<C: Component> Ui<C> {
 
     /// Brings the retained tree and layout up to date.
     pub fn prepare(&mut self) {
+        if self.component.is_none() {
+            return;
+        }
         if self.stale_view {
             self.stale_view = false;
             let mut context = ViewContext::new(Rc::clone(&self.queue));
-            let element = self.component.view(&mut context);
+            let mut element = self.component.as_ref().unwrap().view(&mut context);
+            (self.title, self.on_close) = (None, None);
+            if let Kind::Window(window) = element.kind {
+                let WindowData {
+                    content,
+                    title,
+                    on_close,
+                } = *window;
+                (element, self.title, self.on_close) = (content, title, on_close);
+            }
             let mut root = reconcile(self.root.take(), element, &mut self.ids, true);
             self.sync_modals(&mut root);
             for id in std::mem::take(&mut self.opened) {
@@ -679,7 +741,7 @@ impl<C: Component> Ui<C> {
             };
             layout::measure(root, self.size.x, &fit);
             let mut realize = layout::Realize {
-                component: &self.component,
+                component: self.component.as_ref().unwrap(),
                 ids: &mut self.ids,
                 fit,
             };
@@ -805,12 +867,12 @@ impl<C: Component> Ui<C> {
 
     #[cfg(test)]
     pub fn component(&self) -> &C {
-        &self.component
+        self.component.as_ref().unwrap()
     }
 
     #[cfg(test)]
     pub fn component_mut(&mut self) -> &mut C {
-        &mut self.component
+        self.component.as_mut().unwrap()
     }
 
     #[cfg(test)]

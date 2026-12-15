@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::Wake;
 use windows_canvas::{GpuDevice, SwapChain, is_device_lost};
-use windows_core::w;
+use windows_core::{PCWSTR, w};
 
 /// Posted by task wakers so the frame loop runs the tasks.
 const WM_WAKE: i32 = WM_APP;
@@ -32,6 +32,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         text_input: None,
         clicks: Clicks::default(),
         cursor: None,
+        title: app.title.clone(),
         destroyed: false,
         access: uia::Access::default(),
     }));
@@ -43,8 +44,16 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
             host.borrow_mut().tick();
             settle(&host, hwnd);
             let more = host.borrow_mut().render(true);
+            // Before the frame's accessibility events, so clients that see them see the title.
+            sync_title(&host, hwnd, &app.title);
             raise_access(&host);
-            more
+            Ok(if host.borrow().ui.exiting() {
+                window::Next::Exit
+            } else if more? {
+                window::Next::Frame
+            } else {
+                window::Next::Wait
+            })
         })
     });
     // A failure ends the loop with the window still open.
@@ -70,21 +79,39 @@ fn start<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, app: &Application) -
         let mut inner = RECT::default();
         GetWindowRect(hwnd, &mut outer).ok()?;
         GetClientRect(hwnd, &mut inner).ok()?;
-        let scale = dpi as f32 / 96.0;
-        let width = (app.width * scale).round() as i32 + (outer.right - outer.left)
-            - (inner.right - inner.left);
-        let height = (app.height * scale).round() as i32 + (outer.bottom - outer.top)
-            - (inner.bottom - inner.top);
-        SetWindowPos(
-            hwnd,
-            core::ptr::null_mut(),
-            0,
-            0,
-            width,
-            height,
-            (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
-        )
-        .ok()?;
+        if let Some(placement) = app.placement {
+            let restore = WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                showCmd: SW_HIDE as u32,
+                rcNormalPosition: RECT {
+                    left: placement.x,
+                    top: placement.y,
+                    right: placement.x.saturating_add(placement.width),
+                    bottom: placement.y.saturating_add(placement.height),
+                },
+                ..Default::default()
+            };
+            // A move to a monitor with another DPI rescales the window in `WM_DPICHANGED`, but
+            // the saved size is already in that monitor's pixels, so it is applied again there.
+            SetWindowPlacement(hwnd, &restore).ok()?;
+            SetWindowPlacement(hwnd, &restore).ok()?;
+        } else {
+            let scale = dpi as f32 / 96.0;
+            let width = (app.width * scale).round() as i32 + (outer.right - outer.left)
+                - (inner.right - inner.left);
+            let height = (app.height * scale).round() as i32 + (outer.bottom - outer.top)
+                - (inner.bottom - inner.top);
+            SetWindowPos(
+                hwnd,
+                core::ptr::null_mut(),
+                0,
+                0,
+                width,
+                height,
+                (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+            )
+            .ok()?;
+        }
         host.borrow_mut().resize(client_size(hwnd));
         apply_theme(&mut host.borrow_mut().ui, hwnd);
         host.borrow_mut().ui.set_caret_blink(caret_blink());
@@ -93,8 +120,19 @@ fn start<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, app: &Application) -
         // Present the first frame before showing the window, so DWM never shows the
         // unpainted redirection surface.
         host.borrow_mut().render(true)?;
+        sync_title(host, hwnd, &app.title);
         raise_access(host);
-        _ = ShowWindow(hwnd, SW_SHOWNORMAL);
+        if !host.borrow().ui.exiting() {
+            let maximized = app.placement.is_some_and(|placement| placement.maximized);
+            _ = ShowWindow(
+                hwnd,
+                if maximized {
+                    SW_SHOWMAXIMIZED
+                } else {
+                    SW_SHOWNORMAL
+                },
+            );
+        }
     }
     Ok(())
 }
@@ -174,6 +212,8 @@ struct Host<C: Component> {
     clicks: Clicks,
     /// The cursor last set over the client area, or `None` once the pointer is elsewhere.
     cursor: Option<Cursor>,
+    /// The title last given to the window.
+    title: String,
     /// The window is destroyed, and the loop calls `render` once more before it sees the quit.
     destroyed: bool,
     /// The connection to assistive technology.
@@ -210,7 +250,7 @@ impl<C: Component> Host<C> {
     /// if another frame is needed immediately.
     fn render(&mut self, create: bool) -> Result<bool> {
         let (width, height) = self.pixels;
-        if self.destroyed {
+        if self.destroyed || self.ui.exiting() {
             return Ok(false);
         }
 
@@ -428,6 +468,49 @@ fn dispatch<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, event: Event) {
 fn raise_access<C: Component>(host: &RefCell<Host<C>>) {
     let pending = host.borrow_mut().access.pending();
     pending.raise();
+}
+
+/// Shows the title the view declares, or the application's title.
+fn sync_title<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, default: &str) {
+    let title = {
+        let mut host = host.borrow_mut();
+        let title = host.ui.title().unwrap_or(default);
+        if host.title == title {
+            return;
+        }
+        let title = title.to_string();
+        host.title.clone_from(&title);
+        title
+    };
+    let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
+    // Sends `WM_SETTEXT`, so the host is not borrowed.
+    unsafe { SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap() };
+}
+
+/// Delivers a request to close the window to the application, if it handles them, with the
+/// window's placement. Returns whether it was delivered.
+fn request_close<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND) -> bool {
+    let Some(callback) = host.borrow().ui.on_close() else {
+        return false;
+    };
+    let mut current = WINDOWPLACEMENT {
+        length: size_of::<WINDOWPLACEMENT>() as u32,
+        ..Default::default()
+    };
+    unsafe { GetWindowPlacement(hwnd, &mut current).ok().unwrap() };
+    let normal = current.rcNormalPosition;
+    let maximized = current.showCmd == SW_SHOWMAXIMIZED as u32
+        || (current.showCmd == SW_SHOWMINIMIZED as u32
+            && current.flags & WPF_RESTORETOMAXIMIZED as u32 != 0);
+    callback.call(Placement {
+        x: normal.left,
+        y: normal.top,
+        width: normal.right - normal.left,
+        height: normal.bottom - normal.top,
+        maximized,
+    });
+    host.borrow_mut().ui.update();
+    true
 }
 
 /// Resolves focus requested by the application, running effects such as a committed composition's
@@ -942,6 +1025,15 @@ fn message_handler<C: Component>(
             for (id, action) in actions {
                 dispatch(host, hwnd, Event::Action { id, action });
             }
+            Some(0)
+        }
+        WM_CLOSE => request_close(host, hwnd).then_some(0),
+        // Windows can end the process once this returns, so the request's update runs now and
+        // the app ends, dropping the component, whether or not it asked to exit.
+        WM_ENDSESSION if wparam != 0 => {
+            request_close(host, hwnd);
+            let component = host.borrow_mut().ui.end();
+            drop(component);
             Some(0)
         }
         WM_DESTROY => {

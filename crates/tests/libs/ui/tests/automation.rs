@@ -277,13 +277,23 @@ impl Fixture {
     fn try_find(&self, id: &str) -> bool {
         self.search(UIA_AutomationIdPropertyId, id).is_some()
     }
-    /// Closes the window as a user would and expects a clean exit.
-    fn close(mut self) {
+    /// Asks the window to close as a user would.
+    fn request_close(&self) {
         unsafe {
-            self.client.RemoveAllEventHandlers().ok().unwrap();
             let hwnd = self.window.CurrentNativeWindowHandle().unwrap();
             assert!(PostMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0).as_bool());
         }
+    }
+
+    /// Closes the window as a user would and expects a clean exit.
+    fn close(mut self) {
+        unsafe { self.client.RemoveAllEventHandlers().ok().unwrap() };
+        self.request_close();
+        self.exited();
+    }
+
+    /// Expects the fixture to exit cleanly.
+    fn exited(&mut self) {
         let deadline = Instant::now() + TIMEOUT;
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
@@ -801,4 +811,87 @@ fn dialogs_are_dialog_panes_and_hide_the_page() {
         assert!(!fixture.try_find("extra"));
     }
     fixture.close();
+}
+
+#[test]
+fn closing_is_a_request_the_application_can_defer() {
+    let mut fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        assert_eq!(
+            fixture.window.CurrentName().unwrap(),
+            "windows-ui test fixture"
+        );
+
+        // The title is current when the edit's events arrive.
+        let value: IUIAutomationValuePattern = fixture
+            .find("notes")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("draft")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "notes".into(),
+            UIA_ValueValuePropertyId,
+            "draft".into(),
+        ));
+        assert_eq!(
+            fixture.window.CurrentName().unwrap(),
+            "windows-ui test fixture (edited)"
+        );
+
+        // With edits, closing asks first, and keeping them leaves the window open.
+        fixture.log.clear();
+        fixture.request_close();
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        assert_eq!(
+            fixture.find("dialog").CurrentName().unwrap(),
+            "Discard notes?"
+        );
+        fixture.log.clear();
+        invoke(&fixture.search(UIA_NamePropertyId, "Keep").unwrap());
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        assert!(!fixture.try_find("dialog"));
+        assert!(fixture.child.try_wait().unwrap().is_none());
+
+        // Discarding them exits.
+        fixture.log.clear();
+        fixture.request_close();
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        invoke(&fixture.search(UIA_NamePropertyId, "Discard").unwrap());
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+    }
+    fixture.exited();
+}
+
+#[test]
+fn session_end_ends_the_app_even_with_a_deferred_close() {
+    let mut fixture = Fixture::start();
+    unsafe {
+        let value: IUIAutomationValuePattern = fixture
+            .find("notes")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("draft")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "notes".into(),
+            UIA_ValueValuePropertyId,
+            "draft".into(),
+        ));
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        // The session can end once the window returns from the message, so the app has ended
+        // by then, though it would ask before closing with these edits.
+        let hwnd = fixture.window.CurrentNativeWindowHandle().unwrap();
+        SendMessageW(hwnd.cast(), WM_ENDSESSION as u32, 1, 0);
+    }
+    fixture.exited();
 }

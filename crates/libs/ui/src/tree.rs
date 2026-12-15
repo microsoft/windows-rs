@@ -399,6 +399,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                     stretch: *stretch,
                     drawn: Rect::default(),
                 },
+                Kind::Window(_) => panic!("a window must be the root of a view"),
             },
             children: Vec::new(),
             desired: Vector2::zero(),

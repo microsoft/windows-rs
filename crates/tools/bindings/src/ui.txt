@@ -40,6 +40,7 @@
     GetSysColor
     GetSystemMetrics
     GetWindowLongPtrW
+    GetWindowPlacement
     GetWindowRect
     GlobalAlloc
     GlobalFree
@@ -88,13 +89,18 @@
     SetProcessDpiAwarenessContext
     SetTimer
     SetWindowLongPtrW
+    SetWindowPlacement
     SetWindowPos
+    SetWindowTextW
     SM_CXDOUBLECLK
     SM_CYDOUBLECLK
     ShowWindow
     SPI_GETCLIENTAREAANIMATION
     SPI_GETHIGHCONTRAST
     SPI_GETWHEELSCROLLLINES
+    SW_HIDE
+    SW_SHOWMAXIMIZED
+    SW_SHOWMINIMIZED
     SW_SHOWNORMAL
     SWP_NOACTIVATE
     SWP_NOMOVE
@@ -124,11 +130,14 @@
     WAIT_FAILED
     WHEEL_DELTA
     WHEEL_PAGESCROLL
+    WINDOWPLACEMENT
     WM_APP
     WM_CAPTURECHANGED
     WM_CHAR
+    WM_CLOSE
     WM_DESTROY
     WM_DPICHANGED
+    WM_ENDSESSION
     WM_ERASEBKGND
     WM_IME_COMPOSITION
     WM_IME_ENDCOMPOSITION
@@ -151,6 +160,7 @@
     WM_SETTINGCHANGE
     WM_SIZE
     WM_SYSCOLORCHANGE
+    WPF_RESTORETOMAXIMIZED
     WM_TIMER
     WNDCLASSW
     WS_OVERLAPPEDWINDOW

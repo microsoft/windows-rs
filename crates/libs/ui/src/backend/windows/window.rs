@@ -59,11 +59,20 @@ pub(super) fn create(title: &str, handler: Rc<dyn Handler>) -> Result<HWND> {
     }
 }
 
-/// Runs the message loop until `WM_QUIT`, calling `render` whenever no messages are pending.
-/// `render` returns `true` to run again immediately or `false` to wait for the next message.
-/// The wait also returns for messages sent from other threads, which it handles internally, so
-/// their effects are drawn.
-pub(super) fn run(mut render: impl FnMut() -> Result<bool>) -> Result<()> {
+/// What the frame loop does after `render`.
+pub(super) enum Next {
+    /// Renders again once pending messages are handled.
+    Frame,
+    /// Waits for the next message.
+    Wait,
+    /// Ends the loop.
+    Exit,
+}
+
+/// Runs the message loop until `WM_QUIT` or until `render` returns [`Next::Exit`], calling
+/// `render` whenever no messages are pending. The wait also returns for messages sent from other
+/// threads, which it handles internally, so their effects are drawn.
+pub(super) fn run(mut render: impl FnMut() -> Result<Next>) -> Result<()> {
     unsafe {
         let mut message = MSG::default();
         loop {
@@ -76,7 +85,12 @@ pub(super) fn run(mut render: impl FnMut() -> Result<bool>) -> Result<()> {
                 _ = TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
-            if !render()?
+            let wait = match render()? {
+                Next::Frame => false,
+                Next::Wait => true,
+                Next::Exit => return Ok(()),
+            };
+            if wait
                 && MsgWaitForMultipleObjectsEx(
                     0,
                     core::ptr::null(),
