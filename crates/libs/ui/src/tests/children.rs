@@ -8,6 +8,8 @@ struct Board {
 }
 
 struct Panel {
+    /// Routes the panel's messages, since its position changes when a sibling is removed.
+    id: u32,
     name: &'static str,
     clicks: u32,
     laps: Vec<u64>,
@@ -25,8 +27,8 @@ enum PanelMessage {
 }
 
 enum BoardMessage {
-    Panel(usize, PanelMessage),
-    Remove(usize),
+    Panel(u32, PanelMessage),
+    Remove(u32),
 }
 
 impl Component for Panel {
@@ -70,10 +72,16 @@ impl Component for Panel {
 }
 
 /// Maps a panel's messages into the board's: closing is the board's to handle.
-fn map(index: usize) -> impl Fn(PanelMessage) -> BoardMessage {
+fn map(id: u32) -> impl Fn(PanelMessage) -> BoardMessage {
     move |message| match message {
-        PanelMessage::Close => BoardMessage::Remove(index),
-        message => BoardMessage::Panel(index, message),
+        PanelMessage::Close => BoardMessage::Remove(id),
+        message => BoardMessage::Panel(id, message),
+    }
+}
+
+impl Board {
+    fn position(&self, id: u32) -> Option<usize> {
+        self.panels.iter().position(|panel| panel.id == id)
     }
 }
 
@@ -81,24 +89,34 @@ impl Component for Board {
     type Message = BoardMessage;
 
     fn start(&mut self, cx: &mut Context<Self>) {
-        for (index, panel) in self.panels.iter_mut().enumerate() {
-            panel.start(&mut cx.child(map(index)));
+        for panel in &mut self.panels {
+            panel.start(&mut cx.child(map(panel.id)));
         }
     }
 
     fn update(&mut self, message: BoardMessage, cx: &mut Context<Self>) {
         match message {
-            BoardMessage::Panel(index, message) => {
-                self.panels[index].update(message, &mut cx.child(map(index)));
+            // A message from a removed panel is dropped.
+            BoardMessage::Panel(id, message) => {
+                if let Some(index) = self.position(id) {
+                    self.panels[index].update(message, &mut cx.child(map(id)));
+                }
             }
-            BoardMessage::Remove(index) => self.removed.push(self.panels.remove(index).name),
+            BoardMessage::Remove(id) => {
+                if let Some(index) = self.position(id) {
+                    self.removed.push(self.panels.remove(index).name);
+                }
+            }
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        // The state lookup only needs to hold while this view is current, so a position is
+        // enough there.
         row()
             .children((0..self.panels.len()).map(|index| {
-                let mut cx = cx.child(move |board: &Self| &board.panels[index], map(index));
+                let id = self.panels[index].id;
+                let mut cx = cx.child(move |board: &Self| &board.panels[index], map(id));
                 self.panels[index].view(&mut cx)
             }))
             .into()
@@ -106,14 +124,15 @@ impl Component for Board {
 }
 
 fn board() -> Ui<Board> {
-    let panel = |name| Panel {
+    let panel = |id, name| Panel {
+        id,
         name,
         clicks: 0,
         laps: Vec::new(),
         task: None,
     };
     let mut ui = new_ui(Board {
-        panels: vec![panel("A"), panel("B")],
+        panels: vec![panel(1, "A"), panel(2, "B")],
         removed: Vec::new(),
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
@@ -167,13 +186,13 @@ fn children_deliver_mapped_messages_and_build_rows_from_their_own_state() {
 fn a_parent_acts_on_child_messages_and_removing_a_child_cancels_its_tasks() {
     let mut ui = board();
     ui.tick(at(20));
-    ui.queue(BoardMessage::Panel(0, PanelMessage::Start(30)));
+    ui.queue(BoardMessage::Panel(1, PanelMessage::Start(30)));
     ui.update();
     assert_eq!(ui.deadline(), Some(at(50)));
 
     invoke(&mut ui, "Close A");
     assert_eq!(ui.component().removed, ["A"]);
-    // The remaining child is now at index 0, and the next view maps its messages there.
+    // The remaining child has moved to index 0, and its messages still reach it.
     assert_eq!(ui.deadline(), None);
     invoke(&mut ui, "Click B");
     assert_eq!(ui.component().panels[0].clicks, 1);
@@ -183,4 +202,24 @@ fn a_parent_acts_on_child_messages_and_removing_a_child_cancels_its_tasks() {
         "{shown:?}"
     );
     assert!(shown.iter().any(|name| name == "B lap 20"), "{shown:?}");
+}
+
+#[test]
+fn a_task_pending_across_a_sibling_removal_reaches_its_child() {
+    let mut ui = board();
+    // Both panels' first tasks are pending when A is removed.
+    invoke(&mut ui, "Close A");
+    assert_eq!(ui.component().removed, ["A"]);
+    ui.tick(at(20));
+    let panels = &ui.component().panels;
+    assert_eq!(panels.len(), 1);
+    assert_eq!(panels[0].laps, [20]);
+    // Messages for the removed panel, as a detached task or an earlier queued event could
+    // deliver, are dropped.
+    ui.queue(BoardMessage::Panel(1, PanelMessage::Click));
+    ui.queue(BoardMessage::Remove(1));
+    ui.update();
+    let panels = &ui.component().panels;
+    assert_eq!((panels.len(), panels[0].clicks), (1, 0));
+    assert_eq!(ui.component().removed, ["A"]);
 }

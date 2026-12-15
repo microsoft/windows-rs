@@ -180,6 +180,10 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// Returns the context for a child component's [`start`](Component::start) or
     /// [`update`](Component::update). `map` turns the child's messages, including those its
     /// tasks deliver, into this component's.
+    ///
+    /// A task can deliver after the parent has added or removed other children, so `map` should
+    /// identify a child in a collection by a stable id rather than its position, and the parent
+    /// should drop a message whose child is gone.
     pub fn child<D: Component>(
         &self,
         map: impl Fn(D::Message) -> C::Message + 'static,

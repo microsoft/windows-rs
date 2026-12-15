@@ -1,5 +1,5 @@
 use super::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::task::{Context as PollContext, Poll, Wake};
@@ -32,8 +32,23 @@ enum Slot {
 }
 
 struct Ready {
-    ids: Mutex<Vec<u64>>,
+    ids: Mutex<Queue>,
     host: Waker,
+}
+
+/// Ready tasks in the order they were woken, each once however often it was woken.
+#[derive(Default)]
+struct Queue {
+    order: Vec<u64>,
+    queued: HashSet<u64>,
+}
+
+impl Queue {
+    fn push(&mut self, id: u64) {
+        if self.queued.insert(id) {
+            self.order.push(id);
+        }
+    }
 }
 
 struct TaskWaker {
@@ -48,7 +63,7 @@ impl Wake for TaskWaker {
 
     fn wake_by_ref(self: &Arc<Self>) {
         let mut ids = self.ready.ids.lock().unwrap();
-        let first = ids.is_empty();
+        let first = ids.order.is_empty();
         ids.push(self.id);
         drop(ids);
         if first {
@@ -122,14 +137,14 @@ impl Executor {
             waker.wake();
         }
         let ready = std::mem::take(&mut *self.0.ready.ids.lock().unwrap());
-        for id in ready {
+        for id in ready.order {
             self.poll(id);
         }
     }
 
     /// Whether tasks are ready to be polled.
     pub fn busy(&self) -> bool {
-        !self.0.ready.ids.lock().unwrap().is_empty()
+        !self.0.ready.ids.lock().unwrap().order.is_empty()
     }
 
     fn poll(&self, id: u64) {
@@ -140,7 +155,7 @@ impl Executor {
             };
             match std::mem::replace(slot, Slot::Running { cancelled: false }) {
                 Slot::Waiting(future) => future,
-                // A duplicate wake from inside the task's own poll.
+                // Reached only if the task's own poll runs the executor again.
                 running @ Slot::Running { .. } => {
                     *slot = running;
                     return;
@@ -182,8 +197,10 @@ impl Task {
     }
 
     /// Lets the future run until it completes or the window closes.
-    pub fn detach(self) {
-        std::mem::forget(self);
+    pub fn detach(mut self) {
+        // Dropped without these, the handle neither cancels the future nor discards its result.
+        self.shared = std::rc::Weak::new();
+        self.live = None;
     }
 }
 

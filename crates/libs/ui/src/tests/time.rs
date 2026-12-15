@@ -16,7 +16,8 @@ pub(super) enum ClockMessage {
     CancelAfter(u64),
     /// Doubles the value on another thread once the receiver gets a message.
     Background(u64, std::sync::mpsc::Receiver<()>),
-    /// Starts a task that wakes itself on every poll and never finishes, counting its polls.
+    /// Starts a task that wakes itself twice on every poll and never finishes, counting its
+    /// polls.
     Spin(Rc<Cell<u32>>),
     /// Logs the value, then starts a task that returns the next lower value until zero.
     Chain(u64),
@@ -68,6 +69,7 @@ impl Component for Clock {
                 self.tasks
                     .push(context.spawn(std::future::poll_fn(move |cx| {
                         polls.set(polls.get() + 1);
+                        cx.waker().wake_by_ref();
                         cx.waker().wake_by_ref();
                         std::task::Poll::Pending
                     })));
@@ -137,6 +139,26 @@ fn dropping_a_task_cancels_it_and_detaching_lets_it_finish() {
 }
 
 #[test]
+fn detaching_a_task_releases_its_handle() {
+    let executor = Executor::new(base(), Waker::noop().clone());
+    let live = Rc::new(Cell::new(true));
+    let polls = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&polls);
+    executor
+        .spawn(std::future::poll_fn(move |_| {
+            counted.set(counted.get() + 1);
+            std::task::Poll::<()>::Pending
+        }))
+        .live(Rc::clone(&live))
+        .detach();
+    assert_eq!(Rc::strong_count(&live), 1);
+    // The future keeps running and its result is still wanted.
+    executor.run(base());
+    assert_eq!(polls.get(), 1);
+    assert!(live.get());
+}
+
+#[test]
 fn dropping_a_task_discards_its_result_waiting_in_the_queue() {
     let mut ui = clock(&[10]);
     ui.queue(ClockMessage::CancelAfter(5));
@@ -192,6 +214,8 @@ fn a_task_that_keeps_waking_is_polled_once_per_turn() {
     assert!(ui.busy());
     ui.tick(base());
     assert_eq!(polls.get(), 2);
+    ui.tick(base());
+    assert_eq!(polls.get(), 3);
     assert!(ui.busy());
     ui.queue(ClockMessage::Cancel);
     ui.update();

@@ -2,11 +2,12 @@
 
 An experimental UI toolkit that draws its own controls with Direct2D. Components describe their
 interface with typed builders; the toolkit keeps a retained tree, lays it out, draws it with
-`windows-canvas`, and handles pointer, keyboard, and focus input in one window.
+`windows-canvas`, and handles pointer, keyboard, and focus input.
 
 This crate is unpublished while the experiment decides whether the approach is worth pursuing.
 It has common controls, single- and multi-line text, images, custom drawing, smooth scrolling,
-popups, tasks, and state fades that follow the system animation setting.
+popups, menus, dialogs and multiple windows, tasks, and state fades that follow the system
+animation setting.
 
 The default `accessibility` feature exposes windows to screen readers through UI Automation. An
 application that turns it off saves about 100 KB.
@@ -59,7 +60,13 @@ delivers its output as a message; dropping the returned `Task` cancels it. `time
 
 A component can hold others as fields. The parent passes each child a context from
 `ViewContext::child` in `view` and `Context::child` in `update`, which map the child's messages into
-its own; the gallery sample builds its panels this way.
+its own; the gallery sample builds its panels this way. A task can finish after other children
+are added or removed, so route messages for a collection of children by a stable id, not by
+position.
+
+The view's root declares its windows with `window` or `windows`; without one there is a single
+window. Closing a window ends the application unless the window declares `on_close`, which makes
+closing a request the component decides.
 
 Input is resolved against the geometry of the last frame submitted to the swap chain, so a click
 reaches the control that was on screen. Sizes are in device-independent pixels.
