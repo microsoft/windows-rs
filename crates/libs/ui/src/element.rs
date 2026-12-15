@@ -1,6 +1,9 @@
 use super::*;
 
-/// A size along one axis.
+/// The size of an element along one axis.
+///
+/// Builder numbers are treated as data: wherever this crate takes a size, weight, spacing, or
+/// radius, a negative, NaN, or infinite value is treated as zero rather than panicking.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Length {
     /// Sized to content.
@@ -11,6 +14,25 @@ pub enum Length {
     /// A share of the remaining space in the parent's direction, weighted by the value. Across the
     /// parent's direction, any `Fill` stretches to the available space.
     Fill(f32),
+}
+
+impl Length {
+    fn checked(self) -> Self {
+        match self {
+            Self::Auto => Self::Auto,
+            Self::Fixed(size) => Self::Fixed(extent(size)),
+            Self::Fill(weight) => Self::Fill(extent(weight)),
+        }
+    }
+}
+
+/// A builder number as a size: negative, NaN, and infinite values become zero.
+pub(crate) fn extent(value: f32) -> f32 {
+    if value.is_finite() {
+        value.max(0.0)
+    } else {
+        0.0
+    }
 }
 
 /// How the arrow keys move between the focusable elements inside a stack, set with
@@ -274,26 +296,26 @@ pub trait Framed: Sized {
 
     /// Sets the width.
     fn width(mut self, width: Length) -> Self {
-        self.frame().width = Some(width);
+        self.frame().width = Some(width.checked());
         self
     }
 
     /// Sets the height.
     fn height(mut self, height: Length) -> Self {
-        self.frame().height = Some(height);
+        self.frame().height = Some(height.checked());
         self
     }
 
     /// Sets the smallest width the element is given by its content size. Like a fixed size, it is
     /// kept and clipped when the parent has less room across its direction.
     fn min_width(mut self, width: f32) -> Self {
-        self.frame().min_width = Some(width);
+        self.frame().min_width = Some(extent(width));
         self
     }
 
     /// Sets the smallest height the element is given by its content size.
     fn min_height(mut self, height: f32) -> Self {
-        self.frame().min_height = Some(height);
+        self.frame().min_height = Some(extent(height));
         self
     }
 
@@ -419,7 +441,7 @@ fn stack(axis: Axis) -> Stack {
 impl Stack {
     /// Sets the gap between adjacent children.
     pub fn spacing(mut self, spacing: f32) -> Self {
-        self.data.props.spacing = spacing;
+        self.data.props.spacing = extent(spacing);
         self
     }
 
@@ -432,10 +454,10 @@ impl Stack {
     /// its top and bottom edges and its children.
     pub fn padding_xy(mut self, x: f32, y: f32) -> Self {
         self.data.props.padding = Insets {
-            left: x,
-            top: y,
-            right: x,
-            bottom: y,
+            left: extent(x),
+            top: extent(y),
+            right: extent(x),
+            bottom: extent(y),
         };
         self
     }
@@ -455,7 +477,7 @@ impl Stack {
 
     /// Sets the radius of the corners of the background and outline.
     pub fn corner_radius(mut self, radius: f32) -> Self {
-        self.data.props.styles.corner_radius = radius;
+        self.data.props.styles.corner_radius = extent(radius);
         self
     }
 
@@ -582,9 +604,12 @@ pub fn icon(glyph: char) -> Label {
 }
 
 impl Label {
-    /// Sets the font size in device-independent pixels.
+    /// Sets the font size in device-independent pixels. A size that is not positive and finite is
+    /// ignored.
     pub fn size(mut self, size: f32) -> Self {
-        self.data.size = size;
+        if size > 0.0 && size.is_finite() {
+            self.data.size = size;
+        }
         self
     }
 
@@ -608,10 +633,11 @@ impl Label {
     }
 
     /// Wraps the text and shows at most `lines` lines, ending the last with an ellipsis if text
-    /// is cut off.
+    /// is cut off. Zero shows one line.
     pub fn max_lines(mut self, lines: usize) -> Self {
-        assert!(lines > 0);
-        self.data.flow = Flow::Wrap { max_lines: lines };
+        self.data.flow = Flow::Wrap {
+            max_lines: lines.max(1),
+        };
         self
     }
 
@@ -868,7 +894,8 @@ impl From<List> for Element {
 }
 
 impl<C: Component> ViewContext<C> {
-    /// Creates a list of `count` rows, each `row_height` device-independent pixels tall.
+    /// Creates a list of `count` rows, each `row_height` device-independent pixels tall. A list
+    /// whose rows have no height shows none.
     ///
     /// `row` is called during layout for each visible row with the component and the row index.
     /// Rows without a key are identified by their index.
@@ -884,7 +911,7 @@ impl<C: Component> ViewContext<C> {
             frame: Frame::default(),
             data: ListData {
                 count,
-                row_height,
+                row_height: extent(row_height),
                 rows,
                 selected: None,
                 on_select: None,

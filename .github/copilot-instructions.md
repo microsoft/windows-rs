@@ -390,6 +390,12 @@ Design rules:
   `IRustObject`, so `cast_object_ref` is rejected at compile time; use a private interface. High
   contrast reads `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows
   `WM_SYSCOLORCHANGE`.
+- Builder numbers are data, never a reason to panic: sizes, weights, spacing, padding, radii,
+  row heights, and the window size treat negative, NaN, and infinite values as zero (`extent`);
+  an invalid font size or slider step is ignored; a NaN slider value shows the range start, and
+  an inverted range collapses to its start. Out-of-range indices select nothing. A panic in
+  `update` or `view` aborts through the window procedure, so asserts are reserved for contracts
+  no data can produce, such as an `ImageSource::from_rgba` buffer that does not match its size.
 - Images: `ImageSource` holds decoded premultiplied BGRA pixels in an `Arc` and is cheap to clone
   into declarations. Decoding (`decode`, `open`) is Canvas `ImageData` (WIC) behind the backend
   seam; the Windows backend joins the process MTA once, since windows-ui never initializes COM.
@@ -479,7 +485,7 @@ remains and must be designed in, not patched later:
 | Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop | Designed in for one window |
 | Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built | Partial |
 | First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | Unverified live (no input fixtures) |
-| Invalid values abort the process (#5551) | Asserts in builders (`max_lines`, slider range and step, image size) abort via the window procedure; sizes and weights clamp silently. No stated policy | Decide policy |
+| Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
 | Dialog vs window destruction crash (#5440) | One window only; no dialogs | Open: design before building |
 | Final placement and closing callback (#5569) | No close request, placement, or hidden creation; `WM_DESTROY` quits | Open |
@@ -543,7 +549,7 @@ Roadmap:
 | M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
 | M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
-| M11a: windows and lifecycle - declared windows, close requests with placement, in-window modal dialogs, teardown order, invalid-value policy | Next |
+| M11a: windows and lifecycle - declared windows, close requests with placement, in-window modal dialogs, teardown order | Next |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |

@@ -18,6 +18,7 @@ mod scroll;
 mod text;
 mod text_access;
 mod time;
+mod values;
 
 use list::*;
 use popup::*;

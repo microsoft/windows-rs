@@ -16,15 +16,24 @@ pub struct Slider {
 
 /// Creates a slider showing `value` within `range`.
 ///
-/// # Panics
-///
-/// Panics if `value` is NaN or `range` is empty.
+/// A NaN value shows the start of the range. A range end before its start, or that is not
+/// finite, is treated as the start; a start that is not finite is treated as zero.
 pub fn slider(value: f64, range: RangeInclusive<f64>) -> Slider {
-    assert!(!value.is_nan() && !range.is_empty());
+    let start = if range.start().is_finite() {
+        *range.start()
+    } else {
+        0.0
+    };
+    let end = if range.end().is_finite() {
+        range.end().max(start)
+    } else {
+        start
+    };
+    let value = if value.is_nan() { start } else { value };
     Slider {
         frame: Frame::default(),
         value,
-        range,
+        range: start..=end,
         step: None,
         on_change: None,
     }
@@ -38,14 +47,10 @@ impl Framed for Slider {
 
 impl Slider {
     /// Restricts the value to multiples of `step` from the start of the range. The arrow keys
-    /// move by one step, or by a hundredth of the range without one.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `step` is not positive.
+    /// move by one step, or by a hundredth of the range without one. A step that is not positive
+    /// and finite is ignored.
     pub fn step(mut self, step: f64) -> Self {
-        assert!(step > 0.0);
-        self.step = Some(step);
+        self.step = (step > 0.0 && step.is_finite()).then_some(step);
         self
     }
 

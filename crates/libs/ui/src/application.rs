@@ -17,10 +17,11 @@ impl Application {
         }
     }
 
-    /// Sets the initial client size in device-independent pixels.
+    /// Sets the initial client size in device-independent pixels. Negative, NaN, and infinite
+    /// values are treated as zero.
     pub fn size(mut self, width: f32, height: f32) -> Self {
-        self.width = width;
-        self.height = height;
+        self.width = extent(width);
+        self.height = extent(height);
         self
     }
 
