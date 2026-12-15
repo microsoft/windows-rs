@@ -238,6 +238,10 @@ fn pointer_wheel_routing_controls_ancestor_scrolling() -> Result<()> {
 }
 
 fn wheel_routing(ui: &Automation, index: usize) -> Result<()> {
+    wheel_routing_case(ui, index).map_err(|error| format!("case {index}: {error}").into())
+}
+
+fn wheel_routing_case(ui: &Automation, index: usize) -> Result<()> {
     let expected = [
         "parent, queued",
         "routed, parent",

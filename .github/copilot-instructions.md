@@ -822,10 +822,10 @@ uses a fresh scroller for each mode; it does not establish UIA reset behavior du
 
 `pointer_wheel_routing_controls_ancestor_scrolling` (#5566) failed its first attempt in 8 CI runs
 from Dec 11 to 14 (for example 49356159941, 49315383621), each with `calls` still empty after
-`-120`: no wheel callback was delivered. The error does not name the case. Cases 0 and 4 both
-expect `parent, queued`, and case 0 sends the wheel to a fresh process with no prior interaction,
-which matches microsoft/microsoft-ui-xaml#12753. Make the error name the case before assigning a
-cause; do not add a settle move or delay.
+`-120`: no wheel callback was delivered. Those errors did not name the case; they now do. Cases 0
+and 4 both expect `parent, queued`, and case 0 sends the wheel to a fresh process with no prior
+interaction, which matches microsoft/microsoft-ui-xaml#12753. Read the case from the next failure
+before assigning a cause; do not add a settle move or delay.
 
 Investigate `pointer_cursor_follows_declarations_under_a_stationary_pointer` in
 `crates/tests/libs/reactor/tests/ui/main.rs` and `system_cursor` in `tests/ui/pointer.rs`.
