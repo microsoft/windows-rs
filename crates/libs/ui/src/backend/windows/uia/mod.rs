@@ -386,12 +386,16 @@ fn toggle_state(on: bool) -> ToggleState {
     if on { ToggleState_On } else { ToggleState_Off }
 }
 
+/// Layout snaps edges to device pixels, so each edge is rounded to the pixel it lies on rather
+/// than scaling the width, whose `f32` error can truncate a pixel in clients that use integers.
 fn ui_rect(rect: Rect, scale: f64, origin: POINT) -> UiaRect {
+    let pixel = |dips: f32| (dips as f64 * scale).round();
+    let (left, top) = (pixel(rect.left), pixel(rect.top));
     UiaRect {
-        left: origin.x as f64 + rect.left as f64 * scale,
-        top: origin.y as f64 + rect.top as f64 * scale,
-        width: (rect.right - rect.left).max(0.0) as f64 * scale,
-        height: (rect.bottom - rect.top).max(0.0) as f64 * scale,
+        left: origin.x as f64 + left,
+        top: origin.y as f64 + top,
+        width: (pixel(rect.right) - left).max(0.0),
+        height: (pixel(rect.bottom) - top).max(0.0),
     }
 }
 
@@ -1325,5 +1329,29 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
 
     fn GetChildren(&self) -> Result<*mut SAFEARRAY> {
         interfaces::<IRawElementProviderSimple>(&[])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ui_rect_reports_whole_device_pixels() {
+        let scale = 1.5;
+        for pixel in 0..2000 {
+            let edge = |pixels: i32| pixels as f32 / scale as f32;
+            let rect = Rect {
+                left: edge(pixel),
+                top: edge(pixel),
+                right: edge(pixel + 96),
+                bottom: edge(pixel + 48),
+            };
+            let ui = ui_rect(rect, scale, POINT { x: 10, y: 20 });
+            assert_eq!(
+                (ui.left, ui.top, ui.width, ui.height),
+                (pixel as f64 + 10.0, pixel as f64 + 20.0, 96.0, 48.0)
+            );
+        }
     }
 }
