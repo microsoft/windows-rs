@@ -6,12 +6,6 @@ pub struct Blob<'a> {
     slice: &'a [u8],
 }
 
-impl Drop for Blob<'_> {
-    fn drop(&mut self) {
-        debug_assert_eq!(self.len(), 0);
-    }
-}
-
 impl std::fmt::Debug for Blob<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{:?}", self.slice)

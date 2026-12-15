@@ -30,6 +30,13 @@ unused_qualifications = "warn"
 unused_dependencies = "deny"
 
 [workspace.lints.clippy]
+derive_partial_eq_without_eq = "warn"
+significant_drop_in_scrutinee = "warn"
+checked_conversions = "warn"
+explicit_into_iter_loop = "warn"
+unnested_or_patterns = "warn"
+unnecessary_semicolon = "warn"
+redundant_else = "warn"
 self_named_module_files = "warn"
 type_complexity = "allow"
 manual_c_str_literals = "allow" # windows-bindgen needs to switch to signed char for this to work

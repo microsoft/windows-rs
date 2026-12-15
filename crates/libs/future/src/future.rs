@@ -1,5 +1,4 @@
 use super::*;
-use std::future::{Future, IntoFuture};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
@@ -86,7 +85,7 @@ impl<A: Async> Future for AsyncFuture<A> {
             self.inner.set_completed(move |_| {
                 shared_waker.wake();
             })?;
-        };
+        }
 
         Poll::Pending
     }

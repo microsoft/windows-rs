@@ -271,7 +271,7 @@ fn implement_core(
                         syn::GenericParam::Type(ty) => ty.ident.to_tokens(&mut ident),
                         syn::GenericParam::Lifetime(lt) => lt.lifetime.to_tokens(&mut ident),
                         syn::GenericParam::Const(cnst) => cnst.ident.to_tokens(&mut ident),
-                    };
+                    }
 
                     ident
                 })

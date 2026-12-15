@@ -41,7 +41,7 @@ fn main() -> windows::core::Result<()> {
 
         if selection == buttons[0].nButtonID {
             println!("custom button");
-        };
+        }
 
         Ok(())
     }

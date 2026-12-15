@@ -1,6 +1,4 @@
 use super::*;
-use std::collections::{HashMap, HashSet};
-use windows_metadata::AsRow;
 
 pub fn write_struct_items(
     item: &metadata::reader::TypeDef,

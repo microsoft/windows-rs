@@ -57,7 +57,8 @@ impl TaskControl {
                 .compare_exchange(current, 3, Ordering::AcqRel, Ordering::Acquire)
             {
                 Ok(_) => {
-                    if let Some(timer) = self.timer.lock().unwrap().take() {
+                    let timer = self.timer.lock().unwrap().take();
+                    if let Some(timer) = timer {
                         timer.cancel();
                     }
                     return;

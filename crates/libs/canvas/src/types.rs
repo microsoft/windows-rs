@@ -173,7 +173,7 @@ impl GradientStop {
 }
 
 const _: () = {
-    use std::mem::{align_of, offset_of, size_of};
+    use std::mem::offset_of;
     assert!(size_of::<ColorF>() == size_of::<D2D1_COLOR_F>());
     assert!(align_of::<ColorF>() == align_of::<D2D1_COLOR_F>());
     assert!(offset_of!(ColorF, r) == offset_of!(D2D1_COLOR_F, r));

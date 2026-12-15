@@ -1,4 +1,3 @@
-use super::guid;
 use super::*;
 
 syn::custom_keyword!(interface);

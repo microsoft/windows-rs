@@ -15,6 +15,7 @@ windows-link = { workspace = true }
 [lib]
 test = false
 doctest = false
+bench = false
 
 [lints.cargo]
 # Dependencies are used only by the enabled generated API features.

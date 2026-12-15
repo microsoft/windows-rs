@@ -316,7 +316,7 @@ impl Index {
         }
     }
 
-    /// Iterates the types directly nested inside `ty`. Use [`Self::nested_recursive`] to recurse.
+    /// Iterates the types directly nested inside `ty`.
     pub fn nested(&self, ty: TypeDef) -> impl Iterator<Item = TypeDef<'_>> + '_ {
         self.nested
             .get(&(ty.0.file, ty.0.pos))
@@ -330,20 +330,6 @@ impl Index {
                     pos,
                 })
             })
-    }
-
-    /// Depth-first walk of every type nested directly or transitively inside `ty`.
-    pub fn nested_recursive<'a>(&'a self, ty: TypeDef<'a>) -> Vec<TypeDef<'a>> {
-        let mut out = Vec::new();
-        self.collect_nested(ty, &mut out);
-        out
-    }
-
-    fn collect_nested<'a>(&'a self, ty: TypeDef<'a>, out: &mut Vec<TypeDef<'a>>) {
-        for inner in self.nested(ty) {
-            out.push(inner);
-            self.collect_nested(inner, out);
-        }
     }
 
     /// Iterates every namespace that contains at least one item.
@@ -360,13 +346,6 @@ impl Index {
             self.items_in(entry)
                 .map(move |(name, item)| (*namespace, name, item))
         })
-    }
-
-    /// Iterates every `Item` in the index.
-    pub fn items(&self) -> impl Iterator<Item = Item<'_>> + '_ {
-        self.namespaces
-            .values()
-            .flat_map(|namespace| self.items_in(namespace).map(|(_, item)| item))
     }
 
     /// Iterates `(name, Item)` pairs in `namespace`.

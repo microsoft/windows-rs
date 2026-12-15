@@ -1,7 +1,6 @@
 use super::*;
 use bindings::Application;
 use bindings::*;
-use std::sync::OnceLock;
 use windows_core::*;
 
 implement_decl! {

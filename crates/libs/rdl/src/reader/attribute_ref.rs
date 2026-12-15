@@ -1,4 +1,3 @@
-use super::guid;
 use super::*;
 use syn::ext::IdentExt;
 
@@ -277,9 +276,8 @@ impl Encoder<'_> {
         let Some(mut result) = ctor_values else {
             if let Some(err) = last_type_error {
                 return Err(err);
-            } else {
-                return self.err(attr, "no matching attribute constructor found");
             }
+            return self.err(attr, "no matching attribute constructor found");
         };
 
         for (name, value_expr) in named {
@@ -833,7 +831,6 @@ impl Encoder<'_> {
                     return self.err(attr, "repeated or conflicting termination attributes");
                 }
                 self.validate_buffer_subject(attr, types.subject)?;
-                continue;
             }
         }
         Ok(())

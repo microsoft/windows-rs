@@ -61,7 +61,7 @@ impl Write for Vec<u8> {
         if len < (1 << 16) {
             let value = index + 1;
             assert!(
-                value <= u16::MAX as u32,
+                u16::try_from(value).is_ok(),
                 "run-list index {value} overflows a 2-byte column (table len {len})"
             );
             self.write_u16(value as u16);

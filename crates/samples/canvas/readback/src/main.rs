@@ -1,6 +1,4 @@
 use windows_canvas::*;
-use windows_core::Result;
-use windows_numerics::Vector2;
 
 const WIDTH: u32 = 48;
 const HEIGHT: u32 = 24;

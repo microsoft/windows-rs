@@ -8,7 +8,7 @@ pub struct CppMethod {
     pub param_hints: Vec<ParamHint>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ReturnHint {
     None,
     Query(usize, usize),
@@ -20,7 +20,7 @@ pub enum ReturnHint {
     ReturnValue,
 }
 
-#[derive(Copy, Clone, PartialEq, Debug)]
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum ParamHint {
     None,
     ArrayRaw,

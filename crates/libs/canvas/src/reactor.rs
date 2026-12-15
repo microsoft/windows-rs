@@ -1,6 +1,5 @@
 use super::*;
-use crate::reactor_bindings;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use windows_reactor::{
     Callback, Component, ComponentContext, ElementRef, IntegrationError, SwapChainPanel,
