@@ -7,18 +7,18 @@ fn keyed_children_keep_identity_and_focus_when_reordered() {
     let ids = [id_of(&ui, 1), id_of(&ui, 2), id_of(&ui, 3)];
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(ids[1]));
+    assert_eq!(ui.window(MAIN).input.focused, Some(ids[1]));
 
     queue(&ui, Message::Set(vec![3, 2, 1]));
     ui.update();
     ui.prepare();
 
-    let order: Vec<_> = ui.root().children.iter().map(|node| node.id).collect();
+    let order: Vec<_> = ui.root(MAIN).children.iter().map(|node| node.id).collect();
     assert_eq!(order, [ids[2], ids[1], ids[0]]);
-    assert_eq!(ui.input.focused, Some(ids[1]));
+    assert_eq!(ui.window(MAIN).input.focused, Some(ids[1]));
 
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(ids[0]));
+    assert_eq!(ui.window(MAIN).input.focused, Some(ids[0]));
 }
 
 #[test]
@@ -26,14 +26,14 @@ fn removing_focused_or_pressed_node_clears_input_state() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
     send(&mut ui, down(Vector2::new(10.0, 50.0)));
-    assert_eq!(ui.input.focused, Some(id_of(&ui, 2)));
-    assert!(ui.input.pressed.is_some());
+    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 2)));
+    assert!(ui.window(MAIN).input.pressed.is_some());
 
     queue(&ui, Message::Set(vec![1]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.focused, None);
-    assert_eq!(ui.input.pressed, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.pressed, None);
 
     send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
     assert!(ui.component().clicks.is_empty());
@@ -46,7 +46,7 @@ fn fill_divides_remaining_space_by_weight() {
     ui.prepare();
 
     let widths: Vec<_> = ui
-        .root()
+        .root(MAIN)
         .children
         .iter()
         .map(|node| node.bounds.width())
@@ -64,13 +64,13 @@ fn tab_traverses_in_tree_order_and_wraps() {
     let mut forward = Vec::new();
     for _ in 0..4 {
         key(&mut ui, VirtualKey::Tab, false);
-        forward.push(ui.input.focused.unwrap());
+        forward.push(ui.window(MAIN).input.focused.unwrap());
     }
     assert_eq!(forward, [ids[0], ids[1], ids[2], ids[0]]);
-    assert!(ui.input.focus_visible);
+    assert!(ui.window(MAIN).input.focus_visible);
 
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.input.focused, Some(ids[2]));
+    assert_eq!(ui.window(MAIN).input.focused, Some(ids[2]));
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn enter_clicks_on_key_down_and_space_on_key_up() {
         },
     );
     assert_eq!(ui.component().clicks, [1]);
-    assert!(ui.input.is_pressed(id_of(&ui, 1)));
+    assert!(ui.window(MAIN).input.is_pressed(id_of(&ui, 1)));
     send(
         &mut ui,
         Event::KeyUp {
@@ -154,7 +154,7 @@ fn pointer_click_requires_release_over_pressed_button() {
 
     click_at(&mut ui, Vector2::new(10.0, 50.0));
     assert_eq!(ui.component().clicks, [2]);
-    assert!(!ui.input.focus_visible);
+    assert!(!ui.window(MAIN).input.focus_visible);
 }
 
 #[test]
@@ -180,15 +180,15 @@ fn hover_follows_submitted_geometry_under_a_stationary_pointer() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
     send(&mut ui, Event::PointerMove(Vector2::new(10.0, 10.0)));
-    assert_eq!(ui.input.hovered, Some(id_of(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.hovered, Some(id_of(&ui, 1)));
 
     queue(&ui, Message::Set(vec![2, 1]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.hovered, Some(id_of(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.hovered, Some(id_of(&ui, 1)));
 
     present(&mut ui);
-    assert_eq!(ui.input.hovered, Some(id_of(&ui, 2)));
+    assert_eq!(ui.window(MAIN).input.hovered, Some(id_of(&ui, 2)));
 }
 
 #[test]
@@ -202,11 +202,11 @@ fn discarded_frame_does_not_publish_geometry() {
     let target = device.create_render_target(300, 300).unwrap();
     target
         .draw(|session| {
-            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(&surface))
+            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(MAIN, &surface))
         })
         .unwrap();
-    ui.discard();
-    assert!(ui.needs_frame());
+    ui.discard(MAIN);
+    assert!(ui.needs_frame(MAIN));
 
     click_at(&mut ui, Vector2::new(10.0, 10.0));
     assert_eq!(ui.component().clicks, [1]);
@@ -220,12 +220,12 @@ fn disabled_buttons_ignore_input() {
     present(&mut ui);
 
     click_at(&mut ui, Vector2::new(10.0, 50.0));
-    assert_eq!(ui.input.hovered, None);
-    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.window(MAIN).input.hovered, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
 
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(id_of(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 1)));
     key(&mut ui, VirtualKey::Space, false);
     assert_eq!(ui.component().clicks, [1]);
 
@@ -234,7 +234,7 @@ fn disabled_buttons_ignore_input() {
     ui.update();
     click_at(&mut ui, Vector2::new(10.0, 10.0));
     assert_eq!(ui.component().clicks, [1]);
-    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
 }
 
 #[test]
@@ -242,14 +242,14 @@ fn disabling_a_pressed_button_cancels_the_click() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
     send(&mut ui, down(Vector2::new(10.0, 50.0)));
-    assert!(ui.input.pressed.is_some());
+    assert!(ui.window(MAIN).input.pressed.is_some());
 
     queue(&ui, Message::Disable(vec![2]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.pressed, None);
+    assert_eq!(ui.window(MAIN).input.pressed, None);
 
-    let effects = ui.event(Event::PointerUp(Vector2::new(10.0, 50.0)));
+    let effects = ui.event(MAIN, Event::PointerUp(Vector2::new(10.0, 50.0)));
     assert_eq!(effects.capture, Some(false));
     assert!(effects.calls.is_empty());
 
@@ -282,22 +282,22 @@ fn disabling_the_focused_button_moves_focus() {
     present(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(id_of(&ui, 2)));
+    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 2)));
 
     queue(&ui, Message::Disable(vec![2]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.focused, Some(id_of(&ui, 3)));
+    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 3)));
 
     queue(&ui, Message::Disable(vec![2, 3]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.focused, Some(id_of(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 1)));
 
     queue(&ui, Message::Disable(vec![1, 2, 3]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -360,9 +360,9 @@ fn drags_report_positions_relative_to_the_presented_stack() {
         drags: Vec::new(),
         clicks: 0,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
-    let id = ui.root().children[0].children[1].id;
+    let id = ui.root(MAIN).children[0].children[1].id;
     let positions = |ui: &mut Ui<Dragger>| -> Vec<(DragPhase, f32, f32)> {
         std::mem::take(&mut ui.component_mut().drags)
             .into_iter()
@@ -375,7 +375,7 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     // The drag follows the pointer past the stack and keeps it pressed.
     send(&mut ui, Event::PointerMove(Vector2::new(160.0, 50.0)));
     assert_eq!(positions(&mut ui), [(DragPhase::Move, 150.0, 1.0)]);
-    assert!(ui.input.is_pressed(id));
+    assert!(ui.window(MAIN).input.is_pressed(id));
     send(&mut ui, Event::PointerMove(Vector2::new(0.0, 10.0)));
     assert_eq!(positions(&mut ui), [(DragPhase::Move, -10.0, 0.0)]);
 
@@ -385,7 +385,7 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     present(&mut ui);
     send(&mut ui, Event::PointerUp(Vector2::new(80.0, 10.0)));
     assert_eq!(positions(&mut ui), [(DragPhase::End, 20.0, 0.2)]);
-    assert!(!ui.input.is_pressed(id));
+    assert!(!ui.window(MAIN).input.is_pressed(id));
     assert_eq!(ui.component().clicks, 0);
 
     send(&mut ui, down(Vector2::new(90.0, 10.0)));
@@ -410,7 +410,7 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     assert!(positions(&mut ui).is_empty());
 
     // Pressing focuses the stack, and the keyboard still clicks.
-    assert_eq!(ui.input.focused, Some(id));
+    assert_eq!(ui.window(MAIN).input.focused, Some(id));
     key(&mut ui, VirtualKey::Space, false);
     assert_eq!(ui.component().clicks, 1);
 
@@ -462,15 +462,17 @@ impl Component for Tips {
 #[test]
 fn tooltips_show_after_the_pointer_rests() {
     let mut ui = new_ui(Tips { clicks: 0 });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui.tick(base());
     present(&mut ui);
     let center = |ui: &Ui<Tips>, path: &[usize]| {
-        let node = path.iter().fold(ui.root(), |node, &i| &node.children[i]);
+        let node = path
+            .iter()
+            .fold(ui.root(MAIN), |node, &i| &node.children[i]);
         let b = node.bounds;
         Vector2::new((b.left + b.right) / 2.0, (b.top + b.bottom) / 2.0)
     };
-    let shown = |ui: &Ui<Tips>| ui.shown_tooltip().map(|(text, _)| text);
+    let shown = |ui: &Ui<Tips>| ui.shown_tooltip(MAIN).map(|(text, _)| text);
     let mut now = 0;
     let mut wait = |ui: &mut Ui<Tips>, ms: u64| {
         now += ms;
@@ -486,9 +488,9 @@ fn tooltips_show_after_the_pointer_rests() {
     wait(&mut ui, 399);
     assert_eq!(shown(&ui), None);
     wait(&mut ui, 1);
-    let (text, bounds) = ui.shown_tooltip().unwrap();
+    let (text, bounds) = ui.shown_tooltip(MAIN).unwrap();
     assert_eq!(text, "First");
-    let anchor = ui.root().children[0].bounds;
+    let anchor = ui.root(MAIN).children[0].bounds;
     assert_eq!(bounds.top, anchor.bottom + theme::POPUP_GAP);
     assert_eq!(bounds.left, anchor.left);
     let inside = ((bounds.left + 4.0) as u32, (bounds.top + 4.0) as u32);
@@ -550,7 +552,10 @@ fn tooltips_show_after_the_pointer_rests() {
         wait(&mut ui, 400);
         assert_eq!(shown(&ui).as_deref(), expected);
     }
-    assert_eq!(ui.input.hovered, Some(ui.root().children[4].id));
+    assert_eq!(
+        ui.window(MAIN).input.hovered,
+        Some(ui.root(MAIN).children[4].id)
+    );
     let labeled = center(&ui, &[4, 0]);
     click_at(&mut ui, labeled);
     let plain = center(&ui, &[3, 1]);

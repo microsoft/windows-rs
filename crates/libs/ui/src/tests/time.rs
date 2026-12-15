@@ -182,7 +182,7 @@ pub(super) fn blinking() -> Ui<Form> {
 
 /// Whether a frame draws the caret at the start of the empty field.
 pub(super) fn caret_drawn(ui: &mut Ui<Form>) -> bool {
-    let bounds = ui.root().children[0].bounds;
+    let bounds = ui.root(MAIN).children[0].bounds;
     let x = (bounds.left + theme::FIELD_PADDING_X) as u32;
     let y = ((bounds.top + bounds.bottom) / 2.0) as u32;
     let [a, b, c, d, fill] = colors(
@@ -198,9 +198,9 @@ fn caret_blinks_on_the_window_clock() {
     assert!(caret_drawn(&mut ui));
     assert_eq!(ui.deadline(), Some(at(500)));
     ui.tick(at(499));
-    assert!(!ui.needs_frame());
+    assert!(!ui.needs_frame(MAIN));
     ui.tick(at(500));
-    assert!(ui.needs_frame());
+    assert!(ui.needs_frame(MAIN));
     assert!(!caret_drawn(&mut ui));
     assert_eq!(ui.deadline(), Some(at(1000)));
     // A late tick lands in whichever half the clock is in.
@@ -270,7 +270,7 @@ fn wheel_glides_with_ease_out_and_accumulates() {
     assert_eq!(ui.deadline(), Some(at(1016)));
     ui.tick(at(1075));
     assert_eq!(list(&ui).offset, 78.75);
-    assert!(ui.needs_frame());
+    assert!(ui.needs_frame(MAIN));
 
     // Another notch extends the target from where the content is.
     wheel(&mut ui, Wheel::Lines(-3.0));
@@ -364,7 +364,7 @@ fn state_styles_fade_between_states() {
     // Halfway, the outer fill is between red and blue, and the inner stack, which has no resting
     // fill, fades in over it with its parent.
     ui.tick(at(5041));
-    assert!(ui.needs_frame());
+    assert!(ui.needs_frame(MAIN));
     let [outer, inner] = colors(&mut ui, points);
     assert!((110..150).contains(&outer[0]) && (110..150).contains(&outer[2]));
     assert_eq!(outer[1], 0);
@@ -394,7 +394,7 @@ fn turning_animation_off_finishes_a_fade() {
     ui.tick(at(6040));
     colors(&mut ui, points);
     ui.set_animate(false);
-    assert!(ui.needs_frame());
+    assert!(ui.needs_frame(MAIN));
     assert_eq!(colors(&mut ui, points), [[0, 0, 255]]);
     assert!(!ui.animating());
 }

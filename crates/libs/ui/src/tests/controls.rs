@@ -98,7 +98,7 @@ fn choices(enabled: bool) -> Ui<Choices> {
         selections: 0,
         enabled,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
 }
 
@@ -107,7 +107,7 @@ fn selection_controls_report_changes_from_pointer_and_keyboard() {
     let mut ui = choices(true);
     present(&mut ui);
     let centers: Vec<_> = ui
-        .root()
+        .root(MAIN)
         .children
         .iter()
         .map(|node| {
@@ -142,7 +142,7 @@ fn disabled_selection_controls_ignore_input() {
     let mut ui = choices(false);
     present(&mut ui);
     for index in 0..3 {
-        let bounds = ui.root().children[index].bounds;
+        let bounds = ui.root(MAIN).children[index].bounds;
         click_at(&mut ui, Vector2::new(bounds.left + 10.0, bounds.top + 10.0));
     }
     key(&mut ui, VirtualKey::Tab, false);
@@ -152,7 +152,7 @@ fn disabled_selection_controls_ignore_input() {
         (state.checked, state.on, state.selections),
         (false, false, 0)
     );
-    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
 }
 
 #[test]
@@ -198,7 +198,11 @@ fn combo_box_items_show_their_whole_focus_ring() {
     assert_eq!(focused_label(&ui), "Red");
 
     // The ring's outer stroke is 1-3 outside the item, inside the list's padding.
-    let item = ui.root().find(ui.input.focused.unwrap()).unwrap().bounds;
+    let item = ui
+        .root(MAIN)
+        .find(ui.window(MAIN).input.focused.unwrap())
+        .unwrap()
+        .bounds;
     let (x, y) = (item.left as u32, item.top as u32);
     let middle = ((item.top + item.bottom) / 2.0) as u32;
     let center = ((item.left + item.right) / 2.0) as u32;
@@ -268,7 +272,7 @@ fn sliders_progress_tabs_and_expanders() {
         tab: 1,
         ..Gauges::default()
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     let log = |ui: &mut Ui<Gauges>| std::mem::take(&mut ui.component_mut().log);
     let values = |ui: &mut Ui<Gauges>| -> Vec<f64> {
@@ -283,16 +287,16 @@ fn sliders_progress_tabs_and_expanders() {
 
     // Progress bars fill the clamped fraction of their width.
     let width =
-        |ui: &Ui<Gauges>, index: usize| ui.root().children[index].children[0].bounds.width();
+        |ui: &Ui<Gauges>, index: usize| ui.root(MAIN).children[index].children[0].bounds.width();
     assert_eq!(width(&ui, 2), 50.0);
     assert_eq!(width(&ui, 3), 200.0);
 
     // The thumb center travels the track less the thumb, and drags snap to steps, reporting
     // only changes. A cancelled drag reports nothing.
-    let bounds = ui.root().children[1].bounds;
+    let bounds = ui.root(MAIN).children[1].bounds;
     let y = (bounds.top + bounds.bottom) / 2.0;
     let at = |x: f32| Vector2::new(bounds.left + x, y);
-    let thumb = |ui: &Ui<Gauges>| ui.root().children[1].children[1].bounds.left - bounds.left;
+    let thumb = |ui: &Ui<Gauges>| ui.root(MAIN).children[1].children[1].bounds.left - bounds.left;
     assert_eq!(thumb(&ui), 100.0);
     send(&mut ui, down(at(76.0)));
     send(&mut ui, Event::PointerMove(at(95.0)));
@@ -329,9 +333,9 @@ fn sliders_progress_tabs_and_expanders() {
 
     // Tab enters the tabs at the selected one; arrows select, and selection set by the
     // component decides where Tab enters next.
-    let tab = |ui: &Ui<Gauges>, index: usize| ui.root().children[4].children[index].id;
+    let tab = |ui: &Ui<Gauges>, index: usize| ui.root(MAIN).children[4].children[index].id;
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(tab(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.focused, Some(tab(&ui, 1)));
     key(&mut ui, VirtualKey::Right, false);
     assert_eq!(log(&mut ui), [GaugeMessage::Select(2)]);
     key(&mut ui, VirtualKey::Tab, true);
@@ -339,17 +343,17 @@ fn sliders_progress_tabs_and_expanders() {
     ui.update();
     log(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(tab(&ui, 0)));
+    assert_eq!(ui.window(MAIN).input.focused, Some(tab(&ui, 0)));
 
     // The expander header toggles its content.
-    assert_eq!(ui.root().children[5].children.len(), 1);
+    assert_eq!(ui.root(MAIN).children[5].children.len(), 1);
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Space, false);
     assert_eq!(log(&mut ui), [GaugeMessage::Toggle(true)]);
     present(&mut ui);
-    assert_eq!(ui.root().children[5].children.len(), 2);
+    assert_eq!(ui.root(MAIN).children[5].children.len(), 2);
     key(&mut ui, VirtualKey::Enter, false);
     assert_eq!(log(&mut ui), [GaugeMessage::Toggle(false)]);
     present(&mut ui);
-    assert_eq!(ui.root().children[5].children.len(), 1);
+    assert_eq!(ui.root(MAIN).children[5].children.len(), 1);
 }

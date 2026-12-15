@@ -445,11 +445,11 @@ fn composition_underlines_survive_layouts_being_shaped_again() {
     let kept = frame(&mut ui);
     // Every paragraph wraps differently, so the display keeps only metrics and paint shapes the
     // visible paragraphs again.
-    ui.resize(Vector2::new(200.0, 300.0));
+    ui.resize(MAIN, Vector2::new(200.0, 300.0));
     let shaped_again = frame(&mut ui);
     send(&mut ui, Event::Commit("xx".to_string()));
     assert_underline_only(&shaped_again, &frame(&mut ui));
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     assert_underline_only(&kept, &frame(&mut ui));
 }
 
@@ -491,6 +491,6 @@ fn text_areas_rewrap_when_their_width_changes() {
     let mut ui = notes(200.0);
     set_value(&mut ui, &"word ".repeat(30));
     let wide = field_lines(&mut ui).len();
-    ui.resize(Vector2::new(150.0, 300.0));
+    ui.resize(MAIN, Vector2::new(150.0, 300.0));
     assert!(field_lines(&mut ui).len() > wide);
 }

@@ -52,14 +52,14 @@ pub(super) fn scroller(nested: bool) -> Ui<Scroller> {
         count: 20,
         clicks: Vec::new(),
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     ui
 }
 
 pub(super) fn offsets(ui: &Ui<Scroller>) -> Vec<f64> {
     let mut offsets = Vec::new();
-    ui.root().visit(&mut |node| {
+    ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::Scroll(scroll) = &node.kind {
             offsets.push(scroll.offset);
         }
@@ -142,7 +142,7 @@ fn scroll_view_scrollbar_pages_and_drags() {
     ui.prepare();
     assert_eq!(offsets(&ui), [600.0]);
     assert!(ui.component().clicks.is_empty());
-    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
 }
 
 #[test]

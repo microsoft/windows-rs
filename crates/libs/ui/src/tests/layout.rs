@@ -25,9 +25,9 @@ impl Component for Nested {
 fn stacks_stretch_auto_children_across_by_default() {
     for align in [None, Some(Align::Stretch), Some(Align::Start)] {
         let mut ui = new_ui(Nested { align });
-        ui.resize(Vector2::new(300.0, 300.0));
+        ui.resize(MAIN, Vector2::new(300.0, 300.0));
         ui.prepare();
-        let root = ui.root();
+        let root = ui.root(MAIN);
         let row = &root.children[0];
         let width = if align == Some(Align::Start) {
             row.desired.x
@@ -71,7 +71,7 @@ fn stacks_justify_pad_and_keep_min_sizes() {
     ui.queue(false);
     ui.update();
     ui.prepare();
-    let root = ui.root();
+    let root = ui.root(MAIN);
     let child = root.children[0].children[0].bounds;
     assert_eq!(
         (child.left, child.top, child.width(), child.height()),
@@ -83,7 +83,7 @@ fn stacks_justify_pad_and_keep_min_sizes() {
     ui.queue(true);
     ui.update();
     ui.prepare();
-    let child = ui.root().children[0].children[0].bounds;
+    let child = ui.root(MAIN).children[0].children[0].bounds;
     assert_eq!(child.left, 10.0);
 }
 
@@ -140,8 +140,8 @@ fn layout_rounds_to_device_pixels_without_losing_content() {
     let mut ui = new_ui(Rounding {
         spacer: (11.0 - fraction / 2.0) / SCALE,
     });
-    ui.set_scale(SCALE);
-    ui.resize(Vector2::new(301.0, 300.0));
+    ui.set_scale(MAIN, SCALE);
+    ui.resize(MAIN, Vector2::new(301.0, 300.0));
     ui.prepare();
 
     fn edges(node: &Node, out: &mut Vec<f32>) {
@@ -150,13 +150,13 @@ fn layout_rounds_to_device_pixels_without_losing_content() {
         node.children.iter().for_each(|child| edges(child, out));
     }
     let mut all = vec![];
-    edges(ui.root(), &mut all);
+    edges(ui.root(MAIN), &mut all);
     for edge in all {
         let pixels = edge * SCALE;
         assert!((pixels - pixels.round()).abs() < 1e-3, "{edge}");
     }
 
-    let root = ui.root();
+    let root = ui.root(MAIN);
     let NodeKind::Label { text, .. } = &root.children[0].children[1].kind else {
         panic!()
     };
@@ -220,16 +220,16 @@ fn wrapped_text_keeps_the_width_it_measured() {
 
     for scale in [1.0, 1.25, 1.75] {
         let mut ui = new_ui(Columns);
-        ui.set_scale(scale);
+        ui.set_scale(MAIN, scale);
         // The host reports sizes in whole device pixels.
         for pixels in (300..700).step_by(7) {
-            ui.resize(Vector2::new(pixels as f32 / scale, 400.0));
+            ui.resize(MAIN, Vector2::new(pixels as f32 / scale, 400.0));
             ui.prepare();
             let mut found = vec![];
-            labels(ui.root(), &mut found);
+            labels(ui.root(MAIN), &mut found);
             assert_eq!(found.len(), 5);
             // Spacing is whole pixels, so every gap matches.
-            let columns = &ui.root().children;
+            let columns = &ui.root(MAIN).children;
             let gap =
                 |i: usize| ((columns[i + 1].bounds.left - columns[i].bounds.right) * scale).round();
             assert_eq!(gap(0), gap(1), "{scale} {pixels}");
@@ -277,12 +277,12 @@ impl Component for Centered {
 fn centering_keeps_whole_pixel_widths() {
     for pixels in 1..CENTER_PIXELS as u32 {
         let mut ui = new_ui(Centered { pixels });
-        ui.set_scale(CENTER_SCALE);
-        ui.resize(Vector2::new(200.0, 200.0));
+        ui.set_scale(MAIN, CENTER_SCALE);
+        ui.resize(MAIN, Vector2::new(200.0, 200.0));
         ui.prepare();
         // An odd number of free pixels puts both edges on a half pixel, where rounding error
         // could move them in opposite directions.
-        for stack in &ui.root().children {
+        for stack in &ui.root(MAIN).children {
             let width = stack.children[0].bounds.width() * CENTER_SCALE;
             assert_eq!(width.round(), pixels as f32, "{pixels}");
         }
@@ -328,9 +328,9 @@ fn explicit_sizes_overflow_their_slot_clipped() {
         clicks: 0,
         room: 40.0,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui.prepare();
-    let row = &ui.root().children[0];
+    let row = &ui.root(MAIN).children[0];
     let tall = &row.children[0];
     assert_eq!(tall.bounds.height(), 80.0);
     assert_eq!(tall.clip, Some(row.bounds));
@@ -345,7 +345,7 @@ fn explicit_sizes_overflow_their_slot_clipped() {
     click_at(&mut ui, Vector2::new(50.0, 20.0));
     assert_eq!(ui.component().clicks, 1);
 
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
     let tall = tree.nodes.iter().find(|node| node.id == id).unwrap();
     assert_eq!(tall.bounds.height(), 80.0);
     assert_eq!(tall.visible.height(), 40.0);
@@ -354,7 +354,7 @@ fn explicit_sizes_overflow_their_slot_clipped() {
     ui.queue(Some(80.0));
     ui.update();
     present(&mut ui);
-    assert_eq!(ui.root().children[0].children[0].clip, None);
+    assert_eq!(ui.root(MAIN).children[0].children[0].clip, None);
     click_at(&mut ui, Vector2::new(50.0, 60.0));
     assert_eq!(ui.component().clicks, 2);
 }

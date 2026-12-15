@@ -52,7 +52,7 @@ impl Component for Values {
 fn invalid_numbers_draw_without_panicking() {
     for value in BAD {
         let mut ui = new_ui(Values { value });
-        ui.resize(Vector2::new(300.0, 300.0));
+        ui.resize(MAIN, Vector2::new(300.0, 300.0));
         frame(&mut ui);
         for key_code in [
             VirtualKey::Tab,
@@ -64,7 +64,7 @@ fn invalid_numbers_draw_without_panicking() {
             frame(&mut ui);
         }
         wheel_at(&mut ui, Vector2::new(150.0, 150.0), -3.0);
-        let mut nodes = vec![ui.root()];
+        let mut nodes = vec![ui.root(MAIN)];
         while let Some(node) = nodes.pop() {
             let bounds = node.bounds;
             assert!(

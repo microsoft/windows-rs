@@ -93,7 +93,7 @@ fn find_searches_within_a_range() {
 /// The snapshot of the first text field.
 fn snapshot(ui: &mut Ui<impl Component>) -> (NodeId, AccessText) {
     present(ui);
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
     let node = tree
         .nodes
         .iter()
@@ -172,7 +172,7 @@ fn painted_text_has_lines_bounds_and_hits() {
 #[test]
 fn set_text_and_select_text_edit_through_the_field() {
     let mut ui = form(Policy::Upper);
-    ui.access();
+    ui.access(MAIN);
     let (id, _) = snapshot(&mut ui);
 
     // The declaration decides the text, as for typing.
@@ -218,7 +218,7 @@ impl Component for Display {
 #[test]
 fn fields_without_a_change_handler_are_read_only() {
     let mut ui = new_ui(Display);
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     let (id, text) = snapshot(&mut ui);
     assert!(text.read_only);
     let action = Action::SetText("other".into());
@@ -310,6 +310,6 @@ fn reveal_text_scrolls_the_lines_of_a_range_into_view() {
     ui.queue(FormMessage::Disable);
     ui.update();
     ui.prepare();
-    assert!(!ui.root().children[0].enabled);
+    assert!(!ui.root(MAIN).children[0].enabled);
     assert_eq!(reveal(&mut ui, starts[hidden]..starts[hidden + 1]), whole);
 }

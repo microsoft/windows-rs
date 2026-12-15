@@ -78,7 +78,7 @@ fn page() -> Ui<Page> {
         long: false,
         log: Vec::new(),
     });
-    ui.resize(WINDOW);
+    ui.resize(MAIN, WINDOW);
     present(&mut ui);
     ui
 }
@@ -90,16 +90,17 @@ fn step(ui: &mut Ui<Page>, step: Step) {
 }
 
 fn focused(ui: &Ui<Page>) -> String {
-    ui.input
+    ui.window(MAIN)
+        .input
         .focused
-        .and_then(|id| ui.root().find(id))
+        .and_then(|id| ui.root(MAIN).find(id))
         .map(label_of)
         .unwrap_or_default()
 }
 
 fn by_id(ui: &Ui<Page>, id: &str) -> NodeId {
     let mut found = None;
-    ui.root().visit(&mut |node| {
+    ui.root(MAIN).visit(&mut |node| {
         if node.tag == Some(id) {
             found = Some(node.id);
         }
@@ -108,11 +109,11 @@ fn by_id(ui: &Ui<Page>, id: &str) -> NodeId {
 }
 
 fn bounds(ui: &Ui<Page>, id: &str) -> Rect {
-    ui.root().find(by_id(ui, id)).unwrap().bounds
+    ui.root(MAIN).find(by_id(ui, id)).unwrap().bounds
 }
 
 fn modals(ui: &Ui<Page>) -> usize {
-    ui.root().modals().len()
+    ui.root(MAIN).modals().len()
 }
 
 #[test]
@@ -160,7 +161,7 @@ fn input_outside_a_dialog_does_nothing() {
         send(ui, Event::KeyUp { key });
     };
     save(&mut ui);
-    ui.input.focused = None;
+    ui.window_mut(MAIN).input.focused = None;
     save(&mut ui);
     assert_eq!(ui.component().log, [Step::Open]);
 
@@ -248,20 +249,20 @@ fn opening_a_dialog_closes_popups_outside_it() {
     let combo = bounds(&ui, "page combo");
     click_at(&mut ui, Vector2::new(combo.left + 10.0, combo.top + 10.0));
     present(&mut ui);
-    assert_eq!(ui.root().open_popups().len(), 1);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
 
     step(&mut ui, Step::Open);
-    assert_eq!(ui.root().open_popups(), ui.root().modals());
+    assert_eq!(ui.root(MAIN).open_popups(), ui.root(MAIN).modals());
     assert_eq!(focused(&ui), "One");
 
     // A popup in the dialog opens over it, and Escape closes it before the dialog.
     let combo = bounds(&ui, "dialog combo");
     click_at(&mut ui, Vector2::new(combo.left + 10.0, combo.top + 10.0));
     present(&mut ui);
-    assert_eq!(ui.root().open_popups().len(), 2);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 2);
     key(&mut ui, VirtualKey::Escape, false);
     present(&mut ui);
-    assert_eq!(ui.root().open_popups().len(), 1);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
     assert_eq!(modals(&ui), 1);
     assert_eq!(ui.component().log, [Step::Open]);
 }
@@ -269,13 +270,13 @@ fn opening_a_dialog_closes_popups_outside_it() {
 #[test]
 fn a_dialog_dims_the_window_and_is_exposed_as_a_dialog() {
     let mut ui = page();
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     let [before] = colors(&mut ui, [(150, 290)]);
     step(&mut ui, Step::Open);
     let [after] = colors(&mut ui, [(150, 290)]);
     assert!(after[0] < before[0] - 40, "{before:?} {after:?}");
 
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
     let dialog = tree
         .nodes
         .iter()

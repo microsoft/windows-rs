@@ -23,7 +23,7 @@ fn images_measure_their_own_size_keeping_aspect() {
             .into()
     });
     ui.prepare();
-    let root = ui.root();
+    let root = ui.root(MAIN);
     let sizes: Vec<_> = root.children[..3]
         .iter()
         .chain(&root.children[3].children)
@@ -93,7 +93,7 @@ fn named_images_are_exposed_and_others_are_decorative() {
             .child(image(&source).id("plain"))
             .into()
     });
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
     let exposed: Vec<_> = tree
         .nodes
         .iter()
@@ -120,7 +120,7 @@ fn gpu_copies_are_released_with_their_source() {
         ui.queue(true);
         ui.update();
         target
-            .draw(|session| Direct2D::new(session, &images).map(|surface| ui.paint(&surface)))
+            .draw(|session| Direct2D::new(session, &images).map(|surface| ui.paint(MAIN, &surface)))
             .unwrap();
         assert_eq!(images.0.borrow().len(), expected);
     }

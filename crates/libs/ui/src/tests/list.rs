@@ -41,19 +41,19 @@ pub(super) fn rows(count: usize) -> Ui<Rows> {
         built: Rc::default(),
         buttons: false,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
 }
 
 pub(super) fn list(ui: &Ui<Rows>) -> &ListState {
-    match &ui.root().kind {
+    match &ui.root(MAIN).kind {
         NodeKind::List(list) => list,
         _ => panic!(),
     }
 }
 
 pub(super) fn row_ids(ui: &Ui<Rows>) -> Vec<(Key, NodeId)> {
-    ui.root()
+    ui.root(MAIN)
         .children
         .iter()
         .map(|node| (node.key.unwrap(), node.id))
@@ -75,7 +75,7 @@ fn list_builds_and_arranges_only_visible_rows() {
     for count in [10_000, 1_000_000] {
         let mut ui = rows(count);
         present(&mut ui);
-        assert_eq!(ui.root().children.len(), 10);
+        assert_eq!(ui.root(MAIN).children.len(), 10);
         assert_eq!(ui.component().built.get(), 10);
 
         key(&mut ui, VirtualKey::Tab, false);
@@ -83,7 +83,7 @@ fn list_builds_and_arranges_only_visible_rows() {
         present(&mut ui);
         assert_eq!(ui.component().selected, Some(count - 1));
         assert_eq!(list(&ui).offset, (count * 30 - 300) as f64);
-        let last = ui.root().children.last().unwrap();
+        let last = ui.root(MAIN).children.last().unwrap();
         assert_eq!(last.key, Some(Key((count - 1) as u64)));
         assert_eq!(last.bounds.bottom, 300.0);
         // Selecting rebuilds the view, then the new range is built: one viewport each.
@@ -167,7 +167,7 @@ pub(super) fn scrollbar_track_pages_and_thumb_drags_over(mut ui: Ui<Rows>) {
     send(&mut ui, Event::PointerMove(Vector2::new(294.0, 1000.0)));
     assert_eq!(list(&ui).offset, 2700.0);
     send(&mut ui, Event::PointerUp(Vector2::new(294.0, 1000.0)));
-    assert_eq!(ui.input.pressed, None);
+    assert_eq!(ui.window(MAIN).input.pressed, None);
     assert_eq!(ui.component().selected, None);
 }
 
@@ -188,16 +188,16 @@ fn rows_keep_identity_across_small_scrolls() {
 fn hovered_row_follows_submitted_offset_under_a_stationary_pointer() {
     let mut ui = rows(100);
     present(&mut ui);
-    let id = ui.root().id;
+    let id = ui.root(MAIN).id;
     send(&mut ui, Event::PointerMove(Vector2::new(100.0, 15.0)));
-    assert_eq!(ui.input.hovered_row, Some((id, 0)));
+    assert_eq!(ui.window(MAIN).input.hovered_row, Some((id, 0)));
 
     wheel(&mut ui, Wheel::Lines(-1.0));
     ui.prepare();
-    assert_eq!(ui.input.hovered_row, Some((id, 0)));
+    assert_eq!(ui.window(MAIN).input.hovered_row, Some((id, 0)));
 
     present(&mut ui);
-    assert_eq!(ui.input.hovered_row, Some((id, 1)));
+    assert_eq!(ui.window(MAIN).input.hovered_row, Some((id, 1)));
 }
 
 #[test]
@@ -207,14 +207,14 @@ fn row_clicks_follow_rows_rounded_to_device_pixels() {
         .flat_map(|s| [(s, 0.153), (s, 0.27)])
     {
         let mut ui = rows(100);
-        ui.set_scale(scale);
+        ui.set_scale(MAIN, scale);
         present(&mut ui);
         // Fractional offsets put row edges between device pixels, rounding up or down.
         wheel(&mut ui, Wheel::Lines(-lines));
         present(&mut ui);
         assert!(list(&ui).offset.fract() != 0.0);
         let drawn: Vec<_> = ui
-            .root()
+            .root(MAIN)
             .children
             .iter()
             .map(|row| (row.key.unwrap().0 as usize, row.bounds))

@@ -6,6 +6,9 @@ use std::task::Wake;
 use windows_canvas::{GpuDevice, SwapChain, is_device_lost};
 use windows_core::{PCWSTR, w};
 
+/// The only window the host creates so far.
+const MAIN: WindowId = WindowId(0);
+
 /// Posted by task wakers so the frame loop runs the tasks.
 const WM_WAKE: i32 = WM_APP;
 
@@ -228,11 +231,11 @@ impl<C: Component> Host<C> {
     fn resize(&mut self, pixels: (u32, u32)) {
         self.pixels = pixels;
         let scale = self.scale();
-        self.ui.set_scale(scale);
-        self.ui.resize(Vector2::new(
-            pixels.0 as f32 / scale,
-            pixels.1 as f32 / scale,
-        ));
+        self.ui.set_scale(MAIN, scale);
+        self.ui.resize(
+            MAIN,
+            Vector2::new(pixels.0 as f32 / scale, pixels.1 as f32 / scale),
+        );
     }
 
     fn point(&self, lparam: isize) -> Vector2 {
@@ -260,7 +263,7 @@ impl<C: Component> Host<C> {
         }
 
         self.ui.prepare();
-        if !self.ui.needs_frame() && self.graphics.is_some() {
+        if !self.ui.needs_frame(MAIN) && self.graphics.is_some() {
             return Ok(false);
         }
 
@@ -290,7 +293,8 @@ impl<C: Component> Host<C> {
 
         let result = result.and_then(|()| {
             let session = chain.begin_draw()?;
-            let painted = Direct2D::new(&session, images).map(|surface| self.ui.paint(&surface));
+            let painted =
+                Direct2D::new(&session, images).map(|surface| self.ui.paint(MAIN, &surface));
             drop(session);
             painted?;
             chain.present()
@@ -298,7 +302,7 @@ impl<C: Component> Host<C> {
 
         match result {
             Ok(true) => {
-                let submitted = self.ui.submitted();
+                let submitted = self.ui.submitted(MAIN);
                 self.access.publish(submitted, self.dpi);
                 // A frame can move content under a stationary pointer.
                 self.update_cursor();
@@ -309,7 +313,7 @@ impl<C: Component> Host<C> {
         }
 
         // Presenting waits for the display, which paces animation frames.
-        Ok(self.ui.needs_frame() || self.ui.animating())
+        Ok(self.ui.needs_frame(MAIN) || self.ui.animating())
     }
 
     /// Advances the clock, running tasks and timers that are due.
@@ -345,7 +349,7 @@ impl<C: Component> Host<C> {
     /// Sets the cursor if what is under the pointer changed. `WM_SETCURSOR` arrives before the
     /// pointer move it belongs to and not at all during capture, so input and frames call this.
     fn update_cursor(&mut self) {
-        if let Some(cursor) = self.ui.cursor()
+        if let Some(cursor) = self.ui.cursor(MAIN)
             && self.cursor != Some(cursor)
         {
             set_cursor(cursor);
@@ -355,7 +359,7 @@ impl<C: Component> Host<C> {
 
     fn device_lost(&mut self) {
         self.graphics = None;
-        self.ui.discard();
+        self.ui.discard(MAIN);
     }
 }
 
@@ -433,7 +437,7 @@ fn virtual_key(wparam: usize) -> VirtualKey {
 /// Applies an event, then runs its effects without holding the host borrow: click handlers are
 /// application code, and capture changes can send messages.
 fn dispatch<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, event: Event) {
-    let effects = host.borrow_mut().ui.event(event);
+    let effects = host.borrow_mut().ui.event(MAIN, event);
 
     for call in effects.calls {
         call();
@@ -474,7 +478,7 @@ fn raise_access<C: Component>(host: &RefCell<Host<C>>) {
 fn sync_title<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, default: &str) {
     let title = {
         let mut host = host.borrow_mut();
-        let title = host.ui.title().unwrap_or(default);
+        let title = host.ui.title(MAIN).unwrap_or(default);
         if host.title == title {
             return;
         }
@@ -490,7 +494,7 @@ fn sync_title<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, default: &str) 
 /// Delivers a request to close the window to the application, if it handles them, with the
 /// window's placement. Returns whether it was delivered.
 fn request_close<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND) -> bool {
-    let Some(callback) = host.borrow().ui.on_close() else {
+    let Some(callback) = host.borrow().ui.on_close(MAIN) else {
         return false;
     };
     let mut current = WINDOWPLACEMENT {
@@ -534,7 +538,10 @@ fn sync_ime<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, cancel: bool) {
     let (previous, current, scale) = {
         let mut host = host.borrow_mut();
         let scale = host.scale();
-        let current = host.ui.text_input().map(|(id, caret)| (id, caret, scale));
+        let current = host
+            .ui
+            .text_input(MAIN)
+            .map(|(id, caret)| (id, caret, scale));
         let previous = std::mem::replace(&mut host.text_input, current);
         (previous, current, scale)
     };
@@ -847,7 +854,7 @@ fn message_handler<C: Component>(
                 // Messages sent by SetWindowPos during this handler bypass it, so read the new
                 // size.
                 host.resize(client_size(hwnd));
-                host.ui.invalidate();
+                host.ui.invalidate(MAIN);
                 host.ui.prepare();
             }
             // The caret is at another place in pixels, even where a composition is in progress.
@@ -856,7 +863,7 @@ fn message_handler<C: Component>(
             Some(0)
         }
         WM_PAINT => {
-            host.borrow_mut().ui.invalidate();
+            host.borrow_mut().ui.invalidate(MAIN);
             None
         }
         WM_ERASEBKGND => Some(1),
@@ -882,7 +889,7 @@ fn message_handler<C: Component>(
                 host.cursor = None;
                 return None;
             }
-            let cursor = host.ui.cursor().unwrap_or(Cursor::Arrow);
+            let cursor = host.ui.cursor(MAIN).unwrap_or(Cursor::Arrow);
             set_cursor(cursor);
             host.cursor = Some(cursor);
             Some(1)
@@ -1016,7 +1023,7 @@ fn message_handler<C: Component>(
                 }
                 let host = &mut *host;
                 let dpi = host.dpi;
-                host.access.connect(hwnd, dpi, || host.ui.access())
+                host.access.connect(hwnd, dpi, || host.ui.access(MAIN))
             };
             Some(connection.answer(hwnd, wparam, lparam))
         }

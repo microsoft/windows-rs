@@ -74,7 +74,7 @@ impl Component for App {
 
 fn app(app: App) -> Ui<App> {
     let mut ui = new_ui(app);
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui.prepare();
     ui
 }
@@ -94,23 +94,23 @@ fn windows_declare_their_title_and_close_requests() {
         title: "Notes".into(),
         ..App::default()
     });
-    assert_eq!(ui.title(), Some("Notes"));
+    assert_eq!(ui.title(MAIN), Some("Notes"));
     ui.queue(Step::Title(String::new()));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.title(), None);
+    assert_eq!(ui.title(MAIN), None);
     ui.queue(Step::Title("Notes".into()));
     ui.queue(Step::Window(false));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.title(), None);
-    assert!(ui.on_close().is_none());
+    assert_eq!(ui.title(MAIN), None);
+    assert!(ui.on_close(MAIN).is_none());
     ui.queue(Step::Window(true));
     ui.update();
     ui.prepare();
 
     // A close request is a message; the window stays and keeps handling input and tasks.
-    ui.on_close().unwrap().call(PLACEMENT);
+    ui.on_close(MAIN).unwrap().call(PLACEMENT);
     ui.update();
     assert_eq!(ui.component().closes, [PLACEMENT]);
     assert!(!ui.exiting());
@@ -121,8 +121,8 @@ fn windows_declare_their_title_and_close_requests() {
 
     // A view whose root is not a window has neither.
     let ui = app(App::default());
-    assert_eq!(ui.title(), None);
-    assert!(ui.on_close().is_none());
+    assert_eq!(ui.title(MAIN), None);
+    assert!(ui.on_close(MAIN).is_none());
 }
 
 #[test]
@@ -132,19 +132,23 @@ fn exiting_drops_later_messages_input_and_tasks() {
         exit_on_close: true,
         ..App::default()
     });
-    ui.on_close().unwrap().call(PLACEMENT);
+    ui.on_close(MAIN).unwrap().call(PLACEMENT);
     ui.queue(Step::Note("queued"));
     ui.update();
     assert!(ui.exiting());
     assert_eq!(ui.component().closes, [PLACEMENT]);
 
     present(&mut ui);
-    assert!(ui.event(down(Vector2::new(50.0, 20.0))).capture.is_none());
+    assert!(
+        ui.event(MAIN, down(Vector2::new(50.0, 20.0)))
+            .capture
+            .is_none()
+    );
     click_at(&mut ui, Vector2::new(50.0, 20.0));
     ui.tick(base() + Duration::from_secs(2));
     assert!(!ui.component().ran.get());
     assert!(ui.component().log.is_empty(), "{:?}", ui.component().log);
-    assert!(ui.on_close().is_none());
+    assert!(ui.on_close(MAIN).is_none());
     assert!(ui.resolve_focus().is_none());
 }
 
@@ -183,7 +187,7 @@ fn ending_returns_the_component_and_stops_the_ui() {
     // The ended UI does nothing further, rather than reaching for the component.
     ui.queue(Step::Note("late"));
     ui.update();
-    ui.resize(Vector2::new(200.0, 200.0));
+    ui.resize(MAIN, Vector2::new(200.0, 200.0));
     present(&mut ui);
     send(&mut ui, down(Vector2::new(50.0, 20.0)));
     ui.tick(base() + Duration::from_secs(2));

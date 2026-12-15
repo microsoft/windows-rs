@@ -104,7 +104,7 @@ fn form() -> Ui<Form> {
         enabled: true,
         selected: None,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
 }
 
@@ -116,14 +116,14 @@ fn find<'a>(tree: &'a AccessTree, id: &str) -> &'a AccessNode {
 }
 
 fn act(ui: &mut Ui<Form>, id: &str, action: Action) {
-    let id = find(&ui.access(), id).id;
+    let id = find(&ui.access(MAIN), id).id;
     send(ui, Event::Action { id, action });
 }
 
 #[test]
 fn roles_names_and_values_come_from_controls_and_content() {
     let mut ui = form();
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
 
     // A clickable stack is a button named by its text, without its icon; the labels inside it
     // are not exposed separately.
@@ -187,19 +187,19 @@ fn snapshots_start_when_a_client_asks() {
     key(&mut ui, VirtualKey::Tab, false);
     assert!(present(&mut ui).is_none());
 
-    let first = ui.access();
+    let first = ui.access(MAIN);
     assert!(first.focus.is_some());
     // Later frames publish new snapshots and what changed since the last one.
     act(&mut ui, "check", Action::Click);
     let (tree, events) = present(&mut ui).unwrap();
-    assert!(Arc::ptr_eq(&tree, &ui.access()));
+    assert!(Arc::ptr_eq(&tree, &ui.access(MAIN)));
     assert_eq!(events, [AccessEvent::State(find(&tree, "check").id)]);
 }
 
 #[test]
 fn changes_report_state_names_children_enabled_and_focus() {
     let mut ui = form();
-    ui.access();
+    ui.access(MAIN);
 
     act(&mut ui, "save", Action::Click);
     let (tree, events) = present(&mut ui).unwrap();
@@ -246,7 +246,7 @@ fn center(tree: &AccessTree, id: &str) -> Vector2 {
 #[test]
 fn actions_go_through_the_same_paths_as_input() {
     let mut ui = form();
-    ui.access();
+    ui.access(MAIN);
 
     act(&mut ui, "check", Action::Click);
     act(&mut ui, "switch", Action::Click);
@@ -257,7 +257,7 @@ fn actions_go_through_the_same_paths_as_input() {
 
     // Selecting a row selects it in its list.
     present(&mut ui);
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
     let rows = find(&tree, "rows");
     let row = tree.nodes[rows.children[1]].id;
     send(
@@ -313,7 +313,7 @@ fn actions_go_through_the_same_paths_as_input() {
 #[test]
 fn hits_find_the_innermost_visible_element() {
     let mut ui = form();
-    let tree = ui.access();
+    let tree = ui.access(MAIN);
     assert_eq!(
         tree.hit(center(&tree, "open")),
         Some(find(&tree, "open").id)
@@ -358,8 +358,8 @@ impl Component for Sizes {
 #[test]
 fn focus_is_reported_before_the_state_changes_that_move_it() {
     let mut ui = new_ui(Sizes(0));
-    ui.resize(Vector2::new(300.0, 300.0));
-    ui.access();
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.access(MAIN);
     send(&mut ui, Event::FocusIn);
     key(&mut ui, VirtualKey::Tab, false);
     present(&mut ui);
@@ -416,8 +416,8 @@ fn links_are_elements_of_their_label() {
         clicks: Vec::new(),
         enabled: true,
     });
-    ui.resize(Vector2::new(300.0, 100.0));
-    let tree = ui.access();
+    ui.resize(MAIN, Vector2::new(300.0, 100.0));
+    let tree = ui.access(MAIN);
 
     // The label is read as a whole; its links are children that take focus instead of it.
     let intro = find(&tree, "intro");

@@ -126,7 +126,12 @@ fn high_contrast_paints_only_legible_system_color_pairs() {
     let mut ui = fixed(controls);
     ui.set_palette(theme::Palette::high_contrast(COLORS));
     present(&mut ui);
-    let bounds: Vec<_> = ui.root().children.iter().map(|node| node.bounds).collect();
+    let bounds: Vec<_> = ui
+        .root(MAIN)
+        .children
+        .iter()
+        .map(|node| node.bounds)
+        .collect();
     assert!(bounds[7].bottom <= 300.0);
     let center = |rect: Rect| {
         Vector2::new(

@@ -22,7 +22,7 @@ pub(super) fn popper(view: fn(&mut ViewContext<Popper>) -> Element) -> Ui<Popper
         view,
         clicks: Vec::new(),
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     ui
 }
@@ -61,7 +61,7 @@ pub(super) fn menu(cx: &mut ViewContext<Popper>) -> Element {
 }
 
 pub(super) fn open_popups(ui: &Ui<Popper>) -> usize {
-    ui.root().open_popups().len()
+    ui.root(MAIN).open_popups().len()
 }
 
 pub(super) fn label_of(node: &Node) -> String {
@@ -77,12 +77,21 @@ pub(super) fn label_of(node: &Node) -> String {
 }
 
 pub(super) fn focused_label(ui: &Ui<Popper>) -> String {
-    label_of(ui.root().find(ui.input.focused.unwrap()).unwrap())
+    label_of(
+        ui.root(MAIN)
+            .find(ui.window(MAIN).input.focused.unwrap())
+            .unwrap(),
+    )
 }
 
 pub(super) fn content_bounds(ui: &Ui<Popper>) -> Rect {
-    let id = *ui.root().open_popups().last().unwrap();
-    ui.root().find(id).unwrap().popup_content().unwrap().bounds
+    let id = *ui.root(MAIN).open_popups().last().unwrap();
+    ui.root(MAIN)
+        .find(id)
+        .unwrap()
+        .popup_content()
+        .unwrap()
+        .bounds
 }
 
 #[test]
@@ -95,7 +104,10 @@ fn popup_opens_from_its_anchor_and_closes_when_an_item_is_invoked() {
 
     // A is drawn over Beneath, so it takes the pointer.
     send(&mut ui, Event::PointerMove(Vector2::new(50.0, 100.0)));
-    let hovered = ui.root().find(ui.input.hovered.unwrap()).unwrap();
+    let hovered = ui
+        .root(MAIN)
+        .find(ui.window(MAIN).input.hovered.unwrap())
+        .unwrap();
     assert_eq!(label_of(hovered), "A");
 
     click_at(&mut ui, Vector2::new(50.0, 140.0));
@@ -145,7 +157,7 @@ fn popup_keeps_keyboard_focus_until_it_closes() {
     present(&mut ui);
     assert_eq!(open_popups(&ui), 1);
     assert_eq!(focused_label(&ui), "A");
-    assert!(ui.input.focus_visible);
+    assert!(ui.window(MAIN).input.focus_visible);
 
     let mut order = Vec::new();
     for _ in 0..3 {
@@ -230,7 +242,7 @@ fn popup_content_is_drawn_over_scroll_views_and_blocks_input_beneath() {
 
     click_at(&mut ui, Vector2::new(40.0, 70.0));
     send(&mut ui, Event::PointerMove(Vector2::new(40.0, 70.0)));
-    assert_eq!(ui.input.hovered, None);
+    assert_eq!(ui.window(MAIN).input.hovered, None);
     assert!(ui.component().clicks.is_empty());
     assert_eq!(open_popups(&ui), 1);
 
@@ -238,8 +250,8 @@ fn popup_content_is_drawn_over_scroll_views_and_blocks_input_beneath() {
     key(&mut ui, VirtualKey::Tab, false);
     ui.prepare();
     assert_eq!(focused_label(&ui), "Two");
-    let scroll = ui.root().children[0].id;
-    let Some(NodeKind::Scroll(state)) = ui.root().find(scroll).map(|node| &node.kind) else {
+    let scroll = ui.root(MAIN).children[0].id;
+    let Some(NodeKind::Scroll(state)) = ui.root(MAIN).find(scroll).map(|node| &node.kind) else {
         panic!();
     };
     assert_eq!(state.offset, 0.0);

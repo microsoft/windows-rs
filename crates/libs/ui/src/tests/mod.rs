@@ -2,6 +2,9 @@ use super::*;
 use std::sync::Arc;
 use windows_canvas::*;
 
+/// The first declared window.
+const MAIN: WindowId = WindowId(0);
+
 mod access;
 mod contrast;
 mod controls;
@@ -82,7 +85,7 @@ fn fixture(items: &[u64]) -> Ui<Fixture> {
         disabled: Vec::new(),
         fill: false,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
 }
 
@@ -103,14 +106,14 @@ fn present(ui: &mut Ui<impl Component>) -> Option<(Arc<AccessTree>, Vec<AccessEv
     let target = device.create_render_target(300, 300).unwrap();
     target
         .draw(|session| {
-            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(&surface))
+            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(MAIN, &surface))
         })
         .unwrap();
-    ui.submitted()
+    ui.submitted(MAIN)
 }
 
 fn send(ui: &mut Ui<impl Component>, event: Event) {
-    for call in ui.event(event).calls {
+    for call in ui.event(MAIN, event).calls {
         call();
     }
     ui.update();
@@ -142,7 +145,7 @@ fn key(ui: &mut Ui<impl Component>, key: VirtualKey, shift: bool) {
 }
 
 fn id_of(ui: &Ui<Fixture>, key: u64) -> NodeId {
-    ui.root()
+    ui.root(MAIN)
         .children
         .iter()
         .find(|node| node.key == Some(Key(key)))
@@ -177,7 +180,7 @@ fn fixed(ui_view: fn(bool) -> Element) -> Ui<Static> {
         flag: true,
         view: ui_view,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
 }
 
@@ -193,10 +196,10 @@ fn frame(ui: &mut Ui<impl Component>) -> Vec<[u8; 3]> {
     let target = device.create_render_target(300, 300).unwrap();
     target
         .draw(|session| {
-            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(&surface))
+            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(MAIN, &surface))
         })
         .unwrap();
-    ui.submitted();
+    ui.submitted(MAIN);
     let pixels = target.read_pixels().unwrap();
     let (pixels, _) = pixels.as_chunks::<4>();
     pixels

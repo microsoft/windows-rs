@@ -70,7 +70,7 @@ fn wrapped_labels_take_the_height_their_width_needs() {
     let wrap = Flow::Wrap { max_lines: 0 };
 
     ui.prepare();
-    let root = ui.root();
+    let root = ui.root(MAIN);
     // A minimum width larger than the column is kept and clipped to the column, so the label
     // trims at the width it measured.
     let trimmed = &root.children[2].children[0];
@@ -93,9 +93,9 @@ fn wrapped_labels_take_the_height_their_width_needs() {
         text_size(wrap, 150.0).y.ceil()
     );
 
-    ui.resize(Vector2::new(600.0, 300.0));
+    ui.resize(MAIN, Vector2::new(600.0, 300.0));
     ui.prepare();
-    let root = ui.root();
+    let root = ui.root(MAIN);
     assert_eq!(
         root.children[0].children[1].bounds.height(),
         text_size(wrap, 400.0).y.ceil()
@@ -127,7 +127,7 @@ fn shaped(run: impl FnOnce(&mut Run)) -> (Vector2, Text) {
 fn spans_shape_their_range_and_colors_do_not_reshape() {
     let mut ui = fixed(|_| label("Hello ").span(span("World").bold()).span("!").into());
     ui.prepare();
-    let NodeKind::Label { text, .. } = &ui.root().kind else {
+    let NodeKind::Label { text, .. } = &ui.root(MAIN).kind else {
         panic!()
     };
     assert_eq!(text.string, "Hello World!");
@@ -309,13 +309,13 @@ fn links() -> Ui<Links> {
         clicks: Vec::new(),
         count: 2,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     ui
 }
 
 fn links_label(ui: &Ui<Links>) -> &Node {
-    &ui.root().children[1]
+    &ui.root(MAIN).children[1]
 }
 
 /// The window rectangles of a link's text, one for each line.
@@ -349,18 +349,24 @@ fn links_are_clicked_where_their_text_is() {
     let label = links_label(&ui).id;
 
     send(&mut ui, Event::PointerMove(docs));
-    assert_eq!(ui.input.hovered_link, Some((label, 0)));
-    assert_eq!(ui.cursor(), Some(Cursor::Hand));
+    assert_eq!(ui.window(MAIN).input.hovered_link, Some((label, 0)));
+    assert_eq!(ui.cursor(MAIN), Some(Cursor::Hand));
     click_at(&mut ui, docs);
     click_at(&mut ui, center(help[1]));
     assert_eq!(ui.component().clicks, [0, 1]);
-    assert_eq!((ui.input.focused, ui.input.focused_link), (Some(label), 1));
+    assert_eq!(
+        (
+            ui.window(MAIN).input.focused,
+            ui.window(MAIN).input.focused_link
+        ),
+        (Some(label), 1)
+    );
 
     // Text outside the links is not a target.
     let plain = Vector2::new(links_label(&ui).bounds.left + 4.0, docs.y);
     send(&mut ui, Event::PointerMove(plain));
-    assert_eq!(ui.input.hovered_link, None);
-    assert_eq!(ui.cursor(), Some(Cursor::Arrow));
+    assert_eq!(ui.window(MAIN).input.hovered_link, None);
+    assert_eq!(ui.cursor(MAIN), Some(Cursor::Arrow));
     click_at(&mut ui, plain);
 
     // A press invokes a link only when released over the same link.
@@ -376,11 +382,14 @@ fn links_are_clicked_where_their_text_is() {
 fn each_link_is_a_tab_stop_and_enter_invokes_it() {
     let mut ui = links();
     let label = links_label(&ui).id;
-    let (a, b) = (ui.root().children[0].id, ui.root().children[2].id);
+    let (a, b) = (ui.root(MAIN).children[0].id, ui.root(MAIN).children[2].id);
     let mut stops = Vec::new();
     for _ in 0..4 {
         key(&mut ui, VirtualKey::Tab, false);
-        stops.push((ui.input.focused.unwrap(), ui.input.focused_link));
+        stops.push((
+            ui.window(MAIN).input.focused.unwrap(),
+            ui.window(MAIN).input.focused_link,
+        ));
     }
     assert_eq!(stops, [(a, 0), (label, 0), (label, 1), (b, 0)]);
     key(&mut ui, VirtualKey::Tab, true);
@@ -393,12 +402,18 @@ fn each_link_is_a_tab_stop_and_enter_invokes_it() {
     // Clicking another control starts its own stop, not the link the label had focused.
     let (help, b) = (
         center(link_rects(&ui, 1)[0]),
-        center(ui.root().children[2].bounds),
+        center(ui.root(MAIN).children[2].bounds),
     );
     click_at(&mut ui, help);
     click_at(&mut ui, b);
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!((ui.input.focused, ui.input.focused_link), (Some(label), 1));
+    assert_eq!(
+        (
+            ui.window(MAIN).input.focused,
+            ui.window(MAIN).input.focused_link
+        ),
+        (Some(label), 1)
+    );
 }
 
 #[test]
@@ -438,7 +453,11 @@ fn links_open_popups_and_focus_returns_to_the_same_link() {
     });
     let focus = |ui: &mut Ui<Popper>| {
         ui.prepare();
-        (focused_label(ui), ui.input.focused_link, open_popups(ui))
+        (
+            focused_label(ui),
+            ui.window(MAIN).input.focused_link,
+            open_popups(ui),
+        )
     };
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
@@ -463,22 +482,22 @@ fn removing_links_drops_their_focus_hover_and_press() {
     let label = links_label(&ui).id;
     let help = center(link_rects(&ui, 1)[0]);
     send(&mut ui, down(help));
-    assert_eq!(ui.input.focused_link, 1);
+    assert_eq!(ui.window(MAIN).input.focused_link, 1);
     ui.queue(LinkMessage::Count(1));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.input.focused, Some(label));
-    assert_eq!(ui.input.focused_link, 0);
-    assert_eq!(ui.input.pressed, None);
+    assert_eq!(ui.window(MAIN).input.focused, Some(label));
+    assert_eq!(ui.window(MAIN).input.focused_link, 0);
+    assert_eq!(ui.window(MAIN).input.pressed, None);
     present(&mut ui);
-    assert_eq!(ui.input.hovered_link, None);
+    assert_eq!(ui.window(MAIN).input.hovered_link, None);
     send(&mut ui, Event::PointerUp(help));
 
     // A label without links is not focusable.
     ui.queue(LinkMessage::Count(0));
     ui.update();
     ui.prepare();
-    assert_ne!(ui.input.focused, Some(label));
+    assert_ne!(ui.window(MAIN).input.focused, Some(label));
     assert!(ui.component().clicks.is_empty());
 }
 
@@ -541,14 +560,14 @@ fn text_fields_show_the_ibeam_even_while_dragging_away() {
     let outside = Vector2::new(bounds.right + 20.0, bounds.bottom + 20.0);
     // The fixture clicked the field, so the pointer starts inside the window.
     send(&mut ui, Event::PointerLeave);
-    assert_eq!(ui.cursor(), None);
+    assert_eq!(ui.cursor(MAIN), None);
     send(&mut ui, Event::PointerMove(inside));
-    assert_eq!(ui.cursor(), Some(Cursor::IBeam));
+    assert_eq!(ui.cursor(MAIN), Some(Cursor::IBeam));
     send(&mut ui, down(inside));
     send(&mut ui, Event::PointerMove(outside));
-    assert_eq!(ui.cursor(), Some(Cursor::IBeam));
+    assert_eq!(ui.cursor(MAIN), Some(Cursor::IBeam));
     send(&mut ui, Event::PointerUp(outside));
-    assert_eq!(ui.cursor(), Some(Cursor::Arrow));
+    assert_eq!(ui.cursor(MAIN), Some(Cursor::Arrow));
     send(&mut ui, Event::PointerLeave);
-    assert_eq!(ui.cursor(), None);
+    assert_eq!(ui.cursor(MAIN), None);
 }

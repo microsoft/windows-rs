@@ -58,7 +58,7 @@ fn picker() -> Ui<Picker> {
         toggles: 0,
         menu: 0,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
 }
 
@@ -70,7 +70,7 @@ fn named<'a>(tree: &'a AccessTree, name: &str) -> &'a AccessNode {
 }
 
 fn expand(ui: &mut Ui<Picker>, name: &str, open: bool) {
-    let id = named(&ui.access(), name).id;
+    let id = named(&ui.access(MAIN), name).id;
     send(
         ui,
         Event::Action {
@@ -83,7 +83,7 @@ fn expand(ui: &mut Ui<Picker>, name: &str, open: bool) {
 #[test]
 fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
     let mut ui = picker();
-    ui.access();
+    ui.access(MAIN);
     let (tree, _) = present(&mut ui).unwrap();
 
     // The combo box is its button: the anchor is not exposed separately, and the placeholder
@@ -160,7 +160,7 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
 #[test]
 fn expanding_clicks_only_when_the_state_differs() {
     let mut ui = picker();
-    ui.access();
+    ui.access(MAIN);
     let (tree, _) = present(&mut ui).unwrap();
     let details = named(&tree, "Details");
     assert_eq!(details.role, Some(Role::Button));
@@ -182,7 +182,7 @@ fn expanding_clicks_only_when_the_state_differs() {
 #[test]
 fn popup_anchors_follow_their_popup() {
     let mut ui = picker();
-    ui.access();
+    ui.access(MAIN);
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "more").expanded, Some(false));
 

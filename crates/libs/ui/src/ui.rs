@@ -1,28 +1,45 @@
 use super::*;
 use std::sync::Arc;
 
-/// The window-independent part of a running component: view, retained tree, layout, and input.
+/// Identifies a declared window for as long as it is declared.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct WindowId(pub u32);
+
+/// The window-independent part of a running component: view, retained trees, layout, and input.
 pub(crate) struct Ui<C: Component> {
     /// `None` once [`end`](Self::end) has taken it.
     component: Option<C>,
     text_system: TextSystem,
     queue: Queue<C::Message>,
     executor: Executor,
-    root: Option<Node>,
     ids: Ids,
+    pub clipboard: Rc<dyn Clipboard>,
+    palette: theme::Palette,
+    /// Whether the system allows animation.
+    animate: bool,
+    /// The caret blink interval, which new windows start with.
+    blink_interval: Option<Duration>,
+    /// The id passed to the last `Context::focus` call not yet resolved.
+    focus_request: Cell<Option<&'static str>>,
+    /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
+    exit: Cell<bool>,
+    windows: Vec<WindowState>,
+    stale_view: bool,
+}
+
+/// A declared window: its retained tree, layout, and input.
+pub(crate) struct WindowState {
+    id: WindowId,
+    root: Option<Node>,
     size: Vector2,
     pub input: Input,
-    pub clipboard: Rc<dyn Clipboard>,
     painted: Vec<Target>,
     /// Popups opened since the last view, which take focus once their content exists.
     opened: Vec<NodeId>,
     /// The modal overlays shown, in tree order, each with the focus to restore when it is removed.
     modals: Vec<(NodeId, Option<(NodeId, usize)>)>,
-    palette: theme::Palette,
     scale: f32,
     blink: Blink,
-    /// Whether the system allows animation.
-    animate: bool,
     /// Whether any viewport has a glide.
     gliding: bool,
     /// Whether the last frame painted a style change in progress.
@@ -30,10 +47,6 @@ pub(crate) struct Ui<C: Component> {
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
     tip: Tip,
-    /// The id passed to the last `Context::focus` call not yet resolved.
-    focus_request: Cell<Option<&'static str>>,
-    /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
-    exit: Cell<bool>,
     /// The window title declared by the view, if any.
     title: Option<String>,
     /// The close request handler declared by the view, if any.
@@ -42,12 +55,44 @@ pub(crate) struct Ui<C: Component> {
     access: Option<Arc<AccessTree>>,
     /// The snapshot of the last painted frame, published when the frame is submitted.
     painted_access: Option<AccessTree>,
-    stale_view: bool,
     stale_layout: bool,
     stale_frame: bool,
 }
 
+impl WindowState {
+    fn new(id: WindowId) -> Self {
+        Self {
+            id,
+            root: None,
+            size: Vector2::zero(),
+            input: Input::default(),
+            painted: Vec::new(),
+            opened: Vec::new(),
+            modals: Vec::new(),
+            scale: 1.0,
+            blink: Blink::default(),
+            gliding: false,
+            fading: false,
+            caret_reveal: None,
+            tip: Tip::default(),
+            title: None,
+            on_close: None,
+            access: None,
+            painted_access: None,
+            stale_layout: true,
+            stale_frame: true,
+        }
+    }
+}
+
 impl<C: Component> Ui<C> {
+    fn index(&self, id: WindowId) -> usize {
+        self.windows
+            .iter()
+            .position(|window| window.id == id)
+            .unwrap()
+    }
+
     /// Creates the core for a window whose clock reads `now`. Tasks call `waker`, from any
     /// thread, when the host should call [`tick`](Self::tick).
     pub fn new(text_system: TextSystem, component: C, now: Instant, waker: Waker) -> Self {
@@ -56,31 +101,15 @@ impl<C: Component> Ui<C> {
             text_system,
             queue: Rc::default(),
             executor: Executor::new(now, waker),
-            root: None,
             ids: Ids::default(),
-            size: Vector2::zero(),
-            input: Input::default(),
             clipboard: Rc::new(RefCell::new(None::<String>)),
-            painted: Vec::new(),
-            opened: Vec::new(),
-            modals: Vec::new(),
             palette: theme::LIGHT,
-            scale: 1.0,
-            blink: Blink::default(),
             animate: false,
-            gliding: false,
-            fading: false,
-            caret_reveal: None,
-            tip: Tip::default(),
+            blink_interval: None,
             focus_request: Cell::new(None),
             exit: Cell::new(false),
-            title: None,
-            on_close: None,
-            access: None,
-            painted_access: None,
+            windows: vec![WindowState::new(WindowId(0))],
             stale_view: true,
-            stale_layout: true,
-            stale_frame: true,
         };
         let mut context = Context::new(&ui.executor, &ui.queue, &ui.focus_request, &ui.exit);
         ui.component.as_mut().unwrap().start(&mut context);
@@ -96,25 +125,45 @@ impl<C: Component> Ui<C> {
         self.executor.run(now);
         self.update();
         self.prepare();
-        self.sync_tip();
-        if self.tip.id.is_some() && !self.tip.shown {
-            let now = self.executor.now();
-            if now >= *self.tip.due.get_or_insert(now + theme::TOOLTIP_DELAY) {
-                self.tip.shown = true;
-                self.stale_layout = true;
-                self.prepare();
+        for w in 0..self.windows.len() {
+            self.sync_tip(w);
+            if self.windows[w].tip.id.is_some() && !self.windows[w].tip.shown {
+                let now = self.executor.now();
+                if now
+                    >= *self.windows[w]
+                        .tip
+                        .due
+                        .get_or_insert(now + theme::TOOLTIP_DELAY)
+                {
+                    self.windows[w].tip.shown = true;
+                    self.windows[w].stale_layout = true;
+                    self.layout(w);
+                }
+            }
+            if self.windows[w].gliding {
+                self.glide(w);
+            }
+            if self.windows[w].fading {
+                self.windows[w].stale_frame = true;
+            }
+            let caret = self.blinking_caret(w);
+            if self.windows[w].blink.tick(caret, self.executor.now()) {
+                self.windows[w].stale_frame = true;
             }
         }
-        if self.gliding {
-            self.glide();
-        }
-        if self.fading {
-            self.stale_frame = true;
-        }
-        let caret = self.blinking_caret();
-        if self.blink.tick(caret, self.executor.now()) {
-            self.stale_frame = true;
-        }
+    }
+
+    /// The state of a declared window.
+    #[cfg(test)]
+    pub fn window(&self, id: WindowId) -> &WindowState {
+        &self.windows[self.index(id)]
+    }
+
+    /// The state of a declared window.
+    #[cfg(test)]
+    pub fn window_mut(&mut self, id: WindowId) -> &mut WindowState {
+        let w = self.index(id);
+        &mut self.windows[w]
     }
 
     /// Whether the component called [`Context::exit`]. The host closes the window without
@@ -131,14 +180,19 @@ impl<C: Component> Ui<C> {
     }
 
     /// The window title the view declares, if any.
-    pub fn title(&self) -> Option<&str> {
-        self.title.as_deref()
+    pub fn title(&self, id: WindowId) -> Option<&str> {
+        let w = self.index(id);
+        self.windows[w].title.as_deref()
     }
 
     /// The handler for a request to close the window, if the view declares one and the
     /// application is not exiting.
-    pub fn on_close(&self) -> Option<Callback<Placement>> {
-        self.on_close.clone().filter(|_| !self.exit.get())
+    pub fn on_close(&self, id: WindowId) -> Option<Callback<Placement>> {
+        let w = self.index(id);
+        self.windows[w]
+            .on_close
+            .clone()
+            .filter(|_| !self.exit.get())
     }
 
     /// When the host should next call [`tick`](Self::tick) if nothing else wakes it.
@@ -147,9 +201,13 @@ impl<C: Component> Ui<C> {
         // Animations normally advance with each presented frame; this keeps them going when a
         // frame is not presented.
         let frame = self.animating().then(|| now + Glide::FRAME);
-        let tip = self.tip.due.filter(|_| !self.tip.shown);
-        [self.executor.deadline(), self.blink.next(now), frame, tip]
+        let windows = self.windows.iter().flat_map(|window| {
+            let tip = window.tip.due.filter(|_| !window.tip.shown);
+            [window.blink.next(now), tip]
+        });
+        [self.executor.deadline(), frame]
             .into_iter()
+            .chain(windows)
             .flatten()
             .min()
     }
@@ -157,21 +215,23 @@ impl<C: Component> Ui<C> {
     /// Allows or disables animation, following the system setting.
     pub fn set_animate(&mut self, animate: bool) {
         self.animate = animate;
-        if !animate && self.gliding {
-            self.glide();
-        }
-        if !animate && self.fading {
-            self.stale_frame = true;
+        for w in 0..self.windows.len() {
+            if !animate && self.windows[w].gliding {
+                self.glide(w);
+            }
+            if !animate && self.windows[w].fading {
+                self.windows[w].stale_frame = true;
+            }
         }
     }
 
     /// Whether an animation needs another frame as soon as the display can show it.
     pub fn animating(&self) -> bool {
-        self.gliding || self.fading
+        (self.windows.iter()).any(|window| window.gliding || window.fading)
     }
 
     /// Moves gliding viewports to their offsets for the current time.
-    fn glide(&mut self) {
+    fn glide(&mut self, w: usize) {
         fn walk(node: &mut Node, now: Option<Instant>, active: &mut bool) -> bool {
             let mut moved = false;
             if let Some((offset, glide, max)) = node.scroller_mut()
@@ -198,33 +258,36 @@ impl<C: Component> Ui<C> {
         // Turning animation off finishes glides at once.
         let now = self.animate.then(|| self.executor.now());
         let mut active = false;
-        if let Some(root) = self.root.as_mut()
+        if let Some(root) = self.windows[w].root.as_mut()
             && walk(root, now, &mut active)
         {
-            self.stale_layout = true;
-            self.prepare();
+            self.windows[w].stale_layout = true;
+            self.layout(w);
         }
-        self.gliding = active;
+        self.windows[w].gliding = active;
     }
 
     /// Sets the time the caret spends shown, then hidden, or `None` for a steady caret.
     pub fn set_caret_blink(&mut self, interval: Option<Duration>) {
         let interval = interval.filter(|interval| !interval.is_zero());
-        if self.blink.interval != interval {
-            self.blink.interval = interval;
-            self.blink.restart();
-            self.stale_frame = true;
+        self.blink_interval = interval;
+        for window in &mut self.windows {
+            if window.blink.interval != interval {
+                window.blink.interval = interval;
+                window.blink.restart();
+                window.stale_frame = true;
+            }
         }
     }
 
     /// The caret that blinks: in the focused text field of a focused window, when no selection
     /// hides it. Its position is part of the key, so moving it restarts the blink.
-    fn blinking_caret(&self) -> Option<BlinkingCaret> {
-        if !self.input.window_focused {
+    fn blinking_caret(&self, w: usize) -> Option<BlinkingCaret> {
+        if !self.windows[w].input.window_focused {
             return None;
         }
-        let id = self.input.focused?;
-        let NodeKind::TextField(field) = &self.root.as_ref()?.find(id)?.kind else {
+        let id = self.windows[w].input.focused?;
+        let NodeKind::TextField(field) = &self.windows[w].root.as_ref()?.find(id)?.kind else {
             return None;
         };
         let composing = field
@@ -239,41 +302,48 @@ impl<C: Component> Ui<C> {
     }
 
     /// Sets the client size in device-independent pixels.
-    pub fn resize(&mut self, size: Vector2) {
-        if self.size != size {
-            self.size = size;
-            self.stale_layout = true;
+    pub fn resize(&mut self, id: WindowId, size: Vector2) {
+        let w = self.index(id);
+        if self.windows[w].size != size {
+            self.windows[w].size = size;
+            self.windows[w].stale_layout = true;
         }
     }
 
     /// Sets the device pixels per device-independent pixel, which layout rounds bounds to.
-    pub fn set_scale(&mut self, scale: f32) {
-        if self.scale != scale {
-            self.scale = scale;
-            self.stale_layout = true;
+    pub fn set_scale(&mut self, id: WindowId, scale: f32) {
+        let w = self.index(id);
+        if self.windows[w].scale != scale {
+            self.windows[w].scale = scale;
+            self.windows[w].stale_layout = true;
         }
     }
 
     /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
-    pub fn invalidate(&mut self) {
-        self.stale_frame = true;
+    pub fn invalidate(&mut self, id: WindowId) {
+        let w = self.index(id);
+        self.windows[w].stale_frame = true;
     }
 
     /// Selects the colors that roles resolve to.
     pub fn set_palette(&mut self, palette: theme::Palette) {
         if self.palette != palette {
             self.palette = palette;
-            self.stale_frame = true;
+            for window in &mut self.windows {
+                window.stale_frame = true;
+            }
         }
     }
 
-    pub fn needs_frame(&self) -> bool {
-        self.stale_view || self.stale_layout || self.stale_frame
+    pub fn needs_frame(&self, id: WindowId) -> bool {
+        let w = self.index(id);
+        self.stale_view || self.windows[w].stale_layout || self.windows[w].stale_frame
     }
 
     /// Applies an input event. The caller invokes the returned callbacks after releasing any
     /// borrow of this object, then calls [`update`](Self::update).
-    pub fn event(&mut self, event: Event) -> Effects {
+    pub fn event(&mut self, id: WindowId, event: Event) -> Effects {
+        let w = self.index(id);
         if self.exit.get() {
             return Effects::default();
         }
@@ -282,44 +352,49 @@ impl<C: Component> Ui<C> {
             event,
             Event::KeyDown { .. } | Event::Char(_) | Event::Compose { .. } | Event::Commit(_)
         ) {
-            self.blink.restart();
+            self.windows[w].blink.restart();
         }
         let mut effects = Effects::default();
         self.prepare();
-        let root = self.root.as_ref().unwrap();
-        let focused = self.input.focused;
-        if self.input.event(event, root, &mut effects) {
-            self.stale_frame = true;
+        let window = &mut self.windows[w];
+        let root = window.root.as_ref().unwrap();
+        let focused = window.input.focused;
+        if window.input.event(event, root, &mut effects) {
+            window.stale_frame = true;
         }
-        if focused != self.input.focused {
+        if focused != self.windows[w].input.focused {
             if let Some(id) = focused {
-                self.edit(id, None, &mut effects);
+                self.edit(w, id, None, &mut effects);
             }
-            if self.input.focus_visible
-                && let Some(id) = self.input.focused
+            if self.windows[w].input.focus_visible
+                && let Some(id) = self.windows[w].input.focused
             {
-                self.reveal(id);
+                self.reveal(w, id);
             }
         }
         for (id, scroll) in std::mem::take(&mut effects.scroll) {
-            self.scroll(id, scroll);
+            self.scroll(w, id, scroll);
         }
         for (id, edit) in std::mem::take(&mut effects.edits) {
-            self.edit(id, Some(edit), &mut effects);
+            self.edit(w, id, Some(edit), &mut effects);
         }
         for (id, open) in std::mem::take(&mut effects.popups) {
-            self.set_popup(id, open);
+            self.set_popup(w, id, open);
         }
         for (id, range) in std::mem::take(&mut effects.reveals) {
-            self.reveal_text(id, range);
+            self.reveal_text(w, id, range);
         }
         effects
     }
 
     /// Scrolls the views around a text field to show the lines of a range of its displayed
     /// text. A single-line field keeps showing its caret.
-    fn reveal_text(&mut self, id: NodeId, range: Range<usize>) {
-        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+    fn reveal_text(&mut self, w: usize, id: NodeId, range: Range<usize>) {
+        let Some(node) = self.windows[w]
+            .root
+            .as_mut()
+            .and_then(|root| root.find_mut(id))
+        else {
             return;
         };
         let NodeKind::TextField(field) = &mut node.kind else {
@@ -342,24 +417,24 @@ impl<C: Component> Ui<C> {
             node.bounds.right,
             origin.y + first.bottom.max(last.bottom) + theme::FIELD_PADDING_Y,
         );
-        self.reveal_rect(id, rect);
+        self.reveal_rect(w, id, rect);
     }
 
     /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
     /// leaves; moving straight to another element with a tooltip shows its tooltip at once.
-    fn sync_tip(&mut self) {
-        let id = self.input.tooltip();
-        if id == self.tip.id {
+    fn sync_tip(&mut self, w: usize) {
+        let id = self.windows[w].input.tooltip();
+        if id == self.windows[w].tip.id {
             return;
         }
-        let shown = self.tip.shown;
-        self.tip = Tip {
+        let shown = self.windows[w].tip.shown;
+        self.windows[w].tip = Tip {
             id,
             shown: shown && id.is_some(),
             ..Tip::default()
         };
         if shown {
-            self.stale_layout = true;
+            self.windows[w].stale_layout = true;
         }
     }
 
@@ -372,31 +447,40 @@ impl<C: Component> Ui<C> {
         let tag = self.focus_request.take()?;
         let mut effects = Effects::default();
         self.prepare();
-        let root = self.root.as_ref().unwrap();
-        let scope = root.top_popup().map_or(root, |(_, content)| content);
-        let Some(target) = scope.focusable_tagged(tag) else {
+        let found = self.windows.iter().enumerate().find_map(|(w, window)| {
+            let root = window.root.as_ref().unwrap();
+            let scope = root.top_popup().map_or(root, |(_, content)| content);
+            Some((w, scope.focusable_tagged(tag)?))
+        });
+        let Some((w, target)) = found else {
             return Some(effects);
         };
-        let focused = self.input.focused;
-        if (focused, self.input.focused_link) != (Some(target), 0) {
-            self.input.focus_stop((target, 0));
-            self.input.remember(root);
-            self.blink.restart();
-            self.stale_frame = true;
+        let window = &mut self.windows[w];
+        let root = window.root.as_ref().unwrap();
+        let focused = window.input.focused;
+        if (focused, window.input.focused_link) != (Some(target), 0) {
+            window.input.focus_stop((target, 0));
+            window.input.remember(root);
+            window.blink.restart();
+            window.stale_frame = true;
             if let Some(id) = focused.filter(|id| *id != target) {
-                self.edit(id, None, &mut effects);
+                self.edit(w, id, None, &mut effects);
             }
         }
-        self.reveal(target);
+        self.reveal(w, target);
         Some(effects)
     }
 
     /// Opens or closes a popup. Closing returns focus from its content to where it was before
     /// the popup opened.
-    fn set_popup(&mut self, id: NodeId, open: bool) {
-        let focused = self.input.focused;
-        let focused_link = self.input.focused_link;
-        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+    fn set_popup(&mut self, w: usize, id: NodeId, open: bool) {
+        let focused = self.windows[w].input.focused;
+        let focused_link = self.windows[w].input.focused_link;
+        let Some(node) = self.windows[w]
+            .root
+            .as_mut()
+            .and_then(|root| root.find_mut(id))
+        else {
             return;
         };
         let NodeKind::Popup(state) = &mut node.kind else {
@@ -408,8 +492,8 @@ impl<C: Component> Ui<C> {
             return;
         }
         if open
-            && let Some(&(modal, _)) = self.modals.last()
-            && let Some(root) = self.root.as_ref()
+            && let Some(&(modal, _)) = self.windows[w].modals.last()
+            && let Some(root) = self.windows[w].root.as_ref()
             && !root
                 .find(modal)
                 .and_then(Node::popup_content)
@@ -417,7 +501,11 @@ impl<C: Component> Ui<C> {
         {
             return;
         }
-        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+        let Some(node) = self.windows[w]
+            .root
+            .as_mut()
+            .and_then(|root| root.find_mut(id))
+        else {
             return;
         };
         let NodeKind::Popup(state) = &mut node.kind else {
@@ -426,7 +514,7 @@ impl<C: Component> Ui<C> {
         state.open = open;
         if open {
             state.restore = focused.map(|focused| (focused, focused_link));
-            self.opened.push(id);
+            self.windows[w].opened.push(id);
         } else {
             let restore = state.restore.take();
             let inside = focused.is_none_or(|focused| {
@@ -435,8 +523,8 @@ impl<C: Component> Ui<C> {
                     .is_some_and(|content| content.find(focused).is_some())
             });
             if inside {
-                self.input.focused = restore.map(|(id, _)| id);
-                self.input.focused_link = restore.map_or(0, |(_, link)| link);
+                self.windows[w].input.focused = restore.map(|(id, _)| id);
+                self.windows[w].input.focused_link = restore.map_or(0, |(_, link)| link);
             }
         }
         self.stale_view = true;
@@ -445,24 +533,34 @@ impl<C: Component> Ui<C> {
     /// Follows the modal overlays a new view declares. Focus moves into one that appears, and
     /// returns to where it was when one is removed while focus was inside it. Showing a modal
     /// overlay closes the popups outside it.
-    fn sync_modals(&mut self, root: &mut Node) {
+    fn sync_modals(&mut self, w: usize, root: &mut Node) {
         let current = root.modals();
         let mut shown = Vec::new();
-        for (id, restore) in std::mem::take(&mut self.modals).into_iter().rev() {
+        for (id, restore) in std::mem::take(&mut self.windows[w].modals)
+            .into_iter()
+            .rev()
+        {
             if current.contains(&id) {
                 shown.insert(0, (id, restore));
-            } else if self.input.focused.is_none_or(|id| root.find(id).is_none()) {
+            } else if self.windows[w]
+                .input
+                .focused
+                .is_none_or(|id| root.find(id).is_none())
+            {
                 // Innermost first, so a restore target inside an outer overlay that is also
                 // removed gives way to the outer overlay's.
-                self.input.focused = restore.map(|(id, _)| id);
-                self.input.focused_link = restore.map_or(0, |(_, link)| link);
+                self.windows[w].input.focused = restore.map(|(id, _)| id);
+                self.windows[w].input.focused_link = restore.map_or(0, |(_, link)| link);
             }
         }
         for id in current {
             if shown.iter().any(|(shown, _)| *shown == id) {
                 continue;
             }
-            let restore = self.input.focused.map(|id| (id, self.input.focused_link));
+            let restore = self.windows[w]
+                .input
+                .focused
+                .map(|id| (id, self.windows[w].input.focused_link));
             for popup in root.open_popups() {
                 // A popup inside one closed earlier is already gone.
                 let Some(node) = root.find(popup) else {
@@ -474,23 +572,24 @@ impl<C: Component> Ui<C> {
                 }
             }
             let content = root.find(id).and_then(Node::popup_content).unwrap();
-            self.input.focused = content.focusables().first().copied();
-            self.input.focused_link = 0;
+            self.windows[w].input.focused = content.focusables().first().copied();
+            self.windows[w].input.focused_link = 0;
             shown.push((id, restore));
         }
-        self.modals = shown;
+        self.windows[w].modals = shown;
     }
 
     /// Applies an edit to a text field, or commits its composition when `edit` is `None`.
-    fn edit(&mut self, id: NodeId, edit: Option<Edit>, effects: &mut Effects) {
-        let Some(root) = self.root.as_mut() else {
+    fn edit(&mut self, w: usize, id: NodeId, edit: Option<Edit>, effects: &mut Effects) {
+        let window = &mut self.windows[w];
+        let Some(root) = window.root.as_mut() else {
             return;
         };
         // A page is the height of the innermost scroll view containing the field.
         let view = scroll_ancestor(root, id);
         let page = view
             .and_then(|view| root.find(view))
-            .map_or(self.size.y, |view| view.bounds.height());
+            .map_or(window.size.y, |view| view.bounds.height());
         let Some(Node {
             kind: NodeKind::TextField(field),
             ..
@@ -500,7 +599,7 @@ impl<C: Component> Ui<C> {
         };
         let outcome = match edit {
             Some(edit) => {
-                self.caret_reveal = Some(id);
+                window.caret_reveal = Some(id);
                 field.apply(edit, &*self.clipboard, &self.text_system, page)
             }
             None => field.commit_composition(),
@@ -509,12 +608,15 @@ impl<C: Component> Ui<C> {
         if outcome.paged != 0.0
             && let Some(view) = view
         {
-            self.scroll(view, Scroll::By(outcome.paged as f64));
+            self.scroll(w, view, Scroll::By(outcome.paged as f64));
         }
         let Some(Node {
             kind: NodeKind::TextField(field),
             ..
-        }) = self.root.as_mut().and_then(|root| root.find_mut(id))
+        }) = self.windows[w]
+            .root
+            .as_mut()
+            .and_then(|root| root.find_mut(id))
         else {
             return;
         };
@@ -527,26 +629,28 @@ impl<C: Component> Ui<C> {
             self.stale_view = true;
         }
         effects.cancel_composition |= outcome.cancel_composition;
-        self.stale_layout = true;
+        self.windows[w].stale_layout = true;
     }
 
     /// The pointer's shape, or `None` when the pointer is outside the window.
-    pub fn cursor(&self) -> Option<Cursor> {
-        self.input.cursor()
+    pub fn cursor(&self, id: WindowId) -> Option<Cursor> {
+        let w = self.index(id);
+        self.windows[w].input.cursor()
     }
 
     /// The focused text field and its caret, which positions IME windows.
-    pub fn text_input(&mut self) -> Option<(NodeId, Rect)> {
+    pub fn text_input(&mut self, id: WindowId) -> Option<(NodeId, Rect)> {
+        let w = self.index(id);
         self.prepare();
-        let id = self.input.focused?;
-        let node = self.root.as_mut()?.find_mut(id)?;
+        let id = self.windows[w].input.focused?;
+        let node = self.windows[w].root.as_mut()?.find_mut(id)?;
         Some((id, field_caret(node, &self.text_system)?))
     }
 
     /// Scrolls every scroll view containing a node, innermost first, until the node is in view
     /// or as much of it as fits, starting from its top.
-    fn reveal(&mut self, id: NodeId) {
-        let Some(rect) = self
+    fn reveal(&mut self, w: usize, id: NodeId) {
+        let Some(rect) = self.windows[w]
             .root
             .as_ref()
             .and_then(|root| root.find(id))
@@ -554,13 +658,14 @@ impl<C: Component> Ui<C> {
         else {
             return;
         };
-        self.reveal_rect(id, rect);
+        self.reveal_rect(w, id, rect);
     }
 
     /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
     /// the node, is in view or as much of it as fits, starting from its top.
-    fn reveal_rect(&mut self, id: NodeId, mut rect: Rect) {
-        let root = self.root.as_mut().unwrap();
+    fn reveal_rect(&mut self, w: usize, id: NodeId, mut rect: Rect) {
+        let window = &mut self.windows[w];
+        let root = window.root.as_mut().unwrap();
         let Some(ancestors) = root.ancestors(id) else {
             return;
         };
@@ -596,14 +701,18 @@ impl<C: Component> Ui<C> {
                 scroll.glide = None;
                 scroll.offset = offset;
                 rect = rect.offset(0.0, -delta);
-                self.stale_layout = true;
+                window.stale_layout = true;
             }
         }
     }
 
     /// Changes a list's or scroll view's offset against its current layout.
-    fn scroll(&mut self, id: NodeId, scroll: Scroll) {
-        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+    fn scroll(&mut self, w: usize, id: NodeId, scroll: Scroll) {
+        let Some(node) = self.windows[w]
+            .root
+            .as_mut()
+            .and_then(|root| root.find_mut(id))
+        else {
             return;
         };
         let Some((offset, glide, max)) = node.scroller_mut() else {
@@ -621,11 +730,11 @@ impl<C: Component> Ui<C> {
                     to: target,
                     start: None,
                 });
-                self.gliding = true;
+                self.windows[w].gliding = true;
                 return;
             }
             *offset = target;
-            self.stale_layout = true;
+            self.windows[w].stale_layout = true;
             return;
         }
         // Keyboard, scrollbar, and reveal moves are immediate.
@@ -640,7 +749,7 @@ impl<C: Component> Ui<C> {
             let offset = offset.clamp(0.0, state.max_offset(bounds.height()));
             if offset != state.offset {
                 state.offset = offset;
-                self.stale_layout = true;
+                self.windows[w].stale_layout = true;
             }
             return;
         }
@@ -667,7 +776,7 @@ impl<C: Component> Ui<C> {
         let offset = offset.clamp(0.0, list.max_offset(viewport));
         if offset != list.offset {
             list.offset = offset;
-            self.stale_layout = true;
+            self.windows[w].stale_layout = true;
         }
     }
 
@@ -696,7 +805,7 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Brings the retained tree and layout up to date.
+    /// Brings the retained trees and layouts up to date.
     pub fn prepare(&mut self) {
         if self.component.is_none() {
             return;
@@ -704,69 +813,86 @@ impl<C: Component> Ui<C> {
         if self.stale_view {
             self.stale_view = false;
             let mut context = ViewContext::new(Rc::clone(&self.queue));
-            let mut element = self.component.as_ref().unwrap().view(&mut context);
-            (self.title, self.on_close) = (None, None);
-            if let Kind::Window(window) = element.kind {
-                let WindowData {
-                    content,
-                    title,
-                    on_close,
-                } = *window;
-                (element, self.title, self.on_close) = (content, title, on_close);
-            }
-            let mut root = reconcile(self.root.take(), element, &mut self.ids, true);
-            self.sync_modals(&mut root);
-            for id in std::mem::take(&mut self.opened) {
-                let first = root
-                    .find(id)
-                    .and_then(Node::popup_content)
-                    .and_then(|content| content.focusables().first().copied());
-                if first.is_some() {
-                    self.input.focused = first;
-                    self.input.focused_link = 0;
-                }
-            }
-            self.input.remember(&root);
-            self.root = Some(root);
-            self.stale_layout = true;
+            let element = self.component.as_ref().unwrap().view(&mut context);
+            self.reconcile_window(0, element);
         }
+        for w in 0..self.windows.len() {
+            self.layout(w);
+        }
+    }
 
-        if self.stale_layout {
-            self.stale_layout = false;
-            let root = self.root.as_mut().unwrap();
+    /// Reconciles a window's tree with its declaration.
+    fn reconcile_window(&mut self, w: usize, mut element: Element) {
+        let window = &mut self.windows[w];
+        (window.title, window.on_close) = (None, None);
+        if let Kind::Window(data) = element.kind {
+            let WindowData {
+                content,
+                title,
+                on_close,
+            } = *data;
+            (element, window.title, window.on_close) = (content, title, on_close);
+        }
+        let mut root = reconcile(window.root.take(), element, &mut self.ids, true);
+        self.sync_modals(w, &mut root);
+        let window = &mut self.windows[w];
+        for id in std::mem::take(&mut window.opened) {
+            let first = root
+                .find(id)
+                .and_then(Node::popup_content)
+                .and_then(|content| content.focusables().first().copied());
+            if first.is_some() {
+                window.input.focused = first;
+                window.input.focused_link = 0;
+            }
+        }
+        window.input.remember(&root);
+        window.root = Some(root);
+        window.stale_layout = true;
+    }
+
+    /// Brings a window's layout up to date.
+    fn layout(&mut self, w: usize) {
+        if self.component.is_none() {
+            return;
+        }
+        let window = &mut self.windows[w];
+        if window.stale_layout {
+            window.stale_layout = false;
+            let root = window.root.as_mut().unwrap();
             let fit = layout::Fit {
                 text_system: &self.text_system,
-                window: self.size.x,
-                scale: self.scale,
+                window: window.size.x,
+                scale: window.scale,
             };
-            layout::measure(root, self.size.x, &fit);
+            layout::measure(root, window.size.x, &fit);
             let mut realize = layout::Realize {
                 component: self.component.as_ref().unwrap(),
                 ids: &mut self.ids,
                 fit,
             };
-            let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
-            layout::arrange(root, window, &mut realize);
-            layout::arrange_popups(root, window, &mut realize);
-            let text = (self.tip.id)
-                .filter(|_| self.tip.shown)
+            let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+            layout::arrange(root, bounds, &mut realize);
+            layout::arrange_popups(root, bounds, &mut realize);
+            let text = (window.tip.id)
+                .filter(|_| window.tip.shown)
                 .and_then(|id| root.find(id))
                 .and_then(|node| Some((node.bounds, node.tooltip.clone()?)));
-            self.tip.node = text.map(|(anchor, text)| {
-                let mut node = reconcile(self.tip.node.take(), tooltip(text), realize.ids, true);
-                let width = theme::TOOLTIP_MAX_WIDTH.min(self.size.x);
+            window.tip.node = text.map(|(anchor, text)| {
+                let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, true);
+                let width = theme::TOOLTIP_MAX_WIDTH.min(window.size.x);
                 layout::measure(&mut node, width, &fit);
-                let bounds = layout::place(anchor, &node, window);
-                layout::arrange(&mut node, bounds, &mut realize);
+                let place = layout::place(anchor, &node, bounds);
+                layout::arrange(&mut node, place, &mut realize);
                 node
             });
             // Realizing list rows can retire nodes, so input is checked after layout.
-            self.input.retain(root);
-            self.stale_frame = true;
+            window.input.retain(root);
+            window.stale_frame = true;
         }
 
-        if let Some(id) = self.caret_reveal.take()
-            && let Some(caret) = self
+        if let Some(id) = self.windows[w].caret_reveal.take()
+            && let Some(caret) = self.windows[w]
                 .root
                 .as_mut()
                 .and_then(|root| root.find_mut(id))
@@ -779,86 +905,95 @@ impl<C: Component> Ui<C> {
                 caret.right,
                 caret.bottom + theme::FIELD_PADDING_Y,
             );
-            self.reveal_rect(id, rect);
-            if self.stale_layout {
-                self.prepare();
-            }
+            self.reveal_rect(w, id, rect);
+            self.layout(w);
         }
     }
 
     /// Draws the current tree and records its hit-test geometry for [`submitted`](Self::submitted).
-    pub fn paint(&mut self, surface: &dyn Surface) {
+    pub fn paint(&mut self, id: WindowId, surface: &dyn Surface) {
+        let w = self.index(id);
         self.prepare();
-        self.stale_frame = false;
-        let root = self.root.as_mut().unwrap();
+        let window = &mut self.windows[w];
+        window.stale_frame = false;
+        let root = window.root.as_mut().unwrap();
         let painter = paint::Painter {
             surface,
             palette: &self.palette,
-            input: &self.input,
+            input: &window.input,
             text_system: &self.text_system,
-            caret: self.blink.visible(),
+            caret: window.blink.visible(),
             now: self.executor.now(),
             animate: self.animate,
             fading: Cell::new(false),
-            clip: Cell::new(Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y)),
+            clip: Cell::new(Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y)),
         };
-        self.fading = painter.paint(root, self.tip.node.as_mut());
-        self.painted.clear();
-        let clip = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
-        collect_targets(root, clip, &mut self.painted, self.scale);
-        collect_popups(root, clip, &mut self.painted, self.scale);
-        if self.access.is_some() {
-            self.painted_access = Some(self.build_access());
+        window.fading = painter.paint(root, window.tip.node.as_mut());
+        window.painted.clear();
+        let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        collect_targets(root, clip, &mut window.painted, window.scale);
+        collect_popups(root, clip, &mut window.painted, window.scale);
+        if self.windows[w].access.is_some() {
+            self.windows[w].painted_access = Some(self.build_access(w));
         }
     }
 
     /// Publishes the geometry of the last painted frame once it has been submitted. Once
     /// assistive technology has asked for a snapshot, also returns the frame's snapshot and what
     /// changed since the last one.
-    pub fn submitted(&mut self) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
-        if self.input.submitted(std::mem::take(&mut self.painted)) {
-            self.stale_frame = true;
+    pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
+        let w = self.index(id);
+        let window = &mut self.windows[w];
+        if window.input.submitted(std::mem::take(&mut window.painted)) {
+            window.stale_frame = true;
         }
-        let tree = self.painted_access.take()?;
-        let events = tree.changes(self.access.as_ref().unwrap());
+        let tree = self.windows[w].painted_access.take()?;
+        let events = tree.changes(self.windows[w].access.as_ref().unwrap());
         let tree = Arc::new(tree);
-        self.access = Some(Arc::clone(&tree));
+        self.windows[w].access = Some(Arc::clone(&tree));
         Some((tree, events))
     }
 
     /// Discards the last painted frame after drawing or presentation failed.
-    pub fn discard(&mut self) {
-        self.painted.clear();
-        self.painted_access = None;
-        self.stale_frame = true;
+    pub fn discard(&mut self, id: WindowId) {
+        let w = self.index(id);
+        self.windows[w].painted.clear();
+        self.windows[w].painted_access = None;
+        self.windows[w].stale_frame = true;
     }
 
     /// The last published accessibility snapshot. The first call builds one from the current
     /// layout; from then on, each painted frame builds one, published when it is submitted.
-    pub fn access(&mut self) -> Arc<AccessTree> {
-        if self.access.is_none() {
+    pub fn access(&mut self, id: WindowId) -> Arc<AccessTree> {
+        let w = self.index(id);
+        if self.windows[w].access.is_none() {
             self.prepare();
-            self.access = Some(Arc::new(self.build_access()));
+            self.windows[w].access = Some(Arc::new(self.build_access(w)));
         }
-        Arc::clone(self.access.as_ref().unwrap())
+        Arc::clone(self.windows[w].access.as_ref().unwrap())
     }
 
-    fn build_access(&self) -> AccessTree {
-        let focused = self.input.focused.filter(|_| self.input.window_focused);
-        let focused = focused.map(|id| (id, self.input.focused_link));
-        let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
-        AccessTree::build(self.root.as_ref().unwrap(), window, focused)
+    fn build_access(&self, w: usize) -> AccessTree {
+        let focused = self.windows[w]
+            .input
+            .focused
+            .filter(|_| self.windows[w].input.window_focused);
+        let focused = focused.map(|id| (id, self.windows[w].input.focused_link));
+        let window = Rect::from_xywh(0.0, 0.0, self.windows[w].size.x, self.windows[w].size.y);
+        AccessTree::build(self.windows[w].root.as_ref().unwrap(), window, focused)
     }
 
     #[cfg(test)]
-    pub fn root(&self) -> &Node {
-        self.root.as_ref().unwrap()
+    pub fn root(&self, id: WindowId) -> &Node {
+        let w = self.index(id);
+        self.windows[w].root.as_ref().unwrap()
     }
 
     /// The text of the shown tooltip and where it was placed.
     #[cfg(test)]
-    pub fn shown_tooltip(&self) -> Option<(String, Rect)> {
-        let node = self.tip.node.as_ref()?;
+    pub fn shown_tooltip(&self, id: WindowId) -> Option<(String, Rect)> {
+        let w = self.index(id);
+        let node = self.windows[w].tip.node.as_ref()?;
         let NodeKind::Label { text, .. } = &node.children[0].kind else {
             unreachable!();
         };

@@ -78,9 +78,9 @@ pub(super) fn form_with(policy: Policy, area: Option<f32>) -> Ui<Form> {
         area,
         enabled: true,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
-    let bounds = ui.root().children[0].bounds;
+    let bounds = ui.root(MAIN).children[0].bounds;
     click_at(&mut ui, Vector2::new(bounds.left + 2.0, bounds.top + 2.0));
     ui
 }
@@ -102,7 +102,7 @@ pub(super) fn field_node(ui: &Ui<Form>) -> &Node {
         }
         node.children.iter().find_map(find)
     }
-    find(ui.root()).unwrap()
+    find(ui.root(MAIN)).unwrap()
 }
 
 /// The lines of the field's text as painted in a new frame.
@@ -113,7 +113,7 @@ pub(super) fn field_lines(ui: &mut Ui<Form>) -> Vec<LineBox> {
 
 /// The caret in window coordinates relative to the top left of the field's text.
 pub(super) fn caret_in_text(ui: &mut Ui<Form>) -> Rect {
-    let (_, caret) = ui.text_input().unwrap();
+    let (_, caret) = ui.text_input(MAIN).unwrap();
     let bounds = field_node(ui).bounds;
     caret.offset(
         -(bounds.left + theme::FIELD_PADDING_X),
@@ -123,7 +123,7 @@ pub(super) fn caret_in_text(ui: &mut Ui<Form>) -> Rect {
 
 pub(super) fn scroll_offset(ui: &Ui<Form>) -> f64 {
     let mut offset = None;
-    ui.root().visit(&mut |node| {
+    ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::Scroll(scroll) = &node.kind {
             offset = Some(scroll.offset);
         }
@@ -132,7 +132,7 @@ pub(super) fn scroll_offset(ui: &Ui<Form>) -> f64 {
 }
 
 pub(super) fn viewport(ui: &Ui<Form>) -> Rect {
-    ui.root().children[0].bounds
+    ui.root(MAIN).children[0].bounds
 }
 
 #[test]
@@ -423,7 +423,7 @@ fn editing_reveals_the_caret_in_the_scroll_view() {
     present(&mut ui);
     ctrl(&mut ui, VirtualKey::End);
     type_text(&mut ui, "end");
-    let (_, caret) = ui.text_input().unwrap();
+    let (_, caret) = ui.text_input(MAIN).unwrap();
     let view = viewport(&ui);
     assert!(scroll_offset(&ui) > 0.0);
     assert!(caret.top >= view.top && caret.bottom <= view.bottom);
@@ -487,7 +487,10 @@ pub(super) fn set_value(ui: &mut Ui<Form>, value: &str) {
 #[test]
 fn typing_reports_each_edit_and_the_declaration_decides_the_text() {
     let mut ui = form(Policy::Accept);
-    assert_eq!(ui.input.focused, Some(ui.root().children[0].id));
+    assert_eq!(
+        ui.window(MAIN).input.focused,
+        Some(ui.root(MAIN).children[0].id)
+    );
     type_text(&mut ui, "ab");
     assert_eq!(ui.component().value, "ab");
     assert_eq!(ui.component().changes, 2);
@@ -633,11 +636,14 @@ fn composition_is_displayed_until_committed() {
             cursor: 1,
         },
     );
-    let effects = ui.event(Event::KeyDown {
-        key: VirtualKey::Tab,
-        shift: false,
-        ctrl: false,
-    });
+    let effects = ui.event(
+        MAIN,
+        Event::KeyDown {
+            key: VirtualKey::Tab,
+            shift: false,
+            ctrl: false,
+        },
+    );
     assert!(effects.cancel_composition);
     for call in effects.calls {
         call();
@@ -652,7 +658,7 @@ fn pointer_drag_selects_against_the_submitted_layout() {
     let mut ui = form(Policy::Accept);
     type_text(&mut ui, "abcdef");
     present(&mut ui);
-    let field_bounds = ui.root().children[0].bounds;
+    let field_bounds = ui.root(MAIN).children[0].bounds;
     let y = field_bounds.top + field_bounds.height() / 2.0;
     send(&mut ui, down(Vector2::new(field_bounds.left + 2.0, y)));
     send(
@@ -675,8 +681,8 @@ fn pointer_drag_selects_against_the_submitted_layout() {
 fn long_text_scrolls_to_keep_the_caret_visible() {
     let mut ui = form(Policy::Accept);
     type_text(&mut ui, &"x".repeat(100));
-    let (_, caret) = ui.text_input().unwrap();
-    let bounds = ui.root().children[0].bounds;
+    let (_, caret) = ui.text_input(MAIN).unwrap();
+    let bounds = ui.root(MAIN).children[0].bounds;
     assert!(field(&mut ui).scroll > 0.0);
     assert!(caret.left > bounds.left + theme::FIELD_PADDING_X);
     assert!(caret.left <= bounds.right - theme::FIELD_PADDING_X);

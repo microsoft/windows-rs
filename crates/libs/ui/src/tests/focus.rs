@@ -70,7 +70,7 @@ fn focuser() -> Ui<Focuser> {
         extra: false,
         task: None,
     });
-    ui.resize(Vector2::new(300.0, 400.0));
+    ui.resize(MAIN, Vector2::new(300.0, 400.0));
     present(&mut ui);
     ui
 }
@@ -93,7 +93,7 @@ fn request(ui: &mut Ui<Focuser>, message: FocusMessage) {
 
 /// The focused node's id, or its label for nodes without one.
 fn focused_id(ui: &Ui<Focuser>) -> Option<String> {
-    let node = ui.root().find(ui.input.focused?).unwrap();
+    let node = ui.root(MAIN).find(ui.window(MAIN).input.focused?).unwrap();
     Some(node.tag.map_or_else(|| label_of(node), str::to_string))
 }
 
@@ -102,13 +102,13 @@ fn focus_requests_find_the_first_focusable_element_with_the_id() {
     let mut ui = focuser();
     request(&mut ui, FocusMessage::Focus("go"));
     assert_eq!(focused_id(&ui).as_deref(), Some("go"));
-    assert!(!ui.input.focus_visible);
+    assert!(!ui.window(MAIN).input.focus_visible);
 
     // An id on a container focuses the first focusable element inside it.
     request(&mut ui, FocusMessage::Focus("panel"));
     assert_eq!(focused_id(&ui).as_deref(), Some("Inner"));
     let mut offset = 0.0;
-    ui.root().visit(&mut |node| {
+    ui.root(MAIN).visit(&mut |node| {
         if let NodeKind::Scroll(scroll) = &node.kind {
             offset = scroll.offset;
         }
@@ -134,7 +134,7 @@ fn focus_requests_stay_inside_an_open_popup() {
     let mut ui = focuser();
     request(&mut ui, FocusMessage::Focus("open"));
     key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(ui.root().open_popups().len(), 1);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
     assert_eq!(focused_id(&ui).as_deref(), Some("A"));
 
     request(&mut ui, FocusMessage::Focus("go"));
@@ -176,7 +176,7 @@ fn tasks_request_focus_on_the_window_clock() {
     request(&mut ui, FocusMessage::Later(100, "go"));
     ui.tick(at(99));
     settle(&mut ui);
-    assert_eq!(ui.input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused, None);
     ui.tick(at(100));
     settle(&mut ui);
     assert_eq!(focused_id(&ui).as_deref(), Some("go"));
@@ -250,9 +250,9 @@ fn disabled_containers_disable_everything_inside() {
         value: String::new(),
         log: Vec::new(),
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
-    let gated: Vec<_> = ui.root().children[0]
+    let gated: Vec<_> = ui.root(MAIN).children[0]
         .children
         .iter()
         .map(|node| (node.id, node.bounds))
@@ -270,28 +270,28 @@ fn disabled_containers_disable_everything_inside() {
 
     // Focus the field, then disable the container: focus leaves for the outside button.
     click_at(&mut ui, center(1));
-    assert_eq!(ui.input.focused, Some(gated[1].0));
+    assert_eq!(ui.window(MAIN).input.focused, Some(gated[1].0));
     ui.queue(GateMessage::Enable(false));
     ui.update();
     present(&mut ui);
-    let outside = ui.root().children[1].id;
-    assert_eq!(ui.input.focused, Some(outside));
+    let outside = ui.root(MAIN).children[1].id;
+    assert_eq!(ui.window(MAIN).input.focused, Some(outside));
     ui.component_mut().log.clear();
 
     // Disabled controls show no pointer feedback.
     for index in 1..4 {
         send(&mut ui, Event::PointerMove(center(index)));
-        assert_eq!(ui.cursor(), Some(Cursor::Arrow));
-        assert_eq!(ui.input.hovered_row, None);
+        assert_eq!(ui.cursor(MAIN), Some(Cursor::Arrow));
+        assert_eq!(ui.window(MAIN).input.hovered_row, None);
     }
 
     for index in 0..4 {
         click_at(&mut ui, center(index));
     }
     send(&mut ui, Event::Char('x'));
-    assert_eq!(ui.input.focused, Some(outside));
+    assert_eq!(ui.window(MAIN).input.focused, Some(outside));
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(outside));
+    assert_eq!(ui.window(MAIN).input.focused, Some(outside));
     assert!(ui.component().log.is_empty(), "{:?}", ui.component().log);
 
     // The disabled list still scrolls.
@@ -303,7 +303,7 @@ fn disabled_containers_disable_everything_inside() {
         },
     );
     ui.update();
-    let list = &ui.root().children[0].children[3];
+    let list = &ui.root(MAIN).children[0].children[3];
     assert!(list.scroll_range().unwrap().0 > 0.0);
 
     ui.queue(GateMessage::Enable(true));
@@ -312,7 +312,7 @@ fn disabled_containers_disable_everything_inside() {
     for index in 0..4 {
         click_at(&mut ui, center(index));
         if index == 1 {
-            assert_eq!(ui.input.focused, Some(gated[1].0));
+            assert_eq!(ui.window(MAIN).input.focused, Some(gated[1].0));
         }
     }
     let log = &ui.component().log;
@@ -415,7 +415,7 @@ fn key_bindings_route_from_focus_outward() {
         area: String::new(),
         log: Vec::new(),
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     let (left, enter) = (VirtualKey::Left, VirtualKey::Enter);
     let save = (VirtualKey::Letter(b'S'), false, true);
@@ -553,10 +553,10 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
         clicks: Vec::new(),
         hide_last: false,
     });
-    ui.resize(Vector2::new(300.0, 300.0));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     let ids = |ui: &Ui<Rover>| {
-        let root = ui.root();
+        let root = ui.root(MAIN);
         let select = &root.children[1].children;
         let focus = &root.children[2].children;
         (
@@ -575,74 +575,74 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
 
     // Tab enters each group once, at its first item.
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(before));
+    assert_eq!(ui.window(MAIN).input.focused, Some(before));
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(ui.window(MAIN).input.focused, Some(a));
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(f1));
+    assert_eq!(ui.window(MAIN).input.focused, Some(f1));
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(ui.window(MAIN).input.focused, Some(a));
     assert_eq!(clicks(&mut ui), []);
 
     // Arrows skip the disabled item, wrap, and select what they focus.
     key(&mut ui, VirtualKey::Right, false);
-    assert_eq!(ui.input.focused, Some(c));
+    assert_eq!(ui.window(MAIN).input.focused, Some(c));
     key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(ui.input.focused, Some(d));
+    assert_eq!(ui.window(MAIN).input.focused, Some(d));
     key(&mut ui, VirtualKey::Right, false);
-    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(ui.window(MAIN).input.focused, Some(a));
     key(&mut ui, VirtualKey::Left, false);
-    assert_eq!(ui.input.focused, Some(d));
+    assert_eq!(ui.window(MAIN).input.focused, Some(d));
     key(&mut ui, VirtualKey::Home, false);
-    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(ui.window(MAIN).input.focused, Some(a));
     key(&mut ui, VirtualKey::Home, false);
     key(&mut ui, VirtualKey::End, false);
     key(&mut ui, VirtualKey::Up, false);
-    assert_eq!(ui.input.focused, Some(c));
+    assert_eq!(ui.window(MAIN).input.focused, Some(c));
     assert_eq!(clicks(&mut ui), [3, 4, 1, 4, 1, 4, 3]);
 
     // Tab returns to the item focused last, by keyboard or pointer.
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.input.focused, Some(c));
-    let bounds = ui.root().find(d).unwrap().bounds;
+    assert_eq!(ui.window(MAIN).input.focused, Some(c));
+    let bounds = ui.root(MAIN).find(d).unwrap().bounds;
     click_at(&mut ui, Vector2::new(bounds.left + 5.0, bounds.top + 5.0));
     assert_eq!(clicks(&mut ui), [4]);
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.input.focused, Some(before));
+    assert_eq!(ui.window(MAIN).input.focused, Some(before));
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(d));
+    assert_eq!(ui.window(MAIN).input.focused, Some(d));
 
     // Focus-only roving moves without clicking.
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Right, false);
-    assert_eq!(ui.input.focused, Some(f2));
+    assert_eq!(ui.window(MAIN).input.focused, Some(f2));
     key(&mut ui, VirtualKey::Tab, true);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(f2));
+    assert_eq!(ui.window(MAIN).input.focused, Some(f2));
     assert_eq!(clicks(&mut ui), []);
 
     // A list keeps the keys it uses for its rows, but not Left and Right.
     key(&mut ui, VirtualKey::Right, false);
     key(&mut ui, VirtualKey::Down, false);
     key(&mut ui, VirtualKey::End, false);
-    assert_eq!(ui.input.focused, Some(list));
+    assert_eq!(ui.window(MAIN).input.focused, Some(list));
     assert_eq!(clicks(&mut ui), [20, 22]);
     key(&mut ui, VirtualKey::Left, false);
-    assert_eq!(ui.input.focused, Some(f2));
+    assert_eq!(ui.window(MAIN).input.focused, Some(f2));
 
     // An open popup inside a group keeps its own arrow keys.
     key(&mut ui, VirtualKey::End, false);
-    assert_eq!(ui.input.focused, Some(combo));
+    assert_eq!(ui.window(MAIN).input.focused, Some(combo));
     key(&mut ui, VirtualKey::Enter, false);
     present(&mut ui);
-    let items = ui.root().children[2].children[3].children[1].focusables();
-    assert_eq!(ui.input.focused, Some(items[0]));
+    let items = ui.root(MAIN).children[2].children[3].children[1].focusables();
+    assert_eq!(ui.window(MAIN).input.focused, Some(items[0]));
     key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(ui.input.focused, Some(items[1]));
+    assert_eq!(ui.window(MAIN).input.focused, Some(items[1]));
     key(&mut ui, VirtualKey::Escape, false);
     present(&mut ui);
-    assert_eq!(ui.input.focused, Some(combo));
+    assert_eq!(ui.window(MAIN).input.focused, Some(combo));
 
     // Focus moved by the component is remembered too.
     ui.queue(FOCUS);
@@ -653,19 +653,19 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
         }
         ui.update();
     }
-    assert_eq!(ui.input.focused, Some(f2));
+    assert_eq!(ui.window(MAIN).input.focused, Some(f2));
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.input.focused, Some(f2));
+    assert_eq!(ui.window(MAIN).input.focused, Some(f2));
 
     // A removed item is forgotten, so Tab enters at the first.
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.input.focused, Some(d));
+    assert_eq!(ui.window(MAIN).input.focused, Some(d));
     key(&mut ui, VirtualKey::Tab, true);
     ui.queue(HIDE);
     ui.update();
     present(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(ui.window(MAIN).input.focused, Some(a));
     assert_eq!(clicks(&mut ui), []);
 }
