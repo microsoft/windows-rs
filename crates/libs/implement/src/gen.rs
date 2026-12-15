@@ -22,6 +22,10 @@ pub(crate) fn gen_all(inputs: &ImplementInputs) -> Vec<syn::Item> {
     items.push(gen_iunknown_impl(inputs));
     items.push(gen_impl_com_object_inner(inputs));
 
+    if supports_dynamic_cast(inputs) {
+        items.push(gen_impl_dynamic_cast(inputs));
+    }
+
     if inputs.compose {
         items.push(gen_impl_compose(inputs));
     }
@@ -268,6 +272,19 @@ fn gen_impl_com_object_inner(inputs: &ImplementInputs) -> syn::Item {
                 unsafe { ::windows_core::ComObject::from_raw(ptr) }
             }
         }
+    }
+}
+
+/// Generates `DynamicCast`, allowing checked downcasts to `Foo_Impl`.
+fn gen_impl_dynamic_cast(inputs: &ImplementInputs) -> syn::Item {
+    let generics = &inputs.generics;
+    let generics_idents = &inputs.generics_idents;
+    let constraints = &inputs.constraints;
+    let impl_ident = &inputs.impl_ident;
+
+    parse_quote! {
+        // SAFETY: `QueryInterface` answers `DYNAMIC_CAST_IID` with `VTABLE_RUST_OBJECT`.
+        unsafe impl #generics ::windows_core::imp::DynamicCast for #impl_ident::#generics_idents where #constraints {}
     }
 }
 

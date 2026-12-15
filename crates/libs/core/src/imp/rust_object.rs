@@ -20,6 +20,19 @@ impl IRustObject {
     }
 }
 
+/// Marks generated outer types that answer `DYNAMIC_CAST_IID`, so checked downcasts compile only
+/// for objects that can satisfy them.
+///
+/// # Safety
+///
+/// `QueryInterface` for `DYNAMIC_CAST_IID` must return an `IRustObject` whose `GetAny` borrows
+/// this type.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` does not support checked downcasts",
+    note = "only `#[implement]` types without lifetime parameters support them; `implement_decl!` types do not"
+)]
+pub unsafe trait DynamicCast: Any {}
+
 #[repr(C)]
 pub struct IRustObject_Vtbl {
     base__: IUnknown_Vtbl,

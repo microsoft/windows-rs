@@ -110,6 +110,21 @@
 //! implement_decl! { impl<T> Foo as Foo_Impl: [IFoo] where T: Send + Sync }
 //! impl<T: Send + Sync> IFoo_Impl for Foo_Impl<T> {}
 //! ```
+//!
+//! Checked downcasts such as `cast_object_ref` do not compile, since they could never succeed:
+//!
+//! ```compile_fail,E0277
+//! use windows_core::*;
+//! interface_decl! {
+//!     unsafe trait IFoo(IFoo_Vtbl, IFoo_Impl): IUnknown
+//!         = 0x094d70d6_5202_44b8_abb8_43860da5aca2 {}
+//! }
+//! struct Foo;
+//! implement_decl! { impl Foo as Foo_Impl: [IFoo] }
+//! impl IFoo_Impl for Foo_Impl {}
+//! let foo: IFoo = Foo.into();
+//! let _ = foo.is_object::<Foo>();
+//! ```
 
 /// Implements agile COM objects without proc-macros or checked implementation downcasts.
 ///

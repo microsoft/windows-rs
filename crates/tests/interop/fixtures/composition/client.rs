@@ -106,7 +106,6 @@ pub fn test() -> Result<()> {
 
     let base = Base::WithValue_compose(9, Declarative)?;
     assert_eq!(base.Describe()?, "Declarative(9)");
-    assert!(!base.is_object::<Declarative>());
     let overrides: IBaseOverrides = base.cast()?;
     assert_eq!(base.cast::<IUnknown>()?, overrides.cast::<IUnknown>()?);
     drop(base);
