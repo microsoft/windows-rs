@@ -10,7 +10,7 @@ test = false
 
 [[bin]]
 name = "test-ui-modal"
-path = "src/bin/modal.rs"
+path = "src/modal.rs"
 test = false
 
 [dependencies]
