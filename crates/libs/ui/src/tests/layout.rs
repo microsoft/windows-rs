@@ -192,7 +192,15 @@ impl Component for Columns {
             .child(
                 scroll_view(
                     column()
-                        .width(Length::Fixed(30.3))
+                        .width(Length::Fixed(120.3))
+                        .child(label(labels::PARAGRAPH).wrap()),
+                )
+                .width(Length::Fill(1.0)),
+            )
+            .child(
+                scroll_view(
+                    column()
+                        .min_width(120.3)
                         .child(label(labels::PARAGRAPH).wrap()),
                 )
                 .width(Length::Fill(1.0)),
@@ -219,7 +227,7 @@ fn wrapped_text_keeps_the_width_it_measured() {
             ui.prepare();
             let mut found = vec![];
             labels(ui.root(), &mut found);
-            assert_eq!(found.len(), 4);
+            assert_eq!(found.len(), 5);
             // Spacing is whole pixels, so every gap matches.
             let columns = &ui.root().children;
             let gap =
@@ -279,4 +287,74 @@ fn centering_keeps_whole_pixel_widths() {
             assert_eq!(width.round(), pixels as f32, "{pixels}");
         }
     }
+}
+
+struct Overflow {
+    clicks: u32,
+    room: f32,
+}
+
+impl Component for Overflow {
+    type Message = Option<f32>;
+
+    fn update(&mut self, room: Option<f32>, _: &mut Context<Self>) {
+        match room {
+            Some(room) => self.room = room,
+            None => self.clicks += 1,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .align(Align::Start)
+            .child(
+                row().height(Length::Fixed(self.room)).child(
+                    column()
+                        .width(Length::Fixed(100.0))
+                        .height(Length::Fixed(80.0))
+                        .justify(Align::End)
+                        .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                        .on_click(cx.message(None))
+                        .child(label("below")),
+                ),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn explicit_sizes_overflow_their_slot_clipped() {
+    let mut ui = new_ui(Overflow {
+        clicks: 0,
+        room: 40.0,
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui.prepare();
+    let row = &ui.root().children[0];
+    let tall = &row.children[0];
+    assert_eq!(tall.bounds.height(), 80.0);
+    assert_eq!(tall.clip, Some(row.bounds));
+    let id = tall.id;
+
+    let [inside, outside] = colors(&mut ui, [(50, 20), (50, 60)]);
+    assert_eq!(inside, [255, 0, 0]);
+    assert_ne!(outside, [255, 0, 0]);
+
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    assert_eq!(ui.component().clicks, 0);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    assert_eq!(ui.component().clicks, 1);
+
+    let tree = ui.access();
+    let tall = tree.nodes.iter().find(|node| node.id == id).unwrap();
+    assert_eq!(tall.bounds.height(), 80.0);
+    assert_eq!(tall.visible.height(), 40.0);
+
+    // Given room, the stack is no longer clipped.
+    ui.queue(Some(80.0));
+    ui.update();
+    present(&mut ui);
+    assert_eq!(ui.root().children[0].children[0].clip, None);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    assert_eq!(ui.component().clicks, 2);
 }

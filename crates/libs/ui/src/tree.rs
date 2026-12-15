@@ -22,6 +22,9 @@ pub(crate) struct Node {
     pub children: Vec<Self>,
     pub desired: Vector2,
     pub bounds: Rect,
+    /// The slot the parent gave, when the node keeps an explicit or minimum size larger than it.
+    /// Drawing and input are clipped to it.
+    pub clip: Option<Rect>,
 }
 
 pub(crate) enum NodeKind {
@@ -377,6 +380,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             children: Vec::new(),
             desired: Vector2::zero(),
             bounds: Rect::default(),
+            clip: None,
         },
     };
 

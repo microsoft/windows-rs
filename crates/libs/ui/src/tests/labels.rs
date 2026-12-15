@@ -71,13 +71,16 @@ fn wrapped_labels_take_the_height_their_width_needs() {
 
     ui.prepare();
     let root = ui.root();
-    // Arranged narrower than it measured, the label trims again to the width it was given.
+    // A minimum width larger than the column is kept and clipped to the column, so the label
+    // trims at the width it measured.
     let trimmed = &root.children[2].children[0];
     let NodeKind::Label { text, .. } = &trimmed.kind else {
         panic!()
     };
-    assert_eq!(trimmed.bounds.width(), 100.0);
-    assert!(text.built().unwrap().size().x <= 100.0);
+    assert_eq!(trimmed.bounds.width(), 200.0);
+    assert_eq!(trimmed.clip, Some(root.children[2].bounds));
+    let size = text.built().unwrap().size().x;
+    assert!(size > 100.0 && size <= 200.0);
     let (shared, full) = (root.children[0].children[1].bounds, root.children[1].bounds);
     assert!(shared.width() <= 100.0);
     assert_eq!(shared.height(), text_size(wrap, 100.0).y.ceil());

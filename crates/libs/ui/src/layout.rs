@@ -187,6 +187,7 @@ pub(crate) struct Realize<'a> {
 pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     let bounds = realize.fit.snap(bounds);
     node.bounds = bounds;
+    node.clip = None;
 
     if let NodeKind::List(list) = &mut node.kind {
         arrange_list(list, &mut node.children, bounds, node.enabled, realize);
@@ -196,8 +197,8 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     if let NodeKind::Scroll(scroll) = &mut node.kind {
         let child = &mut node.children[0];
         let width = match child.width {
-            Length::Fixed(_) => child.desired.x.min(bounds.width()),
-            _ => bounds.width(),
+            Length::Fixed(_) => child.desired.x,
+            _ => bounds.width().max(realize.fit.ceil(child.min_width)),
         };
         scroll.extent = child.desired.y.max(bounds.height());
         scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset(bounds.height()));
@@ -277,11 +278,20 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             _ => main_of(axis, child.desired),
         };
 
+        let cross_length = length(cross_axis(axis), child);
         let desired_cross = cross_of(axis, child.desired).min(available_cross);
-        let stretch = match length(cross_axis(axis), child) {
+        let stretch = match cross_length {
             Length::Fill(_) => true,
             Length::Auto => align == Align::Stretch,
             Length::Fixed(_) => false,
+        };
+        // Explicit and minimum sizes are kept when the stack is too small, and clipped to it.
+        let least = match cross_length {
+            Length::Fixed(_) => cross_of(axis, child.desired),
+            _ => fit.ceil(cross_of(
+                axis,
+                Vector2::new(child.min_width, child.min_height),
+            )),
         };
         let (cross_offset, cross) = if stretch {
             (0.0, available_cross)
@@ -294,6 +304,7 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             };
             (offset, desired_cross)
         };
+        let cross = cross.max(least);
 
         let origin = vector(axis, position, cross_offset);
         let size = vector(axis, main, cross);
@@ -302,6 +313,16 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             Rect::from_xywh(inner.left + origin.x, inner.top + origin.y, size.x, size.y),
             realize,
         );
+        if cross > available_cross {
+            let at = vector(axis, position, 0.0);
+            let size = vector(axis, main, available_cross);
+            child.clip = Some(Rect::from_xywh(
+                inner.left + at.x,
+                inner.top + at.y,
+                size.x,
+                size.y,
+            ));
+        }
         position += main + spacing;
     }
 }

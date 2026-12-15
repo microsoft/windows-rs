@@ -81,7 +81,14 @@ fn paint_popups(painter: &Painter, node: &mut Node) {
     }
 }
 
-fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
+fn paint_node(painter: &Painter, node: &mut Node, inherited: Inherited) {
+    match node.clip {
+        Some(slot) => painter.clipped(slot, &mut || paint_contents(painter, node, inherited)),
+        None => paint_contents(painter, node, inherited),
+    }
+}
+
+fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
     let Painter {
         surface,
         palette,

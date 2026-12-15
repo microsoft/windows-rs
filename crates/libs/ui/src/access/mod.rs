@@ -263,6 +263,7 @@ impl AccessTree {
         layer: u32,
         hint: Hint,
     ) {
+        let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
         let visible = intersect(node.bounds, clip);
         let role = role(node, hint);
         let combo = match (&node.kind, role) {

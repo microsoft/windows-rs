@@ -288,10 +288,15 @@ Design rules:
 
 - Component/update/view with messages; declarations are diffed into a retained tree by key and
   position. Nodes own focus, caret, selection, scroll offset, and popup open state.
-- Controls are composites of public styled stacks and labels (`controls.rs`). A new control
-  touches one file and no internal match sites; do not add built-in node kinds for controls.
-  Theme color roles resolve at paint time; a stack with a click handler gives its subtree a shared
-  interaction state.
+- Controls are composites of public styled stacks and labels (`src/controls/`, one file per
+  control). A new control touches one file and no internal match sites; do not add built-in node
+  kinds for controls. Theme color roles resolve at paint time; a stack with a click handler gives
+  its subtree a shared interaction state.
+- Layout rounding follows WinUI's `UseLayoutRounding`: padding, spacing, `Fill` shares
+  (cumulative rounding), and centering offsets are whole device pixels in both measure and
+  arrange; desired sizes round up; edges snap. Arranged widths then equal measured widths, so text
+  is not re-wrapped narrower. `Fixed` and minimum sizes are kept when the parent has less room and
+  clipped to the parent's slot (`Node::clip`: paint, hit targets, and UIA visible bounds).
 - Input hit-tests the last submitted geometry. Scroll views clip paint and hit targets, take the
   wheel innermost-first until a view reaches its end, and reveal keyboard focus. A popup's anchor
   toggles it; an invoked item, Escape, an outside press, or deactivation closes it; its content
@@ -378,16 +383,26 @@ Design rules:
   links, arrow elsewhere, `None` outside the window. The Windows host applies it on
   `WM_SETCURSOR` (client area only) and after input and frames, since `WM_SETCURSOR` precedes the
   move it belongs to and stops during capture.
-- Tests are headless WARP tests in `src/tests.rs` that drive `Ui` directly; check that each new
-  contract's tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo check -p
-  windows-ui --target x86_64-unknown-linux-gnu`, and Clippy with `-D warnings` on the crate and
-  samples.
+- Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
+  values, bounds, text) after each submitted frame, but only once a UIA client has asked;
+  apps without a client pay nothing. The UIA provider in `backend/windows/uia` uses
+  `implement_decl!` and posts actions to the UI thread as input. `implement_decl!` objects have no
+  `IRustObject`, so `cast_object_ref` is rejected at compile time; use a private interface. High
+  contrast reads `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows
+  `WM_SYSCOLORCHANGE`.
+- Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the
+  `test-ui` crate runs live UIA fixtures against real windows. Check that each new contract's
+  tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo test -p test-ui`, and
+  Clippy with `-D warnings` on `-p windows-ui -p test-ui --all-targets` (x64 and i686),
+  `-p windows-ui --no-default-features --all-targets`, and `-p windows-ui --target
+  x86_64-unknown-linux-gnu`.
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
 lines; startup to idle 0.3 vs 1.2-1.4 s; working set 52 vs 258-283 MB; filter CPU under 8 vs about
-95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. The library is about 5.5k lines
-(4.6k without blanks and comments), excluding tests and generated bindings.
+95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. The library is about 10k lines,
+excluding tests and generated bindings; a clean debug build of the contacts sample takes about 4 s
+(Reactor 13 s, a GPUI hello world 67 s).
 
 Large documents (text area in an 800x600 scroll view, hardware render target, release, quiet
 machine; medians in ms; paint is UI-thread CPU time, not display):
@@ -452,30 +467,31 @@ Roadmap:
 | M5: styled primitives, composite controls, light/dark theme, gallery | Done |
 | M6: scroll view, popups and ComboBox, platform seam | Done (accessibility deferred) |
 | M7: time - tasks, timers, background work, caret blink, smooth wheel, state fades | Done |
-| M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | In progress |
+| M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
+| M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
+| M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
+| M11: app essentials - images, grid layout, context menu and menu bar, dialogs and multiple windows, shadows | Next |
+| Table/tree control (the Canvas details-control goal) | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
-| Accessibility (one adapter shape for UIA and NSAccessibility) | Later |
-| Native-window popups, TSF, touch, images, multi-window | Later |
+| Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
 
-M8 steps: height-for-width layout and wrapping/trimmed labels (done); styled spans (done); clickable
-link spans with keyboard focus and pointer cursors (done; in the gallery); multi-line text area with
-visual-line Home/End, sticky-column Up/Down, paging, caret affinity, and caret reveal (done; in the
-gallery); double- and triple-click word and line selection, drag and Shift+click by unit, and
-per-line IME placement (done); a 1 MB document measuring typing and scroll cost (done: linear, see
-above); per-paragraph layout so edits, navigation, and paint scale with the paragraph and the
-viewport rather than the document (done); parallel shaping, width-change reuse, metrics-only
-paragraphs, and edit-based undo (done); text quality captures against GPUI at 100% and 150%; a
-notes sample.
+Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized list, scroll
+view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
+controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
+DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades.
+Missing, roughly in priority order: images (font glyphs only), grid layout, context menu and menu
+bar, dialogs and multiple windows, shadows, table and tree controls, drag and drop, touch panning,
+number box and date picker, rich text editing, RTL mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
-high-DPI candidate placement, touchpad wheel feel, device loss, icon font on Windows 10, the feel
-of M7 motion (glide length, fade length, frame pacing), the feel of text area editing and
-multi-click selection, IME windows on lines other than the first, link and cursor feel.
-Known gaps: no accessibility, high contrast, images, tooltips, popup shadows, visited links,
-initial focus on the selected item, side placement, or fades for text field and list row states.
-Fading label text colors has no pixel test. Precision touchpads glide each small delta; they may
-need direct scrolling. Theme font names and icon code points are Windows strings; another backend
-needs a font mapping.
+a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM_DPICHANGED` by
+code review only), device loss, touchpad wheel feel, icon font on Windows 10.
+Known gaps: no popup or tooltip shadows, visited links, side popup placement, fades for text field
+and list row states, or clipping of overflow along a stack's own direction; a `Fill` child can get
+less than its minimum. Touch drag does not pan (pen and touch arrive as promoted mouse messages).
+No dirty rectangles: a dense full frame costs about 1.3 ms at 1280x800 and 2.3 ms at 4K of CPU
+record plus `EndDraw`, so revisit only for a measured animation or power workload. Theme font names
+and icon code points are Windows strings; another backend needs a font mapping.
 
 ## Conventions
 

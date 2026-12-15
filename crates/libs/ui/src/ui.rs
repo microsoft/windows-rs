@@ -881,6 +881,7 @@ pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
 
 /// Records hit-test targets in paint order, clipped to their ancestors' visible regions.
 fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f32) {
+    let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
     let bounds = intersect(node.bounds, clip);
     let mut push = |bounds: Rect, kind| {
         if bounds.width() > 0.0 && bounds.height() > 0.0 {

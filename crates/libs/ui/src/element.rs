@@ -5,7 +5,8 @@ use super::*;
 pub enum Length {
     /// Sized to content.
     Auto,
-    /// A fixed size in device-independent pixels.
+    /// A fixed size in device-independent pixels, kept when the parent has less room. Across the
+    /// parent's direction, drawing and input are clipped to the room the parent gives.
     Fixed(f32),
     /// A share of the remaining space in the parent's direction, weighted by the value. Across the
     /// parent's direction, any `Fill` stretches to the available space.
@@ -282,7 +283,8 @@ pub trait Framed: Sized {
         self
     }
 
-    /// Sets the smallest width the element is given by its content size.
+    /// Sets the smallest width the element is given by its content size. Like a fixed size, it is
+    /// kept and clipped when the parent has less room across its direction.
     fn min_width(mut self, width: f32) -> Self {
         self.frame().min_width = Some(width);
         self
