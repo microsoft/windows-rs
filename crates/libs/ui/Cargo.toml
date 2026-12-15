@@ -21,6 +21,7 @@ windows-numerics = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-canvas = { workspace = true }
+windows-pickers = { workspace = true }
 windows-text = { workspace = true }
 windows-threading = { workspace = true }
 

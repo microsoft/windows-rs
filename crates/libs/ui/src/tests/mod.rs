@@ -13,6 +13,7 @@ mod dialog;
 mod document;
 mod drawing;
 mod expand_access;
+mod files;
 mod focus;
 mod grid;
 mod images;

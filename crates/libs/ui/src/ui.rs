@@ -24,6 +24,8 @@ pub(crate) struct Ui<C: Component> {
     focus_request: Cell<Option<&'static str>>,
     /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
     exit: Cell<bool>,
+    /// File dialogs requested through `Context::choose_file` that the host has not yet taken.
+    files: FileRequests,
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
@@ -121,11 +123,18 @@ impl<C: Component> Ui<C> {
             blink_interval: None,
             focus_request: Cell::new(None),
             exit: Cell::new(false),
+            files: RefCell::default(),
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
         };
-        let mut context = Context::new(&ui.executor, &ui.queue, &ui.focus_request, &ui.exit);
+        let mut context = Context::new(
+            &ui.executor,
+            &ui.queue,
+            &ui.focus_request,
+            &ui.exit,
+            &ui.files,
+        );
         ui.component.as_mut().unwrap().start(&mut context);
         ui.update();
         ui.prepare();
@@ -197,6 +206,27 @@ impl<C: Component> Ui<C> {
         self.exit.get()
     }
 
+    /// Takes the file dialogs requested since the last call, except those whose futures were
+    /// dropped. Returns none once the application is exiting.
+    pub fn take_file_requests(&mut self) -> Vec<FileRequest> {
+        let requests = std::mem::take(&mut *self.files.borrow_mut());
+        if self.exit.get() {
+            return Vec::new();
+        }
+        requests
+            .into_iter()
+            .filter(|request| !request.state.lock().unwrap().cancelled)
+            .collect()
+    }
+
+    /// The declared window with this key.
+    pub fn window_with_key(&self, key: Key) -> Option<WindowId> {
+        self.windows
+            .iter()
+            .find(|window| window.key == Some(key))
+            .map(|window| window.id)
+    }
+
     /// Ends the app as [`Context::exit`] does, for a close request the view does not handle.
     pub fn exit(&mut self) {
         self.exit.set(true);
@@ -235,8 +265,13 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context =
-                Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
+            let mut context = Context::new(
+                &self.executor,
+                &self.queue,
+                &self.focus_request,
+                &self.exit,
+                &self.files,
+            );
             component.update(message, &mut context);
         }
         self.end()
@@ -926,8 +961,13 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context =
-                Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
+            let mut context = Context::new(
+                &self.executor,
+                &self.queue,
+                &self.focus_request,
+                &self.exit,
+                &self.files,
+            );
             self.component
                 .as_mut()
                 .unwrap()

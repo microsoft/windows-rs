@@ -88,6 +88,8 @@ fn main() {
             "VT_BSTR",
             "VT_BOOL",
             "VT_R8",
+            "GetWindow",
+            "GW_OWNER",
             "PostMessageW",
             "SendMessageW",
             "SetProcessDpiAwarenessContext",

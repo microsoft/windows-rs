@@ -51,6 +51,12 @@ struct Notes {
     task: Option<Task>,
     generation: u64,
     written: Arc<Mutex<u64>>,
+    // The placement to save once the notes are saved, while the main window is closing.
+    closing: Option<Placement>,
+    // Choosing, reading, or writing a file for import or export.
+    file_task: Option<Task>,
+    // A failure to report, with its title.
+    alert: Option<(String, String)>,
 }
 
 #[derive(Clone)]
@@ -65,6 +71,17 @@ enum Message {
     Flush,
     Saved(u64, Saved),
     Close(Placement),
+    // Closes without saving after a failed save.
+    Discard,
+    // Keeps the window open after a failed save.
+    KeepOpen,
+    Import,
+    ImportFrom(Result<Option<PathBuf>>),
+    Imported(std::result::Result<String, String>),
+    Export,
+    ExportTo(u64, Result<Option<PathBuf>>),
+    Exported(Saved),
+    Dismiss,
 }
 
 impl Notes {
@@ -96,6 +113,9 @@ impl Notes {
             task: None,
             generation: 0,
             written: Arc::default(),
+            closing: None,
+            file_task: None,
+            alert: None,
         };
         app.refresh();
         app
@@ -129,6 +149,24 @@ impl Notes {
             timer.await;
             Message::Flush
         }));
+    }
+
+    fn flush(&mut self, cx: &Context<Self>) {
+        let (path, written) = (self.path.clone(), Arc::clone(&self.written));
+        let (generation, contents) = (self.generation, self.contents());
+        let work = cx.background(move || save(&path, &written, generation, &contents));
+        self.status = Status::Saving;
+        self.task = Some(cx.spawn(async move { Message::Saved(generation, work.await) }));
+    }
+
+    fn finish(&self, placement: Placement, cx: &Context<Self>) {
+        save_placement(&self.path, placement);
+        cx.exit();
+    }
+
+    fn fail(&mut self, title: &str, error: impl ToString) {
+        self.file_task = None;
+        self.alert = Some((title.to_string(), error.to_string()));
     }
 
     fn title_label(&self, title: &str) -> Label {
@@ -201,26 +239,93 @@ impl Component for Notes {
                 }
             }
             Message::CloseNote(id) => self.windows.retain(|open| *open != id),
-            Message::Flush => {
-                let (path, written) = (self.path.clone(), Arc::clone(&self.written));
-                let (generation, contents) = (self.generation, self.contents());
-                let work = cx.background(move || save(&path, &written, generation, &contents));
-                self.task = Some(cx.spawn(async move { Message::Saved(generation, work.await) }));
-            }
-            // Pending notes are saved when the component is dropped after exit.
+            Message::Flush => self.flush(cx),
+            // The window closes once the notes are saved, saving now rather than after the typing
+            // delay. Closing again after a failure retries the save.
             Message::Close(placement) => {
-                save_placement(&self.path, placement);
-                cx.exit();
+                if matches!(self.status, Status::Saved) {
+                    self.finish(placement, cx);
+                } else {
+                    self.closing = Some(placement);
+                    self.flush(cx);
+                }
             }
+            Message::Discard => {
+                if let Some(placement) = self.closing {
+                    self.status = Status::Saved;
+                    self.finish(placement, cx);
+                }
+            }
+            Message::KeepOpen => self.closing = None,
             Message::Saved(generation, result) => {
                 if generation == self.generation {
                     self.task = None;
                     self.status = match result {
                         Ok(()) => Status::Saved,
                         Err(error) => Status::Failed(error),
+                    };
+                    if let (Status::Saved, Some(placement)) = (&self.status, self.closing) {
+                        self.finish(placement, cx);
                     }
                 }
             }
+            Message::Import => {
+                let choice = cx.choose_file(
+                    FileDialog::open()
+                        .title("Import note")
+                        .filter("Text", ["txt"])
+                        .all_files()
+                        .owner(u64::MAX),
+                );
+                self.file_task = Some(cx.spawn(async move { Message::ImportFrom(choice.await) }));
+            }
+            Message::ImportFrom(Ok(Some(path))) => {
+                let work = cx.background(move || {
+                    std::fs::read_to_string(&path).map_err(|error| error.to_string())
+                });
+                self.file_task = Some(cx.spawn(async move { Message::Imported(work.await) }));
+            }
+            Message::ImportFrom(Ok(None)) => self.file_task = None,
+            Message::ImportFrom(Err(error)) => self.fail("Could not import a note", error),
+            Message::Imported(Ok(text)) => {
+                self.file_task = None;
+                let id = self.next_id;
+                self.next_id += 1;
+                self.notes.insert(0, Note { id, text });
+                self.selected = Some(id);
+                self.search.clear();
+                self.changed(cx);
+            }
+            Message::Imported(Err(error)) => self.fail("Could not import a note", error),
+            Message::Export => {
+                if let Some(index) = self.selected() {
+                    let note = &self.notes[index];
+                    let id = note.id;
+                    let choice = cx.choose_file(
+                        FileDialog::save()
+                            .title("Export note")
+                            .filter("Text", ["txt"])
+                            .name(file_name(note.title()))
+                            .owner(u64::MAX),
+                    );
+                    self.file_task =
+                        Some(cx.spawn(async move { Message::ExportTo(id, choice.await) }));
+                }
+            }
+            Message::ExportTo(id, Ok(Some(path))) => match self.index(id) {
+                Some(index) => {
+                    let text = self.notes[index].text.clone();
+                    let work = cx.background(move || {
+                        std::fs::write(&path, text).map_err(|error| error.to_string())
+                    });
+                    self.file_task = Some(cx.spawn(async move { Message::Exported(work.await) }));
+                }
+                None => self.file_task = None,
+            },
+            Message::ExportTo(_, Ok(None)) | Message::Exported(Ok(())) => self.file_task = None,
+            Message::ExportTo(_, Err(error)) => self.fail("Could not export the note", error),
+            Message::Exported(Err(error)) => self.fail("Could not export the note", error),
+            Message::Dismiss => self.alert = None,
         }
         self.refresh();
     }
@@ -241,7 +346,12 @@ impl Component for Notes {
                             .width(Length::Fill(1.0))
                             .on_change(cx.callback(Message::Search)),
                     )
-                    .child(button("New").on_click(cx.message(Message::New))),
+                    .child(button("New").on_click(cx.message(Message::New)))
+                    .child(
+                        button("Import...")
+                            .enabled(self.file_task.is_none())
+                            .on_click(cx.message(Message::Import)),
+                    ),
             )
             .child(
                 cx.list(self.visible.len(), 56.0, |app: &Self, index, _| {
@@ -287,6 +397,11 @@ impl Component for Notes {
                                 .ellipsis(),
                             )
                             .child(button("Open in window").on_click(cx.message(Message::Open)))
+                            .child(
+                                button("Export...")
+                                    .enabled(self.file_task.is_none())
+                                    .on_click(cx.message(Message::Export)),
+                            )
                             .child(button("Delete").on_click(cx.message(Message::Delete))),
                     )
             }
@@ -298,11 +413,31 @@ impl Component for Notes {
             ),
         };
 
+        let failed = match (&self.status, self.closing) {
+            (Status::Failed(error), Some(_)) => Some(error),
+            _ => None,
+        };
         let content = row()
             .padding(16.0)
             .spacing(16.0)
             .child(sidebar)
-            .child(editor);
+            .child(editor)
+            .children(failed.map(|error| {
+                dialog(
+                    "Notes could not be saved",
+                    label(format!(
+                        "{error}\n\nClose without saving your latest changes?"
+                    ))
+                    .wrap(),
+                )
+                .primary_button("Close without saving", cx.message(Message::Discard))
+                .close_button("Keep open")
+                .on_close(cx.message(Message::KeepOpen))
+            }))
+            .children(self.alert.as_ref().map(|(title, error)| {
+                dialog(title.clone(), label(error.clone()).wrap())
+                    .on_close(cx.message(Message::Dismiss))
+            }));
         let title = match selected.map(|index| self.notes[index].title().trim()) {
             Some("") => "New note - Notes".to_string(),
             Some(title) => format!("{title} - Notes"),
@@ -370,6 +505,19 @@ fn save(path: &Path, written: &Mutex<u64>, generation: u64, contents: &str) -> S
     std::fs::rename(&temp, path).map_err(|error| error.to_string())?;
     *written = generation;
     Ok(())
+}
+
+/// Suggests a file name for exporting a note with this title, leaving out characters Windows does
+/// not allow in file names.
+fn file_name(title: &str) -> String {
+    let name: String = title
+        .chars()
+        .filter(|c| !c.is_control() && !r#"<>:"/\|?*"#.contains(*c))
+        .collect();
+    match name.trim().trim_end_matches('.') {
+        "" => "Note.txt".to_string(),
+        name => format!("{name}.txt"),
+    }
 }
 
 fn placement_path(notes: &Path) -> PathBuf {

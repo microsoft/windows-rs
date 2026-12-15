@@ -160,6 +160,7 @@ pub struct Context<'a, C: Component + ?Sized> {
     sink: Sink<C::Message>,
     focus: &'a Cell<Option<&'static str>>,
     exit: &'a Cell<bool>,
+    files: &'a FileRequests,
 }
 
 impl<'a, C: Component + ?Sized> Context<'a, C> {
@@ -168,12 +169,14 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         queue: &Queue<C::Message>,
         focus: &'a Cell<Option<&'static str>>,
         exit: &'a Cell<bool>,
+        files: &'a FileRequests,
     ) -> Self {
         Self {
             executor,
             sink: sink(queue),
             focus,
             exit,
+            files,
         }
     }
 
@@ -194,6 +197,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             sink: Rc::new(move |message, live| sink(map(message), live)),
             focus: self.focus,
             exit: self.exit,
+            files: self.files,
         }
     }
 
@@ -227,6 +231,21 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// Returns a future that completes after `duration` has elapsed on the window's clock.
     pub fn timer(&self, duration: Duration) -> Timer {
         self.executor.timer(duration)
+    }
+
+    /// Shows a system file dialog once this update returns, and returns a future for the path the
+    /// user chooses. Pass the future to [`spawn`](Self::spawn) to receive it as a message:
+    ///
+    /// ```ignore
+    /// let choice = cx.choose_file(FileDialog::open().filter("Text", ["txt"]));
+    /// self.choosing = Some(cx.spawn(async move { Message::Chosen(choice.await) }));
+    /// ```
+    ///
+    /// The dialog is modal to its [owner](FileDialog::owner) window only: other windows, tasks,
+    /// and timers keep running. A window shows one dialog at a time; a later request waits for
+    /// the earlier one to close. Dropping the future, or the task awaiting it, closes the dialog.
+    pub fn choose_file(&self, dialog: FileDialog) -> FileChoice {
+        FileChoice::new(dialog, self.files)
     }
 
     /// Runs `work` on a background thread and returns a future for its result. Dropping the

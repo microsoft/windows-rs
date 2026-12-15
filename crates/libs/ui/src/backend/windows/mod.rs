@@ -12,6 +12,7 @@ use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, Word
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
+mod files;
 mod host;
 #[cfg(not(feature = "accessibility"))]
 mod no_uia;

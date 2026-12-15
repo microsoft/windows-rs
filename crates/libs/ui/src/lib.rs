@@ -10,6 +10,7 @@ mod controls;
 mod document;
 mod element;
 mod field;
+mod file;
 mod image;
 mod input;
 mod layout;
@@ -28,6 +29,7 @@ use component::*;
 use document::*;
 use element::*;
 use field::*;
+use file::*;
 use image::*;
 use input::*;
 use std::any::Any;
@@ -57,6 +59,7 @@ pub use element::{
     Roving, ScrollView, Span, Stack, TextField, Window, column, drawing, grid, icon, image, label,
     modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window, windows,
 };
+pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};
 pub use paint::Draw;

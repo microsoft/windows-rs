@@ -33,6 +33,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         messages,
         deadline: None,
         natives: Vec::new(),
+        waiting: Vec::new(),
         started: false,
         dark: false,
     }));
@@ -56,6 +57,7 @@ fn frame<C: Component>(host: &Rc<RefCell<Host<C>>>) -> Result<window::Next> {
     host.borrow_mut().tick();
     settle(host);
     sync_windows(host)?;
+    show_dialogs(host);
     let mut more = false;
     let ids = host.borrow().ids();
     for id in ids {
@@ -106,6 +108,51 @@ fn sync_windows<C: Component>(host: &Rc<RefCell<Host<C>>>) -> Result<()> {
     }
 }
 
+/// Shows the file dialogs the application asked for, each owned by a window that has no other
+/// dialog open. Requests for a window with a dialog open wait, in order, for it to close.
+fn show_dialogs<C: Component>(host: &RefCell<Host<C>>) {
+    let mut host = host.borrow_mut();
+    let host = &mut *host;
+    for native in &mut host.natives {
+        if native.dialog.as_ref().is_some_and(files::Shown::finished) {
+            native.dialog = None;
+        }
+    }
+    for request in host.ui.take_file_requests() {
+        let active = unsafe { GetActiveWindow() };
+        let owner = request
+            .dialog
+            .owner
+            .and_then(|key| host.ui.window_with_key(key))
+            .or_else(|| host.natives.iter().find(|n| n.hwnd == active).map(|n| n.id))
+            .or_else(|| host.natives.first().map(|native| native.id));
+        match owner {
+            Some(owner) => host.waiting.push((owner, request)),
+            None => FileState::complete(&request.state, Ok(None)),
+        }
+    }
+    for (owner, request) in std::mem::take(&mut host.waiting) {
+        if request.state.lock().unwrap().cancelled {
+            continue;
+        }
+        let Some(native) = host.natives.iter_mut().find(|native| native.id == owner) else {
+            // The owner was removed before its dialog was shown.
+            FileState::cancel(&request.state);
+            FileState::complete(&request.state, Ok(None));
+            continue;
+        };
+        if native.dialog.is_some() {
+            host.waiting.push((owner, request));
+            continue;
+        }
+        // Wakes the frame loop to show a request waiting for this window.
+        let wake = Arc::clone(&host.wake);
+        native.dialog = Some(files::show(request, native.hwnd, move || {
+            wake.wake_by_ref();
+        }));
+    }
+}
+
 /// Creates a window, sizes and places it as declared, and shows it after drawing its first frame.
 /// The first window takes the application's size and placement unless it declares its own.
 fn open<C: Component>(host: &Rc<RefCell<Host<C>>>, id: WindowId) -> Result<()> {
@@ -136,6 +183,7 @@ fn open<C: Component>(host: &Rc<RefCell<Host<C>>>, id: WindowId) -> Result<()> {
         cursor: None,
         title,
         access: uia::Access::default(),
+        dialog: None,
     });
     unsafe {
         // The IME is enabled only while a text field has focus.
@@ -217,8 +265,13 @@ fn close(native: Native) {
         hwnd,
         graphics,
         mut access,
+        dialog,
         ..
     } = native;
+    // Closes the dialog the window owns. Destroying the window would leave it open, unowned.
+    if let Some(dialog) = dialog {
+        dialog.cancel();
+    }
     drop(graphics);
     access.close().release(hwnd);
     unsafe { DestroyWindow(hwnd).ok().unwrap() };
@@ -298,6 +351,8 @@ struct Host<C: Component> {
     deadline: Option<Instant>,
     /// The windows created for the declared windows, until the view stops declaring them.
     natives: Vec<Native>,
+    /// File dialogs waiting for their owner's open dialog to close.
+    waiting: Vec<(WindowId, FileRequest)>,
     /// Whether a window was created, which takes the application's placement.
     started: bool,
     /// Whether title bars are dark.
@@ -323,6 +378,8 @@ struct Native {
     title: String,
     /// The connection to assistive technology.
     access: uia::Access,
+    /// The file dialog the window owns while one is open.
+    dialog: Option<files::Shown>,
 }
 
 impl Native {

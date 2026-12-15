@@ -6,8 +6,8 @@ interface with typed builders; the toolkit keeps a retained tree, lays it out, d
 
 This crate is unpublished while the experiment decides whether the approach is worth pursuing.
 It has common controls, single- and multi-line text, images, custom drawing, smooth scrolling,
-popups, menus, dialogs and multiple windows, tasks, and state fades that follow the system
-animation setting.
+popups, menus, dialogs and multiple windows, file dialogs, tasks, and state fades that follow the
+system animation setting.
 
 The default `accessibility` feature exposes windows to screen readers through UI Automation. An
 application that turns it off saves about 100 KB.

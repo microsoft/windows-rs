@@ -1,3 +1,4 @@
+windows_core::link!("user32.dll" "system" fn CallNextHookEx(hhk : HHOOK, ncode : i32, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
 windows_core::link!("user32.dll" "system" fn CloseClipboard() -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
 windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
@@ -5,9 +6,11 @@ windows_core::link!("user32.dll" "system" fn DestroyWindow(hwnd : HWND) -> windo
 windows_core::link!("user32.dll" "system" fn DispatchMessageW(lpmsg : *const MSG) -> LRESULT);
 windows_core::link!("dwmapi.dll" "system" fn DwmSetWindowAttribute(hwnd : HWND, dwattribute : DWORD, pvattribute : LPCVOID, cbattribute : DWORD) -> windows_core::HRESULT);
 windows_core::link!("user32.dll" "system" fn EmptyClipboard() -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn GetActiveWindow() -> HWND);
 windows_core::link!("user32.dll" "system" fn GetCaretBlinkTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetClientRect(hwnd : HWND, lprect : LPRECT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn GetClipboardData(uformat : UINT) -> HANDLE);
+windows_core::link!("kernel32.dll" "system" fn GetCurrentThreadId() -> DWORD);
 windows_core::link!("user32.dll" "system" fn GetDoubleClickTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> UINT);
 windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> SHORT);
@@ -62,10 +65,12 @@ windows_core::link!("user32.dll" "system" fn SetWindowLongPtrW(hwnd : HWND, nind
 windows_core::link!("user32.dll" "system" fn SetWindowPlacement(hwnd : HWND, lpwndpl : *const WINDOWPLACEMENT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetWindowPos(hwnd : HWND, hwndinsertafter : HWND, x : i32, y : i32, cx : i32, cy : i32, uflags : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SetWindowTextW(hwnd : HWND, lpstring : windows_core::PCWSTR) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn SetWindowsHookExW(idhook : i32, lpfn : HOOKPROC, hmod : HINSTANCE, dwthreadid : DWORD) -> HHOOK);
 windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TrackMouseEvent(lpeventtrack : LPTRACKMOUSEEVENT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
+windows_core::link!("user32.dll" "system" fn UnhookWindowsHookEx(hhk : HHOOK) -> windows_core::BOOL);
 pub type ATOM = u16;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -74,6 +79,17 @@ pub struct CANDIDATEFORM {
     pub dwStyle: DWORD,
     pub ptCurrentPos: POINT,
     pub rcArea: RECT,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CBT_CREATEWNDW {
+    pub lpcs: *mut CREATESTRUCTW,
+    pub hwndInsertAfter: HWND,
+}
+impl Default for CBT_CREATEWNDW {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub const CFS_EXCLUDE: i32 = 128;
 pub const CFS_POINT: i32 = 2;
@@ -138,9 +154,16 @@ pub type HBRUSH = *mut HBRUSH__;
 pub struct HBRUSH__ {
     pub unused: i32,
 }
+pub const HCBT_CREATEWND: i32 = 3;
 pub const HCF_HIGHCONTRASTON: i32 = 1;
 pub type HCURSOR = *mut HICON__;
 pub type HGLOBAL = *mut core::ffi::c_void;
+pub type HHOOK = *mut HHOOK__;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HHOOK__ {
+    pub unused: i32,
+}
 pub type HICON = *mut HICON__;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -179,6 +202,8 @@ pub type HMENU = *mut HMENU__;
 pub struct HMENU__ {
     pub unused: i32,
 }
+pub type HOOKPROC =
+    Option<unsafe extern "system" fn(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT>;
 pub const HTCLIENT: i32 = 1;
 pub type HWND = *mut HWND__;
 pub const HWND_MESSAGE: HWND = -3 as _;
@@ -296,6 +321,7 @@ pub const VK_UP: i32 = 38;
 pub const WAIT_FAILED: DWORD = 4294967295;
 pub const WHEEL_DELTA: i32 = 120;
 pub const WHEEL_PAGESCROLL: u32 = 4294967295;
+pub const WH_CBT: i32 = 5;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct WINDOWPLACEMENT {
@@ -367,4 +393,5 @@ pub type WNDPROC = Option<
 >;
 pub type WPARAM = usize;
 pub const WPF_RESTORETOMAXIMIZED: i32 = 2;
+pub const WS_CHILD: i32 = 1073741824;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;

@@ -927,7 +927,13 @@ fn wait_for_windows(fixture: &Fixture, count: usize) -> Vec<IUIAutomationElement
         if windows.len() == count {
             return windows;
         }
-        assert!(Instant::now() < deadline, "expected {count} windows");
+        if Instant::now() >= deadline {
+            let names: Vec<String> = windows
+                .iter()
+                .map(|window| unsafe { String::from_utf16_lossy(&window.CurrentName().unwrap()) })
+                .collect();
+            panic!("expected {count} windows, found {names:?}");
+        }
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -982,6 +988,89 @@ fn declared_windows_open_close_and_share_the_model() {
         // It opens again, and closing the main window ends the app with it open.
         invoke(&fixture.find("inspect"));
         wait_for_windows(&fixture, 2);
+    }
+    fixture.close();
+}
+
+#[test]
+fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
+    let fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        let main = fixture.window.CurrentNativeWindowHandle().unwrap();
+        // UI Automation lists an owned window under its owner, not under the desktop.
+        let named = fixture
+            .client
+            .CreatePropertyCondition(UIA_NamePropertyId, &string("Fixture file"))
+            .unwrap();
+        let wait_for_dialog = |owner: &IUIAutomationElement, shown: bool| {
+            let deadline = Instant::now() + TIMEOUT;
+            loop {
+                match owner.FindFirst(TreeScope_Children, &named) {
+                    Ok(dialog) if shown => return Some(dialog),
+                    Err(_) if !shown => return None,
+                    _ => {}
+                }
+                assert!(Instant::now() < deadline, "the dialog is shown: {}", !shown);
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        // Opens the inspector and a dialog it owns, returning the inspector.
+        let choose = || {
+            invoke(&fixture.find("inspect"));
+            let inspector = wait_for_windows(&fixture, 2)
+                .into_iter()
+                .find(|window| window.CurrentName().unwrap() == "Inspector")
+                .unwrap();
+            let condition = fixture
+                .client
+                .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string("choose"))
+                .unwrap();
+            invoke(
+                &inspector
+                    .FindFirst(TreeScope_Descendants, &condition)
+                    .unwrap(),
+            );
+            let dialog = wait_for_dialog(&inspector, true).unwrap();
+            let hwnd = dialog.CurrentNativeWindowHandle().unwrap();
+            let owner = inspector.CurrentNativeWindowHandle().unwrap();
+            assert_eq!(GetWindow(hwnd.cast(), GW_OWNER as u32), owner.cast());
+            inspector
+        };
+
+        // The main window keeps updating while the dialog is open, and dropping the task closes
+        // the dialog.
+        let inspector = choose();
+        let value: IUIAutomationValuePattern = fixture
+            .find("name")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("Ada")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "greeting".into(),
+            UIA_NamePropertyId,
+            "Hello Ada".into(),
+        ));
+        invoke(&fixture.find("forget"));
+        wait_for_dialog(&inspector, false);
+
+        // Removing the owner closes its dialog, which completes as cancelled.
+        let owner = choose().CurrentNativeWindowHandle().unwrap();
+        assert!(PostMessageW(owner.cast(), WM_CLOSE as u32, 0, 0).as_bool());
+        let windows = wait_for_windows(&fixture, 1);
+        assert_eq!(windows[0].CurrentNativeWindowHandle().unwrap(), main);
+        fixture.log.wait(&Observed::Property(
+            "file".into(),
+            UIA_NamePropertyId,
+            "Idle".into(),
+        ));
+
+        // The app ends cleanly with a dialog open.
+        choose();
     }
     fixture.close();
 }

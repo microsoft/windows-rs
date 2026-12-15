@@ -18,6 +18,8 @@ struct Controls {
     inspecting: bool,
     row: Option<usize>,
     tab: usize,
+    // A file dialog the inspector window owns, closed by dropping the task.
+    file: Option<Task>,
 }
 
 #[derive(Clone)]
@@ -36,6 +38,9 @@ enum Message {
     Inspect(bool),
     Row(usize),
     Tab(usize),
+    Choose,
+    Chosen,
+    Forget,
 }
 
 impl Component for Controls {
@@ -75,6 +80,14 @@ impl Component for Controls {
             Message::Inspect(inspecting) => self.inspecting = inspecting,
             Message::Row(row) => self.row = Some(row),
             Message::Tab(tab) => self.tab = tab,
+            Message::Choose => {
+                let choice = cx.choose_file(FileDialog::open().title("Fixture file").owner(1u32));
+                self.file = Some(cx.spawn(async move {
+                    _ = choice.await;
+                    Message::Chosen
+                }));
+            }
+            Message::Chosen | Message::Forget => self.file = None,
         }
     }
 
@@ -156,6 +169,19 @@ impl Component for Controls {
                 .height(Length::Fixed(60.0)),
             )
             .child(
+                button("Forget file")
+                    .id("forget")
+                    .on_click(cx.message(Message::Forget)),
+            )
+            .child(
+                label(if self.file.is_some() {
+                    "Choosing"
+                } else {
+                    "Idle"
+                })
+                .id("file"),
+            )
+            .child(
                 button("Discard notes")
                     .id("discard")
                     .on_click(cx.message(Message::Confirm(true))),
@@ -180,11 +206,17 @@ impl Component for Controls {
             window(
                 column()
                     .padding(24.0)
-                    .child(label(format!("Name [{}]", self.name)).id("inspector-name")),
+                    .spacing(12.0)
+                    .child(label(format!("Name [{}]", self.name)).id("inspector-name"))
+                    .child(
+                        button("Choose file")
+                            .id("choose")
+                            .on_click(cx.message(Message::Choose)),
+                    ),
             )
             .key(1u32)
             .title("Inspector")
-            .size(240.0, 120.0)
+            .size(240.0, 160.0)
             .on_close(cx.callback(|_| Message::Inspect(false)))
         });
         windows(std::iter::once(main).chain(inspector))
