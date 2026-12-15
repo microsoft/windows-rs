@@ -1870,9 +1870,7 @@ fn generate_declarations(
                 ("Visual", "Many", "Positional") => {
                     "keyed(\"text\", TextBlock::new().text(\"Text\"))"
                 }
-                ("Structural", "Many", _) | ("Data", "Many", _) => {
-                    "TextBlock::new().text(\"Text\")"
-                }
+                ("Structural" | "Data", "Many", _) => "TextBlock::new().text(\"Text\")",
                 _ => unreachable!("unsupported relation shape"),
             };
             let argument = if relation.cardinality == Cardinality::One {

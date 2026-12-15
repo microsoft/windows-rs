@@ -17,7 +17,7 @@ impl EncodedImage {
     pub fn new(bytes: impl Into<Arc<[u8]>>) -> Self {
         let bytes = bytes.into();
         assert!(
-            bytes.len() <= u32::MAX as usize,
+            u32::try_from(bytes.len()).is_ok(),
             "encoded image data cannot exceed 4 GiB"
         );
         Self(EncodedImageBytes::Shared(bytes))
@@ -25,7 +25,7 @@ impl EncodedImage {
 
     pub fn from_static(bytes: &'static [u8]) -> Self {
         assert!(
-            bytes.len() <= u32::MAX as usize,
+            u32::try_from(bytes.len()).is_ok(),
             "encoded image data cannot exceed 4 GiB"
         );
         Self(EncodedImageBytes::Static(bytes))

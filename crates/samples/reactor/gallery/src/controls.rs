@@ -96,7 +96,7 @@ pub fn page_content(
 
 /// One card in a home or category grid: a destination title, subtitle, bundled screenshot, and
 /// the navigation tag to route to when the card is activated.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct CardItem {
     pub title: String,
     pub subtitle: String,

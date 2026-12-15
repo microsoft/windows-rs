@@ -59,7 +59,7 @@ impl CppDelegate {
             && let Some((_, Value::EnumValue(_, value))) = attribute.value().first()
         {
             match &**value {
-                Value::I32(1) | Value::I32(5) => abi = Some("system"),
+                Value::I32(1 | 5) => abi = Some("system"),
                 Value::I32(2) => abi = Some("C"),
                 rest => unreachable!(
                     "unexpected CallingConvention value in UnmanagedFunctionPointerAttribute: {rest:?}"
@@ -99,9 +99,8 @@ fn write_param(config: &Config, param: &Param) -> TokenStream {
     if param.is_input_only() {
         if projection_type.is_copyable(config.reader) {
             return quote! { #name: #type_name, };
-        } else {
-            return quote! { #name: windows_core::Ref<#type_name>, };
         }
+        return quote! { #name: windows_core::Ref<#type_name>, };
     }
 
     let deref = param.projection_pointee(config.reader);

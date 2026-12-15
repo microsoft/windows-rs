@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use windows_core::{Error, HRESULT, Result, StaApartment};
+use windows_core::{Error, HRESULT, StaApartment};
 use windows_webview::*;
 use windows_window::Window;
 

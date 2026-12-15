@@ -45,6 +45,6 @@ fn main() {
 
         if selection == buttons[0].nButtonID {
             println!("custom button");
-        };
+        }
     }
 }

@@ -8,14 +8,14 @@ use windows_canvas::{
 use windows_reactor::*;
 use windows_text::{TextFormat, Trimming, WordWrapping};
 
-#[derive(Clone, Copy, Default, PartialEq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum CpuView {
     #[default]
     Overall,
     Logical,
 }
 
-#[derive(Clone, Copy, Default, PartialEq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Metric {
     #[default]
     Cpu,

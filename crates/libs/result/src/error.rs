@@ -308,7 +308,7 @@ mod error_info {
 
                 if message.is_empty() {
                     message = fallback;
-                };
+                }
             }
 
             // Next attempt to retrieve the regular error information.

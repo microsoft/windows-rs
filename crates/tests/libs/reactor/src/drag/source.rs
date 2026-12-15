@@ -1,6 +1,5 @@
 use super::*;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicU32;
 use std::time::{Duration, Instant};
 use windows_core::{BOOL, Error, HRESULT, Interface, Ref, Result};
 

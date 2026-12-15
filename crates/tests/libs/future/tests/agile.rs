@@ -1,5 +1,4 @@
 use std::cell::Cell;
-use std::future::IntoFuture;
 use std::sync::{Arc, Barrier, mpsc};
 use windows_core::*;
 use windows_future::*;

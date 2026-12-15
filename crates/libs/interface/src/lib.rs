@@ -72,7 +72,7 @@ impl syn::parse::Parse for Interface {
     fn parse(input: syn::parse::ParseStream) -> syn::Result<Self> {
         let attributes = input.call(syn::Attribute::parse_outer)?;
         let mut docs = Vec::new();
-        for attr in attributes.into_iter() {
+        for attr in attributes {
             let path = attr.path();
             if path.is_ident("doc") {
                 docs.push(attr);

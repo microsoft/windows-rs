@@ -143,7 +143,7 @@ fn read(reps: usize) {
         println!(
             " types={} items={}",
             index.types().count(),
-            index.items().count()
+            index.iter_items().count()
         );
         let arch = time("Index::new_for_architecture(X64)", reps, || {
             Index::new_for_architecture(files(paths), 2)

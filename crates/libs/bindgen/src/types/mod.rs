@@ -142,7 +142,7 @@ impl PartialOrd for Type {
     }
 }
 
-#[derive(PartialEq)]
+#[derive(PartialEq, Eq)]
 pub enum Remap {
     Type(Type),
     Name(TypeName),

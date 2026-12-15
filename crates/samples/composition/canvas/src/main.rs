@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use windows_canvas::{CanvasCompositionExt, ColorF, Ellipse, GpuDevice, Vector2};
+use windows_canvas::{CanvasCompositionExt, ColorF, Ellipse, GpuDevice};
 use windows_composition::*;
 use windows_window::*;
 

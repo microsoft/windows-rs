@@ -161,7 +161,7 @@ pub enum Mutation {
     },
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct UpdateStats {
     mutations: usize,
 }

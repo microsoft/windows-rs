@@ -1,4 +1,4 @@
-use windows_metadata::{reader::*, writer, *};
+use windows_metadata::{reader::*, *};
 
 fn callback(flags: MethodCallAttributes, result: Type, types: Vec<Type>) -> Type {
     Type::FnPtr(Box::new(Signature {
