@@ -1,0 +1,330 @@
+use super::*;
+
+struct Form {
+    checked: bool,
+    on: bool,
+    value: f64,
+    saves: usize,
+    extra: bool,
+    enabled: bool,
+    selected: Option<usize>,
+}
+
+#[derive(Clone)]
+enum Change {
+    Check(bool),
+    Switch(bool),
+    Value(f64),
+    Save,
+    Select(usize),
+    Extra,
+    Disable,
+}
+
+impl Component for Form {
+    type Message = Change;
+
+    fn update(&mut self, change: Change, _: &mut Context<Self>) {
+        match change {
+            Change::Check(checked) => self.checked = checked,
+            Change::Switch(on) => self.on = on,
+            Change::Value(value) => self.value = value,
+            Change::Save => self.saves += 1,
+            Change::Select(index) => self.selected = Some(index),
+            Change::Extra => self.extra = true,
+            Change::Disable => self.enabled = false,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let rows = cx
+            .list(3, 20.0, |_: &Self, index, _| {
+                label(format!("Row {index}")).into()
+            })
+            .id("rows")
+            .height(Length::Fixed(60.0))
+            .selected(self.selected)
+            .on_select(cx.callback(Change::Select));
+        let mut form = column()
+            .child(
+                row()
+                    .id("save")
+                    .on_click(cx.message(Change::Save))
+                    .enabled(self.enabled)
+                    .child(icon('\u{E74E}'))
+                    .child(label("Save"))
+                    .child(label("draft")),
+            )
+            .child(
+                row()
+                    .id("search")
+                    .on_click(cx.message(Change::Save))
+                    .tooltip("Search")
+                    .child(icon('\u{E721}')),
+            )
+            .child(
+                button("Open")
+                    .id("open")
+                    .tooltip("Opens a file")
+                    .on_click(cx.message(Change::Save)),
+            )
+            .child(
+                check_box(self.checked, "Remember me")
+                    .id("check")
+                    .on_change(cx.callback(Change::Check)),
+            )
+            .child(
+                toggle_switch(self.on, "Wi-Fi")
+                    .id("switch")
+                    .on_change(cx.callback(Change::Switch)),
+            )
+            .child(
+                slider(self.value, 0.0..=100.0)
+                    .id("volume")
+                    .name("Volume")
+                    .enabled(self.enabled)
+                    .on_change(cx.callback(Change::Value)),
+            )
+            .child(label(format!("Saved {}", self.saves)).id("status"))
+            .child(rows);
+        if self.extra {
+            form = form.child(label("Extra"));
+        }
+        form.into()
+    }
+}
+
+fn form() -> Ui<Form> {
+    let mut ui = new_ui(Form {
+        checked: false,
+        on: true,
+        value: 30.0,
+        saves: 0,
+        extra: false,
+        enabled: true,
+        selected: None,
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui
+}
+
+fn find<'a>(tree: &'a AccessTree, id: &str) -> &'a AccessNode {
+    tree.nodes
+        .iter()
+        .find(|node| node.automation_id == Some(id))
+        .unwrap_or_else(|| panic!("{id} is not exposed"))
+}
+
+fn act(ui: &mut Ui<Form>, id: &str, action: Action) {
+    let id = find(&ui.access(), id).id;
+    send(ui, Event::Action { id, action });
+}
+
+#[test]
+fn roles_names_and_values_come_from_controls_and_content() {
+    let mut ui = form();
+    let tree = ui.access();
+
+    // A clickable stack is a button named by its text, without its icon; the labels inside it
+    // are not exposed separately.
+    let save = find(&tree, "save");
+    assert_eq!(save.role, Some(Role::Button));
+    assert_eq!(save.name, "Save draft");
+    assert!(save.children.is_empty());
+    assert!(save.focusable);
+
+    // Without text, the tooltip names the element; with text, it is the help.
+    let search = find(&tree, "search");
+    assert_eq!((search.name.as_str(), search.help.as_str()), ("Search", ""));
+    let open = find(&tree, "open");
+    assert_eq!(
+        (open.name.as_str(), open.help.as_str()),
+        ("Open", "Opens a file")
+    );
+
+    assert_eq!(find(&tree, "check").role, Some(Role::CheckBox(false)));
+    assert_eq!(find(&tree, "check").name, "Remember me");
+    assert_eq!(find(&tree, "switch").role, Some(Role::Switch(true)));
+
+    // A declared name replaces the content name, and the slider accepts values.
+    let volume = find(&tree, "volume");
+    assert_eq!(volume.name, "Volume");
+    let Some(Role::Slider(range)) = volume.role else {
+        panic!("{:?}", volume.role);
+    };
+    assert_eq!((range.value, range.min, range.max), (30.0, 0.0, 100.0));
+    assert!(volume.settable);
+
+    let status = find(&tree, "status");
+    assert_eq!(
+        (status.role, status.name.as_str()),
+        (Some(Role::Text), "Saved 0")
+    );
+
+    // List rows are items of the list, and their labels are their content.
+    let rows = find(&tree, "rows");
+    assert_eq!(rows.role, Some(Role::List));
+    let items: Vec<_> = rows
+        .children
+        .iter()
+        .map(|&index| (tree.nodes[index].role, tree.nodes[index].name.as_str()))
+        .collect();
+    assert_eq!(
+        items,
+        [
+            (Some(Role::ListItem(false)), "Row 0"),
+            (Some(Role::ListItem(false)), "Row 1"),
+            (Some(Role::ListItem(false)), "Row 2"),
+        ]
+    );
+}
+
+#[test]
+fn snapshots_start_when_a_client_asks() {
+    let mut ui = form();
+    assert!(present(&mut ui).is_none());
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert!(present(&mut ui).is_none());
+
+    let first = ui.access();
+    assert!(first.focus.is_some());
+    // Later frames publish new snapshots and what changed since the last one.
+    act(&mut ui, "check", Action::Click);
+    let (tree, events) = present(&mut ui).unwrap();
+    assert!(Arc::ptr_eq(&tree, &ui.access()));
+    assert_eq!(events, [AccessEvent::State(find(&tree, "check").id)]);
+}
+
+#[test]
+fn changes_report_state_names_children_enabled_and_focus() {
+    let mut ui = form();
+    ui.access();
+
+    act(&mut ui, "save", Action::Click);
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(events, [AccessEvent::Name(find(&tree, "status").id)]);
+
+    ui.queue(Change::Extra);
+    ui.queue(Change::Disable);
+    ui.update();
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(
+        events,
+        [
+            AccessEvent::Children(
+                find(&tree, "save")
+                    .parent
+                    .map(|i| tree.nodes[i].id)
+                    .unwrap()
+            ),
+            AccessEvent::Enabled(find(&tree, "save").id),
+            AccessEvent::Enabled(find(&tree, "volume").id),
+        ]
+    );
+
+    // Focus is reported only while the window has it, including focus nothing draws.
+    send(&mut ui, Event::FocusIn);
+    let open = find(&tree, "open").id;
+    click_at(&mut ui, center(&tree, "open"));
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(open));
+    assert!(events.contains(&AccessEvent::Focus(open)), "{events:?}");
+    send(&mut ui, Event::FocusOut);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, None);
+}
+
+fn center(tree: &AccessTree, id: &str) -> Vector2 {
+    let bounds = find(tree, id).bounds;
+    Vector2::new(
+        (bounds.left + bounds.right) / 2.0,
+        (bounds.top + bounds.bottom) / 2.0,
+    )
+}
+
+#[test]
+fn actions_go_through_the_same_paths_as_input() {
+    let mut ui = form();
+    ui.access();
+
+    act(&mut ui, "check", Action::Click);
+    act(&mut ui, "switch", Action::Click);
+    act(&mut ui, "volume", Action::SetValue(55.0));
+    assert!(ui.component().checked);
+    assert!(!ui.component().on);
+    assert_eq!(ui.component().value, 55.0);
+
+    // Selecting a row selects it in its list.
+    present(&mut ui);
+    let tree = ui.access();
+    let rows = find(&tree, "rows");
+    let row = tree.nodes[rows.children[1]].id;
+    send(
+        &mut ui,
+        Event::Action {
+            id: row,
+            action: Action::Select,
+        },
+    );
+    assert_eq!(ui.component().selected, Some(1));
+    let (tree, _) = present(&mut ui).unwrap();
+    let rows = find(&tree, "rows");
+    assert_eq!(
+        tree.nodes[rows.children[1]].role,
+        Some(Role::ListItem(true))
+    );
+    assert_eq!(
+        tree.nodes[rows.children[0]].role,
+        Some(Role::ListItem(false))
+    );
+
+    // Elements that cannot take focus ignore requests for it.
+    send(&mut ui, Event::FocusIn);
+    act(&mut ui, "status", Action::Focus);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, None);
+
+    act(&mut ui, "open", Action::Focus);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(find(&tree, "open").id));
+
+    // Disabled and removed elements ignore requests.
+    ui.queue(Change::Disable);
+    ui.update();
+    present(&mut ui);
+    act(&mut ui, "save", Action::Click);
+    act(&mut ui, "save", Action::Focus);
+    act(&mut ui, "volume", Action::SetValue(10.0));
+    assert_eq!(ui.component().saves, 0);
+    assert_eq!(ui.component().value, 55.0);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(find(&tree, "open").id));
+    send(
+        &mut ui,
+        Event::Action {
+            id: NodeId(u64::MAX),
+            action: Action::Click,
+        },
+    );
+    assert_eq!(ui.component().saves, 0);
+}
+
+#[test]
+fn hits_find_the_innermost_visible_element() {
+    let mut ui = form();
+    let tree = ui.access();
+    assert_eq!(
+        tree.hit(center(&tree, "open")),
+        Some(find(&tree, "open").id)
+    );
+    // Labels inside a button belong to the button.
+    let save = find(&tree, "save");
+    let left = Vector2::new(save.bounds.left + 2.0, save.bounds.top + 2.0);
+    assert_eq!(tree.hit(left), Some(save.id));
+    assert_eq!(tree.hit(Vector2::new(299.0, 299.0)), None);
+    // A row is found rather than the list around it.
+    let row = &tree.nodes[find(&tree, "rows").children[1]];
+    let point = Vector2::new(row.bounds.left + 2.0, row.bounds.top + 2.0);
+    assert_eq!(tree.hit(point), Some(row.id));
+}

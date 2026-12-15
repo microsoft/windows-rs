@@ -76,12 +76,13 @@ impl From<Tabs> for Element {
                 .disabled(Style::new().foreground(Color::TextDisabled))
                 .child(label(text))
                 .child(underline);
-            pressable(tab, on_click)
+            pressable(tab, on_click).role(Role::Tab(selected))
         });
         let stack = row()
             .spacing(4.0)
             .align(Align::Start)
             .roving(Roving::Select)
+            .role(Role::TabList)
             .children(tabs);
         value.frame.apply(stack)
     }

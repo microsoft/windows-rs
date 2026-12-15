@@ -6,9 +6,15 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use windows_canvas::{Brush, DrawingSession, RoundedRect};
 use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
-#[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
+#[expect(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    clippy::upper_case_acronyms
+)]
 mod bindings;
 mod host;
+mod uia;
 mod window;
 
 #[cfg(test)]

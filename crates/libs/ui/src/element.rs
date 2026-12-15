@@ -72,6 +72,7 @@ pub struct Element {
     pub(crate) enabled: bool,
     pub(crate) bindings: Vec<Binding>,
     pub(crate) tooltip: Option<String>,
+    pub(crate) access: Option<Box<Access>>,
     pub(crate) width: Length,
     pub(crate) height: Length,
     pub(crate) min_width: f32,
@@ -222,6 +223,7 @@ pub struct Frame {
     enabled: Option<bool>,
     bindings: Vec<Binding>,
     tooltip: Option<String>,
+    access: Option<Box<Access>>,
     width: Option<Length>,
     height: Option<Length>,
     min_width: Option<f32>,
@@ -238,6 +240,7 @@ impl Frame {
         element.enabled &= self.enabled.unwrap_or(true);
         element.bindings.extend(self.bindings);
         element.tooltip = self.tooltip.or(element.tooltip);
+        element.access = Access::merge(element.access, self.access);
         element.width = self.width.unwrap_or(element.width);
         element.height = self.height.unwrap_or(element.height);
         element.min_width = self.min_width.unwrap_or(element.min_width);
@@ -252,6 +255,7 @@ impl Frame {
             enabled: true,
             bindings: Vec::new(),
             tooltip: None,
+            access: None,
             width: Length::Auto,
             height: Length::Auto,
             min_width: 0.0,
@@ -324,9 +328,46 @@ pub trait Framed: Sized {
     }
 
     /// Names this element so [Context::focus] can find it. Unlike a key, an id need not be
-    /// unique; requests use the first match in tree order.
+    /// unique; requests use the first match in tree order. Assistive technology and UI tests
+    /// also find elements by this id.
     fn id(mut self, id: &'static str) -> Self {
         self.frame().tag = Some(id);
+        self
+    }
+
+    /// Sets what the element is to assistive technology, replacing the role its kind or control
+    /// gives it.
+    fn role(mut self, role: Role) -> Self {
+        self.frame().access.get_or_insert_default().role = Some(role);
+        self
+    }
+
+    /// Sets the name assistive technology reads for the element, replacing the name it takes
+    /// from its text or tooltip.
+    fn name(mut self, name: impl Into<String>) -> Self {
+        self.frame().access.get_or_insert_default().name = Some(name.into());
+        self
+    }
+
+    /// Tells assistive technology that the element shows or hides other content, such as the
+    /// header of an expander, and whether that content is shown. Assistive technology expands or
+    /// collapses it by clicking it. Elements in the anchor of a [`popup`] follow the popup.
+    fn expanded(mut self, expanded: bool) -> Self {
+        self.frame().access.get_or_insert_default().expanded = Some(expanded);
+        self
+    }
+
+    /// Tells assistive technology the element's value as text, such as the chosen item of a combo
+    /// box. Assistive technology cannot change it.
+    fn value(mut self, value: impl Into<String>) -> Self {
+        self.frame().access.get_or_insert_default().value = Some(value.into());
+        self
+    }
+
+    /// Invokes `callback` when assistive technology sets the value of an element with a
+    /// [`Role::Slider`] role.
+    fn on_set_value(mut self, callback: Callback<f64>) -> Self {
+        self.frame().access.get_or_insert_default().on_set_value = Some(callback);
         self
     }
 }

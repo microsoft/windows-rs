@@ -135,6 +135,17 @@ impl From<Slider> for Element {
                 Color::ControlStrongStroke,
                 Color::ControlStrongStrokeDisabled,
             ))
+            .role(Role::Slider(RangeValue {
+                value: current,
+                min,
+                max,
+                small_change: small,
+                large_change: large,
+            }))
+            .on_set_value(Callback::new({
+                let set = set.clone();
+                move |to| set(to)
+            }))
             .on_drag(on_drag)
             .on_key(VirtualKey::Left, change(current - small))
             .on_key(VirtualKey::Down, change(current - small))

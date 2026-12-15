@@ -1,0 +1,190 @@
+use super::*;
+
+struct Picker {
+    fruit: Option<usize>,
+    details: bool,
+    toggles: usize,
+    menu: usize,
+}
+
+#[derive(Clone)]
+enum Pick {
+    Fruit(usize),
+    Details(bool),
+    Menu,
+}
+
+impl Component for Picker {
+    type Message = Pick;
+
+    fn update(&mut self, pick: Pick, _: &mut Context<Self>) {
+        match pick {
+            Pick::Fruit(index) => self.fruit = Some(index),
+            Pick::Details(details) => {
+                self.details = details;
+                self.toggles += 1;
+            }
+            Pick::Menu => self.menu += 1,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(
+                combo_box(["Apple", "Pear"], self.fruit)
+                    .id("fruit")
+                    .name("Fruit")
+                    .placeholder("Choose")
+                    .on_select(cx.callback(Pick::Fruit)),
+            )
+            .child(
+                expander("Details", self.details, label("Hidden"))
+                    .on_toggle(cx.callback(Pick::Details)),
+            )
+            // State passes through containers in the anchor that are not exposed.
+            .child(popup(
+                row().child(button("More").id("more")),
+                column().child(button("Rename").on_click(cx.message(Pick::Menu))),
+            ))
+            .into()
+    }
+}
+
+fn picker() -> Ui<Picker> {
+    let mut ui = new_ui(Picker {
+        fruit: None,
+        details: false,
+        toggles: 0,
+        menu: 0,
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    ui
+}
+
+fn named<'a>(tree: &'a AccessTree, name: &str) -> &'a AccessNode {
+    tree.nodes
+        .iter()
+        .find(|node| node.name == name || node.automation_id == Some(name))
+        .unwrap_or_else(|| panic!("{name} is not exposed"))
+}
+
+fn expand(ui: &mut Ui<Picker>, name: &str, open: bool) {
+    let id = named(&ui.access(), name).id;
+    send(
+        ui,
+        Event::Action {
+            id,
+            action: Action::Expand(open),
+        },
+    );
+}
+
+#[test]
+fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
+    let mut ui = picker();
+    ui.access();
+    let (tree, _) = present(&mut ui).unwrap();
+
+    // The combo box is its button: the anchor is not exposed separately, and the placeholder
+    // is not a value.
+    let fruit = named(&tree, "fruit");
+    assert_eq!(fruit.role, Some(Role::ComboBox));
+    assert_eq!(fruit.name, "Fruit");
+    assert_eq!(fruit.value.as_deref(), Some(""));
+    assert_eq!(fruit.expanded, Some(false));
+    assert!(fruit.children.is_empty());
+    assert!(fruit.focusable);
+    let id = fruit.id;
+
+    // Focusing the combo box focuses its button, which is reported as the combo box.
+    send(&mut ui, Event::FocusIn);
+    send(
+        &mut ui,
+        Event::Action {
+            id,
+            action: Action::Focus,
+        },
+    );
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(id));
+
+    expand(&mut ui, "fruit", true);
+    let (tree, events) = present(&mut ui).unwrap();
+    let fruit = named(&tree, "fruit");
+    assert_eq!(fruit.expanded, Some(true));
+    let items: Vec<_> = fruit
+        .children
+        .iter()
+        .map(|&index| tree.nodes[index].name.as_str())
+        .collect();
+    assert_eq!(items, ["Apple", "Pear"]);
+    assert!(events.contains(&AccessEvent::Expanded(id)), "{events:?}");
+
+    // Expanding an expanded combo box leaves it open.
+    expand(&mut ui, "fruit", true);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "fruit").expanded, Some(true));
+
+    let pear = named(&tree, "Pear").id;
+    send(
+        &mut ui,
+        Event::Action {
+            id: pear,
+            action: Action::Click,
+        },
+    );
+    let (tree, events) = present(&mut ui).unwrap();
+    let fruit = named(&tree, "fruit");
+    assert_eq!(fruit.value.as_deref(), Some("Pear"));
+    assert_eq!(fruit.expanded, Some(false));
+    assert!(events.contains(&AccessEvent::Value(id)), "{events:?}");
+    assert!(events.contains(&AccessEvent::Expanded(id)), "{events:?}");
+
+    expand(&mut ui, "fruit", true);
+    expand(&mut ui, "fruit", false);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "fruit").expanded, Some(false));
+}
+
+#[test]
+fn expanding_clicks_only_when_the_state_differs() {
+    let mut ui = picker();
+    ui.access();
+    let (tree, _) = present(&mut ui).unwrap();
+    let details = named(&tree, "Details");
+    assert_eq!(details.role, Some(Role::Button));
+    assert_eq!(details.expanded, Some(false));
+    let id = details.id;
+
+    expand(&mut ui, "Details", false);
+    assert_eq!(ui.component().toggles, 0);
+    expand(&mut ui, "Details", true);
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "Details").expanded, Some(true));
+    assert!(events.contains(&AccessEvent::Expanded(id)), "{events:?}");
+    expand(&mut ui, "Details", true);
+    assert_eq!(ui.component().toggles, 1);
+    expand(&mut ui, "Details", false);
+    assert_eq!((ui.component().details, ui.component().toggles), (false, 2));
+}
+
+#[test]
+fn popup_anchors_follow_their_popup() {
+    let mut ui = picker();
+    ui.access();
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "more").expanded, Some(false));
+
+    expand(&mut ui, "more", true);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "more").expanded, Some(true));
+    // Content of an open popup does not inherit the anchor's state.
+    assert_eq!(named(&tree, "Rename").expanded, None);
+
+    expand(&mut ui, "more", true);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "more").expanded, Some(true));
+    expand(&mut ui, "more", false);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(named(&tree, "more").expanded, Some(false));
+}

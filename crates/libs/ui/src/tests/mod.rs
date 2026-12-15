@@ -1,8 +1,11 @@
 use super::*;
+use std::sync::Arc;
 use windows_canvas::*;
 
+mod access;
 mod controls;
 mod document;
+mod expand_access;
 mod focus;
 mod input;
 mod labels;
@@ -11,6 +14,7 @@ mod list;
 mod popup;
 mod scroll;
 mod text;
+mod text_access;
 mod time;
 
 use list::*;
@@ -88,13 +92,14 @@ fn base() -> Instant {
     *BASE.get_or_init(Instant::now)
 }
 
-fn present(ui: &mut Ui<impl Component>) {
+/// Paints and submits a frame, returning its accessibility snapshot once one was requested.
+fn present(ui: &mut Ui<impl Component>) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
     target
         .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
         .unwrap();
-    ui.submitted();
+    ui.submitted()
 }
 
 fn send(ui: &mut Ui<impl Component>, event: Event) {

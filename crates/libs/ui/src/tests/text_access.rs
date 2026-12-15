@@ -1,0 +1,249 @@
+use super::*;
+
+/// Text as a field shows it before its first paint, without line geometry.
+fn plain(text: &str) -> AccessText {
+    AccessText {
+        text: text.into(),
+        selection: 0..0,
+        read_only: false,
+        lines: Arc::new([]),
+        stops: Vec::new(),
+        origin: Vector2::new(0.0, 0.0),
+        clip: Rect::new(0.0, 0.0, 0.0, 0.0),
+    }
+}
+
+#[test]
+fn units_expand_to_words_paragraphs_and_characters() {
+    //          0   4   8     15    21
+    let text = plain("one two\nthree  four\r\nfive");
+    assert_eq!(text.expand(5..5, TextUnit::Word), 4..8);
+    assert_eq!(text.expand(13..13, TextUnit::Word), 8..15);
+    // At the end of the text, the last unit.
+    assert_eq!(text.expand(25..25, TextUnit::Word), 21..25);
+    assert_eq!(text.expand(10..10, TextUnit::Paragraph), 8..21);
+    assert_eq!(text.expand(21..21, TextUnit::Paragraph), 21..25);
+    // Before the first paint, lines are paragraphs.
+    assert_eq!(text.expand(10..10, TextUnit::Line), 8..21);
+    assert_eq!(text.expand(10..12, TextUnit::Document), 0..25);
+
+    // A lone carriage return ends a paragraph; one before a line feed does not.
+    let text = plain("a\rb\r\nc");
+    assert_eq!(text.expand(0..0, TextUnit::Paragraph), 0..2);
+    assert_eq!(text.expand(2..2, TextUnit::Paragraph), 2..5);
+
+    // Characters are whole code points, and offsets inside one clamp to its start.
+    let text = plain("a\u{e9}\u{1F600}b");
+    assert_eq!(text.expand(1..1, TextUnit::Character), 1..3);
+    assert_eq!(text.next(3, TextUnit::Character), Some(7));
+    assert_eq!(text.clamp(2), 1);
+    assert_eq!(text.slice(0..8, 2), "a\u{e9}");
+    assert_eq!(text.slice(0..8, -1), "a\u{e9}\u{1F600}b");
+}
+
+#[test]
+fn ranges_move_by_units() {
+    let text = plain("one two\nthree  four\r\nfive");
+
+    // A caret crosses unit boundaries, counting only those it crosses.
+    assert_eq!(text.move_by(5..5, TextUnit::Word, 2), (15..15, 2));
+    assert_eq!(text.move_by(5..5, TextUnit::Word, -5), (0..0, -2));
+    assert_eq!(text.move_by(23..23, TextUnit::Word, 1), (25..25, 1));
+    assert_eq!(text.move_by(25..25, TextUnit::Word, 1), (25..25, 0));
+
+    // A range becomes a whole unit, counted from the one holding its start, and never the
+    // empty unit at the end of the text.
+    assert_eq!(text.move_by(5..6, TextUnit::Word, 1), (8..15, 1));
+    assert_eq!(text.move_by(9..10, TextUnit::Word, -1), (4..8, -1));
+    assert_eq!(text.move_by(21..25, TextUnit::Word, 1), (21..25, 0));
+    assert_eq!(text.move_by(0..25, TextUnit::Document, 1), (0..25, 0));
+
+    // Moving one end past the other collapses the range there.
+    assert_eq!(text.move_end(4..8, true, TextUnit::Word, 1), (4..15, 1));
+    assert_eq!(text.move_end(4..8, false, TextUnit::Word, 3), (21..21, 3));
+    assert_eq!(text.move_end(8..15, true, TextUnit::Word, -2), (4..4, -2));
+    assert_eq!(
+        text.move_end(0..25, true, TextUnit::Character, 1),
+        (0..25, 0)
+    );
+}
+
+#[test]
+fn find_searches_within_a_range() {
+    let text = plain("ab AB ab");
+    assert_eq!(text.find(0..8, "ab", false, false), Some(0..2));
+    assert_eq!(text.find(0..8, "ab", true, false), Some(6..8));
+    assert_eq!(text.find(1..8, "ab", false, true), Some(3..5));
+    assert_eq!(text.find(1..7, "ab", true, false), None);
+    assert_eq!(text.find(0..8, "", false, false), None);
+    // Case folding keeps the offsets of the text, not of the needle.
+    let text = plain("x\u{130}y");
+    assert_eq!(text.find(0..4, "\u{130}Y", false, true), Some(1..4));
+    let text = plain("x\u{212A}y");
+    assert_eq!(text.find(0..5, "ky", false, true), Some(1..5));
+}
+
+/// The snapshot of the first text field.
+fn snapshot(ui: &mut Ui<impl Component>) -> (NodeId, AccessText) {
+    present(ui);
+    let tree = ui.access();
+    let node = tree
+        .nodes
+        .iter()
+        .find(|node| node.role == Some(Role::Edit))
+        .unwrap();
+    (node.id, (**node.text.as_ref().unwrap()).clone())
+}
+
+fn middle(rect: Rect) -> Vector2 {
+    Vector2::new(
+        (rect.left + rect.right) / 2.0,
+        (rect.top + rect.bottom) / 2.0,
+    )
+}
+
+#[test]
+fn painted_text_has_lines_bounds_and_hits() {
+    let mut ui = notes(60.0);
+    set_value(&mut ui, &"word ".repeat(60));
+    let (_, text) = snapshot(&mut ui);
+
+    // Lines follow soft wraps rather than paragraphs.
+    let lines = field_lines(&mut ui);
+    assert!(lines.len() > 3, "{}", lines.len());
+    let starts: Vec<_> = text.lines.iter().map(|line| line.start).collect();
+    let expected: Vec<_> = lines.iter().map(|line| line.range.start).collect();
+    assert_eq!(starts, expected);
+    assert_eq!(text.expand(1..1, TextUnit::Line), 0..starts[1]);
+    assert_eq!(
+        text.expand(starts[1]..starts[1], TextUnit::Line),
+        starts[1]..starts[2]
+    );
+    assert_eq!(
+        text.move_by(1..1, TextUnit::Line, 1),
+        (starts[1]..starts[1], 1)
+    );
+
+    // Only lines in the scroll view's viewport are visible.
+    let visible = text.visible();
+    assert_eq!(visible.start, 0);
+    assert!(starts.contains(&visible.end) && visible.end < text.len());
+    let rects = text.bounds(0..text.len());
+    assert!(rects.len() > 1 && rects.len() < lines.len(), "{rects:?}");
+    let viewport = viewport(&ui);
+    assert!(
+        rects
+            .iter()
+            .all(|rect| rect.top >= viewport.top && rect.bottom <= viewport.bottom)
+    );
+
+    // A character's rectangle is where the field draws it, and hitting it finds it.
+    let rect = text.bounds(6..7)[0];
+    let drawn = char_point(&mut ui, 6);
+    assert!((middle(rect).x - drawn.x).abs() < 0.5, "{rect:?} {drawn:?}");
+    assert_eq!(
+        text.hit(Vector2::new(rect.left + 1.0, middle(rect).y)),
+        Some(6)
+    );
+    let second = text.bounds(starts[1]..starts[1] + 1)[0];
+    assert!(second.top >= rect.bottom - 0.5);
+    assert_eq!(
+        text.hit(middle(second)).map(|hit| hit >= starts[1]),
+        Some(true)
+    );
+    // Points below the visible lines find the last of them.
+    let below = Vector2::new(rect.left + 1.0, viewport.bottom + 20.0);
+    assert_eq!(text.hit(below).map(|hit| hit < visible.end), Some(true));
+
+    // A caret is an empty rectangle on its line, and lines out of view have none.
+    let caret = text.bounds(6..6);
+    assert_eq!(caret.len(), 1);
+    assert_eq!(caret[0].width(), 0.0);
+    assert!(text.bounds(text.len()..text.len()).is_empty());
+}
+
+#[test]
+fn set_text_and_select_text_edit_through_the_field() {
+    let mut ui = form(Policy::Upper);
+    ui.access();
+    let (id, _) = snapshot(&mut ui);
+
+    // The declaration decides the text, as for typing.
+    let action = Action::SetText("abc def".into());
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(ui.component().value, "ABC DEF");
+    let (tree, events) = present(&mut ui).unwrap();
+    let text = tree.get(id).unwrap().text.as_ref().unwrap();
+    assert_eq!(&*text.text, "ABC DEF");
+    assert_eq!(text.selection, 7..7);
+    assert!(events.contains(&AccessEvent::Text(id)), "{events:?}");
+
+    let action = Action::SelectText(4..7);
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(field(&mut ui).selection(), 4..7);
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(tree.get(id).unwrap().text.as_ref().unwrap().selection, 4..7);
+    assert_eq!(events, [AccessEvent::TextSelection(id)]);
+
+    // Typing replaces the selection made by assistive technology.
+    send(&mut ui, Event::Char('x'));
+    assert_eq!(ui.component().value, "ABC X");
+
+    // Changes from the application are reported too.
+    ui.queue(FormMessage::Set("new".into()));
+    ui.update();
+    let (_, events) = present(&mut ui).unwrap();
+    assert!(events.contains(&AccessEvent::Text(id)), "{events:?}");
+}
+
+struct Display;
+
+impl Component for Display {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        text_field("fixed").into()
+    }
+}
+
+#[test]
+fn fields_without_a_change_handler_are_read_only() {
+    let mut ui = new_ui(Display);
+    ui.resize(Vector2::new(300.0, 300.0));
+    let (id, text) = snapshot(&mut ui);
+    assert!(text.read_only);
+    let action = Action::SetText("other".into());
+    send(&mut ui, Event::Action { id, action });
+    let (_, text) = snapshot(&mut ui);
+    assert_eq!(&*text.text, "fixed");
+
+    // Their text can still be selected for reading.
+    let action = Action::SelectText(1..3);
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(snapshot(&mut ui).1.selection, 1..3);
+}
+
+#[test]
+fn carets_scrolled_out_of_a_field_have_no_bounds() {
+    let mut ui = form(Policy::Accept);
+    set_value(&mut ui, &"wide ".repeat(40));
+    key(&mut ui, VirtualKey::End, false);
+    let (_, text) = snapshot(&mut ui);
+    assert_eq!(text.bounds(text.len()..text.len()).len(), 1);
+    assert!(text.bounds(0..0).is_empty());
+    assert!(text.bounds(0..1).is_empty());
+}
+
+#[test]
+fn compositions_show_as_text_with_a_caret() {
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "ab");
+    key(&mut ui, VirtualKey::Left, false);
+    let text = "xy".to_string();
+    send(&mut ui, Event::Compose { text, cursor: 1 });
+    let (_, text) = snapshot(&mut ui);
+    assert_eq!(&*text.text, "axyb");
+    assert_eq!(text.selection, 2..2);
+}

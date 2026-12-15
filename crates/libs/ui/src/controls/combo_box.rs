@@ -50,8 +50,8 @@ impl From<ComboBox> for Element {
         let text = value
             .selected
             .and_then(|index| value.items.get(index).cloned());
-        let shown = match text {
-            Some(text) => label(text),
+        let shown = match &text {
+            Some(text) => label(text.clone()),
             None => label(value.placeholder).color(Color::TextSecondary),
         };
         let button = raised(row().spacing(8.0))
@@ -106,7 +106,8 @@ impl From<ComboBox> for Element {
                 scroll_view(column().padding(4.0).spacing(2.0).children(items))
                     .height(Length::Fill(1.0)),
             );
-        value.frame.apply(popup(button, list))
+        let popup = popup(button, list).role(Role::ComboBox);
+        value.frame.apply(popup.value(text.unwrap_or_default()))
     }
 }
 

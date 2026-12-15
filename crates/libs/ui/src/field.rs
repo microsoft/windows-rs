@@ -43,6 +43,8 @@ pub(crate) enum Edit {
     },
     /// Inserts text committed by the IME and ends the composition.
     Commit(String),
+    /// Replaces all of the text, as assistive technology sets a field's value.
+    Replace(String),
 }
 
 /// The result of applying an [`Edit`].
@@ -148,6 +150,8 @@ pub(crate) struct FieldState {
     pub scroll: f32,
     /// The layout drawn by the last paint, for hit testing once the frame is submitted.
     pub painted: Option<Rc<Document>>,
+    /// What snapshots for assistive technology reuse while the painted layout is unchanged.
+    pub access: RefCell<TextCache>,
     /// The width a multi-line field wraps at.
     wrap: f32,
     /// The horizontal position kept by consecutive vertical moves.
@@ -165,7 +169,7 @@ pub(crate) struct FieldState {
     stale: bool,
 }
 
-fn floor_boundary(text: &str, offset: usize) -> usize {
+pub(crate) fn floor_boundary(text: &str, offset: usize) -> usize {
     let mut offset = offset.min(text.len());
     while !text.is_char_boundary(offset) {
         offset -= 1;
@@ -198,6 +202,7 @@ impl FieldState {
             multiline: false,
             scroll: 0.0,
             painted: None,
+            access: RefCell::default(),
             wrap: f32::INFINITY,
             column: None,
             unit_origin: None,
@@ -426,6 +431,16 @@ impl FieldState {
                     text,
                 });
                 self.stale = true;
+            }
+            Edit::Replace(text) => {
+                outcome = self.commit_composition();
+                if text != self.text {
+                    self.group = None;
+                    self.anchor = 0;
+                    self.caret = self.text.len();
+                    self.replace(&text, None);
+                    outcome.changed = true;
+                }
             }
             Edit::Commit(text) => {
                 self.composition = None;

@@ -28,6 +28,13 @@ impl From<ProgressBar> for Element {
             value.fraction.clamp(0.0, 1.0)
         };
         let stack = row()
+            .role(Role::ProgressBar(RangeValue {
+                value: fraction.into(),
+                min: 0.0,
+                max: 1.0,
+                small_change: 0.0,
+                large_change: 0.0,
+            }))
             .align(Align::Center)
             .min_width(100.0)
             .min_height(4.0)

@@ -253,6 +253,7 @@ impl Default for TRACKMOUSEEVENT {
 }
 pub type UINT = u32;
 pub type UINT_PTR = usize;
+pub const UiaRootObjectId: i32 = -25;
 pub const VK_BACK: i32 = 8;
 pub const VK_CONTROL: i32 = 17;
 pub const VK_DELETE: i32 = 46;
@@ -279,6 +280,7 @@ pub const WM_CHAR: i32 = 258;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DPICHANGED: i32 = 736;
 pub const WM_ERASEBKGND: i32 = 20;
+pub const WM_GETOBJECT: i32 = 61;
 pub const WM_IME_COMPOSITION: i32 = 271;
 pub const WM_IME_ENDCOMPOSITION: i32 = 270;
 pub const WM_IME_SETCONTEXT: i32 = 641;

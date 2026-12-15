@@ -2,6 +2,7 @@
 // Without a backend nothing drives the core, and its text types are uninhabited.
 #![cfg_attr(not(windows), allow(dead_code, unused_variables, unreachable_code))]
 
+mod access;
 mod application;
 mod backend;
 mod component;
@@ -20,6 +21,7 @@ mod theme;
 mod tree;
 mod ui;
 
+use access::*;
 use backend::*;
 use component::*;
 use document::*;
@@ -40,6 +42,7 @@ use tree::*;
 use ui::*;
 use windows_numerics::{Rect, Vector2};
 
+pub use access::{RangeValue, Role};
 pub use application::Application;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{

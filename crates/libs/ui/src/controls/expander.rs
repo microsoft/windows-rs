@@ -71,7 +71,7 @@ impl From<Expander> for Element {
             .disabled(Style::new().foreground(Color::TextDisabled))
             .child(label(value.header).width(Length::Fill(1.0)))
             .child(icon(chevron).size(12.0));
-        let stack = column().child(pressable(header, on_click));
+        let stack = column().child(pressable(header, on_click).expanded(expanded));
         let stack = if expanded {
             stack.child(
                 column()

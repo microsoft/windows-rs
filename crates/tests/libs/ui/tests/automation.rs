@@ -1,0 +1,623 @@
+//! Drives the fixture through UI Automation from another process, as screen readers do.
+
+#![expect(non_snake_case, non_camel_case_types, non_upper_case_globals)]
+
+use std::process::{Child, Command};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+use windows_core::*;
+
+#[expect(clippy::upper_case_acronyms)]
+mod bindings {
+    include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
+}
+use bindings::*;
+
+const UIA_E_ELEMENTNOTENABLED: HRESULT = HRESULT(0x80040200u32 as i32);
+const E_INVALIDARG: HRESULT = HRESULT(0x80070057u32 as i32);
+const E_INVALIDOPERATION: HRESULT = HRESULT(0x80131509u32 as i32);
+const TIMEOUT: Duration = Duration::from_secs(10);
+
+/// One fixture process at a time, so each finds only its own window.
+static SERIAL: Mutex<()> = Mutex::new(());
+
+#[derive(Debug, Clone, PartialEq)]
+enum Observed {
+    Property(String, PROPERTYID, String),
+    Structure(StructureChangeType),
+    Event(String, i32),
+}
+
+#[derive(Default)]
+struct Log {
+    events: Mutex<Vec<Observed>>,
+    changed: Condvar,
+}
+
+impl Log {
+    fn push(&self, event: Observed) {
+        self.events.lock().unwrap().push(event);
+        self.changed.notify_all();
+    }
+
+    /// Waits for an event the client receives, failing with what arrived instead.
+    fn wait(&self, expected: &Observed) {
+        let deadline = Instant::now() + TIMEOUT;
+        let mut events = self.events.lock().unwrap();
+        while !events.contains(expected) {
+            let left = deadline.saturating_duration_since(Instant::now());
+            assert!(!left.is_zero(), "{expected:?} not raised; got {events:?}");
+            events = self.changed.wait_timeout(events, left).unwrap().0;
+        }
+    }
+
+    /// Forgets the events received so far, so that waits observe only later ones.
+    fn clear(&self) {
+        self.events.lock().unwrap().clear();
+    }
+}
+
+struct Handler(Arc<Log>);
+
+implement_decl! {
+    impl Handler as Handler_Impl: [
+        IUIAutomationPropertyChangedEventHandler,
+        IUIAutomationStructureChangedEventHandler,
+        IUIAutomationEventHandler,
+    ]
+}
+
+/// Identifies the sender by its automation id, or its name if it has none.
+fn automation_id(sender: Ref<IUIAutomationElement>) -> Option<String> {
+    let sender = sender.ok().ok()?;
+    let mut id = unsafe { sender.CurrentAutomationId().ok()? };
+    if id.is_empty() {
+        id = unsafe { sender.CurrentName().ok()? };
+    }
+    Some(String::from_utf16_lossy(&id))
+}
+
+fn text(value: &VARIANT) -> String {
+    unsafe {
+        let inner = &value.Anonymous.Anonymous;
+        match inner.vt as VARENUM {
+            VT_BSTR => String::from_utf16_lossy(&inner.Anonymous.bstrVal),
+            VT_I4 => inner.Anonymous.lVal.to_string(),
+            VT_R8 => inner.Anonymous.dblVal.to_string(),
+            vt => format!("vt {vt}"),
+        }
+    }
+}
+
+impl IUIAutomationPropertyChangedEventHandler_Impl for Handler_Impl {
+    fn HandlePropertyChangedEvent(
+        &self,
+        sender: Ref<IUIAutomationElement>,
+        property: PROPERTYID,
+        value: &VARIANT,
+    ) -> HRESULT {
+        if let Some(id) = automation_id(sender) {
+            self.0.push(Observed::Property(id, property, text(value)));
+        }
+        HRESULT(0)
+    }
+}
+
+impl IUIAutomationEventHandler_Impl for Handler_Impl {
+    fn HandleAutomationEvent(&self, sender: Ref<IUIAutomationElement>, event: i32) -> HRESULT {
+        if let Some(id) = automation_id(sender) {
+            self.0.push(Observed::Event(id, event));
+        }
+        HRESULT(0)
+    }
+}
+
+impl IUIAutomationStructureChangedEventHandler_Impl for Handler_Impl {
+    fn HandleStructureChangedEvent(
+        &self,
+        _: Ref<IUIAutomationElement>,
+        change: StructureChangeType,
+        _: *mut SAFEARRAY,
+    ) -> HRESULT {
+        self.0.push(Observed::Structure(change));
+        HRESULT(0)
+    }
+}
+
+fn int(value: i32) -> VARIANT {
+    VARIANT {
+        Anonymous: tagVARIANT_0 {
+            Anonymous: core::mem::ManuallyDrop::new(tagVARIANT_0_0 {
+                vt: VT_I4 as u16,
+                Anonymous: tagVARIANT_0_0_0 { lVal: value },
+                ..Default::default()
+            }),
+        },
+    }
+}
+
+fn string(value: &str) -> VARIANT {
+    VARIANT {
+        Anonymous: tagVARIANT_0 {
+            Anonymous: core::mem::ManuallyDrop::new(tagVARIANT_0_0 {
+                vt: VT_BSTR as u16,
+                Anonymous: tagVARIANT_0_0_0 {
+                    bstrVal: core::mem::ManuallyDrop::new(BSTR::from(value)),
+                },
+                ..Default::default()
+            }),
+        },
+    }
+}
+
+/// A running fixture and a UI Automation client attached to its window.
+struct Fixture {
+    child: Child,
+    client: IUIAutomation,
+    window: IUIAutomationElement,
+    log: Arc<Log>,
+    _serial: MutexGuard<'static, ()>,
+}
+
+use std::sync::MutexGuard;
+
+impl Fixture {
+    fn start() -> Self {
+        let serial = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
+        unsafe {
+            // Screen readers are DPI aware and see physical coordinates. Fails after the first
+            // fixture, once the process already has this awareness.
+            _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            CoInitializeEx(core::ptr::null_mut(), COINIT_MULTITHREADED as u32)
+                .ok()
+                .unwrap();
+        }
+        let client: IUIAutomation = unsafe {
+            let mut raw = core::ptr::null_mut();
+            CoCreateInstance(
+                &CUIAutomation,
+                core::ptr::null_mut(),
+                CLSCTX_INPROC_SERVER as u32,
+                &IUIAutomation::IID,
+                &mut raw,
+            )
+            .ok()
+            .unwrap();
+            IUIAutomation::from_raw(raw)
+        };
+        let child = Command::new(env!("CARGO_BIN_EXE_test-ui")).spawn().unwrap();
+        // The window appears when the fixture shows it; there is no earlier signal to wait on.
+        let condition = unsafe {
+            client
+                .CreatePropertyCondition(UIA_ProcessIdPropertyId, &int(child.id() as i32))
+                .unwrap()
+        };
+        let root = unsafe { client.GetRootElement().unwrap() };
+        let deadline = Instant::now() + TIMEOUT;
+        let window = loop {
+            if let Ok(window) = unsafe { root.FindFirst(TreeScope_Children, &condition) } {
+                break window;
+            }
+            assert!(Instant::now() < deadline, "fixture window not found");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let log = Arc::new(Log::default());
+        let handler = ComObject::new(Handler(log.clone()));
+        let mut properties = [
+            UIA_ToggleToggleStatePropertyId,
+            UIA_RangeValueValuePropertyId,
+            UIA_NamePropertyId,
+            UIA_ValueValuePropertyId,
+            UIA_ExpandCollapseExpandCollapseStatePropertyId,
+        ];
+        unsafe {
+            client
+                .AddPropertyChangedEventHandlerNativeArray(
+                    &window,
+                    TreeScope_Subtree,
+                    None,
+                    handler.as_interface::<IUIAutomationPropertyChangedEventHandler>(),
+                    properties.as_mut_ptr(),
+                    properties.len() as i32,
+                )
+                .ok()
+                .unwrap();
+            client
+                .AddStructureChangedEventHandler(
+                    &window,
+                    TreeScope_Subtree,
+                    None,
+                    handler.as_interface::<IUIAutomationStructureChangedEventHandler>(),
+                )
+                .ok()
+                .unwrap();
+            for event in [
+                UIA_Text_TextChangedEventId,
+                UIA_Text_TextSelectionChangedEventId,
+            ] {
+                client
+                    .AddAutomationEventHandler(
+                        event,
+                        &window,
+                        TreeScope_Subtree,
+                        None,
+                        handler.as_interface::<IUIAutomationEventHandler>(),
+                    )
+                    .ok()
+                    .unwrap();
+            }
+        }
+        Self {
+            child,
+            client,
+            window,
+            log,
+            _serial: serial,
+        }
+    }
+
+    fn search(&self, property: PROPERTYID, value: &str) -> Option<IUIAutomationElement> {
+        unsafe {
+            let condition = self
+                .client
+                .CreatePropertyCondition(property, &string(value))
+                .unwrap();
+            self.window
+                .FindFirst(TreeScope_Descendants, &condition)
+                .ok()
+        }
+    }
+
+    fn find(&self, id: &str) -> IUIAutomationElement {
+        self.search(UIA_AutomationIdPropertyId, id)
+            .unwrap_or_else(|| panic!("{id} not found"))
+    }
+
+    fn try_find(&self, id: &str) -> bool {
+        self.search(UIA_AutomationIdPropertyId, id).is_some()
+    }
+    /// Closes the window as a user would and expects a clean exit.
+    fn close(mut self) {
+        unsafe {
+            self.client.RemoveAllEventHandlers().ok().unwrap();
+            let hwnd = self.window.CurrentNativeWindowHandle().unwrap();
+            assert!(PostMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0).as_bool());
+        }
+        let deadline = Instant::now() + TIMEOUT;
+        loop {
+            if let Some(status) = self.child.try_wait().unwrap() {
+                assert!(status.success(), "{status}");
+                return;
+            }
+            assert!(Instant::now() < deadline, "fixture did not exit");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        _ = self.child.kill();
+        _ = self.child.wait();
+    }
+}
+
+#[test]
+fn controls_expose_types_names_and_state() {
+    let fixture = Fixture::start();
+    unsafe {
+        let check = fixture.find("check");
+        assert_eq!(
+            check.CurrentControlType().unwrap(),
+            UIA_CheckBoxControlTypeId
+        );
+        assert_eq!(check.CurrentName().unwrap(), "Remember me");
+        let toggle: IUIAutomationTogglePattern =
+            check.GetCurrentPatternAs(UIA_TogglePatternId).unwrap();
+        assert_eq!(toggle.CurrentToggleState().unwrap(), 0);
+
+        let disabled = fixture.find("disabled");
+        assert_eq!(
+            disabled.CurrentControlType().unwrap(),
+            UIA_ButtonControlTypeId
+        );
+        assert!(!disabled.CurrentIsEnabled().unwrap().as_bool());
+
+        let volume = fixture.find("volume");
+        assert_eq!(
+            volume.CurrentControlType().unwrap(),
+            UIA_SliderControlTypeId
+        );
+        assert_eq!(volume.CurrentName().unwrap(), "Volume");
+        let range: IUIAutomationRangeValuePattern =
+            volume.GetCurrentPatternAs(UIA_RangeValuePatternId).unwrap();
+        assert_eq!(
+            (
+                range.CurrentMinimum().unwrap(),
+                range.CurrentMaximum().unwrap()
+            ),
+            (0.0, 100.0)
+        );
+
+        let label = fixture.find("volume-label");
+        assert_eq!(label.CurrentControlType().unwrap(), UIA_TextControlTypeId);
+        assert!(!label.CurrentIsOffscreen().unwrap().as_bool());
+    }
+    fixture.close();
+}
+
+#[test]
+fn patterns_reach_the_app_and_changes_raise_events() {
+    let fixture = Fixture::start();
+    unsafe {
+        let toggle: IUIAutomationTogglePattern = fixture
+            .find("check")
+            .GetCurrentPatternAs(UIA_TogglePatternId)
+            .unwrap();
+        toggle.Toggle().ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "check".into(),
+            UIA_ToggleToggleStatePropertyId,
+            ToggleState_On.to_string(),
+        ));
+        // Events follow the published snapshot, so reads agree with them.
+        assert_eq!(toggle.CurrentToggleState().unwrap(), ToggleState_On);
+
+        let range: IUIAutomationRangeValuePattern = fixture
+            .find("volume")
+            .GetCurrentPatternAs(UIA_RangeValuePatternId)
+            .unwrap();
+        range.SetValue(40.0).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "volume".into(),
+            UIA_RangeValueValuePropertyId,
+            "40".into(),
+        ));
+        fixture.log.wait(&Observed::Property(
+            "volume-label".into(),
+            UIA_NamePropertyId,
+            "Volume 40".into(),
+        ));
+        assert_eq!(range.SetValue(1000.0), E_INVALIDARG);
+
+        // The new label is a child of the window itself, whose runtime id UIA owns.
+        assert!(!fixture.try_find("extra"));
+        let add: IUIAutomationInvokePattern = fixture
+            .find("add")
+            .GetCurrentPatternAs(UIA_InvokePatternId)
+            .unwrap();
+        add.Invoke().ok().unwrap();
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        assert!(fixture.try_find("extra"));
+
+        let disabled: IUIAutomationInvokePattern = fixture
+            .find("disabled")
+            .GetCurrentPatternAs(UIA_InvokePatternId)
+            .unwrap();
+        assert_eq!(disabled.Invoke(), UIA_E_ELEMENTNOTENABLED);
+    }
+    fixture.close();
+}
+
+#[test]
+fn bounds_are_on_screen_and_points_find_elements() {
+    let fixture = Fixture::start();
+    unsafe {
+        let window = fixture.window.CurrentBoundingRectangle().unwrap();
+        let check = fixture.find("check").CurrentBoundingRectangle().unwrap();
+        assert!(
+            check.left > window.left
+                && check.top > window.top
+                && check.right < window.right
+                && check.bottom < window.bottom
+                && check.right > check.left
+                && check.bottom > check.top,
+            "{check:?} not inside {window:?}"
+        );
+        // Needs the fixture window on top at that point; another window there fails the test.
+        let center = POINT {
+            x: (check.left + check.right) / 2,
+            y: (check.top + check.bottom) / 2,
+        };
+        let found = fixture.client.ElementFromPoint(center).unwrap();
+        assert_eq!(found.CurrentAutomationId().unwrap(), "check");
+    }
+    fixture.close();
+}
+
+/// The rectangles of a text range, from left, top, width, height quadruples.
+fn rects(array: *mut SAFEARRAY) -> Vec<[f64; 4]> {
+    unsafe {
+        let mut last = 0;
+        SafeArrayGetUBound(array, 1, &mut last).ok().unwrap();
+        let mut values = Vec::new();
+        for mut index in 0..=last {
+            let mut value = 0.0f64;
+            SafeArrayGetElement(array, &mut index, (&mut value as *mut f64).cast())
+                .ok()
+                .unwrap();
+            values.push(value);
+        }
+        SafeArrayDestroy(array).ok().unwrap();
+        let (rects, rest) = values.as_chunks::<4>();
+        assert!(rest.is_empty());
+        rects.to_vec()
+    }
+}
+
+#[test]
+fn text_fields_expose_their_value_and_text() {
+    let fixture = Fixture::start();
+    unsafe {
+        let name = fixture.find("name");
+        assert_eq!(name.CurrentControlType().unwrap(), UIA_EditControlTypeId);
+        assert_eq!(name.CurrentName().unwrap(), "Name");
+        let value: IUIAutomationValuePattern =
+            name.GetCurrentPatternAs(UIA_ValuePatternId).unwrap();
+        assert_eq!(value.CurrentValue().unwrap(), "");
+        assert!(!value.CurrentIsReadOnly().unwrap().as_bool());
+
+        // Setting the value is an edit the application accepts, then reports.
+        value.SetValue(&BSTR::from("Ada Lovelace")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "name".into(),
+            UIA_ValueValuePropertyId,
+            "Ada Lovelace".into(),
+        ));
+        fixture
+            .log
+            .wait(&Observed::Event("name".into(), UIA_Text_TextChangedEventId));
+        fixture.log.wait(&Observed::Property(
+            "greeting".into(),
+            UIA_NamePropertyId,
+            "Hello Ada Lovelace".into(),
+        ));
+        // The edit also moved the caret.
+        fixture.log.wait(&Observed::Event(
+            "name".into(),
+            UIA_Text_TextSelectionChangedEventId,
+        ));
+        fixture.log.clear();
+        assert_eq!(value.CurrentValue().unwrap(), "Ada Lovelace");
+
+        let text: IUIAutomationTextPattern = name.GetCurrentPatternAs(UIA_TextPatternId).unwrap();
+        let document = text.DocumentRange().unwrap();
+        assert_eq!(document.GetText(-1).unwrap(), "Ada Lovelace");
+        assert_eq!(document.Move(TextUnit_Word, 1).unwrap(), 1);
+        assert_eq!(document.GetText(-1).unwrap(), "Lovelace");
+
+        // Selecting a range selects it in the field.
+        let found = text
+            .DocumentRange()
+            .unwrap()
+            .FindText(&BSTR::from("love"), false, true)
+            .unwrap();
+        assert_eq!(found.GetText(-1).unwrap(), "Love");
+        found.Select().ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "name".into(),
+            UIA_Text_TextSelectionChangedEventId,
+        ));
+        let selection = text.GetSelection().unwrap();
+        assert_eq!(selection.Length().unwrap(), 1);
+        assert_eq!(
+            selection.GetElement(0).unwrap().GetText(-1).unwrap(),
+            "Love"
+        );
+
+        // The range is drawn inside the field, and a point on it finds its word.
+        let field = name.CurrentBoundingRectangle().unwrap();
+        let bounds = rects(found.GetBoundingRectangles().unwrap());
+        assert_eq!(bounds.len(), 1);
+        let [left, top, width, height] = bounds[0];
+        assert!(
+            left > field.left as f64
+                && top >= field.top as f64
+                && left + width < field.right as f64
+                && top + height <= field.bottom as f64
+                && width > 0.0,
+            "{bounds:?} not inside {field:?}"
+        );
+        let point = POINT {
+            x: (left + width / 2.0) as i32,
+            y: (top + height / 2.0) as i32,
+        };
+        let word = text.RangeFromPoint(point).unwrap();
+        word.ExpandToEnclosingUnit(TextUnit_Word).ok().unwrap();
+        assert_eq!(word.GetText(-1).unwrap(), "Lovelace");
+
+        // Without a change handler, a field is read-only.
+        let fixed: IUIAutomationValuePattern = fixture
+            .find("fixed")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        assert!(fixed.CurrentIsReadOnly().unwrap().as_bool());
+        assert_eq!(fixed.SetValue(&BSTR::from("other")), E_INVALIDOPERATION);
+        assert_eq!(fixed.CurrentValue().unwrap(), "Read only");
+    }
+    fixture.close();
+}
+#[test]
+fn combo_boxes_and_expanders_expand_and_collapse() {
+    let fixture = Fixture::start();
+    let state = |id: &str, state: ExpandCollapseState| {
+        Observed::Property(
+            id.into(),
+            UIA_ExpandCollapseExpandCollapseStatePropertyId,
+            state.to_string(),
+        )
+    };
+    unsafe {
+        let fruit = fixture.find("fruit");
+        assert_eq!(
+            fruit.CurrentControlType().unwrap(),
+            UIA_ComboBoxControlTypeId
+        );
+        assert_eq!(fruit.CurrentName().unwrap(), "Fruit");
+        let value: IUIAutomationValuePattern =
+            fruit.GetCurrentPatternAs(UIA_ValuePatternId).unwrap();
+        assert_eq!(value.CurrentValue().unwrap(), "");
+        assert!(value.CurrentIsReadOnly().unwrap().as_bool());
+        assert_eq!(value.SetValue(&BSTR::from("Pear")), E_INVALIDOPERATION);
+        let expand: IUIAutomationExpandCollapsePattern = fruit
+            .GetCurrentPatternAs(UIA_ExpandCollapsePatternId)
+            .unwrap();
+        assert_eq!(
+            expand.CurrentExpandCollapseState().unwrap(),
+            ExpandCollapseState_Collapsed
+        );
+
+        // The items appear inside the combo box while it is expanded.
+        expand.Expand().ok().unwrap();
+        fixture
+            .log
+            .wait(&state("fruit", ExpandCollapseState_Expanded));
+        let all = fixture.client.CreateTrueCondition().unwrap();
+        let items = fruit.FindAll(TreeScope_Children, &all).unwrap();
+        assert_eq!(items.Length().unwrap(), 2);
+        let pear = items.GetElement(1).unwrap();
+        assert_eq!(pear.CurrentName().unwrap(), "Pear");
+
+        fixture.log.clear();
+        let invoke: IUIAutomationInvokePattern =
+            pear.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+        invoke.Invoke().ok().unwrap();
+        fixture
+            .log
+            .wait(&state("fruit", ExpandCollapseState_Collapsed));
+        fixture.log.wait(&Observed::Property(
+            "fruit".into(),
+            UIA_ValueValuePropertyId,
+            "Pear".into(),
+        ));
+        assert_eq!(value.CurrentValue().unwrap(), "Pear");
+
+        expand.Expand().ok().unwrap();
+        fixture
+            .log
+            .wait(&state("fruit", ExpandCollapseState_Expanded));
+        expand.Collapse().ok().unwrap();
+        fixture
+            .log
+            .wait(&state("fruit", ExpandCollapseState_Collapsed));
+
+        // An expander's header expands it by clicking, once.
+        let details: IUIAutomationExpandCollapsePattern = fixture
+            .search(UIA_NamePropertyId, "Details")
+            .unwrap()
+            .GetCurrentPatternAs(UIA_ExpandCollapsePatternId)
+            .unwrap();
+        details.Expand().ok().unwrap();
+        fixture
+            .log
+            .wait(&state("Details", ExpandCollapseState_Expanded));
+        assert!(fixture.search(UIA_NamePropertyId, "Shown").is_some());
+        details.Collapse().ok().unwrap();
+        fixture
+            .log
+            .wait(&state("Details", ExpandCollapseState_Collapsed));
+    }
+    fixture.close();
+}

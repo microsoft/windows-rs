@@ -53,6 +53,11 @@ pub(crate) enum Event {
     Commit(String),
     FocusIn,
     FocusOut,
+    /// A request from assistive technology.
+    Action {
+        id: NodeId,
+        action: Action,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -536,6 +541,7 @@ impl Input {
                     }
                 }
             }
+            Event::Action { id, action } => self.act(id, action, root, effects),
             Event::FocusIn => self.window_focused = true,
             Event::FocusOut => {
                 self.window_focused = false;
@@ -553,6 +559,61 @@ impl Input {
         }
         self.remember(root);
         before != self.visual_state()
+    }
+
+    /// Performs a request from assistive technology on an element, if it still accepts it.
+    fn act(&mut self, id: NodeId, action: Action, root: &Node, effects: &mut Effects) {
+        let Some(node) = root.find(id).filter(|node| node.enabled) else {
+            return;
+        };
+        match action {
+            Action::Focus => {
+                let target = focus_target(node);
+                if target.is_focusable() {
+                    self.focus_stop((target.id, 0));
+                    self.focus_visible = true;
+                }
+            }
+            Action::SetValue(value) => {
+                if let Some(callback) = node.access.as_ref().and_then(|a| a.on_set_value.clone()) {
+                    effects.calls.push(Box::new(move || callback.call(value)));
+                }
+            }
+            Action::SetText(text) => {
+                // As with typing, the declaration decides the text, so read-only fields keep it.
+                if let NodeKind::TextField(_) = &node.kind {
+                    effects.edits.push((id, Edit::Replace(text)));
+                }
+            }
+            Action::SelectText(range) => {
+                if let NodeKind::TextField(_) = &node.kind {
+                    for (offset, extend) in [(range.start, false), (range.end, true)] {
+                        let unit = Unit::Char;
+                        let upstream = false;
+                        let point = Edit::Point {
+                            offset,
+                            upstream,
+                            extend,
+                            unit,
+                        };
+                        effects.edits.push((id, point));
+                    }
+                }
+            }
+            Action::Expand(open) => match &node.kind {
+                NodeKind::Popup(_) => effects.popups.push((id, open)),
+                _ if expanded(root, node) == Some(!open) => click(root, id, effects),
+                _ => {}
+            },
+            Action::Select if let Some((list, index)) = list_row(root, id) => {
+                select(root, list, index, effects);
+            }
+            Action::Click | Action::Select => {
+                if node.is_pressable() {
+                    click(root, id, effects);
+                }
+            }
+        }
     }
 
     fn list_pointer_down(
@@ -633,4 +694,21 @@ impl Input {
     pub fn shows_focus(&self, id: NodeId) -> bool {
         self.window_focused && self.focus_visible && self.focused == Some(id)
     }
+}
+
+/// Whether what an element shows or hides is shown: as it declares, or as the popup whose
+/// anchor holds it is open.
+fn expanded(root: &Node, node: &Node) -> Option<bool> {
+    if let Some(expanded) = node.access.as_ref().and_then(|access| access.expanded) {
+        return Some(expanded);
+    }
+    let path = root.ancestors(node.id)?;
+    for (depth, ancestor) in path.iter().enumerate().rev() {
+        let popup = root.find(*ancestor)?;
+        if let NodeKind::Popup(state) = &popup.kind {
+            let child = path.get(depth + 1).copied().unwrap_or(node.id);
+            return (popup.children[0].id == child).then_some(state.open);
+        }
+    }
+    None
 }

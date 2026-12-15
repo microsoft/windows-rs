@@ -33,6 +33,8 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         clicks: Clicks::default(),
         cursor: None,
         destroyed: false,
+        access: None,
+        access_events: Vec::new(),
     }));
 
     let hwnd = window::create(&app.title, host.clone())?;
@@ -41,7 +43,9 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
             // Tasks and timers run first, so focus they request is settled before drawing.
             host.borrow_mut().tick();
             settle(&host, hwnd);
-            host.borrow_mut().render(true)
+            let more = host.borrow_mut().render(true);
+            raise_access(&host);
+            more
         })
     });
     // A failure ends the loop with the window still open.
@@ -90,6 +94,7 @@ fn start<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, app: &Application) -
         // Present the first frame before showing the window, so DWM never shows the
         // unpainted redirection surface.
         host.borrow_mut().render(true)?;
+        raise_access(host);
         _ = ShowWindow(hwnd, SW_SHOWNORMAL);
     }
     Ok(())
@@ -170,6 +175,10 @@ struct Host<C: Component> {
     cursor: Option<Cursor>,
     /// The window is destroyed, and the loop calls `render` once more before it sees the quit.
     destroyed: bool,
+    /// What the UI Automation providers share, once a client has asked for them.
+    access: Option<Arc<uia::Shared>>,
+    /// Changes to report to UI Automation once the host is no longer borrowed.
+    access_events: Vec<AccessEvent>,
 }
 
 impl<C: Component> Host<C> {
@@ -248,7 +257,10 @@ impl<C: Component> Host<C> {
 
         match result {
             Ok(true) => {
-                self.ui.submitted();
+                if let Some((tree, events)) = self.ui.submitted() {
+                    self.access.as_ref().unwrap().publish(tree, self.dpi);
+                    self.access_events.extend(events);
+                }
                 // A frame can move content under a stationary pointer.
                 self.update_cursor();
             }
@@ -410,6 +422,18 @@ fn dispatch<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, event: Event) {
     host.borrow_mut().update_cursor();
     sync_ime(host, hwnd, effects.cancel_composition);
     settle(host, hwnd);
+}
+
+/// Reports accessibility changes from submitted frames. UI Automation can call back into the
+/// providers while raising events, so the host is not borrowed.
+fn raise_access<C: Component>(host: &RefCell<Host<C>>) {
+    let (shared, events) = {
+        let mut host = host.borrow_mut();
+        (host.access.clone(), std::mem::take(&mut host.access_events))
+    };
+    if let Some(shared) = shared {
+        uia::raise(&shared, events);
+    }
 }
 
 /// Resolves focus requested by the application, running effects such as a committed composition's
@@ -679,11 +703,11 @@ fn message_handler<C: Component>(
         WM_SIZE => {
             let width = (lparam & 0xffff) as u32;
             let height = ((lparam >> 16) & 0xffff) as u32;
-            let mut host = host.borrow_mut();
-            host.resize((width, height));
+            host.borrow_mut().resize((width, height));
             // The modal size loop does not return to the frame loop, so draw here to keep the
             // content in step with the frame. Graphics are created by the frame loop.
-            host.render(false).unwrap();
+            host.borrow_mut().render(false).unwrap();
+            raise_access(host);
             Some(0)
         }
         WM_DPICHANGED => {
@@ -863,14 +887,46 @@ fn message_handler<C: Component>(
             dispatch(host, hwnd, Event::FocusOut);
             Some(0)
         }
-        WM_DESTROY => {
-            let mut host = host.borrow_mut();
-            // `run` destroys the window itself only after the loop has ended.
-            if !std::mem::replace(&mut host.destroyed, true) {
-                unsafe { PostQuitMessage(0) };
+        WM_GETOBJECT if lparam as i32 == UiaRootObjectId => {
+            let shared = {
+                let mut host = host.borrow_mut();
+                if host.destroyed {
+                    return None;
+                }
+                if host.access.is_none() {
+                    let tree = host.ui.access();
+                    host.access = Some(uia::Shared::new(hwnd, host.dpi, tree));
+                }
+                Arc::clone(host.access.as_ref().unwrap())
+            };
+            Some(uia::answer(&shared, hwnd, wparam, lparam))
+        }
+        uia::WM_ACCESS => {
+            let actions = host
+                .borrow()
+                .access
+                .as_ref()
+                .map(|shared| shared.take_actions());
+            for (id, action) in actions.into_iter().flatten() {
+                dispatch(host, hwnd, Event::Action { id, action });
             }
-            host.wake.0.store(0, Ordering::Release);
-            host.graphics = None;
+            Some(0)
+        }
+        WM_DESTROY => {
+            let access = {
+                let mut host = host.borrow_mut();
+                // `run` destroys the window itself only after the loop has ended.
+                if !std::mem::replace(&mut host.destroyed, true) {
+                    unsafe { PostQuitMessage(0) };
+                }
+                host.wake.0.store(0, Ordering::Release);
+                host.graphics = None;
+                host.access.take()
+            };
+            if let Some(shared) = access {
+                shared.close();
+                uia::disconnect(hwnd);
+            }
             None
         }
         _ => None,

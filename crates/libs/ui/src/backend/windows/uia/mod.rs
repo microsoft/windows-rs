@@ -1,0 +1,1028 @@
+//! The UI Automation provider: COM objects that answer assistive technology from the last
+//! published [`AccessTree`] and post its requests to the UI thread.
+//!
+//! Nothing is created until a client sends `WM_GETOBJECT`, and the snapshot is built only from
+//! then on. Providers never touch the host, so calls that UI Automation makes while the UI thread
+//! pumps messages cannot reenter it.
+
+// Patterns match the generated UIA constants by their Windows names.
+#![expect(non_upper_case_globals)]
+
+use super::*;
+use bindings::TextUnit;
+use bindings::*;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use windows_core::*;
+
+#[expect(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    clippy::upper_case_acronyms,
+    clippy::useless_transmute
+)]
+mod bindings;
+
+/// Posted when assistive technology has queued requests for the UI thread.
+pub(super) const WM_ACCESS: i32 = WM_APP + 1;
+
+/// What the providers of a window share with its UI thread.
+pub(super) struct Shared {
+    /// The window, or zero once it is destroyed.
+    hwnd: AtomicUsize,
+    dpi: AtomicU32,
+    tree: Mutex<Arc<AccessTree>>,
+    actions: Mutex<Vec<(NodeId, Action)>>,
+}
+
+impl Shared {
+    pub fn new(hwnd: super::bindings::HWND, dpi: u32, tree: Arc<AccessTree>) -> Arc<Self> {
+        Arc::new(Self {
+            hwnd: AtomicUsize::new(hwnd as usize),
+            dpi: AtomicU32::new(dpi),
+            tree: Mutex::new(tree),
+            actions: Mutex::default(),
+        })
+    }
+
+    pub fn publish(&self, tree: Arc<AccessTree>, dpi: u32) {
+        self.dpi.store(dpi, Ordering::Relaxed);
+        *self.tree.lock().unwrap() = tree;
+    }
+
+    /// Takes the requests queued since the last call.
+    pub fn take_actions(&self) -> Vec<(NodeId, Action)> {
+        std::mem::take(&mut *self.actions.lock().unwrap())
+    }
+
+    /// Disconnects the providers from a destroyed window.
+    pub fn close(&self) {
+        self.hwnd.store(0, Ordering::Release);
+    }
+
+    fn tree(&self) -> Arc<AccessTree> {
+        Arc::clone(&self.tree.lock().unwrap())
+    }
+
+    fn hwnd(&self) -> Result<HWND> {
+        match self.hwnd.load(Ordering::Acquire) {
+            0 => Err(not_available()),
+            hwnd => Ok(hwnd as HWND),
+        }
+    }
+
+    fn scale(&self) -> f64 {
+        self.dpi.load(Ordering::Relaxed) as f64 / 96.0
+    }
+
+    /// The screen position of the client area, which UI Automation coordinates are relative to.
+    fn origin(&self) -> Result<POINT> {
+        let mut origin = POINT::default();
+        unsafe { ClientToScreen(self.hwnd()?, &mut origin).ok()? };
+        Ok(origin)
+    }
+
+    /// Queues a request for an element that is still present and enabled.
+    fn act(&self, id: NodeId, action: Action) -> Result<()> {
+        let hwnd = self.hwnd()?;
+        match self.tree().get(id) {
+            None => return Err(not_available()),
+            Some(node) if !node.enabled => {
+                return Err(HRESULT(UIA_E_ELEMENTNOTENABLED as i32).into());
+            }
+            Some(_) => {}
+        }
+        self.actions.lock().unwrap().push((id, action));
+        unsafe { PostMessageW(hwnd, WM_ACCESS as u32, 0, 0).ok() }
+    }
+}
+
+fn not_available() -> Error {
+    HRESULT(UIA_E_ELEMENTNOTAVAILABLE as i32).into()
+}
+
+/// Answers `WM_GETOBJECT` with the window's root provider.
+pub(super) fn answer(
+    shared: &Arc<Shared>,
+    hwnd: super::bindings::HWND,
+    wparam: usize,
+    lparam: isize,
+) -> isize {
+    let root: IRawElementProviderSimple = Root(Arc::clone(shared)).into();
+    unsafe { UiaReturnRawElementProvider(hwnd.cast(), wparam, lparam, root.as_raw()) }
+}
+
+/// Releases the providers UI Automation holds for a window being destroyed.
+pub(super) fn disconnect(hwnd: super::bindings::HWND) {
+    unsafe { UiaReturnRawElementProvider(hwnd.cast(), 0, 0, core::ptr::null_mut()) };
+}
+
+/// Reports changes between snapshots to listening clients.
+pub(super) fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
+    if events.is_empty() || !unsafe { UiaClientsAreListening() }.as_bool() {
+        return;
+    }
+    let tree = shared.tree();
+    for event in events {
+        let provider = |id: NodeId| -> IRawElementProviderSimple {
+            if id == AccessTree::WINDOW {
+                Root(Arc::clone(shared)).into()
+            } else {
+                Element::new(shared, id).into()
+            }
+        };
+        // Failures mean the client went away, which leaves nothing to report.
+        unsafe {
+            match event {
+                AccessEvent::Focus(id) => {
+                    _ = UiaRaiseAutomationEvent(
+                        provider(id).as_raw(),
+                        UIA_AutomationFocusChangedEventId,
+                    );
+                }
+                AccessEvent::Children(id) => {
+                    // The window's runtime id belongs to its host, which UIA fills in when the
+                    // id is omitted; ours would not match what clients see.
+                    let mut runtime_id = runtime_id_parts(id);
+                    let (ptr, len) = if id == AccessTree::WINDOW {
+                        (core::ptr::null_mut(), 0)
+                    } else {
+                        (runtime_id.as_mut_ptr(), runtime_id.len() as i32)
+                    };
+                    _ = UiaRaiseStructureChangedEvent(
+                        provider(id).as_raw(),
+                        StructureChangeType_ChildrenInvalidated,
+                        ptr,
+                        len,
+                    );
+                }
+                AccessEvent::Name(id) => {
+                    if let Some(node) = tree.get(id) {
+                        changed(provider(id), UIA_NamePropertyId, bstr(&node.name));
+                    }
+                }
+                AccessEvent::Enabled(id) => {
+                    if let Some(node) = tree.get(id) {
+                        changed(provider(id), UIA_IsEnabledPropertyId, boolean(node.enabled));
+                    }
+                }
+                AccessEvent::State(id) => {
+                    let Some(node) = tree.get(id) else { continue };
+                    let (property, value) = match node.role {
+                        Some(Role::CheckBox(on) | Role::Switch(on)) => {
+                            (UIA_ToggleToggleStatePropertyId, int(toggle_state(on)))
+                        }
+                        Some(Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on)) => {
+                            (UIA_SelectionItemIsSelectedPropertyId, boolean(on))
+                        }
+                        Some(Role::Slider(range) | Role::ProgressBar(range)) => {
+                            (UIA_RangeValueValuePropertyId, double(range.value))
+                        }
+                        _ => continue,
+                    };
+                    changed(provider(id), property, value);
+                }
+                AccessEvent::Text(id) => {
+                    if let Some(text) = tree.get(id).and_then(|node| node.text.as_ref()) {
+                        changed(provider(id), UIA_ValueValuePropertyId, bstr(&text.text));
+                    }
+                    _ = UiaRaiseAutomationEvent(provider(id).as_raw(), UIA_Text_TextChangedEventId);
+                }
+                AccessEvent::Expanded(id) => {
+                    if let Some(expanded) = tree.get(id).and_then(|node| node.expanded) {
+                        let property = UIA_ExpandCollapseExpandCollapseStatePropertyId;
+                        changed(provider(id), property, int(expand_state(expanded)));
+                    }
+                }
+                AccessEvent::Value(id) => {
+                    if let Some(value) = tree.get(id).and_then(|node| node.value.as_ref()) {
+                        changed(provider(id), UIA_ValueValuePropertyId, bstr(value));
+                    }
+                }
+                AccessEvent::TextSelection(id) => {
+                    _ = UiaRaiseAutomationEvent(
+                        provider(id).as_raw(),
+                        UIA_Text_TextSelectionChangedEventId,
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Raises a property change. The old value is not tracked, which clients accept as empty.
+unsafe fn changed(provider: IRawElementProviderSimple, property: PROPERTYID, value: VARIANT) {
+    unsafe {
+        _ = UiaRaiseAutomationPropertyChangedEvent(
+            provider.as_raw(),
+            property,
+            VARIANT::default(),
+            value.clone(),
+        );
+    }
+    free(value);
+}
+
+fn runtime_id_parts(id: NodeId) -> [i32; 3] {
+    [UiaAppendRuntimeId, id.0 as i32, (id.0 >> 32) as i32]
+}
+
+fn variant(vt: VARENUM, set: impl FnOnce(&mut tagVARIANT_0_0_0)) -> VARIANT {
+    let mut inner = tagVARIANT_0_0 {
+        vt: vt as u16,
+        ..Default::default()
+    };
+    set(&mut inner.Anonymous);
+    VARIANT {
+        Anonymous: tagVARIANT_0 {
+            Anonymous: core::mem::ManuallyDrop::new(inner),
+        },
+    }
+}
+
+fn bstr(text: &str) -> VARIANT {
+    variant(VT_BSTR, |value| {
+        value.bstrVal = core::mem::ManuallyDrop::new(BSTR::from(text));
+    })
+}
+
+fn boolean(value: bool) -> VARIANT {
+    variant(VT_BOOL, |v| v.boolVal = if value { -1 } else { 0 })
+}
+
+fn int(value: i32) -> VARIANT {
+    variant(VT_I4, |v| v.lVal = value)
+}
+
+fn double(value: f64) -> VARIANT {
+    variant(VT_R8, |v| v.dblVal = value)
+}
+
+/// Frees a VARIANT built here and not handed to UI Automation.
+fn free(value: VARIANT) {
+    // SAFETY: only VT_BSTR values built here own anything.
+    unsafe {
+        let mut inner = core::mem::ManuallyDrop::into_inner(value.Anonymous.Anonymous);
+        if inner.vt == VT_BSTR as u16 {
+            core::mem::ManuallyDrop::drop(&mut inner.Anonymous.bstrVal);
+        }
+    }
+}
+
+fn toggle_state(on: bool) -> ToggleState {
+    if on { ToggleState_On } else { ToggleState_Off }
+}
+
+fn ui_rect(rect: Rect, scale: f64, origin: POINT) -> UiaRect {
+    UiaRect {
+        left: origin.x as f64 + rect.left as f64 * scale,
+        top: origin.y as f64 + rect.top as f64 * scale,
+        width: (rect.right - rect.left).max(0.0) as f64 * scale,
+        height: (rect.bottom - rect.top).max(0.0) as f64 * scale,
+    }
+}
+
+/// The provider for the window, which the system's window provider hosts.
+struct Root(Arc<Shared>);
+
+implement_decl! {
+    impl Root as Root_Impl: [
+        IRawElementProviderSimple,
+        IRawElementProviderFragment,
+        IRawElementProviderFragmentRoot,
+    ]
+}
+
+impl IRawElementProviderSimple_Impl for Root_Impl {
+    fn ProviderOptions(&self) -> Result<ProviderOptions> {
+        Ok(ProviderOptions_ServerSideProvider)
+    }
+
+    fn GetPatternProvider(&self, _: PATTERNID) -> Result<IUnknown> {
+        Err(Error::empty())
+    }
+
+    fn GetPropertyValue(&self, property: PROPERTYID) -> Result<VARIANT> {
+        Ok(match property {
+            UIA_FrameworkIdPropertyId => bstr("windows-ui"),
+            _ => VARIANT::default(),
+        })
+    }
+
+    fn HostRawElementProvider(&self) -> Result<IRawElementProviderSimple> {
+        let hwnd = self.0.hwnd()?;
+        let mut host = core::ptr::null_mut();
+        unsafe {
+            UiaHostProviderFromHwnd(hwnd, &mut host).ok()?;
+            if host.is_null() {
+                return Err(Error::empty());
+            }
+            Ok(IRawElementProviderSimple::from_raw(host))
+        }
+    }
+}
+
+impl IRawElementProviderFragment_Impl for Root_Impl {
+    fn Navigate(&self, direction: NavigateDirection) -> Result<IRawElementProviderFragment> {
+        let tree = self.0.tree();
+        let child = match direction {
+            NavigateDirection_FirstChild => tree.child(AccessTree::WINDOW, false),
+            NavigateDirection_LastChild => tree.child(AccessTree::WINDOW, true),
+            _ => None,
+        };
+        child
+            .map(|id| Element::new(&self.0, id).into())
+            .ok_or_else(Error::empty)
+    }
+
+    fn GetRuntimeId(&self) -> Result<*mut SAFEARRAY> {
+        Ok(core::ptr::null_mut())
+    }
+
+    fn get_BoundingRectangle(&self) -> Result<UiaRect> {
+        Ok(UiaRect::default())
+    }
+
+    fn GetEmbeddedFragmentRoots(&self) -> Result<*mut SAFEARRAY> {
+        Ok(core::ptr::null_mut())
+    }
+
+    fn SetFocus(&self) -> HRESULT {
+        HRESULT(0)
+    }
+
+    fn FragmentRoot(&self) -> Result<IRawElementProviderFragmentRoot> {
+        Ok(self.to_interface())
+    }
+}
+
+impl IRawElementProviderFragmentRoot_Impl for Root_Impl {
+    fn ElementProviderFromPoint(&self, x: f64, y: f64) -> Result<IRawElementProviderFragment> {
+        let scale = self.0.scale();
+        let origin = self.0.origin()?;
+        let point = Vector2::new(
+            ((x - origin.x as f64) / scale) as f32,
+            ((y - origin.y as f64) / scale) as f32,
+        );
+        match self.0.tree().hit(point) {
+            Some(id) => Ok(Element::new(&self.0, id).into()),
+            None => Ok(self.to_interface()),
+        }
+    }
+
+    fn GetFocus(&self) -> Result<IRawElementProviderFragment> {
+        self.0
+            .tree()
+            .focus
+            .map(|id| Element::new(&self.0, id).into())
+            .ok_or_else(Error::empty)
+    }
+}
+
+/// The provider for an element, found by its id in the current snapshot.
+struct Element {
+    shared: Arc<Shared>,
+    id: NodeId,
+}
+
+impl Element {
+    fn new(shared: &Arc<Shared>, id: NodeId) -> Self {
+        Self {
+            shared: Arc::clone(shared),
+            id,
+        }
+    }
+
+    /// Reads the element from the current snapshot.
+    fn with<T>(&self, f: impl FnOnce(&AccessTree, &AccessNode) -> T) -> Result<T> {
+        self.shared.hwnd()?;
+        let tree = self.shared.tree();
+        let node = tree.get(self.id).ok_or_else(not_available)?;
+        Ok(f(&tree, node))
+    }
+
+    fn role(&self) -> Result<Option<Role>> {
+        self.with(|_, node| node.role)
+    }
+
+    /// Reads the element's text from the current snapshot.
+    fn text<T>(&self, f: impl FnOnce(&AccessNode, &AccessText) -> T) -> Result<T> {
+        self.with(|_, node| node.text.as_deref().map(|text| f(node, text)))?
+            .ok_or_else(Error::empty)
+    }
+
+    fn text_range(&self, range: Range<usize>) -> ITextRangeProvider {
+        TextRange {
+            shared: Arc::clone(&self.shared),
+            id: self.id,
+            range: Mutex::new(range),
+        }
+        .into()
+    }
+
+    fn range(&self) -> Result<RangeValue> {
+        match self.role()? {
+            Some(Role::Slider(range) | Role::ProgressBar(range)) => Ok(range),
+            _ => Err(Error::empty()),
+        }
+    }
+}
+
+implement_decl! {
+    impl Element as Element_Impl: [
+        IRawElementProviderSimple,
+        IRawElementProviderFragment,
+        IInvokeProvider,
+        IToggleProvider,
+        IRangeValueProvider,
+        ISelectionItemProvider,
+        IValueProvider,
+        ITextProvider,
+        IExpandCollapseProvider,
+    ]
+}
+
+impl IRawElementProviderSimple_Impl for Element_Impl {
+    fn ProviderOptions(&self) -> Result<ProviderOptions> {
+        Ok(ProviderOptions_ServerSideProvider)
+    }
+
+    fn GetPatternProvider(&self, pattern: PATTERNID) -> Result<IUnknown> {
+        let (role, text, value, expanded) = self.with(|_, node| {
+            let text = node.text.is_some();
+            (
+                node.role,
+                text,
+                text || node.value.is_some(),
+                node.expanded.is_some(),
+            )
+        })?;
+        let supported = text && pattern == UIA_TextPatternId
+            || value && pattern == UIA_ValuePatternId
+            || expanded && pattern == UIA_ExpandCollapsePatternId
+            || matches!(
+                (role, pattern),
+                (Some(Role::Button), UIA_InvokePatternId)
+                    | (
+                        Some(Role::CheckBox(_) | Role::Switch(_)),
+                        UIA_TogglePatternId
+                    )
+                    | (
+                        Some(Role::Slider(_) | Role::ProgressBar(_)),
+                        UIA_RangeValuePatternId
+                    )
+                    | (
+                        Some(Role::RadioButton(_) | Role::Tab(_) | Role::ListItem(_)),
+                        UIA_SelectionItemPatternId,
+                    )
+            );
+        if supported {
+            Ok(self.to_interface())
+        } else {
+            Err(Error::empty())
+        }
+    }
+
+    fn GetPropertyValue(&self, property: PROPERTYID) -> Result<VARIANT> {
+        let focus = self.shared.tree().focus;
+        self.with(|_, node| match property {
+            UIA_ControlTypePropertyId => int(control_type(node.role)),
+            UIA_LocalizedControlTypePropertyId if matches!(node.role, Some(Role::Switch(_))) => {
+                bstr("toggle switch")
+            }
+            UIA_NamePropertyId if !node.name.is_empty() => bstr(&node.name),
+            UIA_HelpTextPropertyId if !node.help.is_empty() => bstr(&node.help),
+            UIA_AutomationIdPropertyId => match node.automation_id {
+                Some(id) => bstr(id),
+                None => VARIANT::default(),
+            },
+            UIA_FrameworkIdPropertyId => bstr("windows-ui"),
+            UIA_IsEnabledPropertyId => boolean(node.enabled),
+            UIA_IsKeyboardFocusablePropertyId => boolean(node.focusable),
+            UIA_HasKeyboardFocusPropertyId => boolean(focus == Some(node.id)),
+            UIA_IsOffscreenPropertyId => boolean(node.offscreen()),
+            UIA_IsControlElementPropertyId | UIA_IsContentElementPropertyId => boolean(true),
+            _ => VARIANT::default(),
+        })
+    }
+
+    fn HostRawElementProvider(&self) -> Result<IRawElementProviderSimple> {
+        Err(Error::empty())
+    }
+}
+
+fn control_type(role: Option<Role>) -> i32 {
+    match role {
+        Some(Role::CheckBox(_)) => UIA_CheckBoxControlTypeId,
+        Some(Role::RadioButton(_)) => UIA_RadioButtonControlTypeId,
+        Some(Role::Slider(_)) => UIA_SliderControlTypeId,
+        Some(Role::ProgressBar(_)) => UIA_ProgressBarControlTypeId,
+        Some(Role::Tab(_)) => UIA_TabItemControlTypeId,
+        Some(Role::TabList) => UIA_TabControlTypeId,
+        Some(Role::List) => UIA_ListControlTypeId,
+        Some(Role::ListItem(_)) => UIA_ListItemControlTypeId,
+        Some(Role::Text) => UIA_TextControlTypeId,
+        Some(Role::Edit) => UIA_EditControlTypeId,
+        Some(Role::Group) => UIA_GroupControlTypeId,
+        Some(Role::ComboBox) => UIA_ComboBoxControlTypeId,
+        // WinUI exposes a toggle switch as a button with the toggle pattern.
+        _ => UIA_ButtonControlTypeId,
+    }
+}
+
+impl IRawElementProviderFragment_Impl for Element_Impl {
+    fn Navigate(&self, direction: NavigateDirection) -> Result<IRawElementProviderFragment> {
+        let next = self.with(|tree, node| match direction {
+            NavigateDirection_Parent => tree.parent(node.id),
+            NavigateDirection_FirstChild => tree.child(node.id, false),
+            NavigateDirection_LastChild => tree.child(node.id, true),
+            NavigateDirection_NextSibling => tree.sibling(node.id, true),
+            NavigateDirection_PreviousSibling => tree.sibling(node.id, false),
+            _ => None,
+        })?;
+        match next {
+            Some(AccessTree::WINDOW) => Ok(Root(Arc::clone(&self.shared)).into()),
+            Some(id) => Ok(Element::new(&self.shared, id).into()),
+            None => Err(Error::empty()),
+        }
+    }
+
+    fn GetRuntimeId(&self) -> Result<*mut SAFEARRAY> {
+        let parts = runtime_id_parts(self.id);
+        unsafe {
+            let array = SafeArrayCreateVector(VT_I4 as u16, 0, parts.len() as u32);
+            if array.is_null() {
+                return Err(E_OUTOFMEMORY.into());
+            }
+            for (mut index, part) in (0..).zip(parts) {
+                SafeArrayPutElement(array, &mut index, (&part as *const i32).cast()).ok()?;
+            }
+            Ok(array)
+        }
+    }
+
+    fn get_BoundingRectangle(&self) -> Result<UiaRect> {
+        let scale = self.shared.scale();
+        let origin = self.shared.origin()?;
+        self.with(|_, node| {
+            if node.offscreen() {
+                UiaRect::default()
+            } else {
+                ui_rect(node.visible, scale, origin)
+            }
+        })
+    }
+
+    fn GetEmbeddedFragmentRoots(&self) -> Result<*mut SAFEARRAY> {
+        Ok(core::ptr::null_mut())
+    }
+
+    fn SetFocus(&self) -> HRESULT {
+        result(self.shared.act(self.id, Action::Focus))
+    }
+
+    fn FragmentRoot(&self) -> Result<IRawElementProviderFragmentRoot> {
+        self.shared.hwnd()?;
+        Ok(Root(Arc::clone(&self.shared)).into())
+    }
+}
+
+fn result(result: Result<()>) -> HRESULT {
+    match result {
+        Ok(()) => HRESULT(0),
+        Err(error) => error.code(),
+    }
+}
+
+impl IInvokeProvider_Impl for Element_Impl {
+    fn Invoke(&self) -> HRESULT {
+        result(self.shared.act(self.id, Action::Click))
+    }
+}
+
+impl IToggleProvider_Impl for Element_Impl {
+    fn Toggle(&self) -> HRESULT {
+        result(self.shared.act(self.id, Action::Click))
+    }
+
+    fn ToggleState(&self) -> Result<ToggleState> {
+        match self.role()? {
+            Some(Role::CheckBox(on) | Role::Switch(on)) => Ok(toggle_state(on)),
+            _ => Err(Error::empty()),
+        }
+    }
+}
+
+impl IRangeValueProvider_Impl for Element_Impl {
+    fn SetValue(&self, value: f64) -> HRESULT {
+        let range = self.with(|_, node| match node.role {
+            Some(Role::Slider(range)) if node.settable => Some(range),
+            _ => None,
+        });
+        match range {
+            Ok(Some(range)) if (range.min..=range.max).contains(&value) => {
+                result(self.shared.act(self.id, Action::SetValue(value)))
+            }
+            Ok(Some(_)) => E_INVALIDARG,
+            Ok(None) => HRESULT(UIA_E_ELEMENTNOTENABLED as i32),
+            Err(error) => error.code(),
+        }
+    }
+
+    fn Value(&self) -> Result<f64> {
+        Ok(self.range()?.value)
+    }
+
+    fn IsReadOnly(&self) -> Result<BOOL> {
+        self.with(|_, node| (!node.settable || !node.enabled).into())
+    }
+
+    fn Maximum(&self) -> Result<f64> {
+        Ok(self.range()?.max)
+    }
+
+    fn Minimum(&self) -> Result<f64> {
+        Ok(self.range()?.min)
+    }
+
+    fn LargeChange(&self) -> Result<f64> {
+        Ok(self.range()?.large_change)
+    }
+
+    fn SmallChange(&self) -> Result<f64> {
+        Ok(self.range()?.small_change)
+    }
+}
+
+impl ISelectionItemProvider_Impl for Element_Impl {
+    fn Select(&self) -> HRESULT {
+        result(self.shared.act(self.id, Action::Select))
+    }
+
+    fn AddToSelection(&self) -> HRESULT {
+        // Single selection: adding is selecting, which is all a client may ask of an unselected
+        // item.
+        result(self.shared.act(self.id, Action::Select))
+    }
+
+    fn RemoveFromSelection(&self) -> HRESULT {
+        E_INVALIDOPERATION
+    }
+
+    fn IsSelected(&self) -> Result<BOOL> {
+        match self.role()? {
+            Some(Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on)) => Ok(on.into()),
+            _ => Err(Error::empty()),
+        }
+    }
+
+    fn SelectionContainer(&self) -> Result<IRawElementProviderSimple> {
+        let parent = self.with(|tree, node| tree.parent(node.id))?;
+        match parent {
+            Some(AccessTree::WINDOW) | None => Err(Error::empty()),
+            Some(id) => Ok(Element::new(&self.shared, id).into()),
+        }
+    }
+}
+
+const E_INVALIDARG: HRESULT = HRESULT(0x80070057_u32 as i32);
+const E_OUTOFMEMORY: HRESULT = HRESULT(0x8007000E_u32 as i32);
+/// UIA_E_INVALIDOPERATION.
+const E_INVALIDOPERATION: HRESULT = HRESULT(0x80131509_u32 as i32);
+
+impl IValueProvider_Impl for Element_Impl {
+    fn SetValue(&self, value: &PCWSTR) -> HRESULT {
+        // UIA rejects values that report IsReadOnly, such as a combo box's, before calling this.
+        if value.is_null() {
+            return E_INVALIDARG;
+        }
+        match unsafe { value.to_string() } {
+            Ok(value) => result(self.shared.act(self.id, Action::SetText(value))),
+            Err(_) => E_INVALIDARG,
+        }
+    }
+
+    fn Value(&self) -> Result<BSTR> {
+        self.with(|_, node| match (&node.text, &node.value) {
+            (Some(text), _) => BSTR::from(&*text.text),
+            (None, Some(value)) => BSTR::from(value.as_str()),
+            (None, None) => BSTR::new(),
+        })
+    }
+
+    fn IsReadOnly(&self) -> Result<BOOL> {
+        self.with(|_, node| node.text.as_ref().is_none_or(|text| text.read_only).into())
+    }
+}
+
+impl IExpandCollapseProvider_Impl for Element_Impl {
+    fn Expand(&self) -> HRESULT {
+        result(self.shared.act(self.id, Action::Expand(true)))
+    }
+
+    fn Collapse(&self) -> HRESULT {
+        result(self.shared.act(self.id, Action::Expand(false)))
+    }
+
+    fn ExpandCollapseState(&self) -> Result<ExpandCollapseState> {
+        self.with(|_, node| expand_state(node.expanded.unwrap_or_default()))
+    }
+}
+
+fn expand_state(expanded: bool) -> ExpandCollapseState {
+    if expanded {
+        ExpandCollapseState_Expanded
+    } else {
+        ExpandCollapseState_Collapsed
+    }
+}
+
+impl ITextProvider_Impl for Element_Impl {
+    fn GetSelection(&self) -> Result<*mut SAFEARRAY> {
+        let selection = self.text(|_, text| text.selection.clone())?;
+        ranges(&[self.text_range(selection)])
+    }
+
+    fn GetVisibleRanges(&self) -> Result<*mut SAFEARRAY> {
+        let visible = self.text(|_, text| text.visible())?;
+        ranges(&[self.text_range(visible)])
+    }
+
+    fn RangeFromChild(&self, _: Ref<IRawElementProviderSimple>) -> Result<ITextRangeProvider> {
+        // Text fields have no embedded elements.
+        Err(E_INVALIDARG.into())
+    }
+
+    fn RangeFromPoint(&self, point: &UiaPoint) -> Result<ITextRangeProvider> {
+        let scale = self.shared.scale();
+        let origin = self.shared.origin()?;
+        let point = Vector2::new(
+            ((point.x - origin.x as f64) / scale) as f32,
+            ((point.y - origin.y as f64) / scale) as f32,
+        );
+        let offset = self.text(|_, text| text.hit(point).unwrap_or(text.visible().start))?;
+        Ok(self.text_range(offset..offset))
+    }
+
+    fn DocumentRange(&self) -> Result<ITextRangeProvider> {
+        let len = self.text(|_, text| text.len())?;
+        Ok(self.text_range(0..len))
+    }
+
+    fn SupportedTextSelection(&self) -> Result<SupportedTextSelection> {
+        Ok(SupportedTextSelection_Single)
+    }
+}
+
+/// A SAFEARRAY of text ranges.
+fn ranges(ranges: &[ITextRangeProvider]) -> Result<*mut SAFEARRAY> {
+    unsafe {
+        let array = SafeArrayCreateVector(VT_UNKNOWN as u16, 0, ranges.len() as u32);
+        if array.is_null() {
+            return Err(E_OUTOFMEMORY.into());
+        }
+        for (mut index, range) in (0..).zip(ranges) {
+            // The array takes its own reference to each interface.
+            SafeArrayPutElement(array, &mut index, range.as_raw()).ok()?;
+        }
+        Ok(array)
+    }
+}
+
+/// A range of a text field's text. Offsets are clamped to the text of the current snapshot, so
+/// a range outlives edits that shorten the text.
+struct TextRange {
+    shared: Arc<Shared>,
+    id: NodeId,
+    range: Mutex<Range<usize>>,
+}
+
+implement_decl! {
+    impl TextRange as TextRange_Impl: [ITextRangeProvider]
+}
+
+impl TextRange {
+    /// Reads the text from the current snapshot along with the clamped range, which `f` may
+    /// change.
+    fn with<T>(&self, f: impl FnOnce(&AccessText, &mut Range<usize>) -> T) -> Result<T> {
+        self.shared.hwnd()?;
+        let tree = self.shared.tree();
+        let node = tree.get(self.id).ok_or_else(not_available)?;
+        let text = node.text.as_deref().ok_or_else(not_available)?;
+        let mut range = self.range.lock().unwrap();
+        let start = text.clamp(range.start);
+        *range = start..text.clamp(range.end).max(start);
+        Ok(f(text, &mut range))
+    }
+
+    fn get(&self) -> Result<Range<usize>> {
+        self.with(|_, range| range.clone())
+    }
+
+    fn endpoint(&self, endpoint: TextPatternRangeEndpoint) -> Result<usize> {
+        self.with(|_, range| {
+            if endpoint == TextPatternRangeEndpoint_End {
+                range.end
+            } else {
+                range.start
+            }
+        })
+    }
+
+    fn new_range(&self, range: Range<usize>) -> ITextRangeProvider {
+        Self {
+            shared: Arc::clone(&self.shared),
+            id: self.id,
+            range: Mutex::new(range),
+        }
+        .into()
+    }
+
+    /// Another range from the same element.
+    fn other<'a>(&self, range: &'a Ref<ITextRangeProvider>) -> Result<&'a Self> {
+        let other = range.ok()?.cast_object_ref::<Self>()?;
+        if other.id == self.id {
+            Ok(other)
+        } else {
+            Err(E_INVALIDARG.into())
+        }
+    }
+}
+
+fn text_unit(unit: TextUnit) -> access::TextUnit {
+    use crate::access::TextUnit as Unit;
+    // An unsupported unit acts as the next larger one.
+    match unit {
+        TextUnit_Character => Unit::Character,
+        TextUnit_Format | TextUnit_Word => Unit::Word,
+        TextUnit_Line => Unit::Line,
+        TextUnit_Paragraph => Unit::Paragraph,
+        _ => Unit::Document,
+    }
+}
+
+impl ITextRangeProvider_Impl for TextRange_Impl {
+    fn Clone(&self) -> Result<ITextRangeProvider> {
+        Ok(self.new_range(self.get()?))
+    }
+
+    fn Compare(&self, range: Ref<ITextRangeProvider>) -> Result<BOOL> {
+        let other = range.ok()?.cast_object_ref::<TextRange>()?;
+        Ok((other.id == self.id && other.get()? == self.get()?).into())
+    }
+
+    fn CompareEndpoints(
+        &self,
+        endpoint: TextPatternRangeEndpoint,
+        target: Ref<ITextRangeProvider>,
+        target_endpoint: TextPatternRangeEndpoint,
+    ) -> Result<i32> {
+        let target = self.other(&target)?.endpoint(target_endpoint)?;
+        let offset = self.endpoint(endpoint)?;
+        Ok((offset as i64 - target as i64).clamp(i32::MIN as i64, i32::MAX as i64) as i32)
+    }
+
+    fn ExpandToEnclosingUnit(&self, unit: TextUnit) -> HRESULT {
+        result(self.with(|text, range| *range = text.expand(range.clone(), text_unit(unit))))
+    }
+
+    fn FindAttribute(
+        &self,
+        _: TEXTATTRIBUTEID,
+        _: &VARIANT,
+        _: BOOL,
+    ) -> Result<ITextRangeProvider> {
+        // No text attributes are exposed, so none are found.
+        Err(Error::empty())
+    }
+
+    fn FindText(
+        &self,
+        needle: &BSTR,
+        backward: BOOL,
+        ignore_case: BOOL,
+    ) -> Result<ITextRangeProvider> {
+        let needle = String::from_utf16_lossy(needle);
+        let found = self.with(|text, range| {
+            text.find(
+                range.clone(),
+                &needle,
+                backward.as_bool(),
+                ignore_case.as_bool(),
+            )
+        })?;
+        found
+            .map(|found| self.new_range(found))
+            .ok_or_else(Error::empty)
+    }
+
+    fn GetAttributeValue(&self, _: TEXTATTRIBUTEID) -> Result<VARIANT> {
+        self.get()?;
+        let mut unknown = core::ptr::null_mut();
+        unsafe {
+            UiaGetReservedNotSupportedValue(&mut unknown).ok()?;
+            let unknown = IUnknown::from_raw(unknown);
+            Ok(variant(VT_UNKNOWN, |value| {
+                value.punkVal = core::mem::ManuallyDrop::new(Some(unknown));
+            }))
+        }
+    }
+
+    fn GetBoundingRectangles(&self) -> Result<*mut SAFEARRAY> {
+        let scale = self.shared.scale();
+        let origin = self.shared.origin()?;
+        let rects = self.with(|text, range| text.bounds(range.clone()))?;
+        let values: Vec<f64> = rects
+            .into_iter()
+            .flat_map(|rect| {
+                let rect = ui_rect(rect, scale, origin);
+                [rect.left, rect.top, rect.width, rect.height]
+            })
+            .collect();
+        unsafe {
+            let array = SafeArrayCreateVector(VT_R8 as u16, 0, values.len() as u32);
+            if array.is_null() {
+                return Err(E_OUTOFMEMORY.into());
+            }
+            for (mut index, value) in (0..).zip(values) {
+                SafeArrayPutElement(array, &mut index, (&value as *const f64).cast()).ok()?;
+            }
+            Ok(array)
+        }
+    }
+
+    fn GetEnclosingElement(&self) -> Result<IRawElementProviderSimple> {
+        self.get()?;
+        Ok(Element::new(&self.shared, self.id).into())
+    }
+
+    fn GetText(&self, max: i32) -> Result<BSTR> {
+        self.with(|text, range| BSTR::from(text.slice(range.clone(), max)))
+    }
+
+    fn Move(&self, unit: TextUnit, count: i32) -> Result<i32> {
+        self.with(|text, range| {
+            let (moved, count) = text.move_by(range.clone(), text_unit(unit), count);
+            *range = moved;
+            count
+        })
+    }
+
+    fn MoveEndpointByUnit(
+        &self,
+        endpoint: TextPatternRangeEndpoint,
+        unit: TextUnit,
+        count: i32,
+    ) -> Result<i32> {
+        let end = endpoint == TextPatternRangeEndpoint_End;
+        self.with(|text, range| {
+            let (moved, count) = text.move_end(range.clone(), end, text_unit(unit), count);
+            *range = moved;
+            count
+        })
+    }
+
+    fn MoveEndpointByRange(
+        &self,
+        endpoint: TextPatternRangeEndpoint,
+        target: Ref<ITextRangeProvider>,
+        target_endpoint: TextPatternRangeEndpoint,
+    ) -> HRESULT {
+        let target = match self
+            .other(&target)
+            .and_then(|other| other.endpoint(target_endpoint))
+        {
+            Ok(target) => target,
+            Err(error) => return error.code(),
+        };
+        let end = endpoint == TextPatternRangeEndpoint_End;
+        result(self.with(|_, range| *range = set_end(range.clone(), end, target)))
+    }
+
+    fn Select(&self) -> HRESULT {
+        match self.get() {
+            Ok(range) => result(self.shared.act(self.id, Action::SelectText(range))),
+            Err(error) => error.code(),
+        }
+    }
+
+    fn AddToSelection(&self) -> HRESULT {
+        E_INVALIDOPERATION
+    }
+
+    fn RemoveFromSelection(&self) -> HRESULT {
+        E_INVALIDOPERATION
+    }
+
+    fn ScrollIntoView(&self, _: BOOL) -> HRESULT {
+        // Not supported yet: fields reveal only their caret.
+        E_NOTIMPL
+    }
+
+    fn GetChildren(&self) -> Result<*mut SAFEARRAY> {
+        ranges(&[])
+    }
+}
+
+const E_NOTIMPL: HRESULT = HRESULT(0x80004001_u32 as i32);

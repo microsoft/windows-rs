@@ -110,12 +110,12 @@ fn dropping_a_task_cancels_it_and_detaching_lets_it_finish() {
 fn background_results_wake_the_host_and_arrive_as_messages() {
     struct Channel(std::sync::Mutex<std::sync::mpsc::Sender<()>>);
     impl std::task::Wake for Channel {
-        fn wake(self: std::sync::Arc<Self>) {
+        fn wake(self: Arc<Self>) {
             _ = self.0.lock().unwrap().send(());
         }
     }
     let (sender, receiver) = std::sync::mpsc::channel();
-    let waker = std::sync::Arc::new(Channel(std::sync::Mutex::new(sender))).into();
+    let waker = Arc::new(Channel(std::sync::Mutex::new(sender))).into();
     let component = Clock {
         start: Vec::new(),
         tasks: Vec::new(),

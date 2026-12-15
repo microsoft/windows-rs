@@ -1,0 +1,517 @@
+//! What elements are to assistive technology, and the snapshot of them that a backend exposes.
+
+use super::*;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+mod text;
+pub(crate) use text::*;
+
+/// The value of a slider or progress bar, for assistive technology.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RangeValue {
+    pub value: f64,
+    pub min: f64,
+    pub max: f64,
+    /// How far the value moves for an arrow key.
+    pub small_change: f64,
+    /// How far the value moves for Page Up or Page Down.
+    pub large_change: f64,
+}
+
+/// What an element is to assistive technology such as screen readers, with its state. Set with
+/// [`Framed::role`].
+///
+/// Without a role, an element that responds to clicks is a button, a label is text, a text field
+/// is an edit box, a list is a list of items, and other elements are not exposed themselves,
+/// only what is inside them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Role {
+    Button,
+    /// A check box, and whether it is checked.
+    CheckBox(bool),
+    /// A radio button, and whether it is selected.
+    RadioButton(bool),
+    /// A toggle switch, and whether it is on.
+    Switch(bool),
+    Slider(RangeValue),
+    ProgressBar(RangeValue),
+    /// A tab, and whether it is selected.
+    Tab(bool),
+    /// A set of tabs.
+    TabList,
+    List,
+    /// An item in a list, and whether it is selected.
+    ListItem(bool),
+    Text,
+    Edit,
+    /// A named group of elements.
+    Group,
+    /// A button that opens a list to choose from, exposing the chosen item as its value.
+    ComboBox,
+}
+
+impl Role {
+    /// Whether an element with this role is named by the text inside it.
+    fn named_by_content(self) -> bool {
+        matches!(
+            self,
+            Self::Button
+                | Self::CheckBox(_)
+                | Self::RadioButton(_)
+                | Self::Switch(_)
+                | Self::Tab(_)
+                | Self::ListItem(_)
+        )
+    }
+
+    /// Whether an element with this role hides the elements inside it.
+    fn atomic(self) -> bool {
+        !matches!(
+            self,
+            Self::TabList | Self::List | Self::ListItem(_) | Self::Group | Self::ComboBox
+        )
+    }
+}
+
+/// Accessibility properties declared on an element. Boxed, since most elements set none.
+#[derive(Clone, Default)]
+pub(crate) struct Access {
+    pub role: Option<Role>,
+    pub name: Option<String>,
+    pub on_set_value: Option<Callback<f64>>,
+    pub expanded: Option<bool>,
+    pub value: Option<String>,
+}
+
+impl Access {
+    /// Combines properties, preferring those set in `over`.
+    pub fn merge(under: Option<Box<Self>>, over: Option<Box<Self>>) -> Option<Box<Self>> {
+        match (under, over) {
+            (Some(under), Some(over)) => Some(Box::new(Self {
+                role: over.role.or(under.role),
+                name: over.name.or(under.name),
+                on_set_value: over.on_set_value.or(under.on_set_value),
+                expanded: over.expanded.or(under.expanded),
+                value: over.value.or(under.value),
+            })),
+            (under, over) => over.or(under),
+        }
+    }
+}
+
+/// A request from assistive technology, delivered to the UI thread as an [`Event::Action`].
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Action {
+    /// Clicks an element, as for invoking a button or toggling a check box.
+    Click,
+    /// Selects a list item, or clicks anything else.
+    Select,
+    SetValue(f64),
+    Focus,
+    /// Replaces the text of a text field.
+    SetText(String),
+    /// Selects a range of a text field's displayed text.
+    SelectText(Range<usize>),
+    /// Shows or hides what an element expands, by opening its popup or clicking it.
+    Expand(bool),
+}
+
+/// An exposed element in an [`AccessTree`].
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct AccessNode {
+    pub id: NodeId,
+    pub parent: Option<usize>,
+    pub children: Vec<usize>,
+    /// `None` for the window.
+    pub role: Option<Role>,
+    pub name: String,
+    pub help: String,
+    pub automation_id: Option<&'static str>,
+    /// The element's bounds in window coordinates, even where they are scrolled out of view.
+    pub bounds: Rect,
+    /// The part of the bounds that can be seen.
+    pub visible: Rect,
+    /// Open popups count their nesting, so hit testing finds the topmost.
+    pub layer: u32,
+    pub enabled: bool,
+    pub focusable: bool,
+    pub settable: bool,
+    /// The content of a text field.
+    pub text: Option<Box<AccessText>>,
+    /// Whether what the element shows or hides is shown, for elements that expand.
+    pub expanded: Option<bool>,
+    /// The chosen item of a combo box.
+    pub value: Option<String>,
+}
+
+impl AccessNode {
+    pub fn offscreen(&self) -> bool {
+        self.visible.width() <= 0.0 || self.visible.height() <= 0.0
+    }
+}
+
+/// A change between two snapshots, which a backend reports to assistive technology.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum AccessEvent {
+    Focus(NodeId),
+    Name(NodeId),
+    /// The role's state changed: checked, selected, or value.
+    State(NodeId),
+    Enabled(NodeId),
+    /// The element's children were added, removed, or reordered.
+    Children(NodeId),
+    /// A text field's text changed.
+    Text(NodeId),
+    /// A text field's selection or caret moved.
+    TextSelection(NodeId),
+    /// An element expanded or collapsed.
+    Expanded(NodeId),
+    /// The value of an element other than a text field changed.
+    Value(NodeId),
+}
+
+/// What a node's place in the tree says about it.
+#[derive(Clone, Copy)]
+enum Hint {
+    None,
+    /// A list row, and whether it is selected.
+    Row(bool),
+    /// Inside a popup's anchor, and whether the popup is open. Applies to the outermost exposed
+    /// elements.
+    Anchor(bool),
+}
+
+/// The exposed elements of a window as of a submitted frame. Element 0 is the window.
+#[derive(Debug, Default)]
+pub(crate) struct AccessTree {
+    pub nodes: Vec<AccessNode>,
+    /// The focused element, while the window has focus.
+    pub focus: Option<NodeId>,
+    index: HashMap<NodeId, usize>,
+}
+
+impl AccessTree {
+    /// The identity of the window element.
+    pub const WINDOW: NodeId = NodeId(0);
+
+    pub fn build(root: &Node, window: Rect, focused: Option<NodeId>) -> Self {
+        let mut tree = Self::default();
+        tree.push(AccessNode {
+            id: Self::WINDOW,
+            parent: None,
+            children: Vec::new(),
+            role: None,
+            name: String::new(),
+            help: String::new(),
+            automation_id: None,
+            bounds: window,
+            visible: window,
+            layer: 0,
+            enabled: true,
+            focusable: false,
+            settable: false,
+            text: None,
+            expanded: None,
+            value: None,
+        });
+        tree.walk(root, 0, window, window, 0, Hint::None);
+        // A focused element inside an atomic one is reported as the atomic one.
+        tree.focus = focused.and_then(|mut id| {
+            let path = root.ancestors(id)?;
+            for ancestor in path.into_iter().rev() {
+                if tree.index.contains_key(&id) {
+                    break;
+                }
+                id = ancestor;
+            }
+            tree.index.contains_key(&id).then_some(id)
+        });
+        tree
+    }
+
+    fn push(&mut self, node: AccessNode) -> usize {
+        let index = self.nodes.len();
+        self.index.insert(node.id, index);
+        if let Some(parent) = node.parent {
+            self.nodes[parent].children.push(index);
+        }
+        self.nodes.push(node);
+        index
+    }
+
+    /// Adds the exposed elements of `node` under `parent`.
+    fn walk(
+        &mut self,
+        node: &Node,
+        parent: usize,
+        clip: Rect,
+        window: Rect,
+        layer: u32,
+        hint: Hint,
+    ) {
+        let visible = intersect(node.bounds, clip);
+        let role = role(node, hint);
+        let combo = match (&node.kind, role) {
+            (NodeKind::Popup(state), Some(Role::ComboBox)) => Some(state.open),
+            _ => None,
+        };
+        let parent = match role {
+            Some(role) => {
+                let declared = node.access.as_ref().and_then(|access| access.name.clone());
+                let name = declared
+                    .or_else(|| role.named_by_content().then(|| content_name(node)))
+                    .or_else(|| match &node.kind {
+                        NodeKind::Label { text, .. } => Some(text.string.clone()),
+                        NodeKind::TextField(field) => Some(field.placeholder.string.clone()),
+                        _ => None,
+                    })
+                    .filter(|name| !name.is_empty());
+                let (name, help) = match (name, node.tooltip.clone()) {
+                    (Some(name), tip) => (name, tip.unwrap_or_default()),
+                    (None, tip) => (tip.unwrap_or_default(), String::new()),
+                };
+                let index = self.push(AccessNode {
+                    id: node.id,
+                    parent: Some(parent),
+                    children: Vec::new(),
+                    role: Some(role),
+                    name,
+                    help,
+                    automation_id: node.tag,
+                    bounds: node.bounds,
+                    visible,
+                    layer,
+                    enabled: node.enabled,
+                    focusable: focus_target(node).is_focusable(),
+                    settable: node
+                        .access
+                        .as_ref()
+                        .is_some_and(|access| access.on_set_value.is_some()),
+                    text: match &node.kind {
+                        NodeKind::TextField(field) => Some(Box::new(AccessText::new(
+                            field,
+                            node.bounds,
+                            visible,
+                            node.enabled,
+                        ))),
+                        _ => None,
+                    },
+                    expanded: node
+                        .access
+                        .as_ref()
+                        .and_then(|access| access.expanded)
+                        .or(combo)
+                        .or(match hint {
+                            Hint::Anchor(open) => Some(open),
+                            _ => None,
+                        }),
+                    value: node.access.as_ref().and_then(|access| access.value.clone()),
+                });
+                if role.atomic() {
+                    return;
+                }
+                index
+            }
+            None => parent,
+        };
+        // An anchor's state passes through elements that are not exposed.
+        let inherited = match (role, hint) {
+            (None, Hint::Anchor(open)) => Hint::Anchor(open),
+            _ => Hint::None,
+        };
+        match &node.kind {
+            NodeKind::List(list) => {
+                let start = list.realized.clone().unwrap_or_default().start;
+                for (index, child) in node.children.iter().enumerate() {
+                    let selected = list.selected == Some(start + index);
+                    self.walk(child, parent, visible, window, layer, Hint::Row(selected));
+                }
+            }
+            NodeKind::Scroll(_) => {
+                for child in &node.children {
+                    self.walk(child, parent, visible, window, layer, inherited);
+                }
+            }
+            // Popup content is placed over the window, outside any scroll view around the popup.
+            // A combo box is its anchor, so only its content is inside it.
+            NodeKind::Popup(state) => {
+                if let [anchor, rest @ ..] = &node.children[..] {
+                    if combo.is_none() {
+                        let hint = Hint::Anchor(state.open);
+                        self.walk(anchor, parent, clip, window, layer, hint);
+                    }
+                    for content in rest {
+                        self.walk(content, parent, window, window, layer + 1, Hint::None);
+                    }
+                }
+            }
+            _ => {
+                for child in &node.children {
+                    self.walk(child, parent, clip, window, layer, inherited);
+                }
+            }
+        }
+    }
+
+    pub fn get(&self, id: NodeId) -> Option<&AccessNode> {
+        self.index.get(&id).map(|&index| &self.nodes[index])
+    }
+
+    /// The parent, first child, last child, previous sibling, or next sibling of an element.
+    pub fn parent(&self, id: NodeId) -> Option<NodeId> {
+        Some(self.nodes[self.get(id)?.parent?].id)
+    }
+
+    pub fn child(&self, id: NodeId, last: bool) -> Option<NodeId> {
+        let children = &self.get(id)?.children;
+        let index = if last {
+            children.last()
+        } else {
+            children.first()
+        };
+        Some(self.nodes[*index?].id)
+    }
+
+    pub fn sibling(&self, id: NodeId, next: bool) -> Option<NodeId> {
+        let node = self.get(id)?;
+        let siblings = &self.nodes[node.parent?].children;
+        let position = siblings
+            .iter()
+            .position(|&index| self.nodes[index].id == id)?;
+        let index = if next {
+            siblings.get(position + 1)
+        } else {
+            position
+                .checked_sub(1)
+                .and_then(|position| siblings.get(position))
+        };
+        Some(self.nodes[*index?].id)
+    }
+
+    /// The innermost element at a point, in the topmost layer.
+    pub fn hit(&self, point: Vector2) -> Option<NodeId> {
+        let contains = |rect: &Rect| {
+            point.x >= rect.left
+                && point.x < rect.right
+                && point.y >= rect.top
+                && point.y < rect.bottom
+        };
+        // Later elements are drawn over earlier ones, and children follow their parents.
+        let mut best: Option<&AccessNode> = None;
+        for node in self.nodes.iter().skip(1).rev() {
+            if contains(&node.visible) && best.is_none_or(|best| node.layer > best.layer) {
+                best = Some(node);
+            }
+        }
+        best.map(|node| node.id)
+    }
+
+    /// What changed since `old`.
+    pub fn changes(&self, old: &Self) -> Vec<AccessEvent> {
+        let mut events = Vec::new();
+        for node in &self.nodes {
+            let Some(before) = old.get(node.id) else {
+                continue;
+            };
+            let ids = |tree: &Self, node: &AccessNode| -> Vec<NodeId> {
+                node.children
+                    .iter()
+                    .map(|&index| tree.nodes[index].id)
+                    .collect()
+            };
+            if ids(self, node) != ids(old, before) {
+                events.push(AccessEvent::Children(node.id));
+            }
+            if node.name != before.name {
+                events.push(AccessEvent::Name(node.id));
+            }
+            if node.role != before.role {
+                events.push(AccessEvent::State(node.id));
+            }
+            if node.enabled != before.enabled {
+                events.push(AccessEvent::Enabled(node.id));
+            }
+            if node.expanded != before.expanded {
+                events.push(AccessEvent::Expanded(node.id));
+            }
+            if node.value != before.value {
+                events.push(AccessEvent::Value(node.id));
+            }
+            if let (Some(text), Some(old)) = (&node.text, &before.text) {
+                if !Arc::ptr_eq(&text.text, &old.text) && text.text != old.text {
+                    events.push(AccessEvent::Text(node.id));
+                }
+                if text.selection != old.selection {
+                    events.push(AccessEvent::TextSelection(node.id));
+                }
+            }
+        }
+        if let Some(focus) = self.focus.filter(|focus| old.focus != Some(*focus)) {
+            events.push(AccessEvent::Focus(focus));
+        }
+        events
+    }
+}
+
+/// The role a node is exposed with, or `None` if only what is inside it is exposed.
+fn role(node: &Node, hint: Hint) -> Option<Role> {
+    let access = node.access.as_deref();
+    if let Some(role) = access.and_then(|access| access.role) {
+        return Some(role);
+    }
+    if let Hint::Row(selected) = hint {
+        return Some(Role::ListItem(selected));
+    }
+    match &node.kind {
+        NodeKind::Stack(props, _) if props.is_interactive() => Some(Role::Button),
+        NodeKind::Label { text, .. } if !is_icon(text) && !text.string.is_empty() => {
+            Some(Role::Text)
+        }
+        NodeKind::TextField(_) => Some(Role::Edit),
+        NodeKind::List(_) => Some(Role::List),
+        _ if access.is_some_and(|access| access.name.is_some()) => Some(Role::Group),
+        _ => None,
+    }
+}
+
+/// Glyphs from the icon font have no text for a screen reader to read.
+fn is_icon(text: &Text) -> bool {
+    text.family.as_deref() == Some(theme::ICON_FONT_FAMILY)
+}
+
+/// The text of the labels inside a node, separated by spaces.
+/// The node that takes focus for an element: a popup's anchor for the popup.
+pub(crate) fn focus_target(node: &Node) -> &Node {
+    match &node.kind {
+        NodeKind::Popup(_) => &node.children[0],
+        _ => node,
+    }
+}
+
+fn content_name(node: &Node) -> String {
+    let mut name = String::new();
+    node.visit(&mut |node| {
+        if let NodeKind::Label { text, .. } = &node.kind
+            && !is_icon(text)
+            && !text.string.is_empty()
+        {
+            if !name.is_empty() {
+                name.push(' ');
+            }
+            name.push_str(&text.string);
+        }
+    });
+    name
+}
+
+/// The list containing a row, and the row's index.
+pub(crate) fn list_row(root: &Node, id: NodeId) -> Option<(NodeId, usize)> {
+    let parent = root.find(*root.ancestors(id)?.last()?)?;
+    let NodeKind::List(list) = &parent.kind else {
+        return None;
+    };
+    let position = parent.children.iter().position(|child| child.id == id)?;
+    Some((parent.id, list.realized.clone()?.start + position))
+}

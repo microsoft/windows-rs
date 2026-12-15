@@ -1,4 +1,5 @@
 use super::*;
+use std::sync::Arc;
 
 /// The window-independent part of a running component: view, retained tree, layout, and input.
 pub(crate) struct Ui<C: Component> {
@@ -27,6 +28,10 @@ pub(crate) struct Ui<C: Component> {
     tip: Tip,
     /// The id passed to the last `Context::focus` call not yet resolved.
     focus_request: Cell<Option<&'static str>>,
+    /// The accessibility snapshot last published, once assistive technology has asked for one.
+    access: Option<Arc<AccessTree>>,
+    /// The snapshot of the last painted frame, published when the frame is submitted.
+    painted_access: Option<AccessTree>,
     stale_view: bool,
     stale_layout: bool,
     stale_frame: bool,
@@ -56,6 +61,8 @@ impl<C: Component> Ui<C> {
             caret_reveal: None,
             tip: Tip::default(),
             focus_request: Cell::new(None),
+            access: None,
+            painted_access: None,
             stale_view: true,
             stale_layout: true,
             stale_frame: true,
@@ -638,19 +645,46 @@ impl<C: Component> Ui<C> {
         let clip = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
         collect_targets(root, clip, &mut self.painted);
         collect_popups(root, clip, &mut self.painted);
+        if self.access.is_some() {
+            self.painted_access = Some(self.build_access());
+        }
     }
 
-    /// Publishes the geometry of the last painted frame once it has been submitted.
-    pub fn submitted(&mut self) {
+    /// Publishes the geometry of the last painted frame once it has been submitted. Once
+    /// assistive technology has asked for a snapshot, also returns the frame's snapshot and what
+    /// changed since the last one.
+    pub fn submitted(&mut self) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
         if self.input.submitted(std::mem::take(&mut self.painted)) {
             self.stale_frame = true;
         }
+        let tree = self.painted_access.take()?;
+        let events = tree.changes(self.access.as_ref().unwrap());
+        let tree = Arc::new(tree);
+        self.access = Some(Arc::clone(&tree));
+        Some((tree, events))
     }
 
     /// Discards the last painted frame after drawing or presentation failed.
     pub fn discard(&mut self) {
         self.painted.clear();
+        self.painted_access = None;
         self.stale_frame = true;
+    }
+
+    /// The last published accessibility snapshot. The first call builds one from the current
+    /// layout; from then on, each painted frame builds one, published when it is submitted.
+    pub fn access(&mut self) -> Arc<AccessTree> {
+        if self.access.is_none() {
+            self.prepare();
+            self.access = Some(Arc::new(self.build_access()));
+        }
+        Arc::clone(self.access.as_ref().unwrap())
+    }
+
+    fn build_access(&self) -> AccessTree {
+        let focused = self.input.focused.filter(|_| self.input.window_focused);
+        let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
+        AccessTree::build(self.root.as_ref().unwrap(), window, focused)
     }
 
     #[cfg(test)]

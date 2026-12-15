@@ -47,6 +47,7 @@ impl From<CheckBox> for Element {
         let on_click = value
             .on_change
             .map(|callback| Callback::new(move |()| callback.call(!checked)));
-        value.frame.apply(labeled(indicator, value.text, on_click))
+        let stack = labeled(indicator, value.text, on_click).role(Role::CheckBox(checked));
+        value.frame.apply(stack)
     }
 }

@@ -367,7 +367,6 @@ impl Document {
     }
 
     /// Every line in text order.
-    #[cfg(test)]
     pub fn lines(&self) -> Vec<LineBox> {
         (0..self.paragraphs.len())
             .flat_map(|paragraph| {
