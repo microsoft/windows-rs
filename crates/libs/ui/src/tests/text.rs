@@ -5,6 +5,8 @@ pub(super) enum Policy {
     Accept,
     Digits,
     Upper,
+    /// Keeps the first three characters.
+    Short,
 }
 
 pub(super) struct Form {
@@ -38,6 +40,7 @@ impl Component for Form {
                         }
                     }
                     Policy::Upper => self.value = value.to_uppercase(),
+                    Policy::Short => self.value = value.chars().take(3).collect(),
                 }
             }
             FormMessage::Set(value) => self.value = value,
@@ -528,6 +531,44 @@ fn normalized_edit_keeps_the_caret() {
     assert_eq!(field(&mut ui).text, "ABD");
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     assert_eq!(ui.component().value, "ABC");
+}
+
+#[test]
+fn undo_and_redo_follow_text_the_app_changed() {
+    let mut ui = form(Policy::Short);
+    type_text(&mut ui, "a\u{e9}\u{20ac}x");
+    assert_eq!(field(&mut ui).text, "a\u{e9}\u{20ac}");
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(ui.component().value, "");
+    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
+    assert_eq!(ui.component().value, "a\u{e9}\u{20ac}");
+
+    // The app also changes the results of undo and redo.
+    set_value(&mut ui, "");
+    ui.component_mut().policy = Policy::Accept;
+    type_text(&mut ui, "ab");
+    key(&mut ui, VirtualKey::Backspace, false);
+    type_text(&mut ui, "c");
+    ui.component_mut().policy = Policy::Upper;
+    let mut values = Vec::new();
+    for letter in [b'Z', b'Z', b'Z', b'Y', b'Y', b'Y'] {
+        ctrl(&mut ui, VirtualKey::Letter(letter));
+        values.push(field(&mut ui).text.clone());
+    }
+    assert_eq!(values, ["A", "AB", "", "AB", "A", "AC"]);
+
+    set_value(&mut ui, "");
+    ui.component_mut().policy = Policy::Accept;
+    type_text(&mut ui, "abcde");
+    key(&mut ui, VirtualKey::Backspace, false);
+    ui.component_mut().policy = Policy::Short;
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(field(&mut ui).text, "abc");
+    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
+    assert_eq!(field(&mut ui).text, "abc");
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
+    assert_eq!(field(&mut ui).text, "");
 }
 
 #[test]

@@ -302,7 +302,8 @@ Design rules:
   toggles it; an invoked item, Escape, an outside press, or deactivation closes it; its content
   draws over everything and only the topmost popup takes input and Tab/arrow focus.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text
-  and caret and drops its undo step. Text offsets are UTF-8 bytes. IME uses IMM32 inline
+  and caret and drops its undo step, and a value the app changed after an edit, undo, or redo
+  joins the last undo step and the next redo step, so history stays consistent with the text. Text offsets are UTF-8 bytes. IME uses IMM32 inline
   composition.
 - Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`
   that cancels on drop), `timer`, and `background`. The single-threaded executor in `task.rs`

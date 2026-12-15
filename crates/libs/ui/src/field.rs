@@ -79,6 +79,12 @@ impl Unit {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Edited {
+    Replaced,
+    History,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Group {
     Typing,
@@ -90,6 +96,36 @@ struct Change {
     start: usize,
     removed: String,
     inserted: String,
+}
+
+impl Change {
+    /// The change from `from` to `to`, replacing only what differs between their common prefix
+    /// and suffix.
+    fn between(from: &str, to: &str) -> Self {
+        let common = |a: &mut dyn Iterator<Item = (u8, u8)>| a.take_while(|(a, b)| a == b).count();
+        let mut prefix = common(&mut from.bytes().zip(to.bytes()));
+        while !from.is_char_boundary(prefix) {
+            prefix -= 1;
+        }
+        let (from_rest, to_rest) = (&from[prefix..], &to[prefix..]);
+        let mut suffix = common(&mut from_rest.bytes().rev().zip(to_rest.bytes().rev()));
+        while !from_rest.is_char_boundary(from_rest.len() - suffix) {
+            suffix -= 1;
+        }
+        Self {
+            start: prefix,
+            removed: from_rest[..from_rest.len() - suffix].to_string(),
+            inserted: to_rest[..to_rest.len() - suffix].to_string(),
+        }
+    }
+
+    fn inverse(&self) -> Self {
+        Self {
+            start: self.start,
+            removed: self.inserted.clone(),
+            inserted: self.removed.clone(),
+        }
+    }
 }
 
 /// An undo step: its changes in the order they were made, and the selection to restore when the
@@ -158,8 +194,9 @@ pub(crate) struct FieldState {
     column: Option<f32>,
     /// The word or line a press selected, which dragging extends from.
     unit_origin: Option<Range<usize>>,
-    /// An edit was reported and its declaration has not been reconciled yet.
-    edited: bool,
+    /// An edit was reported and its declaration has not been reconciled yet: a replacement
+    /// recorded as the last undo step, or an undo or redo.
+    edited: Option<Edited>,
     undo: Vec<Step>,
     redo: Vec<Step>,
     group: Option<Group>,
@@ -206,7 +243,7 @@ impl FieldState {
             wrap: f32::INFINITY,
             column: None,
             unit_origin: None,
-            edited: false,
+            edited: None,
             undo: Vec::new(),
             redo: Vec::new(),
             group: None,
@@ -234,21 +271,35 @@ impl FieldState {
 
         if value != self.text {
             let mut rejected = None;
-            if self.edited {
-                // The application normalized or rejected the reported edit. A rejected edit
-                // leaves nothing to undo and returns the selection to where it was.
-                if let Some(step) = self.undo.last()
-                    && step.undone_len(&self.text) == value.len()
+            match self.edited {
+                // The application rejected the reported replacement, which leaves nothing to
+                // undo and returns the selection to where it was.
+                Some(Edited::Replaced)
+                    if self.undo.last().is_some_and(|step| {
+                        step.undone_len(&self.text) == value.len() && {
+                            let mut undone = self.text.clone();
+                            step.apply(&mut undone, true);
+                            undone == value
+                        }
+                    }) =>
                 {
-                    let mut undone = self.text.clone();
-                    step.apply(&mut undone, true);
-                    if undone == value {
-                        rejected = self.undo.pop();
+                    rejected = self.undo.pop();
+                }
+                // The application changed the reported text. The last undo step ends at the
+                // current text and the next redo step starts from it, so both take in the change.
+                Some(_) => {
+                    let change = Change::between(&self.text, &value);
+                    if let Some(step) = self.redo.last_mut() {
+                        step.changes.insert(0, change.inverse());
+                    }
+                    if let Some(step) = self.undo.last_mut() {
+                        step.changes.push(change);
                     }
                 }
-            } else {
-                self.undo.clear();
-                self.redo.clear();
+                None => {
+                    self.undo.clear();
+                    self.redo.clear();
+                }
             }
             self.group = None;
             self.upstream = false;
@@ -262,7 +313,7 @@ impl FieldState {
                 self.stale = true;
             }
         }
-        self.edited = false;
+        self.edited = None;
     }
 
     pub fn selection(&self) -> Range<usize> {
@@ -517,7 +568,7 @@ impl FieldState {
         self.column = None;
         self.unit_origin = None;
         self.stale = true;
-        self.edited = true;
+        self.edited = Some(Edited::Replaced);
     }
 
     /// The start of the cluster before the caret, or with `word`, of the word before it,
@@ -795,7 +846,7 @@ impl FieldState {
                         let to = if undo { &mut self.redo } else { &mut self.undo };
                         to.push(step);
                         self.group = None;
-                        self.edited = true;
+                        self.edited = Some(Edited::History);
                         return true;
                     }
                 }
