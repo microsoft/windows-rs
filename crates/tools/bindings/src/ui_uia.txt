@@ -6,7 +6,10 @@
     Windows.Win32.IRawElementProviderFragment
     Windows.Win32.IRawElementProviderFragmentRoot
     Windows.Win32.IRawElementProviderSimple
+    Windows.Win32.IScrollItemProvider
+    Windows.Win32.IScrollProvider
     Windows.Win32.ISelectionItemProvider
+    Windows.Win32.ISelectionProvider
     Windows.Win32.ITextProvider
     Windows.Win32.ITextRangeProvider
     Windows.Win32.IToggleProvider
@@ -19,7 +22,10 @@
     Windows.Win32.IRawElementProviderFragment
     Windows.Win32.IRawElementProviderFragmentRoot
     Windows.Win32.IRawElementProviderSimple
+    Windows.Win32.IScrollItemProvider
+    Windows.Win32.IScrollProvider
     Windows.Win32.ISelectionItemProvider
+    Windows.Win32.ISelectionProvider
     Windows.Win32.ITextProvider
     Windows.Win32.ITextRangeProvider
     Windows.Win32.IToggleProvider
@@ -34,6 +40,21 @@
     NavigateDirection_PreviousSibling
     PostMessageW
     ProviderOptions_ServerSideProvider
+    ScrollAmount_LargeDecrement
+    ScrollAmount_LargeIncrement
+    ScrollAmount_NoAmount
+    ScrollAmount_SmallDecrement
+    ScrollAmount_SmallIncrement
+    UIA_PositionInSetPropertyId
+    UIA_ScrollItemPatternId
+    UIA_ScrollPatternId
+    UIA_ScrollPatternNoScroll
+    UIA_ScrollVerticallyScrollablePropertyId
+    UIA_ScrollVerticalScrollPercentPropertyId
+    UIA_ScrollVerticalViewSizePropertyId
+    UIA_SelectionItem_ElementSelectedEventId
+    UIA_SelectionPatternId
+    UIA_SizeOfSetPropertyId
     SafeArrayCreateVector
     SafeArrayPutElement
     StructureChangeType_ChildrenInvalidated

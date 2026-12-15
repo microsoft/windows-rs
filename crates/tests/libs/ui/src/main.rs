@@ -16,6 +16,8 @@ struct Controls {
     edited: bool,
     closing: bool,
     inspecting: bool,
+    row: Option<usize>,
+    tab: usize,
 }
 
 #[derive(Clone)]
@@ -32,6 +34,8 @@ enum Message {
     Discard,
     Close,
     Inspect(bool),
+    Row(usize),
+    Tab(usize),
 }
 
 impl Component for Controls {
@@ -69,6 +73,8 @@ impl Component for Controls {
             }
             Message::Close => cx.exit(),
             Message::Inspect(inspecting) => self.inspecting = inspecting,
+            Message::Row(row) => self.row = Some(row),
+            Message::Tab(tab) => self.tab = tab,
         }
     }
 
@@ -120,12 +126,33 @@ impl Component for Controls {
                     .id("visits"),
             )
             .child(
+                row()
+                    .spacing(12.0)
+                    .child(
+                        cx.list(30, 20.0, |_: &Self, index, _| {
+                            label(format!("Row {index}")).into()
+                        })
+                        .id("rows")
+                        .name("Rows")
+                        .width(Length::Fixed(120.0))
+                        .height(Length::Fixed(50.0))
+                        .selected(self.row)
+                        .on_select(cx.callback(Message::Row)),
+                    )
+                    .child(
+                        tabs(["One", "Two"], self.tab)
+                            .id("tabs")
+                            .on_select(cx.callback(Message::Tab)),
+                    ),
+            )
+            .child(
                 scroll_view(
                     text_area(self.notes.clone())
                         .id("notes")
                         .name("Notes")
                         .on_change(cx.callback(Message::Notes)),
                 )
+                .id("notes-view")
                 .height(Length::Fixed(60.0)),
             )
             .child(
@@ -166,7 +193,7 @@ impl Component for Controls {
 
 fn main() -> Result<()> {
     Application::new("windows-ui test fixture")
-        .size(400.0, 700.0)
+        .size(400.0, 780.0)
         .run(Controls {
             notes: (1..=20)
                 .map(|line| format!("line {line}\n"))

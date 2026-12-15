@@ -42,11 +42,16 @@ impl Log {
 
     /// Waits for an event the client receives, failing with what arrived instead.
     fn wait(&self, expected: &Observed) {
+        self.wait_for(&format!("{expected:?}"), |event| event == expected);
+    }
+
+    /// Waits for an event that matches `matches`, failing with what arrived instead.
+    fn wait_for(&self, expected: &str, matches: impl Fn(&Observed) -> bool) {
         let deadline = Instant::now() + TIMEOUT;
         let mut events = self.events.lock().unwrap();
-        while !events.contains(expected) {
+        while !events.iter().any(&matches) {
             let left = deadline.saturating_duration_since(Instant::now());
-            assert!(!left.is_zero(), "{expected:?} not raised; got {events:?}");
+            assert!(!left.is_zero(), "{expected} not raised; got {events:?}");
             events = self.changed.wait_timeout(events, left).unwrap().0;
         }
     }
@@ -210,6 +215,7 @@ impl Fixture {
             UIA_NamePropertyId,
             UIA_ValueValuePropertyId,
             UIA_ExpandCollapseExpandCollapseStatePropertyId,
+            UIA_ScrollVerticalScrollPercentPropertyId,
         ];
         unsafe {
             client
@@ -235,6 +241,7 @@ impl Fixture {
             for event in [
                 UIA_Text_TextChangedEventId,
                 UIA_Text_TextSelectionChangedEventId,
+                UIA_SelectionItem_ElementSelectedEventId,
             ] {
                 client
                     .AddAutomationEventHandler(
@@ -975,6 +982,143 @@ fn declared_windows_open_close_and_share_the_model() {
         // It opens again, and closing the main window ends the app with it open.
         invoke(&fixture.find("inspect"));
         wait_for_windows(&fixture, 2);
+    }
+    fixture.close();
+}
+
+fn int_property(element: &IUIAutomationElement, property: PROPERTYID) -> String {
+    text(&unsafe { element.GetCurrentPropertyValue(property).unwrap() })
+}
+
+fn selection(pattern: &IUIAutomationSelectionPattern) -> Vec<String> {
+    unsafe {
+        let selected = pattern.GetCurrentSelection().unwrap();
+        (0..selected.Length().unwrap())
+            .map(|index| {
+                let element = selected.GetElement(index).unwrap();
+                String::from_utf16_lossy(&element.CurrentName().unwrap())
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn lists_and_tabs_expose_selection_scrolling_and_set_positions() {
+    let fixture = Fixture::start();
+    unsafe {
+        let rows = fixture.find("rows");
+        assert_eq!(rows.CurrentControlType().unwrap(), UIA_ListControlTypeId);
+        let rows_selection: IUIAutomationSelectionPattern =
+            rows.GetCurrentPatternAs(UIA_SelectionPatternId).unwrap();
+        assert!(!rows_selection.CurrentCanSelectMultiple().unwrap().as_bool());
+        assert!(
+            !rows_selection
+                .CurrentIsSelectionRequired()
+                .unwrap()
+                .as_bool()
+        );
+        assert!(selection(&rows_selection).is_empty());
+
+        // Rows report their place in the whole list, not among the rows built.
+        let row = |name: &str| fixture.search(UIA_NamePropertyId, name).unwrap();
+        let first = row("Row 0");
+        assert_eq!(int_property(&first, UIA_PositionInSetPropertyId), "1");
+        assert_eq!(int_property(&first, UIA_SizeOfSetPropertyId), "30");
+
+        let item: IUIAutomationSelectionItemPattern = row("Row 1")
+            .GetCurrentPatternAs(UIA_SelectionItemPatternId)
+            .unwrap();
+        item.Select().ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "Row 1".into(),
+            UIA_SelectionItem_ElementSelectedEventId,
+        ));
+        assert_eq!(selection(&rows_selection), ["Row 1"]);
+
+        // Thirty rows of 20 pixels in a 50-pixel viewport scroll 550 pixels.
+        let scroll: IUIAutomationScrollPattern =
+            rows.GetCurrentPatternAs(UIA_ScrollPatternId).unwrap();
+        assert!(scroll.CurrentVerticallyScrollable().unwrap().as_bool());
+        assert_eq!(scroll.SetScrollPercent(0.0, 50.0), E_INVALIDOPERATION);
+        assert_eq!(scroll.SetScrollPercent(-1.0, 150.0), E_INVALIDARG);
+        assert_eq!(
+            scroll.Scroll(ScrollAmount_SmallIncrement, ScrollAmount_NoAmount),
+            E_INVALIDOPERATION
+        );
+        scroll.SetScrollPercent(-1.0, 50.0).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "rows".into(),
+            UIA_ScrollVerticalScrollPercentPropertyId,
+            "50".into(),
+        ));
+        assert_eq!(
+            int_property(&row("Row 14"), UIA_PositionInSetPropertyId),
+            "15"
+        );
+        // The selected row is not built, so it is not part of the selection a client sees.
+        assert!(selection(&rows_selection).is_empty());
+
+        // Row 16 is partly visible; showing it moves the list until its bottom is in view.
+        let reveal: IUIAutomationScrollItemPattern = row("Row 16")
+            .GetCurrentPatternAs(UIA_ScrollItemPatternId)
+            .unwrap();
+        reveal.ScrollIntoView().ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "rows".into(),
+            UIA_ScrollVerticalScrollPercentPropertyId,
+            (290.0_f64 / 550.0 * 100.0).to_string(),
+        ));
+
+        let tabs = fixture.find("tabs");
+        assert_eq!(tabs.CurrentControlType().unwrap(), UIA_TabControlTypeId);
+        let tabs_selection: IUIAutomationSelectionPattern =
+            tabs.GetCurrentPatternAs(UIA_SelectionPatternId).unwrap();
+        assert!(
+            tabs_selection
+                .CurrentIsSelectionRequired()
+                .unwrap()
+                .as_bool()
+        );
+        assert_eq!(selection(&tabs_selection), ["One"]);
+        let two: IUIAutomationSelectionItemPattern = row("Two")
+            .GetCurrentPatternAs(UIA_SelectionItemPatternId)
+            .unwrap();
+        two.Select().ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "Two".into(),
+            UIA_SelectionItem_ElementSelectedEventId,
+        ));
+        assert_eq!(selection(&tabs_selection), ["Two"]);
+    }
+    fixture.close();
+}
+
+#[test]
+fn scroll_views_scroll_and_reveal_disabled_elements() {
+    let fixture = Fixture::start();
+    unsafe {
+        let view = fixture.find("notes-view");
+        assert_eq!(view.CurrentControlType().unwrap(), UIA_PaneControlTypeId);
+        let scroll: IUIAutomationScrollPattern =
+            view.GetCurrentPatternAs(UIA_ScrollPatternId).unwrap();
+        assert!(scroll.CurrentVerticallyScrollable().unwrap().as_bool());
+        assert_eq!(scroll.CurrentVerticalScrollPercent().unwrap(), 0.0);
+        scroll
+            .Scroll(ScrollAmount_NoAmount, ScrollAmount_LargeIncrement)
+            .ok()
+            .unwrap();
+        fixture.log.wait_for("a scroll of notes-view", |event| {
+            matches!(event, Observed::Property(id, property, _)
+                if id == "notes-view" && *property == UIA_ScrollVerticalScrollPercentPropertyId)
+        });
+        assert!(scroll.CurrentVerticalScrollPercent().unwrap() > 0.0);
+
+        // Showing an element only changes what is seen, so disabled elements accept it.
+        let disabled: IUIAutomationScrollItemPattern = fixture
+            .find("disabled")
+            .GetCurrentPatternAs(UIA_ScrollItemPatternId)
+            .unwrap();
+        disabled.ScrollIntoView().ok().unwrap();
     }
     fixture.close();
 }

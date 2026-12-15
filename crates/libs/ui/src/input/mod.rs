@@ -67,6 +67,16 @@ pub(crate) enum Scroll {
     By(f64),
     To(f64),
     Reveal(usize),
+    // Only accessibility clients make the following requests.
+    /// Moves to a percentage of the furthest offset.
+    #[cfg_attr(not(feature = "accessibility"), allow(dead_code))]
+    Percent(f64),
+    /// Moves by a number of lines: rows of a list, or a fixed step in a scroll view.
+    #[cfg_attr(not(feature = "accessibility"), allow(dead_code))]
+    Lines(f64),
+    /// Moves by a number of viewport heights.
+    #[cfg_attr(not(feature = "accessibility"), allow(dead_code))]
+    Pages(f64),
 }
 
 /// Work performed after input state is updated: application callbacks and capture changes run
@@ -80,6 +90,8 @@ pub(crate) struct Effects {
     pub popups: Vec<(NodeId, bool)>,
     /// Ranges of text fields to scroll into view.
     pub reveals: Vec<(NodeId, Range<usize>)>,
+    /// Nodes to scroll into view.
+    pub shows: Vec<NodeId>,
     pub capture: Option<bool>,
     pub track_leave: bool,
     /// A composition was committed locally, so the IME must discard its own.
@@ -578,12 +590,15 @@ impl Input {
             }
         }
         if let Some((label, link)) = split_link(id) {
-            let exists = root.find(label).is_some_and(|node| {
-                node.enabled
-                    && matches!(&node.kind, NodeKind::Label { links, .. } if link < links.len())
-            });
+            let Some(node) = root.find(label) else {
+                return;
+            };
+            if !matches!(&node.kind, NodeKind::Label { links, .. } if link < links.len()) {
+                return;
+            }
             match action {
-                _ if !exists => {}
+                Action::Reveal => effects.shows.push(label),
+                _ if !node.enabled => {}
                 Action::Focus => {
                     self.focus_stop((label, link));
                     self.focus_visible = true;
@@ -603,7 +618,13 @@ impl Input {
                     effects.reveals.push((id, range));
                 }
             }
+            Action::Reveal => effects.shows.push(id),
             _ if !node.enabled => {}
+            Action::Scroll(scroll) => {
+                if let NodeKind::List(_) | NodeKind::Scroll(_) = &node.kind {
+                    effects.scroll.push((id, scroll));
+                }
+            }
             Action::Focus => {
                 let target = focus_target(node);
                 if target.is_focusable() {

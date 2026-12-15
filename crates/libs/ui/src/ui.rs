@@ -448,6 +448,9 @@ impl<C: Component> Ui<C> {
         for (id, range) in std::mem::take(&mut effects.reveals) {
             self.reveal_text(w, id, range);
         }
+        for id in std::mem::take(&mut effects.shows) {
+            self.reveal(w, id);
+        }
         for (list, index, key) in std::mem::take(&mut effects.rows) {
             let root = self.windows[w].root.as_ref().unwrap();
             if let Some(index) = self.current_row(root, list, index, key) {
@@ -770,10 +773,30 @@ impl<C: Component> Ui<C> {
             {
                 break;
             }
+            let viewport = node.bounds;
+            if let NodeKind::List(list) = &mut node.kind {
+                // Rows are placed from their index, so the target is found in content
+                // coordinates rather than from rounded bounds.
+                let Some(row) = node.children.iter().position(|row| row.id == within) else {
+                    continue;
+                };
+                let index = list.realized.clone().unwrap().start + row;
+                let row_top = node.children[row].bounds.top;
+                let top = index as f64 * list.row_height as f64 + (rect.top - row_top) as f64;
+                let offset = reveal_offset(list.offset, viewport.height(), top, rect.height());
+                let offset = offset.clamp(0.0, list.max_offset(viewport.height()));
+                if offset != list.offset {
+                    list.glide = None;
+                    list.offset = offset;
+                    window.stale_layout = true;
+                }
+                let top = viewport.top + (top - offset) as f32;
+                rect = Rect::new(rect.left, top, rect.right, top + rect.height());
+                continue;
+            }
             let NodeKind::Scroll(scroll) = &mut node.kind else {
                 continue;
             };
-            let viewport = node.bounds;
             // The content's arranged position, rounded to pixels, rather than the stored offset,
             // so `rect` and the offset agree.
             let current = (viewport.top - node.children[0].bounds.top) as f64;
@@ -804,6 +827,22 @@ impl<C: Component> Ui<C> {
         else {
             return;
         };
+        let viewport = node.bounds.height();
+        let (line, reveal) = match &node.kind {
+            NodeKind::List(list) => (
+                list.row_height as f64,
+                match scroll {
+                    Scroll::Reveal(index) => Some(reveal_offset(
+                        list.offset,
+                        viewport,
+                        index as f64 * list.row_height as f64,
+                        list.row_height,
+                    )),
+                    _ => None,
+                },
+            ),
+            _ => (theme::SCROLL_LINE as f64, None),
+        };
         let Some((offset, glide, max)) = node.scroller_mut() else {
             return;
         };
@@ -828,43 +867,21 @@ impl<C: Component> Ui<C> {
         }
         // Keyboard, scrollbar, and reveal moves are immediate.
         *glide = None;
-        let bounds = node.bounds;
-        if let NodeKind::Scroll(state) = &mut node.kind {
-            let offset = match scroll {
-                Scroll::By(distance) => state.offset + distance,
-                Scroll::To(offset) => offset,
-                Scroll::Reveal(_) | Scroll::Wheel(_) => return,
-            };
-            let offset = offset.clamp(0.0, state.max_offset(bounds.height()));
-            if offset != state.offset {
-                state.offset = offset;
-                self.windows[w].stale_layout = true;
-            }
-            return;
-        }
-        let NodeKind::List(list) = &mut node.kind else {
-            return;
-        };
-        let viewport = bounds.height();
-        let offset = match scroll {
+        let target = match scroll {
             Scroll::Wheel(_) => return,
-            Scroll::By(distance) => list.offset + distance,
+            Scroll::By(distance) => *offset + distance,
             Scroll::To(offset) => offset,
-            Scroll::Reveal(index) => {
-                let top = index as f64 * list.row_height as f64;
-                let bottom = top + list.row_height as f64;
-                if top < list.offset {
-                    top
-                } else if bottom > list.offset + viewport as f64 {
-                    bottom - viewport as f64
-                } else {
-                    list.offset
-                }
-            }
+            Scroll::Percent(percent) => max * percent / 100.0,
+            Scroll::Lines(lines) => *offset + lines * line,
+            Scroll::Pages(pages) => *offset + pages * viewport as f64,
+            Scroll::Reveal(_) => match reveal {
+                Some(target) => target,
+                None => return,
+            },
         };
-        let offset = offset.clamp(0.0, list.max_offset(viewport));
-        if offset != list.offset {
-            list.offset = offset;
+        let target = target.clamp(0.0, max);
+        if target != *offset {
+            *offset = target;
             self.windows[w].stale_layout = true;
         }
     }
@@ -1413,5 +1430,19 @@ fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f
     }
     for child in &node.children {
         collect_popups(child, window, targets, scale);
+    }
+}
+
+/// The offset that shows a region at `top` of content, `height` tall, in a viewport at `offset`:
+/// unchanged if it is in view, otherwise moved the least distance, starting from its top when it
+/// does not fit.
+fn reveal_offset(offset: f64, viewport: f32, top: f64, height: f32) -> f64 {
+    let bottom = top + height as f64;
+    if top < offset || height > viewport {
+        top
+    } else if bottom > offset + viewport as f64 {
+        bottom - viewport as f64
+    } else {
+        offset
     }
 }

@@ -392,12 +392,18 @@ Design rules:
   `WM_SETCURSOR` (client area only) and after input and frames, since `WM_SETCURSOR` precedes the
   move it belongs to and stops during capture.
 - Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
-  values, bounds, text) after each submitted frame, but only once a UIA client has asked;
-  apps without a client pay nothing. The UIA provider in `backend/windows/uia` uses
-  `implement_decl!` and posts actions to the UI thread as input. `implement_decl!` objects have no
-  `IRustObject`, so `cast_object_ref` is rejected at compile time; use a private interface. High
-  contrast reads `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows
-  `WM_SYSCOLORCHANGE`.
+  values, bounds, text) after each submitted frame, but only once a UIA client has asked; apps
+  without a client pay nothing. The UIA provider in `backend/windows/uia` uses `implement_decl!` and
+  posts actions to the UI thread as input. `implement_decl!` objects have no `IRustObject`, so
+  `cast_object_ref` is rejected at compile time; use a private interface. A scroll view is a pane
+  with the Scroll pattern, as WinUI exposes a ScrollViewer, except inside a list, tab list, or combo
+  box, whose items stay their children. Lists and scroll views take vertical percent, line, and page
+  requests; lists, tab lists, and combo boxes support Selection; list rows report their position in
+  the whole list. Every element supports ScrollItem, which scrolls enclosing lists and scroll views,
+  as keyboard focus does. Reveals (ScrollIntoView on elements and text ranges) work on disabled
+  elements. `GetSelection` returns only built rows, and ItemContainer and VirtualizedItem are not
+  implemented: unrealized rows have no node ids until they are built. High contrast reads
+  `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows `WM_SYSCOLORCHANGE`.
 - Builder numbers are data, never a reason to panic: sizes, weights, spacing, padding, radii,
   row heights, and the window size treat negative, NaN, and infinite values as zero (`extent`);
   an invalid font size or slider step is ignored; a NaN slider value shows the range start, and

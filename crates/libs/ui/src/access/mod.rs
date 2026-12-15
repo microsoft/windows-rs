@@ -60,6 +60,10 @@ pub enum Role {
     Image,
     /// A dialog shown over the window, such as a [dialog](crate::dialog), named by its title.
     Dialog,
+    /// A region that scrolls what is inside it. A [`scroll_view`](crate::scroll_view) has this
+    /// role unless it holds the items of a list, tab list, or combo box, which then contain the
+    /// items directly.
+    ScrollView,
 }
 
 impl Role {
@@ -87,6 +91,7 @@ impl Role {
                 | Self::Group
                 | Self::ComboBox
                 | Self::Dialog
+                | Self::ScrollView
         )
     }
 }
@@ -134,6 +139,40 @@ pub(crate) enum Action {
     RevealText(Range<usize>),
     /// Shows or hides what an element expands, by opening its popup or clicking it.
     Expand(bool),
+    /// Scrolls the views and lists around an element to show it.
+    Reveal,
+    /// Scrolls a list or scroll view.
+    Scroll(Scroll),
+}
+
+impl Action {
+    /// Whether the action only changes what is shown, so it applies to disabled elements too.
+    pub fn reads(&self) -> bool {
+        matches!(self, Self::RevealText(_) | Self::Reveal)
+    }
+}
+
+/// How far a list or scroll view is scrolled, for assistive technology.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct AccessScroll {
+    /// The offset as a percentage of the furthest offset, or `None` if the content fits.
+    pub percent: Option<f64>,
+    /// The viewport's height as a percentage of the content's.
+    pub view: f64,
+}
+
+impl AccessScroll {
+    fn new(offset: f64, viewport: f32, content: f64) -> Self {
+        let max = content - viewport as f64;
+        Self {
+            percent: (max > 0.0).then(|| (offset / max * 100.0).clamp(0.0, 100.0)),
+            view: if content > 0.0 {
+                (viewport as f64 / content * 100.0).min(100.0)
+            } else {
+                100.0
+            },
+        }
+    }
 }
 
 /// An exposed element in an [`AccessTree`].
@@ -162,6 +201,10 @@ pub(crate) struct AccessNode {
     pub expanded: Option<bool>,
     /// The chosen item of a combo box.
     pub value: Option<String>,
+    /// How far a list or scroll view is scrolled.
+    pub scroll: Option<AccessScroll>,
+    /// A list row's position, from one, and the number of rows.
+    pub position: Option<(usize, usize)>,
 }
 
 impl AccessNode {
@@ -188,14 +231,23 @@ pub(crate) enum AccessEvent {
     Expanded(NodeId),
     /// The value of an element other than a text field changed.
     Value(NodeId),
+    /// A list or scroll view scrolled.
+    Scroll(NodeId),
+    /// The part of a list's or scroll view's content in view changed size, or whether it can
+    /// scroll.
+    ScrollSize(NodeId),
 }
 
 /// What a node's place in the tree says about it.
 #[derive(Clone, Copy)]
 enum Hint {
     None,
-    /// A list row, and whether it is selected.
-    Row(bool),
+    /// A list row: whether it is selected, its index, and the number of rows.
+    Row {
+        selected: bool,
+        index: usize,
+        count: usize,
+    },
     /// Inside a popup's anchor, and whether the popup is open. Applies to the outermost exposed
     /// elements.
     Anchor(bool),
@@ -233,6 +285,8 @@ impl AccessTree {
             text: None,
             expanded: None,
             value: None,
+            scroll: None,
+            position: None,
         });
         tree.walk(root, 0, window, window, 0, Hint::None);
         // A focused element inside an atomic one is reported as the atomic one, and a focused
@@ -275,7 +329,18 @@ impl AccessTree {
     ) {
         let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
         let visible = intersect(node.bounds, clip);
-        let role = role(node, hint);
+        let mut role = role(node, hint);
+        // Items are children of their container, as in WinUI, so a scroll view holding them is
+        // part of the container.
+        if let NodeKind::Scroll(_) = node.kind
+            && role == Some(Role::ScrollView)
+            && matches!(
+                self.nodes[parent].role,
+                Some(Role::List | Role::TabList | Role::ComboBox)
+            )
+        {
+            role = None;
+        }
         let combo = match (&node.kind, role) {
             (NodeKind::Popup(state), Some(Role::ComboBox)) => Some(state.open),
             _ => None,
@@ -331,6 +396,23 @@ impl AccessTree {
                             _ => None,
                         }),
                     value: node.access.as_ref().and_then(|access| access.value.clone()),
+                    scroll: match &node.kind {
+                        NodeKind::List(list) => Some(AccessScroll::new(
+                            list.offset,
+                            node.bounds.height(),
+                            list.content_height(),
+                        )),
+                        NodeKind::Scroll(scroll) => Some(AccessScroll::new(
+                            scroll.offset,
+                            node.bounds.height(),
+                            scroll.extent as f64,
+                        )),
+                        _ => None,
+                    },
+                    position: match hint {
+                        Hint::Row { index, count, .. } => Some((index + 1, count)),
+                        _ => None,
+                    },
                 });
                 if let NodeKind::Label { text, links, .. } = &node.kind
                     && let Some(line) = text.built()
@@ -362,6 +444,8 @@ impl AccessTree {
                             text: None,
                             expanded: None,
                             value: None,
+                            scroll: None,
+                            position: None,
                         });
                     }
                 }
@@ -380,9 +464,13 @@ impl AccessTree {
         match &node.kind {
             NodeKind::List(list) => {
                 let start = list.realized.clone().unwrap_or_default().start;
-                for (index, child) in node.children.iter().enumerate() {
-                    let selected = list.selected == Some(start + index);
-                    self.walk(child, parent, visible, window, layer, Hint::Row(selected));
+                for (index, child) in (start..).zip(&node.children) {
+                    let hint = Hint::Row {
+                        selected: list.selected == Some(index),
+                        index,
+                        count: list.count,
+                    };
+                    self.walk(child, parent, visible, window, layer, hint);
                 }
             }
             NodeKind::Scroll(_) => {
@@ -500,6 +588,14 @@ impl AccessTree {
             if node.value != before.value {
                 events.push(AccessEvent::Value(node.id));
             }
+            if let (Some(scroll), Some(old)) = (node.scroll, before.scroll) {
+                if scroll.percent != old.percent {
+                    events.push(AccessEvent::Scroll(node.id));
+                }
+                if scroll.view != old.view || scroll.percent.is_some() != old.percent.is_some() {
+                    events.push(AccessEvent::ScrollSize(node.id));
+                }
+            }
             if let (Some(text), Some(old)) = (&node.text, &before.text) {
                 if !Arc::ptr_eq(&text.text, &old.text) && text.text != old.text {
                     events.push(AccessEvent::Text(node.id));
@@ -540,7 +636,7 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
     if let Some(role) = access.and_then(|access| access.role) {
         return Some(role);
     }
-    if let Hint::Row(selected) = hint {
+    if let Hint::Row { selected, .. } = hint {
         return Some(Role::ListItem(selected));
     }
     match &node.kind {
@@ -550,6 +646,7 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
         }
         NodeKind::TextField(_) => Some(Role::Edit),
         NodeKind::List(_) => Some(Role::List),
+        NodeKind::Scroll(_) => Some(Role::ScrollView),
         NodeKind::Image { .. }
             if access.is_some_and(|access| access.name.is_some()) || node.tooltip.is_some() =>
         {

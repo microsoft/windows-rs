@@ -1097,6 +1097,376 @@ pub struct IRecordInfo_Vtbl {
     RecordDestroy: usize,
 }
 windows_core::imp::define_interface!(
+    IScrollItemProvider,
+    IScrollItemProvider_Vtbl,
+    0x2360c714_4bf1_4b26_ba65_9b21316127eb
+);
+windows_core::imp::interface_hierarchy!(IScrollItemProvider, windows_core::IUnknown);
+impl IScrollItemProvider {
+    pub unsafe fn ScrollIntoView(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).ScrollIntoView)(windows_core::Interface::as_raw(
+                self,
+            ))
+        }
+    }
+}
+#[repr(C)]
+pub struct IScrollItemProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub ScrollIntoView: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+pub trait IScrollItemProvider_Impl: windows_core::IUnknownImpl {
+    fn ScrollIntoView(&self) -> windows_core::HRESULT;
+}
+impl IScrollItemProvider_Vtbl {
+    pub const fn new<Identity: IScrollItemProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn ScrollIntoView<
+            Identity: IScrollItemProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IScrollItemProvider_Impl::ScrollIntoView(this)
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            ScrollIntoView: ScrollIntoView::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<IScrollItemProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for IScrollItemProvider {}
+windows_core::imp::define_interface!(
+    IScrollProvider,
+    IScrollProvider_Vtbl,
+    0xb38b8077_1fc3_42a5_8cae_d40c2215055a
+);
+windows_core::imp::interface_hierarchy!(IScrollProvider, windows_core::IUnknown);
+impl IScrollProvider {
+    pub unsafe fn Scroll(
+        &self,
+        horizontalamount: ScrollAmount,
+        verticalamount: ScrollAmount,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Scroll)(
+                windows_core::Interface::as_raw(self),
+                horizontalamount,
+                verticalamount,
+            )
+        }
+    }
+    pub unsafe fn SetScrollPercent(
+        &self,
+        horizontalpercent: f64,
+        verticalpercent: f64,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetScrollPercent)(
+                windows_core::Interface::as_raw(self),
+                horizontalpercent,
+                verticalpercent,
+            )
+        }
+    }
+    pub unsafe fn HorizontalScrollPercent(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalScrollPercent)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn VerticalScrollPercent(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalScrollPercent)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn HorizontalViewSize(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalViewSize)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn VerticalViewSize(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalViewSize)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn HorizontallyScrollable(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontallyScrollable)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn VerticallyScrollable(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticallyScrollable)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct IScrollProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Scroll: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        ScrollAmount,
+        ScrollAmount,
+    ) -> windows_core::HRESULT,
+    pub SetScrollPercent:
+        unsafe extern "system" fn(*mut core::ffi::c_void, f64, f64) -> windows_core::HRESULT,
+    pub HorizontalScrollPercent:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub VerticalScrollPercent:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub HorizontalViewSize:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub VerticalViewSize:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub HorizontallyScrollable: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub VerticallyScrollable: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+pub trait IScrollProvider_Impl: windows_core::IUnknownImpl {
+    fn Scroll(
+        &self,
+        horizontalamount: ScrollAmount,
+        verticalamount: ScrollAmount,
+    ) -> windows_core::HRESULT;
+    fn SetScrollPercent(
+        &self,
+        horizontalpercent: f64,
+        verticalpercent: f64,
+    ) -> windows_core::HRESULT;
+    fn HorizontalScrollPercent(&self) -> windows_core::Result<f64>;
+    fn VerticalScrollPercent(&self) -> windows_core::Result<f64>;
+    fn HorizontalViewSize(&self) -> windows_core::Result<f64>;
+    fn VerticalViewSize(&self) -> windows_core::Result<f64>;
+    fn HorizontallyScrollable(&self) -> windows_core::Result<windows_core::BOOL>;
+    fn VerticallyScrollable(&self) -> windows_core::Result<windows_core::BOOL>;
+}
+impl IScrollProvider_Vtbl {
+    pub const fn new<Identity: IScrollProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn Scroll<Identity: IScrollProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            horizontalamount: ScrollAmount,
+            verticalamount: ScrollAmount,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IScrollProvider_Impl::Scroll(
+                    this,
+                    core::mem::transmute_copy(&horizontalamount),
+                    core::mem::transmute_copy(&verticalamount),
+                )
+            }
+        }
+        unsafe extern "system" fn SetScrollPercent<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            horizontalpercent: f64,
+            verticalpercent: f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IScrollProvider_Impl::SetScrollPercent(
+                    this,
+                    core::mem::transmute_copy(&horizontalpercent),
+                    core::mem::transmute_copy(&verticalpercent),
+                )
+            }
+        }
+        unsafe extern "system" fn HorizontalScrollPercent<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollProvider_Impl::HorizontalScrollPercent(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn VerticalScrollPercent<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollProvider_Impl::VerticalScrollPercent(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn HorizontalViewSize<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollProvider_Impl::HorizontalViewSize(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn VerticalViewSize<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollProvider_Impl::VerticalViewSize(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn HorizontallyScrollable<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollProvider_Impl::HorizontallyScrollable(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn VerticallyScrollable<
+            Identity: IScrollProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollProvider_Impl::VerticallyScrollable(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Scroll: Scroll::<Identity, OFFSET>,
+            SetScrollPercent: SetScrollPercent::<Identity, OFFSET>,
+            HorizontalScrollPercent: HorizontalScrollPercent::<Identity, OFFSET>,
+            VerticalScrollPercent: VerticalScrollPercent::<Identity, OFFSET>,
+            HorizontalViewSize: HorizontalViewSize::<Identity, OFFSET>,
+            VerticalViewSize: VerticalViewSize::<Identity, OFFSET>,
+            HorizontallyScrollable: HorizontallyScrollable::<Identity, OFFSET>,
+            VerticallyScrollable: VerticallyScrollable::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<IScrollProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for IScrollProvider {}
+windows_core::imp::define_interface!(
     ISelectionItemProvider,
     ISelectionItemProvider_Vtbl,
     0x2acad808_b2d4_452d_a407_91ff1ad167b2
@@ -1262,6 +1632,145 @@ impl ISelectionItemProvider_Vtbl {
     }
 }
 impl windows_core::RuntimeName for ISelectionItemProvider {}
+windows_core::imp::define_interface!(
+    ISelectionProvider,
+    ISelectionProvider_Vtbl,
+    0xfb8b03af_3bdf_48d4_bd36_1a65793be168
+);
+windows_core::imp::interface_hierarchy!(ISelectionProvider, windows_core::IUnknown);
+impl ISelectionProvider {
+    pub unsafe fn GetSelection(&self) -> windows_core::Result<*mut SAFEARRAY> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetSelection)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn CanSelectMultiple(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CanSelectMultiple)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn IsSelectionRequired(&self) -> windows_core::Result<windows_core::BOOL> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsSelectionRequired)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ISelectionProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub GetSelection: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut SAFEARRAY,
+    ) -> windows_core::HRESULT,
+    pub CanSelectMultiple: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub IsSelectionRequired: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+pub trait ISelectionProvider_Impl: windows_core::IUnknownImpl {
+    fn GetSelection(&self) -> windows_core::Result<*mut SAFEARRAY>;
+    fn CanSelectMultiple(&self) -> windows_core::Result<windows_core::BOOL>;
+    fn IsSelectionRequired(&self) -> windows_core::Result<windows_core::BOOL>;
+}
+impl ISelectionProvider_Vtbl {
+    pub const fn new<Identity: ISelectionProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn GetSelection<
+            Identity: ISelectionProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut *mut SAFEARRAY,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ISelectionProvider_Impl::GetSelection(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn CanSelectMultiple<
+            Identity: ISelectionProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ISelectionProvider_Impl::CanSelectMultiple(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn IsSelectionRequired<
+            Identity: ISelectionProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ISelectionProvider_Impl::IsSelectionRequired(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            GetSelection: GetSelection::<Identity, OFFSET>,
+            CanSelectMultiple: CanSelectMultiple::<Identity, OFFSET>,
+            IsSelectionRequired: IsSelectionRequired::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ISelectionProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ISelectionProvider {}
 windows_core::imp::define_interface!(
     ITextProvider,
     ITextProvider_Vtbl,
@@ -2560,6 +3069,12 @@ pub struct SAFEARRAYBOUND {
 }
 pub type SCODE = i32;
 pub type SHORT = i16;
+pub type ScrollAmount = i32;
+pub const ScrollAmount_LargeDecrement: ScrollAmount = 0;
+pub const ScrollAmount_LargeIncrement: ScrollAmount = 3;
+pub const ScrollAmount_NoAmount: ScrollAmount = 2;
+pub const ScrollAmount_SmallDecrement: ScrollAmount = 1;
+pub const ScrollAmount_SmallIncrement: ScrollAmount = 4;
 pub type StructureChangeType = i32;
 pub const StructureChangeType_ChildrenInvalidated: StructureChangeType = 2;
 pub type SupportedTextSelection = i32;
@@ -2605,12 +3120,22 @@ pub const UIA_ListItemControlTypeId: i32 = 50007;
 pub const UIA_LocalizedControlTypePropertyId: i32 = 30004;
 pub const UIA_NamePropertyId: i32 = 30005;
 pub const UIA_PaneControlTypeId: i32 = 50033;
+pub const UIA_PositionInSetPropertyId: i32 = 30152;
 pub const UIA_ProgressBarControlTypeId: i32 = 50012;
 pub const UIA_RadioButtonControlTypeId: i32 = 50013;
 pub const UIA_RangeValuePatternId: i32 = 10003;
 pub const UIA_RangeValueValuePropertyId: i32 = 30047;
+pub const UIA_ScrollItemPatternId: i32 = 10017;
+pub const UIA_ScrollPatternId: i32 = 10004;
+pub const UIA_ScrollPatternNoScroll: f64 = -1.0;
+pub const UIA_ScrollVerticalScrollPercentPropertyId: i32 = 30055;
+pub const UIA_ScrollVerticalViewSizePropertyId: i32 = 30056;
+pub const UIA_ScrollVerticallyScrollablePropertyId: i32 = 30058;
 pub const UIA_SelectionItemIsSelectedPropertyId: i32 = 30079;
 pub const UIA_SelectionItemPatternId: i32 = 10010;
+pub const UIA_SelectionItem_ElementSelectedEventId: i32 = 20012;
+pub const UIA_SelectionPatternId: i32 = 10001;
+pub const UIA_SizeOfSetPropertyId: i32 = 30153;
 pub const UIA_SliderControlTypeId: i32 = 50015;
 pub const UIA_TabControlTypeId: i32 = 50018;
 pub const UIA_TabItemControlTypeId: i32 = 50019;
