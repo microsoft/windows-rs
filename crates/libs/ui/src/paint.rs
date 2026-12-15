@@ -291,7 +291,14 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             }
             let line = text.line(text_system);
             let origin = Text::origin(bounds, line);
-            surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
+            // As in WinUI, text is clipped only when its layout overflows the label, so glyph
+            // ink that overhangs a layout that fits is drawn.
+            let size = line.size();
+            if size.x > bounds.width() || size.y > bounds.height() {
+                surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
+            } else {
+                surface.text(origin, line, color, &ranges);
+            }
             if let Some(link) = links
                 .get(input.focused_link)
                 .filter(|_| input.shows_link_focus(node.id))

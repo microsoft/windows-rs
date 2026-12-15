@@ -227,6 +227,55 @@ fn span_colors_apply_to_their_range_for_each_frame() {
 }
 
 #[test]
+fn labels_clip_text_only_when_its_layout_overflows() {
+    // A line wider than its column or taller than its label is cut at the label's edge, while
+    // italic ink that overhangs a layout that fits is drawn, as in WinUI.
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .child(
+                column()
+                    .width(Length::Fixed(60.0))
+                    .child(label("MMMMMMMM").size(40.0).color(Color::rgb(0, 0, 255))),
+            )
+            .child(
+                label("")
+                    .size(60.0)
+                    .color(Color::rgb(0, 0, 255))
+                    .span(span("f").italic()),
+            )
+            .child(
+                label("MM")
+                    .size(40.0)
+                    .height(Length::Fixed(20.0))
+                    .color(Color::rgb(0, 0, 255)),
+            )
+            .into()
+    });
+    let pixels = frame(&mut ui);
+    let root = ui.root(MAIN);
+    let [wide, italic, short] = [0, 1, 2].map(|i| root.children[i].bounds);
+    // Blue pixels in the rows from the label's top to the next label's.
+    let blue_in = |rect: Rect, bottom: f32| -> Vec<(usize, usize)> {
+        (rect.top as usize..bottom as usize)
+            .flat_map(|y| (0..300).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                pixels[y * 300 + x]
+                    .iter()
+                    .zip(BLUE)
+                    .all(|(a, b)| a.abs_diff(b) < 90)
+            })
+            .collect()
+    };
+    let cut = blue_in(wide, italic.top);
+    assert!(!cut.is_empty() && cut.iter().all(|(x, _)| *x < wide.right as usize));
+    let overhang = blue_in(italic, short.top);
+    assert!(overhang.iter().any(|(x, _)| *x >= italic.right as usize));
+    let cut = blue_in(short, 300.0);
+    assert!(!cut.is_empty() && cut.iter().all(|(_, y)| *y < short.bottom as usize));
+}
+
+#[test]
 fn span_decorations_draw_over_their_range() {
     // The spaces draw nothing but their decorations, which take the span's color.
     let mut ui = fixed(|underline| {

@@ -303,6 +303,8 @@ Design rules:
   arrange; desired sizes round up; edges snap. Arranged widths then equal measured widths, so text
   is not re-wrapped narrower. `Fixed` and minimum sizes are kept when the parent has less room and
   clipped to the parent's slot (`Node::clip`: paint, hit targets, and UIA visible bounds).
+  A label clips its text only when the layout is larger than the label, as WinUI does, so glyph
+  ink that overhangs a layout that fits (italics) is drawn.
 - Input hit-tests the last submitted geometry. A list press records the drawn row's key and selects
   that key's current index (`Ui::current_row`), since the model can change first. Scroll views clip
   paint and hit targets, take the wheel innermost-first until a view reaches its end, and reveal
@@ -506,6 +508,14 @@ lines; startup to idle 0.3 vs 1.2-1.4 s; working set 52 vs 258-283 MB; filter CP
 95 ms per keystroke; 40 wheel notches 78-109 vs 625-734 ms CPU. The library is about 10k lines,
 excluding tests and generated bindings; a clean debug build of the contacts sample takes about 4 s
 (Reactor 13 s, a GPUI hello world 67 s).
+
+Stock grid stress test (4900 labels in 70x70 cells, 10% change every 33 ms, 300 updates, release,
+quiet machine): UI-thread CPU per update is about 17.0 ms (GPUI 16.6, Reactor 55.1). A WPR profile
+split it into paint 7.4 ms (Direct2D `DrawTextLayout` 5.2), layout 4.7 (mostly DirectWrite shaping
+of the changed labels), reconcile 2.8, and view 1.0 (struct moves and heap). Clipping each label
+only on overflow saved 1.2 ms. Updating unkeyed children in place saved about 0.5 ms and was not
+adopted; the rest of reconcile and view is moves of 300-byte declarations and nodes, which only a
+different declaration design would remove.
 
 Large documents (text area in an 800x600 scroll view, hardware render target, release, quiet
 machine; medians in ms; paint is UI-thread CPU time, not display):
