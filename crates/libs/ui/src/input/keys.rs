@@ -1,0 +1,349 @@
+use super::*;
+
+/// A key on the keyboard, for [`Framed::on_key`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VirtualKey {
+    Tab,
+    Enter,
+    Space,
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    Home,
+    End,
+    Left,
+    Right,
+    Backspace,
+    Delete,
+    Escape,
+    /// A letter key, as an uppercase ASCII letter.
+    Letter(u8),
+    /// A digit key on the main keyboard, as an ASCII digit.
+    Digit(u8),
+    /// A function key, numbered from 1.
+    Function(u8),
+    /// Any other key. Bindings to it never match.
+    Other,
+}
+
+/// A key with modifiers, for [`Framed::on_key`]. A shortcut matches only the modifiers it names,
+/// so `Shortcut::new(VirtualKey::Delete)` does not match Ctrl+Delete.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shortcut {
+    key: VirtualKey,
+    ctrl: bool,
+    shift: bool,
+}
+
+impl Shortcut {
+    /// The key without modifiers. Letters are matched without regard to case.
+    pub fn new(key: VirtualKey) -> Self {
+        let key = match key {
+            VirtualKey::Letter(letter) => VirtualKey::Letter(letter.to_ascii_uppercase()),
+            key => key,
+        };
+        Self {
+            key,
+            ctrl: false,
+            shift: false,
+        }
+    }
+
+    /// Adds the Ctrl key.
+    pub fn ctrl(self) -> Self {
+        Self { ctrl: true, ..self }
+    }
+
+    /// Adds the Shift key.
+    pub fn shift(self) -> Self {
+        Self {
+            shift: true,
+            ..self
+        }
+    }
+
+    fn matches(&self, key: VirtualKey, shift: bool, ctrl: bool) -> bool {
+        key != VirtualKey::Other && (self.key, self.shift, self.ctrl) == (key, shift, ctrl)
+    }
+}
+
+impl From<VirtualKey> for Shortcut {
+    fn from(key: VirtualKey) -> Self {
+        Self::new(key)
+    }
+}
+
+impl Input {
+    pub(super) fn key_down(
+        &mut self,
+        key: VirtualKey,
+        shift: bool,
+        ctrl: bool,
+        root: &Node,
+        effects: &mut Effects,
+    ) {
+        let focused = self.focused.and_then(|id| root.find(id));
+        let popup = root.top_popup();
+
+        if key == VirtualKey::Escape
+            && let Some((id, _)) = popup
+        {
+            effects.popups.push((id, false));
+            return;
+        }
+
+        if let Some(Node {
+            kind: NodeKind::TextField(field),
+            ..
+        }) = focused
+            && field.uses(key, ctrl)
+        {
+            self.edit(root, effects, Edit::Key { key, shift, ctrl });
+            return;
+        }
+
+        // Bindings on the focused node come first, then on each node containing it.
+        let path = match self.focused.and_then(|id| Some((id, root.ancestors(id)?))) {
+            Some((id, mut path)) => {
+                path.push(id);
+                path
+            }
+            None => vec![root.id],
+        };
+        for id in path.into_iter().rev() {
+            let Some(node) = root.find(id).filter(|node| node.enabled) else {
+                continue;
+            };
+            if let Some(binding) = node
+                .bindings
+                .iter()
+                .rev()
+                .find(|binding| binding.shortcut.matches(key, shift, ctrl))
+            {
+                let callback = binding.callback.clone();
+                effects.calls.push(Box::new(move || callback.call(())));
+                return;
+            }
+        }
+
+        if matches!(
+            key,
+            VirtualKey::Left
+                | VirtualKey::Right
+                | VirtualKey::Up
+                | VirtualKey::Down
+                | VirtualKey::Home
+                | VirtualKey::End
+        ) && let Some(id) = self.focused
+            && !(matches!(focused.map(|node| &node.kind), Some(NodeKind::List(_)))
+                && !matches!(key, VirtualKey::Left | VirtualKey::Right))
+            && let Some((group, roving)) = root.roving_group(id)
+        {
+            let items = group.focusables();
+            if let Some(index) = items.iter().position(|&item| item == id) {
+                let last = items.len() - 1;
+                let next = items[match key {
+                    VirtualKey::Home => 0,
+                    VirtualKey::End => last,
+                    VirtualKey::Left | VirtualKey::Up => index.checked_sub(1).unwrap_or(last),
+                    _ => (index + 1) % items.len(),
+                }];
+                self.focus_stop((next, 0));
+                self.focus_visible = true;
+                if roving == Roving::Select && next != id {
+                    click(root, next, effects);
+                }
+            }
+            return;
+        }
+
+        match key {
+            VirtualKey::Tab => {
+                // Focus stays within an open popup.
+                let order = self.stops(root, popup.map_or(root, |(_, content)| content));
+                if !order.is_empty() {
+                    let next = match (self.stop_index(&order), shift) {
+                        (None, false) => 0,
+                        (None, true) => order.len() - 1,
+                        (Some(index), false) => (index + 1) % order.len(),
+                        (Some(index), true) => (index + order.len() - 1) % order.len(),
+                    };
+                    self.focus_stop(order[next]);
+                }
+                self.focus_visible = true;
+            }
+            VirtualKey::Enter => {
+                if let Some(node) = focused.filter(|node| node.is_pressable()) {
+                    self.focus_visible = true;
+                    click(root, node.id, effects);
+                } else if let Some(Node {
+                    id,
+                    kind: NodeKind::Label { .. },
+                    ..
+                }) = focused
+                {
+                    self.focus_visible = true;
+                    invoke_link(root, *id, self.focused_link, effects);
+                }
+            }
+            VirtualKey::Space => {
+                if let Some(node) = focused.filter(|node| node.is_pressable())
+                    && self.pressed.is_none()
+                {
+                    self.focus_visible = true;
+                    self.pressed = Some(Press::Keyboard(node.id));
+                }
+            }
+            VirtualKey::Up
+            | VirtualKey::Down
+            | VirtualKey::PageUp
+            | VirtualKey::PageDown
+            | VirtualKey::Home
+            | VirtualKey::End => {
+                if let Some(
+                    node @ Node {
+                        kind: NodeKind::List(list),
+                        ..
+                    },
+                ) = focused
+                {
+                    self.focus_visible = true;
+                    if let Some(index) = navigate(list, node.bounds.height(), key) {
+                        select(root, node.id, index, effects);
+                        effects.scroll.push((node.id, Scroll::Reveal(index)));
+                    }
+                } else if let Some((_, content)) = popup
+                    && matches!(key, VirtualKey::Up | VirtualKey::Down)
+                {
+                    // Like a menu, the arrow keys move focus through the popup and wrap.
+                    let order = self.stops(root, content);
+                    if !order.is_empty() {
+                        let next = match (self.stop_index(&order), key) {
+                            (None, _) => 0,
+                            (Some(index), VirtualKey::Up) => {
+                                (index + order.len() - 1) % order.len()
+                            }
+                            (Some(index), _) => (index + 1) % order.len(),
+                        };
+                        if let Some(Press::Keyboard(_)) = self.pressed {
+                            self.pressed = None;
+                        }
+                        self.focused = Some(order[next].0);
+                        self.focused_link = order[next].1;
+                        self.focus_visible = true;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The position of the focused node, or link, in a focus order.
+    fn stop_index(&self, order: &[(NodeId, usize)]) -> Option<usize> {
+        order
+            .iter()
+            .position(|stop| Some(stop.0) == self.focused && stop.1 == self.focused_link)
+    }
+
+    /// Records the focused element as the one to return to in its stack with roving focus. Called
+    /// wherever focus may have moved, with the tree it moved in.
+    pub fn remember(&mut self, root: &Node) {
+        if let Some(id) = self.focused
+            && let Some((group, _)) = root.roving_group(id)
+        {
+            self.roving.retain(|(other, _)| *other != group.id);
+            self.roving.push((group.id, id));
+        }
+    }
+
+    pub fn focus_stop(&mut self, stop: (NodeId, usize)) {
+        if (self.focused, self.focused_link) != (Some(stop.0), stop.1)
+            && let Some(Press::Keyboard(_)) = self.pressed
+        {
+            self.pressed = None;
+        }
+        self.focused = Some(stop.0);
+        self.focused_link = stop.1;
+    }
+}
+
+/// Moves a list selection with the keyboard, using the current layout.
+fn navigate(list: &ListState, viewport: f32, key: VirtualKey) -> Option<usize> {
+    let last = list.count.checked_sub(1)?;
+    let page = if list.row_height > 0.0 {
+        ((viewport / list.row_height).floor() as usize).max(1)
+    } else {
+        1
+    };
+    let first_visible = list.visible(viewport).start;
+    let index = match (key, list.selected) {
+        (VirtualKey::Home, _) => 0,
+        (VirtualKey::End, _) => last,
+        (_, None) => first_visible,
+        (VirtualKey::Up, Some(index)) => index.saturating_sub(1),
+        (VirtualKey::Down, Some(index)) => index + 1,
+        (VirtualKey::PageUp, Some(index)) => index.saturating_sub(page),
+        (VirtualKey::PageDown, Some(index)) => index + page,
+        _ => return None,
+    };
+    Some(index.min(last))
+}
+
+/// The focusable nodes within `node` in tree order, with one from each stack with roving focus:
+/// the focused one, else the selected one, else the one focused last, else the first.
+fn roving_stops(
+    node: &Node,
+    focused: Option<NodeId>,
+    roving: &[(NodeId, NodeId)],
+    stops: &mut Vec<NodeId>,
+) {
+    if let NodeKind::Stack(props, _) = &node.kind
+        && props.roving.is_some()
+        && node.enabled
+    {
+        let items = node.focusables();
+        let last = roving
+            .iter()
+            .find(|(group, _)| *group == node.id)
+            .map(|(_, id)| *id);
+        let selected = items.iter().copied().find(|&id| {
+            matches!(node.find(id).map(|item| &item.kind), Some(NodeKind::Stack(props, _)) if props.selected)
+        });
+        let entry = [focused, selected, last]
+            .into_iter()
+            .flatten()
+            .find(|id| items.contains(id))
+            .or(items.first().copied());
+        stops.extend(entry);
+        return;
+    }
+    if node.is_focusable() {
+        stops.push(node.id);
+    }
+    for child in &node.children {
+        roving_stops(child, focused, roving, stops);
+    }
+}
+
+impl Input {
+    /// The focus order within `node`: each focusable node, except within stacks with roving
+    /// focus, with each link of a label a stop of its own.
+    fn stops(&self, root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
+        let mut ids = Vec::new();
+        roving_stops(node, self.focused, &self.roving, &mut ids);
+        stops(root, ids)
+    }
+}
+
+fn stops(root: &Node, ids: Vec<NodeId>) -> Vec<(NodeId, usize)> {
+    ids.into_iter()
+        .flat_map(|id| {
+            let count = match root.find(id).map(|node| &node.kind) {
+                Some(NodeKind::Label { links, .. }) => links.len(),
+                _ => 1,
+            };
+            (0..count).map(move |index| (id, index))
+        })
+        .collect()
+}

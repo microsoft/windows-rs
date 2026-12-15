@@ -1,0 +1,144 @@
+//! Controls built from public stacks, labels, and styles. Nothing here uses crate internals, so
+//! controls defined outside the crate can do the same.
+
+use crate::{
+    Align, Callback, Color, Drag, DragPhase, Element, Frame, Framed, Length, Roving, Stack, Style,
+    VirtualKey, column, icon, label, popup, row, scroll_view,
+};
+
+mod button;
+mod check_box;
+mod combo_box;
+mod expander;
+mod progress_bar;
+mod radio_button;
+mod slider;
+mod tabs;
+mod toggle_switch;
+
+pub use button::*;
+pub use check_box::*;
+pub use combo_box::*;
+pub use expander::*;
+pub use progress_bar::*;
+pub use radio_button::*;
+pub use slider::*;
+pub use tabs::*;
+pub use toggle_switch::*;
+
+const CHEVRON_DOWN_GLYPH: char = '\u{E70D}';
+const CHEVRON_UP_GLYPH: char = '\u{E70E}';
+
+/// Padding, size, and colors shared by buttons.
+fn raised(stack: Stack) -> Stack {
+    stack
+        .padding_xy(11.0, 5.0)
+        .align(Align::Center)
+        .min_width(64.0)
+        .min_height(32.0)
+        .corner_radius(4.0)
+        .style(
+            Style::new()
+                .fill(Color::ControlFill)
+                .stroke(Color::ControlStroke)
+                .bottom_stroke(Color::ControlStrokeBottom)
+                .foreground(Color::Text),
+        )
+        .hover(Style::new().fill(Color::ControlFillHover))
+        .pressed(
+            Style::new()
+                .fill(Color::ControlFillPressed)
+                .bottom_stroke(Color::ControlStroke)
+                .foreground(Color::TextSecondary),
+        )
+        .disabled(
+            Style::new()
+                .fill(Color::ControlFillDisabled)
+                .bottom_stroke(Color::ControlStroke)
+                .foreground(Color::TextDisabled),
+        )
+}
+
+/// Makes `stack` respond to input. Without a handler it still takes focus and shows its states,
+/// like a control whose handler has not been set.
+fn pressable(stack: Stack, on_click: Option<Callback<()>>) -> Stack {
+    stack.on_click(on_click.unwrap_or_else(|| Callback::new(|()| {})))
+}
+
+/// A control made of an indicator followed by a text label, responding to input as a whole.
+fn labeled(indicator: Stack, text: String, on_click: Option<Callback<()>>) -> Stack {
+    let stack = row()
+        .spacing(8.0)
+        .align(Align::Center)
+        .min_height(32.0)
+        .corner_radius(4.0)
+        .style(Style::new().foreground(Color::Text))
+        .disabled(Style::new().foreground(Color::TextDisabled))
+        .child(indicator)
+        .child(label(text));
+    pressable(stack, on_click)
+}
+
+/// The square or round box of a check box or radio button.
+fn indicator(checked: bool, corner_radius: f32) -> Stack {
+    let stack = if checked {
+        accent(row())
+    } else {
+        recessed(row())
+    };
+    stack
+        .width(Length::Fixed(20.0))
+        .height(Length::Fixed(20.0))
+        .corner_radius(corner_radius)
+        .justify(Align::Center)
+        .align(Align::Center)
+}
+
+/// Accent colors for the indicator of a checked control.
+fn accent(stack: Stack) -> Stack {
+    stack
+        .style(
+            Style::new()
+                .fill(Color::Accent)
+                .stroke(Color::Accent)
+                .foreground(Color::TextOnAccent),
+        )
+        .hover(
+            Style::new()
+                .fill(Color::AccentHover)
+                .stroke(Color::AccentHover),
+        )
+        .pressed(
+            Style::new()
+                .fill(Color::AccentPressed)
+                .stroke(Color::AccentPressed),
+        )
+        .disabled(
+            Style::new()
+                .fill(Color::AccentDisabled)
+                .stroke(Color::AccentDisabled),
+        )
+}
+
+/// Recessed colors for the indicator of an unchecked control.
+fn recessed(stack: Stack) -> Stack {
+    stack
+        .style(
+            Style::new()
+                .fill(Color::ControlAltFill)
+                .stroke(Color::ControlStrongStroke),
+        )
+        .hover(Style::new().fill(Color::ControlAltFillHover))
+        .pressed(Style::new().fill(Color::ControlAltFillPressed))
+        .disabled(Style::new().stroke(Color::ControlStrongStrokeDisabled))
+}
+
+/// A filled circle, using `disabled` for its color while the control is disabled.
+fn dot(size: f32, color: Color, disabled: Color) -> Stack {
+    row()
+        .width(Length::Fixed(size))
+        .height(Length::Fixed(size))
+        .corner_radius(size / 2.0)
+        .style(Style::new().fill(color))
+        .disabled(Style::new().fill(disabled))
+}

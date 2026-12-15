@@ -1,0 +1,124 @@
+use super::*;
+
+/// A button that shows the selected item of a list and opens the list to change it. Created with
+/// [`combo_box`].
+pub struct ComboBox {
+    frame: Frame,
+    items: Vec<String>,
+    selected: Option<usize>,
+    placeholder: String,
+    on_select: Option<Callback<usize>>,
+}
+
+/// Creates a combo box showing the item at `selected`.
+pub fn combo_box<T: Into<String>>(
+    items: impl IntoIterator<Item = T>,
+    selected: Option<usize>,
+) -> ComboBox {
+    ComboBox {
+        frame: Frame::default(),
+        items: items.into_iter().map(Into::into).collect(),
+        selected,
+        placeholder: String::new(),
+        on_select: None,
+    }
+}
+
+impl Framed for ComboBox {
+    fn frame(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+}
+
+impl ComboBox {
+    /// Sets the handler invoked with the index of an item chosen from the list, including the
+    /// selected item.
+    pub fn on_select(mut self, callback: Callback<usize>) -> Self {
+        self.on_select = Some(callback);
+        self
+    }
+
+    /// Sets the text shown when no item is selected.
+    pub fn placeholder(mut self, text: impl Into<String>) -> Self {
+        self.placeholder = text.into();
+        self
+    }
+}
+
+impl From<ComboBox> for Element {
+    fn from(value: ComboBox) -> Self {
+        let text = value
+            .selected
+            .and_then(|index| value.items.get(index).cloned());
+        let shown = match text {
+            Some(text) => label(text),
+            None => label(value.placeholder).color(Color::TextSecondary),
+        };
+        let button = raised(row().spacing(8.0))
+            .min_width(120.0)
+            .child(shown.width(Length::Fill(1.0)))
+            .child(icon(CHEVRON_DOWN_GLYPH).size(12.0));
+        let button = pressable(button, None);
+
+        let items = value.items.into_iter().enumerate().map(|(index, text)| {
+            let selected = value.selected == Some(index);
+            let item = row()
+                .spacing(8.0)
+                .padding_xy(0.0, 5.0)
+                .align(Align::Center)
+                .min_height(32.0)
+                .corner_radius(4.0)
+                .style(Style::new().foreground(Color::Text))
+                .hover(Style::new().fill(Color::SubtleFillHover))
+                .pressed(
+                    Style::new()
+                        .fill(Color::SubtleFillPressed)
+                        .foreground(Color::TextSecondary),
+                )
+                .child(pill(selected))
+                .child(label(text));
+            let item = if selected {
+                item.style(
+                    Style::new()
+                        .fill(Color::SubtleFillPressed)
+                        .foreground(Color::Text),
+                )
+            } else {
+                item
+            };
+            let on_select = value.on_select.clone();
+            item.on_click(Callback::new(move |()| {
+                if let Some(callback) = &on_select {
+                    callback.call(index);
+                }
+            }))
+        });
+        let list = column()
+            .width(Length::Fill(1.0))
+            .corner_radius(8.0)
+            .style(
+                Style::new()
+                    .fill(Color::Surface)
+                    .stroke(Color::SurfaceStroke),
+            )
+            // The padding is inside the scroll view, so it does not clip the items' focus rings.
+            .child(
+                scroll_view(column().padding(4.0).spacing(2.0).children(items))
+                    .height(Length::Fill(1.0)),
+            );
+        value.frame.apply(popup(button, list))
+    }
+}
+
+/// The accent mark beside a selected item, or the same space for others.
+fn pill(selected: bool) -> Stack {
+    let pill = row()
+        .width(Length::Fixed(3.0))
+        .height(Length::Fixed(16.0))
+        .corner_radius(1.5);
+    if selected {
+        pill.style(Style::new().fill(Color::Accent))
+    } else {
+        pill
+    }
+}

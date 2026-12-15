@@ -1,0 +1,671 @@
+use super::*;
+
+struct Focuser {
+    value: String,
+    extra: bool,
+    task: Option<Task>,
+}
+
+#[derive(Clone)]
+enum FocusMessage {
+    Changed(String),
+    Focus(&'static str),
+    Add,
+    Later(u64, &'static str),
+}
+
+impl Component for Focuser {
+    type Message = FocusMessage;
+
+    fn update(&mut self, message: FocusMessage, cx: &mut Context<Self>) {
+        match message {
+            FocusMessage::Changed(value) => self.value = value,
+            FocusMessage::Focus(id) => cx.focus(id),
+            FocusMessage::Add => {
+                self.extra = true;
+                cx.focus("extra");
+            }
+            FocusMessage::Later(ms, id) => {
+                let timer = cx.timer(Duration::from_millis(ms));
+                self.task = Some(cx.spawn(async move {
+                    timer.await;
+                    FocusMessage::Focus(id)
+                }));
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let mut column = column()
+            .child(
+                text_field(self.value.clone())
+                    .on_change(cx.callback(FocusMessage::Changed))
+                    .id("name"),
+            )
+            .child(button("Go").id("go"))
+            .child(
+                scroll_view(
+                    column()
+                        .child(label("x").height(Length::Fixed(200.0)))
+                        .child(button("Inner")),
+                )
+                .height(Length::Fixed(60.0))
+                .id("panel"),
+            )
+            .child(popup(
+                button("Open").id("open"),
+                column().child(button("A")).child(button("B").id("b")),
+            ))
+            .child(label("plain").id("plain"));
+        if self.extra {
+            column = column.child(button("Extra").id("extra"));
+        }
+        column.into()
+    }
+}
+
+fn focuser() -> Ui<Focuser> {
+    let mut ui = new_ui(Focuser {
+        value: String::new(),
+        extra: false,
+        task: None,
+    });
+    ui.resize(Vector2::new(300.0, 400.0));
+    present(&mut ui);
+    ui
+}
+
+/// Settles focus requests as the host does after input and tasks.
+fn settle(ui: &mut Ui<impl Component>) {
+    while let Some(effects) = ui.resolve_focus() {
+        for call in effects.calls {
+            call();
+        }
+        ui.update();
+    }
+}
+
+fn request(ui: &mut Ui<Focuser>, message: FocusMessage) {
+    ui.queue(message);
+    ui.update();
+    settle(ui);
+}
+
+/// The focused node's id, or its label for nodes without one.
+fn focused_id(ui: &Ui<Focuser>) -> Option<String> {
+    let node = ui.root().find(ui.input.focused?).unwrap();
+    Some(node.tag.map_or_else(|| label_of(node), str::to_string))
+}
+
+#[test]
+fn focus_requests_find_the_first_focusable_element_with_the_id() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Focus("go"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("go"));
+    assert!(!ui.input.focus_visible);
+
+    // An id on a container focuses the first focusable element inside it.
+    request(&mut ui, FocusMessage::Focus("panel"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("Inner"));
+    let mut offset = 0.0;
+    ui.root().visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offset = scroll.offset;
+        }
+    });
+    assert!(offset > 0.0);
+
+    // Requests that find nothing focusable leave focus alone.
+    request(&mut ui, FocusMessage::Focus("plain"));
+    request(&mut ui, FocusMessage::Focus("missing"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("Inner"));
+    assert!(ui.resolve_focus().is_none());
+}
+
+#[test]
+fn focus_requests_find_elements_declared_by_the_same_update() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Add);
+    assert_eq!(focused_id(&ui).as_deref(), Some("extra"));
+}
+
+#[test]
+fn focus_requests_stay_inside_an_open_popup() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Focus("open"));
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.root().open_popups().len(), 1);
+    assert_eq!(focused_id(&ui).as_deref(), Some("A"));
+
+    request(&mut ui, FocusMessage::Focus("go"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("A"));
+    request(&mut ui, FocusMessage::Focus("b"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("b"));
+}
+
+#[test]
+fn moving_focus_by_request_commits_the_composition() {
+    let mut ui = focuser();
+    request(&mut ui, FocusMessage::Focus("name"));
+    assert_eq!(focused_id(&ui).as_deref(), Some("name"));
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "x".to_string(),
+            cursor: 1,
+        },
+    );
+    assert_eq!(ui.component().value, "");
+
+    ui.queue(FocusMessage::Focus("go"));
+    ui.update();
+    let effects = ui.resolve_focus().unwrap();
+    assert!(effects.cancel_composition);
+    for call in effects.calls {
+        call();
+    }
+    ui.update();
+    assert_eq!(ui.component().value, "x");
+    assert_eq!(focused_id(&ui).as_deref(), Some("go"));
+}
+
+#[test]
+fn tasks_request_focus_on_the_window_clock() {
+    let mut ui = focuser();
+    ui.tick(base());
+    request(&mut ui, FocusMessage::Later(100, "go"));
+    ui.tick(at(99));
+    settle(&mut ui);
+    assert_eq!(ui.input.focused, None);
+    ui.tick(at(100));
+    settle(&mut ui);
+    assert_eq!(focused_id(&ui).as_deref(), Some("go"));
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum GateMessage {
+    Enable(bool),
+    Click(&'static str),
+    Edit(String),
+    Select(usize),
+}
+
+/// Controls of every focusable kind inside a container that can be disabled, then a button
+/// outside it.
+struct Gate {
+    enabled: bool,
+    value: String,
+    log: Vec<GateMessage>,
+}
+
+impl Component for Gate {
+    type Message = GateMessage;
+
+    fn update(&mut self, message: GateMessage, _: &mut Context<Self>) {
+        match &message {
+            GateMessage::Enable(enabled) => self.enabled = *enabled,
+            GateMessage::Edit(value) => self.value.clone_from(value),
+            _ => {}
+        }
+        self.log.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let rows = cx
+            .list(10, 30.0, |_: &Self, index, cx| {
+                button(format!("Row {index}"))
+                    .on_click(cx.message(GateMessage::Click("row")))
+                    .into()
+            })
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(60.0))
+            .on_select(cx.callback(GateMessage::Select));
+        column()
+            .align(Align::Start)
+            .child(
+                column()
+                    .align(Align::Start)
+                    .enabled(self.enabled)
+                    .child(button("Inner").on_click(cx.message(GateMessage::Click("button"))))
+                    .child(
+                        text_field(self.value.clone())
+                            .width(Length::Fixed(100.0))
+                            .on_change(cx.callback(GateMessage::Edit)),
+                    )
+                    .child(
+                        label("Go ")
+                            .span(span("there").on_click(cx.message(GateMessage::Click("link")))),
+                    )
+                    .child(rows),
+            )
+            .child(button("Outside").on_click(cx.message(GateMessage::Click("outside"))))
+            .into()
+    }
+}
+
+#[test]
+fn disabled_containers_disable_everything_inside() {
+    let mut ui = new_ui(Gate {
+        enabled: true,
+        value: String::new(),
+        log: Vec::new(),
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let gated: Vec<_> = ui.root().children[0]
+        .children
+        .iter()
+        .map(|node| (node.id, node.bounds))
+        .collect();
+    let center = |index: usize| {
+        // The link is at the end of its label.
+        let bounds = gated[index].1;
+        let x = if index == 2 {
+            bounds.right - 5.0
+        } else {
+            bounds.left + 5.0
+        };
+        Vector2::new(x, (bounds.top + bounds.bottom) / 2.0)
+    };
+
+    // Focus the field, then disable the container: focus leaves for the outside button.
+    click_at(&mut ui, center(1));
+    assert_eq!(ui.input.focused, Some(gated[1].0));
+    ui.queue(GateMessage::Enable(false));
+    ui.update();
+    present(&mut ui);
+    let outside = ui.root().children[1].id;
+    assert_eq!(ui.input.focused, Some(outside));
+    ui.component_mut().log.clear();
+
+    // Disabled controls show no pointer feedback.
+    for index in 1..4 {
+        send(&mut ui, Event::PointerMove(center(index)));
+        assert_eq!(ui.cursor(), Some(Cursor::Arrow));
+        assert_eq!(ui.input.hovered_row, None);
+    }
+
+    for index in 0..4 {
+        click_at(&mut ui, center(index));
+    }
+    send(&mut ui, Event::Char('x'));
+    assert_eq!(ui.input.focused, Some(outside));
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(outside));
+    assert!(ui.component().log.is_empty(), "{:?}", ui.component().log);
+
+    // The disabled list still scrolls.
+    send(
+        &mut ui,
+        Event::Wheel {
+            point: center(3),
+            amount: Wheel::Lines(-1.0),
+        },
+    );
+    ui.update();
+    let list = &ui.root().children[0].children[3];
+    assert!(list.scroll_range().unwrap().0 > 0.0);
+
+    ui.queue(GateMessage::Enable(true));
+    ui.update();
+    present(&mut ui);
+    for index in 0..4 {
+        click_at(&mut ui, center(index));
+        if index == 1 {
+            assert_eq!(ui.input.focused, Some(gated[1].0));
+        }
+    }
+    let log = &ui.component().log;
+    assert!(log.contains(&GateMessage::Click("button")), "{log:?}");
+    assert!(log.contains(&GateMessage::Click("row")), "{log:?}");
+    assert!(log.contains(&GateMessage::Click("link")), "{log:?}");
+}
+
+#[test]
+fn disabled_containers_take_the_disabled_style_of_plain_stacks() {
+    let mut ui = fixed(|enabled| {
+        column()
+            .align(Align::Start)
+            .enabled(enabled)
+            .child(
+                row()
+                    .width(Length::Fixed(40.0))
+                    .height(Length::Fixed(40.0))
+                    .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                    .disabled(Style::new().fill(Color::rgb(0, 0, 255))),
+            )
+            .into()
+    });
+    assert_eq!(colors(&mut ui, [(20, 20)]), [[255, 0, 0]]);
+    ui.queue(false);
+    ui.update();
+    assert_eq!(colors(&mut ui, [(20, 20)]), [[0, 0, 255]]);
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum KeyMessage {
+    Log(&'static str),
+    Field(String),
+    Area(String),
+}
+
+/// Key bindings at several depths, around a field and a text area that use keys themselves.
+struct Keys {
+    field: String,
+    area: String,
+    log: Vec<&'static str>,
+}
+
+impl Component for Keys {
+    type Message = KeyMessage;
+
+    fn update(&mut self, message: KeyMessage, _: &mut Context<Self>) {
+        match message {
+            KeyMessage::Log(entry) => self.log.push(entry),
+            KeyMessage::Field(value) => self.field = value,
+            KeyMessage::Area(value) => self.area = value,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let log = |entry| cx.message(KeyMessage::Log(entry));
+        column()
+            .on_key(Shortcut::new(VirtualKey::Letter(b's')).ctrl(), log("save"))
+            .on_key(Shortcut::new(VirtualKey::Digit(b'1')).ctrl(), log("one"))
+            .on_key(VirtualKey::Other, log("other"))
+            .on_key(VirtualKey::Function(5), log("refresh"))
+            .child(
+                row()
+                    .on_key(VirtualKey::Left, log("row left"))
+                    .child(
+                        button("A")
+                            .on_click(log("click a"))
+                            .on_key(VirtualKey::Delete, log("a first"))
+                            .on_key(VirtualKey::Delete, log("a last")),
+                    )
+                    .child(button("B").on_key(VirtualKey::Left, log("b left")))
+                    .child(
+                        text_field(self.field.clone())
+                            .on_change(cx.callback(KeyMessage::Field))
+                            .on_key(VirtualKey::Enter, log("submit")),
+                    ),
+            )
+            .child(
+                text_area(self.area.clone())
+                    .on_change(cx.callback(KeyMessage::Area))
+                    .on_key(VirtualKey::Enter, log("area enter"))
+                    .on_key(Shortcut::new(VirtualKey::Enter).ctrl(), log("area submit"))
+                    .height(Length::Fixed(60.0)),
+            )
+            .into()
+    }
+}
+
+fn shortcut(ui: &mut Ui<Keys>, pressed: (VirtualKey, bool, bool)) -> Vec<&'static str> {
+    let (key, shift, ctrl) = pressed;
+    send(ui, Event::KeyDown { key, shift, ctrl });
+    send(ui, Event::KeyUp { key });
+    std::mem::take(&mut ui.component_mut().log)
+}
+
+#[test]
+fn key_bindings_route_from_focus_outward() {
+    let mut ui = new_ui(Keys {
+        field: "ab".into(),
+        area: String::new(),
+        log: Vec::new(),
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let (left, enter) = (VirtualKey::Left, VirtualKey::Enter);
+    let save = (VirtualKey::Letter(b'S'), false, true);
+
+    // With nothing focused, only the outermost element's bindings apply.
+    assert_eq!(shortcut(&mut ui, save), ["save"]);
+    assert!(shortcut(&mut ui, (left, false, false)).is_empty());
+    // Unrecognized keys can't be told apart, so they never match.
+    assert!(shortcut(&mut ui, (VirtualKey::Other, false, false)).is_empty());
+
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(shortcut(&mut ui, (left, false, false)), ["row left"]);
+    assert!(shortcut(&mut ui, (left, true, false)).is_empty());
+    assert!(shortcut(&mut ui, (left, false, true)).is_empty());
+    assert_eq!(shortcut(&mut ui, save), ["save"]);
+    assert_eq!(
+        shortcut(&mut ui, (VirtualKey::Delete, false, false)),
+        ["a last"]
+    );
+    // Unbound keys keep their built-in behavior.
+    assert_eq!(shortcut(&mut ui, (enter, false, false)), ["click a"]);
+
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(shortcut(&mut ui, (left, false, false)), ["b left"]);
+
+    // The field keeps its editing keys but not Enter or Ctrl shortcuts.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert!(shortcut(&mut ui, (left, false, false)).is_empty());
+    assert!(shortcut(&mut ui, (VirtualKey::Home, false, false)).is_empty());
+    assert!(shortcut(&mut ui, (VirtualKey::Delete, false, false)).is_empty());
+    assert_eq!(ui.component().field, "b");
+    assert_eq!(shortcut(&mut ui, (enter, false, false)), ["submit"]);
+    assert_eq!(
+        shortcut(&mut ui, (VirtualKey::Function(5), false, false)),
+        ["refresh"]
+    );
+    assert_eq!(shortcut(&mut ui, save), ["save"]);
+    assert_eq!(
+        shortcut(&mut ui, (VirtualKey::Digit(b'1'), false, true)),
+        ["one"]
+    );
+
+    // A text area keeps Enter, but not Ctrl+Enter.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert!(shortcut(&mut ui, (enter, false, false)).is_empty());
+    assert_eq!(ui.component().area, "\n");
+    assert_eq!(shortcut(&mut ui, (enter, false, true)), ["area submit"]);
+    assert_eq!(ui.component().area, "\n");
+}
+
+#[test]
+fn disabled_elements_ignore_their_key_bindings() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static PRESSES: AtomicUsize = AtomicUsize::new(0);
+    let mut ui = fixed(|enabled| {
+        column()
+            .enabled(enabled)
+            .on_key(
+                VirtualKey::Escape,
+                Callback::new(|()| {
+                    PRESSES.fetch_add(1, Ordering::Relaxed);
+                }),
+            )
+            .into()
+    });
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Escape, false);
+    assert_eq!(PRESSES.load(Ordering::Relaxed), 1);
+    ui.queue(false);
+    ui.update();
+    key(&mut ui, VirtualKey::Escape, false);
+    assert_eq!(PRESSES.load(Ordering::Relaxed), 1);
+}
+
+const HIDE: usize = 99;
+const FOCUS: usize = 98;
+
+struct Rover {
+    clicks: Vec<usize>,
+    hide_last: bool,
+}
+
+impl Component for Rover {
+    type Message = usize;
+
+    fn update(&mut self, message: usize, cx: &mut Context<Self>) {
+        if message == FOCUS {
+            cx.focus("f2");
+            return;
+        }
+        if message == HIDE {
+            self.hide_last = true;
+            return;
+        }
+        self.clicks.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let item = |cx: &mut ViewContext<Self>, n: usize| {
+            row()
+                .width(Length::Fixed(20.0))
+                .height(Length::Fixed(20.0))
+                .on_click(cx.message(n))
+        };
+        let mut select = row().roving(Roving::Select);
+        for n in 1..=4 {
+            if n == 4 && self.hide_last {
+                continue;
+            }
+            select = select.child(item(cx, n).enabled(n != 2));
+        }
+        let list = cx
+            .list(3, 10.0, |_, _, _| row().into())
+            .width(Length::Fixed(20.0))
+            .height(Length::Fixed(30.0))
+            .on_select(cx.callback(|index| 20 + index));
+        let focus = row()
+            .roving(Roving::Focus)
+            .child(item(cx, 11))
+            .child(item(cx, 12).id("f2"))
+            .child(list)
+            .child(combo_box(["X", "Y"], None));
+        column()
+            .align(Align::Start)
+            .child(item(cx, 0))
+            .child(select)
+            .child(focus)
+            .into()
+    }
+}
+
+#[test]
+fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
+    let mut ui = new_ui(Rover {
+        clicks: Vec::new(),
+        hide_last: false,
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let ids = |ui: &Ui<Rover>| {
+        let root = ui.root();
+        let select = &root.children[1].children;
+        let focus = &root.children[2].children;
+        (
+            root.children[0].id,
+            [select[0].id, select[2].id, select.last().unwrap().id],
+            [
+                focus[0].id,
+                focus[1].id,
+                focus[2].id,
+                focus[3].children[0].id,
+            ],
+        )
+    };
+    let (before, [a, c, d], [f1, f2, list, combo]) = ids(&ui);
+    let clicks = |ui: &mut Ui<Rover>| std::mem::take(&mut ui.component_mut().clicks);
+
+    // Tab enters each group once, at its first item.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(before));
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(a));
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(f1));
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(clicks(&mut ui), []);
+
+    // Arrows skip the disabled item, wrap, and select what they focus.
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(ui.input.focused, Some(c));
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(ui.input.focused, Some(d));
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(ui.input.focused, Some(a));
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(ui.input.focused, Some(d));
+    key(&mut ui, VirtualKey::Home, false);
+    assert_eq!(ui.input.focused, Some(a));
+    key(&mut ui, VirtualKey::Home, false);
+    key(&mut ui, VirtualKey::End, false);
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(ui.input.focused, Some(c));
+    assert_eq!(clicks(&mut ui), [3, 4, 1, 4, 1, 4, 3]);
+
+    // Tab returns to the item focused last, by keyboard or pointer.
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(ui.input.focused, Some(c));
+    let bounds = ui.root().find(d).unwrap().bounds;
+    click_at(&mut ui, Vector2::new(bounds.left + 5.0, bounds.top + 5.0));
+    assert_eq!(clicks(&mut ui), [4]);
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(ui.input.focused, Some(before));
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(d));
+
+    // Focus-only roving moves without clicking.
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(ui.input.focused, Some(f2));
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(f2));
+    assert_eq!(clicks(&mut ui), []);
+
+    // A list keeps the keys it uses for its rows, but not Left and Right.
+    key(&mut ui, VirtualKey::Right, false);
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::End, false);
+    assert_eq!(ui.input.focused, Some(list));
+    assert_eq!(clicks(&mut ui), [20, 22]);
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(ui.input.focused, Some(f2));
+
+    // An open popup inside a group keeps its own arrow keys.
+    key(&mut ui, VirtualKey::End, false);
+    assert_eq!(ui.input.focused, Some(combo));
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    let items = ui.root().children[2].children[3].children[1].focusables();
+    assert_eq!(ui.input.focused, Some(items[0]));
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(ui.input.focused, Some(items[1]));
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(ui.input.focused, Some(combo));
+
+    // Focus moved by the component is remembered too.
+    ui.queue(FOCUS);
+    ui.update();
+    while let Some(effects) = ui.resolve_focus() {
+        for call in effects.calls {
+            call();
+        }
+        ui.update();
+    }
+    assert_eq!(ui.input.focused, Some(f2));
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(ui.input.focused, Some(f2));
+
+    // A removed item is forgotten, so Tab enters at the first.
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(ui.input.focused, Some(d));
+    key(&mut ui, VirtualKey::Tab, true);
+    ui.queue(HIDE);
+    ui.update();
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.input.focused, Some(a));
+    assert_eq!(clicks(&mut ui), []);
+}

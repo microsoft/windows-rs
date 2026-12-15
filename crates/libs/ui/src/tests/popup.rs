@@ -1,0 +1,268 @@
+use super::*;
+
+pub(super) struct Popper {
+    view: fn(&mut ViewContext<Self>) -> Element,
+    pub(super) clicks: Vec<u32>,
+}
+
+impl Component for Popper {
+    type Message = u32;
+
+    fn update(&mut self, message: u32, _: &mut Context<Self>) {
+        self.clicks.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        (self.view)(cx)
+    }
+}
+
+pub(super) fn popper(view: fn(&mut ViewContext<Popper>) -> Element) -> Ui<Popper> {
+    let mut ui = new_ui(Popper {
+        view,
+        clicks: Vec::new(),
+    });
+    ui.resize(Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    ui
+}
+
+pub(super) fn item(text: &str, message: u32, cx: &mut ViewContext<Popper>) -> Element {
+    button(text)
+        .width(Length::Fixed(120.0))
+        .height(Length::Fixed(40.0))
+        .on_click(cx.message(message))
+        .into()
+}
+
+pub(super) fn anchor() -> Element {
+    button("Open")
+        .width(Length::Fixed(100.0))
+        .height(Length::Fixed(40.0))
+        .into()
+}
+
+/// Before at 0-40, Open at 40-80, Beneath at 80-120. The menu opens below Open with A at 84-124,
+/// B at 124-164, and More at 164-204, whose own menu has Deep at 208-248.
+pub(super) fn menu(cx: &mut ViewContext<Popper>) -> Element {
+    let more = popup(item("More", 12, cx), item("Deep", 20, cx));
+    column()
+        .align(Align::Start)
+        .child(item("Before", 1, cx))
+        .child(popup(
+            anchor(),
+            column()
+                .child(item("A", 10, cx))
+                .child(item("B", 11, cx))
+                .child(more),
+        ))
+        .child(item("Beneath", 2, cx))
+        .into()
+}
+
+pub(super) fn open_popups(ui: &Ui<Popper>) -> usize {
+    ui.root().open_popups().len()
+}
+
+pub(super) fn label_of(node: &Node) -> String {
+    let mut found = None;
+    node.visit(&mut |node| {
+        if found.is_none()
+            && let NodeKind::Label { text, .. } = &node.kind
+        {
+            found = Some(text.string.clone());
+        }
+    });
+    found.unwrap_or_default()
+}
+
+pub(super) fn focused_label(ui: &Ui<Popper>) -> String {
+    label_of(ui.root().find(ui.input.focused.unwrap()).unwrap())
+}
+
+pub(super) fn content_bounds(ui: &Ui<Popper>) -> Rect {
+    let id = *ui.root().open_popups().last().unwrap();
+    ui.root().find(id).unwrap().popup_content().unwrap().bounds
+}
+
+#[test]
+fn popup_opens_from_its_anchor_and_closes_when_an_item_is_invoked() {
+    let mut ui = popper(menu);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "A");
+
+    // A is drawn over Beneath, so it takes the pointer.
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 100.0)));
+    let hovered = ui.root().find(ui.input.hovered.unwrap()).unwrap();
+    assert_eq!(label_of(hovered), "A");
+
+    click_at(&mut ui, Vector2::new(50.0, 140.0));
+    present(&mut ui);
+    assert_eq!(ui.component().clicks, [11]);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+}
+
+#[test]
+fn press_outside_a_popup_only_closes_it() {
+    let mut ui = popper(menu);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+
+    // Between the anchor and the menu, over Beneath.
+    click_at(&mut ui, Vector2::new(50.0, 82.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert!(ui.component().clicks.is_empty());
+    click_at(&mut ui, Vector2::new(50.0, 82.0));
+    assert_eq!(ui.component().clicks, [2]);
+
+    // Pressing the anchor closes the popup rather than opening it again.
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+
+    // Losing window focus closes the popup.
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusOut);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(ui.component().clicks, [2]);
+}
+
+#[test]
+fn popup_keeps_keyboard_focus_until_it_closes() {
+    let mut ui = popper(menu);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "A");
+    assert!(ui.input.focus_visible);
+
+    let mut order = Vec::new();
+    for _ in 0..3 {
+        key(&mut ui, VirtualKey::Tab, false);
+        order.push(focused_label(&ui));
+    }
+    key(&mut ui, VirtualKey::Up, false);
+    order.push(focused_label(&ui));
+    key(&mut ui, VirtualKey::Down, false);
+    order.push(focused_label(&ui));
+    assert_eq!(order, ["B", "More", "A", "More", "A"]);
+
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused_label(&ui), "Beneath");
+    assert!(ui.component().clicks.is_empty());
+}
+
+#[test]
+fn nested_popups_close_innermost_first() {
+    let mut ui = popper(menu);
+    click_at(&mut ui, Vector2::new(50.0, 60.0));
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(50.0, 184.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(focused_label(&ui), "Deep");
+
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "More");
+
+    // A press in the outer menu closes only the inner one.
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    click_at(&mut ui, Vector2::new(50.0, 100.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+
+    // Invoking an item in the inner menu closes both.
+    click_at(&mut ui, Vector2::new(50.0, 184.0));
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(50.0, 228.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+    assert_eq!(ui.component().clicks, [12, 12, 12, 20]);
+}
+
+#[test]
+fn popup_content_is_drawn_over_scroll_views_and_blocks_input_beneath() {
+    // The scroll view ends at 60, Beneath is at 60-100, and the red content at 44-164 ends with
+    // items at 84-124 and 124-164.
+    let mut ui = popper(|cx| {
+        let content = column()
+            .width(Length::Fixed(80.0))
+            .height(Length::Fixed(120.0))
+            .style(Style::new().fill(Color::rgb(255, 0, 0)))
+            .justify(Align::End)
+            .child(item("One", 3, cx))
+            .child(item("Two", 4, cx));
+        let scrolled = column()
+            .align(Align::Start)
+            .child(popup(anchor(), content))
+            .child(row().height(Length::Fixed(100.0)));
+        column()
+            .align(Align::Start)
+            .child(scroll_view(scrolled).height(Length::Fixed(60.0)))
+            .child(item("Beneath", 2, cx))
+            .into()
+    });
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    let [inside, outside] = colors(&mut ui, [(40, 70), (90, 70)]);
+    assert_eq!(content_bounds(&ui), Rect::new(0.0, 44.0, 80.0, 164.0));
+    assert_eq!(inside, [255, 0, 0]);
+    assert_ne!(outside, [255, 0, 0]);
+
+    click_at(&mut ui, Vector2::new(40.0, 70.0));
+    send(&mut ui, Event::PointerMove(Vector2::new(40.0, 70.0)));
+    assert_eq!(ui.input.hovered, None);
+    assert!(ui.component().clicks.is_empty());
+    assert_eq!(open_popups(&ui), 1);
+
+    // Focus within the content does not scroll the view around the popup.
+    key(&mut ui, VirtualKey::Tab, false);
+    ui.prepare();
+    assert_eq!(focused_label(&ui), "Two");
+    let scroll = ui.root().children[0].id;
+    let Some(NodeKind::Scroll(state)) = ui.root().find(scroll).map(|node| &node.kind) else {
+        panic!();
+    };
+    assert_eq!(state.offset, 0.0);
+}
+
+#[test]
+fn popup_opens_above_when_there_is_more_room_and_stays_in_the_window() {
+    // The anchor is at 250-350 by 220-260; 36 pixels remain below it and 216 above.
+    let mut ui = popper(|_| {
+        let content = row()
+            .width(Length::Fixed(80.0))
+            .height(Length::Fixed(120.0));
+        column()
+            .align(Align::Start)
+            .child(row().height(Length::Fixed(220.0)))
+            .child(
+                row()
+                    .child(row().width(Length::Fixed(250.0)))
+                    .child(popup(anchor(), content)),
+            )
+            .into()
+    });
+    click_at(&mut ui, Vector2::new(270.0, 240.0));
+    present(&mut ui);
+    assert_eq!(content_bounds(&ui), Rect::new(220.0, 96.0, 300.0, 216.0));
+}

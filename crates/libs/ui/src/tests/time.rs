@@ -1,0 +1,400 @@
+use super::*;
+
+pub(super) struct Clock {
+    start: Vec<u64>,
+    tasks: Vec<Task>,
+    log: Vec<u64>,
+}
+
+pub(super) enum ClockMessage {
+    Fired(u64),
+    /// Starts a task that fires after the given milliseconds.
+    After(u64),
+    Detach(u64),
+    Cancel,
+    /// Doubles the value on another thread once the receiver gets a message.
+    Background(u64, std::sync::mpsc::Receiver<()>),
+}
+
+impl Clock {
+    fn after(context: &Context<Self>, ms: u64) -> Task {
+        let timer = context.timer(Duration::from_millis(ms));
+        context.spawn(async move {
+            timer.await;
+            ClockMessage::Fired(ms)
+        })
+    }
+}
+
+impl Component for Clock {
+    type Message = ClockMessage;
+
+    fn start(&mut self, context: &mut Context<Self>) {
+        for ms in self.start.clone() {
+            self.tasks.push(Self::after(context, ms));
+        }
+    }
+
+    fn update(&mut self, message: ClockMessage, context: &mut Context<Self>) {
+        match message {
+            ClockMessage::Fired(ms) => self.log.push(ms),
+            ClockMessage::After(ms) => self.tasks.push(Self::after(context, ms)),
+            ClockMessage::Detach(ms) => Self::after(context, ms).detach(),
+            ClockMessage::Cancel => self.tasks.clear(),
+            ClockMessage::Background(value, gate) => {
+                let work = context.background(move || {
+                    gate.recv().unwrap();
+                    value * 2
+                });
+                self.tasks
+                    .push(context.spawn(async move { ClockMessage::Fired(work.await) }));
+            }
+        }
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        label("clock").into()
+    }
+}
+
+pub(super) fn clock(start: &[u64]) -> Ui<Clock> {
+    new_ui(Clock {
+        start: start.to_vec(),
+        tasks: Vec::new(),
+        log: Vec::new(),
+    })
+}
+
+pub(super) fn at(ms: u64) -> Instant {
+    base() + Duration::from_millis(ms)
+}
+
+#[test]
+fn timers_follow_the_window_clock_in_deadline_order() {
+    let mut ui = clock(&[30, 10]);
+    ui.tick(base());
+    assert_eq!(ui.deadline(), Some(at(10)));
+    ui.tick(at(9));
+    assert!(ui.component().log.is_empty());
+    ui.tick(at(10));
+    assert_eq!(ui.component().log, [10]);
+    assert_eq!(ui.deadline(), Some(at(30)));
+    // Both deadlines have passed by the time a later tick runs, and they fire in order.
+    ui.queue(ClockMessage::After(5));
+    ui.update();
+    assert_eq!(ui.deadline(), Some(at(15)));
+    ui.tick(at(40));
+    assert_eq!(ui.component().log, [10, 5, 30]);
+    assert_eq!(ui.deadline(), None);
+    // The clock never moves backward, so a timer started now is relative to 40 ms.
+    ui.tick(at(20));
+    ui.queue(ClockMessage::After(1));
+    ui.update();
+    assert_eq!(ui.deadline(), Some(at(41)));
+}
+
+#[test]
+fn dropping_a_task_cancels_it_and_detaching_lets_it_finish() {
+    let mut ui = clock(&[10]);
+    ui.queue(ClockMessage::Detach(20));
+    ui.update();
+    ui.queue(ClockMessage::Cancel);
+    ui.update();
+    assert_eq!(ui.deadline(), Some(at(20)));
+    ui.tick(at(50));
+    assert_eq!(ui.component().log, [20]);
+    assert_eq!(ui.deadline(), None);
+}
+
+#[test]
+fn background_results_wake_the_host_and_arrive_as_messages() {
+    struct Channel(std::sync::Mutex<std::sync::mpsc::Sender<()>>);
+    impl std::task::Wake for Channel {
+        fn wake(self: std::sync::Arc<Self>) {
+            _ = self.0.lock().unwrap().send(());
+        }
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let waker = std::sync::Arc::new(Channel(std::sync::Mutex::new(sender))).into();
+    let component = Clock {
+        start: Vec::new(),
+        tasks: Vec::new(),
+        log: Vec::new(),
+    };
+    let mut ui = Ui::new(TextSystem, component, base(), waker);
+    let (open, gate) = std::sync::mpsc::channel();
+    ui.queue(ClockMessage::Background(21, gate));
+    ui.update();
+    // The task is waiting for the result, so finishing the work must wake the host.
+    assert!(ui.component().log.is_empty());
+    open.send(()).unwrap();
+    // Bounds a failure; the result normally arrives at once.
+    receiver.recv_timeout(Duration::from_secs(10)).unwrap();
+    ui.tick(base());
+    assert_eq!(ui.component().log, [42]);
+}
+#[test]
+fn a_task_dropped_during_its_own_poll_is_not_polled_again() {
+    let executor = Executor::new(base(), Waker::noop().clone());
+    let handle: Rc<RefCell<Option<Task>>> = Rc::default();
+    let polls = Rc::new(Cell::new(0));
+    let timer = executor.timer(Duration::from_millis(10));
+    let (inner, counted) = (Rc::clone(&handle), Rc::clone(&polls));
+    let task = executor.spawn(async move {
+        counted.set(counted.get() + 1);
+        let own = inner.borrow_mut().take();
+        drop(own);
+        timer.await;
+        counted.set(counted.get() + 1);
+    });
+    *handle.borrow_mut() = Some(task);
+    executor.run(base());
+    assert_eq!(polls.get(), 1);
+    // The cancelled future, and with it the timer, is gone.
+    assert_eq!(executor.deadline(), None);
+    executor.run(at(20));
+    assert_eq!(polls.get(), 1);
+}
+
+#[test]
+fn dropping_a_task_drops_the_tasks_its_future_owns() {
+    let executor = Executor::new(base(), Waker::noop().clone());
+    let timer = executor.timer(Duration::from_millis(10));
+    let inner = executor.spawn(timer);
+    let outer = executor.spawn(async move {
+        let _inner = inner;
+        std::future::pending::<()>().await;
+    });
+    executor.run(base());
+    assert_eq!(executor.deadline(), Some(at(10)));
+    drop(outer);
+    assert_eq!(executor.deadline(), None);
+}
+
+/// A focused, empty form field in a focused window whose caret blinks every 500 ms.
+pub(super) fn blinking() -> Ui<Form> {
+    let mut ui = form(Policy::Accept);
+    send(&mut ui, Event::FocusIn);
+    ui.set_caret_blink(Some(Duration::from_millis(500)));
+    ui.tick(base());
+    ui
+}
+
+/// Whether a frame draws the caret at the start of the empty field.
+pub(super) fn caret_drawn(ui: &mut Ui<Form>) -> bool {
+    let bounds = ui.root().children[0].bounds;
+    let x = (bounds.left + theme::FIELD_PADDING_X) as u32;
+    let y = ((bounds.top + bounds.bottom) / 2.0) as u32;
+    let [a, b, c, d, fill] = colors(
+        ui,
+        [(x - 1, y), (x, y), (x + 1, y), (x + 2, y), (x + 30, y)],
+    );
+    [a, b, c, d].iter().any(|pixel| pixel != &fill)
+}
+
+#[test]
+fn caret_blinks_on_the_window_clock() {
+    let mut ui = blinking();
+    assert!(caret_drawn(&mut ui));
+    assert_eq!(ui.deadline(), Some(at(500)));
+    ui.tick(at(499));
+    assert!(!ui.needs_frame());
+    ui.tick(at(500));
+    assert!(ui.needs_frame());
+    assert!(!caret_drawn(&mut ui));
+    assert_eq!(ui.deadline(), Some(at(1000)));
+    // A late tick lands in whichever half the clock is in.
+    ui.tick(at(2250));
+    assert!(caret_drawn(&mut ui));
+    assert_eq!(ui.deadline(), Some(at(2500)));
+}
+
+#[test]
+fn typing_or_moving_the_caret_restarts_the_blink_shown() {
+    let mut ui = blinking();
+    ui.tick(at(500));
+    assert!(!caret_drawn(&mut ui));
+    // Delete at the end of the text neither moves the caret nor changes the text.
+    key(&mut ui, VirtualKey::Delete, false);
+    assert!(caret_drawn(&mut ui));
+    ui.tick(at(600));
+    assert_eq!(ui.deadline(), Some(at(1100)));
+
+    type_text(&mut ui, "abc");
+    ui.tick(at(700));
+    assert_eq!(ui.deadline(), Some(at(1200)));
+    ui.tick(at(1200));
+    // A shorter value set from outside moves the caret without any input event.
+    set_value(&mut ui, "a");
+    assert_eq!(field(&mut ui).caret, 1);
+    ui.tick(at(1300));
+    assert_eq!(ui.deadline(), Some(at(1800)));
+}
+
+#[test]
+fn the_caret_does_not_blink_without_a_focused_window_or_with_a_selection() {
+    let mut ui = blinking();
+    send(&mut ui, Event::FocusOut);
+    ui.tick(at(100));
+    assert_eq!(ui.deadline(), None);
+    send(&mut ui, Event::FocusIn);
+    ui.tick(at(200));
+    assert_eq!(ui.deadline(), Some(at(700)));
+
+    type_text(&mut ui, "ab");
+    ctrl(&mut ui, VirtualKey::Letter(b'A'));
+    ui.tick(at(300));
+    assert_eq!(ui.deadline(), None);
+    key(&mut ui, VirtualKey::End, false);
+    ui.tick(at(400));
+    assert_eq!(ui.deadline(), Some(at(900)));
+
+    ui.set_caret_blink(None);
+    ui.tick(at(2000));
+    assert_eq!(ui.deadline(), None);
+}
+
+#[test]
+fn wheel_glides_with_ease_out_and_accumulates() {
+    let mut ui = rows(100);
+    present(&mut ui);
+    ui.set_animate(true);
+
+    wheel(&mut ui, Wheel::Lines(-3.0));
+    assert_eq!(list(&ui).offset, 0.0);
+    assert!(ui.animating());
+
+    // The glide starts at the next tick, so an idle gap before the wheel is not skipped.
+    ui.tick(at(1000));
+    assert_eq!(list(&ui).offset, 0.0);
+    assert_eq!(ui.deadline(), Some(at(1016)));
+    ui.tick(at(1075));
+    assert_eq!(list(&ui).offset, 78.75);
+    assert!(ui.needs_frame());
+
+    // Another notch extends the target from where the content is.
+    wheel(&mut ui, Wheel::Lines(-3.0));
+    ui.tick(at(1075));
+    ui.tick(at(1149));
+    assert!(list(&ui).offset > 160.0 && list(&ui).offset < 180.0);
+    ui.tick(at(1225));
+    assert_eq!(list(&ui).offset, 180.0);
+    assert!(!ui.animating());
+    assert_eq!(ui.deadline(), None);
+
+    // Turning animation off finishes a glide at once.
+    wheel(&mut ui, Wheel::Lines(-3.0));
+    ui.tick(at(1300));
+    ui.set_animate(false);
+    assert_eq!(list(&ui).offset, 270.0);
+    assert!(!ui.animating());
+}
+
+#[test]
+fn keyboard_scrolling_cancels_a_glide() {
+    let mut ui = rows(100);
+    present(&mut ui);
+    ui.set_animate(true);
+    key(&mut ui, VirtualKey::Tab, false);
+
+    wheel(&mut ui, Wheel::Lines(-3.0));
+    ui.tick(at(2000));
+    ui.tick(at(2075));
+    key(&mut ui, VirtualKey::Home, false);
+    ui.tick(at(2300));
+    assert_eq!(list(&ui).offset, 0.0);
+    assert!(!ui.animating());
+}
+
+#[test]
+fn wheel_chains_from_the_inner_target_during_a_glide() {
+    let mut ui = scroller(true);
+    wheel_at(&mut ui, Vector2::new(50.0, 150.0), -25.0);
+    assert_eq!(offsets(&ui), [400.0, 0.0]);
+    ui.set_animate(true);
+
+    // The inner view is still at its start, but heading for its end, so the next notch goes
+    // to the outer view.
+    wheel_at(&mut ui, Vector2::new(50.0, 50.0), -10.0);
+    wheel_at(&mut ui, Vector2::new(50.0, 50.0), -1.0);
+    ui.tick(at(3000));
+    ui.tick(at(3200));
+    assert_eq!(offsets(&ui), [416.0, 100.0]);
+}
+
+pub(super) fn fading_button(_: bool) -> Element {
+    column()
+        .align(Align::Start)
+        .child(
+            row()
+                .width(Length::Fixed(100.0))
+                .height(Length::Fixed(40.0))
+                .padding(5.0)
+                .align(Align::Start)
+                .style(Style::new().fill(Color::rgb(255, 0, 0)))
+                .hover(Style::new().fill(Color::rgb(0, 0, 255)))
+                .on_click(Callback::new(|()| {}))
+                .child(
+                    row()
+                        .width(Length::Fixed(20.0))
+                        .height(Length::Fixed(20.0))
+                        .hover(Style::new().fill(Color::rgb(0, 255, 0))),
+                ),
+        )
+        .into()
+}
+
+#[test]
+fn state_styles_fade_between_states() {
+    let mut ui = fixed(fading_button);
+    ui.set_animate(true);
+    let points = [(90, 30), (15, 15)];
+    let (red, blue, green) = ([255, 0, 0], [0, 0, 255], [0, 255, 0]);
+
+    ui.tick(at(5000));
+    assert_eq!(colors(&mut ui, points), [red, red]);
+    assert!(!ui.animating());
+
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 30.0)));
+    ui.tick(at(5000));
+    assert_eq!(colors(&mut ui, points), [red, red]);
+    assert!(ui.animating());
+    assert_eq!(ui.deadline(), Some(at(5016)));
+
+    // Halfway, the outer fill is between red and blue, and the inner stack, which has no resting
+    // fill, fades in over it with its parent.
+    ui.tick(at(5041));
+    assert!(ui.needs_frame());
+    let [outer, inner] = colors(&mut ui, points);
+    assert!((110..150).contains(&outer[0]) && (110..150).contains(&outer[2]));
+    assert_eq!(outer[1], 0);
+    assert!(inner[1] > 100 && inner[1] < 255 && inner[0] < outer[0]);
+
+    ui.tick(at(5083));
+    assert_eq!(colors(&mut ui, points), [blue, green]);
+    assert!(!ui.animating());
+    assert_eq!(ui.deadline(), None);
+
+    // Without animation, changes are immediate.
+    ui.set_animate(false);
+    send(&mut ui, Event::PointerMove(Vector2::new(200.0, 200.0)));
+    ui.tick(at(5100));
+    assert_eq!(colors(&mut ui, points), [red, red]);
+    assert!(!ui.animating());
+}
+
+#[test]
+fn turning_animation_off_finishes_a_fade() {
+    let mut ui = fixed(fading_button);
+    ui.set_animate(true);
+    let points = [(90, 30)];
+    ui.tick(at(6000));
+    colors(&mut ui, points);
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 30.0)));
+    ui.tick(at(6040));
+    colors(&mut ui, points);
+    ui.set_animate(false);
+    assert!(ui.needs_frame());
+    assert_eq!(colors(&mut ui, points), [[0, 0, 255]]);
+    assert!(!ui.animating());
+}
