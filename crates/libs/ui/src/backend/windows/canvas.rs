@@ -73,6 +73,13 @@ impl CanvasContext<'_> {
         self.requested.set(true);
         self.draw.request_frame();
     }
+
+    /// Resolves a theme color role. A change of theme, such as to dark mode or high contrast,
+    /// redraws the canvas.
+    pub fn color(&self, color: Color) -> ColorF {
+        let color = self.draw.palette.resolve(color);
+        ColorF::new(color.r, color.g, color.b, color.a)
+    }
 }
 
 impl<'a> std::ops::Deref for CanvasContext<'a> {
@@ -89,6 +96,8 @@ struct Target {
     surface: RenderTarget,
     scale: f32,
     requested: bool,
+    /// The palette at the last draw, which [`CanvasContext::color`] resolved roles from.
+    palette: theme::Palette,
 }
 
 fn draw_canvas(
@@ -131,11 +140,13 @@ fn draw_canvas(
             surface: image,
             scale,
             requested: false,
+            palette: draw.palette.clone(),
         };
         (target, true)
     };
-    if changed || declared || target.requested {
+    if changed || declared || target.requested || target.palette != *draw.palette {
         target.requested = false;
+        target.palette = draw.palette.clone();
         target.surface.draw(|session| {
             session.set_transform(&Matrix3x2::identity());
             session.clear(ColorF::TRANSPARENT);

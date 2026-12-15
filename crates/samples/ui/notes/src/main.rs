@@ -154,7 +154,7 @@ impl Notes {
     fn flush(&mut self, cx: &Context<Self>) {
         let (path, written) = (self.path.clone(), Arc::clone(&self.written));
         let (generation, contents) = (self.generation, self.contents());
-        let work = cx.background(move || save(&path, &written, generation, &contents));
+        let work = background(move || save(&path, &written, generation, &contents));
         self.status = Status::Saving;
         self.task = Some(cx.spawn(async move { Message::Saved(generation, work.await) }));
     }
@@ -280,7 +280,7 @@ impl Component for Notes {
                 self.file_task = Some(cx.spawn(async move { Message::ImportFrom(choice.await) }));
             }
             Message::ImportFrom(Ok(Some(path))) => {
-                let work = cx.background(move || {
+                let work = background(move || {
                     std::fs::read_to_string(&path).map_err(|error| error.to_string())
                 });
                 self.file_task = Some(cx.spawn(async move { Message::Imported(work.await) }));
@@ -315,7 +315,7 @@ impl Component for Notes {
             Message::ExportTo(id, Ok(Some(path))) => match self.index(id) {
                 Some(index) => {
                     let text = self.notes[index].text.clone();
-                    let work = cx.background(move || {
+                    let work = background(move || {
                         std::fs::write(&path, text).map_err(|error| error.to_string())
                     });
                     self.file_task = Some(cx.spawn(async move { Message::Exported(work.await) }));

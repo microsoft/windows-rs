@@ -66,5 +66,5 @@ pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};
 pub use paint::Draw;
 pub use style::{Color, Style};
-pub use task::{Background, Task, Timer};
+pub use task::{Background, Task, Timer, background};
 pub use windows_core::Result;

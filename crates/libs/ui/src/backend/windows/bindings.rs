@@ -1,4 +1,7 @@
+windows_core::link!("kernel32.dll" "system" fn CancelWaitableTimer(htimer : HANDLE) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn CloseClipboard() -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
+windows_core::link!("kernel32.dll" "system" fn CreateWaitableTimerExW(lptimerattributes : LPSECURITY_ATTRIBUTES, lptimername : windows_core::PCWSTR, dwflags : DWORD, dwdesiredaccess : DWORD) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
 windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
 windows_core::link!("user32.dll" "system" fn DestroyWindow(hwnd : HWND) -> windows_core::BOOL);
@@ -37,7 +40,6 @@ windows_core::link!("imm32.dll" "system" fn ImmReleaseContext(param0 : HWND, par
 windows_core::link!("imm32.dll" "system" fn ImmSetCandidateWindow(param0 : HIMC, lpcandidate : LPCANDIDATEFORM) -> windows_core::BOOL);
 windows_core::link!("imm32.dll" "system" fn ImmSetCompositionWindow(param0 : HIMC, lpcompform : LPCOMPOSITIONFORM) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsClipboardFormatAvailable(format : UINT) -> windows_core::BOOL);
-windows_core::link!("user32.dll" "system" fn KillTimer(hwnd : HWND, uidevent : UINT_PTR) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
 windows_core::link!("user32.dll" "system" fn MsgWaitForMultipleObjectsEx(ncount : DWORD, phandles : *const HANDLE, dwmilliseconds : DWORD, dwwakemask : DWORD, dwflags : DWORD) -> DWORD);
 windows_core::link!("user32.dll" "system" fn OpenClipboard(hwndnewowner : HWND) -> windows_core::BOOL);
@@ -51,7 +53,7 @@ windows_core::link!("user32.dll" "system" fn SetCapture(hwnd : HWND) -> HWND);
 windows_core::link!("user32.dll" "system" fn SetClipboardData(uformat : UINT, hmem : HANDLE) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn SetCursor(hcursor : HCURSOR) -> HCURSOR);
 windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value : DPI_AWARENESS_CONTEXT) -> windows_core::BOOL);
-windows_core::link!("user32.dll" "system" fn SetTimer(hwnd : HWND, nidevent : UINT_PTR, uelapse : UINT, lptimerfunc : TIMERPROC) -> UINT_PTR);
+windows_core::link!("kernel32.dll" "system" fn SetWaitableTimer(htimer : HANDLE, lpduetime : *const LARGE_INTEGER, lperiod : LONG, pfncompletionroutine : PTIMERAPCROUTINE, lpargtocompletionroutine : LPVOID, fresume : windows_core::BOOL) -> windows_core::BOOL);
 #[cfg(target_arch = "x86")]
 windows_core::link!("user32.dll" "system" "SetWindowLongW" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG) -> LONG);
 #[cfg(any(
@@ -114,6 +116,7 @@ impl Default for CREATESTRUCTW {
         unsafe { core::mem::zeroed() }
     }
 }
+pub const CREATE_WAITABLE_TIMER_HIGH_RESOLUTION: i32 = 2;
 pub const CS_HREDRAW: i32 = 2;
 pub const CS_VREDRAW: i32 = 1;
 pub const CW_USEDEFAULT: i32 = -2147483648;
@@ -193,7 +196,32 @@ pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
 pub const IDC_HAND: windows_core::PCWSTR = windows_core::PCWSTR(32649 as _);
 pub const IDC_IBEAM: windows_core::PCWSTR = windows_core::PCWSTR(32513 as _);
 pub const ISC_SHOWUICOMPOSITIONWINDOW: u32 = 2147483648;
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union LARGE_INTEGER {
+    pub Anonymous: LARGE_INTEGER_0,
+    pub u: LARGE_INTEGER_1,
+    pub QuadPart: LONGLONG,
+}
+impl Default for LARGE_INTEGER {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LARGE_INTEGER_0 {
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LARGE_INTEGER_1 {
+    pub LowPart: DWORD,
+    pub HighPart: LONG,
+}
 pub type LONG = i32;
+pub type LONGLONG = i64;
 #[cfg_attr(target_arch = "x86", allow(dead_code))]
 pub type LONG_PTR = isize;
 pub type LPARAM = isize;
@@ -204,6 +232,7 @@ pub type LPDWORD = *mut u32;
 pub type LPMSG = *mut MSG;
 pub type LPPOINT = *mut POINT;
 pub type LPRECT = *mut RECT;
+pub type LPSECURITY_ATTRIBUTES = *mut SECURITY_ATTRIBUTES;
 pub type LPTRACKMOUSEEVENT = *mut TRACKMOUSEEVENT;
 pub type LPVOID = *mut core::ffi::c_void;
 pub type LRESULT = isize;
@@ -233,6 +262,13 @@ pub struct POINT {
     pub x: LONG,
     pub y: LONG,
 }
+pub type PTIMERAPCROUTINE = Option<
+    unsafe extern "system" fn(
+        lpargtocompletionroutine: LPVOID,
+        dwtimerlowvalue: DWORD,
+        dwtimerhighvalue: DWORD,
+    ),
+>;
 pub type PVOID = *mut core::ffi::c_void;
 pub const QS_ALLINPUT: i32 = 7423;
 #[repr(C)]
@@ -244,6 +280,18 @@ pub struct RECT {
     pub bottom: LONG,
 }
 pub const RRF_RT_REG_DWORD: i32 = 16;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SECURITY_ATTRIBUTES {
+    pub nLength: DWORD,
+    pub lpSecurityDescriptor: LPVOID,
+    pub bInheritHandle: windows_core::BOOL,
+}
+impl Default for SECURITY_ATTRIBUTES {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+}
 pub type SHORT = i16;
 pub type SIZE_T = usize;
 pub const SM_CXDOUBLECLK: i32 = 36;
@@ -258,8 +306,8 @@ pub const SW_HIDE: i32 = 0;
 pub const SW_SHOWMAXIMIZED: i32 = 3;
 pub const SW_SHOWMINIMIZED: i32 = 2;
 pub const SW_SHOWNORMAL: i32 = 1;
-pub type TIMERPROC =
-    Option<unsafe extern "system" fn(param0: HWND, param1: UINT, param2: UINT_PTR, param3: DWORD)>;
+pub const SYNCHRONIZE: i32 = 1048576;
+pub const TIMER_MODIFY_STATE: i32 = 2;
 pub const TME_LEAVE: i32 = 2;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -275,7 +323,6 @@ impl Default for TRACKMOUSEEVENT {
     }
 }
 pub type UINT = u32;
-pub type UINT_PTR = usize;
 pub const VK_BACK: i32 = 8;
 pub const VK_CONTROL: i32 = 17;
 pub const VK_DELETE: i32 = 46;
@@ -295,6 +342,7 @@ pub const VK_SPACE: i32 = 32;
 pub const VK_TAB: i32 = 9;
 pub const VK_UP: i32 = 38;
 pub const WAIT_FAILED: DWORD = 4294967295;
+pub const WAIT_OBJECT_0: windows_core::NTSTATUS = windows_core::NTSTATUS(0x0_u32 as _);
 pub const WHEEL_DELTA: i32 = 120;
 pub const WHEEL_PAGESCROLL: u32 = 4294967295;
 #[repr(C)]

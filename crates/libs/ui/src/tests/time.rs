@@ -58,7 +58,7 @@ impl Component for Clock {
                     .detach();
             }
             ClockMessage::Background(value, gate) => {
-                let work = context.background(move || {
+                let work = background(move || {
                     gate.recv().unwrap();
                     value * 2
                 });

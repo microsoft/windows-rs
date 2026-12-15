@@ -92,11 +92,13 @@ pub(super) enum Next {
 }
 
 /// Runs the message loop until `WM_QUIT` or until `render` returns [`Next::Exit`], calling
-/// `render` whenever no messages are pending. The wait also returns for messages sent from other
-/// threads, which it handles internally, so their effects are drawn.
-pub(super) fn run(mut render: impl FnMut() -> Result<Next>) -> Result<()> {
+/// `render` whenever no messages are pending, with whether `timer` was signaled since the last
+/// call. The wait also returns for messages sent from other threads, which it handles
+/// internally, so their effects are drawn.
+pub(super) fn run(timer: HANDLE, mut render: impl FnMut(bool) -> Result<Next>) -> Result<()> {
     unsafe {
         let mut message = MSG::default();
+        let mut fired = false;
         loop {
             while PeekMessageW(&mut message, core::ptr::null_mut(), 0, 0, PM_REMOVE as u32)
                 .as_bool()
@@ -107,21 +109,22 @@ pub(super) fn run(mut render: impl FnMut() -> Result<Next>) -> Result<()> {
                 _ = TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
-            let wait = match render()? {
+            let wait = match render(core::mem::take(&mut fired))? {
                 Next::Frame => false,
                 Next::Wait => true,
                 Next::Exit => return Ok(()),
             };
-            if wait
-                && MsgWaitForMultipleObjectsEx(
-                    0,
-                    core::ptr::null(),
+            if wait {
+                match MsgWaitForMultipleObjectsEx(
+                    1,
+                    &timer,
                     u32::MAX,
                     QS_ALLINPUT as u32,
                     MWMO_INPUTAVAILABLE as u32,
-                ) == WAIT_FAILED
-            {
-                return Err(Error::from_thread());
+                ) {
+                    WAIT_FAILED => return Err(Error::from_thread()),
+                    result => fired = result == WAIT_OBJECT_0.0 as u32,
+                }
             }
         }
     }

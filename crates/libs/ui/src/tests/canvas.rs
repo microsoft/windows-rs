@@ -103,6 +103,30 @@ fn plots_share_one_cached_surface_and_only_redraw_when_invalidated() {
 }
 
 #[test]
+fn theme_changes_redraw_with_resolved_roles() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut ui = scene({
+        let log = Rc::clone(&log);
+        move |ctx| {
+            log.borrow_mut().push(ctx.color(Color::Text));
+            Ok(())
+        }
+    });
+    render(&mut ui, &device, &target).unwrap();
+    ui.invalidate(MAIN);
+    render(&mut ui, &device, &target).unwrap();
+    ui.set_palette(theme::DARK);
+    render(&mut ui, &device, &target).unwrap();
+    let rgba = |color: Rgba| ColorF::new(color.r, color.g, color.b, color.a);
+    assert_eq!(
+        *log.borrow(),
+        [rgba(theme::LIGHT.text), rgba(theme::DARK.text)]
+    );
+}
+
+#[test]
 fn animation_reuses_the_surface_and_stops_without_another_request() {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();

@@ -55,8 +55,9 @@ fn main() -> Result<()> {
 ```
 
 `update` receives a `Context` for asynchronous work. `spawn` runs a future on the UI thread and
-delivers its output as a message; dropping the returned `Task` cancels it. `timer` and
-`background` provide futures for delays and for work on another thread.
+delivers its output as a message; dropping the returned `Task` cancels it. `timer` provides a
+future for a delay, and the free function `background` one for work on another thread, which a
+task can start after awaiting a timer.
 
 A component can hold others as fields. The parent passes each child a context from
 `ViewContext::child` in `view` and `Context::child` in `update`, which map the child's messages into

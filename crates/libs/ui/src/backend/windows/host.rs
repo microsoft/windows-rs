@@ -11,9 +11,6 @@ use windows_core::{PCWSTR, w};
 /// Posted by task wakers so the frame loop runs the tasks.
 const WM_WAKE: i32 = WM_APP;
 
-/// The timer that wakes the frame loop at the next task deadline.
-const DEADLINE_TIMER: usize = 1;
-
 /// Shows the windows `component` declares and runs the message loop until the application ends.
 pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
     let wake = Arc::new(WakeWindow(AtomicUsize::new(0)));
@@ -33,8 +30,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
             ui,
             app,
             wake,
-            messages,
-            deadline: None,
+            timer: DeadlineTimer::new()?,
             natives: Vec::new(),
             waiting: Vec::new(),
             started: false,
@@ -45,7 +41,8 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
     });
     apply_theme(&host);
 
-    let result = window::run(|| frame(&host));
+    let timer = host.borrow().timer.handle;
+    let result = window::run(timer, |fired| frame(&host, fired));
 
     // The loop ends with windows open when the application exits or fails.
     let natives = std::mem::take(&mut host.borrow_mut().natives);
@@ -58,7 +55,10 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
 }
 
 /// Runs tasks, follows the declared windows, and draws each window that needs a frame.
-fn frame<C: Component>(host: &Rc<HostCell<C>>) -> Result<window::Next> {
+fn frame<C: Component>(host: &Rc<HostCell<C>>, fired: bool) -> Result<window::Next> {
+    if fired {
+        host.borrow_mut().timer.fired();
+    }
     // Input received during a nested modal loop is applied before the tasks it can affect.
     replay(host);
     // Tasks and timers run first, so focus they request is settled before drawing.
@@ -429,10 +429,7 @@ struct Host<C: Component> {
     ui: Ui<C>,
     app: Application,
     wake: Arc<WakeWindow>,
-    /// The message-only window that receives wakes and the deadline timer and owns the clipboard.
-    messages: HWND,
-    /// The deadline the timer is set for.
-    deadline: Option<Instant>,
+    timer: DeadlineTimer,
     /// The windows created for the declared windows, until the view stops declaring them.
     natives: Vec<Native>,
     /// File dialogs waiting for their owner's open dialog to close.
@@ -598,29 +595,77 @@ impl<C: Component> Host<C> {
     /// Advances the clock, running tasks and timers that are due.
     fn tick(&mut self) {
         self.ui.tick(Instant::now());
-        self.schedule();
+        self.timer.set(self.ui.deadline());
+    }
+}
+
+/// The waitable timer that wakes the frame loop at the next task deadline. Window timers round to
+/// the system timer tick, about 15.6 ms, and can fire before their due time.
+struct DeadlineTimer {
+    handle: HANDLE,
+    /// The deadline the timer is set for, or `None` once it has fired or been canceled.
+    armed: Option<Instant>,
+}
+
+impl DeadlineTimer {
+    fn new() -> Result<Self> {
+        let access = (TIMER_MODIFY_STATE | SYNCHRONIZE) as u32;
+        let create = |flags: i32| unsafe {
+            CreateWaitableTimerExW(core::ptr::null_mut(), PCWSTR::null(), flags as u32, access)
+        };
+        let mut handle = create(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION);
+        if handle.is_null() {
+            // High resolution timers need Windows 10 1803.
+            handle = create(0);
+        }
+        if handle.is_null() {
+            return Err(Error::from_thread());
+        }
+        Ok(Self {
+            handle,
+            armed: None,
+        })
     }
 
-    /// Sets the timer for the next task deadline, rounding up so it does not fire early.
-    fn schedule(&mut self) {
-        let deadline = self.ui.deadline();
-        if deadline == self.deadline {
+    /// Sets the timer for `deadline`. A timer that fired is set again even for the same
+    /// deadline, since it may have fired before the clock reached it.
+    fn set(&mut self, deadline: Option<Instant>) {
+        if deadline == self.armed {
             return;
         }
-        self.deadline = deadline;
+        self.armed = deadline;
         unsafe {
             match deadline {
                 Some(deadline) => {
                     let wait = deadline.saturating_duration_since(Instant::now());
-                    let ms = wait.as_micros().div_ceil(1000).clamp(1, u32::MAX as u128) as u32;
-                    // A repeating timer: if it fires before the deadline is reached, it fires
-                    // again rather than leaving the deadline unserviced.
-                    let id = SetTimer(self.messages, DEADLINE_TIMER, ms, None);
-                    assert_ne!(id, 0, "{}", Error::from_thread());
+                    // Negative due times are relative, in 100 ns units.
+                    let ticks = wait.as_nanos().div_ceil(100).clamp(1, i64::MAX as u128) as i64;
+                    let due = LARGE_INTEGER { QuadPart: -ticks };
+                    SetWaitableTimer(
+                        self.handle,
+                        &due,
+                        0,
+                        None,
+                        core::ptr::null_mut(),
+                        false.into(),
+                    )
+                    .ok()
+                    .unwrap();
                 }
-                None => _ = KillTimer(self.messages, DEADLINE_TIMER),
+                None => CancelWaitableTimer(self.handle).ok().unwrap(),
             }
         }
+    }
+
+    /// Records that the timer fired.
+    fn fired(&mut self) {
+        self.armed = None;
+    }
+}
+
+impl Drop for DeadlineTimer {
+    fn drop(&mut self) {
+        unsafe { _ = CloseHandle(self.handle) };
     }
 }
 

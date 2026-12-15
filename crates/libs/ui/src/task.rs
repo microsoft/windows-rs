@@ -259,28 +259,30 @@ impl Drop for Timer {
     }
 }
 
-/// The result of work running on another thread.
+/// The result of work started with [`background`].
 pub struct Background<T> {
     state: Arc<Mutex<(Option<T>, Option<Waker>)>>,
 }
 
-impl<T: Send + 'static> Background<T> {
-    pub(crate) fn new(work: impl FnOnce() -> T + Send + 'static) -> Self {
-        let state = Arc::new(Mutex::new((None, None::<Waker>)));
-        let shared = Arc::clone(&state);
-        spawn_background(Box::new(move || {
-            let value = work();
-            let waker = {
-                let mut state = shared.lock().unwrap();
-                state.0 = Some(value);
-                state.1.take()
-            };
-            if let Some(waker) = waker {
-                waker.wake();
-            }
-        }));
-        Self { state }
-    }
+/// Runs `work` on a background thread now and returns a future for its result. Dropping the
+/// future discards the result; the work still runs to completion. Inside a
+/// [task](Context::spawn), this starts work after what the task awaited first, such as a
+/// [timer](Context::timer), so the task delivers one message for both.
+pub fn background<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Background<T> {
+    let state = Arc::new(Mutex::new((None, None::<Waker>)));
+    let shared = Arc::clone(&state);
+    spawn_background(Box::new(move || {
+        let value = work();
+        let waker = {
+            let mut state = shared.lock().unwrap();
+            state.0 = Some(value);
+            state.1.take()
+        };
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    }));
+    Background { state }
 }
 
 impl<T> Future for Background<T> {

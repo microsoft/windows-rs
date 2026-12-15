@@ -338,15 +338,19 @@ Design rules:
   UTF-8 bytes. IME uses IMM32 inline composition.
 - Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`;
   dropping it cancels the future and discards its result if still queued, checked at delivery since
-  an earlier message in the batch may drop it), `timer`, and `background`. The single-threaded
-  executor in `task.rs` runs on a clock the host passes to `Ui::tick`; the core never reads the real
-  clock, so tests use virtual instants. The Windows host ticks in each frame, posts `WM_APP` from
-  wakers to a message-only window, and sets a Win32 timer on it for `Ui::deadline`; that window also
-  owns the clipboard, so none of them depends on a declared window. Drop removed futures outside
-  executor borrows. A turn (`Ui::update`, `Ui::tick`) delivers the queued messages, polls the tasks
-  ready at its start once, and delivers their messages; work raised meanwhile waits for the next
-  turn and `Ui::busy` makes the host render again after pending input, so a self-waking task or
-  message chain cannot starve input or drawing.
+  an earlier message in the batch may drop it) and `timer`; the free function `background` runs
+  work on another thread, so a task can start it after a timer and deliver one message. Every
+  delivered message rebuilds, lays out, and paints the view, so a cycle should deliver one message.
+  The single-threaded executor in `task.rs` runs on a clock the host passes to `Ui::tick`; the core
+  never reads the real clock, so tests use virtual instants. The Windows host ticks in each frame
+  and posts `WM_APP` from wakers to a message-only window that also owns the clipboard, so neither
+  depends on a declared window. For `Ui::deadline` it sets a high-resolution waitable timer that
+  the loop waits on with the message queue; window timers round to the 15.6 ms system tick and can
+  fire early, and once it fires the host sets it again even for the same deadline. Drop removed
+  futures outside executor borrows. A turn (`Ui::update`, `Ui::tick`) delivers the queued
+  messages, polls the tasks ready at its start once, and delivers their messages; work raised
+  meanwhile waits for the next turn and `Ui::busy` makes the host render again after pending
+  input, so a self-waking task or message chain cannot starve input or drawing.
 - The Windows backend owns its window class, window procedure, and frame loop
   (`backend/windows/window.rs`), not windows-window: the host receives messages from
   `WM_NCCREATE`, and the loop renders after every message. It waits with
@@ -373,7 +377,9 @@ Design rules:
   a retained offscreen target on the window's device. It draws again only on a new declaration,
   `request_frame`, or a size, scale, or device change, and otherwise composites the last image.
   The core holds each drawing's backend resources as an opaque `Retained` slot; a paint that does
-  not take them back, or a fully clipped drawing, drops them.
+  not take them back, or a fully clipped drawing, drops them. `CanvasContext::color` resolves a
+  theme role, and a palette change redraws the canvas. Draw many small plots in one canvas with
+  batched paths rather than a canvas each: each canvas has its own target and Direct2D context.
 - Lean on the platform text engine (DirectWrite, later CoreText) for shaping, wrapping, bidi,
   fallback, and rendering instead of reimplementing GPUI's line wrapper and glyph atlas. The
   retained tree is the layout cache.
@@ -594,6 +600,26 @@ windows-ui now wins resize by 15-25x at 10 MB and keeps its startup wall-time, s
 memory lead. Typing at 10 MB is level. Startup CPU at 10 MB is 1.6-2.7x Zed's, which wraps in
 the background after showing the file.
 
+Task Manager Performance page (`crates/samples/ui/task-manager` vs
+`crates/samples/reactor/task-manager --logical`, a 128-processor replay of 150 samples, release,
+144 DPI, quiet machine, medians of 3):
+
+| Case | Interval | Wall | CPU | Peak working set | GPU memory |
+| --- | --- | --- | --- | --- | --- |
+| windows-ui, one canvas | 100 ms | 15.3 s | 906 ms | 57 MB | 23 MB |
+| windows-ui, a canvas per plot | 100 ms | 15.3 s | 2641 ms | 59 MB | 27 MB |
+| windows-ui, a `drawing` per plot | 100 ms | 15.3 s | 1422 ms | 58 MB | 19 MB |
+| Reactor | 100 ms | 16.6 s | 1781 ms | 132 MB | 51 MB |
+| windows-ui, one canvas | 1 ms | 2.8 s | 812 ms | 65 MB | 23 MB |
+| Reactor | 1 ms | 3.0 s | 1766 ms | 144 MB | 60 MB |
+
+At 1 ms every case is bound by the 60 Hz display. Per frame, one canvas with three batched paths
+(grid, fill, line) and 128 labels costs 5.2 ms of CPU; labels are 0.85 ms of it. A canvas per plot
+costs 14.6 ms and a `drawing` per plot 7.3 ms. The sample keeps the one-canvas chart. Two fixes
+came from this workload: the deadline timer (a `SetTimer` deadline fired 5-30 ms late, sometimes
+early and then a whole period late; 150 samples at 100 ms took 19-21 s) and one message per
+sampling cycle (a timer message and a sample message painted every sample twice).
+
 Risks and stress points. Reactor's churn concentrated in event lifetime and teardown, list
 reconciliation, controlled values, and dialogs/popups/windows (see the WinUI wishlist gist and the
 open Reactor issues). Drawing the controls removes the WinUI-owned half of each; the inherent half
@@ -688,6 +714,8 @@ Roadmap:
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images, custom drawing, and grid layout, context menus, submenus, and menu bar, file dialogs (done), access keys, shadows | In progress |
 | Table/tree control (the Canvas details-control goal) | After M11 |
+| Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
+| Task Manager sample: Processes page and the rest of a Task Manager replacement | With the table control |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |

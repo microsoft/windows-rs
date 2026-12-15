@@ -1,0 +1,19 @@
+[package]
+name = "sample_ui_task_manager"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+windows-canvas = { workspace = true }
+windows-core = { workspace = true }
+windows-text = { workspace = true }
+windows-ui = { workspace = true, features = ["accessibility"] }
+
+[build-dependencies]
+windows-bindgen = { workspace = true }
+
+[lints]
+workspace = true

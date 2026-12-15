@@ -6,7 +6,9 @@
     CF_UNICODETEXT
     CFS_EXCLUDE
     CFS_POINT
+    CancelWaitableTimer
     CloseClipboard
+    CloseHandle
     COLOR_GRAYTEXT
     COLOR_HIGHLIGHT
     COLOR_HIGHLIGHTTEXT
@@ -15,7 +17,9 @@
     COLOR_WINDOWTEXT
     COMPOSITIONFORM
     CPS_CANCEL
+    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
     CREATESTRUCTW
+    CreateWaitableTimerExW
     CreateWindowExW
     CS_HREDRAW
     CS_VREDRAW
@@ -67,7 +71,6 @@
     ImmSetCompositionWindow
     ISC_SHOWUICOMPOSITIONWINDOW
     IsClipboardFormatAvailable
-    KillTimer
     LoadCursorW
     MK_SHIFT
     MSG
@@ -88,7 +91,7 @@
     SetClipboardData
     SetCursor
     SetProcessDpiAwarenessContext
-    SetTimer
+    SetWaitableTimer
     SetWindowLongPtrW
     SetWindowPlacement
     SetWindowPos
@@ -100,6 +103,7 @@
     SPI_GETHIGHCONTRAST
     SPI_GETWHEELSCROLLLINES
     SW_HIDE
+    SYNCHRONIZE
     SW_SHOWMAXIMIZED
     SW_SHOWMINIMIZED
     SW_SHOWNORMAL
@@ -107,6 +111,7 @@
     SWP_NOMOVE
     SWP_NOZORDER
     SystemParametersInfoW
+    TIMER_MODIFY_STATE
     TME_LEAVE
     TrackMouseEvent
     TranslateMessage
@@ -130,6 +135,7 @@
     VK_TAB
     VK_UP
     WAIT_FAILED
+    WAIT_OBJECT_0
     WHEEL_DELTA
     WHEEL_PAGESCROLL
     WINDOWPLACEMENT

@@ -417,7 +417,7 @@ impl Component for Tasks {
             }
             TasksMessage::Count => {
                 if self.counting.take().is_none() {
-                    let work = cx.background(|| count_primes(PRIME_LIMIT));
+                    let work = background(|| count_primes(PRIME_LIMIT));
                     self.counting =
                         Some(cx.spawn(async move { TasksMessage::Counted(work.await) }));
                     self.primes = None;

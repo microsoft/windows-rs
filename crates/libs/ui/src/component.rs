@@ -247,13 +247,4 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     pub fn choose_file(&self, dialog: FileDialog) -> FileChoice {
         FileChoice::new(dialog, self.files)
     }
-
-    /// Runs `work` on a background thread and returns a future for its result. Dropping the
-    /// future discards the result; the work still runs to completion.
-    pub fn background<T: Send + 'static>(
-        &self,
-        work: impl FnOnce() -> T + Send + 'static,
-    ) -> Background<T> {
-        Background::new(work)
-    }
 }

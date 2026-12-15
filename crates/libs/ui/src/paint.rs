@@ -43,7 +43,7 @@ impl Painter<'_> {
 /// offset it by half its width for a crisp line.
 pub struct Draw<'a> {
     pub(crate) surface: &'a dyn Surface,
-    palette: &'a theme::Palette,
+    pub(crate) palette: &'a theme::Palette,
     pub(crate) bounds: Rect,
     scale: f32,
     /// The resources the backend kept at the drawing's last paint, dropped unless taken.
