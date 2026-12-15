@@ -14,7 +14,7 @@ fn main() {
             "CLSCTX_INPROC_SERVER",
             "CUIAutomation",
             "IUIAutomation::{ElementFromPoint,GetRootElement,CreatePropertyCondition,CreateTrueCondition,AddAutomationEventHandler,AddPropertyChangedEventHandlerNativeArray,AddStructureChangedEventHandler,RemoveAllEventHandlers}",
-            "IUIAutomationElement::{FindFirst,FindAll,CurrentName,CurrentAutomationId,CurrentControlType,CurrentIsEnabled,CurrentIsOffscreen,CurrentNativeWindowHandle,CurrentBoundingRectangle,GetCurrentPatternAs,GetCurrentPropertyValue}",
+            "IUIAutomationElement::{FindFirst,FindAll,CurrentName,CurrentAutomationId,CurrentControlType,CurrentIsEnabled,CurrentIsOffscreen,CurrentNativeWindowHandle,CurrentBoundingRectangle,CurrentHasKeyboardFocus,GetCurrentPatternAs,GetCurrentPropertyValue,SetFocus}",
             "IUIAutomationElementArray::{Length,GetElement}",
             "IUIAutomationInvokePattern::Invoke",
             "IUIAutomationSelectionItemPattern::{Select,CurrentSelectionContainer}",
@@ -98,6 +98,20 @@ fn main() {
             "DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2",
             "WM_CLOSE",
             "WM_ENDSESSION",
+            "GetWindowRect",
+            "IsWindow",
+            "IsWindowEnabled",
+            "SC_CLOSE",
+            "SetWindowPos",
+            "SWP_NOACTIVATE",
+            "SWP_NOMOVE",
+            "SWP_NOZORDER",
+            "WM_SYSCOMMAND",
         ])
+        .write();
+
+    windows_bindgen::builder()
+        .output(std::path::Path::new(&std::env::var_os("OUT_DIR").unwrap()).join("modal.rs"))
+        .filters(["GetActiveWindow", "MessageBoxW", "MB_OK"])
         .write();
 }

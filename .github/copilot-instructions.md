@@ -622,6 +622,16 @@ Window rules that keep #5440-class failures out (implemented in M11a; keep them)
   (owner disabling, focus return, z-order, no taskbar button) are not built; every window is an
   independent top-level window. System file dialogs are the exception: the OS owns them, on their
   own thread.
+- Nested modal loops in application code (a message box, a native dialog, a nested
+  `Application::run`) do not reenter it. While application code runs (`HostCell::busy` in
+  `backend/windows/host.rs`), `receive` answers what each message needs now (default processing
+  for messages that need the host, such as `WM_GETOBJECT`; DPI rectangles) and queues its input.
+  Once the code returns, the queue is applied in order before newer input, so a close request
+  during the loop is honored afterwards. A destroyed window's queued input is dropped. During the
+  loop the application's state, frames, and UIA snapshot do not change, and `WM_ENDSESSION`
+  cannot run the application. The `test-ui-modal` fixture covers update, click handler, task, an
+  owned box, and a nested application; input order and replay without a later message are not
+  tested. Modal UI belongs off the UI thread, as the file dialogs are.
 - Pre-show configuration (owner, style, icon, hidden start, placement) is declared, not applied
   after creation through a native handle.
 
@@ -944,6 +954,17 @@ Only then assess the complete process-view replacement. Remove resolved items fr
 section rather than extending it into a change journal.
 
 #### Other native observations
+
+`test-ui` UIA client stall (`crates/tests/libs/ui/tests/automation.rs`): about 1 run in 4 of
+`file_dialogs_are_owned_and_close_with_their_task_or_owner` with the nested modal tests blocks a
+desktop `FindAll`/`FindFirst` for exactly 60 s. An ETW trace (`Microsoft-Windows-UIAutomationCore`)
+showed the test process's UIA event thread, which handles window creation for any registered
+handler, connecting to a transient `Internet Explorer_Hidden` window that was destroyed without
+answering (`ConnectUsingHwnd: NobodyThereEvent signaled` after the connection timeout) while
+holding the client lock. The fixture's UI thread was idle. The window's owner was not identified
+(it lives under 100 ms); the file dialog test, which ends with a shell dialog open, is the
+suspected source. Nested tests alone passed 25 of 25 runs. Find the owner before changing the
+harness; do not shorten the UIA connection timeout or retry.
 
 The `pointer_wheel_changed_delivers_delta` test in
 `crates/tests/libs/reactor/tests/ui/main.rs` once observed `+120` but not the following `-120`.

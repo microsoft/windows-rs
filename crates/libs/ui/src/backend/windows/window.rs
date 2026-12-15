@@ -6,7 +6,8 @@ use std::cell::Cell;
 use std::sync::OnceLock;
 use windows_core::{Error, PCWSTR};
 
-/// Receives a window's messages. Returns `None` for default processing.
+/// Receives a window's messages, including those that arrive while it is already handling one.
+/// Returns `None` for default processing.
 pub(super) trait Handler {
     fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize>;
 }
@@ -15,9 +16,6 @@ struct State {
     handler: Rc<dyn Handler>,
     /// The window procedure owns a reference from `WM_NCCREATE` until `WM_NCDESTROY`.
     attached: Cell<bool>,
-    /// A handler is running. Messages it causes, such as `WM_SIZE` from `SetWindowPos`, get
-    /// default processing rather than reentering it.
-    dispatching: Cell<bool>,
 }
 
 /// Creates a hidden top-level window whose messages, from `WM_NCCREATE` on, go to `handler`.
@@ -25,7 +23,6 @@ pub(super) fn create(title: &str, handler: Rc<dyn Handler>) -> Result<HWND> {
     let state = Rc::new(State {
         handler,
         attached: Cell::new(false),
-        dispatching: Cell::new(false),
     });
     let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
     unsafe {
@@ -165,15 +162,13 @@ unsafe extern "system" fn window_proc(
 
         let state = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const State;
         let mut result = None;
-        if !state.is_null() && !(*state).dispatching.get() {
+        if !state.is_null() {
             // Holds the state in case the handler destroys the window.
             Rc::increment_strong_count(state);
             let state = Rc::from_raw(state);
-            state.dispatching.set(true);
             // A panic here unwinds to this `extern "system"` boundary and aborts, rather than
             // crossing the system frames that called the window procedure.
             result = state.handler.message(hwnd, message, wparam, lparam);
-            state.dispatching.set(false);
         }
 
         if message == WM_NCDESTROY as u32 && !state.is_null() {
