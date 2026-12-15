@@ -3,6 +3,7 @@ use std::sync::Arc;
 use windows_canvas::*;
 
 mod access;
+mod contrast;
 mod controls;
 mod document;
 mod expand_access;

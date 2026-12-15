@@ -62,7 +62,12 @@ impl From<Expander> for Element {
                     .stroke(Color::ControlStroke)
                     .foreground(Color::Text),
             )
-            .hover(Style::new().fill(Color::ControlFillHover))
+            .hover(
+                Style::new()
+                    .fill(Color::ControlFillHover)
+                    .stroke(Color::ControlStrokeHover)
+                    .foreground(Color::TextHover),
+            )
             .pressed(
                 Style::new()
                     .fill(Color::ControlFillPressed)

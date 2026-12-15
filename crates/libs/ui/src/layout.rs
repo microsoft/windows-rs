@@ -28,15 +28,70 @@ fn length(axis: Axis, node: &Node) -> Length {
     }
 }
 
+/// What layout needs beyond the tree.
+#[derive(Clone, Copy)]
+pub(crate) struct Fit<'a> {
+    pub text_system: &'a TextSystem,
+    /// The width popup content is measured against.
+    pub window: f32,
+    /// Device pixels per layout unit. Desired sizes round up and bounds round to whole pixels,
+    /// so edges stay sharp and content keeps at least the size it measured.
+    pub scale: f32,
+}
+
+impl Fit<'_> {
+    fn ceil(&self, value: f32) -> f32 {
+        // The tolerance keeps float noise from adding a pixel to an exact size.
+        ((value * self.scale - 1e-3).ceil() / self.scale).max(0.0)
+    }
+
+    fn round(&self, value: f32) -> f32 {
+        (value * self.scale).round() / self.scale
+    }
+
+    fn snap(&self, rect: Rect) -> Rect {
+        Rect::new(
+            self.round(rect.left),
+            self.round(rect.top),
+            self.round(rect.right),
+            self.round(rect.bottom),
+        )
+    }
+
+    /// Padding and spacing in whole pixels, so children are measured against the same widths
+    /// they are arranged at.
+    fn stack(&self, props: &StackProps) -> (f32, Insets) {
+        let padding = props.padding;
+        let padding = Insets {
+            left: self.round(padding.left),
+            top: self.round(padding.top),
+            right: self.round(padding.right),
+            bottom: self.round(padding.bottom),
+        };
+        (self.round(props.spacing), padding)
+    }
+
+    /// Divides `remaining` among `Fill` children in whole pixels by rounding the running total
+    /// of their weights, so the shares are the same in measure and arrange and add up exactly.
+    fn shares(&self, remaining: f32, weights: f32) -> impl FnMut(f32) -> f32 {
+        let mut before = 0.0;
+        move |weight: f32| {
+            if weights <= 0.0 {
+                return 0.0;
+            }
+            let after = before + weight.max(0.0);
+            let share =
+                self.round(remaining * after / weights) - self.round(remaining * before / weights);
+            before = after;
+            share
+        }
+    }
+}
+
 /// Computes each node's desired size bottom-up, given the width its parent can offer, so text
-/// can wrap. `available` may be infinite. `Fill` lengths contribute their content size. `window`
-/// is the width popup content is measured against.
-pub(crate) fn measure(
-    node: &mut Node,
-    available: f32,
-    text_system: &TextSystem,
-    window: f32,
-) -> Vector2 {
+/// can wrap. `available` may be infinite. `Fill` lengths contribute their content size.
+pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
+    let (text_system, window) = (fit.text_system, fit.window);
     let available = match node.width {
         Length::Fixed(width) => width,
         _ => available,
@@ -46,7 +101,8 @@ pub(crate) fn measure(
     let content = match &mut node.kind {
         NodeKind::Label { text, .. } => text.measure(text_system, available),
         NodeKind::Stack(props, _) => {
-            let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);
+            let axis = props.axis;
+            let (spacing, padding) = fit.stack(props);
             let inner = (available - padding.left - padding.right).max(0.0);
             let gaps = node.children.len().saturating_sub(1) as f32 * spacing;
             let mut main = 0.0f32;
@@ -58,7 +114,7 @@ pub(crate) fn measure(
             match axis {
                 Axis::Vertical => {
                     for child in &mut node.children {
-                        add(measure(child, inner, text_system, window));
+                        add(measure(child, inner, fit));
                     }
                 }
                 // Children other than `Fill` take the width they need in order, then `Fill`
@@ -70,20 +126,15 @@ pub(crate) fn measure(
                         if let Length::Fill(weight) = child.width {
                             weights += weight.max(0.0);
                         } else {
-                            let size = measure(child, (inner - used).max(0.0), text_system, window);
+                            let size = measure(child, (inner - used).max(0.0), fit);
                             used += size.x;
                             add(size);
                         }
                     }
-                    let remaining = (inner - used).max(0.0);
+                    let mut share = fit.shares((inner - used).max(0.0), weights);
                     for child in &mut node.children {
                         if let Length::Fill(weight) = child.width {
-                            let share = if weights > 0.0 {
-                                remaining * weight.max(0.0) / weights
-                            } else {
-                                0.0
-                            };
-                            add(measure(child, share, text_system, window));
+                            add(measure(child, share(weight), fit));
                         }
                     }
                 }
@@ -91,13 +142,13 @@ pub(crate) fn measure(
             vector(axis, main + gaps, cross)
                 + Vector2::new(padding.left + padding.right, padding.top + padding.bottom)
         }
-        NodeKind::Scroll(_) => measure(&mut node.children[0], available, text_system, window),
+        NodeKind::Scroll(_) => measure(&mut node.children[0], available, fit),
         // The content is measured for placement but takes no space in the layout.
         NodeKind::Popup(_) => {
             for child in &mut node.children[1..] {
-                measure(child, window, text_system, window);
+                measure(child, window, fit);
             }
-            measure(&mut node.children[0], available, text_system, window)
+            measure(&mut node.children[0], available, fit)
         }
         // Rows are measured when they are realized during arrange.
         NodeKind::List(_) => Vector2::zero(),
@@ -119,8 +170,8 @@ pub(crate) fn measure(
     };
 
     node.desired = Vector2::new(
-        resolve(node.width, content.x).max(node.min_width),
-        resolve(node.height, content.y).max(node.min_height),
+        fit.ceil(resolve(node.width, content.x).max(node.min_width)),
+        fit.ceil(resolve(node.height, content.y).max(node.min_height)),
     );
     node.desired
 }
@@ -129,12 +180,12 @@ pub(crate) fn measure(
 pub(crate) struct Realize<'a> {
     pub component: &'a dyn Any,
     pub ids: &'a mut Ids,
-    pub text_system: &'a TextSystem,
-    pub window: f32,
+    pub fit: Fit<'a>,
 }
 
 /// Places a measured node and its descendants within `bounds`.
 pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
+    let bounds = realize.fit.snap(bounds);
     node.bounds = bounds;
 
     if let NodeKind::List(list) = &mut node.kind {
@@ -145,7 +196,7 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     if let NodeKind::Scroll(scroll) = &mut node.kind {
         let child = &mut node.children[0];
         let width = match child.width {
-            Length::Fixed(width) => width.min(bounds.width()),
+            Length::Fixed(_) => child.desired.x.min(bounds.width()),
             _ => bounds.width(),
         };
         scroll.extent = child.desired.y.max(bounds.height());
@@ -169,20 +220,21 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
         if field.multiline {
             field.set_wrap(inner);
         } else {
-            field.reveal(inner, realize.text_system);
+            field.reveal(inner, realize.fit.text_system);
         }
         return;
     }
 
     if let NodeKind::Label { text, .. } = &mut node.kind {
-        text.fit(realize.text_system, bounds.width());
+        text.fit(realize.fit.text_system, bounds.width());
         return;
     }
 
     let NodeKind::Stack(props, _) = &node.kind else {
         return;
     };
-    let (axis, spacing, padding) = (props.axis, props.spacing, props.padding);
+    let axis = props.axis;
+    let (spacing, padding) = realize.fit.stack(props);
     let (align, justify) = (props.align, props.justify);
 
     let left = bounds.left + padding.left;
@@ -213,14 +265,15 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     } else {
         match justify {
             Align::Start | Align::Stretch => 0.0,
-            Align::Center => remaining / 2.0,
+            Align::Center => realize.fit.round(remaining / 2.0),
             Align::End => remaining,
         }
     };
+    let fit = realize.fit;
+    let mut share = fit.shares(remaining, weights);
     for child in &mut node.children {
         let main = match length(axis, child) {
-            Length::Fill(weight) if weights > 0.0 => remaining * weight.max(0.0) / weights,
-            Length::Fill(_) => 0.0,
+            Length::Fill(weight) => share(weight),
             _ => main_of(axis, child.desired),
         };
 
@@ -236,7 +289,7 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             let free = available_cross - desired_cross;
             let offset = match align {
                 Align::Start | Align::Stretch => 0.0,
-                Align::Center => free / 2.0,
+                Align::Center => realize.fit.round(free / 2.0),
                 Align::End => free,
             };
             (offset, desired_cross)
@@ -322,7 +375,7 @@ fn arrange_list(
     }
 
     for (index, child) in visible.zip(children.iter_mut()) {
-        measure(child, bounds.width(), realize.text_system, realize.window);
+        measure(child, bounds.width(), &realize.fit);
         let top = bounds.top + list.row_top(index);
         arrange(
             child,

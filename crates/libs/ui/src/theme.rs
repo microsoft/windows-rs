@@ -9,16 +9,19 @@ pub const TOOLTIP_DELAY: Duration = Duration::from_millis(400);
 pub const TOOLTIP_MAX_WIDTH: f32 = 320.0;
 
 /// Approximate Fluent colors, composited over the window background.
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Palette {
     pub background: Rgba,
     pub text: Rgba,
     pub text_secondary: Rgba,
+    pub text_hover: Rgba,
     pub text_disabled: Rgba,
     pub control_fill: Rgba,
     pub control_fill_hover: Rgba,
     pub control_fill_pressed: Rgba,
     pub control_fill_disabled: Rgba,
     pub control_stroke: Rgba,
+    pub control_stroke_hover: Rgba,
     pub control_stroke_bottom: Rgba,
     pub field_fill: Rgba,
     pub field_fill_hover: Rgba,
@@ -50,12 +53,14 @@ pub(crate) const LIGHT: Palette = Palette {
     background: Rgba::from_rgb8(0xF3, 0xF3, 0xF3),
     text: Rgba::from_rgb8(0x1A, 0x1A, 0x1A),
     text_secondary: Rgba::from_rgb8(0x5F, 0x5F, 0x5F),
+    text_hover: Rgba::from_rgb8(0x1A, 0x1A, 0x1A),
     text_disabled: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x5C),
     control_fill: Rgba::from_rgb8(0xFB, 0xFB, 0xFB),
     control_fill_hover: Rgba::from_rgb8(0xF6, 0xF6, 0xF6),
     control_fill_pressed: Rgba::from_rgb8(0xF5, 0xF5, 0xF5),
     control_fill_disabled: Rgba::from_rgba8(0xF9, 0xF9, 0xF9, 0x4D),
     control_stroke: Rgba::from_rgb8(0xE5, 0xE5, 0xE5),
+    control_stroke_hover: Rgba::from_rgb8(0xE5, 0xE5, 0xE5),
     control_stroke_bottom: Rgba::from_rgb8(0xCC, 0xCC, 0xCC),
     field_fill: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0xB3),
     field_fill_hover: Rgba::from_rgba8(0xF9, 0xF9, 0xF9, 0x80),
@@ -87,12 +92,14 @@ pub(crate) const DARK: Palette = Palette {
     background: Rgba::from_rgb8(0x20, 0x20, 0x20),
     text: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
     text_secondary: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0xC5),
+    text_hover: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
     text_disabled: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x5D),
     control_fill: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0F),
     control_fill_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x15),
     control_fill_pressed: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x08),
     control_fill_disabled: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0B),
     control_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x12),
+    control_stroke_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x12),
     control_stroke_bottom: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x18),
     field_fill: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0F),
     field_fill_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x15),
@@ -119,6 +126,74 @@ pub(crate) const DARK: Palette = Palette {
     surface: Rgba::from_rgb8(0x2C, 0x2C, 0x2C),
     surface_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x18),
 };
+
+/// The system colors of a high contrast theme. Text in the window text color is legible over the
+/// window color, as is highlight text over the highlight color.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SystemColors {
+    pub window: Rgba,
+    pub window_text: Rgba,
+    pub highlight: Rgba,
+    pub highlight_text: Rgba,
+    pub hotlight: Rgba,
+    pub gray_text: Rgba,
+}
+
+impl Palette {
+    /// A palette of only the system colors. Fills are the window color, so text and glyphs in the
+    /// window text color stay legible in every state; outlines are window text, so every control
+    /// shows its bounds; checked indicators and selected text use the highlight colors.
+    pub fn high_contrast(colors: SystemColors) -> Self {
+        let SystemColors {
+            window,
+            window_text,
+            highlight,
+            highlight_text,
+            hotlight,
+            gray_text,
+        } = colors;
+        Self {
+            background: window,
+            text: window_text,
+            text_secondary: window_text,
+            text_hover: highlight,
+            text_disabled: gray_text,
+            control_fill: window,
+            control_fill_hover: window,
+            control_fill_pressed: window,
+            control_fill_disabled: window,
+            control_stroke: window_text,
+            control_stroke_hover: highlight,
+            // The outline beneath is already the window text color, and a hovered outline stays
+            // one color.
+            control_stroke_bottom: Rgba::TRANSPARENT,
+            field_fill: window,
+            field_fill_hover: window,
+            field_fill_focused: window,
+            control_alt_fill: window,
+            control_alt_fill_hover: window,
+            control_alt_fill_pressed: window,
+            control_strong_stroke: window_text,
+            control_strong_stroke_disabled: gray_text,
+            text_on_accent: highlight_text,
+            focus_outer: window_text,
+            focus_inner: window,
+            accent: highlight,
+            accent_hover: highlight,
+            accent_pressed: highlight,
+            accent_disabled: gray_text,
+            accent_text: hotlight,
+            accent_text_hover: hotlight,
+            accent_text_pressed: hotlight,
+            row_fill_hover: window,
+            row_fill_selected: window,
+            row_fill_selected_hover: window,
+            scrollbar_thumb: window_text,
+            surface: window,
+            surface_stroke: window_text,
+        }
+    }
+}
 
 pub const CORNER_RADIUS: f32 = 4.0;
 pub const SCROLLBAR_WIDTH: f32 = 12.0;

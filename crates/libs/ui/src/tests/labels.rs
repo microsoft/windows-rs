@@ -1,6 +1,6 @@
 use super::*;
 
-const PARAGRAPH: &str =
+pub(super) const PARAGRAPH: &str =
     "The quick brown fox jumps over the lazy dog and keeps running far beyond the edge";
 
 fn text_size(flow: Flow, width: f32) -> Vector2 {
@@ -80,21 +80,27 @@ fn wrapped_labels_take_the_height_their_width_needs() {
     assert!(text.built().unwrap().size().x <= 100.0);
     let (shared, full) = (root.children[0].children[1].bounds, root.children[1].bounds);
     assert!(shared.width() <= 100.0);
-    assert_eq!(shared.height(), text_size(wrap, 100.0).y);
+    assert_eq!(shared.height(), text_size(wrap, 100.0).y.ceil());
     assert_eq!(root.children[0].bounds.height(), shared.height());
     assert_eq!(full.top, shared.bottom);
-    assert_eq!(full.height(), text_size(wrap, 300.0).y);
+    assert_eq!(full.height(), text_size(wrap, 300.0).y.ceil());
     assert!(full.width() <= 300.0);
-    assert_eq!(root.children[3].bounds.height(), text_size(wrap, 150.0).y);
+    assert_eq!(
+        root.children[3].bounds.height(),
+        text_size(wrap, 150.0).y.ceil()
+    );
 
     ui.resize(Vector2::new(600.0, 300.0));
     ui.prepare();
     let root = ui.root();
     assert_eq!(
         root.children[0].children[1].bounds.height(),
-        text_size(wrap, 400.0).y
+        text_size(wrap, 400.0).y.ceil()
     );
-    assert_eq!(root.children[1].bounds.height(), text_size(wrap, 600.0).y);
+    assert_eq!(
+        root.children[1].bounds.height(),
+        text_size(wrap, 600.0).y.ceil()
+    );
 }
 
 fn shaped(run: impl FnOnce(&mut Run)) -> (Vector2, Text) {

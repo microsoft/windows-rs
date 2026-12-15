@@ -13,6 +13,8 @@ pub(crate) struct ListTarget {
     pub top: f32,
     pub offset: f64,
     pub row_height: f32,
+    /// Device pixels per layout unit, to which row edges are rounded.
+    pub scale: f32,
     pub count: usize,
     pub viewport: f32,
     pub scrollbar: Option<Scrollbar>,
@@ -25,7 +27,22 @@ impl ListTarget {
         }
         let y = (point.y - self.top) as f64 + self.offset;
         let index = (y / self.row_height as f64).floor();
-        (index >= 0.0 && (index as usize) < self.count).then_some(index as usize)
+        if index < 0.0 || index as usize >= self.count {
+            return None;
+        }
+        // Rows are drawn between edges rounded to device pixels, so a point up to half a pixel
+        // from an edge can belong to the neighboring row.
+        let mut index = index as usize;
+        let edge = |index: usize| {
+            let top = self.top + (index as f64 * self.row_height as f64 - self.offset) as f32;
+            (top * self.scale).round() / self.scale
+        };
+        if point.y < edge(index) {
+            index = index.checked_sub(1)?;
+        } else if point.y >= edge(index + 1) {
+            index += 1;
+        }
+        (index < self.count).then_some(index)
     }
 
     pub(super) fn on_scrollbar(&self, point: Vector2) -> bool {

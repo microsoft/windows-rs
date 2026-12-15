@@ -15,7 +15,8 @@ pub(crate) struct Ui<C: Component> {
     painted: Vec<Target>,
     /// Popups opened since the last view, which take focus once their content exists.
     opened: Vec<NodeId>,
-    dark: bool,
+    palette: theme::Palette,
+    scale: f32,
     blink: Blink,
     /// Whether the system allows animation.
     animate: bool,
@@ -53,7 +54,8 @@ impl<C: Component> Ui<C> {
             clipboard: Rc::new(RefCell::new(None::<String>)),
             painted: Vec::new(),
             opened: Vec::new(),
-            dark: false,
+            palette: theme::LIGHT,
+            scale: 1.0,
             blink: Blink::default(),
             animate: false,
             gliding: false,
@@ -204,20 +206,23 @@ impl<C: Component> Ui<C> {
         }
     }
 
+    /// Sets the device pixels per device-independent pixel, which layout rounds bounds to.
+    pub fn set_scale(&mut self, scale: f32) {
+        if self.scale != scale {
+            self.scale = scale;
+            self.stale_layout = true;
+        }
+    }
+
     /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
     pub fn invalidate(&mut self) {
         self.stale_frame = true;
     }
 
-    /// Whether the dark palette is in use.
-    pub fn dark(&self) -> bool {
-        self.dark
-    }
-
-    /// Selects the dark or light palette.
-    pub fn set_dark(&mut self, dark: bool) {
-        if self.dark != dark {
-            self.dark = dark;
+    /// Selects the colors that roles resolve to.
+    pub fn set_palette(&mut self, palette: theme::Palette) {
+        if self.palette != palette {
+            self.palette = palette;
             self.stale_frame = true;
         }
     }
@@ -472,16 +477,19 @@ impl<C: Component> Ui<C> {
                 continue;
             };
             let viewport = node.bounds;
+            // The content's arranged position, rounded to pixels, rather than the stored offset,
+            // so `rect` and the offset agree.
+            let current = (viewport.top - node.children[0].bounds.top) as f64;
             let offset = if rect.top < viewport.top || rect.height() > viewport.height() {
-                scroll.offset + (rect.top - viewport.top) as f64
+                current + (rect.top - viewport.top) as f64
             } else if rect.bottom > viewport.bottom {
-                scroll.offset + (rect.bottom - viewport.bottom) as f64
+                current + (rect.bottom - viewport.bottom) as f64
             } else {
                 continue;
             };
             let offset = offset.clamp(0.0, scroll.max_offset(viewport.height()));
-            let delta = (offset - scroll.offset) as f32;
-            if delta != 0.0 {
+            let delta = (offset - current) as f32;
+            if offset != scroll.offset {
                 scroll.glide = None;
                 scroll.offset = offset;
                 rect = rect.offset(0.0, -delta);
@@ -603,12 +611,16 @@ impl<C: Component> Ui<C> {
         if self.stale_layout {
             self.stale_layout = false;
             let root = self.root.as_mut().unwrap();
-            layout::measure(root, self.size.x, &self.text_system, self.size.x);
+            let fit = layout::Fit {
+                text_system: &self.text_system,
+                window: self.size.x,
+                scale: self.scale,
+            };
+            layout::measure(root, self.size.x, &fit);
             let mut realize = layout::Realize {
                 component: &self.component,
                 ids: &mut self.ids,
-                text_system: &self.text_system,
-                window: self.size.x,
+                fit,
             };
             let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
             layout::arrange(root, window, &mut realize);
@@ -620,7 +632,7 @@ impl<C: Component> Ui<C> {
             self.tip.node = text.map(|(anchor, text)| {
                 let mut node = reconcile(self.tip.node.take(), tooltip(text), realize.ids, true);
                 let width = theme::TOOLTIP_MAX_WIDTH.min(self.size.x);
-                layout::measure(&mut node, width, &self.text_system, self.size.x);
+                layout::measure(&mut node, width, &fit);
                 let bounds = layout::place(anchor, &node, window);
                 layout::arrange(&mut node, bounds, &mut realize);
                 node
@@ -656,14 +668,9 @@ impl<C: Component> Ui<C> {
         self.prepare();
         self.stale_frame = false;
         let root = self.root.as_mut().unwrap();
-        let palette = if self.dark {
-            &theme::DARK
-        } else {
-            &theme::LIGHT
-        };
         let painter = paint::Painter {
             surface,
-            palette,
+            palette: &self.palette,
             input: &self.input,
             text_system: &self.text_system,
             caret: self.blink.visible(),
@@ -675,8 +682,8 @@ impl<C: Component> Ui<C> {
         self.fading = painter.paint(root, self.tip.node.as_mut());
         self.painted.clear();
         let clip = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
-        collect_targets(root, clip, &mut self.painted);
-        collect_popups(root, clip, &mut self.painted);
+        collect_targets(root, clip, &mut self.painted, self.scale);
+        collect_popups(root, clip, &mut self.painted, self.scale);
         if self.access.is_some() {
             self.painted_access = Some(self.build_access());
         }
@@ -873,7 +880,7 @@ pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
 }
 
 /// Records hit-test targets in paint order, clipped to their ancestors' visible regions.
-fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
+fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f32) {
     let bounds = intersect(node.bounds, clip);
     let mut push = |bounds: Rect, kind| {
         if bounds.width() > 0.0 && bounds.height() > 0.0 {
@@ -911,6 +918,7 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
                 top: node.bounds.top,
                 offset: list.offset,
                 row_height: list.row_height,
+                scale,
                 count: list.count,
                 viewport: node.bounds.height(),
                 scrollbar: list.scrollbar(node.bounds),
@@ -922,7 +930,7 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
                 push(bounds, TargetKind::Viewport(target.scroll()));
             }
             for child in &node.children {
-                collect_targets(child, bounds, targets);
+                collect_targets(child, bounds, targets, scale);
             }
             // The scrollbar overlays the rows, so it is hit tested ahead of them.
             if let Some(scrollbar) = target.scrollbar {
@@ -945,7 +953,7 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
                 scrollbar: scroll.scrollbar(node.bounds),
             };
             push(bounds, TargetKind::Viewport(target));
-            collect_targets(&node.children[0], bounds, targets);
+            collect_targets(&node.children[0], bounds, targets, scale);
             if let Some(scrollbar) = target.scrollbar {
                 targets.push(Target {
                     id: node.id,
@@ -956,31 +964,31 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
             return;
         }
         NodeKind::Popup(_) => {
-            collect_targets(&node.children[0], clip, targets);
+            collect_targets(&node.children[0], clip, targets, scale);
             return;
         }
         _ => {}
     }
     for child in &node.children {
-        collect_targets(child, clip, targets);
+        collect_targets(child, clip, targets, scale);
     }
 }
 
 /// Records the targets of open popups after all others, each starting a layer.
-fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>) {
+fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f32) {
     if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &node.children[..]) {
-        collect_popups(anchor, window, targets);
+        collect_popups(anchor, window, targets, scale);
         let bounds = intersect(content.bounds, window);
         targets.push(Target {
             id: node.id,
             bounds,
             kind: TargetKind::Layer,
         });
-        collect_targets(content, bounds, targets);
-        collect_popups(content, window, targets);
+        collect_targets(content, bounds, targets, scale);
+        collect_popups(content, window, targets, scale);
         return;
     }
     for child in &node.children {
-        collect_popups(child, window, targets);
+        collect_popups(child, window, targets, scale);
     }
 }

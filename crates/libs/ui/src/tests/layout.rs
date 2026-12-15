@@ -86,3 +86,197 @@ fn stacks_justify_pad_and_keep_min_sizes() {
     let child = ui.root().children[0].children[0].bounds;
     assert_eq!(child.left, 10.0);
 }
+
+struct Rounding {
+    spacer: f32,
+}
+
+const ROUNDED: &str = "Ellipsis";
+
+impl Component for Rounding {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(
+                row()
+                    .child(column().width(Length::Fixed(self.spacer)))
+                    .child(label(ROUNDED).ellipsis()),
+            )
+            .child(
+                column()
+                    .child(column().height(Length::Fixed(0.8)))
+                    .child(column().height(Length::Fixed(4.8))),
+            )
+            .child(
+                row()
+                    .child(label("left").width(Length::Fill(1.0)))
+                    .child(label("right").width(Length::Fill(1.0))),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn layout_rounds_to_device_pixels_without_losing_content() {
+    const SCALE: f32 = 1.25;
+    let mut natural = Text::new(String::new(), 0.0);
+    let flow = Flow::Ellipsis;
+    natural.update(
+        ROUNDED.to_string(),
+        theme::BODY_SIZE,
+        None,
+        flow,
+        Vec::new(),
+    );
+    let natural = natural.measure(&TextSystem, f32::INFINITY).x;
+
+    // A spacer whose right edge rounds right while the label's right edge rounds left, so
+    // rounding edges alone would leave the label narrower than its text.
+    let fraction = (natural * SCALE).fract();
+    assert!(fraction > 0.01);
+    let mut ui = new_ui(Rounding {
+        spacer: (11.0 - fraction / 2.0) / SCALE,
+    });
+    ui.set_scale(SCALE);
+    ui.resize(Vector2::new(301.0, 300.0));
+    ui.prepare();
+
+    fn edges(node: &Node, out: &mut Vec<f32>) {
+        let b = node.bounds;
+        out.extend([b.left, b.top, b.right, b.bottom]);
+        node.children.iter().for_each(|child| edges(child, out));
+    }
+    let mut all = vec![];
+    edges(ui.root(), &mut all);
+    for edge in all {
+        let pixels = edge * SCALE;
+        assert!((pixels - pixels.round()).abs() < 1e-3, "{edge}");
+    }
+
+    let root = ui.root();
+    let NodeKind::Label { text, .. } = &root.children[0].children[1].kind else {
+        panic!()
+    };
+    assert_eq!(text.built().unwrap().size().x, natural);
+    // Exact sizes do not gain a pixel from rounding error: 1 + 6 pixels sum to 7.0000005.
+    assert_eq!((root.children[1].bounds.height() * SCALE).round(), 7.0);
+    // Fill shares meet without a gap.
+    let row = &root.children[2];
+    assert_eq!(row.children[0].bounds.right, row.children[1].bounds.left);
+}
+
+struct Columns;
+
+impl Component for Columns {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let paragraph = || {
+            column()
+                .width(Length::Fill(1.0))
+                .padding(0.6)
+                .child(column().padding(0.7).child(label(labels::PARAGRAPH).wrap()))
+        };
+        row()
+            .align(Align::Start)
+            .padding(0.3)
+            .spacing(2.45)
+            .child(paragraph())
+            .child(paragraph())
+            .child(paragraph())
+            .child(
+                scroll_view(
+                    column()
+                        .width(Length::Fixed(30.3))
+                        .child(label(labels::PARAGRAPH).wrap()),
+                )
+                .width(Length::Fill(1.0)),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn wrapped_text_keeps_the_width_it_measured() {
+    fn labels<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
+        if matches!(node.kind, NodeKind::Label { .. }) {
+            out.push(node);
+        }
+        node.children.iter().for_each(|child| labels(child, out));
+    }
+
+    for scale in [1.0, 1.25, 1.75] {
+        let mut ui = new_ui(Columns);
+        ui.set_scale(scale);
+        // The host reports sizes in whole device pixels.
+        for pixels in (300..700).step_by(7) {
+            ui.resize(Vector2::new(pixels as f32 / scale, 400.0));
+            ui.prepare();
+            let mut found = vec![];
+            labels(ui.root(), &mut found);
+            assert_eq!(found.len(), 4);
+            // Spacing is whole pixels, so every gap matches.
+            let columns = &ui.root().children;
+            let gap =
+                |i: usize| ((columns[i + 1].bounds.left - columns[i].bounds.right) * scale).round();
+            assert_eq!(gap(0), gap(1), "{scale} {pixels}");
+            for node in found {
+                let NodeKind::Label { text, .. } = &node.kind else {
+                    unreachable!()
+                };
+                // A label arranged narrower than it measured breaks into more lines than the
+                // height it was given.
+                assert!(
+                    node.bounds.width() >= node.desired.x - 1e-3,
+                    "{scale} {pixels}"
+                );
+                let height = text.built().unwrap().size().y;
+                assert!(height <= node.bounds.height() + 1e-3, "{scale} {pixels}");
+            }
+        }
+    }
+}
+
+struct Centered {
+    pixels: u32,
+}
+
+const CENTER_SCALE: f32 = 1.25;
+const CENTER_PIXELS: f32 = 52.0;
+
+impl Component for Centered {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let inner = Length::Fixed(CENTER_PIXELS / CENTER_SCALE);
+        let child = || column().width(Length::Fixed(self.pixels as f32 / CENTER_SCALE));
+        column()
+            .align(Align::Start)
+            .child(row().width(inner).justify(Align::Center).child(child()))
+            .child(column().width(inner).align(Align::Center).child(child()))
+            .into()
+    }
+}
+
+#[test]
+fn centering_keeps_whole_pixel_widths() {
+    for pixels in 1..CENTER_PIXELS as u32 {
+        let mut ui = new_ui(Centered { pixels });
+        ui.set_scale(CENTER_SCALE);
+        ui.resize(Vector2::new(200.0, 200.0));
+        ui.prepare();
+        // An odd number of free pixels puts both edges on a half pixel, where rounding error
+        // could move them in opposite directions.
+        for stack in &ui.root().children {
+            let width = stack.children[0].bounds.width() * CENTER_SCALE;
+            assert_eq!(width.round(), pixels as f32, "{pixels}");
+        }
+    }
+}

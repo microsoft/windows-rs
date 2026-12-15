@@ -199,3 +199,37 @@ fn hovered_row_follows_submitted_offset_under_a_stationary_pointer() {
     present(&mut ui);
     assert_eq!(ui.input.hovered_row, Some((id, 1)));
 }
+
+#[test]
+fn row_clicks_follow_rows_rounded_to_device_pixels() {
+    for (scale, lines) in [1.0, 1.25, 1.5]
+        .into_iter()
+        .flat_map(|s| [(s, 0.153), (s, 0.27)])
+    {
+        let mut ui = rows(100);
+        ui.set_scale(scale);
+        present(&mut ui);
+        // Fractional offsets put row edges between device pixels, rounding up or down.
+        wheel(&mut ui, Wheel::Lines(-lines));
+        present(&mut ui);
+        assert!(list(&ui).offset.fract() != 0.0);
+        let drawn: Vec<_> = ui
+            .root()
+            .children
+            .iter()
+            .map(|row| (row.key.unwrap().0 as usize, row.bounds))
+            .collect();
+        // Tenths of device pixels land between true and rounded edges.
+        for tenth in 0..(3000.0 * scale) as u32 {
+            let y = tenth as f32 / 10.0 / scale;
+            let Some((index, _)) = drawn
+                .iter()
+                .find(|(_, bounds)| bounds.top <= y && y < bounds.bottom)
+            else {
+                continue;
+            };
+            click_at(&mut ui, Vector2::new(100.0, y));
+            assert_eq!(ui.component().selected, Some(*index), "{scale} {y}");
+        }
+    }
+}

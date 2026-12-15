@@ -6,10 +6,13 @@ use super::*;
 /// or dark mode without being declared again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Color {
-    /// A fixed color with red, green, blue, and alpha components.
+    /// A fixed color with red, green, blue, and alpha components. Fixed colors are drawn as given,
+    /// even in high contrast, so prefer roles for text and outlines.
     Rgba(u8, u8, u8, u8),
     Text,
     TextSecondary,
+    /// The text of a hovered control, distinct from [Color::Text] only in high contrast.
+    TextHover,
     TextDisabled,
     /// Text and glyphs drawn over the accent color.
     TextOnAccent,
@@ -31,6 +34,9 @@ pub enum Color {
     ControlAltFillHover,
     ControlAltFillPressed,
     ControlStroke,
+    /// The outline of a hovered raised control, distinct from [Color::ControlStroke] only in high
+    /// contrast.
+    ControlStrokeHover,
     /// The heavier bottom edge of raised controls.
     ControlStrokeBottom,
     /// The outline of recessed controls.
@@ -74,7 +80,7 @@ impl Rgba {
         Self::from_rgba8(r, g, b, 0xFF)
     }
 
-    const TRANSPARENT: Self = Self::from_rgba8(0, 0, 0, 0);
+    pub const TRANSPARENT: Self = Self::from_rgba8(0, 0, 0, 0);
 
     /// Mixes toward `to` by `t` from 0 to 1. Mixing premultiplied components keeps a fade to or
     /// from transparent at one hue rather than passing through black.
@@ -108,6 +114,7 @@ impl theme::Palette {
             Color::Rgba(r, g, b, a) => Rgba::from_rgba8(r, g, b, a),
             Color::Text => self.text,
             Color::TextSecondary => self.text_secondary,
+            Color::TextHover => self.text_hover,
             Color::TextDisabled => self.text_disabled,
             Color::TextOnAccent => self.text_on_accent,
             Color::Accent => self.accent,
@@ -125,6 +132,7 @@ impl theme::Palette {
             Color::ControlAltFillHover => self.control_alt_fill_hover,
             Color::ControlAltFillPressed => self.control_alt_fill_pressed,
             Color::ControlStroke => self.control_stroke,
+            Color::ControlStrokeHover => self.control_stroke_hover,
             Color::ControlStrokeBottom => self.control_stroke_bottom,
             Color::ControlStrongStroke => self.control_strong_stroke,
             Color::ControlStrongStrokeDisabled => self.control_strong_stroke_disabled,

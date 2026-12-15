@@ -51,9 +51,8 @@ fn fill_divides_remaining_space_by_weight() {
         .iter()
         .map(|node| node.bounds.width())
         .collect();
-    assert_eq!(widths[0], 100.0);
-    assert!((widths[1] - 200.0 / 3.0).abs() < 0.01);
-    assert!((widths[2] - 400.0 / 3.0).abs() < 0.01);
+    // Shares of 200 / 3 and 400 / 3, with edges rounded to whole pixels.
+    assert_eq!(widths, [100.0, 67.0, 133.0]);
 }
 
 #[test]

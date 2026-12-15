@@ -12,6 +12,7 @@ windows_core::link!("user32.dll" "system" fn GetDoubleClickTime() -> UINT);
 windows_core::link!("user32.dll" "system" fn GetDpiForWindow(hwnd : HWND) -> UINT);
 windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> SHORT);
 windows_core::link!("user32.dll" "system" fn GetMessageTime() -> LONG);
+windows_core::link!("user32.dll" "system" fn GetSysColor(nindex : i32) -> DWORD);
 windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
 #[cfg(target_arch = "x86")]
 windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG);
@@ -75,6 +76,12 @@ pub struct CANDIDATEFORM {
 pub const CFS_EXCLUDE: i32 = 128;
 pub const CFS_POINT: i32 = 2;
 pub const CF_UNICODETEXT: i32 = 13;
+pub const COLOR_GRAYTEXT: i32 = 17;
+pub const COLOR_HIGHLIGHT: i32 = 13;
+pub const COLOR_HIGHLIGHTTEXT: i32 = 14;
+pub const COLOR_HOTLIGHT: i32 = 26;
+pub const COLOR_WINDOW: i32 = 5;
+pub const COLOR_WINDOWTEXT: i32 = 8;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct COMPOSITIONFORM {
@@ -129,6 +136,7 @@ pub type HBRUSH = *mut HBRUSH__;
 pub struct HBRUSH__ {
     pub unused: i32,
 }
+pub const HCF_HIGHCONTRASTON: i32 = 1;
 pub type HCURSOR = *mut HICON__;
 pub type HGLOBAL = *mut core::ffi::c_void;
 pub type HICON = *mut HICON__;
@@ -136,6 +144,13 @@ pub type HICON = *mut HICON__;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct HICON__ {
     pub unused: i32,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct HIGHCONTRASTW {
+    pub cbSize: UINT,
+    pub dwFlags: DWORD,
+    pub lpszDefaultScheme: windows_core::PWSTR,
 }
 pub type HIMC = *mut HIMC__;
 #[repr(C)]
@@ -230,6 +245,7 @@ pub type SIZE_T = usize;
 pub const SM_CXDOUBLECLK: i32 = 36;
 pub const SM_CYDOUBLECLK: i32 = 37;
 pub const SPI_GETCLIENTAREAANIMATION: i32 = 4162;
+pub const SPI_GETHIGHCONTRAST: i32 = 66;
 pub const SPI_GETWHEELSCROLLLINES: i32 = 104;
 pub const SWP_NOACTIVATE: i32 = 16;
 pub const SWP_NOMOVE: i32 = 2;
@@ -300,6 +316,7 @@ pub const WM_SETCURSOR: i32 = 32;
 pub const WM_SETFOCUS: i32 = 7;
 pub const WM_SETTINGCHANGE: i32 = 26;
 pub const WM_SIZE: i32 = 5;
+pub const WM_SYSCOLORCHANGE: i32 = 21;
 pub const WM_TIMER: i32 = 275;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]

@@ -167,8 +167,9 @@ struct Host<C: Component> {
     dpi: u32,
     /// The first half of a surrogate pair delivered by `WM_CHAR`.
     high_surrogate: Option<u16>,
-    /// The focused text field and caret last given to the IME.
-    text_input: Option<(NodeId, Rect)>,
+    /// The focused text field, caret, and scale last given to the IME. The scale is kept since
+    /// the same caret is at another place in pixels after a DPI change.
+    text_input: Option<(NodeId, Rect, f32)>,
     clicks: Clicks,
     /// The cursor last set over the client area, or `None` once the pointer is elsewhere.
     cursor: Option<Cursor>,
@@ -186,6 +187,7 @@ impl<C: Component> Host<C> {
     fn resize(&mut self, pixels: (u32, u32)) {
         self.pixels = pixels;
         let scale = self.scale();
+        self.ui.set_scale(scale);
         self.ui.resize(Vector2::new(
             pixels.0 as f32 / scale,
             pixels.1 as f32 / scale,
@@ -446,9 +448,10 @@ fn settle<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND) {
 fn sync_ime<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, cancel: bool) {
     let (previous, current, scale) = {
         let mut host = host.borrow_mut();
-        let current = host.ui.text_input();
+        let scale = host.scale();
+        let current = host.ui.text_input().map(|(id, caret)| (id, caret, scale));
         let previous = std::mem::replace(&mut host.text_input, current);
-        (previous, current, host.scale())
+        (previous, current, scale)
     };
 
     unsafe {
@@ -465,7 +468,7 @@ fn sync_ime<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, cancel: bool) {
             _ = ImmAssociateContextEx(hwnd, core::ptr::null_mut(), flags as u32);
         }
 
-        let Some((_, caret)) = current else {
+        let Some((_, caret, _)) = current else {
             return;
         };
         if previous == current {
@@ -664,10 +667,44 @@ fn system_dark() -> bool {
     status == 0 && value == 0
 }
 
-/// Matches the palette and title bar to the system app mode.
+/// The system colors while a high contrast theme is on.
+fn high_contrast() -> Option<theme::SystemColors> {
+    let mut contrast = HIGHCONTRASTW {
+        cbSize: size_of::<HIGHCONTRASTW>() as u32,
+        ..Default::default()
+    };
+    let on = unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST as u32,
+            contrast.cbSize,
+            (&raw mut contrast).cast(),
+            0,
+        )
+        .ok()
+        .is_ok()
+    } && contrast.dwFlags & HCF_HIGHCONTRASTON as u32 != 0;
+    let color = |index| {
+        let [r, g, b, _] = unsafe { GetSysColor(index) }.to_le_bytes();
+        Rgba::from_rgb8(r, g, b)
+    };
+    on.then(|| theme::SystemColors {
+        window: color(COLOR_WINDOW),
+        window_text: color(COLOR_WINDOWTEXT),
+        highlight: color(COLOR_HIGHLIGHT),
+        highlight_text: color(COLOR_HIGHLIGHTTEXT),
+        hotlight: color(COLOR_HOTLIGHT),
+        gray_text: color(COLOR_GRAYTEXT),
+    })
+}
+
+/// Matches the palette and title bar to the system high contrast theme or app mode.
 fn apply_theme<C: Component>(ui: &mut Ui<C>, hwnd: HWND) {
     let dark = system_dark();
-    ui.set_dark(dark);
+    ui.set_palette(match high_contrast() {
+        Some(colors) => theme::Palette::high_contrast(colors),
+        None if dark => theme::DARK,
+        None => theme::LIGHT,
+    });
     let value = i32::from(dark);
     // Older builds without the attribute keep a light title bar.
     _ = unsafe {
@@ -716,14 +753,21 @@ fn message_handler<C: Component>(
                 .ok()
                 .unwrap();
             }
-            let mut host = host.borrow_mut();
-            host.dpi = dpi;
-            if let Some(graphics) = host.graphics.as_mut() {
-                graphics.chain.set_dpi(dpi as f32, dpi as f32);
+            {
+                let mut host = host.borrow_mut();
+                host.dpi = dpi;
+                if let Some(graphics) = host.graphics.as_mut() {
+                    graphics.chain.set_dpi(dpi as f32, dpi as f32);
+                }
+                // Messages sent by SetWindowPos during this handler bypass it, so read the new
+                // size.
+                host.resize(client_size(hwnd));
+                host.ui.invalidate();
+                host.ui.prepare();
             }
-            // Messages sent by SetWindowPos during this handler bypass it, so read the new size.
-            host.resize(client_size(hwnd));
-            host.ui.invalidate();
+            // The caret is at another place in pixels, even where a composition is in progress.
+            let cancel = false;
+            sync_ime(host, hwnd, cancel);
             Some(0)
         }
         WM_PAINT => {
@@ -737,11 +781,13 @@ fn message_handler<C: Component>(
             let mut host = host.borrow_mut();
             // The area names differ across Windows versions ("ImmersiveColorSet" on current
             // builds) and blink rate changes have none, so read the settings for any change.
-            if host.ui.dark() != system_dark() {
-                apply_theme(&mut host.ui, hwnd);
-            }
+            apply_theme(&mut host.ui, hwnd);
             host.ui.set_caret_blink(caret_blink());
             host.ui.set_animate(client_animation());
+            None
+        }
+        WM_SYSCOLORCHANGE => {
+            apply_theme(&mut host.borrow_mut().ui, hwnd);
             None
         }
         WM_SETCURSOR => {

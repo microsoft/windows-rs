@@ -44,7 +44,12 @@ fn raised(stack: Stack) -> Stack {
                 .bottom_stroke(Color::ControlStrokeBottom)
                 .foreground(Color::Text),
         )
-        .hover(Style::new().fill(Color::ControlFillHover))
+        .hover(
+            Style::new()
+                .fill(Color::ControlFillHover)
+                .stroke(Color::ControlStrokeHover)
+                .foreground(Color::TextHover),
+        )
         .pressed(
             Style::new()
                 .fill(Color::ControlFillPressed)
@@ -73,6 +78,7 @@ fn labeled(indicator: Stack, text: String, on_click: Option<Callback<()>>) -> St
         .min_height(32.0)
         .corner_radius(4.0)
         .style(Style::new().foreground(Color::Text))
+        .hover(Style::new().foreground(Color::TextHover))
         .disabled(Style::new().foreground(Color::TextDisabled))
         .child(indicator)
         .child(label(text));
