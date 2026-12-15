@@ -57,5 +57,9 @@ fn main() -> Result<()> {
 delivers its output as a message; dropping the returned `Task` cancels it. `timer` and
 `background` provide futures for delays and for work on another thread.
 
+A component can hold others as fields. The parent passes each child a context from
+`ViewContext::child` in `view` and `Context::child` in `update`, which map the child's messages into
+its own; the gallery sample builds its panels this way.
+
 Input is resolved against the geometry of the last frame submitted to the swap chain, so a click
 reaches the control that was on screen. Sizes are in device-independent pixels.

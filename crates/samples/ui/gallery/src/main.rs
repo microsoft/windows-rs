@@ -12,26 +12,13 @@ const PARAGRAPH: &str = "Labels wrap at word boundaries to fit the width they ar
     as tall as their lines need. Resize the window to watch this paragraph reflow, the next one \
     stop at two lines with an ellipsis, and the last one stay on a single trimmed line.";
 
+/// The gallery owns one child component per panel and routes each panel's messages to it.
 #[derive(Default)]
 struct Gallery {
-    clicks: u32,
-    notify: bool,
-    enabled: bool,
-    size: usize,
-    toppings: Vec<usize>,
-    crust: Option<usize>,
-    action: Option<usize>,
-    /// When the stopwatch started, and the task that refreshes it.
-    stopwatch: Option<(Instant, Task)>,
-    elapsed: Duration,
-    /// The running prime count; dropping the task discards its result.
-    counting: Option<Task>,
-    primes: Option<usize>,
-    notes: String,
-    volume: f64,
-    tab: usize,
-    expanded: bool,
-    confirming: bool,
+    buttons: Buttons,
+    choices: Choices,
+    tasks: Tasks,
+    text: Text,
     sunset: Sunset,
 }
 
@@ -53,25 +40,286 @@ impl Default for Sunset {
     }
 }
 
-#[derive(Clone)]
 enum Message {
+    Buttons(ButtonsMessage),
+    Choices(ChoicesMessage),
+    Tasks(TasksMessage),
+    Text(TextMessage),
+}
+
+/// The text panel's links count clicks in the buttons panel.
+fn text_message(message: TextMessage) -> Message {
+    match message {
+        TextMessage::CountClick => Message::Buttons(ButtonsMessage::Click),
+        message => Message::Text(message),
+    }
+}
+
+impl Component for Gallery {
+    type Message = Message;
+
+    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+        match message {
+            Message::Buttons(message) => self
+                .buttons
+                .update(message, &mut cx.child(Message::Buttons)),
+            Message::Choices(message) => self
+                .choices
+                .update(message, &mut cx.child(Message::Choices)),
+            Message::Tasks(message) => self.tasks.update(message, &mut cx.child(Message::Tasks)),
+            Message::Text(message) => self.text.update(message, &mut cx.child(text_message)),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let content = column()
+            .padding(24.0)
+            .spacing(12.0)
+            .align(Align::Start)
+            .child(
+                self.buttons
+                    .view(&mut cx.child(|g: &Self| &g.buttons, Message::Buttons)),
+            )
+            .child(
+                self.choices
+                    .view(&mut cx.child(|g: &Self| &g.choices, Message::Choices)),
+            )
+            .child(
+                self.tasks
+                    .view(&mut cx.child(|g: &Self| &g.tasks, Message::Tasks)),
+            )
+            .child(images(&self.sunset))
+            .child(
+                self.text
+                    .view(&mut cx.child(|g: &Self| &g.text, text_message)),
+            );
+        scroll_view(content).into()
+    }
+}
+
+fn heading(text: &'static str) -> Label {
+    label(text).size(20.0)
+}
+
+/// A panel's sections, spaced and aligned as the gallery lays out its panels.
+fn panel() -> Stack {
+    column().spacing(12.0).align(Align::Start)
+}
+
+#[derive(Default)]
+struct Buttons {
+    clicks: u32,
+    confirming: bool,
+}
+
+#[derive(Clone)]
+enum ButtonsMessage {
     Click,
+    Confirm(bool),
+    Reset,
+}
+
+impl Component for Buttons {
+    type Message = ButtonsMessage;
+
+    fn update(&mut self, message: ButtonsMessage, _: &mut Context<Self>) {
+        match message {
+            ButtonsMessage::Click => self.clicks += 1,
+            ButtonsMessage::Confirm(confirming) => self.confirming = confirming,
+            ButtonsMessage::Reset => {
+                self.clicks = 0;
+                self.confirming = false;
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        panel()
+            .child(heading("Buttons"))
+            .child(
+                row()
+                    .spacing(8.0)
+                    .align(Align::Center)
+                    .child(
+                        button("Click me")
+                            .tooltip("Counts your clicks")
+                            .on_click(cx.message(ButtonsMessage::Click)),
+                    )
+                    .child(button("Disabled").enabled(false))
+                    .child(label(format!("Clicked {} times", self.clicks))),
+            )
+            .child(heading("Dialogs"))
+            .child(
+                button("Reset clicks...")
+                    .enabled(self.clicks > 0)
+                    .on_click(cx.message(ButtonsMessage::Confirm(true))),
+            )
+            .children(self.confirming.then(|| {
+                dialog(
+                    "Reset clicks?",
+                    label(format!(
+                        "The count of {} clicks goes back to zero. Clicking the button again \
+                         starts a new count.",
+                        self.clicks
+                    ))
+                    .wrap(),
+                )
+                .primary_button("Reset", cx.message(ButtonsMessage::Reset))
+                .close_button("Cancel")
+                .on_close(cx.message(ButtonsMessage::Confirm(false)))
+            }))
+            .into()
+    }
+}
+
+#[derive(Default)]
+struct Choices {
+    notify: bool,
+    enabled: bool,
+    size: usize,
+    toppings: Vec<usize>,
+    volume: f64,
+    tab: usize,
+    expanded: bool,
+    crust: Option<usize>,
+    action: Option<usize>,
+}
+
+#[derive(Clone)]
+enum ChoicesMessage {
     Notify(bool),
     Enable(bool),
     Size(usize),
     Topping(usize),
-    Crust(usize),
-    Action(usize),
-    Stopwatch,
-    Tick,
-    Count,
-    Counted(usize),
-    Notes(String),
     Volume(f64),
     Tab(usize),
     Expand(bool),
-    Confirm(bool),
-    Reset,
+    Crust(usize),
+    Action(usize),
+}
+
+impl Component for Choices {
+    type Message = ChoicesMessage;
+
+    fn update(&mut self, message: ChoicesMessage, _: &mut Context<Self>) {
+        match message {
+            ChoicesMessage::Notify(notify) => self.notify = notify,
+            ChoicesMessage::Enable(enabled) => self.enabled = enabled,
+            ChoicesMessage::Size(size) => self.size = size,
+            ChoicesMessage::Topping(topping) => {
+                if let Some(index) = self.toppings.iter().position(|t| *t == topping) {
+                    self.toppings.remove(index);
+                } else {
+                    self.toppings.push(topping);
+                }
+            }
+            ChoicesMessage::Volume(volume) => self.volume = volume,
+            ChoicesMessage::Tab(tab) => self.tab = tab,
+            ChoicesMessage::Expand(expanded) => self.expanded = expanded,
+            ChoicesMessage::Crust(crust) => self.crust = Some(crust),
+            ChoicesMessage::Action(action) => self.action = Some(action),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        panel()
+            .child(heading("Toggles"))
+            .child(
+                check_box(self.enabled, "Enable the size options")
+                    .on_change(cx.callback(ChoicesMessage::Enable)),
+            )
+            .child(check_box(true, "Disabled and checked").enabled(false))
+            .child(
+                toggle_switch(self.notify, "Notifications")
+                    .tooltip("Rest the pointer here to see a tooltip")
+                    .on_change(cx.callback(ChoicesMessage::Notify)),
+            )
+            .child(heading("Size"))
+            .child(row().spacing(16.0).roving(Roving::Select).children(
+                SIZES.iter().enumerate().map(|(index, size)| {
+                    radio_button(self.size == index, *size)
+                        .enabled(self.enabled)
+                        .on_select(cx.message(ChoicesMessage::Size(index)))
+                }),
+            ))
+            .child(heading("Toppings"))
+            .child(row().spacing(8.0).roving(Roving::Focus).children(
+                TOPPINGS.iter().enumerate().map(|(index, topping)| {
+                    chip(self.toppings.contains(&index), topping)
+                        .on_click(cx.message(ChoicesMessage::Topping(index)))
+                }),
+            ))
+            .child(heading("Values"))
+            .child(
+                row()
+                    .spacing(12.0)
+                    .align(Align::Center)
+                    .child(
+                        slider(self.volume, 0.0..=100.0)
+                            .step(5.0)
+                            .name("Volume")
+                            .width(Length::Fixed(240.0))
+                            .on_change(cx.callback(ChoicesMessage::Volume)),
+                    )
+                    .child(label(format!("Volume {}", self.volume))),
+            )
+            .child(progress_bar(self.volume as f32 / 100.0).width(Length::Fixed(240.0)))
+            .child(heading("Tabs"))
+            .child(tabs(TABS, self.tab).on_select(cx.callback(ChoicesMessage::Tab)))
+            .child(label(match self.tab {
+                0 => "General settings go here.",
+                1 => "Privacy settings go here.",
+                _ => "A gallery of windows-ui controls.",
+            }))
+            .child(
+                expander(
+                    "Advanced",
+                    self.expanded,
+                    label("Expanders show or hide their content.").wrap(),
+                )
+                .width(Length::Fixed(360.0))
+                .on_toggle(cx.callback(ChoicesMessage::Expand)),
+            )
+            .child(heading("Pickers"))
+            .child(
+                row()
+                    .spacing(8.0)
+                    .align(Align::Center)
+                    .child(
+                        combo_box(CRUSTS, self.crust)
+                            .placeholder("Pick a crust")
+                            .width(Length::Fixed(180.0))
+                            .on_select(cx.callback(ChoicesMessage::Crust)),
+                    )
+                    .child(menu_button("Actions", cx))
+                    .child(label(match self.action {
+                        Some(action) => format!("Last action: {}", ACTIONS[action]),
+                        None => String::new(),
+                    })),
+            )
+            .into()
+    }
+}
+
+/// A stopwatch that records laps, and a prime count on a background thread.
+#[derive(Default)]
+struct Tasks {
+    /// When the stopwatch started, and the task that refreshes it.
+    stopwatch: Option<(Instant, Task)>,
+    elapsed: Duration,
+    laps: Vec<Duration>,
+    /// The running prime count; dropping the task discards its result.
+    counting: Option<Task>,
+    primes: Option<usize>,
+}
+
+#[derive(Clone)]
+enum TasksMessage {
+    Stopwatch,
+    Tick,
+    Lap,
+    Count,
+    Counted(usize),
 }
 
 const PRIME_LIMIT: usize = 5_000_000;
@@ -91,196 +339,82 @@ fn count_primes(limit: usize) -> usize {
     count
 }
 
-fn tick(cx: &Context<Gallery>) -> Task {
+fn tick(cx: &Context<Tasks>) -> Task {
     let timer = cx.timer(Duration::from_millis(50));
     cx.spawn(async move {
         timer.await;
-        Message::Tick
+        TasksMessage::Tick
     })
 }
 
-impl Component for Gallery {
-    type Message = Message;
+impl Component for Tasks {
+    type Message = TasksMessage;
 
-    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+    fn update(&mut self, message: TasksMessage, cx: &mut Context<Self>) {
         match message {
-            Message::Click => self.clicks += 1,
-            Message::Notify(notify) => self.notify = notify,
-            Message::Enable(enabled) => self.enabled = enabled,
-            Message::Size(size) => self.size = size,
-            Message::Topping(topping) => {
-                if let Some(index) = self.toppings.iter().position(|t| *t == topping) {
-                    self.toppings.remove(index);
-                } else {
-                    self.toppings.push(topping);
-                }
-            }
-            Message::Crust(crust) => self.crust = Some(crust),
-            Message::Action(action) => self.action = Some(action),
-            Message::Stopwatch => {
+            TasksMessage::Stopwatch => {
                 if self.stopwatch.take().is_none() {
                     self.stopwatch = Some((Instant::now(), tick(cx)));
                     self.elapsed = Duration::ZERO;
+                    self.laps.clear();
                 }
             }
-            Message::Tick => {
+            TasksMessage::Tick => {
                 if let Some((start, task)) = &mut self.stopwatch {
                     self.elapsed = start.elapsed();
                     *task = tick(cx);
                 }
             }
-            Message::Count => {
+            TasksMessage::Lap => {
+                if let Some((start, _)) = &self.stopwatch {
+                    self.laps.push(start.elapsed());
+                }
+            }
+            TasksMessage::Count => {
                 if self.counting.take().is_none() {
                     let work = cx.background(|| count_primes(PRIME_LIMIT));
-                    self.counting = Some(cx.spawn(async move { Message::Counted(work.await) }));
+                    self.counting =
+                        Some(cx.spawn(async move { TasksMessage::Counted(work.await) }));
                     self.primes = None;
                 }
             }
-            Message::Counted(primes) => {
+            TasksMessage::Counted(primes) => {
                 self.counting = None;
                 self.primes = Some(primes);
-            }
-            Message::Notes(notes) => self.notes = notes,
-            Message::Volume(volume) => self.volume = volume,
-            Message::Tab(tab) => self.tab = tab,
-            Message::Expand(expanded) => self.expanded = expanded,
-            Message::Confirm(confirming) => self.confirming = confirming,
-            Message::Reset => {
-                self.clicks = 0;
-                self.confirming = false;
             }
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let heading = |text| label(text).size(20.0);
-        let content = column()
-            .padding(24.0)
-            .spacing(12.0)
-            .align(Align::Start)
-            .child(heading("Buttons"))
-            .child(
-                row()
-                    .spacing(8.0)
-                    .align(Align::Center)
-                    .child(
-                        button("Click me")
-                            .tooltip("Counts your clicks")
-                            .on_click(cx.message(Message::Click)),
-                    )
-                    .child(button("Disabled").enabled(false))
-                    .child(label(format!("Clicked {} times", self.clicks))),
-            )
-            .child(heading("Toggles"))
-            .child(
-                check_box(self.enabled, "Enable the size options")
-                    .on_change(cx.callback(Message::Enable)),
-            )
-            .child(check_box(true, "Disabled and checked").enabled(false))
-            .child(
-                toggle_switch(self.notify, "Notifications")
-                    .tooltip("Rest the pointer here to see a tooltip")
-                    .on_change(cx.callback(Message::Notify)),
-            )
-            .child(heading("Size"))
-            .child(row().spacing(16.0).roving(Roving::Select).children(
-                SIZES.iter().enumerate().map(|(index, size)| {
-                    radio_button(self.size == index, *size)
-                        .enabled(self.enabled)
-                        .on_select(cx.message(Message::Size(index)))
-                }),
-            ))
-            .child(heading("Toppings"))
-            .child(row().spacing(8.0).roving(Roving::Focus).children(
-                TOPPINGS.iter().enumerate().map(|(index, topping)| {
-                    chip(self.toppings.contains(&index), topping)
-                        .on_click(cx.message(Message::Topping(index)))
-                }),
-            ))
-            .child(heading("Values"))
-            .child(
-                row()
-                    .spacing(12.0)
-                    .align(Align::Center)
-                    .child(
-                        slider(self.volume, 0.0..=100.0)
-                            .step(5.0)
-                            .name("Volume")
-                            .width(Length::Fixed(240.0))
-                            .on_change(cx.callback(Message::Volume)),
-                    )
-                    .child(label(format!("Volume {}", self.volume))),
-            )
-            .child(progress_bar(self.volume as f32 / 100.0).width(Length::Fixed(240.0)))
-            .child(heading("Tabs"))
-            .child(tabs(TABS, self.tab).on_select(cx.callback(Message::Tab)))
-            .child(label(match self.tab {
-                0 => "General settings go here.",
-                1 => "Privacy settings go here.",
-                _ => "A gallery of windows-ui controls.",
-            }))
-            .child(
-                expander(
-                    "Advanced",
-                    self.expanded,
-                    label("Expanders show or hide their content.").wrap(),
-                )
-                .width(Length::Fixed(360.0))
-                .on_toggle(cx.callback(Message::Expand)),
-            )
-            .child(heading("Pickers"))
-            .child(
-                row()
-                    .spacing(8.0)
-                    .align(Align::Center)
-                    .child(
-                        combo_box(CRUSTS, self.crust)
-                            .placeholder("Pick a crust")
-                            .width(Length::Fixed(180.0))
-                            .on_select(cx.callback(Message::Crust)),
-                    )
-                    .child(menu_button("Actions", cx))
-                    .child(label(match self.action {
-                        Some(action) => format!("Last action: {}", ACTIONS[action]),
-                        None => String::new(),
-                    })),
-            )
-            .child(heading("Dialogs"))
-            .child(
-                button("Reset clicks...")
-                    .enabled(self.clicks > 0)
-                    .on_click(cx.message(Message::Confirm(true))),
-            )
-            .children(self.confirming.then(|| {
-                dialog(
-                    "Reset clicks?",
-                    label(format!(
-                        "The count of {} clicks goes back to zero. Clicking the button again \
-                         starts a new count.",
-                        self.clicks
-                    ))
-                    .wrap(),
-                )
-                .primary_button("Reset", cx.message(Message::Reset))
-                .close_button("Cancel")
-                .on_close(cx.message(Message::Confirm(false)))
-            }))
+        let running = self.stopwatch.is_some();
+        panel()
             .child(heading("Tasks"))
             .child(
                 row()
                     .spacing(8.0)
                     .align(Align::Center)
                     .child(
-                        button(if self.stopwatch.is_some() {
-                            "Stop"
-                        } else {
-                            "Start"
-                        })
-                        .width(Length::Fixed(80.0))
-                        .on_click(cx.message(Message::Stopwatch)),
+                        button(if running { "Stop" } else { "Start" })
+                            .width(Length::Fixed(80.0))
+                            .on_click(cx.message(TasksMessage::Stopwatch)),
+                    )
+                    .child(
+                        button("Lap")
+                            .enabled(running)
+                            .width(Length::Fixed(80.0))
+                            .on_click(cx.message(TasksMessage::Lap)),
                     )
                     .child(label(format!("{:.1} s", self.elapsed.as_secs_f32()))),
             )
+            .children((!self.laps.is_empty()).then(|| {
+                cx.list(self.laps.len(), 24.0, |tasks: &Self, index, _| {
+                    let lap = tasks.laps[index].as_secs_f32();
+                    label(format!("Lap {}: {lap:.2} s", index + 1)).into()
+                })
+                .name("Laps")
+                .width(Length::Fixed(240.0))
+                .height(Length::Fixed(96.0))
+            }))
             .child(
                 row()
                     .spacing(8.0)
@@ -292,7 +426,7 @@ impl Component for Gallery {
                             "Count primes"
                         })
                         .width(Length::Fixed(120.0))
-                        .on_click(cx.message(Message::Count)),
+                        .on_click(cx.message(TasksMessage::Count)),
                     )
                     .child(label(match (self.primes, &self.counting) {
                         (_, Some(_)) => format!("Counting primes below {PRIME_LIMIT}..."),
@@ -302,29 +436,60 @@ impl Component for Gallery {
                         (None, None) => String::new(),
                     })),
             )
-            .child(heading("Images"))
-            .child(
-                row().spacing(8.0).children(
-                    [
-                        ("Uniform", Stretch::Uniform),
-                        ("Uniform to fill", Stretch::UniformToFill),
-                        ("Fill", Stretch::Fill),
-                        ("None", Stretch::None),
-                    ]
-                    .map(|(name, stretch)| {
-                        column()
-                            .padding(4.0)
-                            .style(Style::new().stroke(Color::ControlStroke))
-                            .child(
-                                image(&self.sunset.0)
-                                    .stretch(stretch)
-                                    .width(Length::Fixed(88.0))
-                                    .height(Length::Fixed(88.0))
-                                    .tooltip(name),
-                            )
-                    }),
-                ),
-            )
+            .into()
+    }
+}
+
+/// A stateless part of a view is a function rather than a component.
+fn images(sunset: &Sunset) -> Stack {
+    panel().child(heading("Images")).child(
+        row().spacing(8.0).children(
+            [
+                ("Uniform", Stretch::Uniform),
+                ("Uniform to fill", Stretch::UniformToFill),
+                ("Fill", Stretch::Fill),
+                ("None", Stretch::None),
+            ]
+            .map(|(name, stretch)| {
+                column()
+                    .padding(4.0)
+                    .style(Style::new().stroke(Color::ControlStroke))
+                    .child(
+                        image(&sunset.0)
+                            .stretch(stretch)
+                            .width(Length::Fixed(88.0))
+                            .height(Length::Fixed(88.0))
+                            .tooltip(name),
+                    )
+            }),
+        ),
+    )
+}
+
+#[derive(Default)]
+struct Text {
+    notes: String,
+}
+
+#[derive(Clone)]
+enum TextMessage {
+    Notes(String),
+    /// Raised by a link; the gallery counts it in the buttons panel.
+    CountClick,
+}
+
+impl Component for Text {
+    type Message = TextMessage;
+
+    fn update(&mut self, message: TextMessage, _: &mut Context<Self>) {
+        match message {
+            TextMessage::Notes(notes) => self.notes = notes,
+            TextMessage::CountClick => {}
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        panel()
             .child(heading("Text"))
             .child(label(PARAGRAPH).wrap())
             .child(label(PARAGRAPH).max_lines(2))
@@ -347,11 +512,11 @@ impl Component for Gallery {
             )
             .child(
                 label("Links can ")
-                    .span(span("count a click").on_click(cx.message(Message::Click)))
+                    .span(span("count a click").on_click(cx.message(TextMessage::CountClick)))
                     .span(" or ")
                     .span(
                         span("clear the notes below")
-                            .on_click(cx.message(Message::Notes(String::new()))),
+                            .on_click(cx.message(TextMessage::Notes(String::new()))),
                     )
                     .span(", and each is its own Tab stop.")
                     .wrap(),
@@ -360,16 +525,16 @@ impl Component for Gallery {
                 scroll_view(
                     text_area(self.notes.clone())
                         .name("Notes")
-                        .on_change(cx.callback(Message::Notes)),
+                        .on_change(cx.callback(TextMessage::Notes)),
                 )
                 .height(Length::Fixed(120.0)),
-            );
-        scroll_view(content).into()
+            )
+            .into()
     }
 }
 
 /// A button that opens a menu, built from `popup` outside the library.
-fn menu_button(text: &'static str, cx: &mut ViewContext<Gallery>) -> Popup {
+fn menu_button(text: &'static str, cx: &mut ViewContext<Choices>) -> Popup {
     let items = ACTIONS.iter().enumerate().map(|(index, action)| {
         row()
             .padding_xy(12.0, 6.0)
@@ -378,7 +543,7 @@ fn menu_button(text: &'static str, cx: &mut ViewContext<Gallery>) -> Popup {
             .corner_radius(4.0)
             .hover(Style::new().fill(Color::SubtleFillHover))
             .pressed(Style::new().fill(Color::SubtleFillPressed))
-            .on_click(cx.message(Message::Action(index)))
+            .on_click(cx.message(ChoicesMessage::Action(index)))
             .child(label(*action))
     });
     let menu = column()

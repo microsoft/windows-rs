@@ -287,7 +287,13 @@ and roadmap as milestones land, and keep it to current state rather than a histo
 Design rules:
 
 - Component/update/view with messages; declarations are diffed into a retained tree by key and
-  position. Nodes own focus, caret, selection, scroll offset, and popup open state.
+  position. Nodes own focus, caret, selection, scroll offset, and popup open state. A component
+  holds child components as plain fields and owns their state and tasks: `ViewContext::child` (a
+  path to the child's state and a message map) and `Context::child` (the map) give the child its own
+  contexts, and the map can route a child's message to the parent or a sibling. Rows of a child's
+  list find the child through that path, so they build from its state during layout. The gallery
+  sample is the proof: four panels with their own messages and tasks, one parent `update` of four
+  lines.
 - Controls are composites of public styled stacks and labels (`src/controls/`, one file per
   control). A new control touches one file and no internal match sites; do not add built-in node
   kinds for controls. Theme color roles resolve at paint time; a stack with a click handler gives
@@ -606,7 +612,7 @@ Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized
 view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
 controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
 DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
-images, in-window modal dialogs, declared multiple windows.
+images, in-window modal dialogs, declared multiple windows, child components.
 Missing, roughly in priority order: grid layout, context menu and menu bar, owned windows,
 shadows, table and tree controls, drag and drop, touch panning, number box and date
 picker, rich text editing, RTL mirroring, macOS.
@@ -616,10 +622,16 @@ a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM
 code review only), device loss, touchpad wheel feel, icon font on Windows 10, restoring a
 placement saved on a monitor with a different DPI, and a real session end (the fixture sends
 `WM_ENDSESSION` itself).
+Unresolved: once, a UIA Invoke on the gallery's Start button right after first show returned success
+but did not apply (Stop never appeared; a later link Invoke in the same run worked). The debug build
+had just been linked. 16 relaunches with the same and earlier timing did not reproduce it, and the
+cause is unconfirmed.
 Known gaps: no popup or tooltip shadows, visited links, side popup placement, fades for text field
 and list row states, or clipping of overflow along a stack's own direction; a `Fill` child can get
 less than its minimum, and a dialog keeps its 320 minimum width in a narrower window (clipped,
 not shrunk). Touch drag does not pan (pen and touch arrive as promoted mouse messages).
+Element ids are window-wide `&'static str`s, so instances of one child component cannot give
+their elements distinct ids for focus requests and automation.
 No dirty rectangles: a dense full frame costs about 1.3 ms at 1280x800 and 2.3 ms at 4K of CPU
 record plus `EndDraw`, so revisit only for a measured animation or power workload. Theme font names
 and icon code points are Windows strings; another backend needs a font mapping. Images draw with

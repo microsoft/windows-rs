@@ -1076,10 +1076,7 @@ impl<C: Component> ViewContext<C> {
     where
         F: Fn(&C, usize, &Self) -> Element + 'static,
     {
-        let context = Self::new(self.queue());
-        let rows: RowBuilder = Rc::new(move |component: &dyn Any, index| {
-            row(component.downcast_ref().unwrap(), index, &context)
-        });
+        let rows = self.rows(row);
         List {
             frame: Frame::default(),
             data: ListData {

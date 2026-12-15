@@ -928,7 +928,7 @@ impl<C: Component> Ui<C> {
         }
         if self.stale_view {
             self.stale_view = false;
-            let mut context = ViewContext::new(Rc::clone(&self.queue));
+            let mut context = ViewContext::new(&self.queue);
             let element = self.component.as_ref().unwrap().view(&mut context);
             self.reconcile_windows(element);
         }

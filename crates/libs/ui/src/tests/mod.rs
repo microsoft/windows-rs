@@ -6,6 +6,7 @@ use windows_canvas::*;
 const MAIN: WindowId = WindowId(0);
 
 mod access;
+mod children;
 mod contrast;
 mod controls;
 mod dialog;

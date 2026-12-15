@@ -42,18 +42,41 @@ impl<T> Clone for Callback<T> {
 
 pub(crate) type Queue<M> = Rc<RefCell<VecDeque<M>>>;
 
+/// Delivers a component's messages, mapped into its parent's when it is a child.
+type Sink<M> = Rc<dyn Fn(M)>;
+
+/// Finds a component's state from the root component's.
+type Lens = Rc<dyn for<'a> Fn(&'a dyn Any) -> &'a dyn Any>;
+
+pub(crate) fn sink<M: 'static>(queue: &Queue<M>) -> Sink<M> {
+    let queue = Rc::clone(queue);
+    Rc::new(move |message| queue.borrow_mut().push_back(message))
+}
+
 /// Creates callbacks that raise a component's messages.
+///
+/// A component can hold other components as children: the parent owns each child's state, calls
+/// its [`view`](Component::view) with a context from [`child`](Self::child), and passes it its
+/// messages in [`update`](Component::update) with a context from [`Context::child`]. Messages a
+/// child raises are mapped into the parent's, so the parent can also act on them.
 pub struct ViewContext<C: Component + ?Sized> {
-    queue: Queue<C::Message>,
+    sink: Sink<C::Message>,
+    state: Lens,
 }
 
 impl<C: Component + ?Sized> ViewContext<C> {
-    pub(crate) fn new(queue: Queue<C::Message>) -> Self {
-        Self { queue }
+    pub(crate) fn new(queue: &Queue<C::Message>) -> Self {
+        Self {
+            sink: sink(queue),
+            state: Rc::new(|root| root),
+        }
     }
 
-    pub(crate) fn queue(&self) -> Queue<C::Message> {
-        Rc::clone(&self.queue)
+    fn share(&self) -> Self {
+        Self {
+            sink: Rc::clone(&self.sink),
+            state: Rc::clone(&self.state),
+        }
     }
 
     /// Returns a callback that raises `message` each time it is invoked.
@@ -61,14 +84,45 @@ impl<C: Component + ?Sized> ViewContext<C> {
     where
         C::Message: Clone,
     {
-        let queue = Rc::clone(&self.queue);
-        Callback::new(move |()| queue.borrow_mut().push_back(message.clone()))
+        let sink = Rc::clone(&self.sink);
+        Callback::new(move |()| sink(message.clone()))
     }
 
     /// Returns a callback that maps its argument to a message.
     pub fn callback<T>(&self, map: impl Fn(T) -> C::Message + 'static) -> Callback<T> {
-        let queue = Rc::clone(&self.queue);
-        Callback::new(move |value| queue.borrow_mut().push_back(map(value)))
+        let sink = Rc::clone(&self.sink);
+        Callback::new(move |value| sink(map(value)))
+    }
+}
+
+impl<C: Component> ViewContext<C> {
+    /// Returns the context for a child component's view. `state` finds the child in this
+    /// component, and `map` turns the child's messages into this component's.
+    ///
+    /// `state` is also called during layout, for example to build a child's list rows, so it
+    /// must find the same child for as long as this view is current.
+    pub fn child<D: Component>(
+        &self,
+        state: impl Fn(&C) -> &D + 'static,
+        map: impl Fn(D::Message) -> C::Message + 'static,
+    ) -> ViewContext<D> {
+        let sink = Rc::clone(&self.sink);
+        let parent = Rc::clone(&self.state);
+        ViewContext {
+            sink: Rc::new(move |message| sink(map(message))),
+            state: Rc::new(move |root| state(parent(root).downcast_ref().unwrap())),
+        }
+    }
+
+    pub(crate) fn rows<F>(&self, row: F) -> RowBuilder
+    where
+        F: Fn(&C, usize, &Self) -> Element + 'static,
+    {
+        let context = self.share();
+        Rc::new(move |root, index| {
+            let component = (context.state)(root).downcast_ref().unwrap();
+            row(component, index, &context)
+        })
     }
 }
 
@@ -78,7 +132,7 @@ impl<C: Component + ?Sized> ViewContext<C> {
 /// window's clock, which advances between frames.
 pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
-    queue: &'a Queue<C::Message>,
+    sink: Sink<C::Message>,
     focus: &'a Cell<Option<&'static str>>,
     exit: &'a Cell<bool>,
 }
@@ -86,15 +140,31 @@ pub struct Context<'a, C: Component + ?Sized> {
 impl<'a, C: Component + ?Sized> Context<'a, C> {
     pub(crate) fn new(
         executor: &'a Executor,
-        queue: &'a Queue<C::Message>,
+        queue: &Queue<C::Message>,
         focus: &'a Cell<Option<&'static str>>,
         exit: &'a Cell<bool>,
     ) -> Self {
         Self {
             executor,
-            queue,
+            sink: sink(queue),
             focus,
             exit,
+        }
+    }
+
+    /// Returns the context for a child component's [`start`](Component::start) or
+    /// [`update`](Component::update). `map` turns the child's messages, including those its
+    /// tasks deliver, into this component's.
+    pub fn child<D: Component>(
+        &self,
+        map: impl Fn(D::Message) -> C::Message + 'static,
+    ) -> Context<'a, D> {
+        let sink = Rc::clone(&self.sink);
+        Context {
+            executor: self.executor,
+            sink: Rc::new(move |message| sink(map(message))),
+            focus: self.focus,
+            exit: self.exit,
         }
     }
 
@@ -116,11 +186,8 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// Runs a future and delivers its output as a message. Dropping the returned task cancels
     /// the future, so keep it in the component for as long as the result is wanted.
     pub fn spawn(&self, future: impl Future<Output = C::Message> + 'static) -> Task {
-        let queue = Rc::clone(self.queue);
-        self.executor.spawn(async move {
-            let message = future.await;
-            queue.borrow_mut().push_back(message);
-        })
+        let sink = Rc::clone(&self.sink);
+        self.executor.spawn(async move { sink(future.await) })
     }
 
     /// Returns a future that completes after `duration` has elapsed on the window's clock.
