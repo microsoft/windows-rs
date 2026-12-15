@@ -14,6 +14,10 @@ pub(super) enum ClockMessage {
     Cancel,
     /// Doubles the value on another thread once the receiver gets a message.
     Background(u64, std::sync::mpsc::Receiver<()>),
+    /// Starts a task that wakes itself on every poll and never finishes, counting its polls.
+    Spin(Rc<Cell<u32>>),
+    /// Logs the value, then starts a task that returns the next lower value until zero.
+    Chain(u64),
 }
 
 impl Clock {
@@ -48,6 +52,21 @@ impl Component for Clock {
                 });
                 self.tasks
                     .push(context.spawn(async move { ClockMessage::Fired(work.await) }));
+            }
+            ClockMessage::Spin(polls) => {
+                self.tasks
+                    .push(context.spawn(std::future::poll_fn(move |cx| {
+                        polls.set(polls.get() + 1);
+                        cx.waker().wake_by_ref();
+                        std::task::Poll::Pending
+                    })));
+            }
+            ClockMessage::Chain(value) => {
+                self.log.push(value);
+                if value > 0 {
+                    self.tasks
+                        .push(context.spawn(async move { ClockMessage::Chain(value - 1) }));
+                }
             }
         }
     }
@@ -133,6 +152,38 @@ fn background_results_wake_the_host_and_arrive_as_messages() {
     ui.tick(base());
     assert_eq!(ui.component().log, [42]);
 }
+#[test]
+fn a_task_that_keeps_waking_is_polled_once_per_turn() {
+    let mut ui = clock(&[]);
+    let polls = Rc::new(Cell::new(0));
+    ui.queue(ClockMessage::Spin(polls.clone()));
+    // Returns even though the task is always ready, so the host can handle input and draw.
+    ui.update();
+    assert_eq!(polls.get(), 1);
+    assert!(ui.busy());
+    ui.tick(base());
+    assert_eq!(polls.get(), 2);
+    assert!(ui.busy());
+    ui.queue(ClockMessage::Cancel);
+    ui.update();
+    assert!(!ui.busy());
+}
+
+#[test]
+fn a_chain_of_messages_advances_one_step_per_turn() {
+    let mut ui = clock(&[]);
+    ui.queue(ClockMessage::Chain(3));
+    ui.update();
+    // The message, its task, and the task's message.
+    assert_eq!(ui.component().log, [3, 2]);
+    assert!(ui.busy());
+    ui.update();
+    assert_eq!(ui.component().log, [3, 2, 1]);
+    ui.update();
+    assert_eq!(ui.component().log, [3, 2, 1, 0]);
+    assert!(!ui.busy());
+}
+
 #[test]
 fn a_task_dropped_during_its_own_poll_is_not_polled_again() {
     let executor = Executor::new(base(), Waker::noop().clone());

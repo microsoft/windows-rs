@@ -303,17 +303,20 @@ Design rules:
   keyboard focus. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
   deactivation closes it; its content draws over everything and only the topmost popup takes input
   and Tab/arrow focus.
-- The text field is controlled: the declaration decides the value, a rejected edit restores text
-  and caret and drops its undo step, and a value the app changed after an edit, undo, or redo
-  joins the last undo step and the next redo step, so history stays consistent with the text. Text offsets are UTF-8 bytes. IME uses IMM32 inline
-  composition.
-- Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`
-  that cancels on drop), `timer`, and `background`. The single-threaded executor in `task.rs`
-  runs on a clock the host passes to `Ui::tick`; the core never reads the real clock, so tests
-  use virtual instants. The Windows host ticks in each frame, posts `WM_APP` from wakers to a
-  message-only window, and sets a Win32 timer on it for `Ui::deadline`; that window also owns the
-  clipboard, so none of them depends on a declared window. Drop removed futures outside executor
-  borrows.
+- The text field is controlled: the declaration decides the value, a rejected edit restores text and
+  caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
+  last undo step and the next redo step, so history stays consistent with the text. Text offsets are
+  UTF-8 bytes. IME uses IMM32 inline composition.
+- Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task` that
+  cancels on drop), `timer`, and `background`. The single-threaded executor in `task.rs` runs on a
+  clock the host passes to `Ui::tick`; the core never reads the real clock, so tests use virtual
+  instants. The Windows host ticks in each frame, posts `WM_APP` from wakers to a message-only
+  window, and sets a Win32 timer on it for `Ui::deadline`; that window also owns the clipboard, so
+  none of them depends on a declared window. Drop removed futures outside executor borrows. A turn
+  (`Ui::update`, `Ui::tick`) delivers the queued messages, polls the tasks ready at its start once,
+  and delivers their messages; work raised meanwhile waits for the next turn and `Ui::busy` makes
+  the host render again after pending input, so a self-waking task or message chain cannot starve
+  input or drawing.
 - The Windows backend owns its window class, window procedure, and frame loop
   (`backend/windows/window.rs`), not windows-window: the host receives messages from
   `WM_NCCREATE`, and the loop renders after every message. It waits with

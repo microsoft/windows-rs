@@ -138,8 +138,7 @@ impl<C: Component> Ui<C> {
         if self.exit.get() {
             return;
         }
-        self.executor.run(now);
-        self.update();
+        self.turn(now);
         self.prepare();
         for w in 0..self.windows.len() {
             self.sync_tip(w);
@@ -211,8 +210,8 @@ impl<C: Component> Ui<C> {
 
     /// Ends the app for the end of the session: delivers a close request to every declared window
     /// that handles them and has a placement (a window not yet created has none), and the
-    /// messages they raise, even after one asks to exit, since each window's state is saved only now. Returns the
-    /// component as [`end`](Self::end) does.
+    /// messages they raise, even after one asks to exit, since each window's state is saved only
+    /// now. Returns the component as [`end`](Self::end) does.
     pub fn end_session(&mut self, placement: impl Fn(WindowId) -> Option<Placement>) -> Option<C> {
         let component = self.component.as_mut()?;
         let requests: Vec<_> = self
@@ -870,29 +869,39 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Delivers queued messages to the component, then runs tasks they started until no more
-    /// messages arrive.
+    /// Delivers the queued messages, polls the tasks that are ready once, and delivers the
+    /// messages they complete with. Work this raises waits for the next call, so a chain of
+    /// messages or a task that keeps waking does not starve input and drawing;
+    /// [`busy`](Self::busy) tells the host to call again after handling them.
     pub fn update(&mut self) {
-        loop {
+        self.turn(self.executor.now());
+    }
+
+    fn turn(&mut self, now: Instant) {
+        self.deliver();
+        self.executor.run(now);
+        self.deliver();
+    }
+
+    fn deliver(&mut self) {
+        let messages = std::mem::take(&mut *self.queue.borrow_mut());
+        for message in messages {
             if self.exit.get() {
                 return;
             }
-            let message = self.queue.borrow_mut().pop_front();
-            if let Some(message) = message {
-                let mut context =
-                    Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
-                self.component
-                    .as_mut()
-                    .unwrap()
-                    .update(message, &mut context);
-                self.stale_view = true;
-                continue;
-            }
-            self.executor.run(self.executor.now());
-            if self.queue.borrow().is_empty() {
-                break;
-            }
+            let mut context =
+                Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
+            self.component
+                .as_mut()
+                .unwrap()
+                .update(message, &mut context);
+            self.stale_view = true;
         }
+    }
+
+    /// Whether messages or tasks are waiting for another [`update`](Self::update).
+    pub fn busy(&self) -> bool {
+        !self.exit.get() && (!self.queue.borrow().is_empty() || self.executor.busy())
     }
 
     /// Brings the retained trees and layouts up to date.

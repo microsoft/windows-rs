@@ -64,6 +64,8 @@ fn frame<C: Component>(host: &Rc<RefCell<Host<C>>>) -> Result<window::Next> {
         sync_title(host, id);
         raise_access(host, id);
     }
+    // Work left for another turn runs after pending input is handled and the frame is drawn.
+    more |= host.borrow().ui.busy();
     Ok(if host.borrow().ui.exiting() {
         window::Next::Exit
     } else if more {

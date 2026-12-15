@@ -104,26 +104,28 @@ impl Executor {
         self.0.timers.borrow().keys().next().map(|(at, _)| *at)
     }
 
-    /// Advances the clock, wakes expired timers, and polls ready tasks until none are ready.
+    /// Advances the clock, wakes expired timers, and polls each task that is ready once. Tasks
+    /// spawned or woken meanwhile wait for the next call, so a task that keeps waking itself
+    /// does not hold the thread; [`busy`](Self::busy) reports them.
     pub fn run(&self, now: Instant) {
         self.0.now.set(self.now().max(now));
-        loop {
-            let expired = {
-                let mut timers = self.0.timers.borrow_mut();
-                let later = timers.split_off(&(self.now(), u64::MAX));
-                std::mem::replace(&mut *timers, later)
-            };
-            for waker in expired.into_values() {
-                waker.wake();
-            }
-            let ready = std::mem::take(&mut *self.0.ready.ids.lock().unwrap());
-            if ready.is_empty() {
-                break;
-            }
-            for id in ready {
-                self.poll(id);
-            }
+        let expired = {
+            let mut timers = self.0.timers.borrow_mut();
+            let later = timers.split_off(&(self.now(), u64::MAX));
+            std::mem::replace(&mut *timers, later)
+        };
+        for waker in expired.into_values() {
+            waker.wake();
         }
+        let ready = std::mem::take(&mut *self.0.ready.ids.lock().unwrap());
+        for id in ready {
+            self.poll(id);
+        }
+    }
+
+    /// Whether tasks are ready to be polled.
+    pub fn busy(&self) -> bool {
+        !self.0.ready.ids.lock().unwrap().is_empty()
     }
 
     fn poll(&self, id: u64) {
