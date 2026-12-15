@@ -113,12 +113,16 @@ pub(crate) enum Kind {
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
     Window(Box<WindowData>),
+    Windows(Vec<WindowData>),
 }
 
 pub(crate) struct WindowData {
     pub content: Element,
+    pub key: Option<Key>,
     pub title: Option<String>,
     pub on_close: Option<Callback<Placement>>,
+    pub size: Option<Vector2>,
+    pub placement: Option<Placement>,
 }
 
 pub(crate) struct PopupData {
@@ -949,24 +953,59 @@ impl From<Modal> for Element {
     }
 }
 
-/// The application window around the content of a view. Only the root of a view can be a window.
-/// Without one, the window has the [`Application`] title, and closing it ends the application.
+/// A window around the content of a view. Only the root of a view can be a window or a set of
+/// [`windows`]. Without one, the view has one window with the [`Application`] title, and closing
+/// it ends the application.
 pub struct Window {
     data: WindowData,
 }
 
-/// Declares the application window around `content`.
+/// Declares a window around `content`.
 pub fn window(content: impl Into<Element>) -> Window {
     Window {
         data: WindowData {
             content: content.into(),
+            key: None,
             title: None,
             on_close: None,
+            size: None,
+            placement: None,
         },
     }
 }
 
+/// Declares the application's windows. A window is created when it is first declared and
+/// destroyed, with its content, when a view no longer declares it. Windows are matched by
+/// [key](Window::key), or by position among the windows without one. The application ends when
+/// a view declares no windows.
+pub fn windows(windows: impl IntoIterator<Item = Window>) -> Element {
+    let windows = windows.into_iter().map(|window| window.data).collect();
+    Frame::default().build(Kind::Windows(windows))
+}
+
 impl Window {
+    /// Identifies the window across views, so it keeps its state when the windows before it
+    /// change.
+    pub fn key(mut self, key: impl Into<Key>) -> Self {
+        self.data.key = Some(key.into());
+        self
+    }
+
+    /// Sets the client size in device-independent pixels that the window is created with.
+    /// Without one, the window has the [`Application`] size. Later changes have no effect.
+    pub fn size(mut self, width: f32, height: f32) -> Self {
+        self.data.size = Some(Vector2::new(extent(width), extent(height)));
+        self
+    }
+
+    /// Places the window where a [`Placement`] says it was when it is created, instead of at its
+    /// [size](Self::size). The [`Application`] placement applies to the first window when it
+    /// declares none. Later changes have no effect.
+    pub fn placement(mut self, placement: Placement) -> Self {
+        self.data.placement = Some(placement);
+        self
+    }
+
     /// Sets the title shown in the title bar and taskbar. Without one, the window shows the
     /// [`Application`] title.
     pub fn title(mut self, title: impl Into<String>) -> Self {
@@ -975,10 +1014,10 @@ impl Window {
     }
 
     /// Makes closing the window a request. When the user closes the window, `callback` receives
-    /// its placement and the window stays open; call [`Context::exit`] to end the application.
-    /// When the user's session ends, the update for the request runs before the system ends the
-    /// process, which cannot be prevented. Without a handler, closing the window ends the
-    /// application.
+    /// its placement and the window stays open; stop declaring the window to close it, or call
+    /// [`Context::exit`] to end the application. When the user's session ends, the update for
+    /// each window's request runs before the system ends the process, which cannot be
+    /// prevented. Without a handler, closing the window ends the application.
     pub fn on_close(mut self, callback: Callback<Placement>) -> Self {
         self.data.on_close = Some(callback);
         self

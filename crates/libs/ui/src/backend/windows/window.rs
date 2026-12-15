@@ -59,6 +59,31 @@ pub(super) fn create(title: &str, handler: Rc<dyn Handler>) -> Result<HWND> {
     }
 }
 
+/// Creates a message-only window, which receives posted messages and timers and has default
+/// processing for everything else.
+pub(super) fn create_message_only() -> Result<HWND> {
+    unsafe {
+        let hwnd = CreateWindowExW(
+            0,
+            class(),
+            PCWSTR::null(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            HWND_MESSAGE,
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+        );
+        if hwnd.is_null() {
+            return Err(Error::from_thread());
+        }
+        Ok(hwnd)
+    }
+}
+
 /// What the frame loop does after `render`.
 pub(super) enum Next {
     /// Renders again once pending messages are handled.
@@ -132,8 +157,10 @@ unsafe extern "system" fn window_proc(
         if message == WM_NCCREATE as u32 {
             let create = &*(lparam as *const CREATESTRUCTW);
             let state = create.lpCreateParams as *const State;
-            (*state).attached.set(true);
-            SetWindowLongPtrW(hwnd, GWLP_USERDATA, state as _);
+            if !state.is_null() {
+                (*state).attached.set(true);
+                SetWindowLongPtrW(hwnd, GWLP_USERDATA, state as _);
+            }
         }
 
         let state = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const State;

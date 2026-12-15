@@ -895,3 +895,86 @@ fn session_end_ends_the_app_even_with_a_deferred_close() {
     }
     fixture.exited();
 }
+
+/// The fixture's top-level windows, as UI Automation sees them.
+fn windows(fixture: &Fixture) -> Vec<IUIAutomationElement> {
+    unsafe {
+        let condition = fixture
+            .client
+            .CreatePropertyCondition(UIA_ProcessIdPropertyId, &int(fixture.child.id() as i32))
+            .unwrap();
+        let root = fixture.client.GetRootElement().unwrap();
+        let found = root.FindAll(TreeScope_Children, &condition).unwrap();
+        (0..found.Length().unwrap())
+            .map(|index| found.GetElement(index).unwrap())
+            .collect()
+    }
+}
+
+/// Waits until the fixture has `count` windows, as nothing signals a window being shown or
+/// destroyed.
+fn wait_for_windows(fixture: &Fixture, count: usize) -> Vec<IUIAutomationElement> {
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        let windows = windows(fixture);
+        if windows.len() == count {
+            return windows;
+        }
+        assert!(Instant::now() < deadline, "expected {count} windows");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn declared_windows_open_close_and_share_the_model() {
+    let fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        invoke(&fixture.find("inspect"));
+        let windows = wait_for_windows(&fixture, 2);
+        let inspector = windows
+            .into_iter()
+            .find(|window| window.CurrentName().unwrap() == "Inspector")
+            .unwrap();
+        let named = |element: &IUIAutomationElement, id: &str| {
+            let condition = fixture
+                .client
+                .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string(id))
+                .unwrap();
+            element
+                .FindFirst(TreeScope_Descendants, &condition)
+                .unwrap()
+                .CurrentName()
+                .unwrap()
+        };
+        assert_eq!(named(&inspector, "inspector-name"), "Name []");
+
+        // An edit in the main window shows in the other, which draws the same model.
+        let value: IUIAutomationValuePattern = fixture
+            .find("name")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("Ada")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "greeting".into(),
+            UIA_NamePropertyId,
+            "Hello Ada".into(),
+        ));
+        assert_eq!(named(&inspector, "inspector-name"), "Name [Ada]");
+
+        // Closing the second window is a request; the app stops declaring it and keeps running.
+        let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
+        assert!(PostMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0).as_bool());
+        let windows = wait_for_windows(&fixture, 1);
+        assert_eq!(windows[0].CurrentName().unwrap(), "windows-ui test fixture");
+
+        // It opens again, and closing the main window ends the app with it open.
+        invoke(&fixture.find("inspect"));
+        wait_for_windows(&fixture, 2);
+    }
+    fixture.close();
+}

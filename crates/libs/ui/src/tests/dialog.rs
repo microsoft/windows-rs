@@ -276,7 +276,7 @@ fn a_dialog_dims_the_window_and_is_exposed_as_a_dialog() {
     let [after] = colors(&mut ui, [(150, 290)]);
     assert!(after[0] < before[0] - 40, "{before:?} {after:?}");
 
-    let tree = ui.access(MAIN);
+    let tree = ui.access(MAIN).unwrap();
     let dialog = tree
         .nodes
         .iter()

@@ -307,16 +307,18 @@ Design rules:
 - Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`
   that cancels on drop), `timer`, and `background`. The single-threaded executor in `task.rs`
   runs on a clock the host passes to `Ui::tick`; the core never reads the real clock, so tests
-  use virtual instants. The Windows host ticks in each frame, posts `WM_APP` from wakers, and
-  sets a Win32 timer for `Ui::deadline`. Drop removed futures outside executor borrows.
+  use virtual instants. The Windows host ticks in each frame, posts `WM_APP` from wakers to a
+  message-only window, and sets a Win32 timer on it for `Ui::deadline`; that window also owns the
+  clipboard, so none of them depends on a declared window. Drop removed futures outside executor
+  borrows.
 - The Windows backend owns its window class, window procedure, and frame loop
   (`backend/windows/window.rs`), not windows-window: the host receives messages from
   `WM_NCCREATE`, and the loop renders after every message. It waits with
   `MsgWaitForMultipleObjectsEx(QS_ALLINPUT)` because `GetMessageW` handles messages sent from
   other threads (the theme's `WM_SETTINGCHANGE` "ImmersiveColorSet") without returning, so they
   would not be drawn until the next input. Messages a handler causes, such as `WM_SIZE` from
-  `SetWindowPos`, get default processing rather than reentering the host. `WM_DESTROY` posts
-  `WM_QUIT` unless `run` destroyed the window after a failure.
+  `SetWindowPos`, get default processing rather than reentering the host. The loop ends when the
+  app exits; `run` then destroys the remaining windows.
 - Motion: caret blink (system rate, focused window, no selection, restarts on typing), wheel
   glides (150 ms ease-out toward a target; chaining uses targets; keyboard, scrollbar, and reveal
   moves are immediate and cancel it), and 83 ms state-style fades on stacks. Animations start at
@@ -404,17 +406,28 @@ Design rules:
   contrast). `dialog(title, content)` is a card on it (`max_width` 548, `min_width` 320) exposed
   to UIA as a pane with `IsDialog`, as browsers expose dialogs. `max_width` caps a node's measured
   and arranged width.
-- Main window: a view may wrap its root in `window(content)` to declare the title and
-  `on_close`; a `window` anywhere else panics. With `on_close`, the X button, Alt+F4, and
-  `WM_CLOSE` are requests carrying the final `Placement` (restore rectangle in physical pixels
-  plus maximized); the app decides, as with confirming unsaved edits. Without it, closing
-  destroys the window. `Context::exit` ends the loop after the current update: later messages,
-  input, ticks, and focus requests are dropped, no further frame is drawn, and `run` destroys the
-  window and drops the component. Session end (`WM_ENDSESSION`) delivers the request, then ends
-  the app and drops the component before returning, since Windows can end the process after.
-  `Application::placement` is applied twice before the window is shown, so a saved size on a
-  monitor with another DPI is not rescaled by `WM_DPICHANGED`. The title is set after the frame
-  is drawn and before its UIA events, falling back to the `Application` title.
+- Windows: a view returns content (one window), `window(content)`, or `windows([..])`; a `window`
+  anywhere else panics. Windows are matched by `key`, or by position among unkeyed ones, like
+  children; a new one gets a `WindowId` and its declared `size` and `placement` (the first window
+  falls back to the `Application`'s). One `Ui`, component, executor, palette, and loop serve every
+  window; each `WindowState` has its own tree, layout, input, focus, popups, modals, blink, and
+  UIA snapshot. Removing a declaration drops the tree at once: per-window `Ui` calls ignore an id
+  no longer declared, so input to the native window before the frame loop destroys it does
+  nothing. The host (`backend/windows/host.rs`) keeps a `Native` per id, creates and destroys them
+  in the frame loop to follow `Ui::windows` (first frame before `ShowWindow`), and routes each
+  window procedure with its id. Declaring no windows ends the app. A focus request moves focus in
+  the window with the tag without activating it.
+- Closing: with `on_close`, the X button, Alt+F4, and `WM_CLOSE` are requests carrying the final
+  `Placement` (restore rectangle in physical pixels plus maximized); the app removes the window
+  or not, as with confirming unsaved edits. Without it, closing any window ends the app.
+  `Context::exit` ends the loop after the current update: later messages, input, ticks, and focus
+  requests are dropped, no further frame is drawn, and `run` destroys the windows; the component
+  drops with the host. Session end (`WM_ENDSESSION`) delivers every window's request, then ends
+  the app and drops the component before returning, since Windows can end the process after. A
+  window destroyed by other code ends the app. A placement is applied twice before the window is
+  shown, so a saved size on a monitor with another DPI is not rescaled by `WM_DPICHANGED`. Titles
+  are set after the frame is drawn and before its UIA events, falling back to the `Application`
+  title.
 - Images: `ImageSource` holds decoded premultiplied BGRA pixels in an `Arc` and is cheap to clone
   into declarations. Decoding (`decode`, `open`) is Canvas `ImageData` (WIC) behind the backend
   seam; the Windows backend joins the process MTA once, since windows-ui never initializes COM.
@@ -501,29 +514,31 @@ remains and must be designed in, not patched later:
 | --- | --- | --- |
 | Partial native state, callbacks during commit, borrow reentry (gist 1) | One retained tree; `update`, `view`, reconcile, layout, paint run in sequence on one thread; handlers queue messages | Designed in |
 | Echo of programmatic changes as user input (gist 2, #5193, #5559) | Controlled fields compare against the declaration; only input produces `on_change` | Designed in |
-| Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop | Designed in for one window |
+| Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop; a removed window's id is ignored | Designed in |
 | Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built | Partial |
 | First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | Unverified live (no input fixtures) |
 | Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
-| Dialog vs window destruction crash (#5440) | In-window modal dialogs: no second native window, no destruction order; one window only | Dialogs designed in; windows open |
-| Final placement and closing callback (#5569) | `window().on_close` receives close and session-end requests with the final placement; `Context::exit` ends the loop; `Application::placement` applies before show, and the first frame is drawn before show | Designed in for one window |
+| Dialog vs window destruction crash (#5440) | In-window modal dialogs need no second native window. Declared windows: the tree drops with the declaration, the native window is destroyed later by the loop with no borrow held, and nothing targets a removed id | Designed in; live test opens, closes, and reopens a second window |
+| Final placement and closing callback (#5569) | Each window's `on_close` receives close and session-end requests with its final placement; `Context::exit` ends the loop; placement applies before show, and the first frame is drawn before show | Designed in |
 | Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
 | Menus, accelerators, access keys (#5403), grid placement (#5178) | Popups and shortcuts exist; no menu bar, context menu, access keys, or grid | M11 |
 | Tray icon and notifications (#5404, #5550) | Not started; shell APIs, not drawing | Later |
 
-Rules to settle before dialogs and multiple windows (M11), so #5440-class failures cannot occur:
+Window rules that keep #5440-class failures out (implemented in M11a; keep them):
 
 - Windows are declared, like popups: the component's state decides which windows exist; the host
   reconciles native windows by key. One UI thread and one loop serve every window.
 - Closing is a request, not an event after the fact: the X button, Alt+F4, and session end deliver
   a message with the final placement; the window closes when the declaration is removed. The app
   ends when no windows remain.
-- Removing a window drops its tree and cancels its tasks before `DestroyWindow`; no handler runs for
-  a removed window. Components outlive their windows, so no callback targets a destroyed owner.
-- Prefer in-window modal overlays (popups with a scrim, focus trapped) for dialogs; an owned
-  top-level window is a separate, later feature with owner disabling and focus return.
+- Removing a window drops its tree before `DestroyWindow`; no handler runs for a removed window.
+  Tasks belong to the component, which outlives its windows, so no callback targets a destroyed
+  owner.
+- Prefer in-window modal overlays (popups with a scrim, focus trapped) for dialogs. Owned windows
+  (owner disabling, focus return, z-order, no taskbar button) are not built; every window is an
+  independent top-level window.
 - Pre-show configuration (owner, style, icon, hidden start, placement) is declared, not applied
   after creation through a native handle.
 
@@ -568,7 +583,7 @@ Roadmap:
 | M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
 | M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
-| M11a: windows and lifecycle - close requests with placement and exit (done), in-window modal dialogs (done), declared multiple windows, teardown order | In progress |
+| M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |
@@ -579,8 +594,8 @@ Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized
 view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
 controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
 DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
-images, in-window modal dialogs.
-Missing, roughly in priority order: grid layout, context menu and menu bar, multiple windows,
+images, in-window modal dialogs, declared multiple windows.
+Missing, roughly in priority order: grid layout, context menu and menu bar, owned windows,
 shadows, table and tree controls, drag and drop, touch panning, number box and date
 picker, rich text editing, RTL mirroring, macOS.
 

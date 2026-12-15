@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
 /// Identifies a declared window for as long as it is declared.
@@ -24,12 +25,16 @@ pub(crate) struct Ui<C: Component> {
     /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
     exit: Cell<bool>,
     windows: Vec<WindowState>,
+    next_window: u32,
     stale_view: bool,
 }
 
 /// A declared window: its retained tree, layout, and input.
 pub(crate) struct WindowState {
     id: WindowId,
+    key: Option<Key>,
+    /// The client size and placement declared for creating the window.
+    pub created: (Option<Vector2>, Option<Placement>),
     root: Option<Node>,
     size: Vector2,
     pub input: Input,
@@ -60,9 +65,11 @@ pub(crate) struct WindowState {
 }
 
 impl WindowState {
-    fn new(id: WindowId) -> Self {
+    fn new(id: WindowId, blink: Option<Duration>) -> Self {
         Self {
             id,
+            key: None,
+            created: (None, None),
             root: None,
             size: Vector2::zero(),
             input: Input::default(),
@@ -70,7 +77,10 @@ impl WindowState {
             opened: Vec::new(),
             modals: Vec::new(),
             scale: 1.0,
-            blink: Blink::default(),
+            blink: Blink {
+                interval: blink,
+                ..Blink::default()
+            },
             gliding: false,
             fading: false,
             caret_reveal: None,
@@ -87,10 +97,13 @@ impl WindowState {
 
 impl<C: Component> Ui<C> {
     fn index(&self, id: WindowId) -> usize {
-        self.windows
-            .iter()
-            .position(|window| window.id == id)
-            .unwrap()
+        self.find(id).unwrap()
+    }
+
+    /// The position of a window, or `None` once the view no longer declares it. The host's native
+    /// window outlives it until the next frame, so per-window calls ignore such a window.
+    fn find(&self, id: WindowId) -> Option<usize> {
+        self.windows.iter().position(|window| window.id == id)
     }
 
     /// Creates the core for a window whose clock reads `now`. Tasks call `waker`, from any
@@ -108,11 +121,14 @@ impl<C: Component> Ui<C> {
             blink_interval: None,
             focus_request: Cell::new(None),
             exit: Cell::new(false),
-            windows: vec![WindowState::new(WindowId(0))],
+            windows: Vec::new(),
+            next_window: 0,
             stale_view: true,
         };
         let mut context = Context::new(&ui.executor, &ui.queue, &ui.focus_request, &ui.exit);
         ui.component.as_mut().unwrap().start(&mut context);
+        ui.update();
+        ui.prepare();
         ui
     }
 
@@ -153,8 +169,17 @@ impl<C: Component> Ui<C> {
         }
     }
 
+    /// The declared windows, in declaration order.
+    pub fn windows(&self) -> impl Iterator<Item = WindowId> + '_ {
+        self.windows.iter().map(|window| window.id)
+    }
+
+    /// Whether the view declares a window.
+    pub fn declares(&self, id: WindowId) -> bool {
+        self.find(id).is_some()
+    }
+
     /// The state of a declared window.
-    #[cfg(test)]
     pub fn window(&self, id: WindowId) -> &WindowState {
         &self.windows[self.index(id)]
     }
@@ -172,6 +197,11 @@ impl<C: Component> Ui<C> {
         self.exit.get()
     }
 
+    /// Ends the app as [`Context::exit`] does, for a close request the view does not handle.
+    pub fn exit(&mut self) {
+        self.exit.set(true);
+    }
+
     /// Ends the app now, as [`Context::exit`] does, and returns the component so the caller can
     /// drop it without the host borrowed. Later calls return `None`.
     pub fn end(&mut self) -> Option<C> {
@@ -179,16 +209,44 @@ impl<C: Component> Ui<C> {
         self.component.take()
     }
 
+    /// Ends the app for the end of the session: delivers a close request to every declared window
+    /// that handles them and has a placement (a window not yet created has none), and the
+    /// messages they raise, even after one asks to exit, since each window's state is saved only now. Returns the
+    /// component as [`end`](Self::end) does.
+    pub fn end_session(&mut self, placement: impl Fn(WindowId) -> Option<Placement>) -> Option<C> {
+        let component = self.component.as_mut()?;
+        let requests: Vec<_> = self
+            .windows
+            .iter()
+            .filter_map(|window| Some((window.id, window.on_close.clone()?)))
+            .collect();
+        for (id, callback) in requests {
+            if let Some(placement) = placement(id) {
+                callback.call(placement);
+            }
+        }
+        loop {
+            let message = self.queue.borrow_mut().pop_front();
+            let Some(message) = message else {
+                break;
+            };
+            let mut context =
+                Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
+            component.update(message, &mut context);
+        }
+        self.end()
+    }
+
     /// The window title the view declares, if any.
     pub fn title(&self, id: WindowId) -> Option<&str> {
-        let w = self.index(id);
+        let w = self.find(id)?;
         self.windows[w].title.as_deref()
     }
 
     /// The handler for a request to close the window, if the view declares one and the
     /// application is not exiting.
     pub fn on_close(&self, id: WindowId) -> Option<Callback<Placement>> {
-        let w = self.index(id);
+        let w = self.find(id)?;
         self.windows[w]
             .on_close
             .clone()
@@ -303,7 +361,9 @@ impl<C: Component> Ui<C> {
 
     /// Sets the client size in device-independent pixels.
     pub fn resize(&mut self, id: WindowId, size: Vector2) {
-        let w = self.index(id);
+        let Some(w) = self.find(id) else {
+            return;
+        };
         if self.windows[w].size != size {
             self.windows[w].size = size;
             self.windows[w].stale_layout = true;
@@ -312,7 +372,9 @@ impl<C: Component> Ui<C> {
 
     /// Sets the device pixels per device-independent pixel, which layout rounds bounds to.
     pub fn set_scale(&mut self, id: WindowId, scale: f32) {
-        let w = self.index(id);
+        let Some(w) = self.find(id) else {
+            return;
+        };
         if self.windows[w].scale != scale {
             self.windows[w].scale = scale;
             self.windows[w].stale_layout = true;
@@ -321,7 +383,9 @@ impl<C: Component> Ui<C> {
 
     /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
     pub fn invalidate(&mut self, id: WindowId) {
-        let w = self.index(id);
+        let Some(w) = self.find(id) else {
+            return;
+        };
         self.windows[w].stale_frame = true;
     }
 
@@ -336,17 +400,18 @@ impl<C: Component> Ui<C> {
     }
 
     pub fn needs_frame(&self, id: WindowId) -> bool {
-        let w = self.index(id);
+        let Some(w) = self.find(id) else {
+            return false;
+        };
         self.stale_view || self.windows[w].stale_layout || self.windows[w].stale_frame
     }
 
     /// Applies an input event. The caller invokes the returned callbacks after releasing any
     /// borrow of this object, then calls [`update`](Self::update).
     pub fn event(&mut self, id: WindowId, event: Event) -> Effects {
-        let w = self.index(id);
-        if self.exit.get() {
+        let Some(w) = self.find(id).filter(|_| !self.exit.get()) else {
             return Effects::default();
-        }
+        };
         // Typing shows the caret even when it does not move it, as with Delete at the end.
         if matches!(
             event,
@@ -634,14 +699,14 @@ impl<C: Component> Ui<C> {
 
     /// The pointer's shape, or `None` when the pointer is outside the window.
     pub fn cursor(&self, id: WindowId) -> Option<Cursor> {
-        let w = self.index(id);
+        let w = self.find(id)?;
         self.windows[w].input.cursor()
     }
 
     /// The focused text field and its caret, which positions IME windows.
     pub fn text_input(&mut self, id: WindowId) -> Option<(NodeId, Rect)> {
-        let w = self.index(id);
         self.prepare();
+        let w = self.find(id)?;
         let id = self.windows[w].input.focused?;
         let node = self.windows[w].root.as_mut()?.find_mut(id)?;
         Some((id, field_caret(node, &self.text_system)?))
@@ -814,25 +879,71 @@ impl<C: Component> Ui<C> {
             self.stale_view = false;
             let mut context = ViewContext::new(Rc::clone(&self.queue));
             let element = self.component.as_ref().unwrap().view(&mut context);
-            self.reconcile_window(0, element);
+            self.reconcile_windows(element);
         }
         for w in 0..self.windows.len() {
             self.layout(w);
         }
     }
 
-    /// Reconciles a window's tree with its declaration.
-    fn reconcile_window(&mut self, w: usize, mut element: Element) {
-        let window = &mut self.windows[w];
-        (window.title, window.on_close) = (None, None);
-        if let Kind::Window(data) = element.kind {
-            let WindowData {
-                content,
-                title,
-                on_close,
-            } = *data;
-            (element, window.title, window.on_close) = (content, title, on_close);
+    /// Matches the declared windows with the existing ones by key, or by position among those
+    /// without one, creating and dropping windows to follow the declaration.
+    fn reconcile_windows(&mut self, element: Element) {
+        let declared = match element.kind {
+            Kind::Windows(windows) => windows,
+            Kind::Window(window) => vec![*window],
+            _ => vec![WindowData {
+                content: element,
+                key: None,
+                title: None,
+                on_close: None,
+                size: None,
+                placement: None,
+            }],
+        };
+        let mut keyed = HashMap::new();
+        let mut unkeyed = VecDeque::new();
+        for window in std::mem::take(&mut self.windows) {
+            match window.key {
+                Some(key) => {
+                    keyed.insert(key, window);
+                }
+                None => unkeyed.push_back(window),
+            }
         }
+        for data in &declared {
+            let old = match data.key {
+                Some(key) => keyed.remove(&key),
+                None => unkeyed.pop_front(),
+            };
+            let window = old.unwrap_or_else(|| {
+                let id = WindowId(self.next_window);
+                self.next_window += 1;
+                let mut window = WindowState::new(id, self.blink_interval);
+                window.created = (data.size, data.placement);
+                window
+            });
+            self.windows.push(window);
+        }
+        for (w, data) in declared.into_iter().enumerate() {
+            self.windows[w].key = data.key;
+            self.reconcile_window(w, data);
+        }
+        if self.windows.is_empty() {
+            self.exit.set(true);
+        }
+    }
+
+    /// Reconciles a window's tree with its declaration.
+    fn reconcile_window(&mut self, w: usize, data: WindowData) {
+        let window = &mut self.windows[w];
+        let WindowData {
+            content: element,
+            title,
+            on_close,
+            ..
+        } = data;
+        (window.title, window.on_close) = (title, on_close);
         let mut root = reconcile(window.root.take(), element, &mut self.ids, true);
         self.sync_modals(w, &mut root);
         let window = &mut self.windows[w];
@@ -912,8 +1023,10 @@ impl<C: Component> Ui<C> {
 
     /// Draws the current tree and records its hit-test geometry for [`submitted`](Self::submitted).
     pub fn paint(&mut self, id: WindowId, surface: &dyn Surface) {
-        let w = self.index(id);
         self.prepare();
+        let Some(w) = self.find(id) else {
+            return;
+        };
         let window = &mut self.windows[w];
         window.stale_frame = false;
         let root = window.root.as_mut().unwrap();
@@ -942,7 +1055,7 @@ impl<C: Component> Ui<C> {
     /// assistive technology has asked for a snapshot, also returns the frame's snapshot and what
     /// changed since the last one.
     pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
-        let w = self.index(id);
+        let w = self.find(id)?;
         let window = &mut self.windows[w];
         if window.input.submitted(std::mem::take(&mut window.painted)) {
             window.stale_frame = true;
@@ -956,7 +1069,9 @@ impl<C: Component> Ui<C> {
 
     /// Discards the last painted frame after drawing or presentation failed.
     pub fn discard(&mut self, id: WindowId) {
-        let w = self.index(id);
+        let Some(w) = self.find(id) else {
+            return;
+        };
         self.windows[w].painted.clear();
         self.windows[w].painted_access = None;
         self.windows[w].stale_frame = true;
@@ -964,13 +1079,13 @@ impl<C: Component> Ui<C> {
 
     /// The last published accessibility snapshot. The first call builds one from the current
     /// layout; from then on, each painted frame builds one, published when it is submitted.
-    pub fn access(&mut self, id: WindowId) -> Arc<AccessTree> {
-        let w = self.index(id);
+    pub fn access(&mut self, id: WindowId) -> Option<Arc<AccessTree>> {
+        self.prepare();
+        let w = self.find(id)?;
         if self.windows[w].access.is_none() {
-            self.prepare();
             self.windows[w].access = Some(Arc::new(self.build_access(w)));
         }
-        Arc::clone(self.windows[w].access.as_ref().unwrap())
+        self.windows[w].access.clone()
     }
 
     fn build_access(&self, w: usize) -> AccessTree {
@@ -1007,6 +1122,7 @@ impl<C: Component> Ui<C> {
 
     #[cfg(test)]
     pub fn component_mut(&mut self) -> &mut C {
+        self.stale_view = true;
         self.component.as_mut().unwrap()
     }
 

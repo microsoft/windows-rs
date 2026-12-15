@@ -15,6 +15,7 @@ struct Controls {
     confirming: bool,
     edited: bool,
     closing: bool,
+    inspecting: bool,
 }
 
 #[derive(Clone)]
@@ -30,6 +31,7 @@ enum Message {
     Confirm(bool),
     Discard,
     Close,
+    Inspect(bool),
 }
 
 impl Component for Controls {
@@ -66,6 +68,7 @@ impl Component for Controls {
                 self.closing = true;
             }
             Message::Close => cx.exit(),
+            Message::Inspect(inspecting) => self.inspecting = inspecting,
         }
     }
 
@@ -79,6 +82,11 @@ impl Component for Controls {
                     .on_change(cx.callback(Message::Check)),
             )
             .child(button("Add").id("add").on_click(cx.message(Message::Add)))
+            .child(
+                button("Inspect")
+                    .id("inspect")
+                    .on_click(cx.message(Message::Inspect(true))),
+            )
             .child(button("Disabled").id("disabled").enabled(false))
             .child(
                 slider(self.volume, 0.0..=100.0)
@@ -135,12 +143,24 @@ impl Component for Controls {
         if self.extra {
             root = root.child(label("Extra").id("extra"));
         }
-        let window = window(root).on_close(cx.callback(|_| Message::Close));
+        let mut main = window(root)
+            .key(0u32)
+            .on_close(cx.callback(|_| Message::Close));
         if self.edited {
-            window.title("windows-ui test fixture (edited)").into()
-        } else {
-            window.into()
+            main = main.title("windows-ui test fixture (edited)");
         }
+        let inspector = self.inspecting.then(|| {
+            window(
+                column()
+                    .padding(24.0)
+                    .child(label(format!("Name [{}]", self.name)).id("inspector-name")),
+            )
+            .key(1u32)
+            .title("Inspector")
+            .size(240.0, 120.0)
+            .on_close(cx.callback(|_| Message::Inspect(false)))
+        });
+        windows(std::iter::once(main).chain(inspector))
     }
 }
 

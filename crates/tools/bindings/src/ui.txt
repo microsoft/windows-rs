@@ -52,6 +52,7 @@
     HIGHCONTRASTW
     HKEY_CURRENT_USER
     HTCLIENT
+    HWND_MESSAGE
     IACE_DEFAULT
     IDC_ARROW
     IDC_HAND
@@ -76,7 +77,6 @@
     PeekMessageW
     PM_REMOVE
     PostMessageW
-    PostQuitMessage
     QS_ALLINPUT
     RegGetValueW
     RegisterClassW
@@ -161,6 +161,5 @@
     WM_SIZE
     WM_SYSCOLORCHANGE
     WPF_RESTORETOMAXIMIZED
-    WM_TIMER
     WNDCLASSW
     WS_OVERLAPPEDWINDOW

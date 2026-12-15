@@ -43,6 +43,8 @@ struct Notes {
     search: String,
     visible: Vec<usize>,
     selected: Option<u64>,
+    // Notes opened in their own windows.
+    windows: Vec<u64>,
     next_id: u64,
     status: Status,
     // Dropping the task cancels a pending save or discards an older save's result.
@@ -55,9 +57,11 @@ struct Notes {
 enum Message {
     Search(String),
     Select(usize),
-    Edit(String),
+    Edit(u64, String),
     New,
     Delete,
+    Open,
+    CloseNote(u64),
     Flush,
     Saved(u64, Saved),
     Close(Placement),
@@ -84,6 +88,7 @@ impl Notes {
             path,
             next_id: notes.len() as u64,
             selected: notes.first().map(|note| note.id),
+            windows: Vec::new(),
             notes,
             search: String::new(),
             visible: Vec::new(),
@@ -104,7 +109,10 @@ impl Notes {
     }
 
     fn selected(&self) -> Option<usize> {
-        let id = self.selected?;
+        self.index(self.selected?)
+    }
+
+    fn index(&self, id: u64) -> Option<usize> {
         self.notes.iter().position(|note| note.id == id)
     }
 
@@ -155,8 +163,8 @@ impl Component for Notes {
         match message {
             Message::Search(search) => self.search = search,
             Message::Select(row) => self.selected = Some(self.notes[self.visible[row]].id),
-            Message::Edit(text) => {
-                if let Some(index) = self.selected() {
+            Message::Edit(id, text) => {
+                if let Some(index) = self.index(id) {
                     let mut note = self.notes.remove(index);
                     note.text = text;
                     self.notes.insert(0, note);
@@ -180,12 +188,19 @@ impl Component for Notes {
             }
             Message::Delete => {
                 if let Some(index) = self.selected() {
-                    self.notes.remove(index);
+                    let note = self.notes.remove(index);
+                    self.windows.retain(|id| *id != note.id);
                     let next = index.min(self.notes.len().saturating_sub(1));
                     self.selected = self.notes.get(next).map(|note| note.id);
                     self.changed(cx);
                 }
             }
+            Message::Open => {
+                if let Some(id) = self.selected.filter(|id| !self.windows.contains(id)) {
+                    self.windows.push(id);
+                }
+            }
+            Message::CloseNote(id) => self.windows.retain(|open| *open != id),
             Message::Flush => {
                 let (path, written) = (self.path.clone(), Arc::clone(&self.written));
                 let (generation, contents) = (self.generation, self.contents());
@@ -256,17 +271,7 @@ impl Component for Notes {
                 column()
                     .width(Length::Fill(1.0))
                     .spacing(8.0)
-                    .child(
-                        scroll_view(
-                            text_area(text.clone())
-                                .placeholder("Start typing")
-                                .on_change(cx.callback(Message::Edit)),
-                        )
-                        // Keyed by note, so undo history and scrolling stay with each note.
-                        .key(note.id)
-                        .id("editor")
-                        .height(Length::Fill(1.0)),
-                    )
+                    .child(note_editor(note, cx).id("editor").height(Length::Fill(1.0)))
                     .child(
                         row()
                             .spacing(8.0)
@@ -281,6 +286,7 @@ impl Component for Notes {
                                 .width(Length::Fill(1.0))
                                 .ellipsis(),
                             )
+                            .child(button("Open in window").on_click(cx.message(Message::Open)))
                             .child(button("Delete").on_click(cx.message(Message::Delete))),
                     )
             }
@@ -302,11 +308,42 @@ impl Component for Notes {
             Some(title) => format!("{title} - Notes"),
             None => "Notes".to_string(),
         };
-        window(content)
+        let main = window(content)
+            .key(u64::MAX)
             .title(title)
-            .on_close(cx.callback(Message::Close))
-            .into()
+            .on_close(cx.callback(Message::Close));
+        // Each opened note edits the same model as the main window, so both show every change.
+        let notes = self.windows.iter().filter_map(|&id| {
+            let note = &self.notes[self.index(id)?];
+            let title = match note.title().trim() {
+                "" => "New note",
+                title => title,
+            };
+            Some(
+                window(
+                    column()
+                        .padding(16.0)
+                        .child(note_editor(note, cx).height(Length::Fill(1.0))),
+                )
+                .key(id)
+                .title(title)
+                .size(480.0, 400.0)
+                .on_close(cx.callback(move |_| Message::CloseNote(id))),
+            )
+        });
+        windows(std::iter::once(main).chain(notes))
     }
+}
+
+/// A scrolling editor for a note, keyed by note so undo history and scrolling stay with it.
+fn note_editor(note: &Note, cx: &mut ViewContext<Notes>) -> ScrollView {
+    let id = note.id;
+    scroll_view(
+        text_area(note.text.clone())
+            .placeholder("Start typing")
+            .on_change(cx.callback(move |text| Message::Edit(id, text))),
+    )
+    .key(id)
 }
 
 impl Drop for Notes {

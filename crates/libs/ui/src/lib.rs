@@ -55,7 +55,7 @@ pub use controls::{
 pub use element::{
     Align, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup, Roving,
     ScrollView, Span, Stack, TextField, Window, column, icon, image, label, modal, popup, row,
-    scroll_view, span, text_area, text_field, window,
+    scroll_view, span, text_area, text_field, window, windows,
 };
 pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};

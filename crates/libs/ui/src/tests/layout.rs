@@ -345,7 +345,7 @@ fn explicit_sizes_overflow_their_slot_clipped() {
     click_at(&mut ui, Vector2::new(50.0, 20.0));
     assert_eq!(ui.component().clicks, 1);
 
-    let tree = ui.access(MAIN);
+    let tree = ui.access(MAIN).unwrap();
     let tall = tree.nodes.iter().find(|node| node.id == id).unwrap();
     assert_eq!(tall.bounds.height(), 80.0);
     assert_eq!(tall.visible.height(), 40.0);

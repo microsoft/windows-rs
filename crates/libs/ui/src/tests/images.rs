@@ -93,7 +93,7 @@ fn named_images_are_exposed_and_others_are_decorative() {
             .child(image(&source).id("plain"))
             .into()
     });
-    let tree = ui.access(MAIN);
+    let tree = ui.access(MAIN).unwrap();
     let exposed: Vec<_> = tree
         .nodes
         .iter()

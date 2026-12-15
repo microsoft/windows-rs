@@ -93,7 +93,7 @@ fn find_searches_within_a_range() {
 /// The snapshot of the first text field.
 fn snapshot(ui: &mut Ui<impl Component>) -> (NodeId, AccessText) {
     present(ui);
-    let tree = ui.access(MAIN);
+    let tree = ui.access(MAIN).unwrap();
     let node = tree
         .nodes
         .iter()
@@ -172,7 +172,7 @@ fn painted_text_has_lines_bounds_and_hits() {
 #[test]
 fn set_text_and_select_text_edit_through_the_field() {
     let mut ui = form(Policy::Upper);
-    ui.access(MAIN);
+    ui.access(MAIN).unwrap();
     let (id, _) = snapshot(&mut ui);
 
     // The declaration decides the text, as for typing.
