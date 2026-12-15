@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use windows_canvas::{Bitmap, Brush, DrawingSession, ImageData, RoundedRect};
-use windows_core::HRESULT;
+use windows_core::{Error, HRESULT};
 use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
@@ -57,8 +57,9 @@ fn com() -> Result<()> {
 }
 
 /// GPU copies of image sources for one device, keyed by the address of their pixels. Each entry's
-/// weak reference keeps that address from being reused while the entry exists. A copy that could
-/// not be created, such as for an image larger than the GPU allows, is `None` and not retried.
+/// weak reference keeps that address from being reused while the entry exists. An image larger
+/// than the device allows is not drawn: its entry is `None` and not retried. Other failures to
+/// create a copy fail the frame and are not kept.
 #[derive(Default)]
 pub(crate) struct Images(pub(crate) RefCell<HashMap<usize, (Weak<Pixels>, Option<Bitmap>)>>);
 
@@ -247,22 +248,33 @@ pub(crate) struct Direct2D<'a> {
     session: &'a DrawingSession<'a>,
     brush: Brush,
     images: &'a Images,
+    /// The first error from drawing, returned once painting is done since `Surface` calls do
+    /// not fail.
+    error: Cell<Option<Error>>,
 }
 
 impl<'a> Direct2D<'a> {
-    /// Draws with `session`, using GPU copies of images from `images`, which must belong to the
-    /// session's device. Copies of images that have been dropped are released.
-    pub fn new(session: &'a DrawingSession<'a>, images: &'a Images) -> Result<Self> {
+    /// Paints with `session`, using GPU copies of images from `images`, which must belong to the
+    /// session's device, and returns the first error drawing raised. Copies of images that have
+    /// been dropped are released.
+    pub fn draw(
+        session: &'a DrawingSession<'a>,
+        images: &'a Images,
+        paint: impl FnOnce(&Self),
+    ) -> Result<()> {
         let brush = session.create_solid_brush(windows_canvas::ColorF::BLACK)?;
         images
             .0
             .borrow_mut()
             .retain(|_, (pixels, _)| pixels.strong_count() > 0);
-        Ok(Self {
+        let surface = Self {
             session,
             brush,
             images,
-        })
+            error: Cell::new(None),
+        };
+        paint(&surface);
+        surface.error.take().map_or(Ok(()), Err)
     }
 
     fn brush(&self, color: Rgba) -> &Brush {
@@ -323,16 +335,26 @@ impl Surface for Direct2D<'_> {
     fn image(&self, source: &ImageSource, rect: Rect) {
         let pixels = &source.0;
         let mut images = self.images.0.borrow_mut();
-        let (_, bitmap) = images
-            .entry(Arc::as_ptr(pixels) as usize)
-            .or_insert_with(|| {
-                let bitmap = self
+        let key = Arc::as_ptr(pixels) as usize;
+        if let std::collections::hash_map::Entry::Vacant(e) = images.entry(key) {
+            let bitmap = if pixels.width.max(pixels.height) > self.session.maximum_bitmap_size() {
+                None
+            } else {
+                match self
                     .session
                     .create_bitmap(&pixels.data, pixels.width, pixels.height)
-                    .ok();
-                (Arc::downgrade(pixels), bitmap)
-            });
-        if let Some(bitmap) = bitmap {
+                {
+                    Ok(bitmap) => Some(bitmap),
+                    Err(error) => {
+                        let first = self.error.take().unwrap_or(error);
+                        self.error.set(Some(first));
+                        return;
+                    }
+                }
+            };
+            e.insert((Arc::downgrade(pixels), bitmap));
+        }
+        if let Some(bitmap) = &images[&key].1 {
             self.session.draw_bitmap(bitmap, &rect, 1.0);
         }
     }

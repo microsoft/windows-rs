@@ -654,6 +654,25 @@ fn selection_and_clipboard() {
 }
 
 #[test]
+fn cut_keeps_the_text_when_the_clipboard_rejects_it() {
+    struct Held;
+    impl Clipboard for Held {
+        fn get(&self) -> Option<String> {
+            None
+        }
+        fn set(&self, _: &str) -> bool {
+            false
+        }
+    }
+    let mut ui = form(Policy::Accept);
+    type_text(&mut ui, "hello");
+    ui.clipboard = Rc::new(Held);
+    ctrl(&mut ui, VirtualKey::Letter(b'A'));
+    ctrl(&mut ui, VirtualKey::Letter(b'X'));
+    assert_eq!(ui.component().value, "hello");
+}
+
+#[test]
 fn composition_is_displayed_until_committed() {
     let mut ui = form(Policy::Accept);
     type_text(&mut ui, "ab");

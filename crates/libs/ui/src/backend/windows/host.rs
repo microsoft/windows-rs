@@ -432,7 +432,7 @@ impl<C: Component> Host<C> {
 
         let result = result.and_then(|()| {
             let session = chain.begin_draw()?;
-            let painted = Direct2D::new(&session, images).map(|surface| ui.paint(id, &surface));
+            let painted = Direct2D::draw(&session, images, |surface| ui.paint(id, surface));
             drop(session);
             painted?;
             chain.present()
@@ -475,7 +475,7 @@ impl<C: Component> Host<C> {
                     // A repeating timer: if it fires before the deadline is reached, it fires
                     // again rather than leaving the deadline unserviced.
                     let id = SetTimer(self.messages, DEADLINE_TIMER, ms, None);
-                    assert_ne!(id, 0, "{}", windows_core::Error::from_thread());
+                    assert_ne!(id, 0, "{}", Error::from_thread());
                 }
                 None => _ = KillTimer(self.messages, DEADLINE_TIMER),
             }
@@ -807,7 +807,7 @@ fn composition<C: Component>(host: &RefCell<Host<C>>, id: WindowId, hwnd: HWND, 
 }
 
 /// The system clipboard. Failing to open it means another process holds it, which is expected
-/// contention rather than a bug, so reads return nothing and writes are dropped.
+/// contention rather than a bug, so reads return nothing and writes report failure.
 struct SystemClipboard(HWND);
 
 impl Clipboard for SystemClipboard {
@@ -837,10 +837,11 @@ impl Clipboard for SystemClipboard {
         }
     }
 
-    fn set(&self, text: &str) {
+    fn set(&self, text: &str) -> bool {
+        let mut set = false;
         unsafe {
             if !OpenClipboard(self.0).as_bool() {
-                return;
+                return false;
             }
             _ = EmptyClipboard();
             let units: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
@@ -853,13 +854,15 @@ impl Clipboard for SystemClipboard {
                     core::ptr::copy_nonoverlapping(units.as_ptr(), data, units.len());
                     _ = GlobalUnlock(memory);
                     // The system owns the memory once it accepts it.
-                    if SetClipboardData(CF_UNICODETEXT as u32, memory).is_null() {
+                    set = !SetClipboardData(CF_UNICODETEXT as u32, memory).is_null();
+                    if !set {
                         GlobalFree(memory);
                     }
                 }
             }
             _ = CloseClipboard();
         }
+        set
     }
 }
 

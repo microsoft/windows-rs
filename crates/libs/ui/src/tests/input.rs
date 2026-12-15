@@ -202,7 +202,9 @@ fn discarded_frame_does_not_publish_geometry() {
     let target = device.create_render_target(300, 300).unwrap();
     target
         .draw(|session| {
-            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(MAIN, &surface))
+            Direct2D::draw(session, &Images::default(), |surface| {
+                ui.paint(MAIN, surface);
+            })
         })
         .unwrap();
     ui.discard(MAIN);

@@ -120,8 +120,51 @@ fn gpu_copies_are_released_with_their_source() {
         ui.queue(true);
         ui.update();
         target
-            .draw(|session| Direct2D::new(session, &images).map(|surface| ui.paint(MAIN, &surface)))
+            .draw(|session| Direct2D::draw(session, &images, |surface| ui.paint(MAIN, surface)))
             .unwrap();
         assert_eq!(images.0.borrow().len(), expected);
     }
+}
+
+#[test]
+fn images_too_large_are_skipped_and_other_failures_fail_the_frame() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let images = Images::default();
+    let draw = |ui: &mut Ui<Static>| {
+        target.draw(|session| Direct2D::draw(session, &images, |surface| ui.paint(MAIN, surface)))
+    };
+
+    // Wider than the device allows: not drawn, remembered, and the frame still succeeds.
+    let mut ui = fixed(|_| {
+        let pixels = Pixels {
+            width: (1 << 23) + 1,
+            height: 1,
+            data: vec![0; ((1 << 23) + 1) * 4],
+        };
+        image(&ImageSource(Arc::new(pixels)))
+            .width(Length::Fixed(100.0))
+            .into()
+    });
+    ui.prepare();
+    draw(&mut ui).unwrap();
+    assert!(matches!(images.0.borrow().values().next(), Some((_, None))));
+    draw(&mut ui).unwrap();
+    assert_eq!(images.0.borrow().len(), 1);
+
+    drop(ui);
+
+    // Pixels the device rejects for another reason fail the frame and are not remembered.
+    let mut ui = fixed(|_| {
+        let pixels = Pixels {
+            width: 2,
+            height: 2,
+            data: vec![0; 4],
+        };
+        image(&ImageSource(Arc::new(pixels))).into()
+    });
+    ui.prepare();
+    let invalid_arg = windows_core::HRESULT(0x80070057_u32 as i32);
+    assert_eq!(draw(&mut ui).unwrap_err().code(), invalid_arg);
+    assert!(images.0.borrow().is_empty());
 }

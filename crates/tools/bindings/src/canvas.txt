@@ -90,6 +90,7 @@
         SetDpi,
         GetDpi,
         GetPixelSize,
+        GetMaximumBitmapSize,
     }
     ID2D1SolidColorBrush::SetColor
     D3D_DRIVER_TYPE_HARDWARE

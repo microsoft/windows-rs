@@ -110,7 +110,7 @@ fn present_in(ui: &mut Ui<App>, id: WindowId) {
     let target = device.create_render_target(300, 300).unwrap();
     target
         .draw(|session| {
-            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(id, &surface))
+            Direct2D::draw(session, &Images::default(), |surface| ui.paint(id, surface))
         })
         .unwrap();
     ui.submitted(id);

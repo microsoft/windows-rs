@@ -1580,6 +1580,13 @@ impl ID2D1RenderTarget {
             result__
         }
     }
+    pub(crate) unsafe fn GetMaximumBitmapSize(&self) -> UINT32 {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetMaximumBitmapSize)(
+                windows_core::Interface::as_raw(self),
+            )
+        }
+    }
 }
 #[repr(C)]
 pub struct ID2D1RenderTarget_Vtbl {
@@ -1729,7 +1736,7 @@ pub struct ID2D1RenderTarget_Vtbl {
     pub GetDpi: unsafe extern "system" fn(*mut core::ffi::c_void, *mut FLOAT, *mut FLOAT),
     GetSize: usize,
     pub GetPixelSize: unsafe extern "system" fn(*mut core::ffi::c_void, *mut D2D1_SIZE_U),
-    GetMaximumBitmapSize: usize,
+    pub GetMaximumBitmapSize: unsafe extern "system" fn(*mut core::ffi::c_void) -> UINT32,
     IsSupported: usize,
 }
 windows_core::imp::define_interface!(

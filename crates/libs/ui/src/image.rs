@@ -7,7 +7,7 @@ use std::sync::Arc;
 /// with [`Context::background`] and send the source back in a message. The backend copies the
 /// pixels to the GPU the first time they are drawn and releases that copy when the last clone is
 /// dropped. Images larger than the GPU allows (16384 pixels on a side on most hardware) are not
-/// drawn.
+/// drawn; other failures to copy them fail the frame.
 #[derive(Clone)]
 pub struct ImageSource(pub(crate) Arc<Pixels>);
 

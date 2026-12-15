@@ -323,6 +323,11 @@ impl<'a> DrawingSession<'a> {
         Bitmap::load_from_file(self.context, path.as_ref())
     }
 
+    /// The largest width or height, in pixels, of a bitmap the device can create.
+    pub fn maximum_bitmap_size(&self) -> u32 {
+        unsafe { self.context.GetMaximumBitmapSize() }
+    }
+
     /// Creates a bitmap from tightly packed 32-bit premultiplied BGRA pixels.
     pub fn create_bitmap(&self, pixels: &[u8], width: u32, height: u32) -> Result<Bitmap> {
         Bitmap::from_bytes(

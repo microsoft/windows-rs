@@ -3,7 +3,8 @@ use super::*;
 /// Text transfer for cut, copy, and paste.
 pub(crate) trait Clipboard {
     fn get(&self) -> Option<String>;
-    fn set(&self, text: &str);
+    /// Returns whether the clipboard holds the text.
+    fn set(&self, text: &str) -> bool;
 }
 
 /// A process-local clipboard, used until a window provides the system clipboard.
@@ -12,8 +13,9 @@ impl Clipboard for RefCell<Option<String>> {
         self.borrow().clone()
     }
 
-    fn set(&self, text: &str) {
+    fn set(&self, text: &str) -> bool {
         *self.borrow_mut() = Some(text.to_string());
+        true
     }
 }
 
@@ -819,8 +821,8 @@ impl FieldState {
                     self.move_to(self.text.len(), true);
                 }
                 b'C' | b'X' if !selection.is_empty() => {
-                    clipboard.set(&self.text[selection]);
-                    if letter == b'X' {
+                    // Cut keeps the text if it could not be placed on the clipboard.
+                    if clipboard.set(&self.text[selection]) && letter == b'X' {
                         self.replace("", None);
                         return true;
                     }

@@ -618,8 +618,9 @@ No dirty rectangles: a dense full frame costs about 1.3 ms at 1280x800 and 2.3 m
 record plus `EndDraw`, so revisit only for a measured animation or power workload. Theme font names
 and icon code points are Windows strings; another backend needs a font mapping. Images draw with
 linear interpolation, so large downscales alias (no mipmaps or high-quality cubic); no animated
-GIF frames, EXIF orientation, color management, or SVG; images larger than the GPU's bitmap limit
-(16384 on most hardware) are not drawn.
+GIF frames, EXIF orientation, color management, or SVG; images larger than the device's maximum
+bitmap size (16384 on most hardware) are not drawn, and other failures to copy one to the GPU fail
+the frame.
 
 ## Conventions
 
