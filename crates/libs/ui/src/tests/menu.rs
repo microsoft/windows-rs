@@ -229,3 +229,157 @@ fn key_requests_from_an_open_popup_do_not_reach_regions_beneath_it() {
     assert_eq!(open_popups(&ui), 1);
     assert_eq!(focused_label(&ui), "Cut");
 }
+
+/// A File menu button at the start or end of the window, whose first item opens a submenu.
+fn submenus(cx: &mut ViewContext<Popper>, align: Align) -> Element {
+    let recent = menu_item("Recent").id("recent").submenu([
+        menu_item("One").id("one").on_click(cx.message(1)),
+        menu_item("Two").on_click(cx.message(2)),
+    ]);
+    let file = crate::menu(
+        button("File")
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(40.0)),
+        [recent, menu_item("Exit").on_click(cx.message(3))],
+    );
+    column().align(align).child(file).into()
+}
+
+fn bounds_of(ui: &mut Ui<Popper>, id: &str) -> Rect {
+    let id = find(&ui.access(MAIN).unwrap(), id).id;
+    ui.root(MAIN).find(id).unwrap().bounds
+}
+
+fn open_file_menu(ui: &mut Ui<Popper>) {
+    send(ui, Event::FocusIn);
+    key(ui, VirtualKey::Tab, false);
+    // Right opens only popups placed beside their anchor.
+    key(ui, VirtualKey::Right, false);
+    present(ui);
+    assert_eq!(open_popups(ui), 0);
+    key(ui, VirtualKey::Enter, false);
+    present(ui);
+    assert_eq!(focused_label(ui), "Recent");
+}
+
+#[test]
+fn submenus_open_beside_their_item_with_right_and_close_with_left() {
+    let mut ui = popper(|cx| submenus(cx, Align::Start));
+    open_file_menu(&mut ui);
+    assert_eq!(
+        find(&ui.access(MAIN).unwrap(), "recent").expanded,
+        Some(false)
+    );
+
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(focused_label(&ui), "One");
+    assert_eq!(
+        find(&ui.access(MAIN).unwrap(), "recent").expanded,
+        Some(true)
+    );
+    let item = bounds_of(&mut ui, "recent");
+    let bounds = content_bounds(&ui);
+    assert_eq!(
+        (bounds.left, bounds.top),
+        (item.right + theme::POPUP_GAP, item.top)
+    );
+
+    // Right does nothing more in the submenu; Left closes only it and returns focus.
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Recent");
+
+    // Left in the top-level menu does not close it.
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+
+    // Escape also closes only the submenu.
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Recent");
+
+    // Choosing a submenu item closes every menu.
+    key(&mut ui, VirtualKey::Right, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(ui.component().clicks, [1]);
+    assert_eq!(open_popups(&ui), 0);
+}
+
+#[test]
+fn submenus_open_on_the_left_without_room_on_the_right() {
+    let mut ui = popper(|cx| submenus(cx, Align::End));
+    open_file_menu(&mut ui);
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    let item = bounds_of(&mut ui, "recent");
+    let bounds = content_bounds(&ui);
+    assert_eq!(
+        (bounds.right, bounds.top),
+        (item.left - theme::POPUP_GAP, item.top)
+    );
+}
+
+#[test]
+fn clicking_a_submenu_item_keeps_its_menu_open() {
+    let mut ui = popper(|cx| submenus(cx, Align::Start));
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    let item = bounds_of(&mut ui, "recent");
+    click_at(&mut ui, Vector2::new(item.left + 20.0, item.top + 10.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(focused_label(&ui), "One");
+
+    // A press on the parent menu closes only the submenu.
+    click_at(&mut ui, Vector2::new(item.left + 20.0, item.top + 10.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+}
+
+#[test]
+fn submenus_keep_their_state_with_their_item_key() {
+    fn items(cx: &mut ViewContext<Popper>, first: bool) -> Element {
+        let submenu = |name: &'static str, key: u32, cx: &mut ViewContext<Popper>| {
+            menu_item(name)
+                .key(key)
+                .id(name)
+                .submenu([menu_item("Inner").on_click(cx.message(1))])
+        };
+        let mut items = Vec::new();
+        if first {
+            items.push(submenu("a", 1, cx));
+        }
+        items.push(submenu("b", 2, cx));
+        crate::menu(button("File"), items).into()
+    }
+    let mut ui = popper(|cx| items(cx, true));
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(find(&ui.access(MAIN).unwrap(), "b").expanded, Some(true));
+
+    // Removing the item before it leaves b's submenu open, and a's closed state does not move.
+    ui.component_mut().view = |cx| items(cx, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(focused_label(&ui), "Inner");
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "b");
+}

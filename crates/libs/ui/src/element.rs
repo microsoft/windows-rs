@@ -134,6 +134,8 @@ pub(crate) struct PopupData {
     pub modal: bool,
     /// Whether a context request in the anchor opens the popup, rather than invoking it.
     pub context: bool,
+    /// Whether the content is placed beside the anchor rather than below it.
+    pub side: bool,
     pub on_dismiss: Option<Callback<()>>,
 }
 
@@ -1105,6 +1107,7 @@ pub fn popup_with(
             content: Box::new(content),
             modal: false,
             context: false,
+            side: false,
             on_dismiss: None,
         },
     }
@@ -1116,6 +1119,14 @@ impl Popup {
     /// placed at the pointer, or at the focused element for a key.
     pub fn context(mut self) -> Self {
         self.data.context = true;
+        self
+    }
+
+    /// Places the content beside the anchor, as for a submenu: to its right, or to its left when
+    /// there is more room there, with the tops aligned within the window. Right opens the popup
+    /// while focus is in the anchor, and Left closes it while focus is in its content.
+    pub fn beside(mut self) -> Self {
+        self.data.side = true;
         self
     }
 }
@@ -1159,6 +1170,7 @@ pub fn modal(content: impl Into<Element>) -> Modal {
             },
             modal: true,
             context: false,
+            side: false,
             on_dismiss: None,
         },
     }

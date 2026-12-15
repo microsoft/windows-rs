@@ -694,6 +694,8 @@ pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realiz
             center(content, window, realize.fit)
         } else if let Some(at) = state.at {
             place(at, content, window, 0.0)
+        } else if state.side {
+            beside(anchor.bounds, content, window, theme::POPUP_GAP)
         } else {
             place(anchor.bounds, content, window, theme::POPUP_GAP)
         };
@@ -725,6 +727,24 @@ pub(crate) fn place(anchor: Rect, content: &Node, window: Rect, gap: f32) -> Rec
     };
     let left = anchor.left.min(window.right - width).max(window.left);
     Rect::from_xywh(left, top, width, height)
+}
+
+/// To the right of the anchor, or to its left when the content does not fit on the right and
+/// there is more room on the left, `gap` away from it. The tops are aligned, moved up as needed to
+/// keep the content within the window.
+pub(crate) fn beside(anchor: Rect, content: &Node, window: Rect, gap: f32) -> Rect {
+    let width = content.desired.x.min(window.width());
+    let height = content.desired.y.min(window.height());
+    let right = (window.right - anchor.right - gap).max(0.0);
+    let left = (anchor.left - window.left - gap).max(0.0);
+    let x = if width <= right || right >= left {
+        anchor.right + gap
+    } else {
+        anchor.left - gap - width
+    };
+    let x = x.min(window.right - width).max(window.left);
+    let y = anchor.top.min(window.bottom - height).max(window.top);
+    Rect::from_xywh(x, y, width, height)
 }
 
 /// The content of a modal overlay, centered in the window at its desired size, limited to the

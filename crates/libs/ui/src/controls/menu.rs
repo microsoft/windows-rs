@@ -1,6 +1,7 @@
 use super::*;
 
 const CHECK_GLYPH: char = '\u{E73E}';
+const CHEVRON_GLYPH: char = '\u{E76C}';
 
 /// A command in a [`menu`] or [`context_menu`]. Created with [`menu_item`] or
 /// [`menu_separator`].
@@ -11,6 +12,7 @@ pub struct MenuItem {
     shortcut: String,
     checked: Option<bool>,
     on_click: Option<Callback<()>>,
+    submenu: Option<Vec<Self>>,
     separator: bool,
 }
 
@@ -23,6 +25,7 @@ pub fn menu_item(text: impl Into<String>) -> MenuItem {
         shortcut: String::new(),
         checked: None,
         on_click: None,
+        submenu: None,
         separator: false,
     }
 }
@@ -65,6 +68,15 @@ impl MenuItem {
     /// Makes the item checkable, showing a check mark before its text while `checked`.
     pub fn checked(mut self, checked: bool) -> Self {
         self.checked = Some(checked);
+        self
+    }
+
+    /// Makes the item open a submenu of `items` beside it, shown with a chevron after its text.
+    /// Invoking the item or pressing Right opens the submenu; Left or Escape closes it, and
+    /// choosing one of its items closes every menu. The submenu is placed by
+    /// [`Popup::beside`].
+    pub fn submenu(mut self, items: impl IntoIterator<Item = Self>) -> Self {
+        self.submenu = Some(items.into_iter().collect());
         self
     }
 }
@@ -156,9 +168,20 @@ fn entry(item: MenuItem, indent: bool) -> Element {
     if !item.shortcut.is_empty() {
         stack = stack.child(label(item.shortcut).color(Color::TextSecondary));
     }
+    if item.submenu.is_some() {
+        stack = stack.child(icon(CHEVRON_GLYPH).size(12.0).color(Color::TextSecondary));
+    }
     let stack = pressable(stack, item.on_click)
         .role(Role::MenuItem(item.checked))
         // Named by its text alone, not its shortcut.
         .name(item.text);
-    item.frame.apply(stack)
+    let mut stack = item.frame.apply(stack);
+    let Some(items) = item.submenu else {
+        return stack;
+    };
+    // The popup is the menu's child, so it takes the item's key and keeps its open state with it.
+    let key = stack.key.take();
+    let mut popup: Element = popup_with(stack, move || content(items)).beside().into();
+    popup.key = key;
+    popup
 }

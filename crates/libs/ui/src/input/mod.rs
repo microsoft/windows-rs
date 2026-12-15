@@ -811,16 +811,25 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
     if let Some(expanded) = node.access.as_ref().and_then(|access| access.expanded) {
         return Some(expanded);
     }
-    let path = root.ancestors(node.id)?;
+    match &anchoring_popup(root, node.id)?.kind {
+        NodeKind::Popup(state) => Some(state.open),
+        _ => None,
+    }
+}
+
+/// The popup that invoking `id` opens or closes: the innermost popup holding it in its anchor,
+/// unless it is in that popup's content.
+fn anchoring_popup(root: &Node, id: NodeId) -> Option<&Node> {
+    let path = root.ancestors(id)?;
     for (depth, ancestor) in path.iter().enumerate().rev() {
         let popup = root.find(*ancestor)?;
         if let NodeKind::Popup(state) = &popup.kind {
-            let child = path.get(depth + 1).copied().unwrap_or(node.id);
+            let child = path.get(depth + 1).copied().unwrap_or(id);
             // Invoking an element in a context popup's anchor does not open it.
             if state.context && popup.children[0].id == child {
                 continue;
             }
-            return (popup.children[0].id == child).then_some(state.open);
+            return (popup.children[0].id == child).then_some(popup);
         }
     }
     None

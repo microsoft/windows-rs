@@ -320,6 +320,11 @@ Design rules:
   expand/collapse. `menu` and `context_menu` build menus from `menu_item` (shortcut text, icon,
   check) and `menu_separator`; items are named by their text alone. Shortcut text only displays:
   bind keys outside the menu, whose content exists only while open.
+- `Popup::beside` places content to the anchor's right (left when there is more room there), tops
+  aligned; `MenuItem::submenu` uses it. Right opens a side popup from its anchor and Left closes
+  the topmost side popup; invoking a submenu item toggles only the submenu, since only the
+  innermost popup around an anchor responds. A press on the parent menu closes only the submenu
+  (the press reaches only the topmost layer). Submenus do not open on hover.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text and
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
@@ -570,7 +575,7 @@ remains and must be designed in, not patched later:
 | Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
 | Grid placement (#5178) | `grid()` with fixed, auto, and fill tracks and spans | Designed in |
-| Menus, accelerators, access keys (#5403) | Context menus and menu buttons designed in; no submenus, menu bar, or access keys | M11 |
+| Menus, accelerators, access keys (#5403) | Context menus, menu buttons, and submenus designed in; no menu bar or access keys | M11 |
 | Tray icon and notifications (#5404, #5550) | Not started; shell APIs, not drawing | Later |
 
 Window rules that keep #5440-class failures out (implemented in M11a; keep them):
@@ -632,8 +637,9 @@ Roadmap:
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
-| M11c: app essentials - images, custom drawing, and grid layout, context menus (done), submenus and menu bar, access keys, shadows | In progress |
+| M11c: app essentials - images, custom drawing, and grid layout, context menus and submenus (done), menu bar, access keys, shadows | In progress |
 | Table/tree control (the Canvas details-control goal) | After M11 |
+| Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
 
@@ -642,7 +648,7 @@ popups, tooltips, text field and area, wrapping/spans/links, large documents, ni
 combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast, DPI rounding,
 IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades, images, custom
 drawing, grid layout, in-window modal dialogs, declared multiple windows, child components, context
-menus. Missing, roughly in priority order: submenus and menu bar, owned windows, shadows, table and
+menus and submenus. Missing, roughly in priority order: menu bar, owned windows, shadows, table and
 tree controls, drag and drop, touch panning, number box and date picker, rich text editing, RTL
 mirroring, macOS.
 
@@ -655,7 +661,7 @@ Unresolved: once, a UIA Invoke on the gallery's Start button right after first s
 but did not apply (Stop never appeared; a later link Invoke in the same run worked). The debug build
 had just been linked. 16 relaunches with the same and earlier timing did not reproduce it, and the
 cause is unconfirmed.
-Known gaps: no popup or tooltip shadows, visited links, side popup placement, fades for text field
+Known gaps: no popup or tooltip shadows, visited links, submenus opening on hover, fades for text field
 and list row states, or clipping of overflow along a stack's own direction; a `Fill` child can get
 less than its minimum, and a dialog keeps its 320 minimum width in a narrower window (clipped,
 not shrunk). Touch drag does not pan (pen and touch arrive as promoted mouse messages).

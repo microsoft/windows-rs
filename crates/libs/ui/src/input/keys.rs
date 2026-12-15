@@ -143,6 +143,29 @@ impl Input {
             }
         }
 
+        // A popup placed beside its anchor, such as a submenu, opens with Right and closes with
+        // Left.
+        if key == VirtualKey::Right
+            && let Some(id) = self.focused
+            && let Some(node) = anchoring_popup(root, id)
+            && let NodeKind::Popup(state) = &node.kind
+            && state.side
+            && !state.open
+        {
+            self.focus_visible = true;
+            effects.popups.push((node.id, true));
+            return;
+        }
+        if key == VirtualKey::Left
+            && let Some((id, _)) = popup
+            && let Some(NodeKind::Popup(state)) = root.find(id).map(|node| &node.kind)
+            && state.side
+        {
+            self.focus_visible = true;
+            effects.popups.push((id, false));
+            return;
+        }
+
         if matches!(
             key,
             VirtualKey::Left

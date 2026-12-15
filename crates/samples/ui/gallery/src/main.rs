@@ -123,6 +123,7 @@ struct Buttons {
 #[derive(Clone)]
 enum ButtonsMessage {
     Click,
+    Add(u32),
     Confirm(bool),
     Reset,
     HideCount(bool),
@@ -134,6 +135,7 @@ impl Component for Buttons {
     fn update(&mut self, message: ButtonsMessage, _: &mut Context<Self>) {
         match message {
             ButtonsMessage::Click => self.clicks += 1,
+            ButtonsMessage::Add(count) => self.clicks += count,
             ButtonsMessage::Confirm(confirming) => self.confirming = confirming,
             ButtonsMessage::Reset => {
                 self.clicks = 0;
@@ -199,6 +201,10 @@ impl Buttons {
                 .icon('\u{E72C}')
                 .enabled(self.clicks > 0)
                 .on_click(cx.message(ButtonsMessage::Reset)),
+            menu_item("Add").icon('\u{E948}').submenu([
+                menu_item("5 clicks").on_click(cx.message(ButtonsMessage::Add(5))),
+                menu_item("10 clicks").on_click(cx.message(ButtonsMessage::Add(10))),
+            ]),
             menu_separator(),
             menu_item("Hide count")
                 .checked(self.hide_count)

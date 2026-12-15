@@ -1,7 +1,7 @@
 use super::*;
 
 pub(super) struct Popper {
-    view: fn(&mut ViewContext<Self>) -> Element,
+    pub(super) view: fn(&mut ViewContext<Self>) -> Element,
     pub(super) clicks: Vec<u32>,
 }
 
