@@ -618,6 +618,7 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Group) => UIA_GroupControlTypeId,
         Some(Role::ComboBox) => UIA_ComboBoxControlTypeId,
         Some(Role::Link) => UIA_HyperlinkControlTypeId,
+        Some(Role::Image) => UIA_ImageControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
         _ => UIA_ButtonControlTypeId,
     }

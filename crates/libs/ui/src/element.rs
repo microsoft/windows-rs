@@ -88,6 +88,7 @@ pub(crate) enum Kind {
     TextField(TextFieldData),
     Scroll(Box<Element>),
     Popup(Box<PopupData>),
+    Image(ImageSource, Stretch),
 }
 
 pub(crate) struct PopupData {
@@ -732,6 +733,46 @@ impl From<String> for Element {
         label(value).into()
     }
 }
+
+/// Shows an image. Created with [`image`].
+///
+/// By default the image is its own size in device-independent pixels, scaled down to fit the
+/// width it is given. Setting only the width or the height keeps its aspect ratio. Within its
+/// bounds, it is placed as [`stretch`](Self::stretch) says.
+///
+/// An image is decorative to assistive technology unless it has a [name](Framed::name) or a
+/// [tooltip](Framed::tooltip).
+pub struct Image {
+    frame: Frame,
+    source: ImageSource,
+    stretch: Stretch,
+}
+
+framed!(Image);
+
+/// Creates an image showing `source`.
+pub fn image(source: &ImageSource) -> Image {
+    Image {
+        frame: Frame::default(),
+        source: source.clone(),
+        stretch: Stretch::Uniform,
+    }
+}
+
+impl Image {
+    /// Sets how the image fills its bounds. The default is [`Stretch::Uniform`].
+    pub fn stretch(mut self, stretch: Stretch) -> Self {
+        self.stretch = stretch;
+        self
+    }
+}
+
+impl From<Image> for Element {
+    fn from(value: Image) -> Self {
+        value.frame.build(Kind::Image(value.source, value.stretch))
+    }
+}
+
 /// Scrolls its content vertically. Created with [`scroll_view`].
 ///
 /// The content is as tall as it asks to be and as wide as the view. Moving keyboard focus to an

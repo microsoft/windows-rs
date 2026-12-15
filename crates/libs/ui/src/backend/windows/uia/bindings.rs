@@ -2592,6 +2592,7 @@ pub const UIA_GroupControlTypeId: i32 = 50026;
 pub const UIA_HasKeyboardFocusPropertyId: i32 = 30008;
 pub const UIA_HelpTextPropertyId: i32 = 30013;
 pub const UIA_HyperlinkControlTypeId: i32 = 50005;
+pub const UIA_ImageControlTypeId: i32 = 50006;
 pub const UIA_InvokePatternId: i32 = 10000;
 pub const UIA_IsContentElementPropertyId: i32 = 30017;
 pub const UIA_IsControlElementPropertyId: i32 = 30016;

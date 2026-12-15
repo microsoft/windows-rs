@@ -31,6 +31,25 @@ struct Gallery {
     volume: f64,
     tab: usize,
     expanded: bool,
+    sunset: Sunset,
+}
+
+/// A gradient made from pixels once, so every frame shows the same source.
+struct Sunset(ImageSource);
+
+impl Default for Sunset {
+    fn default() -> Self {
+        let (width, height) = (128, 64);
+        let mut rgba = Vec::with_capacity(width * height * 4);
+        for y in 0..height {
+            for x in 0..width {
+                let (x, y) = (x as f32 / width as f32, y as f32 / height as f32);
+                let [r, g, b] = [255.0, 96.0 + 120.0 * y, 64.0 + 160.0 * x];
+                rgba.extend([r as u8, g as u8, b as u8, 255]);
+            }
+        }
+        Self(ImageSource::from_rgba(width as u32, height as u32, &rgba))
+    }
 }
 
 #[derive(Clone)]
@@ -254,6 +273,29 @@ impl Component for Gallery {
                         }
                         (None, None) => String::new(),
                     })),
+            )
+            .child(heading("Images"))
+            .child(
+                row().spacing(8.0).children(
+                    [
+                        ("Uniform", Stretch::Uniform),
+                        ("Uniform to fill", Stretch::UniformToFill),
+                        ("Fill", Stretch::Fill),
+                        ("None", Stretch::None),
+                    ]
+                    .map(|(name, stretch)| {
+                        column()
+                            .padding(4.0)
+                            .style(Style::new().stroke(Color::ControlStroke))
+                            .child(
+                                image(&self.sunset.0)
+                                    .stretch(stretch)
+                                    .width(Length::Fixed(88.0))
+                                    .height(Length::Fixed(88.0))
+                                    .tooltip(name),
+                            )
+                    }),
+                ),
             )
             .child(heading("Text"))
             .child(label(PARAGRAPH).wrap())

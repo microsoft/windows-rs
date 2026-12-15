@@ -8,6 +8,7 @@ mod controls;
 mod document;
 mod expand_access;
 mod focus;
+mod images;
 mod input;
 mod labels;
 mod layout;
@@ -98,7 +99,9 @@ fn present(ui: &mut Ui<impl Component>) -> Option<(Arc<AccessTree>, Vec<AccessEv
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
     target
-        .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
+        .draw(|session| {
+            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(&surface))
+        })
         .unwrap();
     ui.submitted()
 }
@@ -186,7 +189,9 @@ fn frame(ui: &mut Ui<impl Component>) -> Vec<[u8; 3]> {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
     target
-        .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
+        .draw(|session| {
+            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(&surface))
+        })
         .unwrap();
     ui.submitted();
     let pixels = target.read_pixels().unwrap();

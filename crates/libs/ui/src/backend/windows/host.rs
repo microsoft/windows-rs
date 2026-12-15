@@ -108,6 +108,7 @@ impl<C: Component> window::Handler for RefCell<Host<C>> {
 struct Graphics {
     _device: GpuDevice,
     chain: SwapChain,
+    images: Images,
 }
 
 /// Wakes the frame loop from any thread by posting to the window, while it exists.
@@ -236,10 +237,11 @@ impl<C: Component> Host<C> {
             self.graphics = Some(Graphics {
                 _device: device,
                 chain,
+                images: Images::default(),
             });
         }
 
-        let chain = &mut self.graphics.as_mut().unwrap().chain;
+        let Graphics { chain, images, .. } = self.graphics.as_mut().unwrap();
         let result = if chain.width() != width || chain.height() != height {
             chain.resize(width, height)
         } else {
@@ -248,7 +250,7 @@ impl<C: Component> Host<C> {
 
         let result = result.and_then(|()| {
             let session = chain.begin_draw()?;
-            let painted = Direct2D::new(&session).map(|surface| self.ui.paint(&surface));
+            let painted = Direct2D::new(&session, images).map(|surface| self.ui.paint(&surface));
             drop(session);
             painted?;
             chain.present()

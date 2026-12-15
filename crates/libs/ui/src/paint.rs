@@ -159,6 +159,18 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             paint_node(painter, &mut node.children[0], inherited);
             return;
         }
+        NodeKind::Image { source, drawn, .. } => {
+            let drawn = *drawn;
+            let inside = drawn.left >= bounds.left
+                && drawn.top >= bounds.top
+                && drawn.right <= bounds.right
+                && drawn.bottom <= bounds.bottom;
+            if inside {
+                surface.image(source, drawn);
+            } else {
+                surface.clip(bounds, &mut || surface.image(source, drawn));
+            }
+        }
         NodeKind::Label { text, color, links } => {
             let (from, to) = inherited.foreground;
             let color = match color {

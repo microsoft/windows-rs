@@ -201,7 +201,9 @@ fn discarded_frame_does_not_publish_geometry() {
     let device = GpuDevice::new_warp().unwrap();
     let target = device.create_render_target(300, 300).unwrap();
     target
-        .draw(|session| Direct2D::new(session).map(|surface| ui.paint(&surface)))
+        .draw(|session| {
+            Direct2D::new(session, &Images::default()).map(|surface| ui.paint(&surface))
+        })
         .unwrap();
     ui.discard();
     assert!(ui.needs_frame());

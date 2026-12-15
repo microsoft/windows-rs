@@ -162,6 +162,9 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             Vector2::new(width, field.height(inner, text_system))
         }
         NodeKind::TextField(_) => Vector2::new(theme::FIELD_WIDTH, theme::FIELD_HEIGHT),
+        NodeKind::Image { source, .. } => {
+            measure_image(node.width, node.height, source.size(), available)
+        }
     };
 
     let resolve = |length, content: f32| match length {
@@ -228,6 +231,16 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
 
     if let NodeKind::Label { text, .. } = &mut node.kind {
         text.fit(realize.fit.text_system, bounds.width());
+        return;
+    }
+
+    if let NodeKind::Image {
+        source,
+        stretch,
+        drawn,
+    } = &mut node.kind
+    {
+        *drawn = realize.fit.snap(stretch.place(bounds, source.size()));
         return;
     }
 

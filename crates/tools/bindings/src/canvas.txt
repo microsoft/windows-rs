@@ -117,8 +117,15 @@
     CLSID_WICImagingFactory
     GUID_WICPixelFormat32bppPBGRA
     IWICBitmapDecoder::GetFrame
+    IWICBitmapSource::{GetSize, CopyPixels}
     IWICFormatConverter::Initialize
-    IWICImagingFactory::{CreateDecoderFromFilename, CreateFormatConverter}
+    IWICImagingFactory::{
+        CreateDecoderFromFilename,
+        CreateDecoderFromStream,
+        CreateFormatConverter,
+        CreateStream,
+    }
+    IWICStream::InitializeFromMemory
     WICBitmapDitherTypeNone
     WICBitmapPaletteTypeMedianCut
     WICDecodeMetadataCacheOnDemand

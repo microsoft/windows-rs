@@ -1,9 +1,11 @@
 //! The Windows backend: a Win32 window, Direct2D drawing through Canvas, and DirectWrite text.
 
 use super::*;
-use std::sync::Mutex;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use windows_canvas::{Brush, DrawingSession, RoundedRect};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+use windows_canvas::{Bitmap, Brush, DrawingSession, ImageData, RoundedRect};
+use windows_core::HRESULT;
 use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
@@ -25,6 +27,41 @@ pub(crate) use host::run;
 pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     windows_threading::submit(work);
 }
+
+/// Decodes an image with the Windows Imaging Component.
+pub(crate) fn decode_image(bytes: &[u8]) -> Result<Pixels> {
+    com()?;
+    ImageData::decode(bytes).map(pixels)
+}
+
+/// Decodes an image file with the Windows Imaging Component.
+pub(crate) fn open_image(path: &std::path::Path) -> Result<Pixels> {
+    com()?;
+    ImageData::open(path).map(pixels)
+}
+
+fn pixels(image: ImageData) -> Pixels {
+    Pixels {
+        width: image.width(),
+        height: image.height(),
+        data: image.into_pixels(),
+    }
+}
+
+/// Keeps a multithreaded apartment for the rest of the process, so the Windows Imaging Component
+/// works on any thread that has not joined an apartment, such as the thread pool.
+fn com() -> Result<()> {
+    static MTA: OnceLock<HRESULT> = OnceLock::new();
+    MTA.get_or_init(|| windows_core::init_mta().map_or_else(|error| error.code(), |()| HRESULT(0)))
+        .ok()
+}
+
+/// GPU copies of image sources for one device, keyed by the address of their pixels. Each entry's
+/// weak reference keeps that address from being reused while the entry exists. A copy that could
+/// not be created, such as for an image larger than the GPU allows, is `None` and not retried.
+#[derive(Default)]
+pub(crate) struct Images(pub(crate) RefCell<HashMap<usize, (Weak<Pixels>, Option<Bitmap>)>>);
+
 /// DirectWrite text. The process shares one DirectWrite factory, so this holds no state.
 #[derive(Clone, Default)]
 pub(crate) struct TextSystem;
@@ -209,12 +246,23 @@ impl Line for TextLine {
 pub(crate) struct Direct2D<'a> {
     session: &'a DrawingSession<'a>,
     brush: Brush,
+    images: &'a Images,
 }
 
 impl<'a> Direct2D<'a> {
-    pub fn new(session: &'a DrawingSession<'a>) -> Result<Self> {
+    /// Draws with `session`, using GPU copies of images from `images`, which must belong to the
+    /// session's device. Copies of images that have been dropped are released.
+    pub fn new(session: &'a DrawingSession<'a>, images: &'a Images) -> Result<Self> {
         let brush = session.create_solid_brush(windows_canvas::ColorF::BLACK)?;
-        Ok(Self { session, brush })
+        images
+            .0
+            .borrow_mut()
+            .retain(|_, (pixels, _)| pixels.strong_count() > 0);
+        Ok(Self {
+            session,
+            brush,
+            images,
+        })
     }
 
     fn brush(&self, color: Rgba) -> &Brush {
@@ -269,6 +317,23 @@ impl Surface for Direct2D<'_> {
         self.session.draw_text_layout(origin, &line.0, brush);
         if !ranges.is_empty() {
             line.0.set_drawing_effect(.., None);
+        }
+    }
+
+    fn image(&self, source: &ImageSource, rect: Rect) {
+        let pixels = &source.0;
+        let mut images = self.images.0.borrow_mut();
+        let (_, bitmap) = images
+            .entry(Arc::as_ptr(pixels) as usize)
+            .or_insert_with(|| {
+                let bitmap = self
+                    .session
+                    .create_bitmap(&pixels.data, pixels.width, pixels.height)
+                    .ok();
+                (Arc::downgrade(pixels), bitmap)
+            });
+        if let Some(bitmap) = bitmap {
+            self.session.draw_bitmap(bitmap, &rect, 1.0);
         }
     }
 }

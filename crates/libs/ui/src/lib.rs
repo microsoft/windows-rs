@@ -10,6 +10,7 @@ mod controls;
 mod document;
 mod element;
 mod field;
+mod image;
 mod input;
 mod layout;
 mod paint;
@@ -27,6 +28,7 @@ use component::*;
 use document::*;
 use element::*;
 use field::*;
+use image::*;
 use input::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -51,9 +53,11 @@ pub use controls::{
     toggle_switch,
 };
 pub use element::{
-    Align, Element, Frame, Framed, Key, Label, Length, List, Popup, Roving, ScrollView, Span,
-    Stack, TextField, column, icon, label, popup, row, scroll_view, span, text_area, text_field,
+    Align, Element, Frame, Framed, Image, Key, Label, Length, List, Popup, Roving, ScrollView,
+    Span, Stack, TextField, column, icon, image, label, popup, row, scroll_view, span, text_area,
+    text_field,
 };
+pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer};

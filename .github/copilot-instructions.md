@@ -390,6 +390,15 @@ Design rules:
   `IRustObject`, so `cast_object_ref` is rejected at compile time; use a private interface. High
   contrast reads `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows
   `WM_SYSCOLORCHANGE`.
+- Images: `ImageSource` holds decoded premultiplied BGRA pixels in an `Arc` and is cheap to clone
+  into declarations. Decoding (`decode`, `open`) is Canvas `ImageData` (WIC) behind the backend
+  seam; the Windows backend joins the process MTA once, since windows-ui never initializes COM.
+  `from_rgba` builds sources without a backend. An image measures one DIP per pixel, keeps its
+  aspect for a single fixed dimension, and shrinks (never grows) to the available width;
+  `Stretch` (WinUI's four modes) places it in its bounds at arrange, snapped, and paint clips
+  when it overflows. The host keeps one GPU bitmap per source per device, keyed by the pixels'
+  address with a `Weak` that pins it, pruned when each frame starts and dropped with the device.
+  Images are decorative unless named or given a tooltip (`Role::Image`).
 - Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the
   `test-ui` crate runs live UIA fixtures against real windows. Check that each new contract's
   tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo test -p test-ui`, and
@@ -458,6 +467,70 @@ windows-ui now wins resize by 15-25x at 10 MB and keeps its startup wall-time, s
 memory lead. Typing at 10 MB is level. Startup CPU at 10 MB is 1.6-2.7x Zed's, which wraps in
 the background after showing the file.
 
+Risks and stress points. Reactor's churn concentrated in event lifetime and teardown, list
+reconciliation, controlled values, and dialogs/popups/windows (see the WinUI wishlist gist and the
+open Reactor issues). Drawing the controls removes the WinUI-owned half of each; the inherent half
+remains and must be designed in, not patched later:
+
+| Reactor stress point | windows-ui position | Status |
+| --- | --- | --- |
+| Partial native state, callbacks during commit, borrow reentry (gist 1) | One retained tree; `update`, `view`, reconcile, layout, paint run in sequence on one thread; handlers queue messages | Designed in |
+| Echo of programmatic changes as user input (gist 2, #5193, #5559) | Controlled fields compare against the declaration; only input produces `on_change` | Designed in |
+| Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop | Designed in for one window |
+| Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built | Partial |
+| First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | Unverified live (no input fixtures) |
+| Invalid values abort the process (#5551) | Asserts in builders (`max_lines`, slider range and step, image size) abort via the window procedure; sizes and weights clamp silently. No stated policy | Decide policy |
+| Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
+| Dialog vs window destruction crash (#5440) | One window only; no dialogs | Open: design before building |
+| Final placement and closing callback (#5569) | No close request, placement, or hidden creation; `WM_DESTROY` quits | Open |
+| Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
+| Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
+| Menus, accelerators, access keys (#5403), grid placement (#5178) | Popups and shortcuts exist; no menu bar, context menu, access keys, or grid | M11 |
+| Tray icon and notifications (#5404, #5550) | Not started; shell APIs, not drawing | Later |
+
+Rules to settle before dialogs and multiple windows (M11), so #5440-class failures cannot occur:
+
+- Windows are declared, like popups: the component's state decides which windows exist; the host
+  reconciles native windows by key. One UI thread and one loop serve every window.
+- Closing is a request, not an event after the fact: the X button, Alt+F4, and session end deliver
+  a message with the final placement; the window closes when the declaration is removed. The app
+  ends when no windows remain.
+- Removing a window drops its tree and cancels its tasks before `DestroyWindow`; no handler runs for
+  a removed window. Components outlive their windows, so no callback targets a destroyed owner.
+- Prefer in-window modal overlays (popups with a scrim, focus trapped) for dialogs; an owned
+  top-level window is a separate, later feature with owner disabling and focus return.
+- Pre-show configuration (owner, style, icon, hidden start, placement) is declared, not applied
+  after creation through a native handle.
+
+Coverage (`cargo llvm-cov`, lines): headless `windows-ui` tests 64% overall; with the 7 live
+`test-ui` fixtures 83% overall and about 91% of hand-written code (excluding generated UIA
+bindings). Core modules are 93-100%. `backend/windows/host.rs` is 51%: the fixtures use UIA only,
+so mouse, wheel, keyboard, IME, capture, cursor, cross-thread wake, timers, clipboard, DPI and
+theme changes, and device loss have no live coverage. Measure with
+`cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then
+`cargo llvm-cov report -p windows-ui -p test-ui --summary-only`.
+
+Test reliability. `test-reactor` first attempts failed in 15 of about 200 recent `reactor.yml` runs
+(Dec 2026), each passing on rerun: 8 in `pointer_wheel_routing_controls_ancestor_scrolling`, 1 in
+the wheel delta test, 2 WebView fixture timeouts, 1 each in list move, UIA live regions, and cursor.
+Most wait on a native completion with no signal, such as WinUI's first-input readiness, scroll
+animation, or WebView startup. `test-ui` (7 cases) passed 30 of 30 runs (3-4 s) and 10 of 10 with
+every core busy (7-9 s), but it injects no input and has never run in CI. Keep it that way as input
+fixtures are added:
+
+- Behavior belongs in the headless tests, which drive `Ui` with virtual time. Live fixtures check
+  only what the host adds: message translation, foreground, cursor, IME, UIA, and readiness.
+- Every wait observes an event the fixture raises after the state is committed (UIA events, or a
+  submitted-frame marker), with one generous ceiling. No sleeps before acting, no retries, and no
+  extra pointer moves to wake the window.
+- Readiness is a contract, not a delay: input sent as soon as the window is visible must be
+  handled, because the first frame is presented before `ShowWindow` and hit tests use submitted
+  geometry. Add a case that sends input immediately after the window appears.
+- Prefer posting window messages to the fixture's window for translation cases; use `SendInput`
+  only where the system input path is the claim, and check the target owns the point first.
+- A failure names the case and step and prints the fixture's state; a rerun that passes does not
+  close it. Run `test-ui` in CI before the branch is proposed.
+
 Roadmap:
 
 | Milestone | Status |
@@ -470,7 +543,9 @@ Roadmap:
 | M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
 | M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
-| M11: app essentials - images, grid layout, context menu and menu bar, dialogs and multiple windows, shadows | Next |
+| M11a: windows and lifecycle - declared windows, close requests with placement, in-window modal dialogs, teardown order, invalid-value policy | Next |
+| M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
+| M11c: app essentials - images (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
@@ -478,10 +553,11 @@ Roadmap:
 Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized list, scroll
 view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
 controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
-DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades.
-Missing, roughly in priority order: images (font glyphs only), grid layout, context menu and menu
-bar, dialogs and multiple windows, shadows, table and tree controls, drag and drop, touch panning,
-number box and date picker, rich text editing, RTL mirroring, macOS.
+DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
+images.
+Missing, roughly in priority order: grid layout, context menu and menu bar, dialogs and multiple
+windows, shadows, table and tree controls, drag and drop, touch panning, number box and date
+picker, rich text editing, RTL mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM_DPICHANGED` by
@@ -491,7 +567,10 @@ and list row states, or clipping of overflow along a stack's own direction; a `F
 less than its minimum. Touch drag does not pan (pen and touch arrive as promoted mouse messages).
 No dirty rectangles: a dense full frame costs about 1.3 ms at 1280x800 and 2.3 ms at 4K of CPU
 record plus `EndDraw`, so revisit only for a measured animation or power workload. Theme font names
-and icon code points are Windows strings; another backend needs a font mapping.
+and icon code points are Windows strings; another backend needs a font mapping. Images draw with
+linear interpolation, so large downscales alias (no mipmaps or high-quality cubic); no animated
+GIF frames, EXIF orientation, color management, or SVG; images larger than the GPU's bitmap limit
+(16384 on most hardware) are not drawn.
 
 ## Conventions
 
@@ -740,6 +819,13 @@ and reset, the call succeeded but the percentage stayed at `8.78048780487805` in
 Wheel delivery and parent routing had completed; the test had not observed native scroll completion.
 The relationship to an in-progress WinUI scroll animation is unconfirmed. The wheel-routing test
 uses a fresh scroller for each mode; it does not establish UIA reset behavior during scrolling.
+
+`pointer_wheel_routing_controls_ancestor_scrolling` (#5566) failed its first attempt in 8 CI runs
+from Dec 11 to 14 (for example 49356159941, 49315383621), each with `calls` still empty after
+`-120`: no wheel callback was delivered. The error does not name the case. Cases 0 and 4 both
+expect `parent, queued`, and case 0 sends the wheel to a fresh process with no prior interaction,
+which matches microsoft/microsoft-ui-xaml#12753. Make the error name the case before assigning a
+cause; do not add a settle move or delay.
 
 Investigate `pointer_cursor_follows_declarations_under_a_stationary_pointer` in
 `crates/tests/libs/reactor/tests/ui/main.rs` and `system_cursor` in `tests/ui/pointer.rs`.

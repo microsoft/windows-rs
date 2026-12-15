@@ -40,6 +40,12 @@ pub(crate) enum NodeKind {
     Scroll(ScrollState),
     /// An anchor child, followed by a content child while open.
     Popup(PopupState),
+    /// An image and where it is drawn, in whole pixels, as last arranged.
+    Image {
+        source: ImageSource,
+        stretch: Stretch,
+        drawn: Rect,
+    },
 }
 
 #[derive(Default)]
@@ -173,6 +179,7 @@ impl NodeKind {
                 | (Self::TextField(_), Kind::TextField(_))
                 | (Self::Scroll(_), Kind::Scroll(_))
                 | (Self::Popup(_), Kind::Popup(_))
+                | (Self::Image { .. }, Kind::Image(..))
         )
     }
 }
@@ -376,6 +383,11 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                 Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
                 Kind::Scroll(_) => NodeKind::Scroll(ScrollState::default()),
                 Kind::Popup(_) => NodeKind::Popup(PopupState::default()),
+                Kind::Image(source, stretch) => NodeKind::Image {
+                    source: source.clone(),
+                    stretch: *stretch,
+                    drawn: Rect::default(),
+                },
             },
             children: Vec::new(),
             desired: Vector2::zero(),
@@ -434,6 +446,15 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             field.declare(data.value, data.placeholder, data.on_change, data.multiline);
             node.children.clear();
         }
+        (
+            Kind::Image(new_source, new_stretch),
+            NodeKind::Image {
+                source, stretch, ..
+            },
+        ) => {
+            *source = new_source;
+            *stretch = new_stretch;
+        }
         _ => unreachable!(),
     }
 
@@ -489,7 +510,7 @@ impl Node {
                 NodeKind::Stack(props, _) => props.is_interactive(),
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
-                NodeKind::Scroll(_) | NodeKind::Popup(_) => false,
+                NodeKind::Scroll(_) | NodeKind::Popup(_) | NodeKind::Image { .. } => false,
             }
     }
 

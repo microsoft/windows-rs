@@ -428,6 +428,28 @@ mod tests {
     }
 
     #[test]
+    fn image_data_decodes_premultiplied_bgra() {
+        ensure_com_initialized();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("alpha.png");
+        // Opaque red, then white at about half opacity.
+        let expected = [0, 0, 255, 255, 128, 128, 128, 128];
+
+        let decoded = ImageData::decode(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (2, 1));
+        assert_eq!(decoded.pixels(), expected);
+        assert_eq!(ImageData::open(&path).unwrap(), decoded);
+        assert_eq!(decoded.into_pixels(), expected);
+    }
+
+    #[test]
+    fn image_data_rejects_invalid_images() {
+        ensure_com_initialized();
+        assert!(ImageData::decode(b"not an image").is_err());
+        assert!(ImageData::decode(&[]).is_err());
+        assert!(ImageData::open("nonexistent_file_that_does_not_exist.png").is_err());
+    }
+
+    #[test]
     fn resize_zero_is_noop() {
         let device = GpuDevice::new_warp().unwrap();
         let mut chain = device.create_swap_chain(64, 64).unwrap();

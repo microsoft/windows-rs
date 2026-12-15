@@ -55,6 +55,9 @@ pub enum Role {
     ComboBox,
     /// A link, such as a clickable span of a label.
     Link,
+    /// A picture. An [`image`](crate::image) with a name or tooltip has this role; one without
+    /// is decorative and not exposed.
+    Image,
 }
 
 impl Role {
@@ -540,6 +543,11 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
         }
         NodeKind::TextField(_) => Some(Role::Edit),
         NodeKind::List(_) => Some(Role::List),
+        NodeKind::Image { .. }
+            if access.is_some_and(|access| access.name.is_some()) || node.tooltip.is_some() =>
+        {
+            Some(Role::Image)
+        }
         _ if access.is_some_and(|access| access.name.is_some()) => Some(Role::Group),
         _ => None,
     }

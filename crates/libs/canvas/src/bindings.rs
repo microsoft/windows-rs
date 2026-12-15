@@ -2654,6 +2654,44 @@ pub struct IDXGISwapChain2_Vtbl {
     GetMatrixTransform: usize,
 }
 pub type IID = windows_core::GUID;
+pub type INT = i32;
+windows_core::imp::define_interface!(
+    ISequentialStream,
+    ISequentialStream_Vtbl,
+    0x0c733a30_2a1c_11ce_ade5_00aa0044773d
+);
+windows_core::imp::interface_hierarchy!(ISequentialStream, windows_core::IUnknown);
+#[repr(C)]
+pub struct ISequentialStream_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    Read: usize,
+    Write: usize,
+}
+windows_core::imp::define_interface!(
+    IStream,
+    IStream_Vtbl,
+    0x0000000c_0000_0000_c000_000000000046
+);
+impl core::ops::Deref for IStream {
+    type Target = ISequentialStream;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(IStream, windows_core::IUnknown, ISequentialStream);
+#[repr(C)]
+pub struct IStream_Vtbl {
+    pub base__: ISequentialStream_Vtbl,
+    Seek: usize,
+    SetSize: usize,
+    CopyTo: usize,
+    Commit: usize,
+    Revert: usize,
+    LockRegion: usize,
+    UnlockRegion: usize,
+    Stat: usize,
+    Clone: usize,
+}
 windows_core::imp::define_interface!(
     IWICBitmapDecoder,
     IWICBitmapDecoder_Vtbl,
@@ -2724,14 +2762,56 @@ windows_core::imp::define_interface!(
     0x00000120_a8f2_4877_ba0a_fd2b6645fb94
 );
 windows_core::imp::interface_hierarchy!(IWICBitmapSource, windows_core::IUnknown);
+impl IWICBitmapSource {
+    pub(crate) unsafe fn GetSize(
+        &self,
+        puiwidth: *mut UINT,
+        puiheight: *mut UINT,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetSize)(
+                windows_core::Interface::as_raw(self),
+                puiwidth as _,
+                puiheight as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn CopyPixels(
+        &self,
+        prc: Option<*const WICRect>,
+        cbstride: UINT,
+        cbbuffersize: UINT,
+        pbbuffer: *mut BYTE,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).CopyPixels)(
+                windows_core::Interface::as_raw(self),
+                prc.unwrap_or(core::mem::zeroed()) as _,
+                cbstride,
+                cbbuffersize,
+                pbbuffer as _,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct IWICBitmapSource_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
-    GetSize: usize,
+    pub GetSize: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut UINT,
+        *mut UINT,
+    ) -> windows_core::HRESULT,
     GetPixelFormat: usize,
     GetResolution: usize,
     CopyPalette: usize,
-    CopyPixels: usize,
+    pub CopyPixels: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *const WICRect,
+        UINT,
+        UINT,
+        *mut BYTE,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
     IWICFormatConverter,
@@ -2820,10 +2900,41 @@ impl IWICImagingFactory {
             .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
+    pub(crate) unsafe fn CreateDecoderFromStream<P0>(
+        &self,
+        pistream: P0,
+        pguidvendor: Option<*const windows_core::GUID>,
+        metadataoptions: WICDecodeOptions,
+    ) -> windows_core::Result<IWICBitmapDecoder>
+    where
+        P0: windows_core::Param<IStream>,
+    {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateDecoderFromStream)(
+                windows_core::Interface::as_raw(self),
+                pistream.param().abi(),
+                pguidvendor.unwrap_or(core::mem::zeroed()) as _,
+                metadataoptions,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
     pub(crate) unsafe fn CreateFormatConverter(&self) -> windows_core::Result<IWICFormatConverter> {
         unsafe {
             let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).CreateFormatConverter)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub(crate) unsafe fn CreateStream(&self) -> windows_core::Result<IWICStream> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateStream)(
                 windows_core::Interface::as_raw(self),
                 &mut result__,
             )
@@ -2842,7 +2953,13 @@ pub struct IWICImagingFactory_Vtbl {
         WICDecodeOptions,
         *mut *mut core::ffi::c_void,
     ) -> windows_core::HRESULT,
-    CreateDecoderFromStream: usize,
+    pub CreateDecoderFromStream: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *const windows_core::GUID,
+        WICDecodeOptions,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     CreateDecoderFromFileHandle: usize,
     CreateComponentInfo: usize,
     CreateDecoder: usize,
@@ -2855,7 +2972,10 @@ pub struct IWICImagingFactory_Vtbl {
     CreateBitmapScaler: usize,
     CreateBitmapClipper: usize,
     CreateBitmapFlipRotator: usize,
-    CreateStream: usize,
+    pub CreateStream: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     CreateColorContext: usize,
     CreateColorTransformer: usize,
     CreateBitmap: usize,
@@ -2890,6 +3010,50 @@ pub struct IWICPalette_Vtbl {
     IsGrayscale: usize,
     HasAlpha: usize,
 }
+windows_core::imp::define_interface!(
+    IWICStream,
+    IWICStream_Vtbl,
+    0x135ff860_22b7_4ddf_b0f6_218f4f299a43
+);
+impl core::ops::Deref for IWICStream {
+    type Target = IStream;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    IWICStream,
+    windows_core::IUnknown,
+    ISequentialStream,
+    IStream
+);
+impl IWICStream {
+    pub(crate) unsafe fn InitializeFromMemory(
+        &self,
+        pbbuffer: WICInProcPointer,
+        cbbuffersize: DWORD,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).InitializeFromMemory)(
+                windows_core::Interface::as_raw(self),
+                pbbuffer,
+                cbbuffersize,
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct IWICStream_Vtbl {
+    pub base__: IStream_Vtbl,
+    InitializeFromIStream: usize,
+    InitializeFromFilename: usize,
+    pub InitializeFromMemory: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        WICInProcPointer,
+        DWORD,
+    ) -> windows_core::HRESULT,
+    InitializeFromIStreamRegion: usize,
+}
 pub type UINT = u32;
 pub type UINT32 = u32;
 pub type WCHAR = u16;
@@ -2899,3 +3063,12 @@ pub type WICBitmapPaletteType = i32;
 pub const WICBitmapPaletteTypeMedianCut: WICBitmapPaletteType = 1;
 pub const WICDecodeMetadataCacheOnDemand: WICDecodeOptions = 0;
 pub type WICDecodeOptions = i32;
+pub type WICInProcPointer = *mut u8;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct WICRect {
+    pub X: INT,
+    pub Y: INT,
+    pub Width: INT,
+    pub Height: INT,
+}
