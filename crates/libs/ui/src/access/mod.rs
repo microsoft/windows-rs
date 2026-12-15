@@ -1,5 +1,8 @@
 //! What elements are to assistive technology, and the snapshot of them that a backend exposes.
 
+// Without the feature, the backend never asks for a snapshot or sends requests.
+#![cfg_attr(not(feature = "accessibility"), allow(dead_code))]
+
 use super::*;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -50,6 +53,8 @@ pub enum Role {
     Group,
     /// A button that opens a list to choose from, exposing the chosen item as its value.
     ComboBox,
+    /// A link, such as a clickable span of a label.
+    Link,
 }
 
 impl Role {
@@ -63,6 +68,7 @@ impl Role {
                 | Self::Switch(_)
                 | Self::Tab(_)
                 | Self::ListItem(_)
+                | Self::Link
         )
     }
 
@@ -114,6 +120,8 @@ pub(crate) enum Action {
     SetText(String),
     /// Selects a range of a text field's displayed text.
     SelectText(Range<usize>),
+    /// Scrolls the views around a text field to show a range of its displayed text.
+    RevealText(Range<usize>),
     /// Shows or hides what an element expands, by opening its popup or clicking it.
     Expand(bool),
 }
@@ -196,7 +204,7 @@ impl AccessTree {
     /// The identity of the window element.
     pub const WINDOW: NodeId = NodeId(0);
 
-    pub fn build(root: &Node, window: Rect, focused: Option<NodeId>) -> Self {
+    pub fn build(root: &Node, window: Rect, focused: Option<(NodeId, usize)>) -> Self {
         let mut tree = Self::default();
         tree.push(AccessNode {
             id: Self::WINDOW,
@@ -217,8 +225,12 @@ impl AccessTree {
             value: None,
         });
         tree.walk(root, 0, window, window, 0, Hint::None);
-        // A focused element inside an atomic one is reported as the atomic one.
-        tree.focus = focused.and_then(|mut id| {
+        // A focused element inside an atomic one is reported as the atomic one, and a focused
+        // label as its focused link.
+        tree.focus = focused.and_then(|(mut id, link)| {
+            if tree.index.contains_key(&link_id(id, link)) {
+                return Some(link_id(id, link));
+            }
             let path = root.ancestors(id)?;
             for ancestor in path.into_iter().rev() {
                 if tree.index.contains_key(&id) {
@@ -309,6 +321,39 @@ impl AccessTree {
                         }),
                     value: node.access.as_ref().and_then(|access| access.value.clone()),
                 });
+                if let NodeKind::Label { text, links, .. } = &node.kind
+                    && let Some(line) = text.built()
+                {
+                    // Focus goes to the links rather than the label.
+                    self.nodes[index].focusable = false;
+                    let origin = Text::origin(node.bounds, line);
+                    for (link, range) in links.iter().map(|link| &link.range).enumerate() {
+                        let bounds = line
+                            .range_bounds(range.clone())
+                            .into_iter()
+                            .map(|rect| rect.offset(origin.x, origin.y))
+                            .reduce(union)
+                            .unwrap_or(Rect::from_xywh(origin.x, origin.y, 0.0, 0.0));
+                        self.push(AccessNode {
+                            id: link_id(node.id, link),
+                            parent: Some(index),
+                            children: Vec::new(),
+                            role: Some(Role::Link),
+                            name: text.string[range.clone()].to_string(),
+                            help: String::new(),
+                            automation_id: None,
+                            bounds,
+                            visible: intersect(bounds, visible),
+                            layer,
+                            enabled: node.enabled,
+                            focusable: node.enabled,
+                            settable: false,
+                            text: None,
+                            expanded: None,
+                            value: None,
+                        });
+                    }
+                }
                 if role.atomic() {
                     return;
                 }
@@ -455,6 +500,27 @@ impl AccessTree {
         }
         events
     }
+}
+
+/// The identity of the link at `index` in a label. Node ids are allocated from one, so they
+/// never reach the high bits that hold the link.
+pub(crate) fn link_id(label: NodeId, index: usize) -> NodeId {
+    NodeId(label.0 | (index as u64 + 1) << 48)
+}
+
+/// The label and link index of an id from [`link_id`], or `None` for a node id.
+pub(crate) fn split_link(id: NodeId) -> Option<(NodeId, usize)> {
+    let link = id.0 >> 48;
+    (link != 0).then(|| (NodeId(id.0 & ((1 << 48) - 1)), link as usize - 1))
+}
+
+fn union(a: Rect, b: Rect) -> Rect {
+    Rect::new(
+        a.left.min(b.left),
+        a.top.min(b.top),
+        a.right.max(b.right),
+        a.bottom.max(b.bottom),
+    )
 }
 
 /// The role a node is exposed with, or `None` if only what is inside it is exposed.

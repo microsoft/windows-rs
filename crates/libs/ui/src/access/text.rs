@@ -111,7 +111,8 @@ impl AccessText {
         self.text[offset..].chars().next()
     }
 
-    /// Whether a unit starts at `offset`, a character boundary before the end of the text.
+    /// Whether a unit starts at `offset`, a character boundary within the text. At the end, only
+    /// a unit that could hold text typed there starts: a character, or a line after a line break.
     fn starts(&self, offset: usize, unit: TextUnit) -> bool {
         if offset == 0 {
             return true;
@@ -169,9 +170,11 @@ impl AccessText {
             .find(|&start| self.starts(start, unit))
     }
 
-    /// The start of the unit holding `offset`, or of the last unit at the end of the text.
+    /// The start of the unit holding `offset`. At the end of the text, that is the end itself
+    /// when a unit would start there, as a character or the empty line after a final line
+    /// break does, and otherwise the start of the last unit.
     fn floor(&self, offset: usize, unit: TextUnit) -> usize {
-        if offset < self.len() && self.starts(offset, unit) {
+        if self.starts(offset, unit) {
             offset
         } else {
             self.previous(offset, unit).unwrap_or(0)

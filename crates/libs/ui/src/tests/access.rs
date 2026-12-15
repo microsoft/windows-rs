@@ -378,3 +378,115 @@ fn focus_is_reported_before_the_state_changes_that_move_it() {
         ]
     );
 }
+
+struct Links {
+    clicks: Vec<usize>,
+    enabled: bool,
+}
+
+impl Component for Links {
+    /// A link click, or `None` to disable the label.
+    type Message = Option<usize>;
+
+    fn update(&mut self, message: Option<usize>, _: &mut Context<Self>) {
+        match message {
+            Some(index) => self.clicks.push(index),
+            None => self.enabled = false,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .padding(10.0)
+            .child(
+                label("Read the ")
+                    .id("intro")
+                    .enabled(self.enabled)
+                    .span(span("docs").on_click(cx.message(Some(0))))
+                    .span(" or ")
+                    .span(span("FAQ").on_click(cx.message(Some(1)))),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn links_are_elements_of_their_label() {
+    let mut ui = new_ui(Links {
+        clicks: Vec::new(),
+        enabled: true,
+    });
+    ui.resize(Vector2::new(300.0, 100.0));
+    let tree = ui.access();
+
+    // The label is read as a whole; its links are children that take focus instead of it.
+    let intro = find(&tree, "intro");
+    assert_eq!(
+        (intro.role, intro.name.as_str(), intro.focusable),
+        (Some(Role::Text), "Read the docs or FAQ", false)
+    );
+    let links: Vec<_> = intro.children.iter().map(|&i| &tree.nodes[i]).collect();
+    let names: Vec<_> = links
+        .iter()
+        .map(|link| (link.role, link.name.as_str(), link.focusable))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            (Some(Role::Link), "docs", true),
+            (Some(Role::Link), "FAQ", true)
+        ]
+    );
+    let (docs, faq) = (links[0].id, links[1].id);
+    let (a, b) = (links[0].bounds, links[1].bounds);
+    let inside = |r: Rect| r.top >= intro.bounds.top && r.bottom <= intro.bounds.bottom;
+    assert!(a.left > intro.bounds.left && a.right < b.left && b.right <= intro.bounds.right);
+    assert!(inside(a) && inside(b), "{a:?} {b:?} {:?}", intro.bounds);
+    let middle = |r: Rect| Vector2::new((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
+    assert_eq!(tree.hit(middle(b)), Some(faq));
+
+    // Tab reaches each link in turn, and focus is reported on the link.
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(docs));
+    assert!(events.contains(&AccessEvent::Focus(docs)), "{events:?}");
+
+    // Requests reach the link they name, and focus moves to it.
+    let request = |ui: &mut Ui<Links>, id, action| send(ui, Event::Action { id, action });
+    request(&mut ui, faq, Action::Focus);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(faq));
+    key(&mut ui, VirtualKey::Tab, true);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(docs));
+    request(&mut ui, faq, Action::Click);
+    request(&mut ui, docs, Action::Click);
+    assert_eq!(ui.component().clicks, [1, 0]);
+
+    // Links only take focus and clicks; text requests on the label do nothing.
+    for action in [
+        Action::Select,
+        Action::Expand(true),
+        Action::SetText("x".into()),
+    ] {
+        request(&mut ui, docs, action);
+    }
+    let label = find(&tree, "intro").id;
+    request(&mut ui, label, Action::SetText("x".into()));
+    request(&mut ui, label, Action::SelectText(0..2));
+    request(&mut ui, label, Action::RevealText(0..2));
+    assert_eq!(ui.component().clicks, [1, 0]);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(find(&tree, "intro").name, "Read the docs or FAQ");
+
+    // A link that is gone, or in a disabled label, ignores requests.
+    request(&mut ui, link_id(label, 2), Action::Click);
+    ui.queue(None);
+    ui.update();
+    request(&mut ui, faq, Action::Click);
+    request(&mut ui, faq, Action::Focus);
+    assert_eq!(ui.component().clicks, [1, 0]);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_ne!(tree.focus, Some(faq));
+}

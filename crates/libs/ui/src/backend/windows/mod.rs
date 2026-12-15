@@ -6,14 +6,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use windows_canvas::{Brush, DrawingSession, RoundedRect};
 use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
-#[expect(
-    non_snake_case,
-    non_camel_case_types,
-    non_upper_case_globals,
-    clippy::upper_case_acronyms
-)]
+#[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
 mod host;
+#[cfg(not(feature = "accessibility"))]
+mod no_uia;
+#[cfg(not(feature = "accessibility"))]
+use no_uia as uia;
+#[cfg(feature = "accessibility")]
 mod uia;
 mod window;
 

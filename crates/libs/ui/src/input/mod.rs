@@ -78,6 +78,8 @@ pub(crate) struct Effects {
     pub edits: Vec<(NodeId, Edit)>,
     /// Popups to open or close, innermost first when closing several.
     pub popups: Vec<(NodeId, bool)>,
+    /// Ranges of text fields to scroll into view.
+    pub reveals: Vec<(NodeId, Range<usize>)>,
     pub capture: Option<bool>,
     pub track_leave: bool,
     /// A composition was committed locally, so the IME must discard its own.
@@ -563,10 +565,33 @@ impl Input {
 
     /// Performs a request from assistive technology on an element, if it still accepts it.
     fn act(&mut self, id: NodeId, action: Action, root: &Node, effects: &mut Effects) {
-        let Some(node) = root.find(id).filter(|node| node.enabled) else {
+        if let Some((label, link)) = split_link(id) {
+            let exists = root.find(label).is_some_and(|node| {
+                node.enabled
+                    && matches!(&node.kind, NodeKind::Label { links, .. } if link < links.len())
+            });
+            match action {
+                _ if !exists => {}
+                Action::Focus => {
+                    self.focus_stop((label, link));
+                    self.focus_visible = true;
+                }
+                Action::Click => invoke_link(root, label, link, effects),
+                _ => {}
+            }
+            return;
+        }
+        let Some(node) = root.find(id) else {
             return;
         };
         match action {
+            // Revealing text is reading, so it applies to disabled fields too.
+            Action::RevealText(range) => {
+                if let NodeKind::TextField(_) = &node.kind {
+                    effects.reveals.push((id, range));
+                }
+            }
+            _ if !node.enabled => {}
             Action::Focus => {
                 let target = focus_target(node);
                 if target.is_focusable() {

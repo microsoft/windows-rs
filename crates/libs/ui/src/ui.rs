@@ -262,7 +262,39 @@ impl<C: Component> Ui<C> {
         for (id, open) in std::mem::take(&mut effects.popups) {
             self.set_popup(id, open);
         }
+        for (id, range) in std::mem::take(&mut effects.reveals) {
+            self.reveal_text(id, range);
+        }
         effects
+    }
+
+    /// Scrolls the views around a text field to show the lines of a range of its displayed
+    /// text. A single-line field keeps showing its caret.
+    fn reveal_text(&mut self, id: NodeId, range: Range<usize>) {
+        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+            return;
+        };
+        let NodeKind::TextField(field) = &mut node.kind else {
+            return;
+        };
+        let document = field.display(&self.text_system);
+        let clamp = |offset: usize| floor_boundary(document.text(), offset);
+        let first = document.caret(clamp(range.start), false);
+        // The trailing edge of the last character, so a range ending at a line break does not
+        // reach the next line.
+        let last = match range.end.checked_sub(1).filter(|_| !range.is_empty()) {
+            Some(last) => document.caret(clamp(last), true),
+            None => first,
+        };
+        let origin = field.origin(node.bounds, &document);
+        // As for the caret, the padding shows the margins of the first and last lines.
+        let rect = Rect::new(
+            node.bounds.left,
+            origin.y + first.top.min(last.top) - theme::FIELD_PADDING_Y,
+            node.bounds.right,
+            origin.y + first.bottom.max(last.bottom) + theme::FIELD_PADDING_Y,
+        );
+        self.reveal_rect(id, rect);
     }
 
     /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
@@ -683,6 +715,7 @@ impl<C: Component> Ui<C> {
 
     fn build_access(&self) -> AccessTree {
         let focused = self.input.focused.filter(|_| self.input.window_focused);
+        let focused = focused.map(|id| (id, self.input.focused_link));
         let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
         AccessTree::build(self.root.as_ref().unwrap(), window, focused)
     }

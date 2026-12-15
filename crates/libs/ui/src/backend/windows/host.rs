@@ -33,8 +33,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
         clicks: Clicks::default(),
         cursor: None,
         destroyed: false,
-        access: None,
-        access_events: Vec::new(),
+        access: uia::Access::default(),
     }));
 
     let hwnd = window::create(&app.title, host.clone())?;
@@ -175,10 +174,8 @@ struct Host<C: Component> {
     cursor: Option<Cursor>,
     /// The window is destroyed, and the loop calls `render` once more before it sees the quit.
     destroyed: bool,
-    /// What the UI Automation providers share, once a client has asked for them.
-    access: Option<Arc<uia::Shared>>,
-    /// Changes to report to UI Automation once the host is no longer borrowed.
-    access_events: Vec<AccessEvent>,
+    /// The connection to assistive technology.
+    access: uia::Access,
 }
 
 impl<C: Component> Host<C> {
@@ -257,10 +254,8 @@ impl<C: Component> Host<C> {
 
         match result {
             Ok(true) => {
-                if let Some((tree, events)) = self.ui.submitted() {
-                    self.access.as_ref().unwrap().publish(tree, self.dpi);
-                    self.access_events.extend(events);
-                }
+                let submitted = self.ui.submitted();
+                self.access.publish(submitted, self.dpi);
                 // A frame can move content under a stationary pointer.
                 self.update_cursor();
             }
@@ -427,13 +422,8 @@ fn dispatch<C: Component>(host: &RefCell<Host<C>>, hwnd: HWND, event: Event) {
 /// Reports accessibility changes from submitted frames. UI Automation can call back into the
 /// providers while raising events, so the host is not borrowed.
 fn raise_access<C: Component>(host: &RefCell<Host<C>>) {
-    let (shared, events) = {
-        let mut host = host.borrow_mut();
-        (host.access.clone(), std::mem::take(&mut host.access_events))
-    };
-    if let Some(shared) = shared {
-        uia::raise(&shared, events);
-    }
+    let pending = host.borrow_mut().access.pending();
+    pending.raise();
 }
 
 /// Resolves focus requested by the application, running effects such as a committed composition's
@@ -887,33 +877,27 @@ fn message_handler<C: Component>(
             dispatch(host, hwnd, Event::FocusOut);
             Some(0)
         }
-        WM_GETOBJECT if lparam as i32 == UiaRootObjectId => {
-            let shared = {
+        WM_GETOBJECT if uia::Access::is_request(lparam) => {
+            let connection = {
                 let mut host = host.borrow_mut();
                 if host.destroyed {
                     return None;
                 }
-                if host.access.is_none() {
-                    let tree = host.ui.access();
-                    host.access = Some(uia::Shared::new(hwnd, host.dpi, tree));
-                }
-                Arc::clone(host.access.as_ref().unwrap())
+                let host = &mut *host;
+                let dpi = host.dpi;
+                host.access.connect(hwnd, dpi, || host.ui.access())
             };
-            Some(uia::answer(&shared, hwnd, wparam, lparam))
+            Some(connection.answer(hwnd, wparam, lparam))
         }
         uia::WM_ACCESS => {
-            let actions = host
-                .borrow()
-                .access
-                .as_ref()
-                .map(|shared| shared.take_actions());
-            for (id, action) in actions.into_iter().flatten() {
+            let actions = host.borrow().access.actions();
+            for (id, action) in actions {
                 dispatch(host, hwnd, Event::Action { id, action });
             }
             Some(0)
         }
         WM_DESTROY => {
-            let access = {
+            let closed = {
                 let mut host = host.borrow_mut();
                 // `run` destroys the window itself only after the loop has ended.
                 if !std::mem::replace(&mut host.destroyed, true) {
@@ -921,12 +905,9 @@ fn message_handler<C: Component>(
                 }
                 host.wake.0.store(0, Ordering::Release);
                 host.graphics = None;
-                host.access.take()
+                host.access.close()
             };
-            if let Some(shared) = access {
-                shared.close();
-                uia::disconnect(hwnd);
-            }
+            closed.release(hwnd);
             None
         }
         _ => None,

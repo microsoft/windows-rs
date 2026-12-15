@@ -19,8 +19,15 @@ fn units_expand_to_words_paragraphs_and_characters() {
     let text = plain("one two\nthree  four\r\nfive");
     assert_eq!(text.expand(5..5, TextUnit::Word), 4..8);
     assert_eq!(text.expand(13..13, TextUnit::Word), 8..15);
-    // At the end of the text, the last unit.
+    // At the end of the text, the last unit, unless one starts there: a character there is
+    // empty, as is the line after a final line break.
     assert_eq!(text.expand(25..25, TextUnit::Word), 21..25);
+    assert_eq!(text.expand(25..25, TextUnit::Character), 25..25);
+    assert_eq!(text.expand(25..25, TextUnit::Line), 21..25);
+    let ended = plain("ab\n");
+    assert_eq!(ended.expand(3..3, TextUnit::Paragraph), 3..3);
+    assert_eq!(ended.expand(3..3, TextUnit::Line), 3..3);
+    assert_eq!(ended.expand(3..3, TextUnit::Word), 0..3);
     assert_eq!(text.expand(10..10, TextUnit::Paragraph), 8..21);
     assert_eq!(text.expand(21..21, TextUnit::Paragraph), 21..25);
     // Before the first paint, lines are paragraphs.
@@ -246,4 +253,63 @@ fn compositions_show_as_text_with_a_caret() {
     let (_, text) = snapshot(&mut ui);
     assert_eq!(&*text.text, "axyb");
     assert_eq!(text.selection, 2..2);
+}
+
+#[test]
+fn painted_lines_end_with_an_empty_line_after_a_final_break() {
+    let mut ui = notes(60.0);
+    set_value(&mut ui, "a\nb\n");
+    let (_, text) = snapshot(&mut ui);
+    assert_eq!(text.expand(4..4, TextUnit::Line), 4..4);
+    assert_eq!(text.expand(3..3, TextUnit::Line), 2..4);
+}
+
+#[test]
+fn reveal_text_scrolls_the_lines_of_a_range_into_view() {
+    let mut ui = notes(60.0);
+    set_value(&mut ui, &"word ".repeat(60));
+    let (id, text) = snapshot(&mut ui);
+    let starts: Vec<_> = text.lines.iter().map(|line| line.start).collect();
+    let hidden = starts
+        .iter()
+        .position(|&start| start == text.visible().end)
+        .unwrap();
+    assert!(hidden + 1 < starts.len());
+    let reveal = |ui: &mut Ui<Form>, range: Range<usize>| {
+        send(
+            ui,
+            Event::Action {
+                id,
+                action: Action::RevealText(range),
+            },
+        );
+        present(ui);
+        scroll_offset(ui)
+    };
+
+    // A line already in view does not move the view.
+    assert_eq!(reveal(&mut ui, 0..1), 0.0);
+    // A range ending where the next line starts shows its own line, not the next one.
+    let whole = reveal(&mut ui, starts[hidden]..starts[hidden + 1]);
+    assert!(whole > 0.0);
+    let (_, text) = snapshot(&mut ui);
+    assert!(text.visible().contains(&starts[hidden]));
+    reveal(&mut ui, 0..0);
+    assert_eq!(scroll_offset(&ui), 0.0);
+    assert_eq!(reveal(&mut ui, starts[hidden]..starts[hidden] + 1), whole);
+    // A range over several lines shows its last line too, scrolling no further than needed.
+    reveal(&mut ui, 0..0);
+    let two = reveal(&mut ui, starts[hidden]..starts[hidden + 2] - 1);
+    assert!(two > whole, "{two} {whole}");
+    assert_eq!(reveal(&mut ui, starts[hidden + 1]..starts[hidden + 2]), two);
+    // The caret and selection stay where they were.
+    assert_eq!(field(&mut ui).selection(), snapshot(&mut ui).1.selection);
+    assert_eq!(snapshot(&mut ui).1.selection, text.selection);
+    // Revealing is reading, not interacting, so a disabled field scrolls too.
+    reveal(&mut ui, 0..0);
+    ui.queue(FormMessage::Disable);
+    ui.update();
+    ui.prepare();
+    assert!(!ui.root().children[0].enabled);
+    assert_eq!(reveal(&mut ui, starts[hidden]..starts[hidden + 1]), whole);
 }

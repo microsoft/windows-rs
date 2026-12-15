@@ -10,6 +10,11 @@ categories = ["os::windows-apis"]
 readme = "readme.md"
 publish = false
 
+[features]
+default = ["accessibility"]
+# Exposes windows to assistive technology such as screen readers.
+accessibility = []
+
 [dependencies]
 windows-core = { workspace = true }
 windows-numerics = { workspace = true }

@@ -93,7 +93,6 @@
     TME_LEAVE
     TrackMouseEvent
     TranslateMessage
-    UiaRootObjectId
     WM_GETOBJECT
     VK_BACK
     VK_CONTROL

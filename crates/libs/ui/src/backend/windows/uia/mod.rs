@@ -27,8 +27,99 @@ mod bindings;
 /// Posted when assistive technology has queued requests for the UI thread.
 pub(super) const WM_ACCESS: i32 = WM_APP + 1;
 
+/// The host's side of UI Automation, connected when a client first asks for the window.
+#[derive(Default)]
+pub(super) struct Access {
+    shared: Option<Arc<Shared>>,
+    /// Changes to report once the host is no longer borrowed.
+    events: Vec<AccessEvent>,
+}
+
+impl Access {
+    /// Whether a `WM_GETOBJECT` asks for the window's UI Automation provider.
+    pub fn is_request(lparam: isize) -> bool {
+        lparam as i32 == UiaRootObjectId
+    }
+
+    /// Connects the providers, building the first snapshot with `tree`.
+    pub fn connect(
+        &mut self,
+        hwnd: super::bindings::HWND,
+        dpi: u32,
+        tree: impl FnOnce() -> Arc<AccessTree>,
+    ) -> Connection {
+        let shared = self
+            .shared
+            .get_or_insert_with(|| Shared::new(hwnd, dpi, tree()));
+        Connection(Arc::clone(shared))
+    }
+
+    /// Publishes the snapshot of a submitted frame and keeps its changes to report.
+    pub fn publish(&mut self, submitted: Option<(Arc<AccessTree>, Vec<AccessEvent>)>, dpi: u32) {
+        if let Some((tree, events)) = submitted {
+            self.shared.as_ref().unwrap().publish(tree, dpi);
+            self.events.extend(events);
+        }
+    }
+
+    /// Takes the changes to report. UI Automation can call back into the providers while they
+    /// are raised, so they are raised without the host borrowed.
+    pub fn pending(&mut self) -> Pending {
+        Pending(
+            self.shared
+                .clone()
+                .map(|shared| (shared, std::mem::take(&mut self.events))),
+        )
+    }
+
+    /// Takes the requests queued since the last call.
+    pub fn actions(&self) -> Vec<(NodeId, Action)> {
+        self.shared
+            .as_ref()
+            .map(|shared| shared.take_actions())
+            .unwrap_or_default()
+    }
+
+    /// Disconnects the providers from a window being destroyed. Call
+    /// [`Closed::release`] once the host is no longer borrowed.
+    pub fn close(&mut self) -> Closed {
+        Closed(self.shared.take().inspect(|shared| shared.close()))
+    }
+}
+
+/// The providers connected for a `WM_GETOBJECT` request.
+pub(super) struct Connection(Arc<Shared>);
+
+impl Connection {
+    pub fn answer(self, hwnd: super::bindings::HWND, wparam: usize, lparam: isize) -> isize {
+        answer(&self.0, hwnd, wparam, lparam)
+    }
+}
+
+/// Changes taken from [`Access::pending`].
+pub(super) struct Pending(Option<(Arc<Shared>, Vec<AccessEvent>)>);
+
+impl Pending {
+    pub fn raise(self) {
+        if let Some((shared, events)) = self.0 {
+            raise(&shared, events);
+        }
+    }
+}
+
+/// Providers taken from [`Access::close`].
+pub(super) struct Closed(Option<Arc<Shared>>);
+
+impl Closed {
+    pub fn release(self, hwnd: super::bindings::HWND) {
+        if self.0.is_some() {
+            disconnect(hwnd);
+        }
+    }
+}
+
 /// What the providers of a window share with its UI thread.
-pub(super) struct Shared {
+struct Shared {
     /// The window, or zero once it is destroyed.
     hwnd: AtomicUsize,
     dpi: AtomicU32,
@@ -103,7 +194,7 @@ fn not_available() -> Error {
 }
 
 /// Answers `WM_GETOBJECT` with the window's root provider.
-pub(super) fn answer(
+fn answer(
     shared: &Arc<Shared>,
     hwnd: super::bindings::HWND,
     wparam: usize,
@@ -114,12 +205,12 @@ pub(super) fn answer(
 }
 
 /// Releases the providers UI Automation holds for a window being destroyed.
-pub(super) fn disconnect(hwnd: super::bindings::HWND) {
+fn disconnect(hwnd: super::bindings::HWND) {
     unsafe { UiaReturnRawElementProvider(hwnd.cast(), 0, 0, core::ptr::null_mut()) };
 }
 
 /// Reports changes between snapshots to listening clients.
-pub(super) fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
+fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
     if events.is_empty() || !unsafe { UiaClientsAreListening() }.as_bool() {
         return;
     }
@@ -463,7 +554,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             || expanded && pattern == UIA_ExpandCollapsePatternId
             || matches!(
                 (role, pattern),
-                (Some(Role::Button), UIA_InvokePatternId)
+                (Some(Role::Button | Role::Link), UIA_InvokePatternId)
                     | (
                         Some(Role::CheckBox(_) | Role::Switch(_)),
                         UIA_TogglePatternId
@@ -526,6 +617,7 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Edit) => UIA_EditControlTypeId,
         Some(Role::Group) => UIA_GroupControlTypeId,
         Some(Role::ComboBox) => UIA_ComboBoxControlTypeId,
+        Some(Role::Link) => UIA_HyperlinkControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
         _ => UIA_ButtonControlTypeId,
     }
@@ -798,8 +890,44 @@ struct TextRange {
     range: Mutex<Range<usize>>,
 }
 
+// The element and offsets of a range from this provider. UI Automation passes ranges back as the
+// provider's own objects, but `implement_decl!` objects cannot be downcast.
+interface_decl! {
+    unsafe trait IRangeSpan(IRangeSpan_Vtbl, IRangeSpan_Impl): IUnknown
+        = 0xbcc5721d_8882_4076_9730_eb8fadac0af7 {
+        unsafe fn offsets(
+            &self,
+            shared: *mut usize,
+            id: *mut u64,
+            start: *mut usize,
+            end: *mut usize,
+        ) -> HRESULT;
+    }
+}
+
 implement_decl! {
-    impl TextRange as TextRange_Impl: [ITextRangeProvider]
+    impl TextRange as TextRange_Impl: [ITextRangeProvider, IRangeSpan]
+}
+
+impl IRangeSpan_Impl for TextRange_Impl {
+    unsafe fn offsets(
+        &self,
+        shared: *mut usize,
+        id: *mut u64,
+        start: *mut usize,
+        end: *mut usize,
+    ) -> HRESULT {
+        match self.get() {
+            Ok(range) => unsafe {
+                *shared = Arc::as_ptr(&self.shared) as usize;
+                *id = self.id.0;
+                *start = range.start;
+                *end = range.end;
+                HRESULT(0)
+            },
+            Err(error) => error.code(),
+        }
+    }
 }
 
 impl TextRange {
@@ -821,13 +949,7 @@ impl TextRange {
     }
 
     fn endpoint(&self, endpoint: TextPatternRangeEndpoint) -> Result<usize> {
-        self.with(|_, range| {
-            if endpoint == TextPatternRangeEndpoint_End {
-                range.end
-            } else {
-                range.start
-            }
-        })
+        self.get().map(|range| edge(&range, endpoint))
     }
 
     fn new_range(&self, range: Range<usize>) -> ITextRangeProvider {
@@ -839,14 +961,29 @@ impl TextRange {
         .into()
     }
 
-    /// Another range from the same element.
-    fn other<'a>(&self, range: &'a Ref<ITextRangeProvider>) -> Result<&'a Self> {
-        let other = range.ok()?.cast_object_ref::<Self>()?;
-        if other.id == self.id {
-            Ok(other)
-        } else {
-            Err(E_INVALIDARG.into())
+    /// The offsets of a range from this provider, or `None` if it is from another element.
+    fn span(&self, range: &Ref<ITextRangeProvider>) -> Result<Option<Range<usize>>> {
+        let span: IRangeSpan = range.ok()?.cast().map_err(|_| Error::from(E_INVALIDARG))?;
+        let (mut shared, mut id, mut start, mut end) = (0, 0, 0, 0);
+        unsafe {
+            span.offsets(&mut shared, &mut id, &mut start, &mut end)
+                .ok()?;
         }
+        let same = shared == Arc::as_ptr(&self.shared) as usize && id == self.id.0;
+        Ok(same.then_some(start..end))
+    }
+
+    /// Another range from the same element.
+    fn other(&self, range: &Ref<ITextRangeProvider>) -> Result<Range<usize>> {
+        self.span(range)?.ok_or_else(|| E_INVALIDARG.into())
+    }
+}
+
+fn edge(range: &Range<usize>, endpoint: TextPatternRangeEndpoint) -> usize {
+    if endpoint == TextPatternRangeEndpoint_End {
+        range.end
+    } else {
+        range.start
     }
 }
 
@@ -868,8 +1005,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
     }
 
     fn Compare(&self, range: Ref<ITextRangeProvider>) -> Result<BOOL> {
-        let other = range.ok()?.cast_object_ref::<TextRange>()?;
-        Ok((other.id == self.id && other.get()? == self.get()?).into())
+        Ok((self.span(&range)? == Some(self.get()?)).into())
     }
 
     fn CompareEndpoints(
@@ -878,7 +1014,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
         target: Ref<ITextRangeProvider>,
         target_endpoint: TextPatternRangeEndpoint,
     ) -> Result<i32> {
-        let target = self.other(&target)?.endpoint(target_endpoint)?;
+        let target = edge(&self.other(&target)?, target_endpoint);
         let offset = self.endpoint(endpoint)?;
         Ok((offset as i64 - target as i64).clamp(i32::MIN as i64, i32::MAX as i64) as i32)
     }
@@ -989,11 +1125,8 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
         target: Ref<ITextRangeProvider>,
         target_endpoint: TextPatternRangeEndpoint,
     ) -> HRESULT {
-        let target = match self
-            .other(&target)
-            .and_then(|other| other.endpoint(target_endpoint))
-        {
-            Ok(target) => target,
+        let target = match self.other(&target) {
+            Ok(other) => edge(&other, target_endpoint),
             Err(error) => return error.code(),
         };
         let end = endpoint == TextPatternRangeEndpoint_End;
@@ -1016,13 +1149,14 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
     }
 
     fn ScrollIntoView(&self, _: BOOL) -> HRESULT {
-        // Not supported yet: fields reveal only their caret.
-        E_NOTIMPL
+        // The views move as little as shows the range, whichever edge is asked to align.
+        match self.get() {
+            Ok(range) => result(self.shared.act(self.id, Action::RevealText(range))),
+            Err(error) => error.code(),
+        }
     }
 
     fn GetChildren(&self) -> Result<*mut SAFEARRAY> {
         ranges(&[])
     }
 }
-
-const E_NOTIMPL: HRESULT = HRESULT(0x80004001_u32 as i32);

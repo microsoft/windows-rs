@@ -13,12 +13,14 @@ pub(super) struct Form {
     changes: usize,
     /// A text area in a scroll view of this height instead of a single-line field.
     area: Option<f32>,
+    enabled: bool,
 }
 
 #[derive(Clone)]
 pub(super) enum FormMessage {
     Changed(String),
     Set(String),
+    Disable,
 }
 
 impl Component for Form {
@@ -39,6 +41,7 @@ impl Component for Form {
                 }
             }
             FormMessage::Set(value) => self.value = value,
+            FormMessage::Disable => self.enabled = false,
         }
     }
 
@@ -50,7 +53,11 @@ impl Component for Form {
                 .into(),
             None => text_field(self.value.clone()).on_change(on_change).into(),
         };
-        column().child(editor).child(button("Next")).into()
+        column()
+            .enabled(self.enabled)
+            .child(editor)
+            .child(button("Next"))
+            .into()
     }
 }
 
@@ -69,6 +76,7 @@ pub(super) fn form_with(policy: Policy, area: Option<f32>) -> Ui<Form> {
         policy,
         changes: 0,
         area,
+        enabled: true,
     });
     ui.resize(Vector2::new(300.0, 300.0));
     present(&mut ui);

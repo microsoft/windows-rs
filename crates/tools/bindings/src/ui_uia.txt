@@ -61,6 +61,7 @@
     UIA_GroupControlTypeId
     UIA_HasKeyboardFocusPropertyId
     UIA_HelpTextPropertyId
+    UIA_HyperlinkControlTypeId
     UIA_InvokePatternId
     UIA_IsContentElementPropertyId
     UIA_IsControlElementPropertyId
@@ -95,6 +96,7 @@
     UiaRaiseAutomationEvent
     UiaRaiseAutomationPropertyChangedEvent
     UiaRaiseStructureChangedEvent
+    UiaRootObjectId
     UiaRect
     UiaReturnRawElementProvider
     VT_BOOL

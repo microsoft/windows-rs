@@ -540,6 +540,103 @@ fn text_fields_expose_their_value_and_text() {
     fixture.close();
 }
 #[test]
+fn text_ranges_compare_move_and_scroll_into_view() {
+    let fixture = Fixture::start();
+    unsafe {
+        let notes = fixture.find("notes");
+        let text: IUIAutomationTextPattern = notes.GetCurrentPatternAs(UIA_TextPatternId).unwrap();
+        let last = text
+            .DocumentRange()
+            .unwrap()
+            .FindText(&BSTR::from("last"), true, false)
+            .unwrap();
+        assert_eq!(
+            last.GetEnclosingElement()
+                .unwrap()
+                .CurrentAutomationId()
+                .unwrap(),
+            "notes"
+        );
+
+        // Clones are equal until one moves, and endpoints compare by offset.
+        let line = last.Clone().unwrap();
+        assert!(line.Compare(&last).unwrap().as_bool());
+        line.ExpandToEnclosingUnit(TextUnit_Line).ok().unwrap();
+        assert!(line.Compare(&last).unwrap().as_bool());
+        let moved = last.Clone().unwrap();
+        assert_eq!(
+            moved
+                .MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -3)
+                .unwrap(),
+            -3
+        );
+        assert!(!moved.Compare(&last).unwrap().as_bool());
+        assert_eq!(moved.GetText(-1).unwrap(), "20\nlast");
+        let start = TextPatternRangeEndpoint_Start;
+        let end = TextPatternRangeEndpoint_End;
+        assert_eq!(moved.CompareEndpoints(start, &last, start).unwrap(), -3);
+        assert_eq!(moved.CompareEndpoints(end, &last, end).unwrap(), 0);
+        moved.MoveEndpointByRange(end, &last, start).ok().unwrap();
+        assert_eq!(moved.GetText(-1).unwrap(), "20\n");
+
+        // Ranges from another element are rejected.
+        let other: IUIAutomationTextPattern = fixture
+            .find("name")
+            .GetCurrentPatternAs(UIA_TextPatternId)
+            .unwrap();
+        let other = other.DocumentRange().unwrap();
+        assert_eq!(
+            last.CompareEndpoints(start, &other, start)
+                .unwrap_err()
+                .code(),
+            E_INVALIDARG
+        );
+        assert!(!last.Compare(&other).unwrap().as_bool());
+
+        // The last line starts out of view, and scrolling it into view gives it bounds inside
+        // the area, without selecting it.
+        let visible = |text: &IUIAutomationTextPattern| {
+            let ranges = text.GetVisibleRanges().unwrap();
+            assert_eq!(ranges.Length().unwrap(), 1);
+            String::from_utf16_lossy(&ranges.GetElement(0).unwrap().GetText(-1).unwrap())
+        };
+        let before = visible(&text);
+        assert!(
+            before.starts_with("line 1\n") && !before.contains("last"),
+            "{before:?}"
+        );
+        let area = notes.CurrentBoundingRectangle().unwrap();
+        assert!(rects(last.GetBoundingRectangles().unwrap()).is_empty());
+        last.ScrollIntoView(true).ok().unwrap();
+        let deadline = Instant::now() + TIMEOUT;
+        let bounds = loop {
+            let bounds = rects(last.GetBoundingRectangles().unwrap());
+            if !bounds.is_empty() {
+                break bounds;
+            }
+            assert!(Instant::now() < deadline, "range not scrolled into view");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let [left, top, width, height] = bounds[0];
+        assert!(
+            left >= area.left as f64
+                && top >= area.top as f64
+                && left + width <= area.right as f64
+                && top + height <= area.bottom as f64,
+            "{bounds:?} not inside {area:?}"
+        );
+        let after = visible(&text);
+        assert!(
+            after.ends_with("last") && !after.starts_with("line 1\n"),
+            "{after:?}"
+        );
+        let selection = text.GetSelection().unwrap().GetElement(0).unwrap();
+        assert_eq!(selection.GetText(-1).unwrap(), "");
+    }
+    fixture.close();
+}
+
+#[test]
 fn combo_boxes_and_expanders_expand_and_collapse() {
     let fixture = Fixture::start();
     let state = |id: &str, state: ExpandCollapseState| {
@@ -588,6 +685,8 @@ fn combo_boxes_and_expanders_expand_and_collapse() {
         let select: IUIAutomationSelectionItemPattern = pear
             .GetCurrentPatternAs(UIA_SelectionItemPatternId)
             .unwrap();
+        let container = select.CurrentSelectionContainer().unwrap();
+        assert_eq!(container.CurrentAutomationId().unwrap(), "fruit");
         select.Select().ok().unwrap();
         fixture
             .log
@@ -623,6 +722,39 @@ fn combo_boxes_and_expanders_expand_and_collapse() {
         fixture
             .log
             .wait(&state("Details", ExpandCollapseState_Collapsed));
+    }
+    fixture.close();
+}
+
+#[test]
+fn links_are_hyperlinks_inside_their_label() {
+    let fixture = Fixture::start();
+    unsafe {
+        let label = fixture.find("visits");
+        let link = fixture
+            .search(UIA_NamePropertyId, "site")
+            .expect("link not found");
+        assert_eq!(
+            link.CurrentControlType().unwrap(),
+            UIA_HyperlinkControlTypeId
+        );
+        let outer = label.CurrentBoundingRectangle().unwrap();
+        let inner = link.CurrentBoundingRectangle().unwrap();
+        assert!(
+            inner.left > outer.left
+                && inner.right < outer.right
+                && inner.top >= outer.top
+                && inner.bottom <= outer.bottom,
+            "{inner:?} not inside {outer:?}"
+        );
+        let invoke: IUIAutomationInvokePattern =
+            link.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+        invoke.Invoke().ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "visits".into(),
+            UIA_NamePropertyId,
+            "Visit the site, visited 1".into(),
+        ));
     }
     fixture.close();
 }

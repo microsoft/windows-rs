@@ -5,8 +5,11 @@ interface with typed builders; the toolkit keeps a retained tree, lays it out, d
 `windows-canvas`, and handles pointer, keyboard, and focus input in one window.
 
 This crate is unpublished while the experiment decides whether the approach is worth pursuing.
-It has common controls, single-line text fields, smooth scrolling, popups, tasks, and state
-fades that follow the system animation setting. It has no multi-line text or accessibility yet.
+It has common controls, single- and multi-line text, smooth scrolling, popups, tasks, and state
+fades that follow the system animation setting.
+
+The default `accessibility` feature exposes windows to screen readers through UI Automation. An
+application that turns it off saves about 100 KB.
 
 - 🧩 [Samples](https://github.com/microsoft/windows-rs/tree/master/crates/samples/ui)
 - 📁 [Source](https://github.com/microsoft/windows-rs/tree/master/crates/libs/ui)

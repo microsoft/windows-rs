@@ -10,7 +10,7 @@ test = false
 
 [dependencies]
 windows-core = { workspace = true }
-windows-ui = { workspace = true }
+windows-ui = { workspace = true, features = ["accessibility"] }
 
 [build-dependencies]
 windows-bindgen = { workspace = true }

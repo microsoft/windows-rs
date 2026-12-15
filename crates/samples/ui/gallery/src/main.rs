@@ -287,8 +287,12 @@ impl Component for Gallery {
                     .wrap(),
             )
             .child(
-                scroll_view(text_area(self.notes.clone()).on_change(cx.callback(Message::Notes)))
-                    .height(Length::Fixed(120.0)),
+                scroll_view(
+                    text_area(self.notes.clone())
+                        .name("Notes")
+                        .on_change(cx.callback(Message::Notes)),
+                )
+                .height(Length::Fixed(120.0)),
             );
         scroll_view(content).into()
     }

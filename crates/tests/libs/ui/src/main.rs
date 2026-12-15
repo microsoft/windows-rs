@@ -10,6 +10,8 @@ struct Controls {
     name: String,
     fruit: Option<usize>,
     details: bool,
+    visits: u32,
+    notes: String,
 }
 
 #[derive(Clone)]
@@ -20,6 +22,8 @@ enum Message {
     Name(String),
     Fruit(usize),
     Details(bool),
+    Visit,
+    Notes(String),
 }
 
 impl Component for Controls {
@@ -33,6 +37,8 @@ impl Component for Controls {
             Message::Name(name) => self.name = name,
             Message::Fruit(fruit) => self.fruit = Some(fruit),
             Message::Details(details) => self.details = details,
+            Message::Visit => self.visits += 1,
+            Message::Notes(notes) => self.notes = notes,
         }
     }
 
@@ -71,6 +77,21 @@ impl Component for Controls {
             .child(
                 expander("Details", self.details, label("Shown"))
                     .on_toggle(cx.callback(Message::Details)),
+            )
+            .child(
+                label("Visit the ")
+                    .span(span("site").on_click(cx.message(Message::Visit)))
+                    .span(format!(", visited {}", self.visits))
+                    .id("visits"),
+            )
+            .child(
+                scroll_view(
+                    text_area(self.notes.clone())
+                        .id("notes")
+                        .name("Notes")
+                        .on_change(cx.callback(Message::Notes)),
+                )
+                .height(Length::Fixed(60.0)),
             );
         if self.extra {
             root = root.child(label("Extra").id("extra"));
@@ -81,6 +102,12 @@ impl Component for Controls {
 
 fn main() -> Result<()> {
     Application::new("windows-ui test fixture")
-        .size(400.0, 600.0)
-        .run(Controls::default())
+        .size(400.0, 700.0)
+        .run(Controls {
+            notes: (1..=20)
+                .map(|line| format!("line {line}\n"))
+                .collect::<String>()
+                + "last",
+            ..Default::default()
+        })
 }
