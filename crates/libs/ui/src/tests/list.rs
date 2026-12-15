@@ -233,3 +233,60 @@ fn row_clicks_follow_rows_rounded_to_device_pixels() {
         }
     }
 }
+
+/// Keyed rows of items, where a selection records the item at the selected index.
+struct Items {
+    items: Vec<u64>,
+    picked: Vec<u64>,
+}
+
+enum ItemMessage {
+    Pick(usize),
+    Set(Vec<u64>),
+}
+
+impl Component for Items {
+    type Message = ItemMessage;
+
+    fn update(&mut self, message: ItemMessage, _: &mut Context<Self>) {
+        match message {
+            ItemMessage::Pick(index) => self.picked.push(self.items[index]),
+            ItemMessage::Set(items) => self.items = items,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(self.items.len(), 30.0, |this: &Self, index, _| {
+            let item = this.items[index];
+            label(format!("Item {item}")).key(item).into()
+        })
+        .height(Length::Fill(1.0))
+        .on_select(cx.callback(ItemMessage::Pick))
+        .into()
+    }
+}
+
+#[test]
+fn a_press_selects_the_row_drawn_even_after_the_rows_change() {
+    let mut ui = new_ui(Items {
+        items: vec![1, 2, 3],
+        picked: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+
+    // Item 1 is drawn in the first row; the model then inserts item 9 before it.
+    ui.queue(ItemMessage::Set(vec![9, 1, 2, 3]));
+    ui.update();
+    click_at(&mut ui, Vector2::new(10.0, 15.0));
+    assert_eq!(ui.component().picked, [1]);
+
+    // A row removed since it was drawn selects nothing.
+    present(&mut ui);
+    ui.queue(ItemMessage::Set(vec![1, 2, 3]));
+    ui.update();
+    click_at(&mut ui, Vector2::new(10.0, 15.0));
+    assert_eq!(ui.component().picked, [1]);
+    click_at(&mut ui, Vector2::new(10.0, 45.0));
+    assert_eq!(ui.component().picked, [1, 1]);
+}

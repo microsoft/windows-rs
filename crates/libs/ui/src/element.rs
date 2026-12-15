@@ -1050,6 +1050,10 @@ impl List {
     }
 
     /// Sets the handler invoked when the user selects a row with the pointer or keyboard.
+    ///
+    /// A press selects the row it hit in the frame on screen. If the rows changed after that
+    /// frame was drawn, the handler gets the current index of the row with the same key, and a
+    /// press on a row no longer built selects nothing. Key rows that can move or be removed.
     pub fn on_select(mut self, callback: Callback<usize>) -> Self {
         self.data.on_select = Some(callback);
         self

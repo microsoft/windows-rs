@@ -449,7 +449,32 @@ impl<C: Component> Ui<C> {
         for (id, range) in std::mem::take(&mut effects.reveals) {
             self.reveal_text(w, id, range);
         }
+        for (list, index, key) in std::mem::take(&mut effects.rows) {
+            let root = self.windows[w].root.as_ref().unwrap();
+            if let Some(index) = self.current_row(root, list, index, key) {
+                select(root, list, index, &mut effects);
+            }
+        }
         effects
+    }
+
+    /// The current index of the row drawn at `index` with `key`, since the model can change
+    /// after a frame is submitted: the same index if that row still has the key, otherwise
+    /// wherever a built row has it. `None` if neither does.
+    fn current_row(&self, root: &Node, list: NodeId, index: usize, key: Key) -> Option<usize> {
+        let node = root.find(list)?;
+        let NodeKind::List(state) = &node.kind else {
+            return None;
+        };
+        if index < state.count {
+            let component: &dyn Any = self.component.as_ref()?;
+            let row = (state.rows)(component, index);
+            if row.key.unwrap_or(Key(index as u64)) == key {
+                return Some(index);
+            }
+        }
+        let position = node.children.iter().position(|row| row.key == Some(key))?;
+        Some(state.realized.clone()?.start + position)
     }
 
     /// Scrolls the views around a text field to show the lines of a range of its displayed
@@ -1307,10 +1332,12 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f3
                 count: list.count,
                 viewport: node.bounds.height(),
                 scrollbar: list.scrollbar(node.bounds),
+                first: list.realized.clone().unwrap_or_default().start,
+                keys: node.children.iter().map(|row| row.key.unwrap()).collect(),
             };
             // A disabled list still scrolls, but its rows can't be hovered or selected.
             if node.enabled {
-                push(bounds, TargetKind::List(target));
+                push(bounds, TargetKind::List(target.clone()));
             } else {
                 push(bounds, TargetKind::Viewport(target.scroll()));
             }

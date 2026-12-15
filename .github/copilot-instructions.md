@@ -297,10 +297,12 @@ Design rules:
   arrange; desired sizes round up; edges snap. Arranged widths then equal measured widths, so text
   is not re-wrapped narrower. `Fixed` and minimum sizes are kept when the parent has less room and
   clipped to the parent's slot (`Node::clip`: paint, hit targets, and UIA visible bounds).
-- Input hit-tests the last submitted geometry. Scroll views clip paint and hit targets, take the
-  wheel innermost-first until a view reaches its end, and reveal keyboard focus. A popup's anchor
-  toggles it; an invoked item, Escape, an outside press, or deactivation closes it; its content
-  draws over everything and only the topmost popup takes input and Tab/arrow focus.
+- Input hit-tests the last submitted geometry. A list press records the drawn row's key and selects
+  that key's current index (`Ui::current_row`), since the model can change first. Scroll views clip
+  paint and hit targets, take the wheel innermost-first until a view reaches its end, and reveal
+  keyboard focus. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
+  deactivation closes it; its content draws over everything and only the topmost popup takes input
+  and Tab/arrow focus.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text
   and caret and drops its undo step, and a value the app changed after an edit, undo, or redo
   joins the last undo step and the next redo step, so history stays consistent with the text. Text offsets are UTF-8 bytes. IME uses IMM32 inline

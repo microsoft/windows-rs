@@ -155,7 +155,7 @@ fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
     }
 }
 
-pub(super) fn select(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+pub(crate) fn select(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
     if let Some(Node {
         kind:
             NodeKind::List(ListState {

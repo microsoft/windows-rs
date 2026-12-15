@@ -8,7 +8,7 @@ pub(crate) struct Scrollbar {
 }
 
 /// List geometry as it was submitted.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct ListTarget {
     pub top: f32,
     pub offset: f64,
@@ -18,9 +18,17 @@ pub(crate) struct ListTarget {
     pub count: usize,
     pub viewport: f32,
     pub scrollbar: Option<Scrollbar>,
+    /// The index of the first row built, and the keys of the rows built from it.
+    pub first: usize,
+    pub keys: Rc<[Key]>,
 }
 
 impl ListTarget {
+    /// The key of the row drawn at `index`.
+    pub(super) fn key(&self, index: usize) -> Option<Key> {
+        self.keys.get(index.checked_sub(self.first)?).copied()
+    }
+
     pub(super) fn row_at(&self, point: Vector2) -> Option<usize> {
         if self.row_height <= 0.0 {
             return None;

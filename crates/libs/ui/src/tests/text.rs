@@ -551,7 +551,7 @@ fn undo_and_redo_follow_text_the_app_changed() {
     type_text(&mut ui, "c");
     ui.component_mut().policy = Policy::Upper;
     let mut values = Vec::new();
-    for letter in [b'Z', b'Z', b'Z', b'Y', b'Y', b'Y'] {
+    for letter in *b"ZZZYYY" {
         ctrl(&mut ui, VirtualKey::Letter(letter));
         values.push(field(&mut ui).text.clone());
     }

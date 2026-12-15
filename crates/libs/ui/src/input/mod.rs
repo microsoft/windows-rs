@@ -84,6 +84,9 @@ pub(crate) struct Effects {
     pub track_leave: bool,
     /// A composition was committed locally, so the IME must discard its own.
     pub cancel_composition: bool,
+    /// Rows pressed: the list, and the index and key of the row as drawn, which the window finds
+    /// in the current rows before selecting.
+    pub rows: Vec<(NodeId, usize, Key)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -449,7 +452,7 @@ impl Input {
                             effects.capture = Some(true);
                         }
                         TargetKind::List(list) => {
-                            self.list_pointer_down(target.id, &list, point, root, effects);
+                            self.list_pointer_down(target.id, &list, point, effects);
                         }
                         TargetKind::Viewport(_)
                         | TargetKind::Scrollbar(_)
@@ -655,7 +658,6 @@ impl Input {
         id: NodeId,
         list: &ListTarget,
         point: Vector2,
-        root: &Node,
         effects: &mut Effects,
     ) {
         if let Some(scrollbar) = list.scrollbar
@@ -665,8 +667,10 @@ impl Input {
             return;
         }
 
-        if let Some(index) = list.row_at(point) {
-            select(root, id, index, effects);
+        if let Some(index) = list.row_at(point)
+            && let Some(key) = list.key(index)
+        {
+            effects.rows.push((id, index, key));
         }
     }
 
