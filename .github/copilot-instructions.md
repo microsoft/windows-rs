@@ -457,6 +457,15 @@ Design rules:
   when it overflows. The host keeps one GPU bitmap per source per device, keyed by the pixels'
   address with a `Weak` that pins it, pruned when each frame starts and dropped with the device.
   Images are decorative unless named or given a tooltip (`Role::Image`).
+- Custom drawing: `drawing(callback)` is a leaf with no intrinsic size; the callback gets a `Draw`
+  that borrows the frame's surface for the call only (no backend handles escape) and fills and
+  strokes rectangles, lines, polylines, and filled polygons in local DIPs, clipped to the drawing's
+  bounds. Colors are theme roles resolved at paint. Full-frame rendering redraws it every frame;
+  each view replaces the callback, so state it captures follows messages. It takes no input, focus,
+  or role of its own: a named drawing is `Role::Image`, and a wrapping stack adds drag, keys, and a
+  slider role (the gallery's chart). Paths are built per call from the device's factory, and a
+  failure to build one fails the frame like an image upload. No text, transforms, gradients, or hit
+  testing inside a drawing yet; compose labels and stacks around it.
 - Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the
   `test-ui` crate runs live UIA fixtures against real windows. Check that each new contract's
   tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo test -p test-ui`, and
@@ -605,7 +614,7 @@ Roadmap:
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
-| M11c: app essentials - images (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
+| M11c: app essentials - images and custom drawing (done), grid layout, context menu and menu bar, access keys, shadows | After M11a |
 | Table/tree control (the Canvas details-control goal) | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
@@ -614,7 +623,7 @@ Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized
 view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
 controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
 DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
-images, in-window modal dialogs, declared multiple windows, child components.
+images, custom drawing, in-window modal dialogs, declared multiple windows, child components.
 Missing, roughly in priority order: grid layout, context menu and menu bar, owned windows,
 shadows, table and tree controls, drag and drop, touch panning, number box and date
 picker, rich text editing, RTL mirroring, macOS.

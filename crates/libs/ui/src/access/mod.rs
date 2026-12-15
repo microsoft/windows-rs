@@ -647,7 +647,7 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
         NodeKind::TextField(_) => Some(Role::Edit),
         NodeKind::List(_) => Some(Role::List),
         NodeKind::Scroll(_) => Some(Role::ScrollView),
-        NodeKind::Image { .. }
+        NodeKind::Image { .. } | NodeKind::Drawing(_)
             if access.is_some_and(|access| access.name.is_some()) || node.tooltip.is_some() =>
         {
             Some(Role::Image)

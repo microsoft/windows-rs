@@ -34,6 +34,76 @@ impl Painter<'_> {
     }
 }
 
+/// Paints the content of a [`drawing`]. Coordinates are device-independent pixels from the
+/// drawing's top-left corner, and everything drawn is clipped to the drawing's bounds. Lines are
+/// centered on their points, so a one-pixel line on whole coordinates covers two half pixels;
+/// offset it by half its width for a crisp line.
+pub struct Draw<'a> {
+    surface: &'a dyn Surface,
+    palette: &'a theme::Palette,
+    bounds: Rect,
+}
+
+impl Draw<'_> {
+    /// The width of the drawing.
+    pub fn width(&self) -> f32 {
+        self.bounds.width()
+    }
+
+    /// The height of the drawing.
+    pub fn height(&self) -> f32 {
+        self.bounds.height()
+    }
+
+    /// Fills a rectangle.
+    pub fn fill(&self, x: f32, y: f32, width: f32, height: f32, color: Color) {
+        let rect = self.rect(x, y, width, height);
+        self.surface.fill(rect, 0.0, self.palette.resolve(color));
+    }
+
+    /// Strokes the outline of a rectangle with a line `line_width` wide centered on its edge.
+    pub fn stroke(&self, x: f32, y: f32, width: f32, height: f32, line_width: f32, color: Color) {
+        let rect = self.rect(x, y, width, height);
+        let color = self.palette.resolve(color);
+        self.surface.stroke(rect, 0.0, line_width, color);
+    }
+
+    /// Draws a straight line `width` wide from one point to another.
+    pub fn line(&self, from: (f32, f32), to: (f32, f32), width: f32, color: Color) {
+        self.polyline(&[from, to], width, color);
+    }
+
+    /// Draws connected straight lines `width` wide through `points`. Fewer than two points draw
+    /// nothing.
+    pub fn polyline(&self, points: &[(f32, f32)], width: f32, color: Color) {
+        if points.len() >= 2 {
+            let points = self.points(points);
+            self.surface
+                .polyline(&points, width, self.palette.resolve(color));
+        }
+    }
+
+    /// Fills the polygon with corners at `points`, closing it from the last point to the first.
+    /// Fewer than three points draw nothing.
+    pub fn polygon(&self, points: &[(f32, f32)], color: Color) {
+        if points.len() >= 3 {
+            let points = self.points(points);
+            self.surface.polygon(&points, self.palette.resolve(color));
+        }
+    }
+
+    fn rect(&self, x: f32, y: f32, width: f32, height: f32) -> Rect {
+        Rect::from_xywh(self.bounds.left + x, self.bounds.top + y, width, height)
+    }
+
+    fn points(&self, points: &[(f32, f32)]) -> Vec<Vector2> {
+        points
+            .iter()
+            .map(|(x, y)| Vector2::new(self.bounds.left + x, self.bounds.top + y))
+            .collect()
+    }
+}
+
 /// State a node takes from its ancestors.
 #[derive(Clone, Copy)]
 struct Inherited {
@@ -176,6 +246,15 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             } else {
                 surface.clip(bounds, &mut || surface.image(source, drawn));
             }
+        }
+        NodeKind::Drawing(draw) => {
+            painter.clipped(bounds, &mut || {
+                draw(&Draw {
+                    surface,
+                    palette,
+                    bounds,
+                });
+            });
         }
         NodeKind::Label { text, color, links } => {
             let (from, to) = inherited.foreground;

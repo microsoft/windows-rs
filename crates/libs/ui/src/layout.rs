@@ -173,6 +173,7 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
         NodeKind::Image { source, .. } => {
             measure_image(node.width, node.height, source.size(), available)
         }
+        NodeKind::Drawing(_) => Vector2::zero(),
     };
 
     let resolve = |length, content: f32| match length {

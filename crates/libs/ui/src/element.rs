@@ -112,6 +112,7 @@ pub(crate) enum Kind {
     Scroll(Box<Element>),
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
+    Drawing(Box<dyn Fn(&Draw)>),
     Window(Box<WindowData>),
     Windows(Vec<WindowData>),
 }
@@ -826,6 +827,40 @@ impl Image {
 impl From<Image> for Element {
     fn from(value: Image) -> Self {
         value.frame.build(Kind::Image(value.source, value.stretch))
+    }
+}
+
+/// Draws custom content, such as a chart. Created with [`drawing`].
+///
+/// A drawing has no size of its own: set its [width](Framed::width) and
+/// [height](Framed::height), or give it a [`Length::Fill`] share. Its callback draws with a
+/// [`Draw`] in device-independent pixels from the drawing's top-left corner, clipped to its
+/// bounds. The callback runs each time the window paints, and each view replaces it, so a drawing
+/// of the component's state is redrawn after a message changes that state. Colors are theme
+/// roles, resolved when painting, so a drawing follows theme and high contrast changes.
+///
+/// A drawing takes no input or focus; put it in a stack with [`Stack::on_drag`] or
+/// [`Framed::on_key`] to respond to the pointer or keyboard. It is decorative to assistive
+/// technology unless it has a [name](Framed::name) or a [tooltip](Framed::tooltip); then it is an
+/// image, and [`Framed::value`] can describe what it shows.
+pub struct Drawing {
+    frame: Frame,
+    draw: Box<dyn Fn(&Draw)>,
+}
+
+framed!(Drawing);
+
+/// Creates a drawing painted by `draw`.
+pub fn drawing(draw: impl Fn(&Draw) + 'static) -> Drawing {
+    Drawing {
+        frame: Frame::default(),
+        draw: Box::new(draw),
+    }
+}
+
+impl From<Drawing> for Element {
+    fn from(value: Drawing) -> Self {
+        value.frame.build(Kind::Drawing(value.draw))
     }
 }
 

@@ -4,7 +4,9 @@ use super::*;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
-use windows_canvas::{Bitmap, Brush, DrawingSession, ImageData, RoundedRect};
+use windows_canvas::{
+    Bitmap, Brush, DrawingSession, GpuDevice, ImageData, Path, PathBuilder, RoundedRect,
+};
 use windows_core::{Error, HRESULT};
 use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
 
@@ -246,6 +248,7 @@ impl Line for TextLine {
 /// Draws with a Direct2D session through one brush whose color changes per call.
 pub(crate) struct Direct2D<'a> {
     session: &'a DrawingSession<'a>,
+    device: &'a GpuDevice,
     brush: Brush,
     images: &'a Images,
     /// The first error from drawing, returned once painting is done since `Surface` calls do
@@ -254,11 +257,12 @@ pub(crate) struct Direct2D<'a> {
 }
 
 impl<'a> Direct2D<'a> {
-    /// Paints with `session`, using GPU copies of images from `images`, which must belong to the
-    /// session's device, and returns the first error drawing raised. Copies of images that have
-    /// been dropped are released.
+    /// Paints with `session` on `device`, using GPU copies of images from `images`, which must
+    /// belong to the same device, and returns the first error drawing raised. Copies of images
+    /// that have been dropped are released.
     pub fn draw(
         session: &'a DrawingSession<'a>,
+        device: &'a GpuDevice,
         images: &'a Images,
         paint: impl FnOnce(&Self),
     ) -> Result<()> {
@@ -269,12 +273,40 @@ impl<'a> Direct2D<'a> {
             .retain(|_, (pixels, _)| pixels.strong_count() > 0);
         let surface = Self {
             session,
+            device,
             brush,
             images,
             error: Cell::new(None),
         };
         paint(&surface);
         surface.error.take().map_or(Ok(()), Err)
+    }
+
+    /// Keeps the first error drawing raised.
+    fn fail(&self, error: Error) {
+        let first = self.error.take().unwrap_or(error);
+        self.error.set(Some(first));
+    }
+
+    /// Builds a path through `points`, closed and filled or open and hollow.
+    fn path(&self, points: &[Vector2], closed: bool) -> Option<Path> {
+        let (first, rest) = points.split_first()?;
+        let built = PathBuilder::new(self.device).and_then(|builder| {
+            let mut figure = if closed {
+                builder.begin(*first)
+            } else {
+                builder.begin_hollow(*first)
+            };
+            for point in rest {
+                figure = figure.line_to(*point);
+            }
+            if closed {
+                figure.close().build()
+            } else {
+                figure.end_open().build()
+            }
+        });
+        built.map_err(|error| self.fail(error)).ok()
     }
 
     fn brush(&self, color: Rgba) -> &Brush {
@@ -346,8 +378,7 @@ impl Surface for Direct2D<'_> {
                 {
                     Ok(bitmap) => Some(bitmap),
                     Err(error) => {
-                        let first = self.error.take().unwrap_or(error);
-                        self.error.set(Some(first));
+                        self.fail(error);
                         return;
                     }
                 }
@@ -356,6 +387,22 @@ impl Surface for Direct2D<'_> {
         }
         if let Some(bitmap) = &images[&key].1 {
             self.session.draw_bitmap(bitmap, &rect, 1.0);
+        }
+    }
+
+    fn polyline(&self, points: &[Vector2], width: f32, color: Rgba) {
+        if let [from, to] = points {
+            self.session.draw_line(*from, *to, self.brush(color), width);
+        } else if let Some(path) = self.path(points, false) {
+            self.session.draw_path(&path, self.brush(color), width);
+        }
+    }
+
+    fn polygon(&self, points: &[Vector2], color: Rgba) {
+        if points.len() >= 3
+            && let Some(path) = self.path(points, true)
+        {
+            self.session.fill_path(&path, self.brush(color));
         }
     }
 }

@@ -47,6 +47,8 @@ pub(crate) enum NodeKind {
         stretch: Stretch,
         drawn: Rect,
     },
+    /// The callback that paints a drawing.
+    Drawing(Box<dyn Fn(&Draw)>),
 }
 
 #[derive(Default)]
@@ -189,6 +191,7 @@ impl NodeKind {
                 | (Self::Scroll(_), Kind::Scroll(_))
                 | (Self::Popup(_), Kind::Popup(_))
                 | (Self::Image { .. }, Kind::Image(..))
+                | (Self::Drawing(_), Kind::Drawing(_))
         )
     }
 }
@@ -399,6 +402,8 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                     stretch: *stretch,
                     drawn: Rect::default(),
                 },
+                // The callback is set below.
+                Kind::Drawing(_) => NodeKind::Drawing(Box::new(|_| {})),
                 Kind::Window(_) | Kind::Windows(_) => {
                     panic!("a window must be the root of a view")
                 }
@@ -478,6 +483,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             *source = new_source;
             *stretch = new_stretch;
         }
+        (Kind::Drawing(new_draw), NodeKind::Drawing(draw)) => *draw = new_draw,
         _ => unreachable!(),
     }
 
@@ -533,7 +539,10 @@ impl Node {
                 NodeKind::Stack(props, _) => props.is_interactive(),
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
-                NodeKind::Scroll(_) | NodeKind::Popup(_) | NodeKind::Image { .. } => false,
+                NodeKind::Scroll(_)
+                | NodeKind::Popup(_)
+                | NodeKind::Image { .. }
+                | NodeKind::Drawing(_) => false,
             }
     }
 

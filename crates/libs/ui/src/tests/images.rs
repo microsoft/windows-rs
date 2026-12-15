@@ -120,7 +120,9 @@ fn gpu_copies_are_released_with_their_source() {
         ui.queue(true);
         ui.update();
         target
-            .draw(|session| Direct2D::draw(session, &images, |surface| ui.paint(MAIN, surface)))
+            .draw(|session| {
+                Direct2D::draw(session, &device, &images, |surface| ui.paint(MAIN, surface))
+            })
             .unwrap();
         assert_eq!(images.0.borrow().len(), expected);
     }
@@ -132,7 +134,9 @@ fn images_too_large_are_skipped_and_other_failures_fail_the_frame() {
     let target = device.create_render_target(300, 300).unwrap();
     let images = Images::default();
     let draw = |ui: &mut Ui<Static>| {
-        target.draw(|session| Direct2D::draw(session, &images, |surface| ui.paint(MAIN, surface)))
+        target.draw(|session| {
+            Direct2D::draw(session, &device, &images, |surface| ui.paint(MAIN, surface))
+        })
     };
 
     // Wider than the device allows: not drawn, remembered, and the frame still succeeds.

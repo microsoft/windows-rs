@@ -145,4 +145,11 @@ pub(crate) trait Surface {
 
     /// Draws an image scaled to a rectangle.
     fn image(&self, source: &ImageSource, rect: Rect);
+
+    /// Strokes connected straight segments through `points`, centering the line of the given
+    /// width on them.
+    fn polyline(&self, points: &[Vector2], width: f32, color: Rgba);
+
+    /// Fills the polygon with corners at `points`.
+    fn polygon(&self, points: &[Vector2], color: Rgba);
 }

@@ -5,8 +5,8 @@ interface with typed builders; the toolkit keeps a retained tree, lays it out, d
 `windows-canvas`, and handles pointer, keyboard, and focus input in one window.
 
 This crate is unpublished while the experiment decides whether the approach is worth pursuing.
-It has common controls, single- and multi-line text, images, smooth scrolling, popups, tasks, and
-state fades that follow the system animation setting.
+It has common controls, single- and multi-line text, images, custom drawing, smooth scrolling,
+popups, tasks, and state fades that follow the system animation setting.
 
 The default `accessibility` feature exposes windows to screen readers through UI Automation. An
 application that turns it off saves about 100 KB.

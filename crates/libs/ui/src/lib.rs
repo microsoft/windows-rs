@@ -53,12 +53,13 @@ pub use controls::{
     slider, tabs, toggle_switch,
 };
 pub use element::{
-    Align, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup, Roving,
-    ScrollView, Span, Stack, TextField, Window, column, icon, image, label, modal, popup,
+    Align, Drawing, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup, Roving,
+    ScrollView, Span, Stack, TextField, Window, column, drawing, icon, image, label, modal, popup,
     popup_with, row, scroll_view, span, text_area, text_field, window, windows,
 };
 pub use image::{ImageSource, Stretch};
 pub use input::{Drag, DragPhase, Shortcut, VirtualKey};
+pub use paint::Draw;
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer};
 pub use windows_core::Result;

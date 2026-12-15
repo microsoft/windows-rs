@@ -237,7 +237,7 @@ impl<C: Component> window::Handler for Port<C> {
 }
 
 struct Graphics {
-    _device: GpuDevice,
+    device: GpuDevice,
     chain: SwapChain,
     images: Images,
 }
@@ -417,13 +417,17 @@ impl<C: Component> Host<C> {
             let dpi = native.dpi as f32;
             chain.set_dpi(dpi, dpi);
             native.graphics = Some(Graphics {
-                _device: device,
+                device,
                 chain,
                 images: Images::default(),
             });
         }
 
-        let Graphics { chain, images, .. } = native.graphics.as_mut().unwrap();
+        let Graphics {
+            device,
+            chain,
+            images,
+        } = native.graphics.as_mut().unwrap();
         let result = if chain.width() != width || chain.height() != height {
             chain.resize(width, height)
         } else {
@@ -432,7 +436,7 @@ impl<C: Component> Host<C> {
 
         let result = result.and_then(|()| {
             let session = chain.begin_draw()?;
-            let painted = Direct2D::draw(&session, images, |surface| ui.paint(id, surface));
+            let painted = Direct2D::draw(&session, device, images, |surface| ui.paint(id, surface));
             drop(session);
             painted?;
             chain.present()
