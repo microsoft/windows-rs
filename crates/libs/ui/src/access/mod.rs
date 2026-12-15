@@ -64,6 +64,8 @@ pub enum Role {
     /// role unless it holds the items of a list, tab list, or combo box, which then contain the
     /// items directly.
     ScrollView,
+    /// A row of menus, such as a [`menu_bar`](crate::menu_bar).
+    MenuBar,
     /// An open menu of commands.
     Menu,
     /// A command in a menu, and whether it is checked if it can be.
@@ -99,6 +101,7 @@ impl Role {
                 | Self::ComboBox
                 | Self::Dialog
                 | Self::ScrollView
+                | Self::MenuBar
                 | Self::Menu
         )
     }

@@ -97,6 +97,75 @@ pub fn context_menu(
     popup_with(target, move || content(items)).context()
 }
 
+/// A row of menus, each opened from its title, as at the top of a window. Created with
+/// [`menu_bar`].
+///
+/// The titles are one Tab stop: Left and Right move between them and Down, Enter, or Space opens
+/// a menu. While a menu is open, Left and Right open the previous or next menu, after any submenu
+/// has handled them, and so does moving the pointer over another title. See [`Roving::Menus`].
+pub struct MenuBar {
+    frame: Frame,
+    menus: Vec<(String, Vec<MenuItem>)>,
+}
+
+/// Creates an empty menu bar.
+pub fn menu_bar() -> MenuBar {
+    MenuBar {
+        frame: Frame::default(),
+        menus: Vec::new(),
+    }
+}
+
+impl Framed for MenuBar {
+    fn frame(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+}
+
+impl MenuBar {
+    /// Adds a menu of `items` opened from a title showing `title`.
+    pub fn menu(
+        mut self,
+        title: impl Into<String>,
+        items: impl IntoIterator<Item = MenuItem>,
+    ) -> Self {
+        self.menus.push((title.into(), items.into_iter().collect()));
+        self
+    }
+}
+
+impl From<MenuBar> for Element {
+    fn from(value: MenuBar) -> Self {
+        let menus = value.menus.into_iter().map(|(title, items)| {
+            let anchor = row()
+                .padding_xy(12.0, 0.0)
+                .align(Align::Center)
+                .min_height(32.0)
+                .corner_radius(4.0)
+                .style(Style::new().foreground(Color::Text))
+                .hover(Style::new().fill(Color::SubtleFillHover))
+                .pressed(
+                    Style::new()
+                        .fill(Color::SubtleFillPressed)
+                        .foreground(Color::TextSecondary),
+                )
+                .disabled(Style::new().foreground(Color::TextDisabled))
+                .child(label(title.clone()));
+            let anchor = pressable(anchor, None)
+                .role(Role::MenuItem(None))
+                .name(title);
+            Self::from(popup_with(anchor, move || content(items)))
+        });
+        let bar = row()
+            .padding(4.0)
+            .spacing(4.0)
+            .roving(Roving::Menus)
+            .role(Role::MenuBar)
+            .children(menus);
+        value.frame.apply(bar)
+    }
+}
+
 /// The open menu.
 fn content(items: Vec<MenuItem>) -> Element {
     // Items line up their text when any of them shows an icon or check mark.

@@ -381,6 +381,29 @@ impl Input {
                     self.tracking_leave = true;
                     effects.track_leave = true;
                 }
+                // Over another element of a menu bar whose menu is open, that element's menu
+                // opens instead, unless the open menu or a popup above it covers the point.
+                if self.pressed.is_none()
+                    && let Some((top, _)) = root.top_popup()
+                    && let Some((menu, title, group)) = bar_menu(root, top)
+                    && !self
+                        .submitted
+                        .iter()
+                        .skip_while(|target| target.id != menu)
+                        .any(|target| {
+                            matches!(target.kind, TargetKind::Layer)
+                                && contains(&target.bounds, point)
+                        })
+                    && let Some(target) = self.submitted.iter().rev().find(|target| {
+                        matches!(target.kind, TargetKind::Pressable(_))
+                            && contains(&target.bounds, point)
+                    })
+                    && target.id != title
+                    && group_items(root, group).contains(&target.id)
+                {
+                    let id = target.id;
+                    self.switch_menu(root, menu, id, effects);
+                }
                 if let Some(Press::Select { id, unit }) = self.pressed
                     && let Some(Target {
                         kind: TargetKind::TextField { layout, origin },
@@ -815,6 +838,41 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
         NodeKind::Popup(state) => Some(state.open),
         _ => None,
     }
+}
+
+/// The menu-bar menu that the popup `id` is, or that it opens from as a submenu, with the element
+/// that opens that menu and the `Roving::Menus` stack holding the element.
+fn bar_menu(root: &Node, id: NodeId) -> Option<(NodeId, NodeId, &Node)> {
+    let mut menu = root.find(id)?;
+    while let NodeKind::Popup(state) = &menu.kind
+        && state.side
+    {
+        let path = root.ancestors(menu.id)?;
+        menu = path
+            .iter()
+            .rev()
+            .filter_map(|&ancestor| root.find(ancestor))
+            .find(|node| matches!(node.kind, NodeKind::Popup(_)))?;
+    }
+    let title = *menu.children.first()?.focusables().first()?;
+    // A popup whose anchor holds a menu bar, such as a context menu, is not one of its menus.
+    if anchoring_popup(root, title)?.id != menu.id {
+        return None;
+    }
+    match root.roving_group(title)? {
+        (group, Roving::Menus) => Some((menu.id, title, group)),
+        _ => None,
+    }
+}
+
+/// The elements of a roving group, leaving out those in the content of its open popups.
+fn group_items(root: &Node, group: &Node) -> Vec<NodeId> {
+    let mut items = group.focusables();
+    items.retain(|&item| {
+        root.roving_group(item)
+            .is_some_and(|(found, _)| found.id == group.id)
+    });
+    items
 }
 
 /// The popup that invoking `id` opens or closes: the innermost popup holding it in its anchor,

@@ -95,6 +95,7 @@
     UIA_ListItemControlTypeId
     UIA_LocalizedControlTypePropertyId
     UIA_NamePropertyId
+    UIA_MenuBarControlTypeId
     UIA_MenuControlTypeId
     UIA_MenuItemControlTypeId
     UIA_PaneControlTypeId

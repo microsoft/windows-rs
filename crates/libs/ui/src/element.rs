@@ -44,6 +44,11 @@ pub enum Roving {
     /// The arrow keys move focus and click the element they move to, so that selection follows
     /// focus, as in a set of radio buttons or tabs.
     Select,
+    /// The elements are the anchors of popups, as in a menu bar. Left and Right move focus and
+    /// Down opens the focused element's popup. While one of the popups is open, Left and Right
+    /// in it open the previous or next one instead, after any submenu has handled them, and so
+    /// does moving the pointer over another element in the stack.
+    Menus,
 }
 
 /// Placement of children in a stack, set with [`Stack::align`] across its direction and with

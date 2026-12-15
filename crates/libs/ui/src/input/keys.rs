@@ -179,6 +179,16 @@ impl Input {
                 && !matches!(key, VirtualKey::Left | VirtualKey::Right))
             && let Some((group, roving)) = root.roving_group(id)
         {
+            // A menu bar moves along its row; Down opens the focused menu.
+            if roving == Roving::Menus && matches!(key, VirtualKey::Up | VirtualKey::Down) {
+                if key == VirtualKey::Down
+                    && let Some(node) = anchoring_popup(root, id)
+                {
+                    self.focus_visible = true;
+                    effects.popups.push((node.id, true));
+                }
+                return;
+            }
             let items = group.focusables();
             if let Some(index) = items.iter().position(|&item| item == id) {
                 let last = items.len() - 1;
@@ -193,6 +203,24 @@ impl Input {
                 if roving == Roving::Select && next != id {
                     click(root, next, effects);
                 }
+            }
+            return;
+        }
+
+        // In a menu bar's menu, Left and Right move to the previous or next menu.
+        if matches!(key, VirtualKey::Left | VirtualKey::Right)
+            && let Some((top, _)) = popup
+            && let Some((menu, title, group)) = bar_menu(root, top)
+        {
+            let items = group_items(root, group);
+            if let Some(index) = items.iter().position(|&item| item == title) {
+                let next = if key == VirtualKey::Right {
+                    (index + 1) % items.len()
+                } else {
+                    index.checked_sub(1).unwrap_or(items.len() - 1)
+                };
+                self.focus_visible = true;
+                self.switch_menu(root, menu, items[next], effects);
             }
             return;
         }
@@ -293,6 +321,22 @@ impl Input {
         {
             self.roving.retain(|(other, _)| *other != group.id);
             self.roving.push((group.id, id));
+        }
+    }
+
+    /// Closes the menu-bar menu `menu` and moves focus to `title`, opening its menu. Focus moves
+    /// first, so the closing menu does not restore it and the opening one returns it to `title`.
+    pub(super) fn switch_menu(
+        &mut self,
+        root: &Node,
+        menu: NodeId,
+        title: NodeId,
+        effects: &mut Effects,
+    ) {
+        self.focus_stop((title, 0));
+        effects.popups.push((menu, false));
+        if let Some(node) = anchoring_popup(root, title) {
+            effects.popups.push((node.id, true));
         }
     }
 

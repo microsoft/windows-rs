@@ -662,6 +662,7 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Dialog) => UIA_PaneControlTypeId,
         // As WinUI exposes a ScrollViewer.
         Some(Role::ScrollView) => UIA_PaneControlTypeId,
+        Some(Role::MenuBar) => UIA_MenuBarControlTypeId,
         Some(Role::Menu) => UIA_MenuControlTypeId,
         Some(Role::MenuItem(_)) => UIA_MenuItemControlTypeId,
         Some(Role::Separator) => UIA_SeparatorControlTypeId,

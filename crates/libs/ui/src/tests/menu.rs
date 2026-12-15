@@ -383,3 +383,313 @@ fn submenus_keep_their_state_with_their_item_key() {
     present(&mut ui);
     assert_eq!(focused_label(&ui), "b");
 }
+
+/// A menu bar of File and Edit with an Other button below it.
+fn bar(cx: &mut ViewContext<Popper>) -> Element {
+    column()
+        .align(Align::Start)
+        .child(
+            menu_bar()
+                .menu(
+                    "File",
+                    [
+                        menu_item("New").on_click(cx.message(1)),
+                        menu_item("Recent").submenu([menu_item("One").on_click(cx.message(2))]),
+                    ],
+                )
+                .menu("Edit", [menu_item("Cut").on_click(cx.message(3))]),
+        )
+        .child(button("Other").on_click(cx.message(9)))
+        .into()
+}
+
+fn title_bounds(ui: &mut Ui<Popper>, name: &str) -> Rect {
+    let tree = ui.access(MAIN).unwrap();
+    let id = tree
+        .nodes
+        .iter()
+        .find(|node| node.name == name)
+        .unwrap_or_else(|| panic!("{name} is not exposed"))
+        .id;
+    ui.root(MAIN).find(id).unwrap().bounds
+}
+
+fn focus_bar(ui: &mut Ui<Popper>) {
+    send(ui, Event::FocusIn);
+    key(ui, VirtualKey::Tab, false);
+    assert_eq!(focused_label(ui), "File");
+}
+
+#[test]
+fn menu_bar_titles_rove_and_down_opens_a_menu() {
+    let mut ui = popper(bar);
+    focus_bar(&mut ui);
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(focused_label(&ui), "Edit");
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(focused_label(&ui), "File");
+    // Up neither moves nor opens.
+    key(&mut ui, VirtualKey::Up, false);
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (0, "File"));
+    // The titles are one Tab stop.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused_label(&ui), "Other");
+    key(&mut ui, VirtualKey::Tab, true);
+    assert_eq!(focused_label(&ui), "File");
+
+    key(&mut ui, VirtualKey::Down, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "New");
+}
+
+#[test]
+fn left_and_right_in_an_open_menu_bar_menu_switch_menus() {
+    let mut ui = popper(bar);
+    focus_bar(&mut ui);
+    key(&mut ui, VirtualKey::Down, false);
+    present(&mut ui);
+
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Cut");
+    let edit = title_bounds(&mut ui, "Edit");
+    assert_eq!(content_bounds(&ui).left, edit.left);
+
+    // Left and Right wrap.
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "Cut");
+
+    // Escape returns focus to the title of the menu now open.
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Edit");
+}
+
+#[test]
+fn submenus_take_left_and_right_before_the_menu_bar() {
+    let mut ui = popper(bar);
+    focus_bar(&mut ui);
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(focused_label(&ui), "Recent");
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (2, "One"));
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(
+        (open_popups(&ui), focused_label(&ui).as_str()),
+        (1, "Recent")
+    );
+
+    // Right on an item without a submenu, even inside a submenu, opens the next menu.
+    key(&mut ui, VirtualKey::Right, false);
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (1, "Cut"));
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "Edit");
+}
+
+#[test]
+fn hovering_another_title_while_a_menu_is_open_switches_menus() {
+    let mut ui = popper(bar);
+    let file = title_bounds(&mut ui, "File");
+    let edit = title_bounds(&mut ui, "Edit");
+    let over = |rect: Rect| Vector2::new(rect.left + 5.0, rect.top + 5.0);
+
+    // Without an open menu, hovering opens nothing.
+    send(&mut ui, Event::PointerMove(over(edit)));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+
+    click_at(&mut ui, over(file));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    send(&mut ui, Event::PointerMove(over(edit)));
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (1, "Cut"));
+    assert_eq!(content_bounds(&ui).left, edit.left);
+
+    // Back over the title whose menu is open, and past the end of the bar, nothing changes.
+    send(&mut ui, Event::PointerMove(over(edit)));
+    send(
+        &mut ui,
+        Event::PointerMove(Vector2::new(edit.right + 20.0, edit.top + 5.0)),
+    );
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (1, "Cut"));
+
+    // Over the open menu's own title, its focus stays where it is.
+    send(&mut ui, Event::PointerMove(over(file)));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(focused_label(&ui), "Recent");
+    send(&mut ui, Event::PointerMove(over(edit)));
+    send(&mut ui, Event::PointerMove(over(file)));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    key(&mut ui, VirtualKey::Down, false);
+    send(&mut ui, Event::PointerMove(over(file)));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "Recent");
+
+    // A press in progress keeps its menu.
+    let new = title_bounds(&mut ui, "New");
+    send(
+        &mut ui,
+        Event::PointerDown {
+            point: over(new),
+            clicks: 1,
+            shift: false,
+        },
+    );
+    send(&mut ui, Event::PointerMove(over(edit)));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    assert_eq!(content_bounds(&ui).left, file.left);
+}
+
+#[test]
+fn hovering_a_title_under_an_open_submenu_does_not_switch_menus() {
+    fn tall(cx: &mut ViewContext<Popper>) -> Element {
+        // Separators at the top of the submenu, where it covers the bar, take no input.
+        let separators = (0..8).map(|_| menu_separator());
+        let items =
+            (0..12).map(|index| menu_item(format!("Item {index}")).on_click(cx.message(index)));
+        let many = separators.chain(items);
+        menu_bar()
+            .menu("File", [menu_item("Recent").submenu(many)])
+            .menu("Edit", [menu_item("Cut")])
+            .menu("View", [menu_item("Zoom")])
+            .menu("Help", [menu_item("About")])
+            .into()
+    }
+    let mut ui = popper(tall);
+    let help = title_bounds(&mut ui, "Help");
+    let point = Vector2::new(help.right - 5.0, help.top + 5.0);
+    focus_bar(&mut ui);
+    key(&mut ui, VirtualKey::Down, false);
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    // The submenu is taller than the window, so it covers the bar.
+    let submenu = content_bounds(&ui);
+    assert!(submenu.left <= point.x && submenu.top <= point.y);
+    send(&mut ui, Event::PointerMove(point));
+    present(&mut ui);
+    assert_eq!(
+        (open_popups(&ui), focused_label(&ui).as_str()),
+        (2, "Item 0")
+    );
+}
+
+#[test]
+fn hovering_outside_a_menu_bar_does_not_switch_menus() {
+    fn row_of_menus(cx: &mut ViewContext<Popper>) -> Element {
+        // Roving focus alone does not make a menu bar.
+        row()
+            .roving(Roving::Focus)
+            .child(crate::menu(
+                button("A"),
+                [menu_item("One").on_click(cx.message(1))],
+            ))
+            .child(crate::menu(
+                button("B"),
+                [menu_item("Two").on_click(cx.message(2))],
+            ))
+            .into()
+    }
+    let mut ui = popper(row_of_menus);
+    let a = title_bounds(&mut ui, "A");
+    let b = title_bounds(&mut ui, "B");
+    click_at(&mut ui, Vector2::new(a.left + 5.0, a.top + 5.0));
+    present(&mut ui);
+    send(
+        &mut ui,
+        Event::PointerMove(Vector2::new(b.left + 5.0, b.top + 5.0)),
+    );
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (1, "One"));
+}
+
+#[test]
+fn context_menus_around_a_menu_bar_are_not_its_menus() {
+    fn around(cx: &mut ViewContext<Popper>) -> Element {
+        let content = column()
+            .width(Length::Fixed(300.0))
+            .height(Length::Fixed(200.0))
+            .child(bar(cx));
+        context_menu(content, [menu_item("Paste").on_click(cx.message(4))]).into()
+    }
+    let mut ui = popper(around);
+    let edit = title_bounds(&mut ui, "Edit");
+    open_at(&mut ui, Vector2::new(250.0, 150.0));
+    assert_eq!(focused_label(&ui), "Paste");
+    key(&mut ui, VirtualKey::Right, false);
+    send(
+        &mut ui,
+        Event::PointerMove(Vector2::new(edit.left + 5.0, edit.top + 5.0)),
+    );
+    present(&mut ui);
+    assert_eq!(
+        (open_popups(&ui), focused_label(&ui).as_str()),
+        (1, "Paste")
+    );
+}
+
+#[test]
+fn hovering_switches_menus_of_a_menu_bar_in_a_modal() {
+    let mut ui = popper(|cx| modal(bar(cx)).into());
+    let file = title_bounds(&mut ui, "File");
+    let edit = title_bounds(&mut ui, "Edit");
+    click_at(&mut ui, Vector2::new(file.left + 5.0, file.top + 5.0));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    send(
+        &mut ui,
+        Event::PointerMove(Vector2::new(edit.left + 5.0, edit.top + 5.0)),
+    );
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (2, "Cut"));
+}
+
+#[test]
+fn menu_bars_expose_their_titles() {
+    let mut ui = popper(bar);
+    focus_bar(&mut ui);
+    key(&mut ui, VirtualKey::Down, false);
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let bar = tree
+        .nodes
+        .iter()
+        .find(|node| node.role == Some(Role::MenuBar))
+        .unwrap();
+    let titles: Vec<_> = bar
+        .children
+        .iter()
+        .map(|&index| {
+            let node = &tree.nodes[index];
+            (node.role, node.name.as_str(), node.expanded)
+        })
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            (Some(Role::MenuItem(None)), "File", Some(true)),
+            // An open menu follows the element that opens it, as for a menu button.
+            (Some(Role::Menu), "", None),
+            (Some(Role::MenuItem(None)), "Edit", Some(false)),
+        ]
+    );
+}

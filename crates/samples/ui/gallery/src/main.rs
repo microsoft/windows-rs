@@ -167,6 +167,10 @@ impl Component for Buttons {
             .child(context_menu(buttons, self.menu_items(cx)))
             .child(heading("Menus"))
             .child(menu(button("Options"), self.menu_items(cx)))
+            .child(menu_bar().menu("Clicks", self.menu_items(cx)).menu(
+                "Help",
+                [menu_item("About").on_click(cx.message(ButtonsMessage::Click))],
+            ))
             .child(heading("Dialogs"))
             .child(
                 button("Reset clicks...")

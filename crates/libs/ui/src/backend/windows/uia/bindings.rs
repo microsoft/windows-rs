@@ -3118,6 +3118,7 @@ pub const UIA_IsOffscreenPropertyId: i32 = 30022;
 pub const UIA_ListControlTypeId: i32 = 50008;
 pub const UIA_ListItemControlTypeId: i32 = 50007;
 pub const UIA_LocalizedControlTypePropertyId: i32 = 30004;
+pub const UIA_MenuBarControlTypeId: i32 = 50010;
 pub const UIA_MenuControlTypeId: i32 = 50009;
 pub const UIA_MenuItemControlTypeId: i32 = 50011;
 pub const UIA_NamePropertyId: i32 = 30005;
