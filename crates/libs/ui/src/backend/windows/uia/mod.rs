@@ -262,7 +262,7 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                 AccessEvent::State(id) => {
                     let Some(node) = tree.get(id) else { continue };
                     let (property, value) = match node.role {
-                        Some(Role::CheckBox(on) | Role::Switch(on)) => {
+                        Some(Role::CheckBox(on) | Role::Switch(on) | Role::MenuItem(Some(on))) => {
                             (UIA_ToggleToggleStatePropertyId, int(toggle_state(on)))
                         }
                         Some(Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on)) => {
@@ -585,23 +585,22 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             || expanded && pattern == UIA_ExpandCollapsePatternId
             || matches!(
                 (role, pattern),
-                (Some(Role::Button | Role::Link), UIA_InvokePatternId)
-                    | (
-                        Some(Role::CheckBox(_) | Role::Switch(_)),
-                        UIA_TogglePatternId
-                    )
-                    | (
-                        Some(Role::Slider(_) | Role::ProgressBar(_)),
-                        UIA_RangeValuePatternId
-                    )
-                    | (
-                        Some(Role::RadioButton(_) | Role::Tab(_) | Role::ListItem(_)),
-                        UIA_SelectionItemPatternId,
-                    )
-                    | (
-                        Some(Role::List | Role::TabList | Role::ComboBox),
-                        UIA_SelectionPatternId
-                    )
+                (
+                    Some(Role::Button | Role::Link | Role::MenuItem(None)),
+                    UIA_InvokePatternId
+                ) | (
+                    Some(Role::CheckBox(_) | Role::Switch(_) | Role::MenuItem(Some(_))),
+                    UIA_TogglePatternId
+                ) | (
+                    Some(Role::Slider(_) | Role::ProgressBar(_)),
+                    UIA_RangeValuePatternId
+                ) | (
+                    Some(Role::RadioButton(_) | Role::Tab(_) | Role::ListItem(_)),
+                    UIA_SelectionItemPatternId,
+                ) | (
+                    Some(Role::List | Role::TabList | Role::ComboBox),
+                    UIA_SelectionPatternId
+                )
             );
         if supported {
             Ok(self.to_interface())
@@ -663,6 +662,9 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Dialog) => UIA_PaneControlTypeId,
         // As WinUI exposes a ScrollViewer.
         Some(Role::ScrollView) => UIA_PaneControlTypeId,
+        Some(Role::Menu) => UIA_MenuControlTypeId,
+        Some(Role::MenuItem(_)) => UIA_MenuItemControlTypeId,
+        Some(Role::Separator) => UIA_SeparatorControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
         _ => UIA_ButtonControlTypeId,
     }
@@ -745,7 +747,9 @@ impl IToggleProvider_Impl for Element_Impl {
 
     fn ToggleState(&self) -> Result<ToggleState> {
         match self.role()? {
-            Some(Role::CheckBox(on) | Role::Switch(on)) => Ok(toggle_state(on)),
+            Some(Role::CheckBox(on) | Role::Switch(on) | Role::MenuItem(Some(on))) => {
+                Ok(toggle_state(on))
+            }
             _ => Err(Error::empty()),
         }
     }

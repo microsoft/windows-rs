@@ -692,8 +692,10 @@ pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realiz
         arrange_popups(anchor, window, realize);
         let bounds = if state.modal {
             center(content, window, realize.fit)
+        } else if let Some(at) = state.at {
+            place(at, content, window, 0.0)
         } else {
-            place(anchor.bounds, content, window)
+            place(anchor.bounds, content, window, theme::POPUP_GAP)
         };
         arrange(content, bounds, realize);
         arrange_popups(content, window, realize);
@@ -705,21 +707,21 @@ pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realiz
 }
 
 /// Below the anchor, or above it when the content does not fit below and there is more room
-/// above, limited to the window.
-pub(crate) fn place(anchor: Rect, content: &Node, window: Rect) -> Rect {
+/// above, `gap` away from it and limited to the window.
+pub(crate) fn place(anchor: Rect, content: &Node, window: Rect, gap: f32) -> Rect {
     let desired = content.desired;
     let width = match content.width {
         Length::Fill(_) => desired.x.max(anchor.width()),
         _ => desired.x,
     }
     .min(window.width());
-    let below = (window.bottom - anchor.bottom - theme::POPUP_GAP).max(0.0);
-    let above = (anchor.top - window.top - theme::POPUP_GAP).max(0.0);
+    let below = (window.bottom - anchor.bottom - gap).max(0.0);
+    let above = (anchor.top - window.top - gap).max(0.0);
     let (top, height) = if desired.y <= below || below >= above {
-        (anchor.bottom + theme::POPUP_GAP, desired.y.min(below))
+        (anchor.bottom + gap, desired.y.min(below))
     } else {
         let height = desired.y.min(above);
-        (anchor.top - theme::POPUP_GAP - height, height)
+        (anchor.top - gap - height, height)
     };
     let left = anchor.left.min(window.right - width).max(window.left);
     Rect::from_xywh(left, top, width, height)

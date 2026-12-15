@@ -99,6 +99,9 @@ pub(crate) enum TargetKind {
     Link(usize),
     /// An element with a tooltip. It does not take input, so it does not hide what is beneath.
     Tooltip,
+    /// The anchor of a popup that a context request opens. Like a tooltip, it takes no other
+    /// input.
+    Context,
 }
 
 /// The pointer's shape.

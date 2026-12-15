@@ -2,9 +2,9 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Callback, Color, Drag, DragPhase, Element, Frame, Framed, Length, RangeValue, Role,
-    Roving, Stack, Style, VirtualKey, column, icon, label, modal, popup_with, row, scroll_view,
-    span,
+    Align, Callback, Color, Drag, DragPhase, Element, Frame, Framed, Length, Popup, RangeValue,
+    Role, Roving, Stack, Style, VirtualKey, column, icon, label, modal, popup_with, row,
+    scroll_view, span,
 };
 
 mod button;
@@ -12,6 +12,7 @@ mod check_box;
 mod combo_box;
 mod dialog;
 mod expander;
+mod menu;
 mod progress_bar;
 mod radio_button;
 mod slider;
@@ -23,6 +24,7 @@ pub use check_box::*;
 pub use combo_box::*;
 pub use dialog::*;
 pub use expander::*;
+pub use menu::*;
 pub use progress_bar::*;
 pub use radio_button::*;
 pub use slider::*;

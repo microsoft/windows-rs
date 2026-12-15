@@ -126,8 +126,8 @@ pub(super) fn click(root: &Node, id: NodeId, effects: &mut Effects) {
     invoke_popups(root, id, effects);
 }
 
-/// Invoking an element in a popup's anchor opens or closes the popup. Invoking one in its
-/// content closes it and every popup containing it.
+/// Invoking an element in a popup's anchor opens or closes the popup, unless a context request
+/// opens it. Invoking one in its content closes it and every popup containing it.
 fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
     let Some(path) = root.ancestors(id) else {
         return;
@@ -143,6 +143,9 @@ fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
             return;
         }
         let child = path.get(depth + 1).copied().unwrap_or(id);
+        if state.context && node.children[0].id == child {
+            continue;
+        }
         if node.children[0].id == child {
             // Within an anchor, only the innermost popup responds.
             if !closing {

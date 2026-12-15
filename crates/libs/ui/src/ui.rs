@@ -446,7 +446,10 @@ impl<C: Component> Ui<C> {
             self.edit(w, id, Some(edit), &mut effects);
         }
         for (id, open) in std::mem::take(&mut effects.popups) {
-            self.set_popup(w, id, open);
+            self.set_popup(w, id, open, None);
+        }
+        if let Some((id, at)) = effects.context.take() {
+            self.set_popup(w, id, true, Some(at));
         }
         for (id, range) in std::mem::take(&mut effects.reveals) {
             self.reveal_text(w, id, range);
@@ -566,9 +569,10 @@ impl<C: Component> Ui<C> {
         Some(effects)
     }
 
-    /// Opens or closes a popup. Closing returns focus from its content to where it was before
-    /// the popup opened.
-    fn set_popup(&mut self, w: usize, id: NodeId, open: bool) {
+    /// Opens or closes a popup. Opening places its content against `at`, or against the anchor
+    /// without one. Closing returns focus from its content to where it was before the popup
+    /// opened.
+    fn set_popup(&mut self, w: usize, id: NodeId, open: bool, at: Option<Rect>) {
         let focused = self.windows[w].input.focused;
         let focused_link = self.windows[w].input.focused_link;
         let Some(node) = self.windows[w]
@@ -607,6 +611,7 @@ impl<C: Component> Ui<C> {
             return;
         };
         state.open = open;
+        state.at = at;
         if open {
             state.restore = focused.map(|focused| (focused, focused_link));
             self.windows[w].opened.push(id);
@@ -1051,7 +1056,7 @@ impl<C: Component> Ui<C> {
                 let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, true);
                 let width = theme::TOOLTIP_MAX_WIDTH.min(window.size.x);
                 layout::measure(&mut node, width, &fit);
-                let place = layout::place(anchor, &node, bounds);
+                let place = layout::place(anchor, &node, bounds, theme::POPUP_GAP);
                 layout::arrange(&mut node, place, &mut realize);
                 node
             });
@@ -1284,6 +1289,7 @@ fn field_caret(node: &mut Node, text_system: &TextSystem) -> Option<Rect> {
 fn close_popup(node: &mut Node) {
     if let NodeKind::Popup(state) = &mut node.kind {
         state.open = false;
+        state.at = None;
         state.restore = None;
     }
     node.children.truncate(1);
@@ -1408,7 +1414,10 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f3
             }
             return;
         }
-        NodeKind::Popup(_) => {
+        NodeKind::Popup(state) => {
+            if node.enabled && state.context {
+                push(bounds, TargetKind::Context);
+            }
             collect_targets(&node.children[0], clip, targets, scale);
             return;
         }

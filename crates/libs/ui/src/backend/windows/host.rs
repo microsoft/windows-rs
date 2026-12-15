@@ -1115,6 +1115,31 @@ fn message_handler<C: Component>(
             dispatch(host, id, hwnd, Event::PointerUp(pointer(host)));
             Some(0)
         }
+        // Default processing would send `WM_CONTEXTMENU` for Shift+F10, but it also arms F10's
+        // release to enter the system menu, which then takes the keys meant for the context menu.
+        WM_SYSKEYDOWN if wparam == VK_F10 as usize && unsafe { GetKeyState(VK_SHIFT) } < 0 => {
+            dispatch(host, id, hwnd, Event::ContextMenu(None));
+            Some(0)
+        }
+        // Default processing sends this for a secondary click and the Menu key.
+        // Requests over the frame, such as the title bar, keep their system menu.
+        WM_CONTEXTMENU => {
+            // A key request has no position: both coordinates are -1.
+            let mut point = lparam_point(lparam);
+            let point = if (point.x, point.y) == (-1, -1) {
+                None
+            } else {
+                unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
+                let (width, height) = client_size(hwnd);
+                if point.x < 0 || point.y < 0 || point.x >= width as i32 || point.y >= height as i32
+                {
+                    return None;
+                }
+                Some(host.borrow().native(id).unwrap().dips(point))
+            };
+            dispatch(host, id, hwnd, Event::ContextMenu(point));
+            Some(0)
+        }
         WM_CAPTURECHANGED => {
             if lparam as HWND != hwnd {
                 dispatch(host, id, hwnd, Event::PointerCancel);
@@ -1185,7 +1210,8 @@ fn message_handler<C: Component>(
                     key: virtual_key(wparam),
                 },
             );
-            Some(0)
+            // Default processing turns a released Menu key into `WM_CONTEXTMENU`.
+            None
         }
         WM_SETFOCUS => {
             dispatch(host, id, hwnd, Event::FocusIn);

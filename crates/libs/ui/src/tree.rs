@@ -67,6 +67,11 @@ pub(crate) struct PopupState {
     /// Whether this is a modal overlay: open while declared, centered over a scrim, and closed
     /// only by removing its declaration.
     pub modal: bool,
+    /// Whether a context request in the anchor opens it.
+    pub context: bool,
+    /// Where a context request opened it: a point, as an empty rectangle, or the focused element.
+    /// The content is placed against this rather than the anchor.
+    pub at: Option<Rect>,
     /// What Escape invokes in a modal overlay.
     pub on_dismiss: Option<Callback<()>>,
     /// The focus, and focused link, to restore when the popup closes.
@@ -481,9 +486,11 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                 anchor,
                 content,
                 modal,
+                context,
                 on_dismiss,
             } = *data;
             state.modal = modal;
+            state.context = context;
             state.on_dismiss = on_dismiss;
             state.open |= modal;
             let mut elements = vec![anchor];

@@ -53,6 +53,9 @@ pub(crate) enum Event {
     Commit(String),
     FocusIn,
     FocusOut,
+    /// A request for a context menu: a secondary click at a point, or a key such as Shift+F10
+    /// or the Menu key, which applies to the focused element.
+    ContextMenu(Option<Vector2>),
     /// A request from assistive technology.
     Action {
         id: NodeId,
@@ -88,6 +91,8 @@ pub(crate) struct Effects {
     pub edits: Vec<(NodeId, Edit)>,
     /// Popups to open or close, innermost first when closing several.
     pub popups: Vec<(NodeId, bool)>,
+    /// A popup to open for a context request, and where to place it.
+    pub context: Option<(NodeId, Rect)>,
     /// Ranges of text fields to scroll into view.
     pub reveals: Vec<(NodeId, Range<usize>)>,
     /// Nodes to scroll into view.
@@ -203,7 +208,10 @@ impl Input {
         self.layer().iter().rev().find(|target| {
             !matches!(
                 target.kind,
-                TargetKind::Viewport(_) | TargetKind::Layer | TargetKind::Tooltip
+                TargetKind::Viewport(_)
+                    | TargetKind::Layer
+                    | TargetKind::Tooltip
+                    | TargetKind::Context
             ) && contains(&target.bounds, point)
         })
     }
@@ -361,6 +369,7 @@ impl Input {
             Event::PointerDown { .. }
                 | Event::Wheel { .. }
                 | Event::KeyDown { .. }
+                | Event::ContextMenu(_)
                 | Event::FocusOut
         );
 
@@ -469,7 +478,8 @@ impl Input {
                         TargetKind::Viewport(_)
                         | TargetKind::Scrollbar(_)
                         | TargetKind::Layer
-                        | TargetKind::Tooltip => {}
+                        | TargetKind::Tooltip
+                        | TargetKind::Context => {}
                         TargetKind::TextField { layout, origin } => {
                             let unit = Unit::from_clicks(clicks);
                             self.pressed = Some(Press::Select {
@@ -559,6 +569,7 @@ impl Input {
                     }
                 }
             }
+            Event::ContextMenu(point) => self.context_menu(point, root, effects),
             Event::Action { id, action } => self.act(id, action, root, effects),
             Event::FocusIn => self.window_focused = true,
             Event::FocusOut => {
@@ -577,6 +588,45 @@ impl Input {
         }
         self.remember(root);
         before != self.visual_state()
+    }
+
+    /// Opens the innermost context popup whose anchor holds the point, placed at the point. A
+    /// request outside the topmost popup only closes popups, as a press does. A request from the
+    /// keyboard opens the innermost one holding the focused element, placed against it.
+    fn context_menu(&mut self, point: Option<Vector2>, root: &Node, effects: &mut Effects) {
+        if let Some(point) = point {
+            self.dismiss_outside(point, effects);
+            if let Some(target) = self.layer().iter().rev().find(|target| {
+                matches!(target.kind, TargetKind::Context) && contains(&target.bounds, point)
+            }) {
+                let at = Rect::new(point.x, point.y, point.x, point.y);
+                effects.context = Some((target.id, at));
+            }
+            return;
+        }
+        let Some(focused) = self.focused.and_then(|id| root.find(id)) else {
+            return;
+        };
+        let Some(path) = root.ancestors(focused.id) else {
+            return;
+        };
+        for (depth, ancestor) in path.iter().enumerate().rev() {
+            let popup = root.find(*ancestor).unwrap();
+            let NodeKind::Popup(state) = &popup.kind else {
+                continue;
+            };
+            // Popups outside the content holding focus are beneath it.
+            let child = path.get(depth + 1).copied().unwrap_or(focused.id);
+            if popup.children[0].id != child {
+                return;
+            }
+            if state.context && popup.enabled {
+                let bounds = focused.bounds;
+                let at = Rect::new(bounds.left, bounds.top, bounds.left, bounds.bottom);
+                effects.context = Some((popup.id, at));
+                return;
+            }
+        }
     }
 
     /// Performs a request from assistive technology on an element, if it still accepts it.
@@ -766,6 +816,10 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
         let popup = root.find(*ancestor)?;
         if let NodeKind::Popup(state) = &popup.kind {
             let child = path.get(depth + 1).copied().unwrap_or(node.id);
+            // Invoking an element in a context popup's anchor does not open it.
+            if state.context && popup.children[0].id == child {
+                continue;
+            }
             return (popup.children[0].id == child).then_some(state.open);
         }
     }

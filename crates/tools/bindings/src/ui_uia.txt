@@ -95,7 +95,10 @@
     UIA_ListItemControlTypeId
     UIA_LocalizedControlTypePropertyId
     UIA_NamePropertyId
+    UIA_MenuControlTypeId
+    UIA_MenuItemControlTypeId
     UIA_PaneControlTypeId
+    UIA_SeparatorControlTypeId
     UIA_ProgressBarControlTypeId
     UIA_RadioButtonControlTypeId
     UIA_RangeValuePatternId

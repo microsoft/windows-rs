@@ -281,6 +281,7 @@ pub const VK_DELETE: i32 = 46;
 pub const VK_DOWN: i32 = 40;
 pub const VK_END: i32 = 35;
 pub const VK_ESCAPE: i32 = 27;
+pub const VK_F10: i32 = 121;
 pub const VK_HOME: i32 = 36;
 pub const VK_LEFT: i32 = 37;
 pub const VK_MENU: i32 = 18;
@@ -309,6 +310,7 @@ pub const WM_APP: i32 = 32768;
 pub const WM_CAPTURECHANGED: i32 = 533;
 pub const WM_CHAR: i32 = 258;
 pub const WM_CLOSE: i32 = 16;
+pub const WM_CONTEXTMENU: i32 = 123;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DPICHANGED: i32 = 736;
 pub const WM_ENDSESSION: i32 = 22;
@@ -335,6 +337,7 @@ pub const WM_SETFOCUS: i32 = 7;
 pub const WM_SETTINGCHANGE: i32 = 26;
 pub const WM_SIZE: i32 = 5;
 pub const WM_SYSCOLORCHANGE: i32 = 21;
+pub const WM_SYSKEYDOWN: i32 = 260;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct WNDCLASSW {

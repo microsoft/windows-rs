@@ -1,0 +1,164 @@
+use super::*;
+
+const CHECK_GLYPH: char = '\u{E73E}';
+
+/// A command in a [`menu`] or [`context_menu`]. Created with [`menu_item`] or
+/// [`menu_separator`].
+pub struct MenuItem {
+    frame: Frame,
+    text: String,
+    icon: Option<char>,
+    shortcut: String,
+    checked: Option<bool>,
+    on_click: Option<Callback<()>>,
+    separator: bool,
+}
+
+/// Creates a menu item showing `text`.
+pub fn menu_item(text: impl Into<String>) -> MenuItem {
+    MenuItem {
+        frame: Frame::default(),
+        text: text.into(),
+        icon: None,
+        shortcut: String::new(),
+        checked: None,
+        on_click: None,
+        separator: false,
+    }
+}
+
+/// Creates a line between groups of menu items.
+pub fn menu_separator() -> MenuItem {
+    MenuItem {
+        separator: true,
+        ..menu_item(String::new())
+    }
+}
+
+impl Framed for MenuItem {
+    fn frame(&mut self) -> &mut Frame {
+        &mut self.frame
+    }
+}
+
+impl MenuItem {
+    /// Sets the handler invoked when the item is chosen. Choosing an item closes the menu.
+    pub fn on_click(mut self, callback: Callback<()>) -> Self {
+        self.on_click = Some(callback);
+        self
+    }
+
+    /// Shows the text of the item's keyboard shortcut, such as "Ctrl+C", after its text. This
+    /// only shows it: bind the shortcut with [`Framed::on_key`] on an element outside the menu,
+    /// since the menu's content exists only while it is open.
+    pub fn shortcut(mut self, text: impl Into<String>) -> Self {
+        self.shortcut = text.into();
+        self
+    }
+
+    /// Shows an icon font glyph before the item's text.
+    pub fn icon(mut self, glyph: char) -> Self {
+        self.icon = Some(glyph);
+        self
+    }
+
+    /// Makes the item checkable, showing a check mark before its text while `checked`.
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.checked = Some(checked);
+        self
+    }
+}
+
+/// Creates a button-like `anchor` that opens a menu of `items` below it when invoked.
+pub fn menu(anchor: impl Into<Element>, items: impl IntoIterator<Item = MenuItem>) -> Popup {
+    let items: Vec<MenuItem> = items.into_iter().collect();
+    popup_with(anchor, move || content(items))
+}
+
+/// Opens a menu of `items` on a context request within `target`: a secondary click, Shift+F10,
+/// or the Menu key. The menu is placed at the pointer, or at the focused element for a key.
+pub fn context_menu(
+    target: impl Into<Element>,
+    items: impl IntoIterator<Item = MenuItem>,
+) -> Popup {
+    let items: Vec<MenuItem> = items.into_iter().collect();
+    popup_with(target, move || content(items)).context()
+}
+
+/// The open menu.
+fn content(items: Vec<MenuItem>) -> Element {
+    // Items line up their text when any of them shows an icon or check mark.
+    let indent = items
+        .iter()
+        .any(|item| item.icon.is_some() || item.checked.is_some());
+    let items = items.into_iter().map(|item| entry(item, indent));
+    column()
+        .min_width(120.0)
+        .corner_radius(8.0)
+        .style(
+            Style::new()
+                .fill(Color::Surface)
+                .stroke(Color::SurfaceStroke),
+        )
+        .role(Role::Menu)
+        // The padding is inside the scroll view, so it does not clip the items' focus rings.
+        .child(
+            scroll_view(column().padding(4.0).spacing(2.0).children(items))
+                .height(Length::Fill(1.0)),
+        )
+        .into()
+}
+
+fn entry(item: MenuItem, indent: bool) -> Element {
+    if item.separator {
+        let line = row()
+            .width(Length::Fill(1.0))
+            .height(Length::Fixed(1.0))
+            .style(Style::new().fill(Color::SurfaceStroke));
+        let separator = column()
+            .width(Length::Fill(1.0))
+            .padding_xy(0.0, 1.0)
+            .role(Role::Separator)
+            .child(line);
+        return item.frame.apply(separator);
+    }
+    let mut stack = row()
+        .width(Length::Fill(1.0))
+        .spacing(12.0)
+        .padding_xy(11.0, 0.0)
+        .align(Align::Center)
+        .min_height(32.0)
+        .corner_radius(4.0)
+        .style(Style::new().foreground(Color::Text))
+        .hover(Style::new().fill(Color::SubtleFillHover))
+        .pressed(
+            Style::new()
+                .fill(Color::SubtleFillPressed)
+                .foreground(Color::TextSecondary),
+        )
+        .disabled(Style::new().foreground(Color::TextDisabled));
+    if indent {
+        let glyph = match item.checked {
+            Some(true) => Some(CHECK_GLYPH),
+            Some(false) => None,
+            None => item.icon,
+        };
+        let slot = row()
+            .width(Length::Fixed(16.0))
+            .justify(Align::Center)
+            .align(Align::Center);
+        stack = stack.child(match glyph {
+            Some(glyph) => slot.child(icon(glyph).size(16.0)),
+            None => slot,
+        });
+    }
+    stack = stack.child(label(item.text.clone()).width(Length::Fill(1.0)));
+    if !item.shortcut.is_empty() {
+        stack = stack.child(label(item.shortcut).color(Color::TextSecondary));
+    }
+    let stack = pressable(stack, item.on_click)
+        .role(Role::MenuItem(item.checked))
+        // Named by its text alone, not its shortcut.
+        .name(item.text);
+    item.frame.apply(stack)
+}

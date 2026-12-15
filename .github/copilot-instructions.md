@@ -310,6 +310,16 @@ Design rules:
   deactivation closes it; its content draws over everything and only the topmost popup takes input
   and Tab/arrow focus. Content is built only while open (`popup_with`; `popup` takes it built), so a
   closed ComboBox does not declare its options.
+- A context popup (`Popup::context`, used by `context_menu`) opens on `Event::ContextMenu` instead
+  of anchor invocation: the host forwards `WM_CONTEXTMENU` (secondary click, Shift+F10, Menu key;
+  `WM_KEYUP` gets default processing for the Menu key). A pointer request opens the innermost
+  enabled region under the point in the topmost layer and places the content at the point; a
+  request outside an open popup only closes it, as a press does. A key request opens the innermost
+  region holding focus, below the focused element, unless focus is in a popup's content. The
+  placement is passed when the popup opens (`PopupState::at`). Its anchor does not report
+  expand/collapse. `menu` and `context_menu` build menus from `menu_item` (shortcut text, icon,
+  check) and `menu_separator`; items are named by their text alone. Shortcut text only displays:
+  bind keys outside the menu, whose content exists only while open.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text and
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
@@ -560,7 +570,7 @@ remains and must be designed in, not patched later:
 | Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
 | Grid placement (#5178) | `grid()` with fixed, auto, and fill tracks and spans | Designed in |
-| Menus, accelerators, access keys (#5403) | Popups and shortcuts exist; no menu bar, context menu, or access keys | M11 |
+| Menus, accelerators, access keys (#5403) | Context menus and menu buttons designed in; no submenus, menu bar, or access keys | M11 |
 | Tray icon and notifications (#5404, #5550) | Not started; shell APIs, not drawing | Later |
 
 Window rules that keep #5440-class failures out (implemented in M11a; keep them):
@@ -622,19 +632,19 @@ Roadmap:
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
-| M11c: app essentials - images, custom drawing, and grid layout (done), context menu and menu bar, access keys, shadows | After M11a |
+| M11c: app essentials - images, custom drawing, and grid layout, context menus (done), submenus and menu bar, access keys, shadows | In progress |
 | Table/tree control (the Canvas details-control goal) | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
 
-Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized list, scroll
-view, popups, tooltips, text field and area, wrapping/spans/links, large documents, nine
-controls plus combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast,
-DPI rounding, IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades,
-images, custom drawing, grid layout, in-window modal dialogs, declared multiple windows, child
-components. Missing, roughly in priority order: context menu and menu bar, owned windows, shadows,
-table and tree controls, drag and drop, touch panning, number box and date picker, rich text
-editing, RTL mirroring, macOS.
+Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized list, scroll view,
+popups, tooltips, text field and area, wrapping/spans/links, large documents, nine controls plus
+combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast, DPI rounding,
+IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades, images, custom
+drawing, grid layout, in-window modal dialogs, declared multiple windows, child components, context
+menus. Missing, roughly in priority order: submenus and menu bar, owned windows, shadows, table and
+tree controls, drag and drop, touch panning, number box and date picker, rich text editing, RTL
+mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
 a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM_DPICHANGED` by

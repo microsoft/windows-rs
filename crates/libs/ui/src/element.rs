@@ -132,6 +132,8 @@ pub(crate) struct PopupData {
     /// Called only while the popup is open.
     pub content: Box<dyn FnOnce() -> Element>,
     pub modal: bool,
+    /// Whether a context request in the anchor opens the popup, rather than invoking it.
+    pub context: bool,
     pub on_dismiss: Option<Callback<()>>,
 }
 
@@ -1074,6 +1076,9 @@ impl From<ScrollView> for Element {
 ///
 /// The content is placed below the anchor, or above it when there is more room there, within the
 /// window. Content with a `Fill` width is at least as wide as the anchor.
+///
+/// With [`context`](Self::context), a context request opens the popup instead, as for a
+/// [`context_menu`](crate::context_menu).
 pub struct Popup {
     frame: Frame,
     data: PopupData,
@@ -1099,8 +1104,19 @@ pub fn popup_with(
             anchor: anchor.into(),
             content: Box::new(content),
             modal: false,
+            context: false,
             on_dismiss: None,
         },
+    }
+}
+
+impl Popup {
+    /// Opens the popup on a context request anywhere in the anchor: a secondary click, Shift+F10,
+    /// or the Menu key, rather than when something in the anchor is invoked. The content is
+    /// placed at the pointer, or at the focused element for a key.
+    pub fn context(mut self) -> Self {
+        self.data.context = true;
+        self
     }
 }
 
@@ -1142,6 +1158,7 @@ pub fn modal(content: impl Into<Element>) -> Modal {
                 Box::new(move || content)
             },
             modal: true,
+            context: false,
             on_dismiss: None,
         },
     }

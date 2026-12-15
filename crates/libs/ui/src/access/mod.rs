@@ -64,6 +64,12 @@ pub enum Role {
     /// role unless it holds the items of a list, tab list, or combo box, which then contain the
     /// items directly.
     ScrollView,
+    /// An open menu of commands.
+    Menu,
+    /// A command in a menu, and whether it is checked if it can be.
+    MenuItem(Option<bool>),
+    /// A line between groups of elements, such as menu items.
+    Separator,
 }
 
 impl Role {
@@ -78,6 +84,7 @@ impl Role {
                 | Self::Tab(_)
                 | Self::ListItem(_)
                 | Self::Link
+                | Self::MenuItem(_)
         )
     }
 
@@ -92,6 +99,7 @@ impl Role {
                 | Self::ComboBox
                 | Self::Dialog
                 | Self::ScrollView
+                | Self::Menu
         )
     }
 }
@@ -336,7 +344,7 @@ impl AccessTree {
             && role == Some(Role::ScrollView)
             && matches!(
                 self.nodes[parent].role,
-                Some(Role::List | Role::TabList | Role::ComboBox)
+                Some(Role::List | Role::TabList | Role::ComboBox | Role::Menu)
             )
         {
             role = None;
@@ -483,7 +491,12 @@ impl AccessTree {
             NodeKind::Popup(state) => {
                 if let [anchor, rest @ ..] = &node.children[..] {
                     if combo.is_none() {
-                        let hint = Hint::Anchor(state.open);
+                        // A context popup's anchor is not a button that opens it.
+                        let hint = if state.context {
+                            inherited
+                        } else {
+                            Hint::Anchor(state.open)
+                        };
                         self.walk(anchor, parent, clip, window, layer, hint);
                     }
                     for content in rest {

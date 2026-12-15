@@ -117,6 +117,7 @@ fn panel() -> Stack {
 struct Buttons {
     clicks: u32,
     confirming: bool,
+    hide_count: bool,
 }
 
 #[derive(Clone)]
@@ -124,6 +125,7 @@ enum ButtonsMessage {
     Click,
     Confirm(bool),
     Reset,
+    HideCount(bool),
 }
 
 impl Component for Buttons {
@@ -137,24 +139,32 @@ impl Component for Buttons {
                 self.clicks = 0;
                 self.confirming = false;
             }
+            ButtonsMessage::HideCount(hide) => self.hide_count = hide,
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let count = if self.hide_count {
+            String::new()
+        } else {
+            format!("Clicked {} times", self.clicks)
+        };
+        let buttons = row()
+            .spacing(8.0)
+            .align(Align::Center)
+            .child(
+                button("Click me")
+                    .tooltip("Counts your clicks")
+                    .on_click(cx.message(ButtonsMessage::Click)),
+            )
+            .child(button("Disabled").enabled(false))
+            .child(label(count));
         panel()
             .child(heading("Buttons"))
-            .child(
-                row()
-                    .spacing(8.0)
-                    .align(Align::Center)
-                    .child(
-                        button("Click me")
-                            .tooltip("Counts your clicks")
-                            .on_click(cx.message(ButtonsMessage::Click)),
-                    )
-                    .child(button("Disabled").enabled(false))
-                    .child(label(format!("Clicked {} times", self.clicks))),
-            )
+            // Right-click the buttons, or press Shift+F10 or the Menu key on one.
+            .child(context_menu(buttons, self.menu_items(cx)))
+            .child(heading("Menus"))
+            .child(menu(button("Options"), self.menu_items(cx)))
             .child(heading("Dialogs"))
             .child(
                 button("Reset clicks...")
@@ -176,6 +186,24 @@ impl Component for Buttons {
                 .on_close(cx.message(ButtonsMessage::Confirm(false)))
             }))
             .into()
+    }
+}
+
+impl Buttons {
+    fn menu_items(&self, cx: &mut ViewContext<Self>) -> Vec<MenuItem> {
+        vec![
+            menu_item("Add a click")
+                .icon('\u{E710}')
+                .on_click(cx.message(ButtonsMessage::Click)),
+            menu_item("Reset clicks")
+                .icon('\u{E72C}')
+                .enabled(self.clicks > 0)
+                .on_click(cx.message(ButtonsMessage::Reset)),
+            menu_separator(),
+            menu_item("Hide count")
+                .checked(self.hide_count)
+                .on_click(cx.message(ButtonsMessage::HideCount(!self.hide_count))),
+        ]
     }
 }
 
