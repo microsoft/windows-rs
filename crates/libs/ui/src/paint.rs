@@ -54,10 +54,13 @@ const ROOT: Inherited = Inherited {
 
 impl Painter<'_> {
     /// Paints a frame and returns whether a style change is still in progress.
-    pub fn paint(&self, root: &mut Node) -> bool {
+    pub fn paint(&self, root: &mut Node, tooltip: Option<&mut Node>) -> bool {
         self.surface.clear(self.palette.background);
         paint_node(self, root, ROOT);
         paint_popups(self, root);
+        if let Some(tooltip) = tooltip {
+            paint_node(self, tooltip, ROOT);
+        }
         self.fading.get()
     }
 }
@@ -91,7 +94,7 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
     match &mut node.kind {
         NodeKind::Stack(props, fade) => {
             if props.is_interactive() {
-                let interaction = if !props.enabled {
+                let interaction = if !node.enabled {
                     Interaction::Disabled
                 } else if input.is_pressed(node.id) {
                     Interaction::Pressed
@@ -108,6 +111,17 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
                 if input.shows_focus(node.id) {
                     ring = Some(props.styles.corner_radius);
                 }
+            } else if !node.enabled && inherited.interaction != Interaction::Disabled {
+                inherited.interaction = Interaction::Disabled;
+                inherited.from = Interaction::Disabled;
+                inherited.progress = 1.0;
+            }
+            // Text in a disabled subtree is dimmed unless a disabled style says otherwise.
+            if inherited.from == Interaction::Disabled {
+                inherited.foreground.0 = Color::TextDisabled;
+            }
+            if inherited.interaction == Interaction::Disabled {
+                inherited.foreground.1 = Color::TextDisabled;
             }
             let from = props.styles.resolve(inherited.from);
             let to = props.styles.resolve(inherited.interaction);
@@ -119,7 +133,7 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
         NodeKind::TextField(field) => {
             let focused = input.focused == Some(node.id);
             let hovered = input.hovered == Some(node.id);
-            paint_field(painter, field, bounds, focused, hovered);
+            paint_field(painter, field, bounds, focused, hovered, node.enabled);
         }
         NodeKind::List(list) => {
             paint_list(painter, node.id, list, bounds, &mut node.children);
@@ -152,7 +166,9 @@ fn paint_node(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
                 .filter_map(|run| Some((run.range.clone(), palette.resolve(run.color?))))
                 .collect();
             for (index, link) in links.iter().enumerate().filter(|(_, link)| !link.colored) {
-                let role = if input.is_link_pressed(node.id, index) {
+                let role = if !node.enabled {
+                    Color::TextDisabled
+                } else if input.is_link_pressed(node.id, index) {
                     Color::AccentTextPressed
                 } else if input.hovered_link == Some((node.id, index)) {
                     Color::AccentTextHover
@@ -291,6 +307,7 @@ fn paint_field(
     bounds: Rect,
     focused: bool,
     hovered: bool,
+    enabled: bool,
 ) {
     let Painter {
         surface,
@@ -300,7 +317,9 @@ fn paint_field(
         ..
     } = *painter;
     let active = focused && input.window_focused;
-    let fill = if focused {
+    let fill = if !enabled {
+        palette.control_fill_disabled
+    } else if focused {
         palette.field_fill_focused
     } else if hovered {
         palette.field_fill_hover
@@ -343,7 +362,12 @@ fn paint_field(
 
         for (paragraph, layout) in &paragraphs {
             let origin = Vector2::new(origin.x, origin.y + paragraph.top);
-            surface.text(origin, layout, palette.text, &[]);
+            let color = if enabled {
+                palette.text
+            } else {
+                palette.text_disabled
+            };
+            surface.text(origin, layout, color, &[]);
         }
 
         let selection = field.selection();
@@ -379,8 +403,10 @@ fn paint_field(
     // The bottom stroke thickens to the accent color while focused.
     let (color, thickness) = if focused {
         (palette.accent, 2.0)
-    } else {
+    } else if enabled {
         (palette.control_strong_stroke, 1.0)
+    } else {
+        (palette.control_strong_stroke_disabled, 1.0)
     };
     surface.clip(
         Rect::new(

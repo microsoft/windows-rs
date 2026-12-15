@@ -43,13 +43,15 @@ use windows_numerics::{Rect, Vector2};
 pub use application::Application;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
-    Button, CheckBox, ComboBox, RadioButton, ToggleSwitch, button, check_box, combo_box,
-    radio_button, toggle_switch,
+    Button, CheckBox, ComboBox, Expander, ProgressBar, RadioButton, Slider, Tabs, ToggleSwitch,
+    button, check_box, combo_box, expander, progress_bar, radio_button, slider, tabs,
+    toggle_switch,
 };
 pub use element::{
-    Align, Element, Frame, Framed, Key, Label, Length, List, Popup, ScrollView, Span, Stack,
-    TextField, column, icon, label, popup, row, scroll_view, span, text_area, text_field,
+    Align, Element, Frame, Framed, Key, Label, Length, List, Popup, Roving, ScrollView, Span,
+    Stack, TextField, column, icon, label, popup, row, scroll_view, span, text_area, text_field,
 };
+pub use input::{Drag, DragPhase, Shortcut, VirtualKey};
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer};
 pub use windows_core::Result;

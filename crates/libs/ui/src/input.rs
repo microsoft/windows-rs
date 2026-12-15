@@ -1,7 +1,8 @@
 use super::*;
 
+/// A key on the keyboard, for [`Framed::on_key`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum VirtualKey {
+pub enum VirtualKey {
     Tab,
     Enter,
     Space,
@@ -18,7 +19,104 @@ pub(crate) enum VirtualKey {
     Escape,
     /// A letter key, as an uppercase ASCII letter.
     Letter(u8),
+    /// A digit key on the main keyboard, as an ASCII digit.
+    Digit(u8),
+    /// A function key, numbered from 1.
+    Function(u8),
+    /// Any other key. Bindings to it never match.
     Other,
+}
+
+/// The stage of a drag reported to [`Stack::on_drag`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DragPhase {
+    /// The primary button was pressed on the stack.
+    Start,
+    /// The pointer moved while the button is held.
+    Move,
+    /// The button was released.
+    End,
+    /// The system ended the drag, for example when another window took the pointer. The
+    /// position is the last one reported.
+    Cancel,
+}
+
+/// A pointer position during a drag, relative to the stack as last presented: `x` and `y` are
+/// from its top-left corner and are not limited to its bounds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drag {
+    pub phase: DragPhase,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl Drag {
+    /// The horizontal position as a fraction of the width, from 0.0 to 1.0.
+    pub fn fraction_x(&self) -> f32 {
+        fraction(self.x, self.width)
+    }
+
+    /// The vertical position as a fraction of the height, from 0.0 to 1.0.
+    pub fn fraction_y(&self) -> f32 {
+        fraction(self.y, self.height)
+    }
+}
+
+fn fraction(position: f32, length: f32) -> f32 {
+    if length > 0.0 {
+        (position / length).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// A key with modifiers, for [`Framed::on_key`]. A shortcut matches only the modifiers it names,
+/// so `Shortcut::new(VirtualKey::Delete)` does not match Ctrl+Delete.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shortcut {
+    key: VirtualKey,
+    ctrl: bool,
+    shift: bool,
+}
+
+impl Shortcut {
+    /// The key without modifiers. Letters are matched without regard to case.
+    pub fn new(key: VirtualKey) -> Self {
+        let key = match key {
+            VirtualKey::Letter(letter) => VirtualKey::Letter(letter.to_ascii_uppercase()),
+            key => key,
+        };
+        Self {
+            key,
+            ctrl: false,
+            shift: false,
+        }
+    }
+
+    /// Adds the Ctrl key.
+    pub fn ctrl(self) -> Self {
+        Self { ctrl: true, ..self }
+    }
+
+    /// Adds the Shift key.
+    pub fn shift(self) -> Self {
+        Self {
+            shift: true,
+            ..self
+        }
+    }
+
+    fn matches(&self, key: VirtualKey, shift: bool, ctrl: bool) -> bool {
+        key != VirtualKey::Other && (self.key, self.shift, self.ctrl) == (key, shift, ctrl)
+    }
+}
+
+impl From<VirtualKey> for Shortcut {
+    fn from(key: VirtualKey) -> Self {
+        Self::new(key)
+    }
 }
 
 /// Wheel rotation converted with the system scroll setting. Positive values scroll toward the
@@ -96,6 +194,13 @@ pub(crate) struct Effects {
 pub(crate) enum Press {
     Pointer(NodeId),
     Keyboard(NodeId),
+    /// Dragging from a press on a stack with a drag handler, with the stack's bounds as last
+    /// submitted and the last position reported.
+    Drag {
+        id: NodeId,
+        frame: Rect,
+        last: Vector2,
+    },
     Thumb {
         id: NodeId,
         grab: f32,
@@ -117,6 +222,7 @@ impl Press {
         match self {
             Self::Pointer(id)
             | Self::Keyboard(id)
+            | Self::Drag { id, .. }
             | Self::Thumb { id, .. }
             | Self::Select { id, .. }
             | Self::Link { id, .. } => id,
@@ -168,7 +274,7 @@ pub(crate) struct ScrollTarget {
 }
 
 impl ListTarget {
-    fn scroll(&self) -> ScrollTarget {
+    pub fn scroll(&self) -> ScrollTarget {
         ScrollTarget {
             viewport: self.viewport,
             line: self.row_height as f64,
@@ -179,7 +285,8 @@ impl ListTarget {
 
 #[derive(Clone)]
 pub(crate) enum TargetKind {
-    Pressable,
+    /// A pressable stack, with its bounds before clipping.
+    Pressable(Rect),
     List(ListTarget),
     /// A scroll view's visible region, which receives the wheel but is not hit by the pointer.
     Viewport(ScrollTarget),
@@ -195,6 +302,8 @@ pub(crate) enum TargetKind {
     },
     /// The text of a label's link on one line, with the link's index in the label.
     Link(usize),
+    /// An element with a tooltip. It does not take input, so it does not hide what is beneath.
+    Tooltip,
 }
 
 /// The pointer's shape.
@@ -235,6 +344,12 @@ pub(crate) struct Input {
     pub focus_visible: bool,
     pub window_focused: bool,
     pointer: Option<Vector2>,
+    /// The innermost element with a tooltip under the pointer.
+    tip: Option<NodeId>,
+    /// A tooltip hidden by a press, key, or wheel until the pointer leaves its element.
+    tip_hidden: Option<NodeId>,
+    /// The element last focused in each stack with roving focus.
+    roving: Vec<(NodeId, NodeId)>,
     tracking_leave: bool,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
@@ -276,8 +391,10 @@ impl Input {
 
     fn hit(&self, point: Vector2) -> Option<&Target> {
         self.layer().iter().rev().find(|target| {
-            !matches!(target.kind, TargetKind::Viewport(_) | TargetKind::Layer)
-                && contains(&target.bounds, point)
+            !matches!(
+                target.kind,
+                TargetKind::Viewport(_) | TargetKind::Layer | TargetKind::Tooltip
+            ) && contains(&target.bounds, point)
         })
     }
 
@@ -292,6 +409,13 @@ impl Input {
                 effects.popups.push((target.id, false));
             }
         }
+    }
+
+    fn submitted_frame(&self, id: NodeId) -> Option<Rect> {
+        self.submitted.iter().find_map(|target| match target.kind {
+            TargetKind::Pressable(frame) if target.id == id => Some(frame),
+            _ => None,
+        })
     }
 
     fn submitted_scrollbar(&self, id: NodeId) -> Option<Scrollbar> {
@@ -341,6 +465,21 @@ impl Input {
             }
             _ => None,
         });
+        self.tip = self.pointer.and_then(|point| {
+            let target = self.layer().iter().rev().find(|target| {
+                matches!(target.kind, TargetKind::Tooltip) && contains(&target.bounds, point)
+            });
+            target.map(|target| target.id)
+        });
+        if self.tip_hidden != self.tip {
+            self.tip_hidden = None;
+        }
+    }
+
+    /// The element whose tooltip should show, if the pointer rests there.
+    pub fn tooltip(&self) -> Option<NodeId> {
+        self.tip
+            .filter(|_| self.tip_hidden.is_none() && self.pressed.is_none())
     }
 
     /// Replaces the hit-test geometry once a frame is submitted and re-evaluates hover for a
@@ -355,10 +494,7 @@ impl Input {
     /// Drops references to nodes that no longer exist or no longer accept input. Focus on a node
     /// that was disabled moves to the nearest focusable node.
     pub fn retain(&mut self, root: &Node) {
-        let live = |id: NodeId| {
-            root.find(id)
-                .is_some_and(|node| node.kind.accepts_pointer())
-        };
+        let live = |id: NodeId| root.find(id).is_some_and(|node| node.accepts_pointer());
         if self.hovered.is_some_and(|id| !live(id)) {
             self.hovered = None;
         }
@@ -376,7 +512,7 @@ impl Input {
             self.pressed = None;
         }
         if let Some(id) = self.focused
-            && !root.find(id).is_some_and(|node| node.kind.is_focusable())
+            && !root.find(id).is_some_and(|node| node.is_focusable())
         {
             self.focused = if root.find(id).is_some() {
                 root.focusable_near(id)
@@ -384,6 +520,8 @@ impl Input {
                 None
             };
         }
+        self.roving
+            .retain(|&(group, id)| root.find(group).is_some() && root.find(id).is_some());
         let count = self.focused.map_or(0, links);
         if self.focused_link >= count {
             self.focused_link = count.saturating_sub(1);
@@ -407,6 +545,13 @@ impl Input {
     /// Applies an event. Returns `true` if visual state changed.
     pub fn event(&mut self, event: Event, root: &Node, effects: &mut Effects) -> bool {
         let before = self.visual_state();
+        let hides_tip = matches!(
+            event,
+            Event::PointerDown { .. }
+                | Event::Wheel { .. }
+                | Event::KeyDown { .. }
+                | Event::FocusOut
+        );
 
         match event {
             Event::PointerMove(point) => {
@@ -432,6 +577,15 @@ impl Input {
                             unit,
                         },
                     ));
+                }
+                if let Some(Press::Drag { id, frame, .. }) = self.pressed {
+                    let frame = self.submitted_frame(id).unwrap_or(frame);
+                    self.pressed = Some(Press::Drag {
+                        id,
+                        frame,
+                        last: point,
+                    });
+                    drag(root, id, DragPhase::Move, frame, point, effects);
                 }
                 if let Some(Press::Thumb { id, grab }) = self.pressed
                     && let Some(scrollbar) = self.submitted_scrollbar(id)
@@ -471,9 +625,7 @@ impl Input {
                 }
                 // The submitted geometry can predate a declaration that disabled the target.
                 else if let Some(target) = target
-                    && root
-                        .find(target.id)
-                        .is_some_and(|node| node.kind.is_focusable())
+                    && root.find(target.id).is_some_and(|node| node.is_focusable())
                 {
                     self.focused = Some(target.id);
                     self.focused_link = 0;
@@ -487,14 +639,26 @@ impl Input {
                             });
                             effects.capture = Some(true);
                         }
-                        TargetKind::Pressable => {
-                            self.pressed = Some(Press::Pointer(target.id));
+                        TargetKind::Pressable(frame) => {
+                            self.pressed = Some(if has_drag(root, target.id) {
+                                drag(root, target.id, DragPhase::Start, frame, point, effects);
+                                Press::Drag {
+                                    id: target.id,
+                                    frame,
+                                    last: point,
+                                }
+                            } else {
+                                Press::Pointer(target.id)
+                            });
                             effects.capture = Some(true);
                         }
                         TargetKind::List(list) => {
                             self.list_pointer_down(target.id, &list, point, root, effects);
                         }
-                        TargetKind::Viewport(_) | TargetKind::Scrollbar(_) | TargetKind::Layer => {}
+                        TargetKind::Viewport(_)
+                        | TargetKind::Scrollbar(_)
+                        | TargetKind::Layer
+                        | TargetKind::Tooltip => {}
                         TargetKind::TextField { layout, origin } => {
                             let unit = Unit::from_clicks(clicks);
                             self.pressed = Some(Press::Select {
@@ -527,6 +691,12 @@ impl Input {
                             click(root, id, effects);
                         }
                     }
+                    Some(Press::Drag { id, frame, .. }) => {
+                        self.pressed = None;
+                        effects.capture = Some(false);
+                        let frame = self.submitted_frame(id).unwrap_or(frame);
+                        drag(root, id, DragPhase::End, frame, point, effects);
+                    }
                     Some(Press::Link { id, index }) => {
                         self.pressed = None;
                         effects.capture = Some(false);
@@ -543,8 +713,12 @@ impl Input {
                 }
             }
             Event::PointerCancel => {
+                if let Some(Press::Drag { id, frame, last }) = self.pressed {
+                    drag(root, id, DragPhase::Cancel, frame, last, effects);
+                }
                 if let Some(
-                    Press::Pointer(_)
+                    Press::Drag { .. }
+                    | Press::Pointer(_)
                     | Press::Thumb { .. }
                     | Press::Select { .. }
                     | Press::Link { .. },
@@ -586,6 +760,10 @@ impl Input {
             }
         }
 
+        if hides_tip {
+            self.tip_hidden = self.tip;
+        }
+        self.remember(root);
         before != self.visual_state()
     }
 
@@ -666,19 +844,74 @@ impl Input {
         }
 
         if let Some(Node {
-            kind: NodeKind::TextField(_),
+            kind: NodeKind::TextField(field),
             ..
         }) = focused
-            && key != VirtualKey::Tab
+            && field.uses(key, ctrl)
         {
             self.edit(root, effects, Edit::Key { key, shift, ctrl });
+            return;
+        }
+
+        // Bindings on the focused node come first, then on each node containing it.
+        let path = match self.focused.and_then(|id| Some((id, root.ancestors(id)?))) {
+            Some((id, mut path)) => {
+                path.push(id);
+                path
+            }
+            None => vec![root.id],
+        };
+        for id in path.into_iter().rev() {
+            let Some(node) = root.find(id).filter(|node| node.enabled) else {
+                continue;
+            };
+            if let Some(binding) = node
+                .bindings
+                .iter()
+                .rev()
+                .find(|binding| binding.shortcut.matches(key, shift, ctrl))
+            {
+                let callback = binding.callback.clone();
+                effects.calls.push(Box::new(move || callback.call(())));
+                return;
+            }
+        }
+
+        if matches!(
+            key,
+            VirtualKey::Left
+                | VirtualKey::Right
+                | VirtualKey::Up
+                | VirtualKey::Down
+                | VirtualKey::Home
+                | VirtualKey::End
+        ) && let Some(id) = self.focused
+            && !(matches!(focused.map(|node| &node.kind), Some(NodeKind::List(_)))
+                && !matches!(key, VirtualKey::Left | VirtualKey::Right))
+            && let Some((group, roving)) = root.roving_group(id)
+        {
+            let items = group.focusables();
+            if let Some(index) = items.iter().position(|&item| item == id) {
+                let last = items.len() - 1;
+                let next = items[match key {
+                    VirtualKey::Home => 0,
+                    VirtualKey::End => last,
+                    VirtualKey::Left | VirtualKey::Up => index.checked_sub(1).unwrap_or(last),
+                    _ => (index + 1) % items.len(),
+                }];
+                self.focus_stop((next, 0));
+                self.focus_visible = true;
+                if roving == Roving::Select && next != id {
+                    click(root, next, effects);
+                }
+            }
             return;
         }
 
         match key {
             VirtualKey::Tab => {
                 // Focus stays within an open popup.
-                let order = stops(root, popup.map_or(root, |(_, content)| content));
+                let order = self.stops(root, popup.map_or(root, |(_, content)| content));
                 if !order.is_empty() {
                     let next = match (self.stop_index(&order), shift) {
                         (None, false) => 0,
@@ -691,7 +924,7 @@ impl Input {
                 self.focus_visible = true;
             }
             VirtualKey::Enter => {
-                if let Some(node) = focused.filter(|node| node.kind.is_pressable()) {
+                if let Some(node) = focused.filter(|node| node.is_pressable()) {
                     self.focus_visible = true;
                     click(root, node.id, effects);
                 } else if let Some(Node {
@@ -705,7 +938,7 @@ impl Input {
                 }
             }
             VirtualKey::Space => {
-                if let Some(node) = focused.filter(|node| node.kind.is_pressable())
+                if let Some(node) = focused.filter(|node| node.is_pressable())
                     && self.pressed.is_none()
                 {
                     self.focus_visible = true;
@@ -734,7 +967,7 @@ impl Input {
                     && matches!(key, VirtualKey::Up | VirtualKey::Down)
                 {
                     // Like a menu, the arrow keys move focus through the popup and wrap.
-                    let order = stops(root, content);
+                    let order = self.stops(root, content);
                     if !order.is_empty() {
                         let next = match (self.stop_index(&order), key) {
                             (None, _) => 0,
@@ -763,6 +996,17 @@ impl Input {
             .position(|stop| Some(stop.0) == self.focused && stop.1 == self.focused_link)
     }
 
+    /// Records the focused element as the one to return to in its stack with roving focus. Called
+    /// wherever focus may have moved, with the tree it moved in.
+    pub fn remember(&mut self, root: &Node) {
+        if let Some(id) = self.focused
+            && let Some((group, _)) = root.roving_group(id)
+        {
+            self.roving.retain(|(other, _)| *other != group.id);
+            self.roving.push((group.id, id));
+        }
+    }
+
     pub fn focus_stop(&mut self, stop: (NodeId, usize)) {
         if (self.focused, self.focused_link) != (Some(stop.0), stop.1)
             && let Some(Press::Keyboard(_)) = self.pressed
@@ -785,6 +1029,7 @@ impl Input {
         match self.pressed {
             Some(Press::Keyboard(pressed)) => pressed == id,
             Some(Press::Pointer(pressed)) => pressed == id && self.hovered == Some(id),
+            Some(Press::Drag { id: pressed, .. }) => pressed == id,
             _ => false,
         }
     }
@@ -816,11 +1061,54 @@ fn navigate(list: &ListState, viewport: f32, key: VirtualKey) -> Option<usize> {
     Some(index.min(last))
 }
 
-/// The focus order within `node`: each focusable node, with each link of a label a stop of its
-/// own.
-fn stops(root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
-    node.focusables()
-        .into_iter()
+/// The focusable nodes within `node` in tree order, with one from each stack with roving focus:
+/// the focused one, else the selected one, else the one focused last, else the first.
+fn roving_stops(
+    node: &Node,
+    focused: Option<NodeId>,
+    roving: &[(NodeId, NodeId)],
+    stops: &mut Vec<NodeId>,
+) {
+    if let NodeKind::Stack(props, _) = &node.kind
+        && props.roving.is_some()
+        && node.enabled
+    {
+        let items = node.focusables();
+        let last = roving
+            .iter()
+            .find(|(group, _)| *group == node.id)
+            .map(|(_, id)| *id);
+        let selected = items.iter().copied().find(|&id| {
+            matches!(node.find(id).map(|item| &item.kind), Some(NodeKind::Stack(props, _)) if props.selected)
+        });
+        let entry = [focused, selected, last]
+            .into_iter()
+            .flatten()
+            .find(|id| items.contains(id))
+            .or(items.first().copied());
+        stops.extend(entry);
+        return;
+    }
+    if node.is_focusable() {
+        stops.push(node.id);
+    }
+    for child in &node.children {
+        roving_stops(child, focused, roving, stops);
+    }
+}
+
+impl Input {
+    /// The focus order within `node`: each focusable node, except within stacks with roving
+    /// focus, with each link of a label a stop of its own.
+    fn stops(&self, root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
+        let mut ids = Vec::new();
+        roving_stops(node, self.focused, &self.roving, &mut ids);
+        stops(root, ids)
+    }
+}
+
+fn stops(root: &Node, ids: Vec<NodeId>) -> Vec<(NodeId, usize)> {
+    ids.into_iter()
         .flat_map(|id| {
             let count = match root.find(id).map(|node| &node.kind) {
                 Some(NodeKind::Label { links, .. }) => links.len(),
@@ -841,6 +1129,55 @@ fn invoke_link(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
         let callback = link.on_click.clone();
         effects.calls.push(Box::new(move || callback.call(())));
         invoke_popups(root, id, effects);
+    }
+}
+
+fn has_drag(root: &Node, id: NodeId) -> bool {
+    matches!(
+        root.find(id),
+        Some(Node {
+            kind: NodeKind::Stack(
+                StackProps {
+                    on_drag: Some(_),
+                    ..
+                },
+                _
+            ),
+            ..
+        })
+    )
+}
+
+/// Reports a drag position relative to the stack's frame.
+fn drag(
+    root: &Node,
+    id: NodeId,
+    phase: DragPhase,
+    frame: Rect,
+    point: Vector2,
+    effects: &mut Effects,
+) {
+    if let Some(Node {
+        kind:
+            NodeKind::Stack(
+                StackProps {
+                    on_drag: Some(callback),
+                    ..
+                },
+                _,
+            ),
+        ..
+    }) = root.find(id)
+    {
+        let callback = callback.clone();
+        let drag = Drag {
+            phase,
+            x: point.x - frame.left,
+            y: point.y - frame.top,
+            width: frame.width(),
+            height: frame.height(),
+        };
+        effects.calls.push(Box::new(move || callback.call(drag)));
     }
 }
 

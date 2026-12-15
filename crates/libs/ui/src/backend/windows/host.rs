@@ -371,7 +371,10 @@ fn virtual_key(wparam: usize) -> VirtualKey {
         VK_BACK => VirtualKey::Backspace,
         VK_DELETE => VirtualKey::Delete,
         VK_ESCAPE => VirtualKey::Escape,
+        key @ 0x30..=0x39 => VirtualKey::Digit(key as u8),
         key @ 0x41..=0x5a => VirtualKey::Letter(key as u8),
+        // VK_F1 through VK_F24.
+        key @ 0x70..=0x87 => VirtualKey::Function((key - 0x6f) as u8),
         _ => VirtualKey::Other,
     }
 }

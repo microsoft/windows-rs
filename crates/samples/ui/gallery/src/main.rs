@@ -7,6 +7,7 @@ const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
 const TOPPINGS: [&str; 4] = ["Cheese", "Olives", "Peppers", "Basil"];
 const CRUSTS: [&str; 5] = ["Thin", "Hand tossed", "Deep dish", "Stuffed", "Gluten free"];
 const ACTIONS: [&str; 3] = ["Save", "Share", "Reset"];
+const TABS: [&str; 3] = ["General", "Privacy", "About"];
 const PARAGRAPH: &str = "Labels wrap at word boundaries to fit the width they are given and grow \
     as tall as their lines need. Resize the window to watch this paragraph reflow, the next one \
     stop at two lines with an ellipsis, and the last one stay on a single trimmed line.";
@@ -27,6 +28,9 @@ struct Gallery {
     counting: Option<Task>,
     primes: Option<usize>,
     notes: String,
+    volume: f64,
+    tab: usize,
+    expanded: bool,
 }
 
 #[derive(Clone)]
@@ -43,6 +47,9 @@ enum Message {
     Count,
     Counted(usize),
     Notes(String),
+    Volume(f64),
+    Tab(usize),
+    Expand(bool),
 }
 
 const PRIME_LIMIT: usize = 5_000_000;
@@ -112,6 +119,9 @@ impl Component for Gallery {
                 self.primes = Some(primes);
             }
             Message::Notes(notes) => self.notes = notes,
+            Message::Volume(volume) => self.volume = volume,
+            Message::Tab(tab) => self.tab = tab,
+            Message::Expand(expanded) => self.expanded = expanded,
         }
     }
 
@@ -126,7 +136,11 @@ impl Component for Gallery {
                 row()
                     .spacing(8.0)
                     .align(Align::Center)
-                    .child(button("Click me").on_click(cx.message(Message::Click)))
+                    .child(
+                        button("Click me")
+                            .tooltip("Counts your clicks")
+                            .on_click(cx.message(Message::Click)),
+                    )
                     .child(button("Disabled").enabled(false))
                     .child(label(format!("Clicked {} times", self.clicks))),
             )
@@ -137,25 +151,55 @@ impl Component for Gallery {
             )
             .child(check_box(true, "Disabled and checked").enabled(false))
             .child(
-                toggle_switch(self.notify, "Notifications").on_change(cx.callback(Message::Notify)),
+                toggle_switch(self.notify, "Notifications")
+                    .tooltip("Rest the pointer here to see a tooltip")
+                    .on_change(cx.callback(Message::Notify)),
             )
             .child(heading("Size"))
-            .child(
-                row()
-                    .spacing(16.0)
-                    .children(SIZES.iter().enumerate().map(|(index, size)| {
-                        radio_button(self.size == index, *size)
-                            .enabled(self.enabled)
-                            .on_select(cx.message(Message::Size(index)))
-                    })),
-            )
+            .child(row().spacing(16.0).roving(Roving::Select).children(
+                SIZES.iter().enumerate().map(|(index, size)| {
+                    radio_button(self.size == index, *size)
+                        .enabled(self.enabled)
+                        .on_select(cx.message(Message::Size(index)))
+                }),
+            ))
             .child(heading("Toppings"))
-            .child(row().spacing(8.0).children(TOPPINGS.iter().enumerate().map(
-                |(index, topping)| {
+            .child(row().spacing(8.0).roving(Roving::Focus).children(
+                TOPPINGS.iter().enumerate().map(|(index, topping)| {
                     chip(self.toppings.contains(&index), topping)
                         .on_click(cx.message(Message::Topping(index)))
-                },
-            )))
+                }),
+            ))
+            .child(heading("Values"))
+            .child(
+                row()
+                    .spacing(12.0)
+                    .align(Align::Center)
+                    .child(
+                        slider(self.volume, 0.0..=100.0)
+                            .step(5.0)
+                            .width(Length::Fixed(240.0))
+                            .on_change(cx.callback(Message::Volume)),
+                    )
+                    .child(label(format!("Volume {}", self.volume))),
+            )
+            .child(progress_bar(self.volume as f32 / 100.0).width(Length::Fixed(240.0)))
+            .child(heading("Tabs"))
+            .child(tabs(TABS, self.tab).on_select(cx.callback(Message::Tab)))
+            .child(label(match self.tab {
+                0 => "General settings go here.",
+                1 => "Privacy settings go here.",
+                _ => "A gallery of windows-ui controls.",
+            }))
+            .child(
+                expander(
+                    "Advanced",
+                    self.expanded,
+                    label("Expanders show or hide their content.").wrap(),
+                )
+                .width(Length::Fixed(360.0))
+                .on_toggle(cx.callback(Message::Expand)),
+            )
             .child(heading("Pickers"))
             .child(
                 row()

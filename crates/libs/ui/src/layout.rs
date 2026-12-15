@@ -138,7 +138,7 @@ pub(crate) fn arrange(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     node.bounds = bounds;
 
     if let NodeKind::List(list) = &mut node.kind {
-        arrange_list(list, &mut node.children, bounds, realize);
+        arrange_list(list, &mut node.children, bounds, node.enabled, realize);
         return;
     }
 
@@ -270,7 +270,7 @@ pub(crate) fn arrange_popups(node: &mut Node, window: Rect, realize: &mut Realiz
 
 /// Below the anchor, or above it when the content does not fit below and there is more room
 /// above, limited to the window.
-fn place(anchor: Rect, content: &Node, window: Rect) -> Rect {
+pub(crate) fn place(anchor: Rect, content: &Node, window: Rect) -> Rect {
     let desired = content.desired;
     let width = match content.width {
         Length::Fill(_) => desired.x.max(anchor.width()),
@@ -300,6 +300,7 @@ fn arrange_list(
     list: &mut ListState,
     children: &mut Vec<Node>,
     bounds: Rect,
+    enabled: bool,
     realize: &mut Realize,
 ) {
     let viewport = bounds.height();
@@ -316,7 +317,7 @@ fn arrange_list(
                 element
             })
             .collect();
-        *children = reconcile_children(std::mem::take(children), elements, realize.ids);
+        *children = reconcile_children(std::mem::take(children), elements, realize.ids, enabled);
         list.realized = Some(visible.clone());
     }
 

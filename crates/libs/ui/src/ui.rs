@@ -24,6 +24,7 @@ pub(crate) struct Ui<C: Component> {
     fading: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
+    tip: Tip,
     /// The id passed to the last `Context::focus` call not yet resolved.
     focus_request: Cell<Option<&'static str>>,
     stale_view: bool,
@@ -53,6 +54,7 @@ impl<C: Component> Ui<C> {
             gliding: false,
             fading: false,
             caret_reveal: None,
+            tip: Tip::default(),
             focus_request: Cell::new(None),
             stale_view: true,
             stale_layout: true,
@@ -69,6 +71,15 @@ impl<C: Component> Ui<C> {
         self.executor.run(now);
         self.update();
         self.prepare();
+        self.sync_tip();
+        if self.tip.id.is_some() && !self.tip.shown {
+            let now = self.executor.now();
+            if now >= *self.tip.due.get_or_insert(now + theme::TOOLTIP_DELAY) {
+                self.tip.shown = true;
+                self.stale_layout = true;
+                self.prepare();
+            }
+        }
         if self.gliding {
             self.glide();
         }
@@ -87,7 +98,8 @@ impl<C: Component> Ui<C> {
         // Animations normally advance with each presented frame; this keeps them going when a
         // frame is not presented.
         let frame = self.animating().then(|| now + Glide::FRAME);
-        [self.executor.deadline(), self.blink.next(now), frame]
+        let tip = self.tip.due.filter(|_| !self.tip.shown);
+        [self.executor.deadline(), self.blink.next(now), frame, tip]
             .into_iter()
             .flatten()
             .min()
@@ -246,6 +258,24 @@ impl<C: Component> Ui<C> {
         effects
     }
 
+    /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
+    /// leaves; moving straight to another element with a tooltip shows its tooltip at once.
+    fn sync_tip(&mut self) {
+        let id = self.input.tooltip();
+        if id == self.tip.id {
+            return;
+        }
+        let shown = self.tip.shown;
+        self.tip = Tip {
+            id,
+            shown: shown && id.is_some(),
+            ..Tip::default()
+        };
+        if shown {
+            self.stale_layout = true;
+        }
+    }
+
     /// Resolves a `Context::focus` request against the current view and layout, or returns
     /// `None` if there is none. The caller handles the effects as for [`event`](Self::event).
     pub fn resolve_focus(&mut self) -> Option<Effects> {
@@ -260,6 +290,7 @@ impl<C: Component> Ui<C> {
         let focused = self.input.focused;
         if (focused, self.input.focused_link) != (Some(target), 0) {
             self.input.focus_stop((target, 0));
+            self.input.remember(root);
             self.blink.restart();
             self.stale_frame = true;
             if let Some(id) = focused.filter(|id| *id != target) {
@@ -514,7 +545,7 @@ impl<C: Component> Ui<C> {
             self.stale_view = false;
             let mut context = ViewContext::new(Rc::clone(&self.queue));
             let element = self.component.view(&mut context);
-            let root = reconcile(self.root.take(), element, &mut self.ids);
+            let root = reconcile(self.root.take(), element, &mut self.ids, true);
             for id in std::mem::take(&mut self.opened) {
                 let first = root
                     .find(id)
@@ -525,6 +556,7 @@ impl<C: Component> Ui<C> {
                     self.input.focused_link = 0;
                 }
             }
+            self.input.remember(&root);
             self.root = Some(root);
             self.stale_layout = true;
         }
@@ -542,6 +574,18 @@ impl<C: Component> Ui<C> {
             let window = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
             layout::arrange(root, window, &mut realize);
             layout::arrange_popups(root, window, &mut realize);
+            let text = (self.tip.id)
+                .filter(|_| self.tip.shown)
+                .and_then(|id| root.find(id))
+                .and_then(|node| Some((node.bounds, node.tooltip.clone()?)));
+            self.tip.node = text.map(|(anchor, text)| {
+                let mut node = reconcile(self.tip.node.take(), tooltip(text), realize.ids, true);
+                let width = theme::TOOLTIP_MAX_WIDTH.min(self.size.x);
+                layout::measure(&mut node, width, &self.text_system, self.size.x);
+                let bounds = layout::place(anchor, &node, window);
+                layout::arrange(&mut node, bounds, &mut realize);
+                node
+            });
             // Realizing list rows can retire nodes, so input is checked after layout.
             self.input.retain(root);
             self.stale_frame = true;
@@ -589,7 +633,7 @@ impl<C: Component> Ui<C> {
             fading: Cell::new(false),
             clip: Cell::new(Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y)),
         };
-        self.fading = painter.paint(root);
+        self.fading = painter.paint(root, self.tip.node.as_mut());
         self.painted.clear();
         let clip = Rect::from_xywh(0.0, 0.0, self.size.x, self.size.y);
         collect_targets(root, clip, &mut self.painted);
@@ -614,6 +658,16 @@ impl<C: Component> Ui<C> {
         self.root.as_ref().unwrap()
     }
 
+    /// The text of the shown tooltip and where it was placed.
+    #[cfg(test)]
+    pub fn shown_tooltip(&self) -> Option<(String, Rect)> {
+        let node = self.tip.node.as_ref()?;
+        let NodeKind::Label { text, .. } = &node.children[0].kind else {
+            unreachable!();
+        };
+        Some((text.string.clone(), node.bounds))
+    }
+
     #[cfg(test)]
     pub fn component(&self) -> &C {
         &self.component
@@ -628,6 +682,30 @@ impl<C: Component> Ui<C> {
     pub fn queue(&self, message: C::Message) {
         self.queue.borrow_mut().push_back(message);
     }
+}
+
+/// The tooltip that is pending or shown.
+#[derive(Default)]
+struct Tip {
+    id: Option<NodeId>,
+    /// When the tooltip shows, set at the first tick after the pointer arrives.
+    due: Option<Instant>,
+    shown: bool,
+    /// The laid out tooltip while it shows.
+    node: Option<Node>,
+}
+
+fn tooltip(text: String) -> Element {
+    row()
+        .padding_xy(8.0, 5.0)
+        .corner_radius(4.0)
+        .style(
+            Style::new()
+                .fill(Color::Surface)
+                .stroke(Color::SurfaceStroke),
+        )
+        .child(label(text).wrap())
+        .into()
 }
 
 type BlinkingCaret = (NodeId, usize, Option<usize>);
@@ -739,8 +817,13 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
             });
         }
     };
+    if node.enabled && node.tooltip.is_some() {
+        push(bounds, TargetKind::Tooltip);
+    }
     match &node.kind {
-        kind if kind.is_pressable() => push(bounds, TargetKind::Pressable),
+        _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
+        // A disabled field or link takes no pointer input, so the pointer reaches what is beneath.
+        _ if !node.enabled && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) => {}
         NodeKind::TextField(field) => {
             let layout = field.painted.clone().unwrap();
             let origin = field.origin(node.bounds, &layout);
@@ -765,7 +848,12 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
                 viewport: node.bounds.height(),
                 scrollbar: list.scrollbar(node.bounds),
             };
-            push(bounds, TargetKind::List(target));
+            // A disabled list still scrolls, but its rows can't be hovered or selected.
+            if node.enabled {
+                push(bounds, TargetKind::List(target));
+            } else {
+                push(bounds, TargetKind::Viewport(target.scroll()));
+            }
             for child in &node.children {
                 collect_targets(child, bounds, targets);
             }
@@ -774,7 +862,11 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>) {
                 targets.push(Target {
                     id: node.id,
                     bounds: intersect(scrollbar.track, bounds),
-                    kind: TargetKind::List(target),
+                    kind: if node.enabled {
+                        TargetKind::List(target)
+                    } else {
+                        TargetKind::Scrollbar(target.scroll())
+                    },
                 });
             }
             return;

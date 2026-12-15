@@ -649,6 +649,29 @@ impl FieldState {
         self.column = Some(column);
     }
 
+    /// Whether the field handles a key itself, rather than leaving it to bindings and the
+    /// built-in keys. Keys without Ctrl type text, so the field keeps them other than those that
+    /// move focus or close, and the vertical keys and Enter of a single-line field.
+    pub fn uses(&self, key: VirtualKey, ctrl: bool) -> bool {
+        match key {
+            VirtualKey::Tab | VirtualKey::Escape => false,
+            VirtualKey::Left
+            | VirtualKey::Right
+            | VirtualKey::Home
+            | VirtualKey::End
+            | VirtualKey::Backspace
+            | VirtualKey::Delete => true,
+            VirtualKey::Up | VirtualKey::Down | VirtualKey::PageUp | VirtualKey::PageDown => {
+                self.multiline
+            }
+            // Ctrl+Enter is left for bindings, such as submitting a multi-line field.
+            VirtualKey::Enter => self.multiline && !ctrl,
+            VirtualKey::Letter(letter) if ctrl => b"ACVXYZ".contains(&letter),
+            VirtualKey::Function(_) | VirtualKey::Other => false,
+            _ => !ctrl,
+        }
+    }
+
     /// Applies a key. Returns `true` if the text changed.
     fn key(
         &mut self,

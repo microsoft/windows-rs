@@ -12,6 +12,17 @@ pub enum Length {
     Fill(f32),
 }
 
+/// How the arrow keys move between the focusable elements inside a stack, set with
+/// [`Stack::roving`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Roving {
+    /// The arrow keys move focus.
+    Focus,
+    /// The arrow keys move focus and click the element they move to, so that selection follows
+    /// focus, as in a set of radio buttons or tabs.
+    Select,
+}
+
 /// Placement of children in a stack, set with [`Stack::align`] across its direction and with
 /// [`Stack::justify`] along it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,10 +58,20 @@ impl From<u32> for Key {
     }
 }
 
+/// A key binding declared with [`Framed::on_key`].
+#[derive(Clone)]
+pub(crate) struct Binding {
+    pub shortcut: Shortcut,
+    pub callback: Callback<()>,
+}
+
 /// A description of part of the interface, returned from [`Component::view`].
 pub struct Element {
     pub(crate) key: Option<Key>,
     pub(crate) tag: Option<&'static str>,
+    pub(crate) enabled: bool,
+    pub(crate) bindings: Vec<Binding>,
+    pub(crate) tooltip: Option<String>,
     pub(crate) width: Length,
     pub(crate) height: Length,
     pub(crate) min_width: f32,
@@ -113,7 +134,9 @@ pub(crate) struct StackProps {
     pub justify: Align,
     pub styles: Styles,
     pub on_click: Option<Callback<()>>,
-    pub enabled: bool,
+    pub on_drag: Option<Callback<Drag>>,
+    pub roving: Option<Roving>,
+    pub selected: bool,
 }
 
 impl StackProps {
@@ -126,13 +149,15 @@ impl StackProps {
             justify: Align::Start,
             styles: Styles::default(),
             on_click: None,
-            enabled: true,
+            on_drag: None,
+            roving: None,
+            selected: false,
         }
     }
 
     /// Whether the stack has its own interaction state.
     pub fn is_interactive(&self) -> bool {
-        self.on_click.is_some()
+        self.on_click.is_some() || self.on_drag.is_some()
     }
 }
 
@@ -190,10 +215,13 @@ impl Run {
 /// Every element builder holds a `Frame` and implements [`Framed`] for its `width`, `height`,
 /// and `key` methods. A control built from other elements does the same and calls
 /// [`apply`](Self::apply) on the element it builds.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Default)]
 pub struct Frame {
     key: Option<Key>,
     tag: Option<&'static str>,
+    enabled: Option<bool>,
+    bindings: Vec<Binding>,
+    tooltip: Option<String>,
     width: Option<Length>,
     height: Option<Length>,
     min_width: Option<f32>,
@@ -207,6 +235,9 @@ impl Frame {
         let mut element = element.into();
         element.key = self.key.or(element.key);
         element.tag = self.tag.or(element.tag);
+        element.enabled &= self.enabled.unwrap_or(true);
+        element.bindings.extend(self.bindings);
+        element.tooltip = self.tooltip.or(element.tooltip);
         element.width = self.width.unwrap_or(element.width);
         element.height = self.height.unwrap_or(element.height);
         element.min_width = self.min_width.unwrap_or(element.min_width);
@@ -218,6 +249,9 @@ impl Frame {
         self.apply(Element {
             key: None,
             tag: None,
+            enabled: true,
+            bindings: Vec::new(),
+            tooltip: None,
             width: Length::Auto,
             height: Length::Auto,
             min_width: 0.0,
@@ -259,6 +293,33 @@ pub trait Framed: Sized {
     /// Sets the key that identifies this element among its siblings.
     fn key(mut self, key: impl Into<Key>) -> Self {
         self.frame().key = Some(key.into());
+        self
+    }
+
+    /// Sets whether the element and everything inside it respond to input. Disabled elements show
+    /// their disabled style and are skipped by pointer and keyboard input; if one has focus, focus
+    /// moves to the next focusable element.
+    fn enabled(mut self, enabled: bool) -> Self {
+        self.frame().enabled = Some(enabled);
+        self
+    }
+
+    /// Invokes `callback` when `shortcut` is pressed while this element or something inside it
+    /// has focus, or for the outermost element, while nothing has focus. The innermost binding
+    /// for a key wins, and on one element the last. A focused text field keeps the keys it uses
+    /// for editing; Escape closes an open popup first. Held keys repeat.
+    fn on_key(mut self, shortcut: impl Into<Shortcut>, callback: Callback<()>) -> Self {
+        self.frame().bindings.push(Binding {
+            shortcut: shortcut.into(),
+            callback,
+        });
+        self
+    }
+
+    /// Shows `text` in a tooltip after the pointer rests over the element. Pressing, typing, or
+    /// scrolling hides it until the pointer leaves. Disabled elements show no tooltip.
+    fn tooltip(mut self, text: impl Into<String>) -> Self {
+        self.frame().tooltip = Some(text.into());
         self
     }
 
@@ -387,10 +448,29 @@ impl Stack {
         self
     }
 
-    /// Sets whether the stack responds to input. A disabled stack is skipped by pointer and
-    /// keyboard input; if it has focus, focus moves to the next focusable element.
-    pub fn enabled(mut self, enabled: bool) -> Self {
-        self.data.props.enabled = enabled;
+    /// Sets the handler invoked as the pointer drags from a press on the stack. While dragging,
+    /// the stack shows its pressed state and receives the pointer wherever it goes. Pointer
+    /// presses on a stack with a drag handler do not click; Space and Enter still do.
+    ///
+    /// Like [`on_click`](Self::on_click), a drag handler makes the stack take keyboard focus.
+    pub fn on_drag(mut self, callback: Callback<Drag>) -> Self {
+        self.data.props.on_drag = Some(callback);
+        self
+    }
+
+    /// Makes the focusable elements inside the stack a single Tab stop: the
+    /// [selected](Self::selected) one, else the one focused last, else the first. The arrow keys move focus to the previous or next of them, wrapping, and
+    /// Home and End to the first and last. A text field inside keeps the keys it uses, and a
+    /// list keeps Up, Down, Home, and End.
+    pub fn roving(mut self, roving: Roving) -> Self {
+        self.data.props.roving = Some(roving);
+        self
+    }
+
+    /// Marks the stack as the selected item of a set, such as the current tab. Tab enters a stack
+    /// with roving focus at its selected item, unless something inside already has focus.
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.data.props.selected = selected;
         self
     }
 

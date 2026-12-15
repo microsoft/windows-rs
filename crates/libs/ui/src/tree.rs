@@ -9,6 +9,10 @@ pub(crate) struct Node {
     pub key: Option<Key>,
     /// The id that [Context::focus] requests find.
     pub tag: Option<&'static str>,
+    /// Whether the node and all its ancestors are enabled.
+    pub enabled: bool,
+    pub bindings: Vec<Binding>,
+    pub tooltip: Option<String>,
     pub width: Length,
     pub height: Length,
     pub min_width: f32,
@@ -167,26 +171,6 @@ impl NodeKind {
                 | (Self::Popup(_), Kind::Popup(_))
         )
     }
-
-    /// Whether the node responds to clicks and Space or Enter.
-    pub fn is_pressable(&self) -> bool {
-        matches!(self, Self::Stack(props, _) if props.is_interactive() && props.enabled)
-    }
-
-    /// Whether the node can be hovered or pressed: focusable nodes and scroll views, whose
-    /// scrollbars take the pointer without taking focus.
-    pub fn accepts_pointer(&self) -> bool {
-        self.is_focusable() || matches!(self, Self::Scroll(_))
-    }
-
-    pub fn is_focusable(&self) -> bool {
-        match self {
-            Self::Stack(..) => self.is_pressable(),
-            Self::List(_) | Self::TextField(_) => true,
-            Self::Label { links, .. } => !links.is_empty(),
-            Self::Scroll(_) | Self::Popup(_) => false,
-        }
-    }
 }
 
 /// How a label's text fits its width.
@@ -337,10 +321,15 @@ impl Ids {
 }
 
 /// Builds a retained node from a declaration, reusing `old` when it has the same kind.
-pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> Node {
+/// `enabled` is whether the parent is enabled.
+pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enabled: bool) -> Node {
+    let enabled = enabled && element.enabled;
     let Element {
         key,
         tag,
+        enabled: _,
+        bindings,
+        tooltip,
         width,
         height,
         min_width,
@@ -354,6 +343,9 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
             id: ids.next(),
             key,
             tag,
+            enabled,
+            bindings: Vec::new(),
+            tooltip: None,
             width,
             height,
             min_width,
@@ -387,6 +379,9 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
 
     node.key = key;
     node.tag = tag;
+    node.enabled = enabled;
+    node.bindings = bindings;
+    node.tooltip = tooltip;
     node.width = width;
     node.height = height;
     node.min_width = min_width;
@@ -396,7 +391,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
         (Kind::Stack(data), NodeKind::Stack(props, _)) => {
             *props = data.props;
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids);
+            node.children = reconcile_children(old, data.children, ids, enabled);
         }
         (Kind::Label(data), NodeKind::Label { text, color, links }) => {
             text.update(data.text, data.size, data.font, data.flow, data.runs);
@@ -416,7 +411,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
         }
         (Kind::Scroll(child), NodeKind::Scroll(_)) => {
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, vec![*child], ids);
+            node.children = reconcile_children(old, vec![*child], ids, enabled);
         }
         (Kind::Popup(data), NodeKind::Popup(state)) => {
             let PopupData { anchor, content } = *data;
@@ -425,7 +420,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids) -> N
                 elements.push(content);
             }
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, elements, ids);
+            node.children = reconcile_children(old, elements, ids, enabled);
         }
         (Kind::TextField(data), NodeKind::TextField(field)) => {
             field.declare(data.value, data.placeholder, data.on_change, data.multiline);
@@ -442,6 +437,7 @@ pub(crate) fn reconcile_children(
     old: Vec<Node>,
     elements: Vec<Element>,
     ids: &mut Ids,
+    enabled: bool,
 ) -> Vec<Node> {
     let mut keyed = HashMap::new();
     let mut unkeyed = VecDeque::new();
@@ -462,12 +458,33 @@ pub(crate) fn reconcile_children(
                 Some(key) => keyed.remove(&key),
                 None => unkeyed.pop_front(),
             };
-            reconcile(old, element, ids)
+            reconcile(old, element, ids, enabled)
         })
         .collect()
 }
 
 impl Node {
+    /// Whether the node responds to clicks and Space or Enter.
+    pub fn is_pressable(&self) -> bool {
+        self.enabled && matches!(&self.kind, NodeKind::Stack(props, _) if props.is_interactive())
+    }
+
+    /// Whether the node can be hovered or pressed: focusable nodes and scroll views, whose
+    /// scrollbars take the pointer without taking focus.
+    pub fn accepts_pointer(&self) -> bool {
+        self.is_focusable() || matches!(self.kind, NodeKind::Scroll(_))
+    }
+
+    pub fn is_focusable(&self) -> bool {
+        self.enabled
+            && match &self.kind {
+                NodeKind::Stack(props, _) => props.is_interactive(),
+                NodeKind::List(_) | NodeKind::TextField(_) => true,
+                NodeKind::Label { links, .. } => !links.is_empty(),
+                NodeKind::Scroll(_) | NodeKind::Popup(_) => false,
+            }
+    }
+
     pub fn visit(&self, f: &mut impl FnMut(&Self)) {
         f(self);
         for child in &self.children {
@@ -558,10 +575,32 @@ impl Node {
     }
 
     /// Returns focusable node identities in tree order.
+    /// The innermost enabled stack with roving focus around `id`, and how it roves. Popup content
+    /// is a separate layer, so a group around its anchor does not include it.
+    pub fn roving_group(&self, id: NodeId) -> Option<(&Self, Roving)> {
+        let mut inner = id;
+        for ancestor in self.ancestors(id)?.into_iter().rev() {
+            let node = self.find(ancestor)?;
+            match &node.kind {
+                NodeKind::Popup(_) if node.children.get(1).is_some_and(|c| c.id == inner) => {
+                    return None;
+                }
+                NodeKind::Stack(props, _) if node.enabled => {
+                    if let Some(roving) = props.roving {
+                        return Some((node, roving));
+                    }
+                }
+                _ => {}
+            }
+            inner = ancestor;
+        }
+        None
+    }
+
     pub fn focusables(&self) -> Vec<NodeId> {
         let mut result = Vec::new();
         self.visit(&mut |node| {
-            if node.kind.is_focusable() {
+            if node.is_focusable() {
                 result.push(node.id);
             }
         });
@@ -586,7 +625,7 @@ impl Node {
         self.visit(&mut |node| {
             if node.id == id {
                 seen = true;
-            } else if node.kind.is_focusable() {
+            } else if node.is_focusable() {
                 if seen {
                     after = after.or(Some(node.id));
                 } else {

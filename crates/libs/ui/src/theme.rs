@@ -4,6 +4,10 @@ pub const FONT_FAMILY: &str = "Segoe UI";
 pub const BODY_SIZE: f32 = 14.0;
 pub const ICON_FONT_FAMILY: &str = "Segoe Fluent Icons";
 
+/// How long the pointer rests over an element before its tooltip shows.
+pub const TOOLTIP_DELAY: Duration = Duration::from_millis(400);
+pub const TOOLTIP_MAX_WIDTH: f32 = 320.0;
+
 /// Approximate Fluent colors, composited over the window background.
 pub(crate) struct Palette {
     pub background: Rgba,
