@@ -1039,6 +1039,14 @@ fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
             let hwnd = dialog.CurrentNativeWindowHandle().unwrap();
             let owner = inspector.CurrentNativeWindowHandle().unwrap();
             assert_eq!(GetWindow(hwnd.cast(), GW_OWNER as u32), owner.cast());
+            // The dialog's thread scales for each monitor's DPI like the application's windows.
+            assert!(
+                AreDpiAwarenessContextsEqual(
+                    GetWindowDpiAwarenessContext(hwnd.cast()),
+                    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+                )
+                .as_bool()
+            );
             inspector
         };
 

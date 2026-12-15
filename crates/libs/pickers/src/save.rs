@@ -109,6 +109,12 @@ impl SaveFilePicker {
         self
     }
 
+    /// Closes the picker when `token` is cancelled; see [`PickerCancel`].
+    pub fn cancellation(mut self, token: &PickerCancel) -> Self {
+        self.settings.set_cancel(token);
+        self
+    }
+
     /// Sets the stable identifier used by the Shell to persist dialog state.
     pub fn client_id(mut self, value: GUID) -> Self {
         self.settings.set_client_id(value);
@@ -128,7 +134,7 @@ impl SaveFilePicker {
         let filters = PreparedFilters::new(&self.filters, self.initial_filter)?;
         let dialog: IFileSaveDialog = create_instance(&FileSaveDialog)?;
         let (set_options, clear_options) = options(self.overwrite_prompt, !self.filters.is_empty());
-        let _prepared = PreparedDialog::new(
+        let prepared = PreparedDialog::new(
             &dialog,
             DialogConfig {
                 title: self.title.as_deref(),
@@ -151,7 +157,7 @@ impl SaveFilePicker {
             unsafe { dialog.SetDefaultExtension(PCWSTR(value.as_ptr())).ok()? };
         }
 
-        show_dialog(&dialog, owner)
+        show_dialog(&dialog, &prepared, owner)
     }
 }
 

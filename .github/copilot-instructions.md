@@ -469,16 +469,18 @@ Design rules:
   window procedure with its id. Declaring no windows ends the app. A focus request moves focus in
   the window with the tag without activating it.
 - File dialogs: `Context::choose_file(FileDialog)` returns a future of `Result<Option<PathBuf>>`
-  (cancel is `None`); the backend uses windows-pickers unchanged. Each dialog runs on its own STA
-  thread, owned by an app window (`owner(key)`, else the active, else the first window), so the
-  frame loop, tasks, timers, and other windows keep running; a nested modal loop on the UI thread
-  would stall them all. One dialog per owner; later requests for it wait in order. A dialog
-  outlives a destroyed owner (it becomes unowned), so cancellation is explicit: a WH_CBT hook on
-  the dialog thread records how to close the first top-level window it creates for the owner,
-  under the request's lock, and blocks creation once cancelled. Dropping the future, removing the
-  owner, and exit cancel; a cancelled request completes as `None`. `test-ui` covers ownership,
-  a live main window, and closing by drop and by owner removal; blocking creation after an early
-  cancel has no live case.
+  (cancel is `None`); the backend uses windows-pickers. Each dialog runs on its own STA thread,
+  owned by an app window (`owner(key)`, else the active, else the first window), so the frame
+  loop, tasks, timers, and other windows keep running; a nested modal loop on the UI thread would
+  stall them all. One dialog per owner; later requests for it wait in order. A dialog outlives a
+  destroyed owner (it becomes unowned), so cancellation is explicit: each request gets a
+  `PickerCancel` token before its thread starts. The token skips a dialog cancelled before it is
+  shown and otherwise posts `WM_CLOSE` to the window recorded at the dialog's first
+  `OnFolderChange`, which arrives before it takes input. Dropping the future, removing the owner,
+  and exit cancel; a cancelled request completes as `None`. `test-ui` covers ownership, DPI
+  awareness, a live main window, and closing by drop and by owner removal; `test_pickers` covers
+  the token owned and unowned and before showing. A cancel between those two points has no live
+  case.
 - Closing: with `on_close`, the X button, Alt+F4, and `WM_CLOSE` are requests carrying the final
   `Placement` (restore rectangle in physical pixels plus maximized); the app removes the window
   or not, as with confirming unsaved edits. Without it, closing any window ends the app.

@@ -2,9 +2,7 @@
 --dead-code
 
 --filter
-    CallNextHookEx
     CANDIDATEFORM
-    CBT_CREATEWNDW
     CF_UNICODETEXT
     CFS_EXCLUDE
     CFS_POINT
@@ -36,7 +34,6 @@
     GetCaretBlinkTime
     GetClientRect
     GetClipboardData
-    GetCurrentThreadId
     GetDoubleClickTime
     GetDpiForWindow
     GetKeyState
@@ -52,7 +49,6 @@
     GlobalUnlock
     GMEM_MOVEABLE
     GWLP_USERDATA
-    HCBT_CREATEWND
     HCF_HIGHCONTRASTON
     HIGHCONTRASTW
     HKEY_CURRENT_USER
@@ -93,7 +89,6 @@
     SetCursor
     SetProcessDpiAwarenessContext
     SetTimer
-    SetWindowsHookExW
     SetWindowLongPtrW
     SetWindowPlacement
     SetWindowPos
@@ -115,7 +110,6 @@
     TME_LEAVE
     TrackMouseEvent
     TranslateMessage
-    UnhookWindowsHookEx
     WM_GETOBJECT
     VK_BACK
     VK_CONTROL
@@ -136,7 +130,6 @@
     VK_TAB
     VK_UP
     WAIT_FAILED
-    WH_CBT
     WHEEL_DELTA
     WHEEL_PAGESCROLL
     WINDOWPLACEMENT
@@ -173,5 +166,4 @@
     WM_SYSCOLORCHANGE
     WPF_RESTORETOMAXIMIZED
     WNDCLASSW
-    WS_CHILD
     WS_OVERLAPPEDWINDOW

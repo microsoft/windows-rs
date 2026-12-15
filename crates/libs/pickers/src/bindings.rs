@@ -1,4 +1,5 @@
 windows_core::link!("ole32.dll" "system" fn CoTaskMemFree(pv : LPVOID));
+windows_core::link!("user32.dll" "system" fn PostMessageW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> windows_core::BOOL);
 windows_core::link!("shell32.dll" "system" fn SHCreateItemFromParsingName(pszpath : windows_core::PCWSTR, pbc : *mut core::ffi::c_void, riid : *const IID, ppv : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("shell32.dll" "system" fn SHCreateItemInKnownFolder(kfid : *const KNOWNFOLDERID, dwkfflags : DWORD, pszitem : windows_core::PCWSTR, riid : *const IID, ppv : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 #[repr(C)]
@@ -8,6 +9,8 @@ pub struct COMDLG_FILTERSPEC {
     pub pszSpec: windows_core::PCWSTR,
 }
 pub type DWORD = u32;
+pub type FDE_OVERWRITE_RESPONSE = i32;
+pub type FDE_SHAREVIOLATION_RESPONSE = i32;
 pub type FILEOPENDIALOGOPTIONS = u32;
 pub const FOLDERID_ComputerFolder: windows_core::GUID =
     windows_core::GUID::from_u128(0x0ac0837c_bbf8_452a_850d_79d08e667ca7);
@@ -91,6 +94,26 @@ impl IFileDialog {
             (windows_core::Interface::vtable(self).SetFileTypeIndex)(
                 windows_core::Interface::as_raw(self),
                 ifiletype,
+            )
+        }
+    }
+    pub(crate) unsafe fn Advise<P0>(&self, pfde: P0, pdwcookie: *mut DWORD) -> windows_core::HRESULT
+    where
+        P0: windows_core::Param<IFileDialogEvents>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).Advise)(
+                windows_core::Interface::as_raw(self),
+                pfde.param().abi(),
+                pdwcookie as _,
+            )
+        }
+    }
+    pub(crate) unsafe fn Unadvise(&self, dwcookie: DWORD) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Unadvise)(
+                windows_core::Interface::as_raw(self),
+                dwcookie,
             )
         }
     }
@@ -215,8 +238,12 @@ pub struct IFileDialog_Vtbl {
     pub SetFileTypeIndex:
         unsafe extern "system" fn(*mut core::ffi::c_void, UINT) -> windows_core::HRESULT,
     GetFileTypeIndex: usize,
-    Advise: usize,
-    Unadvise: usize,
+    pub Advise: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut DWORD,
+    ) -> windows_core::HRESULT,
+    pub Unadvise: unsafe extern "system" fn(*mut core::ffi::c_void, DWORD) -> windows_core::HRESULT,
     pub SetOptions: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         FILEOPENDIALOGOPTIONS,
@@ -266,6 +293,200 @@ pub struct IFileDialog_Vtbl {
     ClearClientData: usize,
     SetFilter: usize,
 }
+windows_core::imp::define_interface!(
+    IFileDialogEvents,
+    IFileDialogEvents_Vtbl,
+    0x973510db_7d7f_452b_8975_74a85828d354
+);
+windows_core::imp::interface_hierarchy!(IFileDialogEvents, windows_core::IUnknown);
+#[repr(C)]
+pub struct IFileDialogEvents_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub OnFileOk: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnFolderChanging: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnFolderChange: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnSelectionChange: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnShareViolation: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut FDE_SHAREVIOLATION_RESPONSE,
+    ) -> windows_core::HRESULT,
+    pub OnTypeChange: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnOverwrite: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut FDE_OVERWRITE_RESPONSE,
+    ) -> windows_core::HRESULT,
+}
+pub trait IFileDialogEvents_Impl: windows_core::IUnknownImpl {
+    fn OnFileOk(&self, pfd: windows_core::Ref<IFileDialog>) -> windows_core::HRESULT;
+    fn OnFolderChanging(
+        &self,
+        pfd: windows_core::Ref<IFileDialog>,
+        psifolder: windows_core::Ref<IShellItem>,
+    ) -> windows_core::HRESULT;
+    fn OnFolderChange(&self, pfd: windows_core::Ref<IFileDialog>) -> windows_core::HRESULT;
+    fn OnSelectionChange(&self, pfd: windows_core::Ref<IFileDialog>) -> windows_core::HRESULT;
+    fn OnShareViolation(
+        &self,
+        pfd: windows_core::Ref<IFileDialog>,
+        psi: windows_core::Ref<IShellItem>,
+        presponse: *mut FDE_SHAREVIOLATION_RESPONSE,
+    ) -> windows_core::HRESULT;
+    fn OnTypeChange(&self, pfd: windows_core::Ref<IFileDialog>) -> windows_core::HRESULT;
+    fn OnOverwrite(
+        &self,
+        pfd: windows_core::Ref<IFileDialog>,
+        psi: windows_core::Ref<IShellItem>,
+        presponse: *mut FDE_OVERWRITE_RESPONSE,
+    ) -> windows_core::HRESULT;
+}
+impl IFileDialogEvents_Vtbl {
+    pub(crate) const fn new<Identity: IFileDialogEvents_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn OnFileOk<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnFileOk(this, core::mem::transmute_copy(&pfd))
+            }
+        }
+        unsafe extern "system" fn OnFolderChanging<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+            psifolder: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnFolderChanging(
+                    this,
+                    core::mem::transmute_copy(&pfd),
+                    core::mem::transmute_copy(&psifolder),
+                )
+            }
+        }
+        unsafe extern "system" fn OnFolderChange<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnFolderChange(this, core::mem::transmute_copy(&pfd))
+            }
+        }
+        unsafe extern "system" fn OnSelectionChange<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnSelectionChange(this, core::mem::transmute_copy(&pfd))
+            }
+        }
+        unsafe extern "system" fn OnShareViolation<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+            psi: *mut core::ffi::c_void,
+            presponse: *mut FDE_SHAREVIOLATION_RESPONSE,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnShareViolation(
+                    this,
+                    core::mem::transmute_copy(&pfd),
+                    core::mem::transmute_copy(&psi),
+                    core::mem::transmute_copy(&presponse),
+                )
+            }
+        }
+        unsafe extern "system" fn OnTypeChange<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnTypeChange(this, core::mem::transmute_copy(&pfd))
+            }
+        }
+        unsafe extern "system" fn OnOverwrite<
+            Identity: IFileDialogEvents_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pfd: *mut core::ffi::c_void,
+            psi: *mut core::ffi::c_void,
+            presponse: *mut FDE_OVERWRITE_RESPONSE,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IFileDialogEvents_Impl::OnOverwrite(
+                    this,
+                    core::mem::transmute_copy(&pfd),
+                    core::mem::transmute_copy(&psi),
+                    core::mem::transmute_copy(&presponse),
+                )
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            OnFileOk: OnFileOk::<Identity, OFFSET>,
+            OnFolderChanging: OnFolderChanging::<Identity, OFFSET>,
+            OnFolderChange: OnFolderChange::<Identity, OFFSET>,
+            OnSelectionChange: OnSelectionChange::<Identity, OFFSET>,
+            OnShareViolation: OnShareViolation::<Identity, OFFSET>,
+            OnTypeChange: OnTypeChange::<Identity, OFFSET>,
+            OnOverwrite: OnOverwrite::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<IFileDialogEvents as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for IFileDialogEvents {}
 windows_core::imp::define_interface!(
     IFileOpenDialog,
     IFileOpenDialog_Vtbl,
@@ -353,6 +574,29 @@ pub struct IModalWindow_Vtbl {
     pub Show: unsafe extern "system" fn(*mut core::ffi::c_void, HWND) -> windows_core::HRESULT,
 }
 windows_core::imp::define_interface!(
+    IOleWindow,
+    IOleWindow_Vtbl,
+    0x00000114_0000_0000_c000_000000000046
+);
+windows_core::imp::interface_hierarchy!(IOleWindow, windows_core::IUnknown);
+impl IOleWindow {
+    pub(crate) unsafe fn GetWindow(&self, phwnd: *mut HWND) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).GetWindow)(
+                windows_core::Interface::as_raw(self),
+                phwnd as _,
+            )
+        }
+    }
+}
+#[repr(C)]
+pub struct IOleWindow_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub GetWindow:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut HWND) -> windows_core::HRESULT,
+    ContextSensitiveHelp: usize,
+}
+windows_core::imp::define_interface!(
     IShellItem,
     IShellItem_Vtbl,
     0x43826d1e_e718_42ee_bc55_a1e261c37bfe
@@ -430,8 +674,11 @@ pub struct IShellItemArray_Vtbl {
     EnumItems: usize,
 }
 pub type KNOWNFOLDERID = windows_core::GUID;
+pub type LPARAM = isize;
 pub type LPVOID = *mut core::ffi::c_void;
 pub type SIGDN = i32;
 pub const SIGDN_FILESYSPATH: SIGDN = -2147123200;
 pub type UINT = u32;
+pub const WM_CLOSE: i32 = 16;
+pub type WPARAM = usize;
 pub type _FILEOPENDIALOGOPTIONS = i32;

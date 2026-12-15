@@ -1,4 +1,4 @@
-#[expect(non_snake_case, clippy::upper_case_acronyms)]
+#[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings {
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
@@ -15,12 +15,13 @@ const CLEANUP: Duration = Duration::from_secs(5);
 static SERIAL: Mutex<()> = Mutex::new(());
 
 /// How the harness closes the picker dialog.
-#[derive(Clone, Copy, Debug)]
 pub enum Action {
     /// Presses the dialog's commit button.
     Accept,
     /// Closes the dialog as if the user dismissed it.
     Cancel,
+    /// Runs a callback on the harness thread, which must close the dialog some other way.
+    Call(Box<dyn FnOnce()>),
 }
 
 /// What the harness observed about the native dialog before closing it.
@@ -30,6 +31,16 @@ pub struct Observed {
     pub owner_matches: bool,
     /// The text of the dialog's commit button.
     pub commit_label: String,
+}
+
+/// Whether a window scales itself for each monitor's DPI, as the pickers' hosts do.
+fn per_monitor(window: HWND) -> bool {
+    unsafe {
+        AreDpiAwarenessContextsEqual(
+            GetWindowDpiAwarenessContext(window),
+            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        ) != 0
+    }
 }
 
 /// Shows a picker the way a framework with a dedicated dialog thread does.
@@ -43,6 +54,8 @@ where
     F: FnOnce(*mut c_void) -> T + Send + 'static,
 {
     let _serial = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
+    // Fails once the process has an awareness; the dialog check below covers both cases.
+    unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
 
     let owner = if owned {
         let class = wide("STATIC");
@@ -80,6 +93,8 @@ where
     let start = Instant::now();
     let mut found = None;
     let mut observed = None;
+    let mut action = Some(action);
+    let mut per_monitor_dialog = false;
     let mut posted = true;
     let mut timed_out = false;
 
@@ -109,14 +124,19 @@ where
                         owner_matches: unsafe { GetWindow(dialog, GW_OWNER as u32) } == owner,
                         commit_label: text(unsafe { GetDlgItem(dialog, IDOK) }),
                     });
+                    per_monitor_dialog = per_monitor(dialog);
                     posted = 0
-                        != match action {
+                        != match action.take().unwrap() {
                             Action::Accept => unsafe {
                                 PostMessageW(dialog, WM_COMMAND as u32, IDOK as usize, 0)
                             },
                             Action::Cancel => unsafe {
                                 PostMessageW(dialog, WM_CLOSE as u32, 0, 0)
                             },
+                            Action::Call(call) => {
+                                call();
+                                1
+                            }
                         };
                 }
                 Some(_) => {}
@@ -131,6 +151,10 @@ where
         unsafe { DestroyWindow(owner) };
     }
     assert!(posted, "failed to post to the picker dialog");
+    assert!(
+        per_monitor_dialog || observed.is_none(),
+        "the dialog is not per-monitor DPI aware"
+    );
     assert!(!timed_out, "picker dialog did not close: {result:?}");
     let Some(observed) = observed else {
         panic!("picker dialog was not found: {result:?}");

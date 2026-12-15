@@ -104,7 +104,7 @@ pub(crate) struct FileState {
     /// Set when the future is dropped or the host closes the dialog. The host does not show the
     /// dialog afterward, and a dialog that was shown ends as if the user cancelled.
     pub cancelled: bool,
-    /// Closes the dialog while it is shown.
+    /// Closes the dialog, or keeps it from showing. The host sets it when it starts the dialog.
     pub close: Option<Box<dyn FnOnce() + Send>>,
     /// Set when the dialog has closed, before the host is woken, so the host can show the next
     /// dialog for its owner.

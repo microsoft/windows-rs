@@ -5,7 +5,7 @@
 use super::*;
 use bindings::*;
 use std::path::PathBuf;
-use windows_pickers::{OpenFilePicker, SaveFilePicker};
+use windows_pickers::{OpenFilePicker, PickerCancel, SaveFilePicker};
 
 /// A dialog shown for a window.
 pub(super) struct Shown {
@@ -31,48 +31,27 @@ pub(super) fn show(
     done: impl FnOnce() + Send + 'static,
 ) -> Shown {
     let FileRequest { dialog, state } = request;
+    let cancel = PickerCancel::new();
+    {
+        let mut state = state.lock().unwrap();
+        if state.cancelled {
+            cancel.cancel();
+        }
+        let cancel = cancel.clone();
+        state.close = Some(Box::new(move || cancel.cancel()));
+    }
     let owner = owner as usize;
     let shared = Arc::clone(&state);
     std::thread::spawn(move || {
-        let result = choose(dialog, owner as HWND, &shared);
+        let result = choose(dialog, owner as HWND, &cancel);
         FileState::complete(&shared, result);
         done();
     });
     Shown { state }
 }
 
-thread_local! {
-    /// The owner and request of the dialog this thread is showing, for the creation hook.
-    static SHOWING: RefCell<Option<(HWND, Arc<Mutex<FileState>>)>> = const { RefCell::new(None) };
-}
-
-fn choose(
-    dialog: FileDialog,
-    owner: HWND,
-    state: &Arc<Mutex<FileState>>,
-) -> Result<Option<PathBuf>> {
+fn choose(dialog: FileDialog, owner: HWND, cancel: &PickerCancel) -> Result<Option<PathBuf>> {
     let _apartment = windows_core::init_sta()?;
-    SHOWING.with(|showing| *showing.borrow_mut() = Some((owner, Arc::clone(state))));
-    let hook = unsafe {
-        SetWindowsHookExW(
-            WH_CBT,
-            Some(creating),
-            core::ptr::null_mut(),
-            GetCurrentThreadId(),
-        )
-    };
-    let result = if hook.is_null() {
-        Err(Error::from_thread())
-    } else {
-        let result = picker(dialog, owner);
-        unsafe { UnhookWindowsHookEx(hook).ok().unwrap() };
-        result
-    };
-    SHOWING.with(|showing| showing.borrow_mut().take());
-    result
-}
-
-fn picker(dialog: FileDialog, owner: HWND) -> Result<Option<PathBuf>> {
     let FileDialog {
         save,
         title,
@@ -83,7 +62,9 @@ fn picker(dialog: FileDialog, owner: HWND) -> Result<Option<PathBuf>> {
         owner: _,
     } = dialog;
     if save {
-        let mut picker = SaveFilePicker::new().overwrite_prompt(true);
+        let mut picker = SaveFilePicker::new()
+            .overwrite_prompt(true)
+            .cancellation(cancel);
         if let Some(title) = title {
             picker = picker.title(title);
         }
@@ -108,7 +89,7 @@ fn picker(dialog: FileDialog, owner: HWND) -> Result<Option<PathBuf>> {
         }
         picker.show_for_hwnd(owner.cast())
     } else {
-        let mut picker = OpenFilePicker::new();
+        let mut picker = OpenFilePicker::new().cancellation(cancel);
         if let Some(title) = title {
             picker = picker.title(title);
         }
@@ -123,36 +104,4 @@ fn picker(dialog: FileDialog, owner: HWND) -> Result<Option<PathBuf>> {
         }
         picker.show_for_hwnd(owner.cast())
     }
-}
-
-/// Finds the dialog as it is created: the first top-level window owned by the owner. Under the
-/// request's lock, it either records how to close the dialog or, if the request was cancelled
-/// first, prevents its creation, so a cancellation is never missed.
-unsafe extern "system" fn creating(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code == HCBT_CREATEWND {
-        let create = unsafe { &*(*(lparam as *const CBT_CREATEWNDW)).lpcs };
-        let blocked = SHOWING.with(|showing| {
-            let showing = showing.borrow();
-            let (owner, state) = showing.as_ref()?;
-            if create.style & WS_CHILD != 0 || create.hwndParent != *owner {
-                return None;
-            }
-            let mut state = state.lock().unwrap();
-            if state.cancelled {
-                return Some(true);
-            }
-            if state.close.is_none() {
-                let dialog = wparam;
-                state.close = Some(Box::new(move || {
-                    // Fails only if the dialog has closed.
-                    _ = unsafe { PostMessageW(dialog as HWND, WM_CLOSE as u32, 0, 0) };
-                }));
-            }
-            Some(false)
-        });
-        if blocked == Some(true) {
-            return 1;
-        }
-    }
-    unsafe { CallNextHookEx(core::ptr::null_mut(), code, wparam, lparam) }
 }
