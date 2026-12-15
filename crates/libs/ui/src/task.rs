@@ -6,6 +6,9 @@ use std::task::{Context as PollContext, Poll, Wake};
 
 type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;
 
+/// Cleared when a task is dropped, so its result is not delivered.
+pub(crate) type Live = Rc<Cell<bool>>;
+
 /// Runs a window's futures on its UI thread against a clock the host advances.
 ///
 /// Wakers may be called from any thread. They record the task as ready and call the host's
@@ -88,6 +91,7 @@ impl Executor {
         Task {
             id,
             shared: Rc::downgrade(&self.0),
+            live: None,
         }
     }
 
@@ -168,9 +172,15 @@ impl Executor {
 pub struct Task {
     id: u64,
     shared: std::rc::Weak<Shared>,
+    live: Option<Live>,
 }
 
 impl Task {
+    pub(crate) fn live(mut self, live: Live) -> Self {
+        self.live = Some(live);
+        self
+    }
+
     /// Lets the future run until it completes or the window closes.
     pub fn detach(self) {
         std::mem::forget(self);
@@ -179,6 +189,9 @@ impl Task {
 
 impl Drop for Task {
     fn drop(&mut self) {
+        if let Some(live) = &self.live {
+            live.set(false);
+        }
         let Some(shared) = self.shared.upgrade() else {
             return;
         };

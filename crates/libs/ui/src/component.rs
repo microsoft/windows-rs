@@ -40,17 +40,42 @@ impl<T> Clone for Callback<T> {
     }
 }
 
-pub(crate) type Queue<M> = Rc<RefCell<VecDeque<M>>>;
+pub(crate) type Queue<M> = Rc<RefCell<VecDeque<Queued<M>>>>;
+
+/// A message waiting for [`update`](Component::update).
+pub(crate) struct Queued<M> {
+    message: M,
+    /// For a task's result, whether its [`Task`] is still held.
+    live: Option<Live>,
+}
+
+impl<M> Queued<M> {
+    #[cfg(test)]
+    pub(crate) fn new(message: M) -> Self {
+        Self {
+            message,
+            live: None,
+        }
+    }
+
+    /// The message, unless it is the result of a task that has since been dropped.
+    pub(crate) fn wanted(self) -> Option<M> {
+        match self.live {
+            Some(live) if !live.get() => None,
+            _ => Some(self.message),
+        }
+    }
+}
 
 /// Delivers a component's messages, mapped into its parent's when it is a child.
-type Sink<M> = Rc<dyn Fn(M)>;
+type Sink<M> = Rc<dyn Fn(M, Option<Live>)>;
 
 /// Finds a component's state from the root component's.
 type Lens = Rc<dyn for<'a> Fn(&'a dyn Any) -> &'a dyn Any>;
 
 pub(crate) fn sink<M: 'static>(queue: &Queue<M>) -> Sink<M> {
     let queue = Rc::clone(queue);
-    Rc::new(move |message| queue.borrow_mut().push_back(message))
+    Rc::new(move |message, live| queue.borrow_mut().push_back(Queued { message, live }))
 }
 
 /// Creates callbacks that raise a component's messages.
@@ -85,13 +110,13 @@ impl<C: Component + ?Sized> ViewContext<C> {
         C::Message: Clone,
     {
         let sink = Rc::clone(&self.sink);
-        Callback::new(move |()| sink(message.clone()))
+        Callback::new(move |()| sink(message.clone(), None))
     }
 
     /// Returns a callback that maps its argument to a message.
     pub fn callback<T>(&self, map: impl Fn(T) -> C::Message + 'static) -> Callback<T> {
         let sink = Rc::clone(&self.sink);
-        Callback::new(move |value| sink(map(value)))
+        Callback::new(move |value| sink(map(value), None))
     }
 }
 
@@ -109,7 +134,7 @@ impl<C: Component> ViewContext<C> {
         let sink = Rc::clone(&self.sink);
         let parent = Rc::clone(&self.state);
         ViewContext {
-            sink: Rc::new(move |message| sink(map(message))),
+            sink: Rc::new(move |message, live| sink(map(message), live)),
             state: Rc::new(move |root| state(parent(root).downcast_ref().unwrap())),
         }
     }
@@ -162,7 +187,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         let sink = Rc::clone(&self.sink);
         Context {
             executor: self.executor,
-            sink: Rc::new(move |message| sink(map(message))),
+            sink: Rc::new(move |message, live| sink(map(message), live)),
             focus: self.focus,
             exit: self.exit,
         }
@@ -184,10 +209,15 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     }
 
     /// Runs a future and delivers its output as a message. Dropping the returned task cancels
-    /// the future, so keep it in the component for as long as the result is wanted.
+    /// the future and discards its output if that is still waiting to be delivered, so keep the
+    /// task in the component for as long as the result is wanted.
     pub fn spawn(&self, future: impl Future<Output = C::Message> + 'static) -> Task {
         let sink = Rc::clone(&self.sink);
-        self.executor.spawn(async move { sink(future.await) })
+        let live = Rc::new(Cell::new(true));
+        let result = Rc::clone(&live);
+        self.executor
+            .spawn(async move { sink(future.await, Some(result)) })
+            .live(live)
     }
 
     /// Returns a future that completes after `duration` has elapsed on the window's clock.

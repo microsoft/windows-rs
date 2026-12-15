@@ -308,21 +308,23 @@ Design rules:
   paint and hit targets, take the wheel innermost-first until a view reaches its end, and reveal
   keyboard focus. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
   deactivation closes it; its content draws over everything and only the topmost popup takes input
-  and Tab/arrow focus.
+  and Tab/arrow focus. Content is built only while open (`popup_with`; `popup` takes it built), so a
+  closed ComboBox does not declare its options.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text and
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
   UTF-8 bytes. IME uses IMM32 inline composition.
-- Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task` that
-  cancels on drop), `timer`, and `background`. The single-threaded executor in `task.rs` runs on a
-  clock the host passes to `Ui::tick`; the core never reads the real clock, so tests use virtual
-  instants. The Windows host ticks in each frame, posts `WM_APP` from wakers to a message-only
-  window, and sets a Win32 timer on it for `Ui::deadline`; that window also owns the clipboard, so
-  none of them depends on a declared window. Drop removed futures outside executor borrows. A turn
-  (`Ui::update`, `Ui::tick`) delivers the queued messages, polls the tasks ready at its start once,
-  and delivers their messages; work raised meanwhile waits for the next turn and `Ui::busy` makes
-  the host render again after pending input, so a self-waking task or message chain cannot starve
-  input or drawing.
+- Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`;
+  dropping it cancels the future and discards its result if still queued, checked at delivery since
+  an earlier message in the batch may drop it), `timer`, and `background`. The single-threaded
+  executor in `task.rs` runs on a clock the host passes to `Ui::tick`; the core never reads the real
+  clock, so tests use virtual instants. The Windows host ticks in each frame, posts `WM_APP` from
+  wakers to a message-only window, and sets a Win32 timer on it for `Ui::deadline`; that window also
+  owns the clipboard, so none of them depends on a declared window. Drop removed futures outside
+  executor borrows. A turn (`Ui::update`, `Ui::tick`) delivers the queued messages, polls the tasks
+  ready at its start once, and delivers their messages; work raised meanwhile waits for the next
+  turn and `Ui::busy` makes the host render again after pending input, so a self-waking task or
+  message chain cannot starve input or drawing.
 - The Windows backend owns its window class, window procedure, and frame loop
   (`backend/windows/window.rs`), not windows-window: the host receives messages from
   `WM_NCCREATE`, and the loop renders after every message. It waits with
@@ -631,7 +633,13 @@ and list row states, or clipping of overflow along a stack's own direction; a `F
 less than its minimum, and a dialog keeps its 320 minimum width in a narrower window (clipped,
 not shrunk). Touch drag does not pan (pen and touch arrive as promoted mouse messages).
 Element ids are window-wide `&'static str`s, so instances of one child component cannot give
-their elements distinct ids for focus requests and automation.
+their elements distinct ids for focus requests and automation. Field state (undo, selection,
+scroll) lives in the retained node, so it lasts only while the field is declared: Notes loses a
+note's undo history when another note is shown. An editor that keeps it needs an app-owned
+document/session type; do not keep hidden editors laid out to retain it. Each message batch
+rebuilds the whole view and the visible list rows (a review probe counted 1,000 row builds for
+100 unrelated label updates on a 10-row viewport); measure a subtree boundary with explicit inputs
+before adding caching or a dependency graph. An expander builds its content while collapsed.
 No dirty rectangles: a dense full frame costs about 1.3 ms at 1280x800 and 2.3 ms at 4K of CPU
 record plus `EndDraw`, so revisit only for a measured animation or power workload. Theme font names
 and icon code points are Windows strings; another backend needs a font mapping. Images draw with

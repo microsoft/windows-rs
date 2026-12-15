@@ -335,7 +335,8 @@ impl Component for Notes {
     }
 }
 
-/// A scrolling editor for a note, keyed by note so undo history and scrolling stay with it.
+/// A scrolling editor for a note. The key keeps one note's undo history and scroll position from
+/// carrying over to another; they last only while the editor is shown.
 fn note_editor(note: &Note, cx: &mut ViewContext<Notes>) -> ScrollView {
     let id = note.id;
     scroll_view(

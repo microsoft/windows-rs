@@ -12,6 +12,8 @@ pub(super) enum ClockMessage {
     After(u64),
     Detach(u64),
     Cancel,
+    /// Starts a detached task that raises `Cancel` after the given milliseconds.
+    CancelAfter(u64),
     /// Doubles the value on another thread once the receiver gets a message.
     Background(u64, std::sync::mpsc::Receiver<()>),
     /// Starts a task that wakes itself on every poll and never finishes, counting its polls.
@@ -45,6 +47,15 @@ impl Component for Clock {
             ClockMessage::After(ms) => self.tasks.push(Self::after(context, ms)),
             ClockMessage::Detach(ms) => Self::after(context, ms).detach(),
             ClockMessage::Cancel => self.tasks.clear(),
+            ClockMessage::CancelAfter(ms) => {
+                let timer = context.timer(Duration::from_millis(ms));
+                context
+                    .spawn(async move {
+                        timer.await;
+                        ClockMessage::Cancel
+                    })
+                    .detach();
+            }
             ClockMessage::Background(value, gate) => {
                 let work = context.background(move || {
                     gate.recv().unwrap();
@@ -123,6 +134,24 @@ fn dropping_a_task_cancels_it_and_detaching_lets_it_finish() {
     ui.tick(at(50));
     assert_eq!(ui.component().log, [20]);
     assert_eq!(ui.deadline(), None);
+}
+
+#[test]
+fn dropping_a_task_discards_its_result_waiting_in_the_queue() {
+    let mut ui = clock(&[10]);
+    ui.queue(ClockMessage::CancelAfter(5));
+    ui.update();
+    // Both timers expire in one turn, so Cancel and the held task's result are queued together
+    // and Cancel drops the task before its result is delivered.
+    ui.tick(at(10));
+    assert!(ui.component().log.is_empty());
+    assert!(!ui.busy());
+    // A detached task's result is still delivered.
+    ui.queue(ClockMessage::Detach(10));
+    ui.queue(ClockMessage::CancelAfter(5));
+    ui.update();
+    ui.tick(at(20));
+    assert_eq!(ui.component().log, [10]);
 }
 
 #[test]

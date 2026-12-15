@@ -127,7 +127,8 @@ pub(crate) struct WindowData {
 
 pub(crate) struct PopupData {
     pub anchor: Element,
-    pub content: Element,
+    /// Called only while the popup is open.
+    pub content: Box<dyn FnOnce() -> Element>,
     pub modal: bool,
     pub on_dismiss: Option<Callback<()>>,
 }
@@ -875,11 +876,21 @@ framed!(Popup);
 
 /// Creates a popup. Its size and position in the layout are the anchor's.
 pub fn popup(anchor: impl Into<Element>, content: impl Into<Element>) -> Popup {
+    let content = content.into();
+    popup_with(anchor, move || content)
+}
+
+/// Creates a popup whose content is built only while it is open, for content that is costly to
+/// declare, such as a long list of items.
+pub fn popup_with(
+    anchor: impl Into<Element>,
+    content: impl FnOnce() -> Element + 'static,
+) -> Popup {
     Popup {
         frame: Frame::default(),
         data: PopupData {
             anchor: anchor.into(),
-            content: content.into(),
+            content: Box::new(content),
             modal: false,
             on_dismiss: None,
         },
@@ -919,7 +930,10 @@ pub fn modal(content: impl Into<Element>) -> Modal {
         frame: Frame::default(),
         data: PopupData {
             anchor: column().into(),
-            content: content.into(),
+            content: {
+                let content = content.into();
+                Box::new(move || content)
+            },
             modal: true,
             on_dismiss: None,
         },
@@ -944,7 +958,8 @@ impl From<Modal> for Element {
             mut data,
         } = value;
         let key = frame.key.take();
-        data.content = frame.apply(data.content);
+        let content = data.content;
+        data.content = Box::new(move || frame.apply(content()));
         Frame {
             key,
             ..Frame::default()

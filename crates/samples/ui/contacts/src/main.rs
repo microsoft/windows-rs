@@ -89,7 +89,11 @@ impl Component for Contacts {
     fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
             Message::Filter(filter) => self.filter = filter,
-            Message::Select(row) => self.selected = Some(self.contacts[self.visible[row]].id),
+            // Selection does not change which contacts are visible.
+            Message::Select(row) => {
+                self.selected = Some(self.contacts[self.visible[row]].id);
+                return;
+            }
             Message::Rename(name) => {
                 if let Some(index) = self.selected() {
                     self.contacts[index].name = name;

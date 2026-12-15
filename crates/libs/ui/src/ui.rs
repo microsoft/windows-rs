@@ -225,9 +225,12 @@ impl<C: Component> Ui<C> {
             }
         }
         loop {
-            let message = self.queue.borrow_mut().pop_front();
-            let Some(message) = message else {
+            let queued = self.queue.borrow_mut().pop_front();
+            let Some(queued) = queued else {
                 break;
+            };
+            let Some(message) = queued.wanted() else {
+                continue;
             };
             let mut context =
                 Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
@@ -902,10 +905,14 @@ impl<C: Component> Ui<C> {
 
     fn deliver(&mut self) {
         let messages = std::mem::take(&mut *self.queue.borrow_mut());
-        for message in messages {
+        for queued in messages {
             if self.exit.get() {
                 return;
             }
+            // Checked here, not when taken: an earlier message in the batch may drop the task.
+            let Some(message) = queued.wanted() else {
+                continue;
+            };
             let mut context =
                 Context::new(&self.executor, &self.queue, &self.focus_request, &self.exit);
             self.component
@@ -1179,7 +1186,7 @@ impl<C: Component> Ui<C> {
 
     #[cfg(test)]
     pub fn queue(&self, message: C::Message) {
-        self.queue.borrow_mut().push_back(message);
+        self.queue.borrow_mut().push_back(Queued::new(message));
     }
 }
 

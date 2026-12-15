@@ -62,54 +62,10 @@ impl From<ComboBox> for Element {
             .child(icon(CHEVRON_DOWN_GLYPH).size(12.0));
         let button = pressable(button, None);
 
-        let items = value.items.into_iter().enumerate().map(|(index, text)| {
-            let selected = value.selected == Some(index);
-            let item = row()
-                .spacing(8.0)
-                .padding_xy(0.0, 5.0)
-                .align(Align::Center)
-                .min_height(32.0)
-                .corner_radius(4.0)
-                .style(Style::new().foreground(Color::Text))
-                .hover(Style::new().fill(Color::SubtleFillHover))
-                .pressed(
-                    Style::new()
-                        .fill(Color::SubtleFillPressed)
-                        .foreground(Color::TextSecondary),
-                )
-                .child(pill(selected))
-                .child(label(text));
-            let item = if selected {
-                item.style(
-                    Style::new()
-                        .fill(Color::SubtleFillPressed)
-                        .foreground(Color::Text),
-                )
-            } else {
-                item
-            };
-            let on_select = value.on_select.clone();
-            item.role(Role::ListItem(selected))
-                .on_click(Callback::new(move |()| {
-                    if let Some(callback) = &on_select {
-                        callback.call(index);
-                    }
-                }))
-        });
-        let list = column()
-            .width(Length::Fill(1.0))
-            .corner_radius(8.0)
-            .style(
-                Style::new()
-                    .fill(Color::Surface)
-                    .stroke(Color::SurfaceStroke),
-            )
-            // The padding is inside the scroll view, so it does not clip the items' focus rings.
-            .child(
-                scroll_view(column().padding(4.0).spacing(2.0).children(items))
-                    .height(Length::Fill(1.0)),
-            );
-        let mut popup = popup(button, list)
+        let (items, selected, on_select) = (value.items, value.selected, value.on_select);
+        // Built only while open, so a long list costs nothing while the combo box is closed.
+        let list = move || options(items, selected, on_select);
+        let mut popup = popup_with(button, list)
             .role(Role::ComboBox)
             .value(text.unwrap_or_default());
         if let Some(name) = name {
@@ -117,6 +73,62 @@ impl From<ComboBox> for Element {
         }
         value.frame.apply(popup)
     }
+}
+
+/// The open list of a combo box.
+fn options(
+    items: Vec<String>,
+    selected: Option<usize>,
+    on_select: Option<Callback<usize>>,
+) -> Element {
+    let items = items.into_iter().enumerate().map(|(index, text)| {
+        let selected = selected == Some(index);
+        let item = row()
+            .spacing(8.0)
+            .padding_xy(0.0, 5.0)
+            .align(Align::Center)
+            .min_height(32.0)
+            .corner_radius(4.0)
+            .style(Style::new().foreground(Color::Text))
+            .hover(Style::new().fill(Color::SubtleFillHover))
+            .pressed(
+                Style::new()
+                    .fill(Color::SubtleFillPressed)
+                    .foreground(Color::TextSecondary),
+            )
+            .child(pill(selected))
+            .child(label(text));
+        let item = if selected {
+            item.style(
+                Style::new()
+                    .fill(Color::SubtleFillPressed)
+                    .foreground(Color::Text),
+            )
+        } else {
+            item
+        };
+        let on_select = on_select.clone();
+        item.role(Role::ListItem(selected))
+            .on_click(Callback::new(move |()| {
+                if let Some(callback) = &on_select {
+                    callback.call(index);
+                }
+            }))
+    });
+    column()
+        .width(Length::Fill(1.0))
+        .corner_radius(8.0)
+        .style(
+            Style::new()
+                .fill(Color::Surface)
+                .stroke(Color::SurfaceStroke),
+        )
+        // The padding is inside the scroll view, so it does not clip the items' focus rings.
+        .child(
+            scroll_view(column().padding(4.0).spacing(2.0).children(items))
+                .height(Length::Fill(1.0)),
+        )
+        .into()
 }
 
 /// The accent mark beside a selected item, or the same space for others.

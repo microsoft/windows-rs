@@ -91,10 +91,12 @@ impl Component for Contacts {
     fn update(&mut self, message: Message, _: &ComponentContext<Self>) {
         match message {
             Message::Filter(filter) => self.filter = filter.to_string(),
-            // The list reports no selection when the selected contact is filtered out; keep it.
-            Message::Select(None) => {}
+            // Selection does not change which contacts are visible. The list reports no selection
+            // when the selected contact is filtered out; keep it.
+            Message::Select(None) => return,
             Message::Select(Some(row)) => {
                 self.selected = Some(self.contacts[self.visible[row]].id);
+                return;
             }
             Message::Rename(name) => {
                 if let Some(index) = self.selected() {

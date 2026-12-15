@@ -118,6 +118,33 @@ fn popup_opens_from_its_anchor_and_closes_when_an_item_is_invoked() {
 }
 
 #[test]
+fn popup_with_builds_its_content_only_while_open() {
+    static BUILDS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let mut ui = popper(|cx| {
+        let deep = item("Deep", 20, cx);
+        popup_with(anchor(), move || {
+            BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            deep
+        })
+        .into()
+    });
+    let builds = || BUILDS.load(std::sync::atomic::Ordering::Relaxed);
+    ui.queue(0);
+    present(&mut ui);
+    assert_eq!(builds(), 0);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(builds(), 1);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    ui.queue(0);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(builds(), 1);
+}
+
+#[test]
 fn press_outside_a_popup_only_closes_it() {
     let mut ui = popper(menu);
     click_at(&mut ui, Vector2::new(50.0, 60.0));

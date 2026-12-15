@@ -460,7 +460,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             state.open |= modal;
             let mut elements = vec![anchor];
             if state.open {
-                elements.push(content);
+                elements.push(content());
             }
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, elements, ids, enabled);
