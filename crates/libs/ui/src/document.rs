@@ -9,18 +9,21 @@ use std::rc::Weak;
 /// Paragraphs are grouped in chunks whose offsets and positions are relative to the chunk, so a
 /// document made from an edit shares the chunks the edit leaves unchanged with the old one, and
 /// its cost follows the size of the edit rather than the number of paragraphs.
+///
+/// A large wrapped text is measured from the top: a document shapes the paragraphs costing about
+/// [`FIRST`] when it is made and estimates the height of the rest from them. Queries that reach
+/// past the measured paragraphs measure up to what they need, and [`measure`](Self::measure)
+/// measures the next [`BATCH`], so the first frame does not wait for the whole text. Measured
+/// paragraphs keep their positions; only the estimated height of the rest changes.
 pub(crate) struct Document {
     text: Rope,
-    chunks: Vec<Placed>,
-    /// The number of paragraphs.
-    count: usize,
+    measured: RefCell<Measured>,
     /// The underlined range, which an edit that keeps the text may still move.
     underline: Option<Range<usize>>,
     wrap: bool,
     width: f32,
     /// The height of a line in the font, without fallback fonts.
     line_height: f32,
-    size: Vector2,
     text_system: TextSystem,
     /// The paragraphs holding layouts, oldest first, shared by the documents made from one
     /// another. Layouts take far more memory than the text, so only the last [`CACHED`] are
@@ -30,6 +33,29 @@ pub(crate) struct Document {
 
 /// How many paragraph layouts a document keeps: more than fit in a window.
 const CACHED: usize = 256;
+
+/// The cost of shaping a paragraph apart from its text, in bytes of text: about 2 us, as much as
+/// 80 bytes of text.
+pub(crate) const PARAGRAPH_COST: usize = 80;
+
+/// How much text a new wrapped document measures before the rest is estimated, in bytes plus
+/// [`PARAGRAPH_COST`] for each paragraph.
+pub(crate) const FIRST: usize = 64 * 1024;
+
+/// How much text a document measures at a time past the measured paragraphs, as for [`FIRST`]:
+/// about 7 ms of shaping on 8 threads, so a frame that measures a batch is not dropped.
+pub(crate) const BATCH: usize = 256 * 1024;
+
+/// The paragraphs measured so far, placed in chunks.
+struct Measured {
+    chunks: Vec<Placed>,
+    /// The number of paragraphs.
+    count: usize,
+    /// The width of the widest paragraph and the height of all of them.
+    size: Vector2,
+    /// Where the text not yet measured starts: the end of the text once it is all measured.
+    end: usize,
+}
 
 /// How many paragraphs a chunk holds: an edit rebuilds the chunks it touches, and a document is
 /// placed one chunk at a time.
@@ -234,35 +260,54 @@ impl Document {
         );
         let rewrap = wrap.then_some(line_height);
         let old = old.filter(|old| old.wrap == wrap);
+        if let Some(old) = old.filter(|old| old.pending()) {
+            old.measure_past_change(&text);
+        }
         // At another width the old paragraphs are wrapped at it first, so the edit below reuses
         // them as at the same width. Without wrapping, the width does not change the lines.
         let rewrapped = old
             .filter(|old| wrap && old.width != width)
             .map(|old| old.at_width(width));
         let old = rewrapped.as_ref().or(old);
-        let (head, tail) = match old {
+        let (head, mut tail) = match old {
             Some(old) => old.reusable(&text, underline.as_ref()),
             None => (0, 0),
         };
         let reuse = |p: Paragraph| (p.start, Some(p.shaped));
+        let measured = old.map(|old| old.measured.borrow());
+        let measured = measured.as_deref();
 
-        let old_count = old.map_or(0, |old| old.count);
-        let removed = old_count - tail;
+        let old_count = measured.map_or(0, |measured| measured.count);
+        let mut removed = old_count - tail;
         let shift = text.len() as isize - old.map_or(0, |old| old.text.len() as isize);
         let moved = |old: &Self, index: usize| old.start(index).wrapping_add_signed(shift);
-        let middle_end = old
-            .filter(|_| tail > 0)
-            .map_or(text.len(), |old| moved(old, removed));
+        // The text the old document has not measured is unchanged and stays unmeasured.
+        let mut end = measured.map_or(text.len(), |measured| {
+            measured.end.wrapping_add_signed(shift)
+        });
         let start = old.map_or(0, |old| old.end_of(head));
+        let mut middle_end = old
+            .filter(|_| tail > 0)
+            .map_or(end, |old| moved(old, removed));
+        // A large changed text is measured from its start and the rest is estimated. The
+        // paragraphs after it are measured again later unless they hold more text than it.
+        if wrap && end - middle_end < middle_end - start {
+            let cut = cut(&text, start, middle_end, FIRST);
+            if cut < middle_end {
+                (tail, removed) = (0, old_count);
+                (middle_end, end) = (cut, cut);
+            }
+        }
         let mut middle = vec![(start, None)];
         middle.extend(breaks(&text, start..middle_end).map(|start| (start, None)));
-        if tail > 0 {
+        // The paragraph after the middle starts at its end.
+        if tail > 0 || middle_end < text.len() {
             middle.pop();
         }
 
         // The old chunks holding changed paragraphs are rebuilt, with a neighbor if they would
         // be small.
-        let rebuilt = match old {
+        let rebuilt = match measured {
             None => 0..0,
             Some(old) => {
                 let first = old.chunk_of(head);
@@ -289,7 +334,7 @@ impl Document {
                 rebuilt
             }
         };
-        let (from, to) = match old {
+        let (from, to) = match measured {
             Some(old) => (
                 old.chunks
                     .get(rebuilt.start)
@@ -313,13 +358,13 @@ impl Document {
         }
         let layout_end = old
             .filter(|_| to < old_count)
-            .map_or(text.len(), |old| moved(old, to));
+            .map_or(end, |old| moved(old, to));
 
-        let end = |index: usize| layout.get(index + 1).map_or(layout_end, |next| next.0);
+        let paragraph_end = |index: usize| layout.get(index + 1).map_or(layout_end, |next| next.0);
         let slices: Vec<_> = (0..layout.len())
             .filter(|&index| layout[index].1.is_none())
             .map(|index| {
-                let (start, end) = (layout[index].0, end(index));
+                let (start, end) = (layout[index].0, paragraph_end(index));
                 (text.slice(start..end), runs(underline.as_ref(), start, end))
             })
             .collect();
@@ -339,42 +384,57 @@ impl Document {
         release(&mut cached.borrow_mut());
 
         let fresh = chunks(paragraphs, layout_end);
-        let kept = |range: Range<usize>| {
-            old.into_iter()
-                .flat_map(move |old| old.chunks[range.clone()].iter())
-                .map(|placed| placed.chunk.clone())
+        let kept = |range: Range<usize>| -> Vec<Rc<Chunk>> {
+            let chunks = measured.map_or(&[][..], |measured| &measured.chunks[range]);
+            chunks.iter().map(|placed| placed.chunk.clone()).collect()
         };
+        let old_chunks = measured.map_or(0, |measured| measured.chunks.len());
         let all = kept(0..rebuilt.start)
+            .into_iter()
             .chain(fresh)
-            .chain(kept(rebuilt.end..old.map_or(0, |old| old.chunks.len())));
-        let (chunks, count, size) = place(all);
-        debug_assert_eq!(
-            chunks
-                .last()
-                .map_or(0, |placed| placed.start + placed.chunk.len),
-            text.len()
-        );
+            .chain(kept(rebuilt.end..old_chunks));
+        let measured = Measured::new(all);
+        debug_assert_eq!(measured.end, end);
 
         Self {
             text,
-            chunks,
-            count,
+            measured: RefCell::new(measured),
             underline,
             wrap,
             width,
             line_height,
-            size,
             text_system: text_system.clone(),
             cached,
         }
+    }
+
+    /// Measures the paragraphs past the change from this document's text to `text`, so that the
+    /// text this document has not measured is unchanged in `text`. The break before it is then
+    /// unchanged too, so it still starts a paragraph. It is shaped later with the new underline.
+    fn measure_past_change(&self, text: &Rope) {
+        let (old, new) = (&self.text, text);
+        // The common prefix and suffix can overlap when the change repeats the text around it.
+        // The suffix must not reach into the prefix, or the measured paragraphs reused before
+        // the change could end past the unmeasured text in `text`.
+        let prefix = old.common_prefix(new);
+        // Unchanged text (a new width or underline) keeps the unmeasured text where it is.
+        if prefix == old.len() && prefix == new.len() {
+            return;
+        }
+        let suffix = (old.common_suffix(new))
+            .min(old.len() - prefix)
+            .min(new.len() - prefix);
+        let changed = old.len() - suffix;
+        self.measure_until(|measured| measured.end > changed);
     }
 
     /// The document wrapped at another width. A chunk whose paragraphs all keep their lines at
     /// `width` is shared; in the others, each paragraph keeps its lines, wraps from its break
     /// opportunities, or is shaped again.
     fn at_width(&self, width: f32) -> Self {
+        let measured = self.measured.borrow();
         let mut shape = Vec::new();
-        let wrapped: Vec<_> = self
+        let wrapped: Vec<_> = measured
             .chunks
             .iter()
             .map(|placed| {
@@ -412,43 +472,103 @@ impl Document {
         drop(slices);
 
         let mut shaped = shaped.into_iter();
-        let all = self.chunks.iter().zip(wrapped).map(|(placed, wrapped)| {
-            let Some(wrapped) = wrapped else {
-                return placed.chunk.clone();
-            };
-            let paragraphs = placed
-                .chunk
-                .paragraphs
-                .iter()
-                .zip(wrapped)
-                .map(|(p, wrapped)| {
-                    let shaped =
-                        wrapped.unwrap_or_else(|| cache(&self.cached, shaped.next().unwrap()));
-                    (p.start, shaped)
-                });
-            Chunk::new(paragraphs, placed.chunk.len)
-        });
-        let (chunks, count, size) = place(all);
+        let all = measured
+            .chunks
+            .iter()
+            .zip(wrapped)
+            .map(|(placed, wrapped)| {
+                let Some(wrapped) = wrapped else {
+                    return placed.chunk.clone();
+                };
+                let paragraphs = placed
+                    .chunk
+                    .paragraphs
+                    .iter()
+                    .zip(wrapped)
+                    .map(|(p, wrapped)| {
+                        let shaped =
+                            wrapped.unwrap_or_else(|| cache(&self.cached, shaped.next().unwrap()));
+                        (p.start, shaped)
+                    });
+                Chunk::new(paragraphs, placed.chunk.len)
+            });
+        let wrapped = Measured::new(all);
+        debug_assert_eq!(wrapped.end, measured.end);
         release(&mut self.cached.borrow_mut());
 
         Self {
             text: self.text.clone(),
-            chunks,
-            count,
+            measured: RefCell::new(wrapped),
             underline: self.underline.clone(),
             wrap: true,
             width,
             line_height: self.line_height,
-            size,
             text_system: self.text_system.clone(),
             cached: self.cached.clone(),
+        }
+    }
+
+    /// Whether part of the text is not measured yet, so its height is estimated.
+    pub fn pending(&self) -> bool {
+        self.measured.borrow().end < self.text.len()
+    }
+
+    /// Measures the next [`BATCH`] of the text not measured yet.
+    pub fn measure(&self) {
+        if !self.pending() {
+            return;
+        }
+        let mut measured = self.measured.borrow_mut();
+        let start = measured.end;
+        let end = cut(&self.text, start, self.text.len(), BATCH);
+        let mut starts = vec![start];
+        starts.extend(breaks(&self.text, start..end));
+        // The last break starts the next paragraph, unless it ends the text.
+        if end < self.text.len() {
+            starts.pop();
+        }
+        let slices: Vec<_> = (0..starts.len())
+            .map(|index| {
+                let (start, end) = (starts[index], starts.get(index + 1).copied().unwrap_or(end));
+                let runs = runs(self.underline.as_ref(), start, end);
+                (self.text.slice(start..end), runs)
+            })
+            .collect();
+        let rewrap = self.wrap.then_some(self.line_height);
+        let shaped = shape_all(&self.text_system, &slices, self.wrap, self.width, rewrap);
+        drop(slices);
+        let paragraphs = starts
+            .into_iter()
+            .zip(shaped)
+            .map(|(start, shaped)| (start, cache(&self.cached, shaped)))
+            .collect();
+        for chunk in chunks(paragraphs, end) {
+            measured.push(chunk);
+        }
+        drop(measured);
+        release(&mut self.cached.borrow_mut());
+    }
+
+    /// Measures until `done` is true of the measured paragraphs or the text is all measured.
+    fn measure_until(&self, done: impl Fn(&Measured) -> bool) {
+        while self.pending() && !done(&self.measured.borrow()) {
+            self.measure();
         }
     }
 
     /// The paragraphs, placed in the document.
     #[cfg(test)]
     pub fn paragraphs(&self) -> Vec<Paragraph> {
-        (0..self.count).map(|index| self.paragraph(index)).collect()
+        self.measure_until(|_| false);
+        let count = self.measured.borrow().count;
+        (0..count).map(|index| self.paragraph(index)).collect()
+    }
+
+    /// How many paragraphs and bytes of text are measured.
+    #[cfg(test)]
+    pub fn measured(&self) -> (usize, usize) {
+        let measured = self.measured.borrow();
+        (measured.count, measured.end)
     }
 
     /// How many paragraphs hold layouts.
@@ -474,27 +594,23 @@ impl Document {
     /// How many chunks the paragraphs are grouped in.
     #[cfg(test)]
     pub fn chunk_count(&self) -> usize {
-        self.chunks.len()
+        self.measured.borrow().chunks.len()
     }
 
     /// The paragraph count of the smallest chunk.
     #[cfg(test)]
     pub fn smallest_chunk(&self) -> usize {
-        let sizes = self
-            .chunks
-            .iter()
-            .map(|placed| placed.chunk.paragraphs.len());
+        let measured = self.measured.borrow();
+        let sizes = (measured.chunks.iter()).map(|placed| placed.chunk.paragraphs.len());
         sizes.min().unwrap_or(0)
     }
 
     /// Whether two documents share the chunk holding a paragraph.
     #[cfg(test)]
     pub fn shares_chunk(&self, other: &Self, index: usize) -> bool {
-        let chunk = &self.chunks[self.chunk_of(index)].chunk;
-        other
-            .chunks
-            .iter()
-            .any(|placed| Rc::ptr_eq(&placed.chunk, chunk))
+        let measured = self.measured.borrow();
+        let chunk = &measured.chunks[measured.chunk_of(index)].chunk;
+        (other.measured.borrow().chunks.iter()).any(|placed| Rc::ptr_eq(&placed.chunk, chunk))
     }
 
     /// The layout of a paragraph, shaping it again if it was released.
@@ -539,7 +655,8 @@ impl Document {
 
         // A paragraph before the change keeps its offsets. It must end with its break, and a
         // carriage return at the change could join a line feed inserted after it.
-        let last = self.count - 1;
+        let count = self.measured.borrow().count;
+        let last = count - 1;
         let before = self.partition_point(|start, _, _| start < prefix);
         let mut head = before.saturating_sub(1).min(last);
         if head < last && self.end(head) == prefix && self.text.char_before(prefix) != Some('\r') {
@@ -569,52 +686,36 @@ impl Document {
             .partition_point(|start, _, _| start < changed)
             .max(head);
         let mut index = tail;
-        while index < self.count && self.start(index) < changed + 4 {
+        while index < count && self.start(index) < changed + 4 {
             let start = self.start(index).wrapping_add_signed(shift);
             if start != 0 && !break_before(text, start) {
                 tail = index + 1;
             }
             index += 1;
         }
-        (head, self.count - tail)
+        (head, count - tail)
     }
 
-    /// The index of the chunk holding a paragraph.
-    fn chunk_of(&self, index: usize) -> usize {
-        self.chunks.partition_point(|placed| placed.first <= index) - 1
-    }
-
-    /// A paragraph, placed in the document.
+    /// A measured paragraph, placed in the document.
     pub fn paragraph(&self, index: usize) -> Paragraph {
-        let placed = &self.chunks[self.chunk_of(index)];
-        let p = &placed.chunk.paragraphs[index - placed.first];
-        Paragraph {
-            start: placed.start + p.start,
-            top: placed.top + p.top,
-            shaped: p.shaped.clone(),
-        }
+        self.measured.borrow().paragraph(index)
     }
 
-    /// The number of paragraphs before the first for which `pred` is false, given each
+    /// The number of measured paragraphs before the first for which `pred` is false, given each
     /// paragraph's start, top, and height. `pred` must be true for a prefix of the paragraphs.
     fn partition_point(&self, pred: impl Fn(usize, f32, f32) -> bool) -> usize {
-        let chunk = self.chunks.partition_point(|placed| {
-            let p = placed.chunk.paragraphs.last().unwrap();
-            pred(placed.start + p.start, placed.top + p.top, p.height())
-        });
-        let Some(placed) = self.chunks.get(chunk) else {
-            return self.count;
-        };
-        let paragraphs = &placed.chunk.paragraphs;
-        placed.first
-            + paragraphs
-                .partition_point(|p| pred(placed.start + p.start, placed.top + p.top, p.height()))
+        self.measured.borrow().partition_point(pred)
     }
 
-    /// The offset of the first character of a paragraph.
+    /// The offset of the first character of a measured paragraph.
     fn start(&self, index: usize) -> usize {
-        let placed = &self.chunks[self.chunk_of(index)];
-        placed.start + placed.chunk.paragraphs[index - placed.first].start
+        self.measured.borrow().paragraph(index).start
+    }
+
+    /// Whether a paragraph exists, measuring up to it if needed.
+    fn has(&self, index: usize) -> bool {
+        self.measure_until(|measured| measured.count > index);
+        index < self.measured.borrow().count
     }
 
     /// The offset where the paragraphs after the first `count` start.
@@ -627,26 +728,38 @@ impl Document {
     }
 
     /// The width of the widest line including trailing whitespace, and the height of all lines.
+    /// The height of text not measured yet is estimated from the measured text, and the width
+    /// covers only the measured lines.
     pub fn size(&self) -> Vector2 {
-        self.size
+        let measured = self.measured.borrow();
+        let rest = (self.text.len() - measured.end) as f32;
+        let estimate = if rest > 0.0 {
+            rest * measured.size.y / measured.end as f32
+        } else {
+            0.0
+        };
+        Vector2::new(measured.size.x, measured.size.y + estimate)
     }
 
-    /// The offset after the last character of a paragraph.
+    /// The offset after the last character of a measured paragraph.
     pub fn end(&self, index: usize) -> usize {
-        if index + 1 < self.count {
-            self.start(index + 1)
+        let measured = self.measured.borrow();
+        if index + 1 < measured.count {
+            measured.paragraph(index + 1).start
         } else {
-            self.text.len()
+            measured.end
         }
     }
 
     /// The paragraph holding the character at `offset`, or the last paragraph at the end.
     pub fn paragraph_at(&self, offset: usize) -> usize {
+        self.measure_until(|measured| measured.end > offset);
         self.partition_point(|start, _, _| start <= offset) - 1
     }
 
     /// The paragraphs that overlap the band between `top` and `bottom`.
     pub fn visible(&self, top: f32, bottom: f32) -> Range<usize> {
+        self.measure_until(|measured| measured.size.y >= bottom);
         let first = self.partition_point(|_, y, height| y + height <= top);
         let last = self.partition_point(|_, y, _| y < bottom);
         first..last.max(first)
@@ -654,13 +767,14 @@ impl Document {
 
     /// The height of the first line.
     pub fn first_line_height(&self) -> f32 {
-        let first = &self.chunks[0].chunk.paragraphs[0];
+        let first = self.paragraph(0);
         first.lines().first().map_or(0.0, |line| line.height)
     }
 
     /// Every line in text order.
     pub fn lines(&self) -> Vec<LineBox> {
-        (0..self.count)
+        self.measure_until(|_| false);
+        (0..self.measured.borrow().count)
             .flat_map(|paragraph| {
                 (0..self.paragraph(paragraph).lines().len())
                     .map(move |line| self.line(LineIndex { paragraph, line }))
@@ -681,9 +795,11 @@ impl Document {
 
     /// The first line whose bottom is below `y`, or the last line.
     pub fn line_at(&self, y: f32) -> LineIndex {
+        self.measure_until(|measured| measured.size.y > y);
+        let count = self.measured.borrow().count;
         let paragraph = self
             .partition_point(|_, top, height| top + height <= y)
-            .min(self.count - 1);
+            .min(count - 1);
         let p = self.paragraph(paragraph);
         let line = p
             .lines()
@@ -712,7 +828,8 @@ impl Document {
             });
         }
         let paragraph = index.paragraph + 1;
-        (paragraph < self.count).then_some(LineIndex { paragraph, line: 0 })
+        self.has(paragraph)
+            .then_some(LineIndex { paragraph, line: 0 })
     }
 
     /// The caret at the leading or trailing edge of the character starting at `offset`. The
@@ -726,6 +843,7 @@ impl Document {
 
     /// The caret offset nearest a point, as for [`Line::hit`].
     pub fn hit(&self, point: Vector2) -> (usize, bool) {
+        self.measure_until(|measured| measured.size.y > point.y);
         let index = self.partition_point(|_, top, _| top <= point.y).max(1) - 1;
         let paragraph = self.paragraph(index);
         let (offset, trailing) = self
@@ -741,7 +859,8 @@ impl Document {
             return Vec::new();
         }
         let mut rects = Vec::new();
-        for index in self.paragraph_at(range.start)..self.count {
+        let first = self.paragraph_at(range.start);
+        for index in (first..).take_while(|&index| self.has(index)) {
             let paragraph = self.paragraph(index);
             if paragraph.start >= range.end {
                 break;
@@ -782,7 +901,8 @@ impl Document {
 
     /// The clusters ending after `offset`, nearest first.
     pub fn clusters_after(&self, offset: usize) -> impl Iterator<Item = Cluster> + '_ {
-        (self.paragraph_at(offset)..self.count)
+        (self.paragraph_at(offset)..)
+            .take_while(|&index| self.has(index))
             .flat_map(|index| self.clusters_of(index))
             .filter(move |cluster| cluster.range.end > offset)
     }
@@ -800,25 +920,81 @@ fn release(cached: &mut VecDeque<Weak<Shaped>>) {
     }
 }
 
-/// Places chunks one after another, returning them with the paragraph count and the size.
-fn place(chunks: impl Iterator<Item = Rc<Chunk>>) -> (Vec<Placed>, usize, Vector2) {
-    let (mut first, mut start, mut top, mut widest) = (0, 0, 0.0, 0.0f32);
-    let chunks = chunks
-        .map(|chunk| {
-            let placed = Placed {
-                first,
-                start,
-                top,
-                chunk,
-            };
-            first += placed.chunk.paragraphs.len();
-            start += placed.chunk.len;
-            top += placed.chunk.height;
-            widest = widest.max(placed.chunk.width);
-            placed
-        })
-        .collect();
-    (chunks, first, Vector2::new(widest, top))
+impl Measured {
+    /// Chunks placed one after another from the start of the text.
+    fn new(chunks: impl IntoIterator<Item = Rc<Chunk>>) -> Self {
+        let mut measured = Self {
+            chunks: Vec::new(),
+            count: 0,
+            size: Vector2::zero(),
+            end: 0,
+        };
+        for chunk in chunks {
+            measured.push(chunk);
+        }
+        measured
+    }
+
+    /// Places a chunk after the others.
+    fn push(&mut self, chunk: Rc<Chunk>) {
+        let placed = Placed {
+            first: self.count,
+            start: self.end,
+            top: self.size.y,
+            chunk,
+        };
+        self.count += placed.chunk.paragraphs.len();
+        self.end += placed.chunk.len;
+        self.size = Vector2::new(
+            self.size.x.max(placed.chunk.width),
+            self.size.y + placed.chunk.height,
+        );
+        self.chunks.push(placed);
+    }
+
+    /// The index of the chunk holding a paragraph.
+    fn chunk_of(&self, index: usize) -> usize {
+        self.chunks.partition_point(|placed| placed.first <= index) - 1
+    }
+
+    fn paragraph(&self, index: usize) -> Paragraph {
+        let placed = &self.chunks[self.chunk_of(index)];
+        let p = &placed.chunk.paragraphs[index - placed.first];
+        Paragraph {
+            start: placed.start + p.start,
+            top: placed.top + p.top,
+            shaped: p.shaped.clone(),
+        }
+    }
+
+    fn partition_point(&self, pred: impl Fn(usize, f32, f32) -> bool) -> usize {
+        let chunk = self.chunks.partition_point(|placed| {
+            let p = placed.chunk.paragraphs.last().unwrap();
+            pred(placed.start + p.start, placed.top + p.top, p.height())
+        });
+        let Some(placed) = self.chunks.get(chunk) else {
+            return self.count;
+        };
+        let paragraphs = &placed.chunk.paragraphs;
+        placed.first
+            + paragraphs
+                .partition_point(|p| pred(placed.start + p.start, placed.top + p.top, p.height()))
+    }
+}
+
+/// The start of the first paragraph after the paragraph starting at `from` at which the text
+/// since `from` costs at least `budget` (see [`PARAGRAPH_COST`]), or `limit` if none does.
+fn cut(text: &Rope, from: usize, limit: usize, budget: usize) -> usize {
+    let mut cost = 0;
+    let mut paragraph = from;
+    for start in breaks(text, from..limit) {
+        cost += start - paragraph + PARAGRAPH_COST;
+        paragraph = start;
+        if cost >= budget {
+            return start;
+        }
+    }
+    limit
 }
 
 /// Shapes paragraphs in one batch. A large batch keeps only line metrics, so its layouts are

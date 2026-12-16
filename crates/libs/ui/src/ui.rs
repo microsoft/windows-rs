@@ -53,6 +53,8 @@ pub(crate) struct WindowState {
     fading: bool,
     /// Whether a drawing requested another paint.
     redraw: bool,
+    /// Whether a text field has text not measured yet, which each tick measures more of.
+    measuring: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
     tip: Tip,
@@ -88,6 +90,7 @@ impl WindowState {
             gliding: false,
             fading: false,
             redraw: false,
+            measuring: false,
             caret_reveal: None,
             tip: Tip::default(),
             title: None,
@@ -166,6 +169,9 @@ impl<C: Component> Ui<C> {
                     self.windows[w].stale_layout = true;
                     self.layout(w);
                 }
+            }
+            if self.windows[w].measuring {
+                self.measure(w);
             }
             if self.windows[w].gliding {
                 self.glide(w);
@@ -327,13 +333,38 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Whether an animation needs another frame as soon as the display can show it.
+    /// Whether an animation needs another frame as soon as the display can show it, or text is
+    /// still being measured, a batch each tick.
     pub fn animating(&self) -> bool {
         (self.windows.iter()).any(|window| {
             window.gliding
+                || window.measuring
                 || window.fading
                 || (window.redraw && window.size.x > 0.0 && window.size.y > 0.0)
         })
+    }
+
+    /// Measures the next batch of each text field's text not measured yet, and lays out again,
+    /// since the estimated height of the rest changes. A query can measure the rest of a text
+    /// after layout, so a window that was measuring is laid out again even if nothing is left.
+    fn measure(&mut self, w: usize) {
+        fn walk(node: &Node) -> bool {
+            let mut measuring = false;
+            if let NodeKind::TextField(field) = &node.kind
+                && field.measuring()
+            {
+                field.measure();
+                measuring = field.measuring();
+            }
+            for child in &node.children {
+                measuring |= walk(child);
+            }
+            measuring
+        }
+        let window = &mut self.windows[w];
+        window.measuring = window.root.as_ref().is_some_and(walk);
+        window.stale_layout = true;
+        self.layout(w);
     }
 
     /// Moves gliding viewports to their offsets for the current time.
@@ -598,6 +629,7 @@ impl<C: Component> Ui<C> {
             return;
         };
         let document = field.display(&self.text_system);
+        let measuring = document.pending();
         let clamp = |offset: usize| floor_boundary(document.text(), offset);
         let first = document.caret(clamp(range.start), false);
         // The trailing edge of the last character, so a range ending at a line break does not
@@ -606,15 +638,45 @@ impl<C: Component> Ui<C> {
             Some(last) => document.caret(clamp(last), true),
             None => first,
         };
-        let origin = field.origin(node.bounds, &document);
-        // As for the caret, the padding shows the margins of the first and last lines.
-        let rect = Rect::new(
-            node.bounds.left,
-            origin.y + first.top.min(last.top) - theme::FIELD_PADDING_Y,
-            node.bounds.right,
-            origin.y + first.bottom.max(last.bottom) + theme::FIELD_PADDING_Y,
-        );
-        self.reveal_rect(w, id, rect);
+        let rect = |bounds: Rect, field: &FieldState| {
+            let origin = field.origin(bounds, &document);
+            // As for the caret, the padding shows the margins of the first and last lines.
+            Rect::new(
+                bounds.left,
+                origin.y + first.top.min(last.top) - theme::FIELD_PADDING_Y,
+                bounds.right,
+                origin.y + first.bottom.max(last.bottom) + theme::FIELD_PADDING_Y,
+            )
+        };
+        let mut bounds = rect(node.bounds, field);
+        // Finding the range can measure more of the text, which changes the field's height, so
+        // the views around it are laid out with it before they scroll.
+        if measuring {
+            self.windows[w].stale_layout = true;
+            self.layout(w);
+            let node = self.windows[w].root.as_mut().unwrap().find_mut(id).unwrap();
+            let NodeKind::TextField(field) = &node.kind else {
+                unreachable!()
+            };
+            bounds = rect(node.bounds, field);
+        }
+        self.reveal_rect(w, id, bounds);
+    }
+
+    /// The window rectangle of a text field's caret. Finding it can measure more of the text,
+    /// which changes the field's height, so the window is then laid out again.
+    fn field_caret(&mut self, w: usize, id: NodeId) -> Option<Rect> {
+        let root = self.windows[w].root.as_mut()?;
+        let node = root.find_mut(id)?;
+        let measuring = matches!(&node.kind, NodeKind::TextField(field) if field.measuring());
+        let caret = field_caret(node, &self.text_system)?;
+        if !measuring {
+            return Some(caret);
+        }
+        self.windows[w].stale_layout = true;
+        self.layout(w);
+        let root = self.windows[w].root.as_mut()?;
+        field_caret(root.find_mut(id)?, &self.text_system)
     }
 
     /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
@@ -1197,15 +1259,12 @@ impl<C: Component> Ui<C> {
             });
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
+            window.measuring = measuring(root);
             window.stale_frame = true;
         }
 
         if let Some(id) = self.windows[w].caret_reveal.take()
-            && let Some(caret) = self.windows[w]
-                .root
-                .as_mut()
-                .and_then(|root| root.find_mut(id))
-                .and_then(|node| field_caret(node, &self.text_system))
+            && let Some(caret) = self.field_caret(w, id)
         {
             // Include the field's padding so the first and last lines show their margins.
             let rect = Rect::new(
@@ -1409,6 +1468,12 @@ impl Blink {
                 ),
         )
     }
+}
+
+/// Whether a text field in a tree has text not measured yet.
+fn measuring(node: &Node) -> bool {
+    matches!(&node.kind, NodeKind::TextField(field) if field.measuring())
+        || node.children.iter().any(measuring)
 }
 
 /// The window rectangle of a text field's caret.

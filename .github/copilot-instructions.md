@@ -440,7 +440,18 @@ Design rules:
   builds check predicted breaks against each layout shaped on demand.
   Batches are split into runs of about 16 KB that at most 8 workers take in turn through
   `windows_threading::for_each`; beyond about 8, DirectWrite contention adds CPU without saving
-  wall time. Heights are exact: every paragraph is measured. A batch of more than 256
+  wall time. A large changed text is measured from the top: `Document::new` shapes about
+  `FIRST` (64 KB, counting each paragraph as 80 bytes, since a paragraph costs about 2 us apart
+  from its text) and estimates the rest from the measured height per byte; `Measured::end` is where
+  the unmeasured text starts. While a field is pending, each `Ui::tick` measures one `BATCH` (256
+  KB by the same count, 7-8.5 ms on 8 workers for prose and logs alike) and lays out again, and
+  `Ui::animating` stays true. Measured paragraphs never move; only the estimate changes. Queries
+  that reach unmeasured text (hit testing, paint, line moves, `lines`) measure up to it, so caret
+  and text reveals lay out again when their field was pending. An edit on a pending document first
+  measures past the change, so the unmeasured text is unchanged. A large change before a larger
+  measured tail is shaped fully and keeps the tail, as before; otherwise the tail is measured
+  again later. Dragging the scrollbar into the estimate measures up to it at once, and the thumb
+  can jump; a UIA client and Ctrl+End measure everything. A batch of more than 256
   paragraphs keeps only line metrics, and `Document::layout` shapes a released paragraph again on
   demand, keeping at most 256 layouts (oldest released first); a layout costs about 22 KB.
   Paragraphs are grouped in chunks of about 256 with chunk-relative offsets, so an edit rebuilds
@@ -650,6 +661,12 @@ windows-ui now wins resize by 15-25x at 10 MB and keeps its startup wall-time, s
 memory lead. Typing at 10 MB is level. Startup CPU at 10 MB is 1.6-2.7x Zed's, which wraps in
 the background after showing the file.
 
+Measuring from the top (headless WARP, 800x600, release, quiet machine, 3 runs): the first frame
+of a 10 MB text takes 9-15 ms (prose and log) instead of 355-385 / 626-675 ms. The rest is measured
+in 55 / 112 ticks of 8.3-8.4 / 7.4-7.5 ms median (9-13 ms max) including layout and paint, so about
+0.9 / 1.9 s at 60 Hz; total CPU is 474-477 / 854-875 ms. Before batches counted paragraphs, a 256
+KB log batch took 16-19 ms, over a frame.
+
 Task Manager Performance page (`crates/samples/ui/task-manager` vs
 `crates/samples/reactor/task-manager --logical`, a 128-processor replay of 150 samples, release,
 144 DPI, quiet machine, medians of 3):
@@ -742,7 +759,7 @@ remains and must be designed in, not patched later:
 | Partial native state, callbacks during commit, borrow reentry (gist 1) | One retained tree; `update`, `view`, reconcile, layout, paint run in sequence on one thread; handlers queue messages | Designed in |
 | Echo of programmatic changes as user input (gist 2, #5193, #5559) | Controlled fields compare against the declaration; only input produces `on_change` | Designed in |
 | Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop; a removed window's id is ignored | Designed in |
-| Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built | Partial |
+| Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built. Large text areas estimate the unmeasured tail until it is measured over the next frames | Partial |
 | First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | Unverified live (no input fixtures) |
 | Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
@@ -834,7 +851,7 @@ Roadmap:
 | Editor stage 4: measured scale (prose, many short lines, one huge line, non-ASCII, mixed endings) and native behavior against Notepad | Planned |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
-| Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
+| Drag and drop, touch panning and inertia, RTL mirroring | Later |
 
 Parity with Reactor (WinUI) and GPUI. Have: component model, stacks, virtualized list, scroll view,
 popups, tooltips, text field and area, wrapping/spans/links, large documents, nine controls plus

@@ -363,6 +363,18 @@ impl FieldState {
         document
     }
 
+    /// Whether the displayed text is still being measured, so its height is partly estimated.
+    pub fn measuring(&self) -> bool {
+        (self.display.as_ref()).is_some_and(|document| document.pending())
+    }
+
+    /// Measures more of the displayed text, if part of it is not measured yet.
+    pub fn measure(&self) {
+        if let Some(document) = &self.display {
+            document.measure();
+        }
+    }
+
     /// The caret rectangle relative to the displayed line.
     pub fn caret_bounds(&mut self, text_system: &TextSystem) -> Rect {
         let line = self.display(text_system);

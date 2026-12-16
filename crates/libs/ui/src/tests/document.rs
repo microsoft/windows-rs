@@ -136,7 +136,8 @@ fn large_documents_keep_metrics_and_shape_layouts_on_demand() {
         .map(|n| format!("{n} {}\n", "word ".repeat(n % 40)))
         .collect();
     let document = document(None, &text, 200.0);
-    assert_eq!(document.layouts(), 0);
+    document.lines();
+    assert!(document.layouts() <= 256);
     let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
     shape.wrap = true;
     shape.width = 200.0;
@@ -613,6 +614,7 @@ fn edits_across_chunks_match_shaping_from_scratch() {
         .map(|n| format!("{n} {}\n", "w ".repeat(n % 7)))
         .collect();
     let mut before = document(None, &text, 200.0);
+    before.lines();
     let chunks = before.chunk_count();
     assert!(chunks > 4);
     let at = |text: &str, line: usize| text.match_indices('\n').nth(line).unwrap().0 + 1;
@@ -681,4 +683,330 @@ fn edits_across_chunks_match_shaping_from_scratch() {
         assert!(after.smallest_chunk() >= 128, "{}", after.smallest_chunk());
         (text, edited) = (next, after);
     }
+}
+
+/// About 600 KB of prose paragraphs and log lines.
+fn document_at(text: &str) -> Document {
+    document(None, text, 200.0)
+}
+
+fn large_text() -> String {
+    (0..6000)
+        .map(|n| match n % 4 {
+            0 => format!("{n} {}\n", "prose word ".repeat(n % 40 + 5)),
+            _ => format!("{n} log line {}\n", "x".repeat(n % 30)),
+        })
+        .collect()
+}
+
+/// The cost of shaping a text, as batches of measuring count it.
+fn cost(text: &str) -> usize {
+    text.len() + text.matches('\n').count() * PARAGRAPH_COST
+}
+
+/// Wrapped prose followed by empty lines, so the estimated height is far too small.
+fn skewed_text() -> String {
+    "prose word ".repeat(10_000) + "\n" + &"\n".repeat(100_000)
+}
+
+/// Tops tens of thousands of DIPs down differ in their last bits with the chunks summed.
+fn assert_close(a: f32, b: f32) {
+    assert!((a - b).abs() <= 0.01 + b.abs() * 1e-6, "{a} != {b}");
+}
+
+fn assert_matches_fresh(edited: &Document, text: &str, width: f32) {
+    let fresh = document(None, text, width);
+    let starts = |d: &Document| d.paragraphs().iter().map(|p| p.start).collect::<Vec<_>>();
+    assert_eq!(starts(edited), starts(&fresh));
+    let (lines, expected) = (edited.lines(), fresh.lines());
+    assert_eq!(lines.len(), expected.len());
+    for (line, expected) in lines.iter().zip(&expected) {
+        assert_eq!(line.range, expected.range);
+        assert_close(line.top, expected.top);
+    }
+    assert_near(edited.size().x, fresh.size().x);
+    assert_close(edited.size().y, fresh.size().y);
+}
+
+#[test]
+fn large_documents_measure_from_the_top_and_estimate_the_rest() {
+    let text = large_text();
+    let document = document(None, &text, 200.0);
+    assert!(document.pending());
+    let (_, end) = document.measured();
+    assert!(end < text.len() / 2, "{end}");
+    let estimate = document.size().y;
+
+    // Measuring appends paragraphs and never moves the ones already measured.
+    let mut tops = Vec::new();
+    let mut calls = 0;
+    while document.pending() {
+        let (count, end) = document.measured();
+        let now: Vec<_> = (0..count).map(|i| document.paragraph(i).top).collect();
+        assert_eq!(now[..tops.len()], tops[..]);
+        tops = now;
+        document.measure();
+        calls += 1;
+        // A batch costs its text and each of its paragraphs, ending after the paragraph that
+        // reaches the budget.
+        let (next_count, next_end) = document.measured();
+        let batch = next_end - end + (next_count - count) * PARAGRAPH_COST;
+        assert!(batch < BATCH + 1000, "{batch}");
+        assert!(batch >= BATCH || !document.pending(), "{batch}");
+    }
+    assert!(calls <= cost(&text).div_ceil(BATCH), "{calls}");
+    let height = document.size().y;
+    assert!(
+        (estimate - height).abs() < height * 0.2,
+        "{estimate} != {height}"
+    );
+
+    let paragraphs = document.paragraphs();
+    let starts: Vec<_> = paragraphs.iter().map(|p| p.start).collect();
+    let expected: Vec<_> = std::iter::once(0)
+        .chain(text.match_indices('\n').map(|(at, _)| at + 1))
+        .collect();
+    assert_eq!(starts, expected);
+    for (index, p) in paragraphs.iter().enumerate().step_by(499) {
+        let bottom = paragraphs[index + 1].top;
+        let alone = document_at(&text[p.start..document.end(index)]);
+        // Alone, the paragraph's newline adds an empty paragraph after it.
+        assert_close(p.top + alone.paragraph(1).top, bottom);
+    }
+    assert_eq!(document.lines().last().unwrap().range.end, text.len());
+}
+
+#[test]
+fn queries_measure_the_text_they_reach() {
+    let text = large_text();
+    let len = text.len();
+    let fresh = || document(None, &text, 200.0);
+    let full = fresh();
+    full.lines();
+
+    let document = fresh();
+    assert_eq!(document.paragraph_at(len - 1), full.paragraph_at(len - 1));
+    assert!(document.measured().1 > len - BATCH);
+
+    let document = fresh();
+    let caret = document.caret(len, false);
+    assert_near(caret.top, full.caret(len, false).top);
+
+    let document = fresh();
+    let y = full.size().y - 1.0;
+    assert_eq!(document.line_at(y), full.line_at(y));
+    assert_eq!(
+        document.hit(Vector2::new(10.0, y)),
+        full.hit(Vector2::new(10.0, y))
+    );
+
+    let document = fresh();
+    let middle = full.size().y / 2.0;
+    assert_eq!(
+        document.visible(middle, middle + 300.0),
+        full.visible(middle, middle + 300.0)
+    );
+    assert!(document.pending());
+
+    let document = fresh();
+    let (count, end) = document.measured();
+    let last = document.line_at(document.caret(end - 1, false).top + 1.0);
+    assert_eq!(document.measured().0, count);
+    assert!(document.next_line(last).is_some());
+    assert!(document.measured().0 > count);
+}
+
+#[test]
+fn edits_while_measuring_match_shaping_from_scratch() {
+    let at = |text: &str, line: usize| text.match_indices('\n').nth(line).unwrap().0 + 1;
+    let measured = |d: &Document| d.measured().1;
+    // Several batches, small enough to shape from scratch after each edit.
+    let smaller = large_text()[..at(&large_text(), 2000)].to_string();
+    assert!(cost(&smaller) > FIRST + BATCH);
+    let edits: Vec<Box<dyn Fn(&mut String, usize)>> = vec![
+        Box::new(|t, _| t.insert_str(at(t, 3), "inserted\n")),
+        // In the unmeasured text, past the end of the first measured part.
+        Box::new(|t, end| t.insert(end + 5000, 'y')),
+        Box::new(|t, end| t.replace_range(end - 100..end + 100, "")),
+        // The break before the unmeasured text is removed.
+        Box::new(|t, end| t.replace_range(end - 1..end, "x")),
+        // A carriage return just before the unmeasured text, joining a line feed it starts with.
+        Box::new(|t, end| {
+            t.insert(end, '\n');
+            t.replace_range(end - 1..end, "\r");
+        }),
+        // A carriage return just before the unmeasured text joins a line feed after it.
+        Box::new(|t, end| t.insert(end - 1, '\r')),
+        Box::new(|t, end| t.insert_str(end, "\n\n")),
+        Box::new(|t, _| t.push_str("appended")),
+        Box::new(|t, _| *t = t.replace("log", "LOG")),
+        Box::new(|t, _| t.clear()),
+    ];
+    let last = edits.len() - 1;
+    for (index, edit) in edits.iter().enumerate() {
+        for width in [200.0, 150.0] {
+            let mut text = smaller.clone();
+            let before = document(None, &text, 200.0);
+            edit(&mut text, measured(&before));
+            let after = document(Some(&before), &text, width);
+            // A second edit before the first finishes measuring.
+            let second = text.match_indices('\n').nth(2).map_or(0, |(at, _)| at + 1);
+            text.insert(second, 'z');
+            let after = document(Some(&after), &text, width);
+            assert_matches_fresh(&after, &text, width);
+            assert!(index == last || measured(&after) > 0);
+        }
+    }
+
+    // An edit near the top keeps the rest unmeasured.
+    let mut text = large_text();
+    let before = document(None, &text, 200.0);
+    text.insert(at(&text, 3), 'x');
+    let after = document(Some(&before), &text, 200.0);
+    assert!(after.pending());
+    assert_eq!(measured(&after), measured(&before) + 1);
+
+    // A deletion in repeated text, where the changed text could be found anywhere.
+    let mut text = "a\n".repeat(40_000);
+    let before = document(None, &text, 200.0);
+    let end = measured(&before);
+    text.replace_range(end + 5000..end + 5010, "");
+    let after = document(Some(&before), &text, 200.0);
+    assert_matches_fresh(&after, &text, 200.0);
+
+    // A large paste keeps the measured paragraphs after it if they hold more text, and shapes
+    // all of it; otherwise it measures from its start and the paragraphs after it again later.
+    let measured_text = |text: &str| {
+        let document = document(None, text, 200.0);
+        document.lines();
+        document
+    };
+    let mut text = large_text();
+    let before = measured_text(&text);
+    let paste = &large_text()[..100_000];
+    text.insert_str(at(&text, 3), paste);
+    let after = document(Some(&before), &text, 200.0);
+    assert!(!after.pending());
+    assert_matches_fresh(&after, &text, 200.0);
+
+    let mut text: String = large_text()[..at(&large_text(), 1000)].to_string();
+    let before = measured_text(&text);
+    text.insert_str(at(&text, 3), &large_text());
+    let after = document(Some(&before), &text, 200.0);
+    assert!(after.pending());
+    assert_matches_fresh(&after, &text, 200.0);
+
+    // A new width or underline on unchanged text leaves the unmeasured text unmeasured.
+    let text = large_text();
+    let before = document(None, &text, 200.0);
+    let after = document(Some(&before), &text, 150.0);
+    assert!(after.pending());
+    assert_eq!(measured(&after), measured(&before));
+    let underline = Some(10..20);
+    let rope = Rope::from(text.as_str());
+    let underlined = Document::new(Some(&after), rope, underline, true, 150.0, &TextSystem);
+    assert!(underlined.pending());
+    assert_eq!(measured(&underlined), measured(&before));
+    assert_matches_fresh(&after, &text, 150.0);
+}
+
+#[test]
+fn text_areas_measure_large_texts_over_ticks() {
+    let text = large_text();
+    let mut ui = notes(150.0);
+    set_value(&mut ui, &text);
+    present(&mut ui);
+    assert!(field(&mut ui).measuring());
+    assert!(ui.animating());
+    let estimate = field_node(&ui).bounds.height();
+
+    let mut ticks = 0;
+    while ui.animating() {
+        ticks += 1;
+        assert!(ticks <= cost(&text).div_ceil(BATCH) + 1, "{ticks}");
+        ui.tick(base() + Duration::from_millis(16 * ticks as u64));
+        present(&mut ui);
+    }
+    assert!(!field(&mut ui).measuring());
+    let height = field_node(&ui).bounds.height() - 2.0 * theme::FIELD_PADDING_Y;
+    let expected = field(&mut ui).painted.as_ref().unwrap().size().y;
+    // Layout rounds the height up to a whole pixel.
+    assert!((height - expected).abs() <= 1.0, "{height} != {expected}");
+    assert!((estimate - height).abs() < height * 0.2);
+
+    // The end is revealed at its measured position.
+    ctrl(&mut ui, VirtualKey::End);
+    present(&mut ui);
+    let caret = ui.text_input(MAIN).unwrap().1;
+    let view = viewport(&ui);
+    assert!(
+        caret.top >= view.top && caret.bottom <= view.bottom,
+        "{caret:?} {view:?}"
+    );
+}
+
+#[test]
+fn caret_reveals_measure_the_text_they_reach() {
+    let text = skewed_text();
+    let mut ui = notes(150.0);
+    set_value(&mut ui, &text);
+    present(&mut ui);
+    assert!(field(&mut ui).measuring());
+
+    // Moving to the end measures the rest before revealing the caret.
+    ctrl(&mut ui, VirtualKey::End);
+    present(&mut ui);
+    assert!(!field(&mut ui).measuring());
+    let caret = ui.text_input(MAIN).unwrap().1;
+    let view = viewport(&ui);
+    assert!(
+        caret.top >= view.top && caret.bottom <= view.bottom,
+        "{caret:?} {view:?}"
+    );
+    let height = field_node(&ui).bounds.height() - 2.0 * theme::FIELD_PADDING_Y;
+    let expected = field(&mut ui).painted.as_ref().unwrap().size().y;
+    assert!((height - expected).abs() <= 1.0, "{height} != {expected}");
+}
+
+#[test]
+fn pasting_a_large_text_reveals_the_caret_after_it() {
+    let text = skewed_text();
+    let mut ui = notes(150.0);
+    ui.clipboard.set(&text);
+    ctrl(&mut ui, VirtualKey::Letter(b'V'));
+    present(&mut ui);
+    let caret = ui.text_input(MAIN).unwrap().1;
+    let view = viewport(&ui);
+    assert!(
+        caret.top >= view.top && caret.bottom <= view.bottom,
+        "{caret:?} {view:?}"
+    );
+}
+
+#[test]
+fn revealing_text_measures_the_text_it_reaches() {
+    let text = skewed_text();
+    let mut ui = notes(150.0);
+    set_value(&mut ui, &text);
+    present(&mut ui);
+    assert!(field(&mut ui).measuring());
+    let id = field_node(&ui).id;
+    let len = text.len();
+    send(
+        &mut ui,
+        Event::Action {
+            id,
+            action: Action::RevealText(len - 10..len - 9),
+        },
+    );
+    present(&mut ui);
+    let bounds = field_node(&ui).bounds;
+    let top = bounds.top + theme::FIELD_PADDING_Y;
+    let document = field(&mut ui).painted.clone().unwrap();
+    let caret = document.caret(len - 10, false).offset(0.0, top);
+    let view = viewport(&ui);
+    assert!(
+        caret.top >= view.top && caret.bottom <= view.bottom,
+        "{caret:?} {view:?}"
+    );
 }
