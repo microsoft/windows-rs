@@ -39,23 +39,84 @@ impl TextSession {
 }
 
 /// The text field a [`Context::select_text`] or [`Context::replace_text`] request applies to:
-/// one with an [id](Framed::id), or the field showing a [`TextSession`].
+/// one with an [id](Framed::id) or [handle](Framed::focus_handle), or inside an element with
+/// it, or the field showing a [`TextSession`].
 ///
-/// A request for a session applies to the document it was made for. A request for an id applies
-/// to whichever field has the id when the request resolves, which can show another document if
-/// the same update batch switched documents.
+/// A request for a session applies to the document it was made for. A request for an id or
+/// handle applies to whichever field has it when the request resolves, which can show another
+/// document if the same update batch switched documents.
 #[derive(Clone)]
 pub struct TextTarget(pub(crate) FieldTarget);
 
 #[derive(Clone)]
 pub(crate) enum FieldTarget {
-    Tag(&'static str),
+    Mark(Mark),
     Session(TextSession),
 }
 
 impl From<&'static str> for TextTarget {
-    fn from(tag: &'static str) -> Self {
-        Self(FieldTarget::Tag(tag))
+    fn from(id: &'static str) -> Self {
+        Self(FieldTarget::Mark(Mark::Id(id)))
+    }
+}
+
+impl From<&FocusHandle> for TextTarget {
+    fn from(handle: &FocusHandle) -> Self {
+        Self(FieldTarget::Mark(Mark::Handle(handle.clone())))
+    }
+}
+
+/// Identifies an element for requests, such as [`Context::focus`], from the component that
+/// declares it rather than by an [id](Framed::id) shared with every other component.
+///
+/// Keep a handle in the component's state, attach it with [`Framed::focus_handle`], and pass it
+/// to requests. Each handle is distinct, so every instance of a component finds its own
+/// elements, as do list rows that keep a handle in their model. A clone is the same handle.
+#[derive(Clone, Default)]
+pub struct FocusHandle(Rc<()>);
+
+impl FocusHandle {
+    /// Creates a handle no element has.
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl PartialEq for FocusHandle {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for FocusHandle {}
+
+impl std::fmt::Debug for FocusHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "FocusHandle({:p})", Rc::as_ptr(&self.0))
+    }
+}
+
+/// The element a [`Context::focus`] request moves focus to: one with an [id](Framed::id) or a
+/// [handle](Framed::focus_handle), or the first focusable element inside it.
+#[derive(Clone)]
+pub struct FocusTarget(pub(crate) Mark);
+
+/// An id or handle that requests find elements by.
+#[derive(Clone)]
+pub(crate) enum Mark {
+    Id(&'static str),
+    Handle(FocusHandle),
+}
+
+impl From<&'static str> for FocusTarget {
+    fn from(id: &'static str) -> Self {
+        Self(Mark::Id(id))
+    }
+}
+
+impl From<&FocusHandle> for FocusTarget {
+    fn from(handle: &FocusHandle) -> Self {
+        Self(Mark::Handle(handle.clone()))
     }
 }
 

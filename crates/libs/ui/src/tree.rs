@@ -9,6 +9,8 @@ pub(crate) struct Node {
     pub key: Option<Key>,
     /// The id that [Context::focus] requests find.
     pub tag: Option<&'static str>,
+    /// The handle that requests made with it find.
+    pub handle: Option<FocusHandle>,
     /// Whether the node and all its ancestors are enabled.
     pub enabled: bool,
     pub bindings: Vec<Binding>,
@@ -477,6 +479,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
     let Element {
         key,
         tag,
+        handle,
         enabled: _,
         bindings,
         tooltip,
@@ -495,6 +498,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             id: ids.next(),
             key,
             tag,
+            handle: None,
             enabled,
             bindings: Vec::new(),
             tooltip: None,
@@ -563,6 +567,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
 
     node.key = key;
     node.tag = tag;
+    node.handle = handle;
     node.enabled = enabled;
     node.bindings = bindings;
     node.tooltip = tooltip;
@@ -888,19 +893,26 @@ impl Node {
         result
     }
 
-    /// The first focusable node, in tree order, that is tagged `tag` or inside such a node.
-    pub fn focusable_tagged(&self, tag: &str) -> Option<NodeId> {
-        if self.tag == Some(tag) {
+    fn marked(&self, mark: &Mark) -> bool {
+        match mark {
+            Mark::Id(id) => self.tag == Some(id),
+            Mark::Handle(handle) => self.handle.as_ref() == Some(handle),
+        }
+    }
+
+    /// The first focusable node, in tree order, that has `mark` or is inside such a node.
+    pub fn focusable_marked(&self, mark: &Mark) -> Option<NodeId> {
+        if self.marked(mark) {
             return self.focusables().first().copied();
         }
         self.children
             .iter()
-            .find_map(|child| child.focusable_tagged(tag))
+            .find_map(|child| child.focusable_marked(mark))
     }
 
-    /// The first text field, in tree order, that is tagged `tag` or inside such a node.
-    pub fn field_tagged(&self, tag: &str) -> Option<NodeId> {
-        if self.tag == Some(tag) {
+    /// The first text field, in tree order, that has `mark` or is inside such a node.
+    pub fn field_marked(&self, mark: &Mark) -> Option<NodeId> {
+        if self.marked(mark) {
             let mut found = None;
             self.visit(&mut |node| {
                 if found.is_none() && matches!(node.kind, NodeKind::TextField(_)) {
@@ -911,7 +923,7 @@ impl Node {
         }
         self.children
             .iter()
-            .find_map(|child| child.field_tagged(tag))
+            .find_map(|child| child.field_marked(mark))
     }
 
     /// The text field holding `session`'s state.

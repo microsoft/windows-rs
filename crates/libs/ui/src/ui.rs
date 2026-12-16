@@ -21,7 +21,7 @@ pub(crate) struct Ui<C: Component> {
     /// The caret blink interval, which new windows start with.
     blink_interval: Option<Duration>,
     /// The id passed to the last `Context::focus` call not yet resolved.
-    focus_request: Cell<Option<&'static str>>,
+    focus_request: RefCell<Option<Mark>>,
     text_requests: RefCell<Vec<TextRequest>>,
     /// Text fields whose selection may have changed since it was last reported.
     selections: Vec<(usize, NodeId)>,
@@ -421,7 +421,7 @@ impl<C: Component> Ui<C> {
             palette: theme::LIGHT,
             animate: false,
             blink_interval: None,
-            focus_request: Cell::new(None),
+            focus_request: RefCell::new(None),
             text_requests: RefCell::default(),
             selections: Vec::new(),
             exit: Cell::new(false),
@@ -1002,9 +1002,9 @@ impl<C: Component> Ui<C> {
         if self.exit.get() {
             return None;
         }
-        let tag = self.focus_request.take();
+        let focus = self.focus_request.take();
         let text = std::mem::take(&mut *self.text_requests.borrow_mut());
-        if tag.is_none() && text.is_empty() && self.hovers.is_empty() {
+        if focus.is_none() && text.is_empty() && self.hovers.is_empty() {
             return None;
         }
         let mut effects = Effects {
@@ -1023,8 +1023,8 @@ impl<C: Component> Ui<C> {
                 cancel.push(ui.windows[w].id);
             }
         };
-        if let Some(tag) = tag {
-            let w = self.resolve_focus(tag, &mut effects);
+        if let Some(mark) = focus {
+            let w = self.resolve_focus(&mark, &mut effects);
             cancelled(self, w, &mut effects);
         }
         for request in text {
@@ -1039,7 +1039,7 @@ impl<C: Component> Ui<C> {
     }
 
     /// Applies a `Context::select_text` or `Context::replace_text` request to the field holding
-    /// its session, or to the first text field in any window that has its tag or is inside an
+    /// its session, or to the first text field in any window that has its id or handle or is inside an
     /// element with it.
     fn resolve_text(&mut self, request: TextRequest, effects: &mut Effects) -> Option<usize> {
         let target = match &request {
@@ -1048,7 +1048,7 @@ impl<C: Component> Ui<C> {
         let found = self.windows.iter().enumerate().find_map(|(w, window)| {
             let root = window.root.as_ref()?;
             let id = match target {
-                FieldTarget::Tag(tag) => root.field_tagged(tag),
+                FieldTarget::Mark(mark) => root.field_marked(mark),
                 FieldTarget::Session(session) => root.field_holding(session),
             };
             Some((w, id?))
@@ -1076,11 +1076,11 @@ impl<C: Component> Ui<C> {
     }
 
     /// Returns the window that has the element.
-    fn resolve_focus(&mut self, tag: &'static str, effects: &mut Effects) -> Option<usize> {
+    fn resolve_focus(&mut self, mark: &Mark, effects: &mut Effects) -> Option<usize> {
         let found = self.windows.iter().enumerate().find_map(|(w, window)| {
             let root = window.root.as_ref().unwrap();
             let scope = root.top_popup().map_or(root, |(_, content)| content);
-            Some((w, scope.focusable_tagged(tag)?))
+            Some((w, scope.focusable_marked(mark)?))
         });
         let (w, target) = found?;
         let window = &mut self.windows[w];

@@ -97,6 +97,7 @@ pub(crate) struct Binding {
 pub struct Element {
     pub(crate) key: Option<Key>,
     pub(crate) tag: Option<&'static str>,
+    pub(crate) handle: Option<FocusHandle>,
     pub(crate) enabled: bool,
     pub(crate) bindings: Vec<Binding>,
     pub(crate) tooltip: Option<String>,
@@ -337,6 +338,7 @@ impl Run {
 pub struct Frame {
     key: Option<Key>,
     tag: Option<&'static str>,
+    handle: Option<FocusHandle>,
     enabled: Option<bool>,
     bindings: Vec<Binding>,
     tooltip: Option<String>,
@@ -355,6 +357,7 @@ impl Frame {
         let mut element = element.into();
         element.key = self.key.or(element.key);
         element.tag = self.tag.or(element.tag);
+        element.handle = self.handle.or(element.handle);
         element.enabled &= self.enabled.unwrap_or(true);
         element.bindings.extend(self.bindings);
         element.tooltip = self.tooltip.or(element.tooltip);
@@ -377,6 +380,7 @@ impl Frame {
         self.apply(Element {
             key: None,
             tag: None,
+            handle: None,
             enabled: true,
             bindings: Vec::new(),
             tooltip: None,
@@ -470,8 +474,18 @@ pub trait Framed: Sized {
     /// Names this element so [Context::focus] can find it. Unlike a key, an id need not be
     /// unique; requests use the first match in tree order. Assistive technology and UI tests
     /// also find elements by this id.
+    ///
+    /// Ids are shared by every window and component, so a component declared more than once
+    /// should find its own elements with a [`FocusHandle`] instead.
     fn id(mut self, id: &'static str) -> Self {
         self.frame().tag = Some(id);
+        self
+    }
+
+    /// Attaches `handle` so [Context::focus] and text requests made with it find this element.
+    /// Declare each handle on one element at a time; requests use the first in tree order.
+    fn focus_handle(mut self, handle: &FocusHandle) -> Self {
+        self.frame().handle = Some(handle.clone());
         self
     }
 

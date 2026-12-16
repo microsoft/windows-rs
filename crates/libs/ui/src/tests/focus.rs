@@ -781,3 +781,114 @@ fn focusable_plain_stacks_are_tab_stops_that_take_keys() {
     key(&mut ui, VirtualKey::Up, false);
     assert_eq!(ui.component().log, ["zoom in"]);
 }
+
+/// A search box declared more than once, finding its own field with a handle while both fields
+/// share an id.
+#[derive(Default)]
+struct Search {
+    query: String,
+    field: FocusHandle,
+}
+
+#[derive(Clone)]
+enum SearchMessage {
+    Changed(String),
+    Clear,
+    Prefix,
+}
+
+impl Component for Search {
+    type Message = SearchMessage;
+
+    fn update(&mut self, message: SearchMessage, cx: &mut Context<Self>) {
+        match message {
+            SearchMessage::Changed(query) => self.query = query,
+            SearchMessage::Clear => {
+                self.query.clear();
+                cx.focus(&self.field);
+            }
+            SearchMessage::Prefix => cx.replace_text(&self.field, std::iter::once(0..0), "#"),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        row()
+            .child(
+                text_field(self.query.clone())
+                    .id("query")
+                    .focus_handle(&self.field)
+                    .on_change(cx.callback(SearchMessage::Changed)),
+            )
+            .child(button("Clear").on_click(cx.message(SearchMessage::Clear)))
+            .into()
+    }
+}
+
+#[derive(Default)]
+struct Searches {
+    left: Search,
+    right: Search,
+}
+
+enum Side {
+    Left(SearchMessage),
+    Right(SearchMessage),
+}
+
+impl Component for Searches {
+    type Message = Side;
+
+    fn update(&mut self, side: Side, cx: &mut Context<Self>) {
+        match side {
+            Side::Left(message) => self.left.update(message, &mut cx.child(Side::Left)),
+            Side::Right(message) => self.right.update(message, &mut cx.child(Side::Right)),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .child(
+                self.left
+                    .view(&mut cx.child(|s: &Self| &s.left, Side::Left)),
+            )
+            .child(
+                self.right
+                    .view(&mut cx.child(|s: &Self| &s.right, Side::Right)),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn handles_find_each_instance_of_a_component() {
+    let mut ui = new_ui(Searches::default());
+    ui.resize(MAIN, Vector2::new(300.0, 200.0));
+    present(&mut ui);
+    let focused_handle = |ui: &Ui<Searches>| {
+        let id = ui.window(MAIN).input.focused().unwrap();
+        ui.root(MAIN).find(id).unwrap().handle.clone()
+    };
+
+    ui.queue(Side::Right(SearchMessage::Clear));
+    ui.update();
+    settle(&mut ui);
+    assert_eq!(
+        focused_handle(&ui),
+        Some(ui.component().right.field.clone())
+    );
+    ui.queue(Side::Left(SearchMessage::Clear));
+    ui.update();
+    settle(&mut ui);
+    assert_eq!(focused_handle(&ui), Some(ui.component().left.field.clone()));
+
+    // Text requests find the instance's field too, and the edit reaches only its handler.
+    ui.queue(Side::Right(SearchMessage::Prefix));
+    ui.update();
+    settle(&mut ui);
+    let searches = ui.component();
+    assert_eq!(
+        (searches.left.query.as_str(), searches.right.query.as_str()),
+        ("", "#")
+    );
+    assert_eq!(focused_handle(&ui), Some(ui.component().left.field.clone()));
+}

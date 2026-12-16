@@ -75,7 +75,7 @@ pub use input::{
 pub use paint::Draw;
 pub use panel::{Arrange, Layout, Measure, Panel, panel};
 pub use rope::Rope;
-pub use session::{TextSession, TextTarget};
+pub use session::{FocusHandle, FocusTarget, TextSession, TextTarget};
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer, background};
 pub use windows_core::Result;

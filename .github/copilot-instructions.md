@@ -705,6 +705,17 @@ Design rules:
   `-p windows-ui --no-default-features --all-targets`, and `-p windows-ui --target
   x86_64-unknown-linux-gnu`.
 
+Extensibility decisions (Q1-Q3). Each is a bet to evaluate against later controls and apps, not a
+settled contract. Record the outcome here when one is confirmed or replaced:
+
+| Decision | Alternatives considered | Why this one | Reopen if |
+| --- | --- | --- | --- |
+| Apps build controls from public stacks, labels, styles, and handlers (`Framed` plus `From<_> for Element`), as `controls/` does; no element trait | An element trait with layout, paint, hit testing, and input (GPUI `Element`, iced `Widget`) | The Task Manager chart's hover readout and zoom and the gallery's chips needed only `on_hover`, `on_wheel`, `on_ctrl_wheel`, `focusable(true)`, and `panel`; a trait would expose the retained tree and input internals | A control needs paint or hit testing that a `drawing` inside stacks cannot give, or app controls start repeating the same workaround |
+| Custom layout is a narrow `Layout` trait (`panel`): measure and place ordinary children, which keep their own paint, input, focus, and UIA | Leaving layout closed (wrap panel built in), or a full element trait | A wrap panel cannot be built from `view`, which runs before layout; SwiftUI's `Layout` and WinUI's `Panel` overrides are the same split | A layout needs retained state across frames, child-driven invalidation, or focus order other than declaration order |
+| Accessibility comes from a closed `Role` enum plus public hooks (`role`, `name`, `value`, `expanded`, `on_set_value`, `on_click`); patterns derive from the role | App-defined automation providers or pattern traits (WinUI `AutomationPeer`) | UIA control types are a fixed platform set, and every UIA action already reaches an app through the same handlers as input (`tests/access.rs`) | A control needs a pattern behavior the hooks cannot express (a three-state toggle, a settable text value outside text fields), or the roles needed grow without bound |
+| Requests from repeated components target a `FocusHandle` kept in the component's state; string ids stay window-wide for single-instance apps, automation ids, and tests | Ids scoped by an element path (`Context::within(id)` plus wrapping the child's view in that id) | Prior art is per-instance handles (GPUI `FocusHandle`, SwiftUI `FocusState`, Flutter `FocusNode`, React refs, iced `Id::unique`); a path scope repeats the scope string in `view` and `update`, drops a mismatched request silently, and cannot scope list rows; handles generalize `TextSession` targeting | Two ways to address an element (id and handle) confuse apps, or handles kept in models become a burden for large row sets |
+| Roving focus is a `Stack` option and moves in declaration order | A `Frame` property for any container, and spatial arrow navigation from submitted bounds | One app container (the gallery's chip panel) needed it, and wrapping it in a roving stack works | A second app container needs roving, or wrapped or grid items need Up and Down between lines |
+
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
 lines; startup to idle 0.3 vs 1.2-1.4 s; working set 52 vs 258-283 MB; filter CPU under 8 vs about
@@ -995,7 +1006,7 @@ Roadmap:
 | Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
 | Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility done: patterns follow the role and public hooks (`role`, `expanded`, `value`, `on_set_value`, `on_click`), and `tests/access.rs` drives an app-built rating, switch, and disclosure through UIA actions. No element trait is needed so far; the remaining limits are the closed role set, listed in the review table for Q3 |
-| Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Planned |
+| Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. No sample uses handles yet |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Planned |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
@@ -1036,8 +1047,8 @@ states, or clipping of overflow along a stack's own direction; a dialog keeps it
 in a narrower window (clipped, not shrunk). Touch drag does not pan (pen and touch arrive as
 promoted mouse messages). List and table rows do not take UIA focus (WinUI list items do), so
 screen readers follow the selection rather than a focused item.
-Element ids are window-wide `&'static str`s, so instances of one child component cannot give
-their elements distinct ids for focus requests and automation. A field without a `TextSession`
+Element ids are window-wide `&'static str`s: repeated components target requests with a
+`FocusHandle`, but their automation ids still repeat. A field without a `TextSession`
 keeps its state only while declared; do not keep hidden editors laid out to retain it. A session
 moving between two list rows within one layout gets fresh state. Each message batch
 rebuilds the whole view and the visible list rows (a review probe counted 1,000 row builds for

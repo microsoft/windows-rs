@@ -164,7 +164,7 @@ pub(crate) enum TextRequest {
 pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     sink: Sink<C::Message>,
-    focus: &'a Cell<Option<&'static str>>,
+    focus: &'a RefCell<Option<Mark>>,
     text: &'a RefCell<Vec<TextRequest>>,
     exit: &'a Cell<bool>,
     files: &'a FileRequests,
@@ -174,7 +174,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     pub(crate) fn new(
         executor: &'a Executor,
         queue: &Queue<C::Message>,
-        focus: &'a Cell<Option<&'static str>>,
+        focus: &'a RefCell<Option<Mark>>,
         text: &'a RefCell<Vec<TextRequest>>,
         exit: &'a Cell<bool>,
         files: &'a FileRequests,
@@ -217,13 +217,14 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         self.exit.set(true);
     }
 
-    /// Moves keyboard focus to the element with this [id](Framed::id) once the view and layout
-    /// are up to date, so the element may be one this update declares. Focus goes to the first
-    /// focusable element, in tree order, with the id or inside one that has it. While a popup is
-    /// open only its content is searched. A later request replaces an earlier one, and a request
-    /// that finds nothing is dropped.
-    pub fn focus(&self, id: &'static str) {
-        self.focus.set(Some(id));
+    /// Moves keyboard focus to the element with this [id](Framed::id) or
+    /// [handle](Framed::focus_handle) once the view and layout are up to date, so the element
+    /// may be one this update declares. Focus goes to the first focusable element, in tree
+    /// order, with the id or handle or inside one that has it. While a popup is open only its
+    /// content is searched. A later request replaces an earlier one, and a request that finds
+    /// nothing is dropped.
+    pub fn focus(&self, target: impl Into<FocusTarget>) {
+        *self.focus.borrow_mut() = Some(target.into().0);
     }
 
     /// Selects `range` in a text field and scrolls the range into view, once the view and layout
