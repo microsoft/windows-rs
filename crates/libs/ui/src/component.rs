@@ -153,8 +153,8 @@ impl<C: Component> ViewContext<C> {
 
 /// A `Context::select_text` or `Context::replace_text` request for a field's id.
 pub(crate) enum TextRequest {
-    Select(&'static str, Range<usize>),
-    Replace(&'static str, Vec<Range<usize>>, String),
+    Select(FieldTarget, Range<usize>),
+    Replace(FieldTarget, Vec<Range<usize>>, String),
 }
 
 /// Starts work whose results return to a component as messages.
@@ -226,15 +226,17 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         self.focus.set(Some(id));
     }
 
-    /// Selects `range` in the text field with this [id](Framed::id), or the first one inside an
-    /// element with it, and scrolls the range into view, once the view and layout are up to
-    /// date. Focus does not move. Offsets are UTF-8 bytes in the field's text, rounded down to
+    /// Selects `range` in a text field and scrolls the range into view, once the view and layout
+    /// are up to date. Focus does not move. The target is the field showing a [`TextSession`],
+    /// or the text field with an [id](Framed::id) or the first one inside an element with it;
+    /// see [`TextTarget`]. Offsets are UTF-8 bytes in the field's text, rounded down to
     /// character boundaries and clamped to its end.
     ///
     /// Text requests apply in order after a [`focus`](Self::focus) request, and one that finds no
     /// field is dropped.
-    pub fn select_text(&self, id: &'static str, range: Range<usize>) {
-        self.text.borrow_mut().push(TextRequest::Select(id, range));
+    pub fn select_text(&self, target: impl Into<TextTarget>, range: Range<usize>) {
+        let request = TextRequest::Select(target.into().0, range);
+        self.text.borrow_mut().push(request);
     }
 
     /// Replaces each of `ranges` with `text` in a text field, found as for
@@ -248,11 +250,12 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// its first line.
     pub fn replace_text(
         &self,
-        id: &'static str,
+        target: impl Into<TextTarget>,
         ranges: impl IntoIterator<Item = Range<usize>>,
         text: impl Into<String>,
     ) {
-        let request = TextRequest::Replace(id, ranges.into_iter().collect(), text.into());
+        let request =
+            TextRequest::Replace(target.into().0, ranges.into_iter().collect(), text.into());
         self.text.borrow_mut().push(request);
     }
 

@@ -895,7 +895,12 @@ fn arrange_list(
                 element
             })
             .collect();
-        let old = children.split_off(list.header as usize);
+        let mut old = children.split_off(list.header as usize);
+        // Rows that leave give their sessions back before the rows that stay or arrive are
+        // declared, so each session goes to the first row declaring it.
+        for row in &mut old {
+            release_sessions(row, None);
+        }
         children.extend(reconcile_children(old, elements, realize.ids, enabled));
         list.realized = Some(visible.clone());
     }

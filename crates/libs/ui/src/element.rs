@@ -150,6 +150,7 @@ pub(crate) struct TextFieldData {
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<Range<usize>>>,
     pub multiline: bool,
+    pub session: Option<TextSession>,
 }
 
 /// Builds the row at an index from the component that declared the list.
@@ -1473,7 +1474,8 @@ impl<C: Component> ViewContext<C> {
 /// The field displays the declared value. Each edit is reported to the
 /// [`on_change`](Self::on_change) handler, and the next declaration replaces the field's text if
 /// it differs, so the application can accept, normalize, or reject an edit by what it declares.
-/// The caret, selection, undo history, and IME composition belong to the field.
+/// The caret, selection, undo history, and IME composition belong to the field, or to a
+/// [`TextSession`] declared with [`session`](Self::session).
 pub struct TextField {
     frame: Frame,
     data: TextFieldData,
@@ -1491,6 +1493,7 @@ pub fn text_field(value: impl Into<Rope>) -> TextField {
             on_change: None,
             on_select: None,
             multiline: false,
+            session: None,
         },
     }
 }
@@ -1529,6 +1532,14 @@ impl TextField {
     /// rejects an edit or shortens the text, does not report the selection it moves.
     pub fn on_select(mut self, callback: Callback<Range<usize>>) -> Self {
         self.data.on_select = Some(callback);
+        self
+    }
+
+    /// Keeps the field's editing state in `session` rather than in the field, so it lasts while
+    /// the field shows another session or is not declared. Declaring a different session switches
+    /// the field to that session's state; see [`TextSession`].
+    pub fn session(mut self, session: &TextSession) -> Self {
+        self.data.session = Some(session.clone());
         self
     }
 }

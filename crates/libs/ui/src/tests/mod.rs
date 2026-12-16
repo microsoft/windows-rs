@@ -28,6 +28,7 @@ mod popup;
 mod rope;
 mod scroll;
 mod scroll_access;
+mod session;
 mod table;
 mod text;
 mod text_access;

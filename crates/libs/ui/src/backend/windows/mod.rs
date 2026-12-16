@@ -190,7 +190,7 @@ impl Line for TextLine {
                 range: line.text_range,
                 newline: line.newline_length,
                 top: line.bounds.top,
-                height: line.bounds.height(),
+                height: line.height,
             })
             .collect()
     }
@@ -223,8 +223,8 @@ impl Line for TextLine {
 
     fn segments(&self) -> Vec<Segment> {
         let clusters = self.0.cluster_metrics();
-        let mut segments = Vec::new();
-        let (mut word, mut trailing) = (0.0, 0.0);
+        let mut segments: Vec<Segment> = Vec::new();
+        let (mut word, mut trailing, mut blank) = (0.0, 0.0, true);
         for cluster in &clusters {
             if cluster.is_whitespace {
                 trailing += cluster.width;
@@ -232,15 +232,25 @@ impl Line for TextLine {
                 // Whitespace that no break follows, such as a no-break space, joins the word.
                 word += trailing + cluster.width;
                 trailing = 0.0;
+                blank = false;
             }
             // The last cluster always allows a break, as text ends with one.
             if cluster.can_wrap_line_after {
-                segments.push(Segment {
-                    end: u32::try_from(cluster.text_range.end).unwrap(),
-                    word,
-                    trailing,
-                });
-                (word, trailing) = (0.0, 0.0);
+                let end = u32::try_from(cluster.text_range.end).unwrap();
+                match segments.last_mut() {
+                    // Whitespace hangs after a line, so a line never breaks before a segment
+                    // of only whitespace; it extends the previous segment's whitespace.
+                    Some(last) if blank => {
+                        last.end = end;
+                        last.trailing += trailing;
+                    }
+                    _ => segments.push(Segment {
+                        end,
+                        word,
+                        trailing,
+                    }),
+                }
+                (word, trailing, blank) = (0.0, 0.0, true);
             }
         }
         segments

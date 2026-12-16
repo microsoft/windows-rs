@@ -80,6 +80,10 @@ pub struct LineMetrics {
     /// The line's physical band relative to the layout box. Horizontal lines span the layout
     /// width; vertical columns span its height. This is not the bounds of the glyphs.
     pub bounds: Rect,
+    /// The line's extent in flow order, as DirectWrite reports it: the band's height for
+    /// horizontal lines or its width for vertical columns. Far from the layout's origin,
+    /// subtracting the band's edges rounds, so it can differ from this.
+    pub height: f32,
     /// Distance to the line baseline from the band's leading edge in flow order: top for
     /// downward flow, bottom for upward flow, left for rightward flow, or right for leftward
     /// flow. Individual runs can use other baselines, such as rotated Latin in a CJK column.
@@ -313,6 +317,7 @@ impl TextLayout {
                     trailing_whitespace_length: text_end - whitespace,
                     newline_length: text_end - newline,
                     bounds,
+                    height: line.height,
                     baseline,
                 }
             })

@@ -46,6 +46,15 @@ pub(crate) const FIRST: usize = 64 * 1024;
 /// about 7 ms of shaping on 8 threads, so a frame that measures a batch is not dropped.
 pub(crate) const BATCH: usize = 256 * 1024;
 
+/// A wrapped paragraph at least this long is shaped in pieces of about [`PIECE`] bytes, which
+/// shape in parallel and are reused when an edit leaves them unchanged. Its lines are wrapped
+/// from their break opportunities and kept as soft paragraphs of about [`PIECE`] bytes, so
+/// drawing and queries shape only the soft paragraphs they reach.
+const LONG: usize = 16 * 1024;
+
+/// The length of the pieces a long paragraph is shaped in and of its soft paragraphs.
+const PIECE: usize = 4 * 1024;
+
 /// The paragraphs measured so far, placed in chunks.
 struct Measured {
     chunks: Vec<Placed>,
@@ -132,6 +141,8 @@ pub(crate) struct Shaped {
     /// How to wrap the paragraph at another width without shaping it again.
     rewrap: Option<Rc<Rewrap>>,
     keeps: Keeps,
+    /// Whether this is a soft paragraph of a long paragraph that the next paragraph continues.
+    continues: bool,
 }
 
 /// The break opportunities of a wrapped paragraph whose lines all have the same height, so its
@@ -258,20 +269,20 @@ impl Document {
             || text_system.shape("", &shape(false, 0.0), &[]).lines()[0].height,
             |old| old.line_height,
         );
-        let rewrap = wrap.then_some(line_height);
         let old = old.filter(|old| old.wrap == wrap);
-        if let Some(old) = old.filter(|old| old.pending()) {
-            old.measure_past_change(&text);
-        }
+        // A change that reaches the text the old document has not measured leaves none of its
+        // measured paragraphs after the change, so the new text is measured from the change
+        // rather than measuring the old text first.
+        let unmeasured = old.is_some_and(|old| old.pending() && old.changes_unmeasured(&text));
         // At another width the old paragraphs are wrapped at it first, so the edit below reuses
         // them as at the same width. Without wrapping, the width does not change the lines.
         let rewrapped = old
             .filter(|old| wrap && old.width != width)
             .map(|old| old.at_width(width));
         let old = rewrapped.as_ref().or(old);
-        let (head, mut tail) = match old {
+        let (head, mut tail, prefix, suffix) = match old {
             Some(old) => old.reusable(&text, underline.as_ref()),
-            None => (0, 0),
+            None => (0, 0, 0, 0),
         };
         let reuse = |p: Paragraph| (p.start, Some(p.shaped));
         let measured = old.map(|old| old.measured.borrow());
@@ -289,9 +300,14 @@ impl Document {
         let mut middle_end = old
             .filter(|_| tail > 0)
             .map_or(end, |old| moved(old, removed));
+        if unmeasured {
+            (tail, removed) = (0, old_count);
+            middle_end = cut(&text, start, text.len(), FIRST);
+            end = middle_end;
+        }
         // A large changed text is measured from its start and the rest is estimated. The
         // paragraphs after it are measured again later unless they hold more text than it.
-        if wrap && end - middle_end < middle_end - start {
+        if wrap && !unmeasured && end - middle_end < middle_end - start {
             let cut = cut(&text, start, middle_end, FIRST);
             if cut < middle_end {
                 (tail, removed) = (0, old_count);
@@ -322,7 +338,10 @@ impl Document {
                     held.map(|placed| placed.chunk.paragraphs.len())
                         .sum::<usize>()
                 };
-                while held(&rebuilt) + middle.len() - (removed - head) < PARAGRAPHS / 2 {
+                // A long paragraph counts as one here, however many soft paragraphs it has.
+                while (held(&rebuilt) + middle.len()).saturating_sub(removed - head)
+                    < PARAGRAPHS / 2
+                {
                     if rebuilt.end < old.chunks.len() {
                         rebuilt.end += 1;
                     } else if rebuilt.start > 0 {
@@ -361,24 +380,32 @@ impl Document {
             .map_or(end, |old| moved(old, to));
 
         let paragraph_end = |index: usize| layout.get(index + 1).map_or(layout_end, |next| next.0);
-        let slices: Vec<_> = (0..layout.len())
+        let ranges: Vec<_> = (0..layout.len())
             .filter(|&index| layout[index].1.is_none())
-            .map(|index| {
-                let (start, end) = (layout[index].0, paragraph_end(index));
-                (text.slice(start..end), runs(underline.as_ref(), start, end))
-            })
+            .map(|index| layout[index].0..paragraph_end(index))
             .collect();
-        let shaped = shape_all(text_system, &slices, wrap, width, rewrap);
-        drop(slices);
+        let reuse = old.map_or_else(Vec::new, |old| {
+            old.soft_reuse(&text, head..removed.max(head), prefix, suffix)
+        });
 
         // The newly shaped layouts are the newest.
         let cached = old.map_or_else(Rc::default, |old| old.cached.clone());
-        let mut shaped = shaped.into_iter();
+        let shaper = Shaper {
+            text: &text,
+            underline: underline.as_ref(),
+            wrap,
+            width,
+            line_height,
+            text_system,
+            cached: &cached,
+        };
+        let mut shaped = shaper.paragraphs(&ranges, &reuse).into_iter();
+        drop(reuse);
         let paragraphs: Vec<_> = layout
             .into_iter()
-            .map(|(start, reused)| {
-                let shaped = reused.unwrap_or_else(|| cache(&cached, shaped.next().unwrap()));
-                (start, shaped)
+            .flat_map(|(start, reused)| match reused {
+                Some(reused) => vec![(start, reused)],
+                None => shaped.next().unwrap(),
             })
             .collect();
         release(&mut cached.borrow_mut());
@@ -408,10 +435,10 @@ impl Document {
         }
     }
 
-    /// Measures the paragraphs past the change from this document's text to `text`, so that the
-    /// text this document has not measured is unchanged in `text`. The break before it is then
-    /// unchanged too, so it still starts a paragraph. It is shaped later with the new underline.
-    fn measure_past_change(&self, text: &Rope) {
+    /// Whether the change from this document's text to `text` reaches the text it has not
+    /// measured. Otherwise that text is unchanged in `text`, and so is the break before it, so it
+    /// still starts a paragraph; it is shaped later with the new underline.
+    fn changes_unmeasured(&self, text: &Rope) -> bool {
         let (old, new) = (&self.text, text);
         // The common prefix and suffix can overlap when the change repeats the text around it.
         // The suffix must not reach into the prefix, or the measured paragraphs reused before
@@ -419,79 +446,109 @@ impl Document {
         let prefix = old.common_prefix(new);
         // Unchanged text (a new width or underline) keeps the unmeasured text where it is.
         if prefix == old.len() && prefix == new.len() {
-            return;
+            return false;
         }
         let suffix = (old.common_suffix(new))
             .min(old.len() - prefix)
             .min(new.len() - prefix);
-        let changed = old.len() - suffix;
-        self.measure_until(|measured| measured.end > changed);
+        old.len() - suffix >= self.measured.borrow().end
     }
 
     /// The document wrapped at another width. A chunk whose paragraphs all keep their lines at
     /// `width` is shared; in the others, each paragraph keeps its lines, wraps from its break
-    /// opportunities, or is shaped again.
+    /// opportunities, or is shaped again. The soft paragraphs of a long paragraph wrap together.
     fn at_width(&self, width: f32) -> Self {
         let measured = self.measured.borrow();
-        let mut shape = Vec::new();
-        let wrapped: Vec<_> = measured
-            .chunks
-            .iter()
-            .map(|placed| {
-                let chunk = &placed.chunk;
-                if chunk.keeps.contains(width) {
-                    return None;
+        let shaper = Shaper {
+            wrap: true,
+            width,
+            ..self.shaper()
+        };
+        let placed = &measured.chunks;
+        let mut all = Vec::new();
+        let mut index = 0;
+        while index < placed.len() {
+            if placed[index].chunk.keeps.contains(width) {
+                all.push(placed[index].chunk.clone());
+                index += 1;
+                continue;
+            }
+            // A chunk is rebuilt with its own boundaries, so tops add up as when it was measured,
+            // unless a long paragraph's soft paragraphs continue into the next chunk. Soft
+            // paragraphs never keep their lines, so neither does any chunk holding them.
+            let first = index;
+            index += 1;
+            while (placed[index - 1].chunk.paragraphs.last()).is_some_and(|p| p.shaped.continues) {
+                index += 1;
+            }
+            let run = &placed[first..index];
+            let paragraphs: Vec<_> = (run.iter())
+                .flat_map(|placed| {
+                    let held = placed.chunk.paragraphs.iter();
+                    held.map(|p| (placed.start + p.start, p.shaped.clone()))
+                })
+                .collect();
+            let end = run
+                .last()
+                .map(|placed| placed.start + placed.chunk.len)
+                .unwrap();
+            let paragraph_end = |index: usize| paragraphs.get(index + 1).map_or(end, |p| p.0);
+            let mut wrapped = Vec::new();
+            let mut index = 0;
+            while index < paragraphs.len() {
+                let (start, shaped) = &paragraphs[index];
+                if shaped.continues {
+                    let mut last = index;
+                    while paragraphs[last].1.continues {
+                        last += 1;
+                    }
+                    let group = &paragraphs[index..=last];
+                    let range = *start..paragraph_end(last);
+                    let segments = joined(group.iter().map(|(at, p)| (at - start, &**p)));
+                    let newline = group[group.len() - 1].1.rewrap.as_ref().unwrap().newline;
+                    wrapped.push(
+                        shaper
+                            .soft(range.clone(), &segments, newline, group)
+                            .ok_or(range),
+                    );
+                    index = last + 1;
+                    continue;
                 }
-                let paragraphs = chunk.paragraphs.iter().enumerate().map(|(index, p)| {
-                    if p.shaped.keeps.contains(width) {
-                        return Some(p.shaped.clone());
-                    }
-                    let wrapped = p.shaped.rewrap(width).map(Rc::new);
-                    if wrapped.is_none() {
-                        let end = chunk
-                            .paragraphs
-                            .get(index + 1)
-                            .map_or(chunk.len, |p| p.start);
-                        shape.push(placed.start + p.start..placed.start + end);
-                    }
-                    wrapped
+                let range = *start..paragraph_end(index);
+                if shaped.keeps.contains(width) {
+                    wrapped.push(Ok(vec![(*start, shaped.clone())]));
+                    index += 1;
+                    continue;
+                }
+                // A long paragraph left whole because it had nowhere to split at its old width
+                // may split at this one.
+                let split = (shaped.rewrap.as_ref())
+                    .filter(|_| range.len() >= LONG && splittable(shaper.text, range.clone()))
+                    .and_then(|rewrap| {
+                        shaper.soft(range.clone(), &rewrap.segments, rewrap.newline, &[])
+                    })
+                    .filter(|soft| soft.len() > 1);
+                let kept = split.or_else(|| {
+                    let kept = shaped.rewrap(width)?;
+                    Some(vec![(*start, Rc::new(kept))])
                 });
-                Some(paragraphs.collect::<Vec<_>>())
-            })
-            .collect();
-
-        let slices: Vec<_> = shape
-            .into_iter()
-            .map(|range| {
-                let runs = runs(self.underline.as_ref(), range.start, range.end);
-                (self.text.slice(range), runs)
-            })
-            .collect();
-        let rewrap = Some(self.line_height);
-        let shaped = shape_all(&self.text_system, &slices, true, width, rewrap);
-        drop(slices);
-
-        let mut shaped = shaped.into_iter();
-        let all = measured
-            .chunks
-            .iter()
-            .zip(wrapped)
-            .map(|(placed, wrapped)| {
-                let Some(wrapped) = wrapped else {
-                    return placed.chunk.clone();
-                };
-                let paragraphs = placed
-                    .chunk
-                    .paragraphs
-                    .iter()
-                    .zip(wrapped)
-                    .map(|(p, wrapped)| {
-                        let shaped =
-                            wrapped.unwrap_or_else(|| cache(&self.cached, shaped.next().unwrap()));
-                        (p.start, shaped)
-                    });
-                Chunk::new(paragraphs, placed.chunk.len)
-            });
+                wrapped.push(kept.ok_or(range));
+                index += 1;
+            }
+            let ranges: Vec<_> = (wrapped.iter())
+                .filter_map(|wrapped| wrapped.as_ref().err().cloned())
+                .collect();
+            let mut shaped = shaper.paragraphs(&ranges, &[]).into_iter();
+            let paragraphs: Vec<_> = (wrapped.into_iter())
+                .flat_map(|wrapped| wrapped.unwrap_or_else(|_| shaped.next().unwrap()))
+                .collect();
+            if let [placed] = run {
+                let held = paragraphs.into_iter().map(|(at, p)| (at - placed.start, p));
+                all.push(Chunk::new(held, placed.chunk.len));
+            } else {
+                all.extend(chunks(paragraphs, end));
+            }
+        }
         let wrapped = Measured::new(all);
         debug_assert_eq!(wrapped.end, measured.end);
         release(&mut self.cached.borrow_mut());
@@ -527,21 +584,11 @@ impl Document {
         if end < self.text.len() {
             starts.pop();
         }
-        let slices: Vec<_> = (0..starts.len())
-            .map(|index| {
-                let (start, end) = (starts[index], starts.get(index + 1).copied().unwrap_or(end));
-                let runs = runs(self.underline.as_ref(), start, end);
-                (self.text.slice(start..end), runs)
-            })
+        let ranges: Vec<_> = (0..starts.len())
+            .map(|index| starts[index]..starts.get(index + 1).copied().unwrap_or(end))
             .collect();
-        let rewrap = self.wrap.then_some(self.line_height);
-        let shaped = shape_all(&self.text_system, &slices, self.wrap, self.width, rewrap);
-        drop(slices);
-        let paragraphs = starts
-            .into_iter()
-            .zip(shaped)
-            .map(|(start, shaped)| (start, cache(&self.cached, shaped)))
-            .collect();
+        let shaped = self.shaper().paragraphs(&ranges, &[]);
+        let paragraphs = shaped.into_iter().flatten().collect();
         for chunk in chunks(paragraphs, end) {
             measured.push(chunk);
         }
@@ -644,8 +691,12 @@ impl Document {
     }
 
     /// How many paragraphs at the start and end of the document `text` with `underline` leaves
-    /// unchanged.
-    fn reusable(&self, text: &Rope, underline: Option<&Range<usize>>) -> (usize, usize) {
+    /// unchanged, and the lengths of the unchanged text before and after the change.
+    fn reusable(
+        &self,
+        text: &Rope,
+        underline: Option<&Range<usize>>,
+    ) -> (usize, usize, usize, usize) {
         let (old, new) = (&self.text, text);
         let mut prefix = old.common_prefix(new);
         let underlines = [self.underline.as_ref(), underline];
@@ -661,6 +712,10 @@ impl Document {
         let mut head = before.saturating_sub(1).min(last);
         if head < last && self.end(head) == prefix && self.text.char_before(prefix) != Some('\r') {
             head += 1;
+        }
+        // A soft paragraph wraps with the rest of its paragraph, so whole paragraphs are kept.
+        while head > 0 && self.paragraph(head - 1).shaped.continues {
+            head -= 1;
         }
 
         // The suffix is measured after the reused paragraphs rather than the common prefix,
@@ -693,7 +748,59 @@ impl Document {
             }
             index += 1;
         }
-        (head, count - tail)
+        while tail < count && tail > 0 && self.paragraph(tail - 1).shaped.continues {
+            tail += 1;
+        }
+        (head, count - tail, prefix, suffix)
+    }
+
+    /// The soft paragraphs among `paragraphs` whose text, and the characters around it that
+    /// decide where a paragraph splits, are unchanged in `text`, at their starts in it. The
+    /// start and end of the text count as characters, since text added there would continue
+    /// the piece's first or last word.
+    fn soft_reuse(
+        &self,
+        text: &Rope,
+        paragraphs: Range<usize>,
+        prefix: usize,
+        suffix: usize,
+    ) -> Vec<(usize, Rc<Shaped>)> {
+        let len = self.text.len();
+        let shift = text.len() as isize - len as isize;
+        let mut reuse: Vec<_> = paragraphs
+            .filter_map(|index| {
+                let p = self.paragraph(index);
+                let soft =
+                    p.shaped.continues || index > 0 && self.paragraph(index - 1).shaped.continues;
+                if !soft {
+                    return None;
+                }
+                let end = p.start + p.shaped.len() + 1;
+                let start = p.start.checked_sub(2);
+                if end <= prefix {
+                    Some((p.start, p.shaped))
+                } else if start.is_some_and(|start| start >= len - suffix) {
+                    Some((p.start.wrapping_add_signed(shift), p.shaped))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        reuse.sort_by_key(|(start, _)| *start);
+        reuse
+    }
+
+    /// Shapes this document's text at its width.
+    fn shaper(&self) -> Shaper<'_> {
+        Shaper {
+            text: &self.text,
+            underline: self.underline.as_ref(),
+            wrap: self.wrap,
+            width: self.width,
+            line_height: self.line_height,
+            text_system: &self.text_system,
+            cached: &self.cached,
+        }
     }
 
     /// A measured paragraph, placed in the document.
@@ -877,9 +984,17 @@ impl Document {
         rects
     }
 
-    /// The grapheme clusters of the paragraph holding `offset`.
+    /// The grapheme clusters of the paragraph holding `offset`. At the start of a soft paragraph,
+    /// the clusters of the one before come first, since the whitespace before a soft paragraph
+    /// ends the one before.
     pub fn paragraph_clusters(&self, offset: usize) -> Vec<Cluster> {
-        self.clusters_of(self.paragraph_at(offset))
+        let index = self.paragraph_at(offset);
+        if index > 0 && self.start(index) == offset && self.paragraph(index - 1).shaped.continues {
+            let mut clusters = self.clusters_of(index - 1);
+            clusters.extend(self.clusters_of(index));
+            return clusters;
+        }
+        self.clusters_of(index)
     }
 
     fn clusters_of(&self, index: usize) -> Vec<Cluster> {
@@ -997,21 +1112,22 @@ fn cut(text: &Rope, from: usize, limit: usize, budget: usize) -> usize {
     limit
 }
 
-/// Shapes paragraphs in one batch. A large batch keeps only line metrics, so its layouts are
-/// released as it is shaped.
+/// Shapes paragraphs in one batch. Without `keep`, or in a large batch, only line metrics are
+/// kept, so the layouts are released as they are shaped.
 fn shape_all<S: std::ops::Deref<Target = str>>(
     text_system: &TextSystem,
     slices: &[(S, Vec<Run>)],
     wrap: bool,
     width: f32,
     rewrap: Option<f32>,
+    keep: bool,
 ) -> Vec<Shaped> {
     let texts: Vec<_> = slices
         .iter()
         .map(|(text, runs)| (&**text, runs.clone()))
         .collect();
     let shape = shape(wrap, width);
-    if texts.len() <= CACHED {
+    if keep && texts.len() <= CACHED {
         let lines = text_system.shape_all(&texts, &shape, |line| line);
         let shaped = lines.into_iter().map(|line| Shaped::new(line, rewrap));
         shaped.collect()
@@ -1060,10 +1176,11 @@ fn runs(underline: Option<&Range<usize>>, start: usize, end: usize) -> Vec<Run> 
 }
 
 /// The break opportunities of a paragraph that can wrap without shaping, with the font's line
-/// height. A tab advances to the next tab stop, so its advance changes when wrapping moves it.
+/// height. A tab advances to the next tab stop, so its advance changes when wrapping moves it,
+/// and a vertical tab or form feed ends a line within the paragraph.
 fn segments(line: &TextLine, line_height: Option<f32>) -> Option<(Vec<Segment>, f32)> {
     line_height
-        .filter(|_| !line.text().contains('\t'))
+        .filter(|_| !line.text().contains(['\t', '\u{B}', '\u{C}']))
         .map(|height| (line.segments(), height))
 }
 
@@ -1127,7 +1244,13 @@ impl Shaped {
             layout: RefCell::new(layout.map(Rc::new)),
             rewrap,
             keeps,
+            continues: false,
         }
+    }
+
+    /// The length of the text.
+    fn len(&self) -> usize {
+        self.lines.last().map_or(0, |line| line.range.end)
     }
 
     /// The paragraph wrapped at `width` from its break opportunities, breaking greedily before
@@ -1139,45 +1262,352 @@ impl Shaped {
     /// extended by the next word.
     fn rewrap(&self, width: f32) -> Option<Self> {
         let rewrap = self.rewrap.as_ref()?;
-        if rewrap.segments.iter().any(|segment| segment.word > width) {
-            return None;
-        }
-        let mut keeps = Keeps::ALL;
-        let mut lines = Vec::new();
-        let (mut start, mut end, mut x, mut widest, mut top) = (0, 0, 0.0f32, 0.0f32, 0.0);
-        let mut line = |range: Range<usize>, newline: usize, x: f32| {
-            lines.push(LineBox {
-                range,
-                newline,
-                top,
-                height: rewrap.line_height,
-            });
-            top += rewrap.line_height;
-            widest = widest.max(x);
-        };
-        for segment in &rewrap.segments {
-            keeps.min = keeps.min.max(segment.word);
-            if end > start {
-                let extent = x + segment.word;
-                if extent > width {
-                    keeps.max = keeps.max.min(extent);
-                    line(start..end, 0, x);
-                    (start, x) = (end, 0.0);
-                } else {
-                    keeps.min = keeps.min.max(extent);
-                }
-            }
-            x += segment.word + segment.trailing;
-            end = segment.end as usize;
-        }
-        line(start..end, rewrap.newline, x);
+        let (lines, keeps) = wrap(&rewrap.segments, width, rewrap.line_height, rewrap.newline)?;
+        let width = lines.iter().fold(0.0f32, |widest, (_, x)| widest.max(*x));
+        let lines: Vec<_> = lines.into_iter().map(|(line, _)| line).collect();
         Some(Self {
+            height: lines.last().map_or(0.0, |line| line.top + line.height),
             lines,
-            height: top,
-            width: widest,
+            width,
             layout: RefCell::new(None),
             rewrap: Some(rewrap.clone()),
             keeps,
+            continues: false,
         })
+    }
+}
+
+/// Breaks `segments` greedily within `width`, before a segment that would overflow a line, as
+/// DirectWrite does, giving each line with its width including trailing whitespace, and the
+/// widths that make the same comparisons. Returns `None` if a segment is wider than `width`, as
+/// DirectWrite then breaks within it.
+fn wrap(
+    segments: &[Segment],
+    width: f32,
+    line_height: f32,
+    newline: usize,
+) -> Option<(Vec<(LineBox, f32)>, Keeps)> {
+    if segments.iter().any(|segment| segment.word > width) {
+        return None;
+    }
+    let mut keeps = Keeps::ALL;
+    let mut lines = Vec::new();
+    let (mut start, mut end, mut x, mut top) = (0, 0, 0.0f32, 0.0);
+    for segment in segments {
+        keeps.min = keeps.min.max(segment.word);
+        if end > start {
+            let extent = x + segment.word;
+            if extent > width {
+                keeps.max = keeps.max.min(extent);
+                let range = start..end;
+                let line = LineBox {
+                    range,
+                    newline: 0,
+                    top,
+                    height: line_height,
+                };
+                lines.push((line, x));
+                top += line_height;
+                (start, x) = (end, 0.0);
+            } else {
+                keeps.min = keeps.min.max(extent);
+            }
+        }
+        x += segment.word + segment.trailing;
+        end = segment.end as usize;
+    }
+    let line = LineBox {
+        range: start..end,
+        newline,
+        top,
+        height: line_height,
+    };
+    lines.push((line, x));
+    Some((lines, keeps))
+}
+
+/// The break opportunities of consecutive paragraphs, each with its start relative to the first.
+fn joined<'a>(paragraphs: impl Iterator<Item = (usize, &'a Shaped)>) -> Vec<Segment> {
+    let mut segments = Vec::new();
+    for (start, shaped) in paragraphs {
+        let base = u32::try_from(start).unwrap();
+        let held = shaped.rewrap.as_ref().unwrap().segments.iter();
+        segments.extend(held.map(|segment| Segment {
+            end: segment.end + base,
+            ..*segment
+        }));
+    }
+    segments
+}
+
+/// Whether a long paragraph can split at `offset`: before an ASCII letter after one space,
+/// itself after an ASCII letter, digit, or closing punctuation. The line breaking rules always
+/// allow a break there (UAX #14 LB18; an opening bracket or initial quote before the space
+/// would prevent it), and with the left-to-right reading direction the letter is strong and
+/// resolves bidi levels the same on both sides, so either side shapes and breaks alone as
+/// within the whole paragraph.
+fn splits_at(text: &Rope, offset: usize) -> bool {
+    let before = |ch: Option<char>| {
+        ch.is_some_and(|ch| {
+            ch.is_ascii_alphanumeric()
+                || matches!(
+                    ch,
+                    '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']' | '}' | '%' | '\'' | '"'
+                )
+        })
+    };
+    offset >= 2
+        && text.char_before(offset) == Some(' ')
+        && before(text.char_before(offset - 1))
+        && text
+            .char_after(offset)
+            .is_some_and(|ch| ch.is_ascii_alphabetic())
+}
+
+/// The first offset in `from..limit` where a long paragraph can split.
+fn split_after(text: &Rope, from: usize, limit: usize) -> Option<usize> {
+    let mut from = from;
+    if from >= limit {
+        return None;
+    }
+    while from < limit && !text.is_char_boundary(from) {
+        from += 1;
+    }
+    let mut base = from;
+    for chunk in text.chunks_in(from..limit) {
+        for (index, byte) in chunk.bytes().enumerate() {
+            let offset = base + index + 1;
+            if byte == b' ' && offset < limit && splits_at(text, offset) {
+                return Some(offset);
+            }
+        }
+        base += chunk.len();
+    }
+    None
+}
+
+/// Whether a long paragraph can be shaped in pieces: tabs, vertical tabs, and form feeds do not
+/// wrap without shaping, and with right-to-left or Arabic number characters or explicit bidi
+/// controls, bidi levels (bracket pairs, embeddings, isolates) resolve across pieces. Without
+/// them, every character resolves left to right.
+fn splittable(text: &Rope, range: Range<usize>) -> bool {
+    let plain = |ch: char| {
+        !matches!(ch,
+            '\t' | '\u{B}' | '\u{C}'
+            | '\u{590}'..='\u{8FF}'
+            | '\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{FB1D}'..='\u{FDFF}'
+            | '\u{FE70}'..='\u{FEFF}'
+            | '\u{10800}'..='\u{10FFF}'
+            | '\u{1E800}'..='\u{1EFFF}')
+    };
+    text.chunks_in(range).all(|chunk| {
+        if chunk.is_ascii() {
+            !chunk.contains(['\t', '\u{B}', '\u{C}'])
+        } else {
+            chunk.chars().all(plain)
+        }
+    })
+}
+
+/// What shaping a document's paragraphs needs.
+struct Shaper<'a> {
+    text: &'a Rope,
+    underline: Option<&'a Range<usize>>,
+    wrap: bool,
+    width: f32,
+    line_height: f32,
+    text_system: &'a TextSystem,
+    cached: &'a RefCell<VecDeque<Weak<Shaped>>>,
+}
+
+impl Shaper<'_> {
+    /// Shapes the paragraph in each range, giving its soft paragraphs, or itself, with their
+    /// starts. A long wrapped paragraph is shaped in pieces, reusing those in `reuse`: soft
+    /// paragraphs of an old document whose text is unchanged, at their starts, in order.
+    fn paragraphs(
+        &self,
+        ranges: &[Range<usize>],
+        reuse: &[(usize, Rc<Shaped>)],
+    ) -> Vec<Vec<(usize, Rc<Shaped>)>> {
+        let plans: Vec<_> = (ranges.iter())
+            .map(|range| self.plan(range.clone(), reuse))
+            .collect();
+        let pieces: Vec<_> = (plans.iter().flatten().flatten())
+            .filter(|(_, reused)| reused.is_none())
+            .map(|(range, _)| range.clone())
+            .collect();
+        let mut shaped = self.shape(&pieces, false).into_iter();
+        let split: Vec<_> = (ranges.iter().zip(plans))
+            .map(|(range, plan)| {
+                let plan = plan?;
+                let mut held = Vec::new();
+                let mut old = Vec::new();
+                for (piece, reused) in plan {
+                    let shaped = match reused {
+                        Some(reused) => {
+                            old.push((piece.start, reused.clone()));
+                            reused
+                        }
+                        None => Rc::new(shaped.next().unwrap()),
+                    };
+                    held.push((piece.start - range.start, shaped));
+                }
+                if held.iter().any(|(_, shaped)| shaped.rewrap.is_none()) {
+                    return None;
+                }
+                let segments = joined(held.iter().map(|(start, shaped)| (*start, &**shaped)));
+                let newline = held.last().unwrap().1.rewrap.as_ref().unwrap().newline;
+                drop(held);
+                self.soft(range.clone(), &segments, newline, &old)
+            })
+            .collect();
+        let whole: Vec<_> = (ranges.iter().zip(&split))
+            .filter(|(_, split)| split.is_none())
+            .map(|(range, _)| range.clone())
+            .collect();
+        let mut whole = self.shape(&whole, true).into_iter();
+        (ranges.iter().zip(split))
+            .map(|(range, split)| {
+                split.unwrap_or_else(|| {
+                    vec![(range.start, cache(self.cached, whole.next().unwrap()))]
+                })
+            })
+            .collect()
+    }
+
+    /// The pieces a long wrapped paragraph is shaped in, each reused from `reuse` or to be
+    /// shaped, or `None` if it is shaped whole.
+    #[expect(clippy::type_complexity)]
+    fn plan(
+        &self,
+        range: Range<usize>,
+        reuse: &[(usize, Rc<Shaped>)],
+    ) -> Option<Vec<(Range<usize>, Option<Rc<Shaped>>)>> {
+        if !self.wrap || range.len() < LONG || !splittable(self.text, range.clone()) {
+            return None;
+        }
+        let first = reuse.partition_point(|(start, _)| *start < range.start);
+        let mut reuse = reuse[first..]
+            .iter()
+            .filter(|(start, shaped)| start + shaped.len() <= range.end)
+            .peekable();
+        let mut pieces = Vec::new();
+        let mut at = range.start;
+        while at < range.end {
+            while reuse.next_if(|(start, _)| *start < at).is_some() {}
+            if let Some((start, shaped)) = reuse.next_if(|(start, _)| *start == at) {
+                let end = start + shaped.len();
+                pieces.push((at..end, Some(shaped.clone())));
+                at = end;
+                continue;
+            }
+            let limit = reuse.peek().map_or(range.end, |(start, _)| *start);
+            let end = split_after(self.text, at + PIECE, limit).unwrap_or(limit);
+            pieces.push((at..end, None));
+            at = end;
+        }
+        (pieces.len() > 1).then_some(pieces)
+    }
+
+    /// Shapes the paragraphs or pieces in `ranges`, keeping their layouts if `keep`.
+    fn shape(&self, ranges: &[Range<usize>], keep: bool) -> Vec<Shaped> {
+        let slices: Vec<_> = (ranges.iter())
+            .map(|range| {
+                let runs = runs(self.underline, range.start, range.end);
+                (self.text.slice(range.clone()), runs)
+            })
+            .collect();
+        let rewrap = self.wrap.then_some(self.line_height);
+        shape_all(
+            self.text_system,
+            &slices,
+            self.wrap,
+            self.width,
+            rewrap,
+            keep,
+        )
+    }
+
+    /// The soft paragraphs of the long paragraph at `range`, whose break opportunities relative
+    /// to its start are `segments`. Each holds whole lines, about [`PIECE`] bytes, and starts
+    /// where the paragraph splits, so it wraps alone into the same lines. One of `old`, at its
+    /// start, is kept where its text and lines are unchanged, with its layout. Returns `None` if
+    /// a segment is wider than the box.
+    fn soft(
+        &self,
+        range: Range<usize>,
+        segments: &[Segment],
+        newline: usize,
+        old: &[(usize, Rc<Shaped>)],
+    ) -> Option<Vec<(usize, Rc<Shaped>)>> {
+        let (lines, _) = wrap(segments, self.width, self.line_height, newline)?;
+        let old_at = |offset: usize| old.binary_search_by_key(&offset, |(start, _)| *start).ok();
+        let mut soft = Vec::new();
+        let mut first = 0;
+        for index in 1..=lines.len() {
+            if let Some((line, _)) = lines.get(index) {
+                let at = range.start + line.range.start;
+                let long = line.range.start - lines[first].0.range.start >= PIECE;
+                if !splits_at(self.text, at) || !long {
+                    continue;
+                }
+            }
+            let held = &lines[first..index];
+            let (start, end) = (held[0].0.range.start, held[held.len() - 1].0.range.end);
+            // Tops accumulate from the piece's first line, as in its own layout, rather than
+            // from the paragraph's, so carets and hits from that layout land on these lines.
+            let mut top = 0.0f32;
+            let rebased: Vec<_> = (held.iter())
+                .map(|(line, _)| {
+                    let line = LineBox {
+                        range: line.range.start - start..line.range.end - start,
+                        newline: line.newline,
+                        top,
+                        height: line.height,
+                    };
+                    top += line.height;
+                    line
+                })
+                .collect();
+            let at = range.start + start;
+            let continues = index < lines.len();
+            let same = |shaped: &Shaped| {
+                shaped.continues == continues
+                    && shaped.lines.len() == rebased.len()
+                    && (shaped.lines.iter().zip(&rebased))
+                        .all(|(a, b)| a.range == b.range && a.newline == b.newline)
+            };
+            if let Some(reused) = old_at(at).map(|index| &old[index].1).filter(|s| same(s)) {
+                soft.push((at, reused.clone()));
+            } else {
+                let from = segments.partition_point(|segment| (segment.end as usize) <= start);
+                let to = segments.partition_point(|segment| (segment.end as usize) <= end);
+                let base = u32::try_from(start).unwrap();
+                let held_segments = segments[from..to].iter().map(|segment| Segment {
+                    end: segment.end - base,
+                    ..*segment
+                });
+                let width = held.iter().fold(0.0f32, |widest, (_, x)| widest.max(*x));
+                let shaped = Shaped {
+                    height: top,
+                    width,
+                    layout: RefCell::new(None),
+                    rewrap: Some(Rc::new(Rewrap {
+                        segments: held_segments.collect(),
+                        line_height: self.line_height,
+                        newline: rebased[rebased.len() - 1].newline,
+                    })),
+                    lines: rebased,
+                    keeps: Keeps::NONE,
+                    continues,
+                };
+                soft.push((at, Rc::new(shaped)));
+            }
+            first = index;
+        }
+        Some(soft)
     }
 }

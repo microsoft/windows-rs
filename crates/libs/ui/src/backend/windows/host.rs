@@ -452,7 +452,7 @@ struct Native {
     high_surrogate: Option<u16>,
     /// The focused text field, caret, and scale last given to the IME. The scale is kept since
     /// the same caret is at another place in pixels after a DPI change.
-    text_input: Option<(NodeId, Rect, f32)>,
+    text_input: Option<((NodeId, u64), Rect, f32)>,
     clicks: Clicks,
     /// The cursor last set over the client area, or `None` once the pointer is elsewhere.
     cursor: Option<Cursor>,

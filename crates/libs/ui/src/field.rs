@@ -141,6 +141,24 @@ struct Step {
 impl Step {
     /// Applies the changes to `text`, or with `undo`, reverses them.
     fn apply(&self, text: &mut Rope, undo: bool) {
+        // Changes made from the end of the text, as by replacing many ranges, apply in one pass.
+        let descending = (self.changes.windows(2))
+            .all(|pair| pair[1].start + pair[1].removed.len() <= pair[0].start);
+        if descending && self.changes.len() > 1 {
+            let mut shift = 0isize;
+            let edits = self.changes.iter().rev().map(|change| {
+                if undo {
+                    let start = change.start.wrapping_add_signed(shift);
+                    shift += change.inserted.len() as isize - change.removed.len() as isize;
+                    (start..start + change.inserted.len(), &*change.removed)
+                } else {
+                    let range = change.start..change.start + change.removed.len();
+                    (range, &*change.inserted)
+                }
+            });
+            *text = text.edit(edits);
+            return;
+        }
         if undo {
             for change in self.changes.iter().rev() {
                 let range = change.start..change.start + change.inserted.len();
@@ -210,6 +228,70 @@ pub(crate) struct FieldState {
     display: Option<Rc<Document>>,
     /// Whether `display` no longer matches the text, composition, or wrap width.
     stale: bool,
+    /// The session last declared.
+    session: Option<TextSession>,
+    /// Whether the field holds its session's state.
+    holds: bool,
+    /// Whether [`release_sessions`] returned the field's own state, which it takes back if no
+    /// earlier field takes it.
+    resumes: bool,
+    /// The offset for the enclosing scroll view, after adopting another session.
+    pub restore: Option<f64>,
+    /// Changes when the field switches sessions, so the IME discards a composition.
+    pub generation: u64,
+}
+
+/// The part of a field's state a [`TextSession`] keeps.
+pub(crate) struct Editing {
+    text: Rope,
+    anchor: usize,
+    caret: usize,
+    upstream: bool,
+    reported: Range<usize>,
+    scroll: f32,
+    wrap: f32,
+    column: Option<f32>,
+    unit_origin: Option<Range<usize>>,
+    edited: Option<Edited>,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
+    group: Option<Group>,
+    display: Option<Rc<Document>>,
+    stale: bool,
+    /// The offset of the enclosing scroll view when the state was released.
+    outer: Option<f64>,
+    /// Whether `display` was laid out for a multi-line field.
+    multiline: bool,
+}
+
+impl Default for Editing {
+    fn default() -> Self {
+        Self {
+            text: Rope::default(),
+            anchor: 0,
+            caret: 0,
+            upstream: false,
+            reported: 0..0,
+            scroll: 0.0,
+            wrap: f32::INFINITY,
+            column: None,
+            unit_origin: None,
+            edited: None,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            group: None,
+            display: None,
+            stale: true,
+            outer: None,
+            multiline: false,
+        }
+    }
+}
+
+impl Drop for FieldState {
+    fn drop(&mut self) {
+        self.release(None);
+    }
 }
 
 pub(crate) fn floor_boundary(text: &Rope, offset: usize) -> usize {
@@ -265,7 +347,171 @@ impl FieldState {
             group: None,
             display: None,
             stale: true,
+            session: None,
+            holds: false,
+            resumes: false,
+            restore: None,
+            generation: 0,
         }
+    }
+
+    /// Exchanges the state a session keeps with `editing`.
+    fn swap_editing(&mut self, mut editing: Editing) -> Editing {
+        let Self {
+            text,
+            anchor,
+            caret,
+            upstream,
+            composition: _,
+            placeholder: _,
+            on_change: _,
+            on_select: _,
+            reported,
+            multiline: _,
+            scroll,
+            painted: _,
+            access: _,
+            wrap,
+            column,
+            unit_origin,
+            edited,
+            undo,
+            redo,
+            group,
+            display,
+            stale,
+            session: _,
+            holds: _,
+            resumes: _,
+            restore: _,
+            generation: _,
+        } = self;
+        let Editing {
+            text: other_text,
+            anchor: other_anchor,
+            caret: other_caret,
+            upstream: other_upstream,
+            reported: other_reported,
+            scroll: other_scroll,
+            wrap: other_wrap,
+            column: other_column,
+            unit_origin: other_unit_origin,
+            edited: other_edited,
+            undo: other_undo,
+            redo: other_redo,
+            group: other_group,
+            display: other_display,
+            stale: other_stale,
+            outer: _,
+            multiline: _,
+        } = &mut editing;
+        std::mem::swap(text, other_text);
+        std::mem::swap(anchor, other_anchor);
+        std::mem::swap(caret, other_caret);
+        std::mem::swap(upstream, other_upstream);
+        std::mem::swap(reported, other_reported);
+        std::mem::swap(scroll, other_scroll);
+        std::mem::swap(wrap, other_wrap);
+        std::mem::swap(column, other_column);
+        std::mem::swap(unit_origin, other_unit_origin);
+        std::mem::swap(edited, other_edited);
+        std::mem::swap(undo, other_undo);
+        std::mem::swap(redo, other_redo);
+        std::mem::swap(group, other_group);
+        std::mem::swap(display, other_display);
+        std::mem::swap(stale, other_stale);
+        editing
+    }
+
+    pub fn holds_session(&self, session: &TextSession) -> bool {
+        self.holds && TextSession::same(self.session.as_ref(), Some(session))
+    }
+
+    /// Returns the state to the session the field holds, with the offset of the enclosing
+    /// scroll view, leaving the field with an empty state.
+    pub fn release(&mut self, outer: Option<f64>) {
+        if !self.holds {
+            return;
+        }
+        self.holds = false;
+        self.resumes = true;
+        let session = self.session.clone().unwrap();
+        let mut editing = self.swap_editing(Editing::default());
+        editing.outer = outer;
+        editing.multiline = self.multiline;
+        // The layout shows the composition, which stays with the field.
+        editing.stale |= self.composition.is_some();
+        let mut slot = session.0.borrow_mut();
+        slot.saved = Some(Box::new(editing));
+        slot.held = false;
+    }
+
+    /// Takes back the state [`release_sessions`] returned if the field was not declared since,
+    /// as [`adopt`](Self::adopt) does when it is.
+    pub fn reclaim(&mut self) {
+        if self.resumes {
+            self.adopt(self.session.clone(), self.multiline);
+        }
+    }
+
+    /// Replaces the state a session keeps, discarding a composition, which belonged to the old
+    /// state.
+    fn replace_editing(&mut self, editing: Editing) {
+        self.swap_editing(editing);
+        self.composition = None;
+        self.generation += 1;
+    }
+
+    /// Takes the declared session's state if no earlier field in this declaration holds it,
+    /// after [`release_sessions`] returned it. A field resuming its own state keeps it as it
+    /// was. One taking the state from elsewhere, by switching sessions or because the field
+    /// that held it is gone, asks the enclosing scroll view for the offset it had; a field whose
+    /// session another field holds starts empty, discarding its composition.
+    fn adopt(&mut self, session: Option<TextSession>, multiline: bool) {
+        let resumes = std::mem::take(&mut self.resumes);
+        let switched = !TextSession::same(self.session.as_ref(), session.as_ref());
+        if switched {
+            // A field in a list row still holds its previous session.
+            self.release(None);
+            self.resumes = false;
+            self.session = session;
+            self.replace_editing(Editing::default());
+        }
+        self.restore = None;
+        if self.holds {
+            return;
+        }
+        let Some(session) = &self.session else {
+            return;
+        };
+        let mut slot = session.0.borrow_mut();
+        if slot.held {
+            drop(slot);
+            if resumes && !switched {
+                // An earlier field took the state this field returned.
+                self.replace_editing(Editing::default());
+            }
+            return;
+        }
+        slot.held = true;
+        let mut editing = slot
+            .saved
+            .take()
+            .map_or_else(Editing::default, |saved| *saved);
+        drop(slot);
+        self.holds = true;
+        if resumes && !switched {
+            self.swap_editing(editing);
+            return;
+        }
+        if editing.multiline != multiline {
+            editing.stale = true;
+            editing.scroll = 0.0;
+        }
+        self.restore = Some(editing.outer.unwrap_or(0.0));
+        self.replace_editing(editing);
+        // The state is laid out for the declared mode.
+        self.multiline = multiline;
     }
 
     /// Applies a declaration.
@@ -276,7 +522,9 @@ impl FieldState {
             on_change,
             on_select,
             multiline,
+            session,
         } = data;
+        self.adopt(session, multiline);
         self.placeholder
             .update(placeholder, theme::BODY_SIZE, None, Flow::Line, Vec::new());
         self.on_change = on_change;
@@ -645,11 +893,10 @@ impl FieldState {
         if changes.is_empty() {
             return false;
         }
-        let mut edited = self.text.clone();
-        for change in &changes {
+        let edited = (self.text).edit(changes.iter().rev().map(|change| {
             let range = change.start..change.start + change.removed.len();
-            edited = edited.replace(range, &change.inserted);
-        }
+            (range, &*change.inserted)
+        }));
         // The last replacement in the text is the first change, made from the end.
         let first = &changes[0];
         let shift: isize = changes[1..]
@@ -743,7 +990,8 @@ impl FieldState {
             let end = text.find(offset, is_newline).unwrap_or(text.len());
             return start..end;
         }
-        // Words end at newlines, so the paragraph holds the whole word.
+        // Words end at newlines, and a long paragraph splits only between a space and a word, so
+        // the paragraph holds the whole word.
         let clusters = self.display(text_system).paragraph_clusters(offset);
         let text = &self.text;
         let newline = |index: usize| {

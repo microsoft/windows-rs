@@ -604,9 +604,13 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                 node.children.insert(0, header);
             }
         }
-        (Kind::Scroll(child), NodeKind::Scroll(_)) => {
+        (Kind::Scroll(child), NodeKind::Scroll(scroll)) => {
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, vec![*child], ids, enabled);
+            if let Some(offset) = restored_offset(&mut node.children) {
+                scroll.offset = offset;
+                scroll.glide = None;
+            }
         }
         (Kind::Popup(data), NodeKind::Popup(state)) => {
             let PopupData {
@@ -896,6 +900,20 @@ impl Node {
         self.children
             .iter()
             .find_map(|child| child.field_tagged(tag))
+    }
+
+    /// The text field holding `session`'s state.
+    pub fn field_holding(&self, session: &TextSession) -> Option<NodeId> {
+        let mut found = None;
+        self.visit(&mut |node| {
+            if found.is_none()
+                && let NodeKind::TextField(field) = &node.kind
+                && field.holds_session(session)
+            {
+                found = Some(node.id);
+            }
+        });
+        found
     }
 
     /// The first focusable node after `id` in tree order, or else the last one before it.

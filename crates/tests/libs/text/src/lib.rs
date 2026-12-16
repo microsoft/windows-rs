@@ -520,6 +520,13 @@ mod tests {
         assert!(bounds[0].top < bounds[1].top);
         assert_eq!(wrapped.range_bounds(1..3).len(), 1);
 
+        // Far down a layout, every line keeps its own height, though its bounds round.
+        let small = TextFormat::new("Segoe UI", 14.0);
+        let many = TextLayout::new(&"a ".repeat(6_000), &small, 8.0, f32::MAX).line_metrics();
+        assert!(many.len() > 5_000);
+        assert!(many.iter().all(|line| line.height == many[0].height));
+        assert!(many.iter().any(|line| line.bounds.height() != line.height));
+
         // Lines stack from the top of the text, which moves when the paragraph is centered.
         let format = format.with_paragraph_alignment(ParagraphAlignment::Center);
         let mut centered = TextLayout::new("aaaa bbbb cccc", &format, 120.0, 400.0);

@@ -346,17 +346,19 @@ Design rules:
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
   UTF-8 bytes. IME uses IMM32 inline composition.
-- Text requests: `Context::select_text(id, range)` and `Context::replace_text(id, ranges, text)`
-  are queued like `focus` and resolved after it, in order, once the view and layout are current
-  (`Ui::resolve_requests`), against the first text field with the tag or inside it. They go
-  through the field's edit path (`Ui::edit`), so a replacement is the user's edit: one undo step
-  for every range (changes built from the end, so their offsets hold both ways), reported by
-  `on_change` and rejected by the declaration like typing. Ranges out of order or overlapping are
-  skipped and ranges already holding the text are left alone. Select reveals the whole range
-  (`reveal_text`) without moving focus. `TextField::on_select` reports the selection once per
-  batch for each field an edit touched, if it changed (`FieldState::reported`); a declaration
-  that moves it is not reported, since the app caused it. An unfocused field paints a non-empty
-  selection in `selection_inactive` roles, so a find bar's match stays visible.
+- Text requests: `Context::select_text(target, range)` and `Context::replace_text(target, ranges,
+  text)` are queued like `focus` and resolved after it, in order, once the view and layout are
+  current (`Ui::resolve_requests`). A `TextTarget` is a tag (the first text field with it or inside
+  it) or a `TextSession` (the field holding it, else dropped). An editor whose documents share one
+  field must target the session: a later message in the batch can show another document under the
+  same tag. They go through the field's edit path (`Ui::edit`), so a replacement is the user's edit:
+  one undo step for every range (changes built from the end, so their offsets hold both ways),
+  reported by `on_change` and rejected by the declaration like typing. Ranges out of order or
+  overlapping are skipped and ranges already holding the text are left alone. Select reveals the
+  whole range (`reveal_text`) without moving focus. `TextField::on_select` reports the selection
+  once per batch for each field an edit touched, if it changed (`FieldState::reported`); a
+  declaration that moves it is not reported, since the app caused it. An unfocused field paints a
+  non-empty selection in `selection_inactive` roles, so a find bar's match stays visible.
 - A field holds its text as a `Rope` (`rope.rs`): an `Arc` list of `Arc<str>` pieces of about 4 KB,
   so an edit copies only the pieces it touches and clones share the rest. Ropes made from one
   another compare by skipping shared pieces, which finds the edited range without an edit hint.
@@ -447,35 +449,79 @@ Design rules:
   without shaping: each wrapped paragraph keeps its break opportunities (`Line::segments`: the
   advance up to each break and of the whitespace after it, from DirectWrite cluster metrics) and
   breaks them greedily as DirectWrite does. This applies only when every line has the font's own
-  line height (a taller fallback font, as for Myanmar, depends on which line it lands on), no tab is
-  present (its advance depends on its position), and no segment is wider than the box (DirectWrite
-  then breaks inside the word). Those paragraphs are shaped again. A wrapped paragraph records the
-  widths that make the same greedy comparisons (`Keeps`), and a chunk the widths all its paragraphs
-  keep, so a resize (`Document::at_width`, before any edit is applied) shares whole chunks whose
-  lines still fit and skips paragraphs whose breaks do not move. Debug builds check predicted breaks
-  against each layout shaped on demand. Batches are split into runs of about 16 KB that at most 8
-  workers take in turn through `windows_threading::for_each`; beyond about 8, DirectWrite contention
-  adds CPU without saving wall time. A large changed text is measured from the top: `Document::new`
-  shapes about `FIRST` (64 KB, counting each paragraph as 80 bytes, since a paragraph costs about 2
-  us apart from its text) and estimates the rest from the measured height per byte; `Measured::end`
-  is where the unmeasured text starts. While a field is pending, each `Ui::tick` measures one
-  `BATCH` (256 KB by the same count, 7-8.5 ms on 8 workers for prose and logs alike) for the first
-  pending field across all windows, so more fields or windows do not add work per frame, and lays
-  out that window again; `Ui::animating` stays true. One paragraph is never split, so a single huge
-  paragraph is one batch however large. Measured paragraphs never move; only the estimate changes.
-  Queries that reach unmeasured text (hit testing, paint, line moves, `lines`) measure up to it, so
-  caret and text reveals lay out again when their field was pending. An edit on a pending document
-  first measures past the change, so the unmeasured text is unchanged. A large change before a
-  larger measured tail is shaped fully and keeps the tail, as before; otherwise the tail is measured
-  again later. Dragging the scrollbar into the estimate measures up to it at once, and the thumb can
-  jump; a UIA client and Ctrl+End measure everything. A batch of more than 256 paragraphs keeps only
-  line metrics, and `Document::layout` shapes a released paragraph again on demand, keeping at most
-  256 layouts (oldest released first); a layout costs about 22 KB. Paragraphs are grouped in chunks
-  of about 256 with chunk-relative offsets, so an edit rebuilds only the chunks it touches and
-  shares the rest with the old document. Paragraph breaks are found by a byte scan of the rope's
-  pieces, not per character.
+  line height, compared as `LineMetrics::height` since the difference of a line's bounds rounds far
+  down a paragraph (a taller fallback font, as for Myanmar, depends on which line it lands on), no
+  tab is present (its advance depends on its position) nor a vertical tab or form feed (each ends a
+  line), and no segment is wider than the box (DirectWrite then breaks inside the word).
+  Whitespace-only segments join the previous segment's trailing whitespace, since whitespace hangs.
+  Those paragraphs are shaped again. A wrapped paragraph records the widths that make the same
+  greedy comparisons (`Keeps`), and a chunk the widths all its paragraphs keep, so a resize
+  (`Document::at_width`, before any edit is applied) shares whole chunks whose lines still fit and
+  skips paragraphs whose breaks do not move. Debug builds check predicted breaks against each layout
+  shaped on demand. Batches are split into runs of about 16 KB that at most 8 workers take in turn
+  through `windows_threading::for_each`; beyond about 8, DirectWrite contention adds CPU without
+  saving wall time. A wrapped paragraph of at least `LONG` (16 KB) is shaped in pieces of about
+  `PIECE` (4 KB) and kept as soft paragraphs (`Shaped::continues`) that wrap and edit like one
+  layout: pieces are cut only between a space and an ASCII letter after a space that follows an
+  ASCII alphanumeric or closing punctuation (UAX #14 LB18 allows the break and LB14 does not forbid
+  it; windows-ui sets no reading direction, and without right-to-left or Arabic number characters
+  every character resolves left to right). The joined break opportunities are wrapped and cut again
+  at line starts; each piece's tops are summed from its own first line, as its layout does. An edit
+  reshapes only the pieces it reaches, and a piece is reused only if the characters on both sides of
+  it, or the text's start or end, are unchanged; wrapping the joined paragraph stays O(n) per
+  keystroke. Paragraphs with a tab, vertical tab, form feed, bidi control, right-to-left or Arabic
+  number character, no such split point (CJK, minified text), or a piece that cannot rewrap (taller
+  fallback lines, emergency breaks), and unwrapped fields, are shaped whole. A resize splits a whole
+  long paragraph again where its new lines allow it. A large changed text is measured from the top:
+  `Document::new` shapes about `FIRST` (64 KB, counting each paragraph as 80 bytes, since a
+  paragraph costs about 2 us apart from its text) and estimates the rest from the measured height
+  per byte; `Measured::end` is where the unmeasured text starts. While a field is pending, each
+  `Ui::tick` measures one `BATCH` (256 KB by the same count, 7-8.5 ms on 8 workers for prose and
+  logs alike) for the first pending field across all windows, so more fields or windows do not add
+  work per frame, and lays out that window again; `Ui::animating` stays true. Measured paragraphs
+  never move; only the estimate changes. Queries that reach unmeasured text (hit testing, paint,
+  line moves, `lines`) measure up to it, so caret and text reveals lay out again when their field
+  was pending. An edit on a pending document first measures past the change, so the unmeasured text
+  is unchanged. A large change before a larger measured tail is shaped fully and keeps the tail, as
+  before; otherwise the tail is measured again later. Dragging the scrollbar into the estimate
+  measures up to it at once, and the thumb can jump; a UIA client and Ctrl+End measure everything. A
+  batch of more than 256 paragraphs keeps only line metrics, and `Document::layout` shapes a
+  released paragraph again on demand, keeping at most 256 layouts (oldest released first); a layout
+  costs about 22 KB. Paragraphs are grouped in chunks of about 256 with chunk-relative offsets, so
+  an edit rebuilds only the chunks it touches and shares the rest with the old document. Paragraph
+  breaks are found by a byte scan of the rope's pieces, not per character.
 - Undo steps record their replacements (coalesced typing extends the last insertion) and the
-  selection to restore, not copies of the text.
+  selection to restore, not copies of the text. Replacing many ranges (`Context::replace_text`)
+  and undoing or redoing it edit the rope in one pass (`Rope::edit`), sharing the pieces between
+  the ranges: replacing 367k matches in 10 MB takes 28 ms, not 9 s of one `Rope::replace` each.
+  A change that reaches text not measured yet measures the new text from the change instead of
+  the old text past it. The caret then follows the last replacement, and revealing it measures
+  the text up to it (about 0.6 s to the end of 10 MB).
+- `TextSession` (`session.rs`) is an app-owned handle for a field's editing state (undo and redo,
+  selection, scroll, and the laid-out `Document`), declared with `TextField::session`, so a document
+  keeps it while no field shows it. Each declaration, the first field declaring a session holds it;
+  later ones get fresh state and take over once the holder is gone. Before windows reconcile,
+  `release_sessions` moves every held state and its nearest scroll view's offset into the slot
+  (unmatched nodes drop after their siblings reconcile, so swaps need this first); the scroll view
+  restores the offset after its children. Popup content has no enclosing scroll view, as for
+  reveals. A kept layout is reused unless it showed a composition or was laid out for the other of
+  single- and multi-line. The pre-pass releases list rows too (with no outer offset): reconciling a
+  list clears `realized`, so the next layout declares every visible row again after the header and
+  the rest of the view. A window without area (minimized) is not laid out, so its layout pass calls
+  `reclaim_sessions` instead, which gives rows their state back unless a declared field took the
+  session. Whenever a list reconciles its rows (after a view, a restore, or a scroll), its old rows
+  release their sessions first, so each session goes to the first row declaring it. A scroll
+  reconciles only that list: a row it brings into view takes a session only if no field still
+  shown holds it, so scrolling never moves editing state away from a visible field. Reveals do
+  nothing without area, since the geometry predates the view, and reveal only the painted band of
+  a pinned header (the band itself if the target is outside it). Focusing a text area taller than
+  a list or scroll view around it leaves the scroll where it is if part of the area shows through
+  all of them (innermost first, a pinned header clipped to its painted band, stopping at popup
+  content), and otherwise reveals its caret line, so focus after a switch keeps the restored
+  offset. Composition, paint, and UIA caches stay with the field: switching state cancels the
+  composition and bumps the field's generation, which `Ui::text_input` reports so the host sends
+  `CPS_CANCEL`. An app value that changed while hidden applies as any declared change does (history
+  clears).
 - Fields select by unit: a double press selects a word (a run of whitespace or non-whitespace
   clusters, as for Ctrl+Left/Right, never crossing a newline), a triple press the logical line
   without its newline. Dragging or Shift+pressing then extends by that unit from the original
@@ -850,6 +896,27 @@ fixtures are added:
 - A failure names the case and step and prints the fixture's state; a rerun that passes does not
   close it. Run `test-ui` in CI before the branch is proposed.
 
+Roadmap criteria. Progress is whether an ordinary application change needs no toolkit change and
+no private knowledge, not feature counts or parity with Reactor:
+
+- Freeze the toolkit and request ordinary changes, each testing one contract: Find Next selects
+  and reveals (apps command existing editing), switching documents keeps undo, selection, and
+  scroll (identity outlives the view), two reusable inspector panels (focus, identity, and tasks
+  stay local), chart hover and wheel zoom (drawings take normal input and accessibility), a dense
+  appearance (styling without copying behavior).
+- An extension made for one sample is proven once a second, different consumer uses it unchanged.
+- Count obligations, not lines: the rules an application author must remember, what breaks when
+  one is forgotten, and the library changes a sample needed.
+- Test intent across sequences. Editor: edit, start saving, edit, close, the save fails, cancel,
+  undo; text, dirty state, and history stay consistent. Task Manager: select, re-sort, open the
+  context menu, receive a snapshot, invoke; the command targets the same process identity.
+- Compare equivalent work (application, supporting controls, and framework changes) and measure
+  startup to accepting input, interaction tail latency, idle wakeups, build time, and resources.
+- Learnability needs a handoff to another developer; same-author or AI-written samples do not
+  establish it.
+- Defer broad control expansion and further large-document optimization unless a measured
+  workload needs them.
+
 Roadmap:
 
 | Milestone | Status |
@@ -870,8 +937,9 @@ Roadmap:
 | Task Manager sample: Processes page with groups, process tree, flat view, search, column chooser, Details page, End task and End process tree, Ctrl+Space pause (live, demo, and replay data) | Parity with the Reactor sample; under review |
 | Editor sample, stage 1: one reliable file (`crates/samples/ui/editor`): open, edit, Save and Save As, dirty state, close with save, don't save, or cancel, encoding and line endings kept, unsupported data rejected, failures keep edits, changes by other programs noticed at save | Done; live check pending |
 | Editor stage 2: find and replace (Ctrl+F, Ctrl+H, F3, Shift+F3, match case, Replace All as one undo step) done on `select_text`, `replace_text`, and `on_select`; next line and column status, wrap on and off | In progress |
-| Editor stage 3: two documents with undo, selection, caret, and scroll kept when switching, without hidden editor trees (an app-owned document or session type) | Planned |
-| Editor stage 4: measured scale (prose, many short lines, one huge line, non-ASCII, mixed endings) and native behavior against Notepad | Planned |
+| Editor stage 3: two documents with undo, selection, caret, and scroll kept when switching, without hidden editor trees (an app-owned document or session type) | Done: `TextSession`; the editor opens documents in tabs (Ctrl+Tab, Ctrl+W), asks about each unsaved one on exit, and applies file completions to their document by id. Switching a 9 MB document reuses its layout (about 3 ms CPU) |
+| Editor stage 4: measured scale (prose, many short lines, one huge line, non-ASCII, mixed endings) and native behavior against Notepad | In progress: a 4 MB single-line file starts in 0.4 s (0.9 s CPU), types 20 characters in 0.4 s CPU, and peaks at 96 MB; non-ASCII, mixed endings, and Notepad comparison remain |
+| Task Manager stage 2: two independent reusable inspector panels (element ids scoped to a child component), chart hover and wheel zoom on a drawing, the intent sequence above | Planned |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |
@@ -901,10 +969,9 @@ in a narrower window (clipped, not shrunk). Touch drag does not pan (pen and tou
 promoted mouse messages). List and table rows do not take UIA focus (WinUI list items do), so
 screen readers follow the selection rather than a focused item.
 Element ids are window-wide `&'static str`s, so instances of one child component cannot give
-their elements distinct ids for focus requests and automation. Field state (undo, selection,
-scroll) lives in the retained node, so it lasts only while the field is declared: Notes loses a
-note's undo history when another note is shown. An editor that keeps it needs an app-owned
-document/session type; do not keep hidden editors laid out to retain it. Each message batch
+their elements distinct ids for focus requests and automation. A field without a `TextSession`
+keeps its state only while declared; do not keep hidden editors laid out to retain it. A session
+moving between two list rows within one layout gets fresh state. Each message batch
 rebuilds the whole view and the visible list rows (a review probe counted 1,000 row builds for
 100 unrelated label updates on a 10-row viewport); measure a subtree boundary with explicit inputs
 before adding caching or a dependency graph. An expander builds its content while collapsed.
@@ -1156,8 +1223,18 @@ handler, connecting to a transient `Internet Explorer_Hidden` window that was de
 answering (`ConnectUsingHwnd: NobodyThereEvent signaled` after the connection timeout) while
 holding the client lock. The fixture's UI thread was idle. The window's owner was not identified
 (it lives under 100 ms); the file dialog test, which ends with a shell dialog open, is the
-suspected source. Nested tests alone passed 25 of 25 runs. Find the owner before changing the
-harness; do not shorten the UIA connection timeout or retry.
+suspected source. Nested tests alone passed 25 of 25 runs. In a later session 3 of 7 full runs
+stalled: one only took 73 s, and two failed whichever test was then waiting under its 10 s
+`TIMEOUT` (the fixture window lookup in `links_are_hyperlinks_inside_their_label`, the window
+count in `declared_windows_open_close_and_share_the_model`). One stalled run also failed
+`nested_modal_loop_in_a_task` posting `WM_CLOSE` to its message box; `post_close` now reports
+whether that window still existed. Find the owner before changing the harness; do not shorten
+the UIA connection timeout or retry.
+
+`bounds_are_on_screen_and_points_find_elements` (`crates/tests/libs/ui/tests/automation.rs`) failed
+once in a full `test-ui` run: `ElementFromPoint` at the check box's center did not return it.
+Fixtures are serialized, so another window covered the point; which one was not captured. The
+assertion now reports the element found and its window. Four later full runs passed.
 
 The `pointer_wheel_changed_delivers_delta` test in
 `crates/tests/libs/reactor/tests/ui/main.rs` once observed `+120` but not the following `-120`.

@@ -107,3 +107,51 @@ fn an_edit_copies_only_the_pieces_it_touches() {
         });
     }
 }
+
+#[test]
+fn many_edits_in_one_pass_match_a_string() {
+    let words = [
+        "",
+        "a",
+        "\u{e9}t\u{e9}",
+        "\r\n",
+        "\u{1f600}",
+        "x".repeat(9000).leak(),
+    ];
+    let mut random = Lcg(11);
+    let mut model = "line \u{3b1}\u{3b2}\n".repeat(3000);
+    let mut rope = Rope::from(&model);
+    for round in 0..200 {
+        let mut edits = Vec::new();
+        let mut at = 0;
+        // Up to 50 edits in order, sometimes adjacent, sometimes at the very end.
+        while edits.len() < random.below(50) + 1 && at <= model.len() {
+            let start = floor(&model, (at + random.below(round * 50 + 2)).min(model.len()));
+            let end = floor(&model, (start + random.below(6000)).min(model.len())).max(start);
+            edits.push((start..end, words[random.below(words.len())]));
+            at = end + 1;
+        }
+        let edited = rope.edit(edits.iter().cloned());
+        for (range, text) in edits.iter().rev() {
+            model.replace_range(range.clone(), text);
+        }
+        assert_eq!(edited, model);
+        assert_pieces(&edited);
+        rope = edited;
+    }
+    assert_eq!(rope.edit([(0..rope.len(), "")]), "");
+    assert_eq!(Rope::new().edit([(0..0, "a")]), "a");
+}
+
+#[test]
+fn edits_in_one_pass_share_the_pieces_between_them() {
+    let rope = Rope::from("0123456789".repeat(100_000));
+    let pieces = rope.piece_lens().len();
+    let edits = [
+        (10..12, "x"),
+        (500_000..500_000, "y"),
+        (999_990..1_000_000, ""),
+    ];
+    let edited = rope.edit(edits.iter().cloned());
+    assert!(edited.shared_pieces(&rope) >= pieces - 6);
+}

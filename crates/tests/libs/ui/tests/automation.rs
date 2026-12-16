@@ -462,7 +462,14 @@ fn bounds_are_on_screen_and_points_find_elements() {
             y: (check.top + check.bottom) / 2,
         };
         let found = fixture.client.ElementFromPoint(center).unwrap();
-        assert_eq!(found.CurrentAutomationId().unwrap(), "check");
+        assert_eq!(
+            found.CurrentAutomationId().unwrap(),
+            "check",
+            "{center:?} found {:?} ({:?}) in window {:?}",
+            found.CurrentName().unwrap(),
+            found.CurrentControlType().unwrap(),
+            found.CurrentNativeWindowHandle().unwrap(),
+        );
     }
     fixture.close();
 }
@@ -1136,6 +1143,21 @@ fn show_box(fixture: &Fixture, button: &str, caption: &str) -> HWND {
     }
 }
 
+/// Asks a window to close, reporting whether it still existed if the message was not posted.
+fn post_close(window: HWND, what: &str) {
+    unsafe {
+        assert!(
+            PostMessageW(window, WM_CLOSE as u32, 0, 0).as_bool(),
+            "closing {what}: the window {}",
+            if IsWindow(window).as_bool() {
+                "exists"
+            } else {
+                "is gone"
+            }
+        );
+    }
+}
+
 fn invoke_element(element: &IUIAutomationElement) {
     unsafe {
         let pattern: IUIAutomationInvokePattern =
@@ -1178,7 +1200,7 @@ fn nested_modal_loop(source: &str, caption: &str) {
         // Each invoke returns once the provider has posted its request, so the requests and the
         // close posted between them reach the UI thread's queue in this order.
         invoke_element(&increment);
-        assert!(PostMessageW(other, WM_CLOSE as u32, 0, 0).as_bool());
+        post_close(other, "the other window");
         invoke_element(&increment);
         let mut rect = RECT::default();
         GetWindowRect(main, &mut rect).ok().unwrap();
@@ -1193,7 +1215,7 @@ fn nested_modal_loop(source: &str, caption: &str) {
         )
         .ok()
         .unwrap();
-        assert!(PostMessageW(message_box, WM_CLOSE as u32, 0, 0).as_bool());
+        post_close(message_box, "the message box");
 
         fixture.log.wait(&Observed::Property(
             "order".into(),
@@ -1217,7 +1239,7 @@ fn nested_modal_loop(source: &str, caption: &str) {
         assert!(IsWindow(main).as_bool());
         assert!(fixture.child.try_wait().unwrap().is_none());
         fixture.client.RemoveAllEventHandlers().ok().unwrap();
-        assert!(PostMessageW(message_box, WM_CLOSE as u32, 0, 0).as_bool());
+        post_close(message_box, "the message box");
         fixture.exited();
     }
 }
@@ -1250,7 +1272,7 @@ fn nested_modal_loop_with_an_owner() {
         // only once the box has closed.
         let message_box = show_box(&fixture, "owned", "Owned");
         assert!(!IsWindowEnabled(main).as_bool());
-        assert!(PostMessageW(message_box, WM_CLOSE as u32, 0, 0).as_bool());
+        post_close(message_box, "the message box");
         wait_until("the window is enabled", &|| IsWindowEnabled(main).as_bool());
         wait_until("the button has focus again", &|| {
             owned.CurrentHasKeyboardFocus().unwrap().as_bool()
@@ -1293,7 +1315,7 @@ fn nested_application() {
         assert!(IsWindow(main).as_bool());
         let nested = nested.CurrentNativeWindowHandle().unwrap().cast();
         fixture.client.RemoveAllEventHandlers().ok().unwrap();
-        assert!(PostMessageW(nested, WM_CLOSE as u32, 0, 0).as_bool());
+        post_close(nested, "the nested window");
         fixture.exited();
     }
 }

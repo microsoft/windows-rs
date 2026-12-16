@@ -796,17 +796,21 @@ impl<C: Component> Ui<C> {
         })
     }
 
-    /// Applies a `Context::select_text` or `Context::replace_text` request to the first text
-    /// field in any window that has the tag or is inside an element with it.
+    /// Applies a `Context::select_text` or `Context::replace_text` request to the field holding
+    /// its session, or to the first text field in any window that has its tag or is inside an
+    /// element with it.
     fn resolve_text(&mut self, request: TextRequest, effects: &mut Effects) -> Option<usize> {
-        let tag = match &request {
-            TextRequest::Select(tag, _) | TextRequest::Replace(tag, ..) => *tag,
+        let target = match &request {
+            TextRequest::Select(target, _) | TextRequest::Replace(target, ..) => target,
         };
-        let found = self
-            .windows
-            .iter()
-            .enumerate()
-            .find_map(|(w, window)| Some((w, window.root.as_ref()?.field_tagged(tag)?)));
+        let found = self.windows.iter().enumerate().find_map(|(w, window)| {
+            let root = window.root.as_ref()?;
+            let id = match target {
+                FieldTarget::Tag(tag) => root.field_tagged(tag),
+                FieldTarget::Session(session) => root.field_holding(session),
+            };
+            Some((w, id?))
+        });
         let (w, id) = found?;
         match request {
             TextRequest::Select(_, range) => {
@@ -1026,26 +1030,42 @@ impl<C: Component> Ui<C> {
         window.input.cursor(window.root.as_ref())
     }
 
-    /// The focused text field and its caret, which positions IME windows.
-    pub fn text_input(&mut self, id: WindowId) -> Option<(NodeId, Rect)> {
+    /// The focused text field with its session generation, which changes when it switches
+    /// sessions, and its caret, which positions IME windows.
+    pub fn text_input(&mut self, id: WindowId) -> Option<((NodeId, u64), Rect)> {
         self.prepare();
         let w = self.find(id)?;
         let id = self.windows[w].input.focused?;
         let node = self.windows[w].root.as_mut()?.find_mut(id)?;
-        Some((id, field_caret(node, &self.text_system)?))
+        let NodeKind::TextField(field) = &node.kind else {
+            return None;
+        };
+        let generation = field.generation;
+        Some(((id, generation), field_caret(node, &self.text_system)?))
     }
 
     /// Scrolls every scroll view containing a node, innermost first, until the node is in view
-    /// or as much of it as fits, starting from its top.
+    /// or as much of it as fits, starting from its top. A text area taller than its view is
+    /// left where it is if any of it shows, as the reader placed it, and otherwise shows its
+    /// caret line rather than its first.
     fn reveal(&mut self, w: usize, id: NodeId) {
-        let Some(rect) = self.windows[w]
-            .root
-            .as_ref()
-            .and_then(|root| root.find(id))
-            .map(|node| node.bounds)
-        else {
+        let Some(root) = self.windows[w].root.as_ref() else {
             return;
         };
+        let Some(node) = root.find(id) else {
+            return;
+        };
+        if let NodeKind::TextField(field) = &node.kind
+            && field.multiline
+            && let Some(shown) = shown_tall(root, id, node.bounds)
+        {
+            if !shown {
+                let caret = field.display_caret();
+                self.reveal_text(w, id, caret..caret);
+            }
+            return;
+        }
+        let rect = node.bounds;
         self.reveal_rect(w, id, rect);
     }
 
@@ -1053,6 +1073,10 @@ impl<C: Component> Ui<C> {
     /// the node, is in view or as much of it as fits, starting from its top.
     fn reveal_rect(&mut self, w: usize, id: NodeId, mut rect: Rect) {
         let window = &mut self.windows[w];
+        // Without area the window is not laid out, so its geometry is from before the view.
+        if window.size.x <= 0.0 || window.size.y <= 0.0 {
+            return;
+        }
         let root = window.root.as_mut().unwrap();
         let Some(ancestors) = root.ancestors(id) else {
             return;
@@ -1096,6 +1120,16 @@ impl<C: Component> Ui<C> {
                     window.stale_layout = true;
                 }
                 let Some(row) = position.checked_sub(list.header as usize) else {
+                    // The list does not scroll its header down, so only the part in the band
+                    // above the rows, where it is painted, can be shown; the band if none is.
+                    let (band_top, band_bottom) = (node.bounds.top, viewport.top);
+                    let top = rect.top.clamp(band_top, band_bottom);
+                    let bottom = rect.bottom.clamp(band_top, band_bottom);
+                    rect = if top < bottom {
+                        Rect::new(rect.left, top, rect.right, bottom)
+                    } else {
+                        Rect::new(rect.left, band_top, rect.right, band_bottom)
+                    };
                     continue;
                 };
                 // Rows are placed from their index, so the target is found in content
@@ -1283,6 +1317,13 @@ impl<C: Component> Ui<C> {
                 placement: None,
             }],
         };
+        for root in self
+            .windows
+            .iter_mut()
+            .filter_map(|window| window.root.as_mut())
+        {
+            release_sessions(root, None);
+        }
         let mut keyed = HashMap::new();
         let mut unkeyed = VecDeque::new();
         for window in std::mem::take(&mut self.windows) {
@@ -1351,8 +1392,14 @@ impl<C: Component> Ui<C> {
         }
         let window = &mut self.windows[w];
         // A window without area, such as a minimized one, shows nothing, and laying text out at
-        // zero width would wrap every word. It is laid out once it has a size again.
+        // zero width would wrap every word. It is laid out once it has a size again. Its list
+        // rows are not declared again meanwhile, so they take back their sessions until then.
         if window.size.x <= 0.0 || window.size.y <= 0.0 {
+            if window.stale_layout
+                && let Some(root) = window.root.as_mut()
+            {
+                reclaim_sessions(root);
+            }
             return;
         }
         if window.stale_layout {
@@ -1798,6 +1845,60 @@ fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f
     for child in &node.children {
         collect_popups(child, window, targets, scale);
     }
+}
+
+/// For `rect`, the bounds of node `id`, taller than a list or scroll view around it, whether
+/// part of it shows through all of them; `None` if it fits in each. Views are taken innermost
+/// first, as [`Ui::reveal_rect`] scrolls them: a pinned list header is clipped to the band above
+/// the rows, as it is painted, though the list does not scroll it down, and views around a popup
+/// do not clip its content.
+fn shown_tall(root: &Node, id: NodeId, rect: Rect) -> Option<bool> {
+    let mut child = id;
+    let mut tall = false;
+    let mut shown = rect;
+    for ancestor in root.ancestors(id)?.into_iter().rev() {
+        let node = root.find(ancestor).unwrap();
+        let within = std::mem::replace(&mut child, ancestor);
+        if node
+            .popup_content()
+            .is_some_and(|content| content.id == within)
+        {
+            break;
+        }
+        let view = match &node.kind {
+            NodeKind::List(list) => {
+                let Some(position) = node.children.iter().position(|child| child.id == within)
+                else {
+                    continue;
+                };
+                let viewport = list.viewport;
+                if position < list.header as usize {
+                    (
+                        Rect::new(
+                            node.bounds.left,
+                            node.bounds.top,
+                            node.bounds.right,
+                            viewport.top,
+                        ),
+                        false,
+                    )
+                } else {
+                    (viewport, true)
+                }
+            }
+            NodeKind::Scroll(_) => (node.bounds, true),
+            _ => continue,
+        };
+        let (view, scrolls) = view;
+        tall |= scrolls && rect.height() > view.height();
+        shown = Rect::new(
+            shown.left.max(view.left),
+            shown.top.max(view.top),
+            shown.right.min(view.right),
+            shown.bottom.min(view.bottom),
+        );
+    }
+    tall.then_some(shown.left < shown.right && shown.top < shown.bottom)
 }
 
 /// The offset that shows a region at `top` of content, `height` tall, in a viewport at `offset`:

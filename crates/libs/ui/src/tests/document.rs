@@ -866,6 +866,15 @@ fn edits_while_measuring_match_shaping_from_scratch() {
     assert!(after.pending());
     assert_eq!(measured(&after), measured(&before) + 1);
 
+    // A change reaching the unmeasured text, as replacing every match, measures the new text
+    // from the change instead of first measuring the old text past it.
+    let text = large_text();
+    let before = document(None, &text, 200.0);
+    let replaced = text.replace("log", "LOG");
+    let after = document(Some(&before), &replaced, 200.0);
+    assert!(before.pending() && after.pending());
+    assert_matches_fresh(&after, &replaced, 200.0);
+
     // A deletion in repeated text, where the changed text could be found anywhere.
     let mut text = "a\n".repeat(40_000);
     let before = document(None, &text, 200.0);
@@ -1059,4 +1068,350 @@ fn revealing_text_measures_the_text_it_reaches() {
         caret.top >= view.top && caret.bottom <= view.bottom,
         "{caret:?} {view:?}"
     );
+}
+
+fn whole(text: &str, width: f32) -> TextLine {
+    let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    shape.wrap = true;
+    shape.width = width;
+    TextSystem.shape(text, &shape, &[])
+}
+
+/// Checks a document against one DirectWrite layout of its text: lines, size, carets and hits
+/// around each paragraph start, and selections across them. Tops are summed per piece rather
+/// than over the whole paragraph, so they agree within the rounding of summing the lines, and
+/// geometry around a paragraph start is compared relative to the line starting there.
+fn assert_matches_whole(document: &Document, text: &str, width: f32) {
+    let whole = whole(text, width);
+    let (lines, expected) = (document.lines(), whole.lines());
+    assert_eq!(lines.len(), expected.len(), "{width}");
+    let summed = |a: f32, b: f32| {
+        let tolerance = 0.01 + b.abs() * f32::EPSILON * lines.len() as f32;
+        assert!((a - b).abs() <= tolerance, "{a} != {b}");
+    };
+    for (line, expected) in lines.iter().zip(&expected) {
+        assert_eq!(line.range, expected.range, "{width}");
+        assert_eq!(line.newline, expected.newline);
+        summed(line.top, expected.top);
+    }
+    assert_near(document.size().x, whole.size().x);
+    summed(document.size().y, whole.size().y);
+    for paragraph in document.paragraphs().iter().skip(1) {
+        let start = paragraph.start;
+        let line = lines
+            .iter()
+            .position(|line| line.range.start == start)
+            .unwrap();
+        let shift = expected[line].top - lines[line].top;
+        // Adjacent lines' tops differ from the whole layout's by a few units of rounding.
+        let near = |a: &Rect, b: &Rect| {
+            let tolerance = 0.01 + b.bottom.abs() * f32::EPSILON * 4.0;
+            let pairs = [
+                (a.left, b.left),
+                (a.right, b.right),
+                (a.top, b.top - shift),
+                (a.bottom, b.bottom - shift),
+            ];
+            for (a, b) in pairs {
+                assert!((a - b).abs() <= tolerance, "{a} != {b}");
+            }
+        };
+        for offset in start - 2..=start + 2 {
+            for trailing in [false, true] {
+                near(
+                    &document.caret(offset, trailing),
+                    &whole.caret(offset, trailing),
+                );
+            }
+        }
+        let (a, b) = (
+            document.range_bounds(start - 3..start + 3),
+            whole.range_bounds(start - 3..start + 3),
+        );
+        assert_eq!(a.len(), b.len());
+        a.iter().zip(&b).for_each(|(a, b)| near(a, b));
+        let caret = document.caret(start, false);
+        for x in [-5.0, 0.5, 30.0] {
+            for y in [caret.top - 1.0, caret.top + 1.0] {
+                let point = Vector2::new(x, y);
+                let moved = Vector2::new(x, y + shift);
+                assert_eq!(document.hit(point), whole.hit(moved), "{point:?}");
+            }
+        }
+    }
+}
+
+fn long_prose() -> String {
+    "The quick brown fox jumps over the lazy dog. ".repeat(1000)
+}
+
+#[test]
+fn long_paragraphs_are_shaped_in_pieces_like_one_layout() {
+    let text = long_prose();
+    let document = document(None, &text, 300.0);
+    let paragraphs = document.paragraphs();
+    assert!(paragraphs.len() >= 8, "{}", paragraphs.len());
+    for paragraph in &paragraphs {
+        assert!(text[paragraph.start..].starts_with(|ch: char| ch.is_ascii_alphabetic()));
+    }
+    assert_matches_whole(&document, &text, 300.0);
+    // A paragraph after a long one starts after its break.
+    let text = text + "\nlast";
+    assert_matches_whole(&self::document(None, &text, 300.0), &text, 300.0);
+    // No line breaks after an opening bracket and a space, so no piece ends there.
+    let text = "Brackets ( like this one ) hold words, \u{201C} quoted \u{201D} too. ".repeat(800);
+    for width in [300.0, 173.0] {
+        assert_matches_whole(&self::document(None, &text, width), &text, width);
+    }
+}
+
+#[test]
+fn edits_in_long_paragraphs_keep_the_pieces_they_do_not_reach() {
+    let mut text = long_prose();
+    let before = document(None, &text, 300.0);
+    // A word of the same width leaves the lines where they were, so only its piece changes.
+    let middle = text.len() / 2;
+    let word = middle + text[middle..].find("quick").unwrap();
+    text.replace_range(word..word + 5, "quack");
+    let after = document(Some(&before), &text, 300.0);
+    assert_matches_whole(&after, &text, 300.0);
+    let old = before.paragraphs();
+    let kept = (after.paragraphs().iter())
+        .filter(|p| old.iter().any(|o| Rc::ptr_eq(&o.shaped, &p.shaped)))
+        .count();
+    assert_eq!(kept + 1, old.len());
+
+    // Typing moves the lines after it.
+    text.insert_str(middle, "and ");
+    let after = document(Some(&after), &text, 300.0);
+    assert_matches_whole(&after, &text, 300.0);
+
+    // Deleting across pieces, and then most of the paragraph.
+    text.replace_range(10_000..20_000, "");
+    let deleted = document(Some(&after), &text, 300.0);
+    assert_matches_whole(&deleted, &text, 300.0);
+    text.truncate(9_000);
+    let short = document(Some(&deleted), &text, 300.0);
+    assert_eq!(short.paragraphs().len(), 1);
+    assert_matches_whole(&short, &text, 300.0);
+    // Growing back splits it again.
+    text += &long_prose();
+    let long = document(Some(&short), &text, 300.0);
+    assert!(long.paragraphs().len() > 1);
+    assert_matches_whole(&long, &text, 300.0);
+}
+
+#[test]
+fn long_paragraphs_rewrap_like_one_layout() {
+    let text = long_prose();
+    let mut before = document(None, &text, 300.0);
+    for width in [250.0, 410.5, 120.0, 300.0] {
+        let after = document(Some(&before), &text, width);
+        assert_matches_whole(&after, &text, width);
+        before = after;
+    }
+}
+
+#[test]
+fn long_paragraphs_split_only_where_they_shape_alike() {
+    let split = |text: &str| document(None, text, 300.0).paragraphs().len() > 1;
+    // Explicit bidi controls reach across pieces.
+    let mut text = long_prose();
+    text.insert_str(30_000, "\u{202E}reversed\u{202C}");
+    assert!(!split(&text));
+    // Lines do not break after an opening bracket and spaces (UAX #14 LB14).
+    // 4096 bytes in, the first space after them follows the bracket.
+    let text = "( bracketed, ".repeat(2_000);
+    assert!(!split(&text));
+    // Nor is it shaped in pieces there: a line ending in a bracket would show it.
+    let line = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let unit = TextSystem.shape("( bracketed, ", &line, &[]).size().x;
+    assert_matches_whole(&document(None, &text, unit * 1.5), &text, unit * 1.5);
+    assert!(!split(&"word,".repeat(5_000)));
+    assert!(split(&long_prose()));
+}
+
+#[test]
+fn joining_and_splitting_long_paragraphs_matches_one_layout() {
+    // Removing the break between two long paragraphs joins their pieces into one paragraph,
+    // and restoring it splits them again, across resizes.
+    let prose = long_prose();
+    let split = format!("{prose}\r\n{prose}");
+    let mut document = document(None, &split, 300.0);
+    let joined = format!("{prose}{prose}");
+    for (text, width) in [
+        (&joined, 300.0),
+        (&split, 300.0),
+        (&joined, 220.0),
+        (&split, 340.0),
+    ] {
+        document = self::document(Some(&document), text, width);
+        assert_matches_whole(&document, text, width);
+        let breaks = document
+            .lines()
+            .iter()
+            .filter(|line| line.newline > 0)
+            .count();
+        assert_eq!(breaks, text.matches("\r\n").count());
+    }
+}
+
+#[test]
+fn text_added_at_either_end_of_a_long_paragraph_reshapes_the_piece_there() {
+    // The end of the text ended the last piece, and its start began the first, so text added
+    // there joins their words.
+    let mut text = "abc ".repeat(5_000) + "x";
+    let mut document = document(None, &text, 36.0);
+    text += "yz";
+    document = self::document(Some(&document), &text, 36.0);
+    assert_matches_whole(&document, &text, 36.0);
+    assert_eq!(document.lines().last().unwrap().range.start, text.len() - 3);
+    text.insert(0, 'z');
+    document = self::document(Some(&document), &text, 36.0);
+    assert_matches_whole(&document, &text, 36.0);
+    // Narrower than "zabc", which breaks within the word rather than after the "z".
+    let line = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let width = |text: &str| TextSystem.shape(text, &line, &[]).size().x;
+    let narrow = (width("abc") + width("zabc")) / 2.0;
+    document = self::document(Some(&document), &text, narrow);
+    assert_matches_whole(&document, &text, narrow);
+}
+
+#[test]
+fn paragraphs_of_many_lines_rewrap() {
+    // Far from the top, a line's height is the font's even where its bounds round, so a long
+    // paragraph shaped whole still wraps at another width without shaping.
+    let text = "\u{5D0} ".repeat(6_000);
+    let narrow = document(None, &text, 8.0);
+    assert_eq!(narrow.paragraphs().len(), 1);
+    assert!(narrow.lines().len() > 5_000);
+    let wide = document(Some(&narrow), &text, 20.0);
+    assert!(wide.rewrapped(0));
+    assert_matches_whole(&wide, &text, 20.0);
+}
+
+#[test]
+fn long_paragraphs_split_again_at_widths_where_they_can() {
+    // At 47 every line after the first starts after two spaces, so the paragraph has nowhere
+    // to split; at 31 it does again.
+    let text = "abc  def ".repeat(2_000);
+    let mut document = document(None, &text, 31.0);
+    let pieces = document.paragraphs().len();
+    assert!(pieces > 1);
+    for (width, split) in [(47.0, false), (31.0, true)] {
+        document = self::document(Some(&document), &text, width);
+        assert_eq!(document.paragraphs().len() > 1, split, "{width}");
+        assert_matches_whole(&document, &text, width);
+    }
+    assert_eq!(document.paragraphs().len(), pieces);
+}
+
+#[test]
+fn right_to_left_text_is_not_shaped_in_pieces() {
+    // The bracket pairs across the space before "abc", so a piece ending there would resolve
+    // the opening bracket from the right-to-left text alone.
+    let text = "\u{5D0}(\u{5D0}1 abc) ".repeat(1_600);
+    let document = document(None, &text, 40.0);
+    assert_eq!(document.paragraphs().len(), 1);
+    assert_matches_whole(&document, &text, 40.0);
+}
+
+#[test]
+fn wrapping_without_shaping_keeps_breaks_and_hanging_whitespace() {
+    // A vertical tab or form feed ends a line, and whitespace with a break after it, such as a
+    // no-break space and a space, hangs after the line rather than starting the next one.
+    let cases = [
+        ("abc\u{B}def ghi ", 300.0, 150.0),
+        ("abc\u{C}def ghi ", 300.0, 150.0),
+        ("a  a  \u{A0} abc ab ", 28.0, 40.0),
+    ];
+    for (unit, first, second) in cases {
+        for repeat in [20, 1_500] {
+            let text = unit.repeat(repeat);
+            let before = document(None, &text, first);
+            assert_matches_whole(&before, &text, first);
+            let after = document(Some(&before), &text, second);
+            assert_matches_whole(&after, &text, second);
+        }
+    }
+}
+
+#[test]
+fn pieces_place_lines_where_their_layouts_do() {
+    // Far down a long paragraph, the tops of a piece's lines are its own layout's, so carets
+    // and hits agree with the lines drawn.
+    let text = long_prose().repeat(20);
+    let document = document(None, &text, 300.0);
+    let paragraph = document.paragraphs().last().unwrap().clone();
+    let lines = document.lines();
+    for line in lines
+        .iter()
+        .filter(|line| line.range.start >= paragraph.start)
+        .take(8)
+    {
+        assert_eq!(document.caret(line.range.start, false).top, line.top);
+        let hit = document.hit(Vector2::new(5.0, line.top + 1.0));
+        assert!(line.range.contains(&hit.0), "{hit:?} {:?}", line.range);
+    }
+}
+
+#[test]
+fn editing_works_across_the_pieces_of_a_long_paragraph() {
+    let mut ui = notes(200.0);
+    let text = long_prose();
+    set_value(&mut ui, &text);
+    present(&mut ui);
+    let painted = field(&mut ui).painted.clone().unwrap();
+    let start = painted.paragraphs()[1].start;
+    ctrl(&mut ui, VirtualKey::Home);
+    while field(&mut ui).caret + 30 < start {
+        key(&mut ui, VirtualKey::Down, false);
+    }
+
+    // Words and whitespace on each side of the split select alone.
+    let word = text[start..].find(' ').unwrap();
+    let point = char_point(&mut ui, start + 1);
+    press(&mut ui, point, 2, false);
+    assert_eq!(field(&mut ui).selection(), start..start + word);
+    let point = char_point(&mut ui, start - 1);
+    press(&mut ui, point, 2, false);
+    assert_eq!(field(&mut ui).selection(), start - 1..start);
+
+    // End on the line before the split stays on that line.
+    let before = char_point(&mut ui, start - 3);
+    press(&mut ui, before, 1, false);
+    key(&mut ui, VirtualKey::End, false);
+    assert_eq!(field(&mut ui).caret, start);
+    assert!(field(&mut ui).upstream);
+    present(&mut ui);
+    let (_, caret) = ui.text_input(MAIN).unwrap();
+    assert!(
+        caret.top < before.y && before.y < caret.bottom,
+        "{caret:?} {before:?}"
+    );
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(field(&mut ui).caret, start + 1);
+    key(&mut ui, VirtualKey::Up, false);
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(field(&mut ui).caret, start + 1);
+
+    // Deleting the space joins the words across the split.
+    key(&mut ui, VirtualKey::Left, false);
+    key(&mut ui, VirtualKey::Backspace, false);
+    let mut expected = text.clone();
+    expected.remove(start - 1);
+    assert_eq!(ui.component().value, expected);
+    let lines = field_lines(&mut ui);
+    assert_eq!(lines.last().unwrap().range.end, expected.len());
+
+    // A line selects the whole paragraph.
+    let joined = lines
+        .iter()
+        .find(|line| line.range.contains(&start))
+        .unwrap();
+    let point = char_point(&mut ui, joined.range.start + 2);
+    for clicks in 1..=3 {
+        press(&mut ui, point, clicks, false);
+    }
+    assert_eq!(field(&mut ui).selection(), 0..expected.len());
 }

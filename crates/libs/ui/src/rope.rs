@@ -47,6 +47,50 @@ fn split(mut text: &str, mut start: usize, pieces: &mut Vec<Piece>) {
     }
 }
 
+/// Builds the pieces of an edited rope, sharing whole pieces of the original and gathering
+/// edited text until it can be split into pieces of about [`PIECE`] bytes.
+#[derive(Default)]
+struct Builder {
+    pieces: Vec<Piece>,
+    text: String,
+}
+
+impl Builder {
+    fn push(&mut self, text: &str) {
+        self.text.push_str(text);
+        if self.text.len() >= PIECE * 2 {
+            self.flush();
+        }
+    }
+
+    fn flush(&mut self) {
+        let start = self.pieces.last().map_or(0, Piece::end);
+        split(&self.text, start, &mut self.pieces);
+        self.text.clear();
+    }
+
+    /// Appends the text of `range` in `rope`, sharing the pieces it holds whole unless they or
+    /// the edited text before them are small enough to join.
+    fn copy(&mut self, rope: &Rope, range: Range<usize>) {
+        for piece in rope.pieces_in(range.clone()) {
+            let whole = range.start <= piece.start && piece.end() <= range.end;
+            let joins = |len: usize| len > 0 && len < PIECE / 2;
+            if whole && !joins(piece.text.len()) && !joins(self.text.len()) {
+                self.flush();
+                let start = self.pieces.last().map_or(0, Piece::end);
+                self.pieces.push(Piece {
+                    start,
+                    text: Arc::clone(&piece.text),
+                });
+            } else {
+                let start = range.start.max(piece.start) - piece.start;
+                let end = range.end.min(piece.end()) - piece.start;
+                self.push(&piece.text[start..end]);
+            }
+        }
+    }
+}
+
 impl Rope {
     /// An empty rope.
     pub fn new() -> Self {
@@ -83,16 +127,20 @@ impl Rope {
     /// The text of a range in pieces, in order.
     pub fn chunks_in(&self, range: Range<usize>) -> impl DoubleEndedIterator<Item = &str> + Clone {
         assert!(range.start <= range.end && range.end <= self.len());
-        let pieces = if range.is_empty() {
-            &self.0[..0]
-        } else {
-            &self.0[self.at(range.start)..=self.at(range.end - 1)]
-        };
-        pieces.iter().map(move |piece| {
+        self.pieces_in(range.clone()).iter().map(move |piece| {
             let start = range.start.max(piece.start) - piece.start;
             let end = range.end.min(piece.end()) - piece.start;
             &piece.text[start..end]
         })
+    }
+
+    /// The pieces holding a nonempty range, or none.
+    fn pieces_in(&self, range: Range<usize>) -> &[Piece] {
+        if range.is_empty() {
+            &self.0[..0]
+        } else {
+            &self.0[self.at(range.start)..=self.at(range.end - 1)]
+        }
     }
 
     /// The text of a range, borrowed when one piece holds it.
@@ -194,6 +242,24 @@ impl Rope {
             text: Arc::clone(&piece.text),
         }));
         Self(Arc::new(edited))
+    }
+
+    /// The rope with each range replaced by its text, in one pass: the ranges are in order, do
+    /// not overlap, and are offsets in this rope. Pieces between the ranges are shared, so many
+    /// edits cost about the length of the rope rather than a copy of its pieces per edit.
+    pub(crate) fn edit<'a>(&self, edits: impl IntoIterator<Item = (Range<usize>, &'a str)>) -> Self {
+        let mut builder = Builder::default();
+        let mut at = 0;
+        for (range, text) in edits {
+            assert!(at <= range.start && range.start <= range.end && range.end <= self.len());
+            assert!(self.is_char_boundary(range.start) && self.is_char_boundary(range.end));
+            builder.copy(self, at..range.start);
+            builder.push(text);
+            at = range.end;
+        }
+        builder.copy(self, at..self.len());
+        builder.flush();
+        Self(Arc::new(builder.pieces))
     }
 
     /// The length of the longest common prefix of two ropes, skipping the pieces they share.

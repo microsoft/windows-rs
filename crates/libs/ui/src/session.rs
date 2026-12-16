@@ -1,0 +1,142 @@
+use super::*;
+
+/// The editing state of one document, kept by the application while no field shows it.
+///
+/// A [`TextField`] declared with [`session`](TextField::session) takes the session's undo
+/// history, selection, caret, horizontal scroll, laid-out text, and the vertical offset of its
+/// nearest enclosing [`scroll_view`], and returns them to the session when it is removed or
+/// declared with another session. Keep a session beside each document in the model and declare
+/// one field with the shown document's session: switching documents then keeps each document's
+/// state without keeping hidden fields.
+///
+/// A session is shown by one field at a time. When several fields declare it, the first in
+/// declaration order shows it and the others start with empty state, discarding any composition. An IME composition is not
+/// kept: switching sessions cancels it. Dropping the last clone of a session discards its state.
+#[derive(Clone, Default)]
+pub struct TextSession(pub(crate) Rc<RefCell<SessionSlot>>);
+
+#[derive(Default)]
+pub(crate) struct SessionSlot {
+    /// Whether a field holds the state.
+    pub held: bool,
+    /// The state while no field holds it, or `None` if no field has shown the session.
+    pub saved: Option<Box<Editing>>,
+}
+
+impl TextSession {
+    /// Creates a session for a document no field has shown.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub(crate) fn same(a: Option<&Self>, b: Option<&Self>) -> bool {
+        match (a, b) {
+            (Some(a), Some(b)) => Rc::ptr_eq(&a.0, &b.0),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
+/// The text field a [`Context::select_text`] or [`Context::replace_text`] request applies to:
+/// one with an [id](Framed::id), or the field showing a [`TextSession`].
+///
+/// A request for a session applies to the document it was made for. A request for an id applies
+/// to whichever field has the id when the request resolves, which can show another document if
+/// the same update batch switched documents.
+#[derive(Clone)]
+pub struct TextTarget(pub(crate) FieldTarget);
+
+#[derive(Clone)]
+pub(crate) enum FieldTarget {
+    Tag(&'static str),
+    Session(TextSession),
+}
+
+impl From<&'static str> for TextTarget {
+    fn from(tag: &'static str) -> Self {
+        Self(FieldTarget::Tag(tag))
+    }
+}
+
+impl From<&TextSession> for TextTarget {
+    fn from(session: &TextSession) -> Self {
+        Self(FieldTarget::Session(session.clone()))
+    }
+}
+
+impl std::fmt::Debug for TextSession {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TextSession")
+            .field("held", &self.0.borrow().held)
+            .finish()
+    }
+}
+
+/// Returns the state of every field holding a session in `node` to its session, recording the
+/// offset of each field's nearest enclosing scroll view. Called before a view is reconciled, so
+/// fields adopt sessions in declaration order whatever order the old tree had. A list's rows are
+/// released too: reconciling the list makes the next layout declare every visible row again,
+/// after the header and the rest of the view, so a row reclaims its state only if nothing
+/// declared before it took the session.
+pub(crate) fn release_sessions(node: &mut Node, outer: Option<f64>) {
+    let outer = match &mut node.kind {
+        NodeKind::TextField(field) => {
+            field.release(outer);
+            return;
+        }
+        // The header scrolls with the enclosing view; rows scroll with the list.
+        NodeKind::List(list) => {
+            let header = list.header as usize;
+            for (index, child) in node.children.iter_mut().enumerate() {
+                release_sessions(child, if index < header { outer } else { None });
+            }
+            return;
+        }
+        NodeKind::Scroll(scroll) => Some(scroll.glide.as_ref().map_or(scroll.offset, |g| g.to)),
+        // Popup content is placed over the window, so scroll views around the popup do not
+        // move it.
+        NodeKind::Popup(_) => {
+            for (index, child) in node.children.iter_mut().enumerate() {
+                release_sessions(child, if index == 1 { None } else { outer });
+            }
+            return;
+        }
+        _ => outer,
+    };
+    for child in &mut node.children {
+        release_sessions(child, outer);
+    }
+}
+
+/// Gives the fields the view did not declare, which are list rows rebuilt only during layout, their
+/// own state back unless a declared field took the session. Called for a window too small to lay
+/// out, so its rows do not show released state meanwhile; its next layout releases them again
+/// before declaring rows.
+pub(crate) fn reclaim_sessions(node: &mut Node) {
+    if let NodeKind::TextField(field) = &mut node.kind {
+        field.reclaim();
+    }
+    for child in &mut node.children {
+        reclaim_sessions(child);
+    }
+}
+
+/// Takes the scroll offset a field adopting another session restores, from the fields whose
+/// nearest enclosing scroll view is the one holding `children`, outside popup content. Every
+/// such request is cleared; the first is returned.
+pub(crate) fn restored_offset(children: &mut [Node]) -> Option<f64> {
+    let mut first = None;
+    for child in children {
+        let found = match &mut child.kind {
+            NodeKind::TextField(field) => field.restore.take(),
+            NodeKind::Scroll(_) => None,
+            NodeKind::List(list) if list.header => restored_offset(&mut child.children[..1]),
+            NodeKind::List(_) => None,
+            NodeKind::Popup(_) => restored_offset(&mut child.children[..1]),
+            _ => restored_offset(&mut child.children),
+        };
+        first = first.or(found);
+    }
+    first
+}

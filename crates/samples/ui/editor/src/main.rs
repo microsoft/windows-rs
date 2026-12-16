@@ -24,7 +24,7 @@ impl App {
         for effect in effects {
             match effect {
                 Effect::Choose(purpose) => {
-                    let document = &self.editor.document;
+                    let document = self.editor.target();
                     let dialog = match purpose {
                         Purpose::Open => FileDialog::open().title("Open"),
                         Purpose::Save => {
@@ -56,6 +56,7 @@ impl App {
                     self.task = Some(cx.spawn(work));
                 }
                 Effect::Write {
+                    document,
                     path,
                     text,
                     format,
@@ -63,13 +64,20 @@ impl App {
                 } => {
                     let work = background(move || {
                         let result = file::write(&path, &text::encode(&text, format), expect);
-                        Message::Written(path, text, result)
+                        Message::Written(document, path, text, result)
                     });
                     self.task = Some(cx.spawn(work));
                 }
                 Effect::Focus(id) => cx.focus(id),
+                // The editor's effects concern the document shown when they were returned. Its
+                // session names that document even if a later message in the batch shows another.
+                Effect::Select(EDITOR, range) => {
+                    cx.select_text(&self.editor.document().session, range);
+                }
                 Effect::Select(id, range) => cx.select_text(id, range),
-                Effect::Replace(ranges, text) => cx.replace_text(EDITOR, ranges, text),
+                Effect::Replace(ranges, text) => {
+                    cx.replace_text(&self.editor.document().session, ranges, text);
+                }
                 Effect::Exit => cx.exit(),
             }
         }
@@ -93,8 +101,8 @@ impl Component for App {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let document = &self.editor.document;
-        let name = document.name();
+        let document = self.editor.document();
+        let id = document.id;
         let request = |intent| cx.message(Message::Request(intent));
         let find = |message| cx.message(Message::Find(message));
         let bar = menu_bar()
@@ -113,6 +121,9 @@ impl Component for App {
                     menu_item("Save As...")
                         .shortcut("Ctrl+Shift+S")
                         .on_click(cx.message(Message::SaveAs)),
+                    menu_item("Close")
+                        .shortcut("Ctrl+W")
+                        .on_click(request(Intent::Close(id))),
                     menu_separator(),
                     menu_item("Exit").on_click(request(Intent::Exit)),
                 ],
@@ -153,16 +164,29 @@ impl Component for App {
             .child(secondary(document.format.ending.name().to_string()))
             .child(secondary(document.format.encoding.name().to_string()));
 
-        // The key gives each document its own undo history and scroll position.
+        // The session gives each document its own undo history, selection, and scroll position.
         let area = scroll_view(
             text_area(document.text.clone())
                 .id(EDITOR)
-                .on_change(cx.callback(Message::Edit))
-                .on_select(cx.callback(Message::Selected)),
+                .session(&document.session)
+                .on_change(cx.callback(move |text| Message::Edit(id, text)))
+                .on_select(cx.callback(move |range| Message::Selected(id, range))),
         )
-        .key(document.id)
         .height(Length::Fill(1.0));
 
+        let dirty = |document: &Document| if document.dirty { "*" } else { "" };
+        let documents = &self.editor.documents;
+        let titles = documents
+            .iter()
+            .map(|document| format!("{}{}", dirty(document), document.name()));
+        let ids: Vec<u64> = documents.iter().map(|document| document.id).collect();
+        let strip = row().padding_xy(8.0, 2.0).child(
+            tabs(titles, self.editor.active)
+                .on_select(cx.callback(move |index: usize| Message::Activate(ids[index]))),
+        );
+
+        // A prompt is about the target document, which is shown while it is asked.
+        let name = self.editor.target().name();
         let prompt = self.editor.prompt.as_ref().map(|prompt| match prompt {
             Prompt::Unsaved => dialog(
                 "Editor",
@@ -246,6 +270,15 @@ impl Component for App {
             .on_key(shortcut(b'O'), request(Intent::Open))
             .on_key(shortcut(b'S'), cx.message(Message::Save))
             .on_key(shortcut(b'S').shift(), cx.message(Message::SaveAs))
+            .on_key(shortcut(b'W'), request(Intent::Close(id)))
+            .on_key(
+                Shortcut::new(VirtualKey::Tab).ctrl(),
+                cx.message(Message::Cycle(true)),
+            )
+            .on_key(
+                Shortcut::new(VirtualKey::Tab).ctrl().shift(),
+                cx.message(Message::Cycle(false)),
+            )
             .on_key(shortcut(b'F'), find(FindMessage::Open { replace: false }))
             .on_key(shortcut(b'H'), find(FindMessage::Open { replace: true }))
             .on_key(VirtualKey::Function(3), find(FindMessage::Next))
@@ -254,15 +287,15 @@ impl Component for App {
                 find(FindMessage::Previous),
             )
             .child(bar)
+            .child(strip)
             .children(find_bar)
             .child(area)
             .child(status)
             .children(prompt);
 
-        let dirty = if document.dirty { "*" } else { "" };
         window(content)
             .key(MAIN)
-            .title(format!("{dirty}{name} - Editor"))
+            .title(format!("{}{} - Editor", dirty(document), document.name()))
             .on_close(cx.callback(|_| Message::Request(Intent::Exit)))
             .into()
     }
