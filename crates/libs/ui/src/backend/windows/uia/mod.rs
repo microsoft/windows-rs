@@ -72,12 +72,11 @@ impl Access {
         )
     }
 
-    /// Takes the requests queued since the last call.
-    pub fn actions(&self) -> Vec<(NodeId, Action)> {
-        self.shared
-            .as_ref()
-            .map(|shared| shared.take_actions())
-            .unwrap_or_default()
+    /// Takes the oldest queued request. Each request posts one `WM_ACCESS`, so taking one per
+    /// message keeps requests in order with the input around them, such as a close requested
+    /// between two invokes.
+    pub fn action(&self) -> Option<(NodeId, Action)> {
+        self.shared.as_ref()?.take_action()
     }
 
     /// Disconnects the providers from a window being destroyed. Call
@@ -124,7 +123,7 @@ struct Shared {
     hwnd: AtomicUsize,
     dpi: AtomicU32,
     tree: Mutex<Arc<AccessTree>>,
-    actions: Mutex<Vec<(NodeId, Action)>>,
+    actions: Mutex<VecDeque<(NodeId, Action)>>,
 }
 
 impl Shared {
@@ -142,9 +141,8 @@ impl Shared {
         *self.tree.lock().unwrap() = tree;
     }
 
-    /// Takes the requests queued since the last call.
-    pub fn take_actions(&self) -> Vec<(NodeId, Action)> {
-        std::mem::take(&mut *self.actions.lock().unwrap())
+    pub fn take_action(&self) -> Option<(NodeId, Action)> {
+        self.actions.lock().unwrap().pop_front()
     }
 
     /// Disconnects the providers from a destroyed window.
@@ -185,8 +183,12 @@ impl Shared {
             }
             Some(_) => {}
         }
-        self.actions.lock().unwrap().push((id, action));
-        unsafe { PostMessageW(hwnd, WM_ACCESS as u32, 0, 0).ok() }
+        // The message is posted with the queue locked and the request queued only if it was
+        // posted, so every queued request has its own message.
+        let mut actions = self.actions.lock().unwrap();
+        unsafe { PostMessageW(hwnd, WM_ACCESS as u32, 0, 0).ok()? };
+        actions.push_back((id, action));
+        Ok(())
     }
 }
 

@@ -462,6 +462,65 @@ fn a_resized_column_keeps_a_minimum_width_and_a_canceled_drag_keeps_the_last_wid
     assert_eq!(ui.component().widths[2], Length::Fixed(24.0));
 }
 
+/// The width of a label as last measured, when it had room for all its text.
+fn natural(label: &Node) -> f32 {
+    assert!(matches!(label.kind, NodeKind::Label { .. }));
+    label.desired.x
+}
+
+#[test]
+fn a_double_press_on_the_gap_fits_the_column_to_its_widest_built_cell() {
+    for scale in [1.0, 1.25, 1.5] {
+        // The last item is wider than any other but is not built until scrolled to.
+        let mut items_list: Vec<u64> = (0..40).collect();
+        items_list.push(123_456_789_012);
+        let mut ui = items(items_list);
+        ui.set_scale(MAIN, scale);
+        present(&mut ui);
+        assert!(!drawn(&ui).contains(&123_456_789_012));
+        let widest = rows(&ui)
+            .iter()
+            .map(|row| natural(&row_cell(row, 0).children[0]))
+            .fold(0.0, f32::max);
+        let name = natural(header_parts(header_cell(&ui, 0), "Name").0);
+        assert!(widest > name, "{scale}");
+        let value = natural(header_parts(header_cell(&ui, 2), "Value").0);
+
+        // The first press of a double press is a drag that leaves the width as it is.
+        let grip_0 = grip(&ui, 0);
+        press(&mut ui, grip_0, 1);
+        press(&mut ui, grip_0, 2);
+        // The release after the double press does not undo the fit.
+        assert_eq!(ui.component().resized.len(), 2, "{scale}");
+        let Length::Fixed(width) = ui.component().widths[0] else {
+            panic!()
+        };
+        assert!(same_pixel(width, widest, scale), "{scale}");
+        present(&mut ui);
+        assert!(same_pixel(
+            header_cell(&ui, 0).bounds.width(),
+            widest,
+            scale
+        ));
+        for row in rows(&ui) {
+            let cell = row_cell(row, 0);
+            assert!(same_pixel(cell.bounds.width(), widest, scale));
+            assert!(cell.children[0].bounds.width() >= natural(&cell.children[0]));
+        }
+
+        // A header wider than its cells sets the width, which narrows the column.
+        let grip_2 = grip(&ui, 2);
+        press(&mut ui, grip_2, 2);
+        let Length::Fixed(width) = ui.component().widths[2] else {
+            panic!()
+        };
+        assert!(same_pixel(width, value, scale), "{scale}");
+        assert!(value < 77.5);
+        present(&mut ui);
+        assert!(same_pixel(header_cell(&ui, 2).bounds.width(), value, scale));
+    }
+}
+
 #[test]
 fn the_resize_gap_shows_its_cursor_and_leaves_focus_and_tab_stops_alone() {
     let mut ui = items((0..20).collect());
@@ -779,11 +838,13 @@ struct Groups {
     selected: Option<u64>,
     /// Every expansion requested, by key, in order.
     expands: Vec<(u64, bool)>,
+    widths: [Length; 3],
 }
 
 enum GroupsMessage {
     Select(usize),
     Expand(usize, bool),
+    Resize(usize, Length),
 }
 
 /// A visible row of [`Groups`]: its key, where it sits in the tree, and its name.
@@ -836,11 +897,12 @@ impl Component for Groups {
                 self.expands.push((key, open));
                 self.expanded[(key / 1000) as usize] = open;
             }
+            GroupsMessage::Resize(column, width) => self.widths[column] = width,
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let columns = table_columns(WIDTHS);
+        let columns = table_columns(self.widths);
         let row_columns = columns.clone();
         let rows = Rc::new(self.rows());
         let selected = self
@@ -867,7 +929,10 @@ impl Component for Groups {
             .selected(selected)
             .on_select(cx.callback(GroupsMessage::Select))
             .on_expand(cx.callback(|(index, open)| GroupsMessage::Expand(index, open)));
-        table(&columns, list).height(Length::Fill(1.0)).into()
+        table(&columns, list)
+            .height(Length::Fill(1.0))
+            .on_resize(cx.callback(|(column, width)| GroupsMessage::Resize(column, width)))
+            .into()
     }
 }
 
@@ -878,6 +943,7 @@ fn groups(counts: Vec<u64>) -> Ui<Groups> {
         expanded,
         selected: None,
         expands: Vec::new(),
+        widths: WIDTHS,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -1056,4 +1122,40 @@ fn assistive_technology_sees_levels_and_expands_rows() {
     // Expanding an expanded row and a row without children ask for nothing.
     assert_eq!(ui.component().expands, [(0, true), (0, false)]);
     assert_eq!(group_keys(&ui), [0, 1000]);
+}
+
+#[test]
+fn fitting_a_tree_column_includes_the_indent_and_chevron() {
+    let mut ui = groups(vec![3, 0]);
+    let chevron = center(tree_parts(&group_rows(&ui)[0]).1.bounds);
+    click_at(&mut ui, chevron);
+    update(&mut ui);
+    assert_eq!(group_keys(&ui), [0, 1, 2, 3, 1000]);
+
+    let header = &ui.root(MAIN).children[0].children[0].children[1];
+    let cell = header.children[0].bounds;
+    let grip = Vector2::new(cell.right + 3.0, center(header.bounds).y);
+    let shift = false;
+    for clicks in [1, 2] {
+        let point = grip;
+        send(
+            &mut ui,
+            Event::PointerDown {
+                point,
+                clicks,
+                shift,
+            },
+        );
+        send(&mut ui, Event::PointerUp(point));
+    }
+    update(&mut ui);
+    // Each name ends within its cell, untrimmed, and the deepest one ends at its edge.
+    let mut furthest = 0.0f32;
+    for row in group_rows(&ui) {
+        let (cell, name) = (row_cell(row, 0).bounds, tree_parts(row).2);
+        assert!(name.bounds.width() >= natural(name));
+        assert!(name.bounds.right <= cell.right);
+        furthest = furthest.max(name.bounds.right - cell.right);
+    }
+    assert_eq!(furthest, 0.0);
 }

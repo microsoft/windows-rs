@@ -31,8 +31,8 @@ impl Access {
         Pending
     }
 
-    pub fn actions(&self) -> Vec<(NodeId, Action)> {
-        Vec::new()
+    pub fn action(&self) -> Option<(NodeId, Action)> {
+        None
     }
 
     pub fn close(&mut self) -> Closed {

@@ -40,6 +40,23 @@ pub struct Drag {
     /// its edge.
     pub start_width: f32,
     pub start_height: f32,
+    /// The number of presses in quick succession that started the drag: 2 for a double press.
+    /// It is the same in every phase of the drag.
+    pub clicks: u32,
+    /// In the `Start` phase of a drag on a stack in a [fit group](Stack::fit_group), the widest
+    /// natural width among the stacks in its group: the width each would take with nothing
+    /// constraining it or its own width. The group is searched within the nearest enclosing
+    /// list, including its header and the rows it has built, or the window if there is none.
+    /// `None` in other phases and for other stacks.
+    pub fit: Option<f32>,
+}
+
+/// Where a drag started: the press position, the stack's bounds then, and the press count.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct DragStart {
+    pub point: Vector2,
+    pub frame: Rect,
+    pub clicks: u32,
 }
 
 impl Drag {
@@ -99,13 +116,13 @@ pub(super) fn drag(
     phase: DragPhase,
     frame: Rect,
     point: Vector2,
-    start: (Vector2, Rect),
+    start: DragStart,
     effects: &mut Effects,
 ) {
     if let Some(Node {
         kind:
             NodeKind::Stack(
-                StackProps {
+                props @ StackProps {
                     on_drag: Some(callback),
                     ..
                 },
@@ -114,20 +131,25 @@ pub(super) fn drag(
         ..
     }) = root.find(id)
     {
-        let callback = callback.clone();
-        let (start, start_frame) = start;
         let drag = Drag {
             phase,
             x: point.x - frame.left,
             y: point.y - frame.top,
             width: frame.width(),
             height: frame.height(),
-            dx: point.x - start.x,
-            dy: point.y - start.y,
-            start_width: start_frame.width(),
-            start_height: start_frame.height(),
+            dx: point.x - start.point.x,
+            dy: point.y - start.point.y,
+            start_width: start.frame.width(),
+            start_height: start.frame.height(),
+            clicks: start.clicks,
+            fit: None,
         };
-        effects.calls.push(Box::new(move || callback.call(drag)));
+        if phase == DragPhase::Start && props.fit_group.is_some() {
+            effects.fits.push((id, drag));
+        } else {
+            let callback = callback.clone();
+            effects.calls.push(Box::new(move || callback.call(drag)));
+        }
     }
 }
 

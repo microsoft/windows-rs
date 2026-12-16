@@ -1516,8 +1516,8 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
             }
         }
         Input::Access => {
-            let actions = host.borrow().native(id).unwrap().access.actions();
-            for (node, action) in actions {
+            let action = host.borrow().native(id).unwrap().access.action();
+            if let Some((node, action)) = action {
                 dispatch(host, id, hwnd, Event::Action { id: node, action });
             }
         }

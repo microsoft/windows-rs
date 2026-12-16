@@ -252,6 +252,26 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
     node.desired
 }
 
+/// The widest natural width among the stacks in `group` within `node`: the width each takes
+/// when measured without its own width, minimum, or a limit from its parent. Nested lists keep
+/// their own groups.
+pub(crate) fn widest_in_group(node: &mut Node, group: usize, fit: &Fit) -> f32 {
+    let mut widest = 0.0f32;
+    for child in &mut node.children {
+        if let NodeKind::Stack(props, _) = &child.kind
+            && props.fit_group == Some(group)
+        {
+            let (width, min_width) = (child.width, child.min_width);
+            (child.width, child.min_width) = (Length::Auto, 0.0);
+            widest = widest.max(measure(child, f32::INFINITY, fit).x);
+            (child.width, child.min_width) = (width, min_width);
+        } else if !matches!(child.kind, NodeKind::List(_)) {
+            widest = widest.max(widest_in_group(child, group, fit));
+        }
+    }
+    widest
+}
+
 /// State needed to build list rows during layout.
 pub(crate) struct Realize<'a> {
     pub component: &'a dyn Any,

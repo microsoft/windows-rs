@@ -37,6 +37,8 @@ fn alert_owned(owner: bindings::HWND, caption: windows_core::PCWSTR) {
 struct Modal {
     count: u32,
     other: bool,
+    /// The invokes (`i`) and closes of the other window (`c`), in the order applied.
+    order: String,
     task: Option<Task>,
 }
 
@@ -68,8 +70,16 @@ impl Component for Modal {
                     std::future::pending().await
                 }));
             }
-            Message::Increment => self.count += 1,
-            Message::Other(other) => self.other = other,
+            Message::Increment => {
+                self.count += 1;
+                self.order.push('i');
+            }
+            Message::Other(other) => {
+                self.other = other;
+                if !other {
+                    self.order.push('c');
+                }
+            }
         }
     }
 
@@ -114,6 +124,7 @@ impl Component for Modal {
                         .on_click(cx.message(Message::Increment)),
                 )
                 .child(label(format!("Count {}", self.count)).id("count"))
+                .child(label(format!("Order {}", self.order)).id("order"))
                 // Spans the window's width, so its bounds show the size the app laid out for.
                 .child(button("Wide").id("wide").width(Length::Fill(1.0))),
         )

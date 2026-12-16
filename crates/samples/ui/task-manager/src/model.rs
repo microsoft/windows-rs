@@ -484,15 +484,6 @@ impl Model {
             self.expanded.insert(name.to_string());
         } else {
             self.expanded.remove(name);
-            if let Some(Selection::Process(id)) = &self.selected
-                && self
-                    .processes
-                    .get(id)
-                    .is_some_and(|process| process.name == name)
-                && self.groups.contains_key(name)
-            {
-                self.selected = Some(Selection::Group(name.to_string()));
-            }
         }
         self.order();
     }
@@ -517,7 +508,10 @@ impl Model {
     }
 
     /// Groups processes by name, sorts the groups and the remaining processes together and the
-    /// members of each group, and drops the expansion and selection of groups that are gone.
+    /// members of each group, and drops the expansion of groups that are gone. The selection
+    /// stays on a shown row while what it selected exists: a process hidden in a collapsed group,
+    /// including one that just formed, selects the group, and a group reduced to one process
+    /// selects that process.
     fn order(&mut self) {
         let mut names: BTreeMap<&str, Vec<Rc<Process>>> = BTreeMap::new();
         for process in self.processes.values() {
@@ -565,10 +559,24 @@ impl Model {
         }
         self.next_key = next_key;
         self.expanded.retain(|name| groups.contains_key(name));
-        self.selected = self.selected.take().filter(|selected| match selected {
-            Selection::Process(id) => self.processes.contains_key(id),
-            Selection::Group(name) => groups.contains_key(name),
-        });
+        self.selected = match self.selected.take() {
+            Some(Selection::Process(id)) => self.processes.get(&id).map(|process| {
+                if groups.contains_key(&process.name) && !self.expanded.contains(&process.name) {
+                    Selection::Group(process.name.clone())
+                } else {
+                    Selection::Process(id)
+                }
+            }),
+            Some(Selection::Group(name)) if groups.contains_key(&name) => {
+                Some(Selection::Group(name))
+            }
+            Some(Selection::Group(name)) => self
+                .processes
+                .values()
+                .find(|process| process.name == name)
+                .map(|process| Selection::Process(process.id)),
+            None => None,
+        };
         self.groups = groups;
         self.rows = Rc::new(rows);
     }
@@ -889,7 +897,7 @@ mod tests {
         assert_eq!(model.selected, Some(Selection::Group("msedge.exe".into())));
         assert_eq!(model.rows.len(), flat(&model).len() - 7);
 
-        // A group whose other members exit becomes a process row, and its selection is dropped.
+        // A group whose other members exit becomes a process row, which takes its selection.
         let mut next = demo(4, 8);
         next.processes
             .retain(|p| p.name != "msedge.exe" || p.pid == 100);
@@ -900,7 +908,32 @@ mod tests {
                 .iter()
                 .all(|row| !matches!(row, Row::Group(group, _) if group.name == "msedge.exe"))
         );
-        assert_eq!(model.selected, None);
+        let survivor = flat(&model)
+            .into_iter()
+            .find(|p| p.name == "msedge.exe")
+            .unwrap();
+        assert_eq!(model.selected, Some(Selection::Process(survivor.id)));
+        assert!(model.selected_row().is_some());
+
+        // A selected process that gains a peer is hidden in a new collapsed group, which takes
+        // the selection; expanding the group does not move it back.
+        let mut next = demo(5, 8);
+        next.processes
+            .retain(|p| p.name != "msedge.exe" || p.pid == 100);
+        let mut peer = next
+            .processes
+            .iter()
+            .find(|p| p.pid == 100)
+            .unwrap()
+            .clone();
+        peer.pid = 99_999;
+        next.processes.push(peer);
+        model.apply(next).unwrap();
+        assert_eq!(model.selected, Some(Selection::Group("msedge.exe".into())));
+        assert!(matches!(
+            model.rows[model.selected_row().unwrap()],
+            Row::Group(_, false)
+        ));
     }
 
     #[test]

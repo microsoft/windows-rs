@@ -1153,10 +1153,11 @@ fn wait_until(what: &str, done: &dyn Fn() -> bool) {
 }
 
 /// Runs a message box from the application code behind the `source` button. While its nested
-/// loop runs, the windows receive a close request, a resize, and an invoke without reentering
-/// the application or being destroyed behind its back. Once it closes, the app applies them in
-/// order: it closes the window, lays out for the new size, runs the invoke, and takes input. A
-/// close request for the main window during a second box ends the app after the box closes.
+/// loop runs, the windows receive an invoke, a close request for the other window, a second
+/// invoke, and a resize without reentering the application. Once it closes, the app applies them
+/// in the order received: the invoke, the close, the second invoke, and the layout for the new
+/// size, and then takes input. A close request for the main window, sent during a second box,
+/// leaves the window in place and ends the app after the box closes.
 fn nested_modal_loop(source: &str, caption: &str) {
     let mut fixture = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
     unsafe {
@@ -1174,9 +1175,11 @@ fn nested_modal_loop(source: &str, caption: &str) {
         let before = wide.CurrentBoundingRectangle().unwrap();
 
         let message_box = show_box(&fixture, source, caption);
-        // Sent messages return once the nested loop has handled them.
-        SendMessageW(other, WM_CLOSE as u32, 0, 0);
-        assert!(IsWindow(other).as_bool());
+        // Each invoke returns once the provider has posted its request, so the requests and the
+        // close posted between them reach the UI thread's queue in this order.
+        invoke_element(&increment);
+        assert!(PostMessageW(other, WM_CLOSE as u32, 0, 0).as_bool());
+        invoke_element(&increment);
         let mut rect = RECT::default();
         GetWindowRect(main, &mut rect).ok().unwrap();
         SetWindowPos(
@@ -1190,15 +1193,12 @@ fn nested_modal_loop(source: &str, caption: &str) {
         )
         .ok()
         .unwrap();
-        // The provider posts the request to the UI thread ahead of the close posted after it,
-        // so the nested loop receives it.
-        invoke_element(&increment);
         assert!(PostMessageW(message_box, WM_CLOSE as u32, 0, 0).as_bool());
 
         fixture.log.wait(&Observed::Property(
-            "count".into(),
+            "order".into(),
             UIA_NamePropertyId,
-            "Count 1".into(),
+            "Order ici".into(),
         ));
         wait_until("the other window closes", &|| !IsWindow(other).as_bool());
         wait_until("the layout follows the resize", &|| {
@@ -1209,7 +1209,7 @@ fn nested_modal_loop(source: &str, caption: &str) {
         fixture.log.wait(&Observed::Property(
             "count".into(),
             UIA_NamePropertyId,
-            "Count 2".into(),
+            "Count 3".into(),
         ));
 
         let message_box = show_box(&fixture, source, caption);

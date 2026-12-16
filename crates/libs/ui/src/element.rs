@@ -204,6 +204,7 @@ pub(crate) struct StackProps {
     pub on_click: Option<Callback<()>>,
     pub on_drag: Option<Callback<Drag>>,
     pub expands_row: bool,
+    pub fit_group: Option<usize>,
     pub roving: Option<Roving>,
     pub selected: bool,
     pub focusable: bool,
@@ -222,6 +223,7 @@ impl StackProps {
             on_click: None,
             on_drag: None,
             expands_row: false,
+            fit_group: None,
             roving: None,
             selected: false,
             focusable: true,
@@ -499,7 +501,7 @@ macro_rules! framed {
     };
 }
 
-/// Arranges children in a row or column. Created with [`row`] or [`column`].
+/// Arranges children in a row or column. Created with [`row`] or [`column()`].
 ///
 /// A stack can also draw a background and outline, and respond to clicks. Controls such as
 /// [`button`] are stacks with styles for each interaction state.
@@ -614,6 +616,15 @@ impl Stack {
     /// unless it is not [`focusable`](Self::focusable).
     pub fn on_drag(mut self, callback: Callback<Drag>) -> Self {
         self.data.props.on_drag = Some(callback);
+        self
+    }
+
+    /// Puts the stack in a group whose widest natural width is measured when a drag starts on
+    /// one of its stacks, and reported as [`Drag::fit`]. Groups are identified by number within
+    /// the nearest enclosing list, or the window: a table puts the cells of each column in a
+    /// group, so a double press on a column's divider can size it to its widest visible cell.
+    pub fn fit_group(mut self, group: usize) -> Self {
+        self.data.props.fit_group = Some(group);
         self
     }
 

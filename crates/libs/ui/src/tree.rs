@@ -275,10 +275,11 @@ impl ListState {
         &self,
         children: &'a mut [Node],
     ) -> (Option<&'a mut Node>, &'a mut [Node]) {
-        match children.split_first_mut() {
-            Some((header, rows)) if self.header => (Some(header), rows),
-            _ => (None, children),
+        if !self.header || children.is_empty() {
+            return (None, children);
         }
+        let (header, rows) = children.split_first_mut().unwrap();
+        (Some(header), rows)
     }
 
     /// Rows that intersect the viewport at the current offset.

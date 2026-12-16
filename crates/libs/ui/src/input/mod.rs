@@ -103,6 +103,8 @@ pub(crate) struct Effects {
     pub track_leave: bool,
     /// A composition was committed locally, so the IME must discard its own.
     pub cancel_composition: bool,
+    /// Drags starting on stacks in a fit group, reported once the group's width is measured.
+    pub fits: Vec<(NodeId, Drag)>,
     /// Rows pressed: the list, the index and key of the row as drawn, which the window finds in
     /// the current rows before selecting, and whether the press opens the row.
     pub rows: Vec<(NodeId, usize, Key, bool)>,
@@ -118,7 +120,7 @@ pub(crate) enum Press {
         id: NodeId,
         frame: Rect,
         last: Vector2,
-        start: (Vector2, Rect),
+        start: DragStart,
     },
     /// Dragging a scrollbar thumb, grabbed at a distance from its start along the axis.
     Thumb {
@@ -539,7 +541,11 @@ impl Input {
                         }
                         TargetKind::Pressable(frame) => {
                             self.pressed = Some(if has_drag(root, target.id) {
-                                let start = (point, frame);
+                                let start = DragStart {
+                                    point,
+                                    frame,
+                                    clicks,
+                                };
                                 drag(
                                     root,
                                     target.id,

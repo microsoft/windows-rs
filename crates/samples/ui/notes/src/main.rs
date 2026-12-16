@@ -122,9 +122,9 @@ impl Notes {
     }
 
     fn refresh(&mut self) {
-        let search = self.search.to_lowercase();
+        let search = fold(&self.search);
         self.visible = (0..self.notes.len())
-            .filter(|&index| self.notes[index].text.to_lowercase().contains(&search))
+            .filter(|&index| fold(&self.notes[index].text).contains(&search))
             .collect();
     }
 
@@ -175,19 +175,10 @@ impl Notes {
         } else {
             title
         };
-        let lower = title.to_lowercase();
-        let search = self.search.to_lowercase();
-        // Lowercasing can change byte lengths, so only highlight when offsets still line up.
-        let found = (!search.is_empty() && lower.len() == title.len())
-            .then(|| lower.find(&search))
-            .flatten();
-        let label = match found {
-            Some(start) => {
-                let end = start + search.len();
-                label(&title[..start])
-                    .span(span(&title[start..end]).color(Color::AccentText))
-                    .span(&title[end..])
-            }
+        let label = match find_ignoring_case(title, &self.search) {
+            Some((start, end)) => label(&title[..start])
+                .span(span(&title[start..end]).color(Color::AccentText))
+                .span(&title[end..]),
             None => label(title),
         };
         label.size(15.0).ellipsis()
@@ -562,4 +553,67 @@ fn main() -> Result<()> {
         app = app.placement(placement);
     }
     app.run(Notes::load(path))
+}
+
+/// Lowercases each character on its own, with final sigma as sigma, so the result does not depend
+/// on the surrounding text and a search matches inside words as well as at their ends.
+fn fold_char(c: char) -> impl Iterator<Item = char> {
+    c.to_lowercase()
+        .map(|c| if c == '\u{03c2}' { '\u{03c3}' } else { c })
+}
+
+/// Text folded with [`fold_char`], for case-insensitive search.
+fn fold(text: &str) -> String {
+    text.chars().flat_map(fold_char).collect()
+}
+
+/// The byte range in `text` of the first case-insensitive match of `search` that starts and ends
+/// on character boundaries of `text`. Folding can change the length of a character, so offsets in
+/// the folded text are mapped back through the character each came from.
+fn find_ignoring_case(text: &str, search: &str) -> Option<(usize, usize)> {
+    let search = fold(search);
+    if search.is_empty() {
+        return None;
+    }
+    let mut lower = String::with_capacity(text.len());
+    // For each character of `text`: its offset in `lower` and in `text`.
+    let mut starts = Vec::new();
+    for (offset, c) in text.char_indices() {
+        starts.push((lower.len(), offset));
+        lower.extend(fold_char(c));
+    }
+    starts.push((lower.len(), text.len()));
+    let original = |lowered: usize| {
+        starts
+            .binary_search_by_key(&lowered, |&(lowered, _)| lowered)
+            .ok()
+            .map(|index| starts[index].1)
+    };
+    lower
+        .match_indices(&search)
+        .find_map(|(start, found)| Some((original(start)?, original(start + found.len())?)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn case_insensitive_matches_map_to_the_original_characters() {
+        assert_eq!(find_ignoring_case("Shopping List", "list"), Some((9, 13)));
+        assert_eq!(find_ignoring_case("Shopping List", ""), None);
+        // Each dotted capital I is two bytes but lowercases to three; the Kelvin sign is three
+        // bytes but lowercases to one. The lowercased text has the same length as the original.
+        let title = "\u{0130}\u{0130}\u{212a}";
+        assert_eq!(find_ignoring_case(title, "k"), Some((4, 7)));
+        assert_eq!(&title[4..7], "\u{212a}");
+        // A search that matches only part of a character's lowercase form is not a match.
+        assert_eq!(find_ignoring_case("\u{0130}", "i"), None);
+        assert_eq!(find_ignoring_case("\u{0130}x", "\u{0307}x"), None);
+        assert_eq!(find_ignoring_case("\u{0130}", "\u{0130}"), Some((0, 2)));
+        // A final sigma matches its own text and a sigma in the middle of a word.
+        let road = "\u{039f}\u{0394}\u{039f}\u{03a3}";
+        assert_eq!(find_ignoring_case(road, road), Some((0, 8)));
+        assert_eq!(find_ignoring_case(road, "\u{03bf}\u{03c2}"), Some((4, 8)));
+    }
 }

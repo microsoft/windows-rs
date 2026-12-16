@@ -509,6 +509,9 @@ impl<C: Component> Ui<C> {
         for id in std::mem::take(&mut effects.shows) {
             self.reveal(w, id);
         }
+        for (id, drag) in std::mem::take(&mut effects.fits) {
+            self.fit(w, id, drag, &mut effects);
+        }
         for (list, index, key, invoke) in std::mem::take(&mut effects.rows) {
             let root = self.windows[w].root.as_ref().unwrap();
             if let Some(index) = self.current_row(root, list, index, key) {
@@ -519,6 +522,46 @@ impl<C: Component> Ui<C> {
             }
         }
         effects
+    }
+
+    /// Reports the start of a drag on a stack in a fit group with the widest natural width in
+    /// its group, measured within the nearest enclosing list or the window. Measuring changes the
+    /// nodes' desired sizes, so the window is laid out again.
+    fn fit(&mut self, w: usize, id: NodeId, mut drag: Drag, effects: &mut Effects) {
+        let window = &mut self.windows[w];
+        let root = window.root.as_mut().unwrap();
+        let Some(ancestors) = root.ancestors(id) else {
+            return;
+        };
+        let Some(NodeKind::Stack(
+            StackProps {
+                fit_group: Some(group),
+                on_drag: Some(callback),
+                ..
+            },
+            _,
+        )) = root.find(id).map(|node| &node.kind)
+        else {
+            return;
+        };
+        let (group, callback) = (*group, callback.clone());
+        let scope = ancestors
+            .iter()
+            .rev()
+            .find(|&&ancestor| matches!(root.find(ancestor).unwrap().kind, NodeKind::List(_)))
+            .copied();
+        let scope = match scope {
+            Some(scope) => root.find_mut(scope).unwrap(),
+            None => root,
+        };
+        let fit = layout::Fit {
+            text_system: &self.text_system,
+            window: window.size.x,
+            scale: window.scale,
+        };
+        drag.fit = Some(layout::widest_in_group(scope, group, &fit));
+        window.stale_layout = true;
+        effects.calls.push(Box::new(move || callback.call(drag)));
     }
 
     /// The current index of the row drawn at `index` with `key`, since the model can change

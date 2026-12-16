@@ -23,7 +23,15 @@ pub struct TableColumn {
 }
 
 /// Creates a table column with cells at the start of their width.
+///
+/// The width is `Fixed` or `Fill`, so every row shares the column's edges. To fit a column to
+/// its content, double-press the divider after its header (see [`Table::on_resize`]).
+///
+/// # Panics
+///
+/// Panics if `width` is `Auto`.
 pub fn table_column(header: impl Into<String>, width: Length) -> TableColumn {
+    assert!(!matches!(width, Length::Auto));
     TableColumn {
         header: header.into(),
         width,
@@ -59,9 +67,14 @@ impl TableColumns {
     pub fn row<E: Into<Element>>(&self, cells: impl IntoIterator<Item = E>) -> Stack {
         let mut row = self.line();
         let mut cells = cells.into_iter();
-        for column in self.0.iter() {
+        for (index, column) in self.0.iter().enumerate() {
             let cell = cell_of(column, cells.next().unwrap().into());
-            row = row.child(slot(column).role(Role::Cell).child(cell).child(gap()));
+            row = row.child(
+                slot(column, index)
+                    .role(Role::Cell)
+                    .child(cell)
+                    .child(gap()),
+            );
         }
         assert!(cells.next().is_none());
         row
@@ -130,12 +143,7 @@ impl TableColumns {
                 let order = sort
                     .filter(|(sorted, _)| *sorted == index)
                     .map(|(_, order)| order);
-                row.child(header_cell(
-                    column,
-                    order,
-                    on_sort.map(|on_sort| (on_sort, index)),
-                    on_resize.map(|on_resize| (on_resize, index)),
-                ))
+                row.child(header_cell(column, index, order, on_sort, on_resize))
             })
             .width(Length::Fill(1.0))
             .height(Length::Fixed(HEADER_HEIGHT))
@@ -146,13 +154,14 @@ impl TableColumns {
 /// The space a column takes in the header and in each row: its cell, then the gap after it. A
 /// fixed width includes the gap, so dragging the gap moves the column's right edge by exactly
 /// the distance dragged. A `Fill` column keeps the narrowest resizable width, so columns wider
-/// than the table scroll rather than shrink away.
-fn slot(column: &TableColumn) -> Stack {
-    let slot = row().height(Length::Fill(1.0));
+/// than the table scroll rather than shrink away. The slots of a column are a fit group, so the
+/// header can measure the widest one.
+fn slot(column: &TableColumn, index: usize) -> Stack {
+    let slot = row().height(Length::Fill(1.0)).fit_group(index);
     match column.width {
         Length::Fixed(width) => slot.width(Length::Fixed(width + GAP)),
         Length::Fill(weight) => slot.width(Length::Fill(weight)).min_width(MIN_WIDTH + GAP),
-        Length::Auto => slot,
+        Length::Auto => unreachable!(),
     }
 }
 
@@ -162,12 +171,14 @@ fn gap() -> Stack {
 
 /// The header of a column: its text and, when the table is sorted by it, a chevron on the side
 /// away from the column's alignment edge so the text stays in line with the cells. Dragging the
-/// gap after it resizes the column.
+/// gap after it resizes the column, and a double press on the gap fits the column to its widest
+/// cell among the header and the rows the list has built.
 fn header_cell(
     column: &TableColumn,
+    index: usize,
     order: Option<SortOrder>,
-    on_sort: Option<(&Callback<usize>, usize)>,
-    on_resize: Option<(&Callback<(usize, Length)>, usize)>,
+    on_sort: Option<&Callback<usize>>,
+    on_resize: Option<&Callback<(usize, Length)>>,
 ) -> Stack {
     let text = label(column.header.clone()).size(12.0).ellipsis();
     let chevron = order.map(|order| {
@@ -198,7 +209,7 @@ fn header_cell(
         None => cell,
     };
     let cell = match on_sort {
-        Some((on_sort, index)) => {
+        Some(on_sort) => {
             let on_sort = on_sort.clone();
             cell.hover(Style::new().foreground(Color::TextHover))
                 .pressed(Style::new().foreground(Color::TextSecondary))
@@ -218,18 +229,26 @@ fn header_cell(
         .justify(Align::Center)
         .align(Align::Center)
         .child(divider);
-    let slot = slot(column).align(Align::Center).child(cell).child(gap);
+    let slot = slot(column, index)
+        .align(Align::Center)
+        .child(cell)
+        .child(gap);
     match on_resize {
         // The slot takes presses that its cell does not, which are those on the gap.
-        Some((on_resize, index)) => {
+        Some(on_resize) => {
             let on_resize = on_resize.clone();
             slot.focusable(false)
                 .cursor(Cursor::ResizeHorizontal)
                 .on_drag(Callback::new(move |drag: Drag| {
-                    if matches!(drag.phase, DragPhase::Move | DragPhase::End) {
-                        let width = (drag.start_width + drag.dx - GAP).max(MIN_WIDTH);
-                        on_resize.call((index, Length::Fixed(width)));
-                    }
+                    let width = match (drag.clicks, drag.phase, drag.fit) {
+                        (2, DragPhase::Start, Some(fit)) => fit - GAP,
+                        (2, ..) => return,
+                        (_, DragPhase::Move | DragPhase::End, _) => {
+                            drag.start_width + drag.dx - GAP
+                        }
+                        _ => return,
+                    };
+                    on_resize.call((index, Length::Fixed(width.max(MIN_WIDTH))));
                 }))
         }
         None => slot,
@@ -239,14 +258,12 @@ fn header_cell(
 /// Places a cell's content in the column's space before its gap.
 fn cell_of(column: &TableColumn, cell: Element) -> Stack {
     row()
-        .width(match column.width {
-            Length::Auto => Length::Auto,
-            _ => Length::Fill(1.0),
-        })
+        .width(Length::Fill(1.0))
         .justify(column.align)
         .align(Align::Center)
         .child(cell)
 }
+
 /// The direction a [`table`] is sorted in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SortOrder {
@@ -309,6 +326,9 @@ impl Table {
     /// The width is `Fixed`, at least 24, and grows the column by the distance dragged. Columns
     /// with `Fill` widths take up the difference, so the column's edge follows the pointer when
     /// no `Fill` column comes before it. Resizing a `Fill` column makes it `Fixed`.
+    ///
+    /// A double press on the divider reports the width that fits the column's header and the
+    /// cells of the rows the list has built, which are those in view.
     pub fn on_resize(mut self, callback: Callback<(usize, Length)>) -> Self {
         self.on_resize = Some(callback);
         self

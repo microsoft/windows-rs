@@ -454,7 +454,9 @@ Design rules:
 - Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
   values, bounds, text) after each submitted frame, but only once a UIA client has asked; apps
   without a client pay nothing. The UIA provider in `backend/windows/uia` uses `implement_decl!` and
-  posts actions to the UI thread as input. `implement_decl!` objects have no `IRustObject`, so
+  posts actions to the UI thread as input: each queued action has its own `WM_ACCESS`, and each
+  message applies one action, so actions stay in order with input deferred during a nested modal
+  loop. `implement_decl!` objects have no `IRustObject`, so
   `cast_object_ref` is rejected at compile time; use a private interface. A scroll view is a pane
   with the Scroll pattern, as WinUI exposes a ScrollViewer, except inside a list, tab list, or combo
   box, whose items stay their children. Lists and scroll views take vertical percent, line, and page
@@ -647,8 +649,15 @@ same in the header and the rows. A `Fixed` width includes the gap, so dragging t
 pointer-only stack: `focusable(false)`, `Cursor::ResizeHorizontal`) sets the width from
 `Drag::start_width + dx` and the edge lands on the pointer at any scale. `Fill` columns absorb a
 resize, so the edge follows the pointer only when no `Fill` column comes before it; the sample
-uses fixed widths as Task Manager does. The header is the list's pinned header, and a `Fill` slot
-keeps `MIN_WIDTH + GAP`, so columns wider than the table scroll horizontally instead of shrinking.
+uses fixed widths as Task Manager does. Columns are `Fixed` or `Fill`; `table_column` rejects
+`Auto`, since content-sized slots would not share edges across rows. A double press on the gap
+fits the column: each column's slots share a `Stack::fit_group`, and a drag start on a grouped
+stack reports `Drag::fit`, the widest natural width (measured without its own width or minimum)
+among the group's stacks in the nearest enclosing list, which holds the header and the built
+rows; off-screen rows are not measured. `Drag::clicks` is the same in every phase, so the release
+that ends a double press does not undo the fit. The header is the list's pinned header, and a
+`Fill` slot keeps `MIN_WIDTH + GAP`, so columns wider than the table scroll horizontally instead
+of shrinking.
 `List::on_invoke` opens a row on Enter, UIA Invoke, or a double press whose two presses hit the same
 row by key (`Input::row_press`; any other list press clears it), not by position, so a row that
 moved or scrolled between presses does not open. UIA sees a DataGrid (`Role::Table`) with a Header
@@ -761,7 +770,7 @@ Roadmap:
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images, custom drawing, and grid layout, context menus, submenus, and menu bar, file dialogs (done), access keys, shadows | In progress |
-| Table/tree control (the Canvas details-control goal): header, keyed virtualized rows, fixed and fill columns, single selection, controlled sorting by header, column resize by dragging, horizontal scrolling, row invoke, UIA grid and table patterns, tree rows done; next column autosize and keyboard resize | In progress |
+| Table/tree control (the Canvas details-control goal): header, keyed virtualized rows, fixed and fill columns, single selection, controlled sorting by header, column resize by dragging, horizontal scrolling, row invoke, UIA grid and table patterns, tree rows, autosize by double-clicking a divider done; next keyboard and UIA column resize | In progress |
 | Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
 | Task Manager sample: Processes page grouped by name (live, demo, and replay data) and the rest of a Task Manager replacement | In progress |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
