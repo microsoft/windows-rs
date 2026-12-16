@@ -1,0 +1,481 @@
+//! Close requests, session end, declared windows, file dialogs, and nested modal loops.
+
+use super::*;
+
+#[test]
+fn closing_is_a_request_the_application_can_defer() {
+    let mut fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        assert_eq!(
+            fixture.window.CurrentName().unwrap(),
+            "windows-ui test fixture"
+        );
+
+        // The title is current when the edit's events arrive.
+        let value: IUIAutomationValuePattern = fixture
+            .find("notes")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("draft")).ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "notes".into(),
+            UIA_Text_TextChangedEventId,
+        ));
+        // A text area's value is read on request; its changes are not raised.
+        assert_eq!(value.CurrentValue().unwrap(), "draft");
+        let events = fixture.log.events.lock().unwrap().clone();
+        assert!(
+            !events.iter().any(|event| matches!(
+                event,
+                Observed::Property(id, property, _)
+                    if id == "notes" && *property == UIA_ValueValuePropertyId
+            )),
+            "{events:?}"
+        );
+        assert_eq!(
+            fixture.window.CurrentName().unwrap(),
+            "windows-ui test fixture (edited)"
+        );
+
+        // With edits, closing asks first, and keeping them leaves the window open.
+        fixture.log.clear();
+        fixture.request_close();
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        assert_eq!(
+            fixture.find("dialog").CurrentName().unwrap(),
+            "Discard notes?"
+        );
+        fixture.log.clear();
+        invoke(&fixture.search(UIA_NamePropertyId, "Keep").unwrap());
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        assert!(!fixture.try_find("dialog"));
+        assert!(fixture.child.try_wait().unwrap().is_none());
+
+        // Discarding them exits.
+        fixture.log.clear();
+        fixture.request_close();
+        fixture.log.wait(&Observed::Structure(
+            StructureChangeType_ChildrenInvalidated,
+        ));
+        invoke(&fixture.search(UIA_NamePropertyId, "Discard").unwrap());
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+    }
+    fixture.exited();
+}
+
+#[test]
+fn session_end_ends_the_app_even_with_a_deferred_close() {
+    let mut fixture = Fixture::start();
+    unsafe {
+        let value: IUIAutomationValuePattern = fixture
+            .find("notes")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("draft")).ok().unwrap();
+        fixture.log.wait(&Observed::Event(
+            "notes".into(),
+            UIA_Text_TextChangedEventId,
+        ));
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        // The session can end once the window returns from the message, so the app has ended
+        // by then, though it would ask before closing with these edits.
+        let hwnd = fixture.window.CurrentNativeWindowHandle().unwrap();
+        SendMessageW(hwnd.cast(), WM_ENDSESSION as u32, 1, 0);
+    }
+    fixture.exited();
+}
+
+/// The fixture's top-level windows, as UI Automation sees them.
+fn windows(fixture: &Fixture) -> Vec<IUIAutomationElement> {
+    unsafe {
+        let condition = fixture
+            .client
+            .CreatePropertyCondition(UIA_ProcessIdPropertyId, &int(fixture.child.id() as i32))
+            .unwrap();
+        let root = fixture.client.GetRootElement().unwrap();
+        let found = root.FindAll(TreeScope_Children, &condition).unwrap();
+        (0..found.Length().unwrap())
+            .map(|index| found.GetElement(index).unwrap())
+            .collect()
+    }
+}
+
+/// Waits until the fixture has `count` windows, as nothing signals a window being shown or
+/// destroyed.
+fn wait_for_windows(fixture: &Fixture, count: usize) -> Vec<IUIAutomationElement> {
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        let windows = windows(fixture);
+        if windows.len() == count {
+            return windows;
+        }
+        if Instant::now() >= deadline {
+            let names: Vec<String> = windows
+                .iter()
+                .map(|window| unsafe { String::from_utf16_lossy(&window.CurrentName().unwrap()) })
+                .collect();
+            panic!("expected {count} windows, found {names:?}");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn declared_windows_open_close_and_share_the_model() {
+    let fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        invoke(&fixture.find("inspect"));
+        let windows = wait_for_windows(&fixture, 2);
+        let inspector = windows
+            .into_iter()
+            .find(|window| window.CurrentName().unwrap() == "Inspector")
+            .unwrap();
+        let named = |element: &IUIAutomationElement, id: &str| {
+            let condition = fixture
+                .client
+                .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string(id))
+                .unwrap();
+            element
+                .FindFirst(TreeScope_Descendants, &condition)
+                .unwrap()
+                .CurrentName()
+                .unwrap()
+        };
+        assert_eq!(named(&inspector, "inspector-name"), "Name []");
+
+        // An edit in the main window shows in the other, which draws the same model.
+        let value: IUIAutomationValuePattern = fixture
+            .find("name")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("Ada")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "greeting".into(),
+            UIA_NamePropertyId,
+            "Hello Ada".into(),
+        ));
+        // The inspector publishes its own snapshot after the main window's, so wait for its result.
+        wait_until("the inspector shows the edit", &|| {
+            named(&inspector, "inspector-name") == "Name [Ada]"
+        });
+
+        // Closing the second window is a request; the app stops declaring it and keeps running.
+        let hwnd = inspector.CurrentNativeWindowHandle().unwrap();
+        assert!(PostMessageW(hwnd.cast(), WM_CLOSE as u32, 0, 0).as_bool());
+        let windows = wait_for_windows(&fixture, 1);
+        assert_eq!(windows[0].CurrentName().unwrap(), "windows-ui test fixture");
+
+        // It opens again, and closing the main window ends the app with it open.
+        invoke(&fixture.find("inspect"));
+        wait_for_windows(&fixture, 2);
+    }
+    fixture.close();
+}
+
+#[test]
+fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
+    let fixture = Fixture::start();
+    unsafe {
+        let invoke = |element: &IUIAutomationElement| {
+            let pattern: IUIAutomationInvokePattern =
+                element.GetCurrentPatternAs(UIA_InvokePatternId).unwrap();
+            pattern.Invoke().ok().unwrap();
+        };
+        let main = fixture.window.CurrentNativeWindowHandle().unwrap();
+        // UI Automation lists an owned window under its owner, not under the desktop.
+        let named = fixture
+            .client
+            .CreatePropertyCondition(UIA_NamePropertyId, &string("Fixture file"))
+            .unwrap();
+        let wait_for_dialog = |owner: &IUIAutomationElement, shown: bool| {
+            let deadline = Instant::now() + TIMEOUT;
+            loop {
+                match owner.FindFirst(TreeScope_Children, &named) {
+                    Ok(dialog) if shown => return Some(dialog),
+                    Err(_) if !shown => return None,
+                    _ => {}
+                }
+                assert!(Instant::now() < deadline, "the dialog is shown: {}", !shown);
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        // Opens the inspector and a dialog it owns, returning the inspector.
+        let choose = || {
+            invoke(&fixture.find("inspect"));
+            let inspector = wait_for_windows(&fixture, 2)
+                .into_iter()
+                .find(|window| window.CurrentName().unwrap() == "Inspector")
+                .unwrap();
+            let condition = fixture
+                .client
+                .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string("choose"))
+                .unwrap();
+            invoke(
+                &inspector
+                    .FindFirst(TreeScope_Descendants, &condition)
+                    .unwrap(),
+            );
+            let dialog = wait_for_dialog(&inspector, true).unwrap();
+            let hwnd = dialog.CurrentNativeWindowHandle().unwrap();
+            let owner = inspector.CurrentNativeWindowHandle().unwrap();
+            assert_eq!(GetWindow(hwnd.cast(), GW_OWNER as u32), owner.cast());
+            // The dialog's thread scales for each monitor's DPI like the application's windows.
+            assert!(
+                AreDpiAwarenessContextsEqual(
+                    GetWindowDpiAwarenessContext(hwnd.cast()),
+                    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+                )
+                .as_bool()
+            );
+            inspector
+        };
+
+        // The main window keeps updating while the dialog is open, and dropping the task closes
+        // the dialog.
+        let inspector = choose();
+        let value: IUIAutomationValuePattern = fixture
+            .find("name")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("Ada")).ok().unwrap();
+        fixture.log.wait(&Observed::Property(
+            "greeting".into(),
+            UIA_NamePropertyId,
+            "Hello Ada".into(),
+        ));
+        invoke(&fixture.find("forget"));
+        wait_for_dialog(&inspector, false);
+
+        // Removing the owner closes its dialog, which completes as cancelled.
+        let owner = choose().CurrentNativeWindowHandle().unwrap();
+        assert!(PostMessageW(owner.cast(), WM_CLOSE as u32, 0, 0).as_bool());
+        let windows = wait_for_windows(&fixture, 1);
+        assert_eq!(windows[0].CurrentNativeWindowHandle().unwrap(), main);
+        fixture.log.wait(&Observed::Property(
+            "file".into(),
+            UIA_NamePropertyId,
+            "Idle".into(),
+        ));
+
+        // The app ends cleanly with a dialog open.
+        choose();
+    }
+    fixture.close();
+}
+
+/// Invokes `button` and returns the message box captioned `caption` it shows. UI Automation
+/// lists an owned box under its owner rather than on the desktop.
+fn show_box(fixture: &Fixture, button: &str, caption: &str) -> HWND {
+    unsafe {
+        invoke_element(&fixture.find(button));
+        let condition = fixture
+            .client
+            .CreatePropertyCondition(UIA_NamePropertyId, &string(caption))
+            .unwrap();
+        let deadline = Instant::now() + TIMEOUT;
+        loop {
+            let owned = fixture
+                .window
+                .FindFirst(TreeScope_Children, &condition)
+                .ok();
+            if let Some(found) = owned.or_else(|| {
+                windows(fixture)
+                    .into_iter()
+                    .find(|window| window.CurrentName().unwrap() == caption)
+            }) {
+                return found.CurrentNativeWindowHandle().unwrap().cast();
+            }
+            assert!(Instant::now() < deadline, "{caption} not shown");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+}
+
+/// Asks a window to close, reporting whether it still existed if the message was not posted.
+fn post_close(window: HWND, what: &str) {
+    unsafe {
+        assert!(
+            PostMessageW(window, WM_CLOSE as u32, 0, 0).as_bool(),
+            "closing {what}: the window {}",
+            if IsWindow(window).as_bool() {
+                "exists"
+            } else {
+                "is gone"
+            }
+        );
+    }
+}
+/// Runs a message box from the application code behind the `source` button. While its nested
+/// loop runs, the windows receive an invoke, a close request for the other window, a second
+/// invoke, and a resize without reentering the application. Once it closes, the app applies them
+/// in the order received: the invoke, the close, the second invoke, and the layout for the new
+/// size, and then takes input. A close request for the main window, sent during a second box,
+/// leaves the window in place and ends the app after the box closes.
+fn nested_modal_loop(source: &str, caption: &str) {
+    let mut fixture = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
+    unsafe {
+        let main = fixture.window.CurrentNativeWindowHandle().unwrap().cast();
+        invoke_element(&fixture.find("other"));
+        let other = wait_for_windows(&fixture, 2)
+            .into_iter()
+            .find(|window| window.CurrentName().unwrap() == "Other")
+            .unwrap()
+            .CurrentNativeWindowHandle()
+            .unwrap()
+            .cast();
+        let increment = fixture.find("increment");
+        let wide = fixture.find("wide");
+        let before = wide.CurrentBoundingRectangle().unwrap();
+
+        let message_box = show_box(&fixture, source, caption);
+        // Each invoke returns once the provider has posted its request, so the requests and the
+        // close posted between them reach the UI thread's queue in this order.
+        invoke_element(&increment);
+        post_close(other, "the other window");
+        invoke_element(&increment);
+        let mut rect = RECT::default();
+        GetWindowRect(main, &mut rect).ok().unwrap();
+        SetWindowPos(
+            main,
+            core::ptr::null_mut(),
+            0,
+            0,
+            rect.right - rect.left + 120,
+            rect.bottom - rect.top,
+            (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) as u32,
+        )
+        .ok()
+        .unwrap();
+        post_close(message_box, "the message box");
+
+        fixture.log.wait(&Observed::Property(
+            "order".into(),
+            UIA_NamePropertyId,
+            "Order ici".into(),
+        ));
+        wait_until("the other window closes", &|| !IsWindow(other).as_bool());
+        wait_until("the layout follows the resize", &|| {
+            let after = wide.CurrentBoundingRectangle().unwrap();
+            after.right - after.left == before.right - before.left + 120
+        });
+        invoke_element(&increment);
+        fixture.log.wait(&Observed::Property(
+            "count".into(),
+            UIA_NamePropertyId,
+            "Count 3".into(),
+        ));
+
+        let message_box = show_box(&fixture, source, caption);
+        SendMessageW(main, WM_SYSCOMMAND as u32, SC_CLOSE as usize, 0);
+        assert!(IsWindow(main).as_bool());
+        assert!(fixture.child.try_wait().unwrap().is_none());
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        post_close(message_box, "the message box");
+        fixture.exited();
+    }
+}
+
+#[test]
+fn nested_modal_loop_in_update() {
+    nested_modal_loop("update", "From update");
+}
+
+#[test]
+fn nested_modal_loop_in_a_click_handler() {
+    nested_modal_loop("handler", "From handler");
+}
+
+#[test]
+fn nested_modal_loop_in_a_task() {
+    nested_modal_loop("task", "From task");
+}
+
+/// A message box owned by the main window disables it. When the box closes, the window is
+/// enabled and its focused button has focus again.
+#[test]
+fn nested_modal_loop_with_an_owner() {
+    let fixture = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
+    unsafe {
+        let main = fixture.window.CurrentNativeWindowHandle().unwrap().cast();
+        let increment = fixture.find("increment");
+        let owned = fixture.find("owned");
+        // Invoking the button focuses it. The app learns that the window lost focus to the box
+        // only once the box has closed.
+        let message_box = show_box(&fixture, "owned", "Owned");
+        assert!(!IsWindowEnabled(main).as_bool());
+        post_close(message_box, "the message box");
+        wait_until("the window is enabled", &|| IsWindowEnabled(main).as_bool());
+        wait_until("the button has focus again", &|| {
+            owned.CurrentHasKeyboardFocus().unwrap().as_bool()
+        });
+        invoke_element(&increment);
+        fixture.log.wait(&Observed::Property(
+            "count".into(),
+            UIA_NamePropertyId,
+            "Count 1".into(),
+        ));
+    }
+    fixture.close();
+}
+
+/// A second application run from `update` takes input while the first waits for it, and a close
+/// request the first receives meanwhile ends it once the second returns.
+#[test]
+fn nested_application() {
+    let mut fixture = Fixture::start_with(env!("CARGO_BIN_EXE_test-ui-modal"));
+    unsafe {
+        let main = fixture.window.CurrentNativeWindowHandle().unwrap().cast();
+        invoke_element(&fixture.find("nested"));
+        let nested = loop_find(&fixture, "Nested");
+        let find = |id: &str| {
+            let condition = fixture
+                .client
+                .CreatePropertyCondition(UIA_AutomationIdPropertyId, &string(id))
+                .unwrap();
+            nested.FindFirst(TreeScope_Descendants, &condition).unwrap()
+        };
+        let button = find("nested-increment");
+        invoke_element(&button);
+        invoke_element(&button);
+        let count = find("nested-count");
+        wait_until("the nested app takes input", &|| {
+            count.CurrentName().unwrap() == "Nested count 2"
+        });
+
+        SendMessageW(main, WM_CLOSE as u32, 0, 0);
+        assert!(IsWindow(main).as_bool());
+        let nested = nested.CurrentNativeWindowHandle().unwrap().cast();
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+        post_close(nested, "the nested window");
+        fixture.exited();
+    }
+}
+
+/// Waits for the fixture's window named `name`.
+fn loop_find(fixture: &Fixture, name: &str) -> IUIAutomationElement {
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        if let Some(found) = windows(fixture)
+            .into_iter()
+            .find(|window| unsafe { window.CurrentName().unwrap() } == name)
+        {
+            return found;
+        }
+        assert!(Instant::now() < deadline, "{name} not shown");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}

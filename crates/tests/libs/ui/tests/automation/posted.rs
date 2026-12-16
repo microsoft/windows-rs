@@ -1,0 +1,296 @@
+//! Input messages posted to the fixture window, as the system queues them, observed through UI
+//! Automation. They cover what the host adds to the headless tests: translating messages into
+//! events, capture, and the order input reaches the application. A real pointer moving over the
+//! window also delivers messages, so they need an idle desktop.
+
+use super::*;
+
+#[test]
+fn posted_clicks_reach_controls_as_soon_as_the_window_appears() {
+    let fixture = Fixture::start();
+    // The first frame is presented before the window is shown, so a click that arrives at once
+    // hits the control drawn there.
+    fixture.click(&fixture.find("check"));
+    fixture.log.wait(&Observed::Property(
+        "check".into(),
+        UIA_ToggleToggleStatePropertyId,
+        ToggleState_On.to_string(),
+    ));
+    fixture.close();
+}
+
+#[test]
+fn losing_the_capture_cancels_a_press() {
+    let fixture = Fixture::start();
+    let check = fixture.find("check");
+    // Another window taking the capture, such as a menu or a drag, ends the press without a
+    // click, so of the two presses only the second toggles.
+    fixture.press(&check);
+    fixture.post(WM_CAPTURECHANGED, 0, 0);
+    fixture.release(&check);
+    fixture.click(&check);
+    fixture.sync();
+    let toggle: IUIAutomationTogglePattern =
+        unsafe { check.GetCurrentPatternAs(UIA_TogglePatternId).unwrap() };
+    assert_eq!(
+        unsafe { toggle.CurrentToggleState().unwrap() },
+        ToggleState_On
+    );
+    fixture.close();
+}
+
+#[test]
+fn a_double_press_opens_the_row_under_it() {
+    let fixture = Fixture::start();
+    let cell = unsafe {
+        let grid: IUIAutomationGridPattern = fixture
+            .find("table")
+            .GetCurrentPatternAs(UIA_GridPatternId)
+            .unwrap();
+        grid.GetItem(3, 0).unwrap()
+    };
+    // Posted messages carry the time they were posted, so the presses are within the double
+    // press time.
+    fixture.click(&cell);
+    fixture.click(&cell);
+    fixture.log.wait(&Observed::Property(
+        "table-state".into(),
+        UIA_NamePropertyId,
+        "Sorted None, opened Some(3), collapsed false".into(),
+    ));
+    fixture.close();
+}
+
+#[test]
+fn wheel_rotation_scrolls_the_view_under_the_pointer() {
+    let fixture = Fixture::start();
+    let rows = fixture.find("rows");
+    let percents = || -> Vec<f64> {
+        fixture
+            .log
+            .events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|event| match event {
+                Observed::Property(id, property, value)
+                    if id == "rows" && *property == UIA_ScrollVerticalScrollPercentPropertyId =>
+                {
+                    Some(value.parse().unwrap())
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    // Starting halfway, a notch in either direction shows.
+    unsafe {
+        let scroll: IUIAutomationScrollPattern =
+            rows.GetCurrentPatternAs(UIA_ScrollPatternId).unwrap();
+        scroll.SetScrollPercent(-1.0, 50.0).ok().unwrap();
+    }
+    fixture.sync();
+    assert_eq!(percents().last(), Some(&50.0));
+    fixture.log.clear();
+
+    // Shift turns rotation sideways and tilting is sideways, and the list scrolls only
+    // vertically, so of the three notches only the last moves it. Which way a tilt goes is not
+    // observable here.
+    fixture.wheel(WM_MOUSEWHEEL, &rows, MK_SHIFT);
+    fixture.wheel(WM_MOUSEHWHEEL, &rows, 0);
+    fixture.wheel(WM_MOUSEWHEEL, &rows, 0);
+    // A notch moves the user's setting in rows of 20 pixels, or a 100-pixel page, of 500.
+    let mut lines = 0u32;
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETWHEELSCROLLLINES as u32,
+            0,
+            (&mut lines as *mut u32).cast(),
+            0,
+        )
+        .ok()
+        .unwrap();
+    }
+    let distance = if lines == WHEEL_PAGESCROLL {
+        100.0
+    } else {
+        lines as f64 * 20.0
+    };
+    let percent = (250.0 + distance).min(500.0) / 500.0 * 100.0;
+    // The wheel glides, so the list passes through values on the way.
+    fixture
+        .log
+        .wait_for(&format!("rows scrolled to {percent}%"), |event| {
+            matches!(event, Observed::Property(id, property, value)
+                if id == "rows"
+                    && *property == UIA_ScrollVerticalScrollPercentPropertyId
+                    && (value.parse::<f64>().unwrap() - percent).abs() < 1e-4)
+        });
+    // A glide still under way publishes its next value with the later click, so a notch that
+    // moved the list the wrong way or too far shows outside the range.
+    fixture.sync();
+    let seen = percents();
+    assert!(
+        seen.iter()
+            .all(|value| (50.0..=percent + 1e-4).contains(value)),
+        "{seen:?}"
+    );
+    fixture.close();
+}
+
+#[test]
+fn typed_characters_and_keys_edit_the_focused_field() {
+    let fixture = Fixture::start();
+    let value =
+        |text: &str| Observed::Property("name".into(), UIA_ValueValuePropertyId, text.into());
+    fixture.click(&fixture.find("name"));
+    // Characters outside the BMP arrive as two code units.
+    fixture.type_text("Ada\u{1F600}");
+    fixture.log.wait(&value("Ada\u{1F600}"));
+    // Backspace is a key; the control character it also produces types nothing.
+    fixture.key(VK_BACK, Some('\u{8}'));
+    fixture.type_text("x");
+    fixture.log.wait(&value("Adax"));
+    // A high surrogate without its low half is dropped, and so is a later low half alone.
+    fixture.post(WM_CHAR, 0xd83d, 0);
+    fixture.type_text("y");
+    fixture.post(WM_CHAR, 0xde00, 0);
+    fixture.type_text("z");
+    fixture.log.wait(&value("Adaxyz"));
+    fixture.close();
+}
+
+#[test]
+fn space_toggles_the_focused_check_box() {
+    let fixture = Fixture::start();
+    fixture.click(&fixture.find("check"));
+    let toggled = |state: i32| {
+        Observed::Property(
+            "check".into(),
+            UIA_ToggleToggleStatePropertyId,
+            state.to_string(),
+        )
+    };
+    fixture.log.wait(&toggled(ToggleState_On));
+    fixture.key(VK_SPACE, Some(' '));
+    fixture.log.wait(&toggled(ToggleState_Off));
+    // Toggled once, not twice.
+    fixture.sync();
+    let toggle: IUIAutomationTogglePattern = unsafe {
+        fixture
+            .find("check")
+            .GetCurrentPatternAs(UIA_TogglePatternId)
+            .unwrap()
+    };
+    assert_eq!(
+        unsafe { toggle.CurrentToggleState().unwrap() },
+        ToggleState_Off
+    );
+    fixture.close();
+}
+
+#[test]
+fn navigation_keys_move_focus_and_selection() {
+    let fixture = Fixture::start();
+    let selected =
+        |name: &str| Observed::Event(name.into(), UIA_SelectionItem_ElementSelectedEventId);
+    let one = fixture.search(UIA_NamePropertyId, "One").unwrap();
+    fixture.click(&one);
+    fixture.key(VK_RIGHT, None);
+    fixture.log.wait(&selected("Two"));
+
+    // Tab, whose character types nothing, moves focus from the tabs to the list, so Down
+    // selects a row rather than a tab.
+    fixture.key(VK_TAB, Some('\t'));
+    // Each key's selection is observed after the previous key's, so none is mistaken for
+    // another.
+    for (key, row) in [
+        (VK_DOWN, "Row 0"),
+        (VK_END, "Row 29"),
+        (VK_HOME, "Row 0"),
+        (VK_DOWN, "Row 1"),
+        (VK_UP, "Row 0"),
+    ] {
+        fixture.log.clear();
+        fixture.key(key, None);
+        fixture.log.wait(&selected(row));
+    }
+    fixture.close();
+}
+
+#[test]
+fn context_requests_open_menus_at_the_pointer_or_the_focus() {
+    let fixture = Fixture::start();
+    let hwnd = fixture.hwnd() as usize;
+    // A secondary click reports the point on the screen.
+    let structure = Observed::Structure(StructureChangeType_ChildrenInvalidated);
+    fixture.log.clear();
+    fixture.post(WM_CONTEXTMENU, hwnd, pack(center(&fixture.find("visits"))));
+    fixture.log.wait(&structure);
+    fixture.click(&fixture.find("visit-again"));
+    fixture.log.wait(&Observed::Property(
+        "visits".into(),
+        UIA_NamePropertyId,
+        "Visit the site, visited 1".into(),
+    ));
+    assert!(!fixture.try_find("visit-again"));
+
+    // The Menu key and Shift+F10 report no point, and open the menu around the focused link.
+    unsafe {
+        fixture
+            .search(UIA_NamePropertyId, "site")
+            .unwrap()
+            .SetFocus()
+            .ok()
+            .unwrap();
+    }
+    fixture.log.clear();
+    fixture.post(WM_CONTEXTMENU, hwnd, -1);
+    fixture.log.wait(&structure);
+    assert!(fixture.try_find("visit-again"));
+    fixture.log.clear();
+    fixture.key(VK_ESCAPE, None);
+    fixture.log.wait(&structure);
+    assert!(!fixture.try_find("visit-again"));
+    assert_eq!(fixture.name("visits"), "Visit the site, visited 1");
+    fixture.close();
+}
+
+#[test]
+fn dpi_change_messages_rescale_the_content() {
+    let fixture = Fixture::start();
+    let hwnd = fixture.hwnd();
+    let check = fixture.find("check");
+    // The check box fills its column's width, but its height is its own.
+    let height = || unsafe {
+        let bounds = check.CurrentBoundingRectangle().unwrap();
+        bounds.bottom - bounds.top
+    };
+    let before = height();
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    let change = |dpi: u32| unsafe {
+        let mut rect = RECT::default();
+        GetWindowRect(hwnd, &mut rect).ok().unwrap();
+        SendMessageW(
+            hwnd,
+            WM_DPICHANGED as u32,
+            (dpi << 16 | dpi) as usize,
+            &rect as *const RECT as isize,
+        );
+    };
+    // The window keeps its size, and its content is laid out again at the new scale.
+    let other = if dpi == 96 { 144 } else { 96 };
+    // The message is sent, so it is handled when this returns, and its frame is published
+    // before the later Invoke's.
+    change(other);
+    fixture.sync();
+    let expected = before as f64 * other as f64 / dpi as f64;
+    let scaled = height();
+    assert!(
+        (scaled as f64 - expected).abs() <= 1.0,
+        "{scaled} at {other} DPI"
+    );
+    change(dpi);
+    fixture.sync();
+    assert_eq!(height(), before);
+    fixture.close();
+}
