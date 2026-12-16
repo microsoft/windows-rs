@@ -6,10 +6,10 @@
 use super::*;
 
 #[test]
-fn posted_clicks_reach_controls_as_soon_as_the_window_appears() {
+fn a_posted_click_toggles_the_control_under_it() {
     let fixture = Fixture::start();
-    // The first frame is presented before the window is shown, so a click that arrives at once
-    // hits the control drawn there.
+    // Readiness for the first input is `system::a_click_as_the_window_appears_...`; this click
+    // follows UI Automation discovery and a pointer move.
     fixture.click(&fixture.find("check"));
     fixture.log.wait(&Observed::Property(
         "check".into(),
@@ -116,15 +116,18 @@ fn wheel_rotation_scrolls_the_view_under_the_pointer() {
         lines as f64 * 20.0
     };
     let percent = (250.0 + distance).min(500.0) / 500.0 * 100.0;
-    // The wheel glides, so the list passes through values on the way.
-    fixture
-        .log
-        .wait_for(&format!("rows scrolled to {percent}%"), |event| {
-            matches!(event, Observed::Property(id, property, value)
-                if id == "rows"
-                    && *property == UIA_ScrollVerticalScrollPercentPropertyId
-                    && (value.parse::<f64>().unwrap() - percent).abs() < 1e-4)
-        });
+    // The wheel glides, so the list passes through values on the way. With wheel scrolling
+    // turned off no value changes, and the range check below sees none.
+    if distance > 0.0 {
+        fixture
+            .log
+            .wait_for(&format!("rows scrolled to {percent}%"), |event| {
+                matches!(event, Observed::Property(id, property, value)
+                    if id == "rows"
+                        && *property == UIA_ScrollVerticalScrollPercentPropertyId
+                        && (value.parse::<f64>().unwrap() - percent).abs() < 1e-4)
+            });
+    }
     // A glide still under way publishes its next value with the later click, so a notch that
     // moved the list the wrong way or too far shows outside the range.
     fixture.sync();

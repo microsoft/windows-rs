@@ -1005,7 +1005,10 @@ placement saved on a monitor with a different DPI, and a real session end (the f
 Unresolved: once, a UIA Invoke on the gallery's Start button right after first show returned success
 but did not apply (Stop never appeared; a later link Invoke in the same run worked). The debug build
 had just been linked. 16 relaunches with the same and earlier timing did not reproduce it, and the
-cause is unconfirmed.
+cause is unconfirmed. Also once, in a full `test-ui` run,
+`access::bounds_are_on_screen_and_points_find_elements` found that `ElementFromPoint` at the check
+box's center did not return it. Fixtures are serialized, so another window covered the point; which
+one was not captured. The assertion now reports the element found and its window.
 Known gaps: no popup or tooltip shadows, visited links, submenus opening on hover, menu bar access
 keys (Alt, F10, mnemonics), an open-state look on menu bar titles, fades for text field and list row
 states, or clipping of overflow along a stack's own direction; a dialog keeps its 320 minimum width
