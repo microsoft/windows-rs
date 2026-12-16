@@ -918,9 +918,10 @@ Most wait on a native completion with no signal, such as WinUI's first-input rea
 animation, or WebView startup. `test-ui` with UIA cases only passed 30 of 30 runs and 10 of 10 with
 every core busy; with its posted and `SendInput` cases (33 cases, about 23 s) it passed every full
 run on an idle, unlocked desktop. A `SendInput` case fails, refusing to inject, if someone uses the
-keyboard or mouse during it. It has never run in CI: `test.yml` runs it (`cargo test --all`, x64,
-i686, and Arm64) only on pull requests and pushes to master. Keep it that way as input fixtures
-are added:
+keyboard or mouse during it. `test.yml` runs it on x64 and i686, where all 33 cases pass on hosted
+runners. It is excluded on Arm64 because that image's first sign-in window covers the desktop and
+holds the foreground (actions/runner-images#14069): the UIA and posted cases pass there, but the
+point hit test and the `SendInput` cases cannot. Keep it reliable as input fixtures are added:
 
 - Behavior belongs in the headless tests, which drive `Ui` with virtual time. Live fixtures check
   only what the host adds: message translation, foreground, cursor, IME, UIA, and readiness.

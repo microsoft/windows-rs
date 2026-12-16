@@ -45,6 +45,9 @@ jobs:
             target: aarch64-pc-windows-msvc
             runner: windows-11-arm
             clang-exclude: ""
+            # The Arm64 image's first sign-in window covers the desktop and holds the foreground
+            # (actions/runner-images#14069). Remove this once the image is fixed.
+            ui-exclude: "--exclude test-ui"
 
     runs-on: ${{ matrix.runner }}
 
@@ -97,7 +100,7 @@ jobs:
         # Keep its non-UI tests on x86/Arm64 here, along with windows-reactor and setup tests.
         run: >-
           cargo test --all --target ${{ matrix.target }} ${{ matrix.clang-exclude }}
-          ${{ matrix.reactor-exclude }}
+          ${{ matrix.reactor-exclude }} ${{ matrix.ui-exclude }}
           --exclude windows-composition --exclude canvas-standalone --exclude text-vertical --exclude test_composition
           --exclude composition-standalone --exclude composition-minesweeper --exclude composition-canvas
           --exclude test_interop --exclude 'csharp-*'
