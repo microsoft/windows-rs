@@ -433,8 +433,11 @@ Design rules:
   breaks them greedily as DirectWrite does. This applies only when every line has the font's own
   line height (a taller fallback font, as for Myanmar, depends on which line it lands on), no tab
   is present (its advance depends on its position), and no segment is wider than the box
-  (DirectWrite then breaks inside the word). Those paragraphs are shaped again. Debug builds
-  check predicted breaks against each layout shaped on demand.
+  (DirectWrite then breaks inside the word). Those paragraphs are shaped again. A wrapped
+  paragraph records the widths that make the same greedy comparisons (`Keeps`), and a chunk the
+  widths all its paragraphs keep, so a resize (`Document::at_width`, before any edit is applied)
+  shares whole chunks whose lines still fit and skips paragraphs whose breaks do not move. Debug
+  builds check predicted breaks against each layout shaped on demand.
   Batches are split into runs of about 16 KB that at most 8 workers take in turn through
   `windows_threading::for_each`; beyond about 8, DirectWrite contention adds CPU without saving
   wall time. Heights are exact: every paragraph is measured. A batch of more than 256
@@ -610,7 +613,10 @@ With the rope and chunked paragraphs (same harness, quiet machine, 3 runs, 10 MB
 keystroke costs 0.38-0.39 / 0.27 ms including paint (0.30 / 0.19 of it; an arrow key frame is
 0.28-0.30 / 0.17-0.18), down from 7.8-8.9 / 7.5 ms with whole-text copies. A `String` model keeps
 the old cost (7.6 / 8.5 ms), so large documents keep the `Rope`. Narrowing drops from 17 / 13 to
-14 / 11 ms; initial layout is unchanged (355-385 / 626-675 -> 357-362 / 650-667 ms). Earlier,
+14 / 11 ms; initial layout is unchanged (355-385 / 626-675 -> 357-362 / 650-667 ms). Keeping
+chunks and paragraphs whose breaks do not move takes a 3 DIP resize step (`Document::new` alone,
+not quiet) from 9.6 / 9.0 to 1.8 / 0.02 ms, and layout plus paint of a drag step from 9.3 / 10 to
+4.2 / 0.3 ms; a 200 DIP jump in prose still rewraps every paragraph (16-18 ms). Earlier,
 noisier runs: 1 MB keystroke 0.4 ms, 100 MB 0.8 ms. A shared `Arc<String>` value with an edit hint
 reached only 2.2-2.5 ms at 10 MB, since each edit still copied the text, and IME composition
 copied it again.

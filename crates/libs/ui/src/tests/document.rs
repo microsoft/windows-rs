@@ -560,6 +560,45 @@ fn line_moves_cross_wrapped_paragraphs() {
 }
 
 #[test]
+fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
+    let sentence = "The quick brown fox jumps over the lazy dog. ";
+    let mut text: String = (0..600)
+        .map(|n| sentence.repeat(1 + n % 5) + "\n")
+        .collect();
+    // A word alone on its line that becomes wider than the box, which then breaks within it.
+    text += &format!("see {} here\n", "abcdefghij".repeat(4));
+    text += &(0..600)
+        .map(|n| format!("INFO request {n}\n"))
+        .collect::<String>();
+    let mut before = document(None, &text, 400.0);
+    // A short line outside the last chunk, which an edit that changes nothing rebuilds.
+    let short = before.paragraphs().len() - 300;
+    let widths = (1..30).map(|n| 400.0 - n as f32 * 9.7);
+    let widths = widths.chain((0..40).map(|n| 110.0 + n as f32 * 11.3));
+    for (step, width) in widths.enumerate() {
+        // A resize and an edit can arrive in one layout.
+        if step % 5 == 4 {
+            text.insert_str(step * 100, "and ");
+        }
+        let after = document(Some(&before), &text, width);
+        let fresh = document(None, &text, width);
+        let (lines, expected) = (after.lines(), fresh.lines());
+        assert_eq!(lines.len(), expected.len(), "{width}");
+        for (line, expected) in lines.iter().zip(&expected) {
+            assert_eq!(line.range, expected.range, "{width}");
+            assert_near(line.top, expected.top);
+        }
+        assert_near(after.size().x, fresh.size().x);
+        assert_near(after.size().y, fresh.size().y);
+        // The short lines at the end fit at these widths, so their chunks are shared.
+        if width >= 200.0 {
+            assert!(after.shares_chunk(&before, short), "{width}");
+        }
+        before = after;
+    }
+}
+
+#[test]
 fn text_areas_rewrap_when_their_width_changes() {
     let mut ui = notes(200.0);
     set_value(&mut ui, &"word ".repeat(30));

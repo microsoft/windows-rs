@@ -52,6 +52,39 @@ struct Chunk {
     height: f32,
     /// The width of its widest paragraph.
     width: f32,
+    /// The widths at which every paragraph keeps its lines.
+    keeps: Keeps,
+}
+
+/// The widths at which a paragraph wraps into the same lines: at least `min` and less than
+/// `max`. An empty range keeps the lines only at the width they were made at.
+#[derive(Clone, Copy)]
+struct Keeps {
+    min: f32,
+    max: f32,
+}
+
+impl Keeps {
+    const ALL: Self = Self {
+        min: f32::NEG_INFINITY,
+        max: f32::INFINITY,
+    };
+
+    const NONE: Self = Self {
+        min: f32::INFINITY,
+        max: f32::NEG_INFINITY,
+    };
+
+    fn contains(self, width: f32) -> bool {
+        self.min <= width && width < self.max
+    }
+
+    fn and(self, other: Self) -> Self {
+        Self {
+            min: self.min.max(other.min),
+            max: self.max.min(other.max),
+        }
+    }
 }
 
 /// A chunk where a document places it.
@@ -72,6 +105,7 @@ pub(crate) struct Shaped {
     layout: RefCell<Option<Rc<TextLine>>>,
     /// How to wrap the paragraph at another width without shaping it again.
     rewrap: Option<Rc<Rewrap>>,
+    keeps: Keeps,
 }
 
 /// The break opportunities of a wrapped paragraph whose lines all have the same height, so its
@@ -148,27 +182,39 @@ fn chunks(paragraphs: Vec<(usize, Rc<Shaped>)>, end: usize) -> Vec<Rc<Chunk>> {
     for index in 0..count {
         let take = paragraphs.len() / (count - index);
         let first = paragraphs.peek().unwrap().0;
-        let (mut top, mut width) = (0.0, 0.0f32);
-        let mut held = Vec::with_capacity(take);
-        for (start, shaped) in paragraphs.by_ref().take(take) {
-            let height = shaped.height;
-            width = width.max(shaped.width);
-            held.push(Paragraph {
-                start: start - first,
-                top,
-                shaped,
-            });
-            top += height;
-        }
+        let held: Vec<_> = paragraphs
+            .by_ref()
+            .take(take)
+            .map(|(start, shaped)| (start - first, shaped))
+            .collect();
         let len = paragraphs.peek().map_or(end, |next| next.0) - first;
-        chunks.push(Rc::new(Chunk {
-            paragraphs: held,
+        chunks.push(Chunk::new(held, len));
+    }
+    chunks
+}
+
+impl Chunk {
+    /// A chunk of paragraphs with starts relative to the first, holding `len` bytes of text.
+    fn new(paragraphs: impl IntoIterator<Item = (usize, Rc<Shaped>)>, len: usize) -> Rc<Self> {
+        let (mut top, mut width, mut keeps) = (0.0, 0.0f32, Keeps::ALL);
+        let paragraphs = paragraphs
+            .into_iter()
+            .map(|(start, shaped)| {
+                let paragraph = Paragraph { start, top, shaped };
+                top += paragraph.shaped.height;
+                width = width.max(paragraph.shaped.width);
+                keeps = keeps.and(paragraph.shaped.keeps);
+                paragraph
+            })
+            .collect();
+        Rc::new(Self {
+            paragraphs,
             len,
             height: top,
             width,
-        }));
+            keeps,
+        })
     }
-    chunks
 }
 
 impl Document {
@@ -188,22 +234,17 @@ impl Document {
         );
         let rewrap = wrap.then_some(line_height);
         let old = old.filter(|old| old.wrap == wrap);
-        let same_width = old.is_some_and(|old| old.width == width);
+        // At another width the old paragraphs are wrapped at it first, so the edit below reuses
+        // them as at the same width. Without wrapping, the width does not change the lines.
+        let rewrapped = old
+            .filter(|old| wrap && old.width != width)
+            .map(|old| old.at_width(width));
+        let old = rewrapped.as_ref().or(old);
         let (head, tail) = match old {
             Some(old) => old.reusable(&text, underline.as_ref()),
             None => (0, 0),
         };
-        // A paragraph laid out as one line no wider than the box lays out the same way in it.
-        let fits =
-            |p: &Paragraph| same_width || !wrap || p.lines().len() == 1 && p.shaped.width <= width;
-        let reuse = |p: &Paragraph, start: usize| {
-            let shaped = if fits(p) {
-                Some(p.shaped.clone())
-            } else {
-                p.shaped.rewrap(width).map(Rc::new)
-            };
-            (start, shaped)
-        };
+        let reuse = |p: Paragraph| (p.start, Some(p.shaped));
 
         let old_count = old.map_or(0, |old| old.count);
         let removed = old_count - tail;
@@ -220,10 +261,9 @@ impl Document {
         }
 
         // The old chunks holding changed paragraphs are rebuilt, with a neighbor if they would
-        // be small. At another width every chunk is.
+        // be small.
         let rebuilt = match old {
             None => 0..0,
-            Some(old) if !same_width => 0..old.chunks.len(),
             Some(old) => {
                 let first = old.chunk_of(head);
                 let last = if removed > head {
@@ -262,16 +302,13 @@ impl Document {
         };
         let mut layout = Vec::new();
         if let Some(old) = old {
-            layout.extend((from..head).map(|index| {
-                let p = old.paragraph(index);
-                reuse(&p, p.start)
-            }));
+            layout.extend((from..head).map(|index| reuse(old.paragraph(index))));
         }
         layout.extend(middle);
         if let Some(old) = old {
             layout.extend(
                 (removed.max(from)..to)
-                    .map(|index| reuse(&old.paragraph(index), moved(old, index))),
+                    .map(|index| (moved(old, index), reuse(old.paragraph(index)).1)),
             );
         }
         let layout_end = old
@@ -286,30 +323,7 @@ impl Document {
                 (text.slice(start..end), runs(underline.as_ref(), start, end))
             })
             .collect();
-        let texts: Vec<_> = slices
-            .iter()
-            .map(|(text, runs)| (&**text, runs.clone()))
-            .collect();
-        // A large batch keeps only line metrics, so its layouts are released as it is shaped.
-        let shape = shape(wrap, width);
-        let shaped = if texts.len() <= CACHED {
-            let lines = text_system.shape_all(&texts, &shape, |line| line);
-            let shaped = lines.into_iter().map(|line| Shaped::new(line, rewrap));
-            shaped.collect::<Vec<_>>()
-        } else {
-            let metrics = text_system.shape_all(&texts, &shape, |line| {
-                let newline = line.text().ends_with(is_newline);
-                let segments = segments(&line, rewrap);
-                (line.lines(), line.size().x, newline, segments)
-            });
-            let measured = metrics.into_iter();
-            measured
-                .map(|(lines, width, newline, segments)| {
-                    Shaped::measured(lines, width, newline, segments, None)
-                })
-                .collect()
-        };
-        drop(texts);
+        let shaped = shape_all(text_system, &slices, wrap, width, rewrap);
         drop(slices);
 
         // The newly shaped layouts are the newest.
@@ -318,13 +332,7 @@ impl Document {
         let paragraphs: Vec<_> = layout
             .into_iter()
             .map(|(start, reused)| {
-                let shaped = reused.unwrap_or_else(|| {
-                    let shaped = Rc::new(shaped.next().unwrap());
-                    if shaped.layout.borrow().is_some() {
-                        cached.borrow_mut().push_back(Rc::downgrade(&shaped));
-                    }
-                    shaped
-                });
+                let shaped = reused.unwrap_or_else(|| cache(&cached, shaped.next().unwrap()));
                 (start, shaped)
             })
             .collect();
@@ -339,35 +347,101 @@ impl Document {
         let all = kept(0..rebuilt.start)
             .chain(fresh)
             .chain(kept(rebuilt.end..old.map_or(0, |old| old.chunks.len())));
-        let (mut first, mut start, mut top, mut widest) = (0, 0, 0.0, 0.0f32);
-        let chunks: Vec<_> = all
-            .map(|chunk| {
-                let placed = Placed {
-                    first,
-                    start,
-                    top,
-                    chunk,
-                };
-                first += placed.chunk.paragraphs.len();
-                start += placed.chunk.len;
-                top += placed.chunk.height;
-                widest = widest.max(placed.chunk.width);
-                placed
-            })
-            .collect();
-        debug_assert_eq!(start, text.len());
+        let (chunks, count, size) = place(all);
+        debug_assert_eq!(
+            chunks
+                .last()
+                .map_or(0, |placed| placed.start + placed.chunk.len),
+            text.len()
+        );
 
         Self {
             text,
             chunks,
-            count: first,
+            count,
             underline,
             wrap,
             width,
             line_height,
-            size: Vector2::new(widest, top),
+            size,
             text_system: text_system.clone(),
             cached,
+        }
+    }
+
+    /// The document wrapped at another width. A chunk whose paragraphs all keep their lines at
+    /// `width` is shared; in the others, each paragraph keeps its lines, wraps from its break
+    /// opportunities, or is shaped again.
+    fn at_width(&self, width: f32) -> Self {
+        let mut shape = Vec::new();
+        let wrapped: Vec<_> = self
+            .chunks
+            .iter()
+            .map(|placed| {
+                let chunk = &placed.chunk;
+                if chunk.keeps.contains(width) {
+                    return None;
+                }
+                let paragraphs = chunk.paragraphs.iter().enumerate().map(|(index, p)| {
+                    if p.shaped.keeps.contains(width) {
+                        return Some(p.shaped.clone());
+                    }
+                    let wrapped = p.shaped.rewrap(width).map(Rc::new);
+                    if wrapped.is_none() {
+                        let end = chunk
+                            .paragraphs
+                            .get(index + 1)
+                            .map_or(chunk.len, |p| p.start);
+                        shape.push(placed.start + p.start..placed.start + end);
+                    }
+                    wrapped
+                });
+                Some(paragraphs.collect::<Vec<_>>())
+            })
+            .collect();
+
+        let slices: Vec<_> = shape
+            .into_iter()
+            .map(|range| {
+                let runs = runs(self.underline.as_ref(), range.start, range.end);
+                (self.text.slice(range), runs)
+            })
+            .collect();
+        let rewrap = Some(self.line_height);
+        let shaped = shape_all(&self.text_system, &slices, true, width, rewrap);
+        drop(slices);
+
+        let mut shaped = shaped.into_iter();
+        let all = self.chunks.iter().zip(wrapped).map(|(placed, wrapped)| {
+            let Some(wrapped) = wrapped else {
+                return placed.chunk.clone();
+            };
+            let paragraphs = placed
+                .chunk
+                .paragraphs
+                .iter()
+                .zip(wrapped)
+                .map(|(p, wrapped)| {
+                    let shaped =
+                        wrapped.unwrap_or_else(|| cache(&self.cached, shaped.next().unwrap()));
+                    (p.start, shaped)
+                });
+            Chunk::new(paragraphs, placed.chunk.len)
+        });
+        let (chunks, count, size) = place(all);
+        release(&mut self.cached.borrow_mut());
+
+        Self {
+            text: self.text.clone(),
+            chunks,
+            count,
+            underline: self.underline.clone(),
+            wrap: true,
+            width,
+            line_height: self.line_height,
+            size,
+            text_system: self.text_system.clone(),
+            cached: self.cached.clone(),
         }
     }
 
@@ -726,6 +800,69 @@ fn release(cached: &mut VecDeque<Weak<Shaped>>) {
     }
 }
 
+/// Places chunks one after another, returning them with the paragraph count and the size.
+fn place(chunks: impl Iterator<Item = Rc<Chunk>>) -> (Vec<Placed>, usize, Vector2) {
+    let (mut first, mut start, mut top, mut widest) = (0, 0, 0.0, 0.0f32);
+    let chunks = chunks
+        .map(|chunk| {
+            let placed = Placed {
+                first,
+                start,
+                top,
+                chunk,
+            };
+            first += placed.chunk.paragraphs.len();
+            start += placed.chunk.len;
+            top += placed.chunk.height;
+            widest = widest.max(placed.chunk.width);
+            placed
+        })
+        .collect();
+    (chunks, first, Vector2::new(widest, top))
+}
+
+/// Shapes paragraphs in one batch. A large batch keeps only line metrics, so its layouts are
+/// released as it is shaped.
+fn shape_all<S: std::ops::Deref<Target = str>>(
+    text_system: &TextSystem,
+    slices: &[(S, Vec<Run>)],
+    wrap: bool,
+    width: f32,
+    rewrap: Option<f32>,
+) -> Vec<Shaped> {
+    let texts: Vec<_> = slices
+        .iter()
+        .map(|(text, runs)| (&**text, runs.clone()))
+        .collect();
+    let shape = shape(wrap, width);
+    if texts.len() <= CACHED {
+        let lines = text_system.shape_all(&texts, &shape, |line| line);
+        let shaped = lines.into_iter().map(|line| Shaped::new(line, rewrap));
+        shaped.collect()
+    } else {
+        let metrics = text_system.shape_all(&texts, &shape, |line| {
+            let newline = line.text().ends_with(is_newline);
+            let segments = segments(&line, rewrap);
+            (line.lines(), line.size().x, newline, segments)
+        });
+        let measured = metrics.into_iter();
+        measured
+            .map(|(lines, width, newline, segments)| {
+                Shaped::measured(lines, width, newline, segments, None)
+            })
+            .collect()
+    }
+}
+
+/// A shaped paragraph, recorded as the newest holding a layout if it has one.
+fn cache(cached: &RefCell<VecDeque<Weak<Shaped>>>, shaped: Shaped) -> Rc<Shaped> {
+    let shaped = Rc::new(shaped);
+    if shaped.layout.borrow().is_some() {
+        cached.borrow_mut().push_back(Rc::downgrade(&shaped));
+    }
+    shaped
+}
+
 fn shape(wrap: bool, width: f32) -> Shape<'static> {
     let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
     shape.wrap = wrap;
@@ -798,23 +935,38 @@ impl Shaped {
                     })
                 })
         });
+        // A paragraph laid out as one line no wider than the box lays out the same way in it.
+        let keeps = if lines.len() == 1 {
+            Keeps {
+                min: width,
+                max: f32::INFINITY,
+            }
+        } else {
+            Keeps::NONE
+        };
         Self {
             lines,
             height,
             width,
             layout: RefCell::new(layout.map(Rc::new)),
             rewrap,
+            keeps,
         }
     }
 
     /// The paragraph wrapped at `width` from its break opportunities, breaking greedily before
     /// a segment that would overflow a line, as DirectWrite does. Returns `None` if a segment is
     /// wider than `width`, as DirectWrite then breaks within it.
+    ///
+    /// The lines are the same at any width that makes the same comparisons: no narrower than
+    /// any segment or than each line's extent up to its last word, and narrower than each line
+    /// extended by the next word.
     fn rewrap(&self, width: f32) -> Option<Self> {
         let rewrap = self.rewrap.as_ref()?;
         if rewrap.segments.iter().any(|segment| segment.word > width) {
             return None;
         }
+        let mut keeps = Keeps::ALL;
         let mut lines = Vec::new();
         let (mut start, mut end, mut x, mut widest, mut top) = (0, 0, 0.0f32, 0.0f32, 0.0);
         let mut line = |range: Range<usize>, newline: usize, x: f32| {
@@ -828,9 +980,16 @@ impl Shaped {
             widest = widest.max(x);
         };
         for segment in &rewrap.segments {
-            if end > start && x + segment.word > width {
-                line(start..end, 0, x);
-                (start, x) = (end, 0.0);
+            keeps.min = keeps.min.max(segment.word);
+            if end > start {
+                let extent = x + segment.word;
+                if extent > width {
+                    keeps.max = keeps.max.min(extent);
+                    line(start..end, 0, x);
+                    (start, x) = (end, 0.0);
+                } else {
+                    keeps.min = keeps.min.max(extent);
+                }
             }
             x += segment.word + segment.trailing;
             end = segment.end as usize;
@@ -842,6 +1001,7 @@ impl Shaped {
             width: widest,
             layout: RefCell::new(None),
             rewrap: Some(rewrap.clone()),
+            keeps,
         })
     }
 }
