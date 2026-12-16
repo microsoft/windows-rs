@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn native_keypad_shortcuts_reach_the_container_with_a_button_focused() {
+fn native_keypad_and_zoom_shortcuts_reach_the_container_with_a_button_focused() {
     struct Keypad(Vec<VirtualKey>);
 
     impl Component for Keypad {
@@ -21,6 +21,8 @@ fn native_keypad_shortcuts_reach_the_container_with_a_button_focused() {
                 VirtualKey::Divide,
                 VirtualKey::Decimal,
                 VirtualKey::Enter,
+                VirtualKey::Plus,
+                VirtualKey::Minus,
             ]) {
                 keys = keys.on_key(key, cx.message(key));
             }
@@ -33,7 +35,7 @@ fn native_keypad_shortcuts_reach_the_container_with_a_button_focused() {
     present(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
     assert!(ui.window(MAIN).input.focused().is_some());
-    for native in (0x60..=0x69).chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d]) {
+    for native in (0x60..=0x69).chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d, 0xbb, 0xbd]) {
         key(&mut ui, virtual_key(native), false);
     }
     let expected: Vec<_> = (0..10)
@@ -45,6 +47,8 @@ fn native_keypad_shortcuts_reach_the_container_with_a_button_focused() {
             VirtualKey::Divide,
             VirtualKey::Decimal,
             VirtualKey::Enter,
+            VirtualKey::Plus,
+            VirtualKey::Minus,
         ])
         .collect();
     assert_eq!(ui.component().0, expected);

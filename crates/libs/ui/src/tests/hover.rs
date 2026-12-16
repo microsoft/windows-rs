@@ -176,6 +176,70 @@ fn hover_follows_stacks_that_move_under_a_still_pointer() {
     );
 }
 
+/// A stack with a hover handler, which the application can take away or remove with its stack.
+struct Removed {
+    handler: bool,
+    shown: bool,
+    hovers: Vec<Hover>,
+}
+
+enum RemovedMessage {
+    Hover(Hover),
+    Handler(bool),
+    Shown(bool),
+}
+
+impl Component for Removed {
+    type Message = RemovedMessage;
+
+    fn update(&mut self, message: RemovedMessage, _: &mut Context<Self>) {
+        match message {
+            RemovedMessage::Hover(hover) => self.hovers.push(hover),
+            RemovedMessage::Handler(handler) => self.handler = handler,
+            RemovedMessage::Shown(shown) => self.shown = shown,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let mut stack = row()
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(100.0));
+        if self.handler {
+            stack = stack.on_hover(cx.callback(RemovedMessage::Hover));
+        }
+        let root = column().align(Align::Start);
+        if self.shown { root.child(stack) } else { root }.into()
+    }
+}
+
+#[test]
+fn hover_reports_leaving_when_the_handler_or_its_stack_goes() {
+    use HoverPhase::*;
+    let mut ui = new_ui(Removed {
+        handler: true,
+        shown: true,
+        hovers: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let at = |phase| hover(phase, 10.0, 20.0, 100.0, 100.0);
+    let change = |ui: &mut Ui<Removed>, message| {
+        ui.queue(message);
+        ui.update();
+        present(ui);
+        settle(ui);
+        std::mem::take(&mut ui.component_mut().hovers)
+    };
+
+    send(&mut ui, Event::PointerMove(Vector2::new(10.0, 20.0)));
+    assert_eq!(ui.component().hovers, [at(Move)]);
+    ui.component_mut().hovers.clear();
+    assert_eq!(change(&mut ui, RemovedMessage::Handler(false)), [at(Leave)]);
+    assert_eq!(change(&mut ui, RemovedMessage::Handler(true)), [at(Move)]);
+    assert_eq!(change(&mut ui, RemovedMessage::Shown(false)), [at(Leave)]);
+    assert_eq!(change(&mut ui, RemovedMessage::Shown(true)), [at(Move)]);
+}
+
 /// A scroll view around a stack that takes Ctrl+wheel and one that takes the wheel without Ctrl.
 struct Wheels {
     wheels: Vec<(bool, Wheel)>,
@@ -251,6 +315,7 @@ fn wheel_handlers_take_the_wheel_they_declare_ahead_of_scroll_views() {
             width: 300.0,
             height: 100.0,
             notches,
+            amount: WheelAmount::Lines(notches * 3.0),
             horizontal,
         };
         (ctrl, wheel)

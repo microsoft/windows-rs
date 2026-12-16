@@ -849,7 +849,7 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
         return Some(Role::ListItem(selected));
     }
     match &node.kind {
-        NodeKind::Stack(props, _) if props.is_interactive() && props.focusable => {
+        NodeKind::Stack(props, _) if props.is_interactive() && props.takes_focus() => {
             Some(Role::Button)
         }
         NodeKind::Label { text, .. } if !is_icon(text) && !text.string.is_empty() => {

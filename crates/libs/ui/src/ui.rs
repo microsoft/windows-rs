@@ -1706,6 +1706,7 @@ fn collect_targets(
     }
     match &node.kind {
         _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
+        NodeKind::Stack(..) if node.is_focusable() => push(bounds, TargetKind::Focus),
         // A disabled field or link takes no pointer input, so the pointer reaches what is beneath.
         _ if !node.enabled && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) => {}
         NodeKind::TextField(field) => {

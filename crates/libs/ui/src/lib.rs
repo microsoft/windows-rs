@@ -68,7 +68,9 @@ pub use element::{
 };
 pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};
-pub use input::{Cursor, Drag, DragPhase, Hover, HoverPhase, Shortcut, VirtualKey, Wheel};
+pub use input::{
+    Cursor, Drag, DragPhase, Hover, HoverPhase, Shortcut, VirtualKey, Wheel, WheelAmount,
+};
 pub use paint::Draw;
 pub use rope::Rope;
 pub use session::{TextSession, TextTarget};

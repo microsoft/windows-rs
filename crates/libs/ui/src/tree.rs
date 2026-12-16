@@ -705,7 +705,7 @@ impl Node {
     pub fn is_focusable(&self) -> bool {
         self.enabled
             && match &self.kind {
-                NodeKind::Stack(props, _) => props.is_interactive() && props.focusable,
+                NodeKind::Stack(props, _) => props.takes_focus(),
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
                 NodeKind::Grid(_)

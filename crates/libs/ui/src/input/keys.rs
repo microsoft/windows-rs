@@ -33,6 +33,11 @@ pub enum VirtualKey {
     Divide,
     /// The numeric keypad's decimal key.
     Decimal,
+    /// The main keyboard's plus key on every layout (the `=` key on US layouts), as zoom
+    /// shortcuts such as Ctrl+Plus use.
+    Plus,
+    /// The main keyboard's minus key on every layout.
+    Minus,
     /// A function key, numbered from 1.
     Function(u8),
     /// Any other key. Bindings to it never match.

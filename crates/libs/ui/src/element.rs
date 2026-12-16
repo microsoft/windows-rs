@@ -212,7 +212,7 @@ pub(crate) struct StackProps {
     pub fit_group: Option<usize>,
     pub roving: Option<Roving>,
     pub selected: bool,
-    pub focusable: bool,
+    pub focusable: Option<bool>,
     pub cursor: Option<Cursor>,
 }
 
@@ -234,7 +234,7 @@ impl StackProps {
             fit_group: None,
             roving: None,
             selected: false,
-            focusable: true,
+            focusable: None,
             cursor: None,
         }
     }
@@ -242,6 +242,11 @@ impl StackProps {
     /// Whether the stack has its own interaction state.
     pub fn is_interactive(&self) -> bool {
         self.on_click.is_some() || self.on_drag.is_some() || self.expands_row
+    }
+
+    /// Whether the stack is a Tab stop: interactive stacks are unless declared otherwise.
+    pub fn takes_focus(&self) -> bool {
+        self.focusable.unwrap_or_else(|| self.is_interactive())
     }
 }
 
@@ -677,16 +682,18 @@ impl Stack {
     /// Right keys expand and collapse the selected row.
     pub fn expands_row(mut self) -> Self {
         self.data.props.expands_row = true;
-        self.data.props.focusable = false;
+        self.data.props.focusable = Some(false);
         self
     }
 
-    /// Sets whether a stack with a click or drag handler takes keyboard focus; it does unless
-    /// this is `false`. A stack that does not is pointer-only, such as a handle for resizing
-    /// what the keyboard reaches another way: pressing it leaves focus where it is, and it is
-    /// not exposed to accessibility clients.
+    /// Sets whether the stack takes keyboard focus. By default a stack with a click or drag
+    /// handler does and others do not. With `false`, an interactive stack is pointer-only, such
+    /// as a handle for resizing what the keyboard reaches another way: pressing it leaves focus
+    /// where it is, and it is not exposed to accessibility clients. With `true`, any stack is a
+    /// Tab stop, so its [`on_key`](Frame::on_key) bindings serve a control drawn with a canvas
+    /// or drawing, such as a chart that zooms with the keyboard.
     pub fn focusable(mut self, focusable: bool) -> Self {
-        self.data.props.focusable = focusable;
+        self.data.props.focusable = Some(focusable);
         self
     }
 

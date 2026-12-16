@@ -575,7 +575,11 @@ Design rules:
   in `Ui::hovers` and `busy` takes another turn. A wheel stack takes the wheel its Ctrl state
   declares ahead of the scroll views around it; inner views that can still move take it first,
   and without a matching handler the wheel passes the stack. `Wheel::notches` is fractional for
-  touchpads. A removed handler gets no Leave: the app clears state it keeps from hover.
+  touchpads, and `Wheel::amount` is the user's lines or pages setting. A stack that is removed,
+  disabled, or loses its handler gets Leave through its last handler, so app state kept from
+  hover does not go stale. `focusable(true)` makes any stack a Tab stop that a press focuses,
+  with a focus ring and its `on_key` bindings, so a chart drawn in a canvas takes keys; by
+  default only interactive stacks are focusable.
 - Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
   values, bounds, text) after each submitted frame, but only once a UIA client has asked; apps
   without a client pay nothing. The UIA provider in `backend/windows/uia` uses `implement_decl!` and
@@ -981,7 +985,7 @@ Roadmap:
 | M1-M11b: window, layout, controls, focus, virtualized list, text fields and large documents, IME, time, accessibility (UIA), high contrast, windows and lifecycle, modal dialogs, live posted and `SendInput` fixtures | Done (owned windows later; IME not verified live) |
 | Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
-| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer done: the Task Manager chart's hover readout and Ctrl+wheel zoom are app code over `on_hover` and `on_ctrl_wheel`. Custom layout and accessibility patterns not yet tested |
+| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Custom layout and accessibility patterns not yet tested |
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Planned |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Planned |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
@@ -1046,9 +1050,6 @@ Public API review (open; propose before changing public or UIA contracts):
 | Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
 | `on_set_value` is on every frame but only a slider role uses it | Could move into `Role::Slider`; decide in Q3 |
 | Multiple windows and modal dialogs are used only by `test-ui` fixtures, not by a sample | Task Manager inspector panels (Q2) exercise them |
-| A hover stack whose handler is removed gets no Leave, so app hover state goes stale (the Task Manager clears it on page and view changes) | Deliver Leave through the last callback, or keep it as the documented contract |
-| `Wheel` omits the system scroll-lines setting (`SPI_GETWHEELSCROLLLINES`), so a scroller built on `on_wheel` cannot follow it | Add the line count to `Wheel` when an app-built scroller needs it |
-| Chart zoom has no keyboard path: a hover or wheel stack is not focusable | Decide with the accessibility evaluation whether a focusable non-pressable stack is needed |
 | `ui.rs` holds target and popup collection and scrolling and reveal | Move them to their own modules when a feature next changes `ui.rs` |
 
 `drawing` and `canvas` both stay: `drawing` is portable with a small `Draw` set, `canvas` is the

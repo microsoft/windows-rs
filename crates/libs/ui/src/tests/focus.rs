@@ -719,3 +719,65 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
     assert_eq!(ui.window(MAIN).input.focused(), Some(a));
     assert_eq!(clicks(&mut ui), []);
 }
+
+/// A focusable plain stack, such as a chart drawn with a drawing, between two buttons.
+struct Chart {
+    log: Vec<&'static str>,
+}
+
+impl Component for Chart {
+    type Message = &'static str;
+
+    fn update(&mut self, entry: &'static str, _: &mut Context<Self>) {
+        self.log.push(entry);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .align(Align::Start)
+            .child(button("A").on_click(cx.message("a")))
+            .child(
+                row()
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(100.0))
+                    .focusable(true)
+                    .name("Chart")
+                    .on_key(VirtualKey::Up, cx.message("zoom in"))
+                    .child(drawing(|_| {}).width(Length::Fill(1.0))),
+            )
+            .child(button("B").on_click(cx.message("b")))
+            .into()
+    }
+}
+
+#[test]
+fn focusable_plain_stacks_are_tab_stops_that_take_keys() {
+    let mut ui = new_ui(Chart { log: Vec::new() });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let chart = tree.nodes.iter().find(|node| node.name == "Chart").unwrap();
+    assert_eq!((chart.role, chart.focusable), (Some(Role::Group), true));
+
+    send(&mut ui, Event::FocusIn);
+    let unfocused = frame(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    // Only the chart's focus ring differs from the frame with nothing focused.
+    assert_ne!(frame(&mut ui), unfocused);
+    key(&mut ui, VirtualKey::Up, false);
+    // Not pressable: Enter and Space do nothing.
+    key(&mut ui, VirtualKey::Enter, false);
+    key(&mut ui, VirtualKey::Space, false);
+    assert_eq!(ui.component().log, ["zoom in"]);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().log, ["zoom in", "b"]);
+
+    // A press focuses it, as it does a button.
+    ui.component_mut().log.clear();
+    let point = Vector2::new(50.0, 80.0);
+    click_at(&mut ui, point);
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(ui.component().log, ["zoom in"]);
+}

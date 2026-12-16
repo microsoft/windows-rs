@@ -138,6 +138,8 @@ pub(crate) enum TargetKind {
     /// A stack with a hover handler, with its bounds before clipping. Like a tooltip, it does
     /// not hide what is beneath.
     Hover(Rect),
+    /// A focusable stack without a click or drag handler, which a press focuses.
+    Focus,
     /// A stack with wheel handlers, with its bounds before clipping and whether it takes the
     /// wheel without and with Ctrl held. It takes only the wheel.
     Wheel {

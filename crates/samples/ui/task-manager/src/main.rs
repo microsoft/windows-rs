@@ -230,10 +230,7 @@ impl Component for TaskManager {
                     self.acquire(Duration::ZERO, cx);
                 }
             }
-            Message::Page(page) => {
-                self.page = page;
-                self.hover = None;
-            }
+            Message::Page(page) => self.page = page,
             Message::Hover(hover) => self.hover = hover,
             Message::Zoom(notches) => self.span = performance::zoom(self.span, notches),
             Message::Select(selection) => self.model.selected = Some(selection),
@@ -284,7 +281,6 @@ impl Component for TaskManager {
             Message::Cancel => self.pending = None,
             Message::Dismiss => self.failures = None,
             Message::CpuView(index) => {
-                self.hover = None;
                 self.cpu_view = if index == 0 {
                     CpuView::Overall
                 } else {
@@ -510,7 +506,16 @@ impl TaskManager {
             hover,
             &self.format,
         )
-        .on_ctrl_wheel(cx.callback(|wheel: Wheel| Message::Zoom(wheel.notches)));
+        .on_ctrl_wheel(cx.callback(|wheel: Wheel| Message::Zoom(wheel.notches)))
+        .focusable(true);
+        for (key, notches) in [
+            (VirtualKey::Plus, 1.0),
+            (VirtualKey::Add, 1.0),
+            (VirtualKey::Minus, -1.0),
+            (VirtualKey::Subtract, -1.0),
+        ] {
+            chart = chart.on_key(key, cx.callback(move |()| Message::Zoom(notches)));
+        }
         if overall {
             chart = chart.on_hover(cx.callback(|hover: Hover| {
                 Message::Hover((hover.phase == HoverPhase::Move).then(|| hover.fraction_x()))

@@ -8,14 +8,6 @@ pub use keys::*;
 pub use pointer::*;
 pub(crate) use targets::*;
 
-/// Wheel rotation converted with the system scroll setting, which chooses lines or pages per
-/// notch. Positive values scroll toward the start of the content.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum WheelAmount {
-    Lines(f32),
-    Pages(f32),
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Event {
     PointerMove(Vector2),
@@ -183,9 +175,10 @@ pub(crate) struct Input {
     /// Whether the key held down ran a binding, so the text it produces, such as the space of
     /// Ctrl+Space, is not typed.
     bound_key: bool,
-    /// The stacks with hover handlers last told the pointer is over them, and what they were
-    /// told.
-    hovers: Vec<(NodeId, Hover)>,
+    /// The stacks with hover handlers last told the pointer is over them, what they were told,
+    /// and their latest handlers, which are told when the pointer leaves even if the stack or
+    /// its handler is gone by then.
+    hovers: Vec<(NodeId, Hover, Callback<Hover>)>,
 }
 
 /// What takes a wheel event.
@@ -339,10 +332,20 @@ impl Input {
     }
 
     /// Tells the stacks with hover handlers in the topmost layer under the pointer where it is
-    /// over them, if that changed, and those it left that it has left. Stacks no longer in the
-    /// tree are not told.
+    /// over them, if that changed, and those it left that it has left. A stack that was removed,
+    /// disabled, or lost its handler has left, and its last handler is told.
     fn report_hovers(&mut self, root: &Node, calls: &mut Vec<Box<dyn FnOnce()>>) {
-        let current: Vec<(NodeId, Hover)> = match self.pointer {
+        let handler = |id: NodeId| match root.find(id).map(|node| &node.kind) {
+            Some(NodeKind::Stack(
+                StackProps {
+                    on_hover: Some(callback),
+                    ..
+                },
+                _,
+            )) => Some(callback.clone()),
+            _ => None,
+        };
+        let current: Vec<_> = match self.pointer {
             Some(point) => self
                 .layer()
                 .iter()
@@ -355,7 +358,7 @@ impl Input {
                             width: frame.width(),
                             height: frame.height(),
                         };
-                        Some((target.id, hover))
+                        Some((target.id, hover, handler(target.id)?))
                     }
                     _ => None,
                 })
@@ -363,28 +366,22 @@ impl Input {
             None => Vec::new(),
         };
         let previous = std::mem::replace(&mut self.hovers, current);
-        let mut report = |id: NodeId, hover: Hover| {
-            if let Some(NodeKind::Stack(
-                StackProps {
-                    on_hover: Some(callback),
-                    ..
-                },
-                _,
-            )) = root.find(id).map(|node| &node.kind)
-            {
-                let callback = callback.clone();
-                calls.push(Box::new(move || callback.call(hover)));
-            }
+        let mut report = |callback: &Callback<Hover>, hover: Hover| {
+            let callback = callback.clone();
+            calls.push(Box::new(move || callback.call(hover)));
         };
-        for &(id, hover) in &previous {
-            if !self.hovers.iter().any(|&(current, _)| current == id) {
+        for (id, hover, callback) in &previous {
+            if !self.hovers.iter().any(|(current, ..)| current == id) {
                 let phase = HoverPhase::Leave;
-                report(id, Hover { phase, ..hover });
+                report(callback, Hover { phase, ..*hover });
             }
         }
-        for &(id, hover) in &self.hovers {
-            if !previous.contains(&(id, hover)) {
-                report(id, hover);
+        for (id, hover, callback) in &self.hovers {
+            if !previous
+                .iter()
+                .any(|(old, told, _)| old == id && told == hover)
+            {
+                report(callback, *hover);
             }
         }
     }
@@ -683,7 +680,8 @@ impl Input {
                         | TargetKind::Tooltip
                         | TargetKind::Context
                         | TargetKind::Hover(_)
-                        | TargetKind::Wheel { .. } => {}
+                        | TargetKind::Wheel { .. }
+                        | TargetKind::Focus => {}
                         TargetKind::TextField { layout, origin } => {
                             let unit = Unit::from_clicks(clicks);
                             self.pressed = Some(Press::Select {
@@ -777,6 +775,7 @@ impl Input {
                         width: frame.width(),
                         height: frame.height(),
                         notches,
+                        amount,
                         horizontal: axis == Axis::Horizontal,
                     };
                     wheel_stack(root, id, ctrl, wheel, effects);

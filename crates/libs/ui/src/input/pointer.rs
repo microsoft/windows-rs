@@ -84,6 +84,14 @@ impl Hover {
     }
 }
 
+/// Wheel rotation converted with the system scroll setting, which chooses lines or pages per
+/// notch. Positive values scroll toward the start of the content, as `Wheel::notches` does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WheelAmount {
+    Lines(f32),
+    Pages(f32),
+}
+
 /// Wheel input over a stack, reported to [`Stack::on_wheel`] and [`Stack::on_ctrl_wheel`], with
 /// the pointer's position relative to the stack as last presented.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,6 +103,9 @@ pub struct Wheel {
     /// Notches of rotation, positive away from the user, or of tilt, positive to the left. A
     /// precise wheel or touchpad reports fractions of a notch.
     pub notches: f32,
+    /// How far the notches scroll by the user's setting, so a scroller built on the wheel
+    /// handlers moves as the system's do.
+    pub amount: WheelAmount,
     /// Whether the wheel was tilted or rotated with Shift held, which scrolls horizontally.
     pub horizontal: bool,
 }

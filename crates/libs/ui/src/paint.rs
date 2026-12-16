@@ -214,6 +214,9 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
     let mut ring = None;
     match &mut node.kind {
         NodeKind::Stack(props, fade) => {
+            if input.shows_focus(node.id) {
+                ring = Some(props.styles.corner_radius);
+            }
             if props.is_interactive() {
                 let interaction = if !node.enabled {
                     Interaction::Disabled
@@ -229,9 +232,6 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
                 inherited.interaction = interaction;
                 inherited.from = from;
                 inherited.progress = progress;
-                if input.shows_focus(node.id) {
-                    ring = Some(props.styles.corner_radius);
-                }
             } else if !node.enabled && inherited.interaction != Interaction::Disabled {
                 inherited.interaction = Interaction::Disabled;
                 inherited.from = Interaction::Disabled;
