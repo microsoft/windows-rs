@@ -1033,7 +1033,6 @@ Public API review (open; propose before changing public or UIA contracts):
 
 | Finding | Proposal |
 | --- | --- |
-| `Rope` exposes `char_before`, `char_after`, `char_indices`, `find`, `rfind`, `common_prefix`, and `common_suffix`, which only the crate uses | Make them `pub(crate)` before publishing |
 | Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, and `TableRow` (`controls/tabs.rs`, the Task Manager page list) | Derive one from the other; decide in Q3 |
 | Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
 | `on_set_value` is on every frame but only a slider role uses it | Could move into `Role::Slider`; decide in Q3 |

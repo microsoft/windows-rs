@@ -163,7 +163,7 @@ impl Rope {
     }
 
     /// The characters of a range with their offsets.
-    pub fn char_indices(
+    pub(crate) fn char_indices(
         &self,
         range: Range<usize>,
     ) -> impl DoubleEndedIterator<Item = (usize, char)> + '_ {
@@ -180,12 +180,12 @@ impl Rope {
     }
 
     /// The character ending at `offset`.
-    pub fn char_before(&self, offset: usize) -> Option<char> {
+    pub(crate) fn char_before(&self, offset: usize) -> Option<char> {
         self.chars(0..offset).next_back()
     }
 
     /// The character starting at `offset`.
-    pub fn char_after(&self, offset: usize) -> Option<char> {
+    pub(crate) fn char_after(&self, offset: usize) -> Option<char> {
         self.chars(offset..self.len()).next()
     }
 
@@ -199,7 +199,7 @@ impl Rope {
     }
 
     /// The offset of the first character at or after `start` that matches.
-    pub fn find(&self, start: usize, matches: impl Fn(char) -> bool) -> Option<usize> {
+    pub(crate) fn find(&self, start: usize, matches: impl Fn(char) -> bool) -> Option<usize> {
         let mut offset = start;
         for chunk in self.chunks_in(start..self.len()) {
             if let Some(index) = chunk.find(&matches) {
@@ -211,7 +211,7 @@ impl Rope {
     }
 
     /// The offset of the last character before `end` that matches.
-    pub fn rfind(&self, end: usize, matches: impl Fn(char) -> bool) -> Option<usize> {
+    pub(crate) fn rfind(&self, end: usize, matches: impl Fn(char) -> bool) -> Option<usize> {
         let mut offset = end;
         for chunk in self.chunks_in(0..end).rev() {
             offset -= chunk.len();
@@ -283,7 +283,7 @@ impl Rope {
     }
 
     /// The length of the longest common prefix of two ropes, skipping the pieces they share.
-    pub fn common_prefix(&self, other: &Self) -> usize {
+    pub(crate) fn common_prefix(&self, other: &Self) -> usize {
         let len = self.len().min(other.len());
         let (mut i, mut j, mut offset) = (0, 0, 0);
         while offset < len {
@@ -308,7 +308,7 @@ impl Rope {
     }
 
     /// The length of the longest common suffix of two ropes, skipping the pieces they share.
-    pub fn common_suffix(&self, other: &Self) -> usize {
+    pub(crate) fn common_suffix(&self, other: &Self) -> usize {
         let len = self.len().min(other.len());
         let (mut i, mut j, mut suffix) = (self.0.len(), other.0.len(), 0);
         while suffix < len {
