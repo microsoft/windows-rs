@@ -96,7 +96,8 @@ fn read_snapshot(reader: &mut impl BufRead) -> Result<Option<Snapshot>, String> 
 /// A synthetic snapshot one second after the previous one, with `processors` logical processors
 /// in groups of 64 and 256 processes. Process CPU usage varies, so the order by CPU changes in
 /// every snapshot, and the last 16 processes exit and start again. The first six processes share
-/// a name, and so do the next three.
+/// a name, and so do the next three. Each process after the first was started by an earlier one,
+/// four to a parent.
 pub fn demo(sequence: u64, processors: u32) -> Snapshot {
     let phase = sequence as f64 / 4.0;
     let processes = (0..256u32)
@@ -109,7 +110,11 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
                 + (sequence * 7 + pid * 13) % 23 * 40_000;
             Observation {
                 pid: index * 4 + 100,
-                parent_pid: 0,
+                parent_pid: if index == 0 {
+                    0
+                } else {
+                    (index - 1) / 4 * 4 + 100
+                },
                 created: Some(1000 + pid + generation * 10_000),
                 name: match index {
                     0..6 => "msedge.exe".into(),
@@ -122,7 +127,15 @@ pub fn demo(sequence: u64, processors: u32) -> Snapshot {
                 working_set: Some((20 + (pid * 7 + sequence) % 400) * 1_048_576),
                 private_bytes: Some((30 + pid * 3) * 1_048_576),
                 unavailable: None,
-                counters: Counters::default(),
+                counters: Counters {
+                    session: Some(u32::from(index != 0)),
+                    priority: Some(8),
+                    handles: Some(50 + index * 5),
+                    peak_working_set: Some((420 + pid * 7) * 1_048_576),
+                    virtual_size: Some((2048 + pid * 16) * 1_048_576),
+                    paged_pool: Some((64 + pid) * 1024),
+                    nonpaged_pool: Some((8 + pid % 16) * 1024),
+                },
             }
         })
         .collect();

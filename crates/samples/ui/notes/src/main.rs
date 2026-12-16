@@ -57,6 +57,8 @@ struct Notes {
     file_task: Option<Task>,
     // A failure to report, with its title.
     alert: Option<(String, String)>,
+    // Why the notes file could not be read, if it exists. Nothing is saved over it.
+    unreadable: Option<String>,
 }
 
 #[derive(Clone)]
@@ -86,6 +88,7 @@ enum Message {
 
 impl Notes {
     fn load(path: PathBuf) -> Self {
+        let mut unreadable = None;
         let notes: Vec<Note> = match std::fs::read_to_string(&path) {
             Ok(text) if text.is_empty() => Vec::new(),
             Ok(text) => text
@@ -96,11 +99,21 @@ impl Notes {
                     text: text.to_string(),
                 })
                 .collect(),
-            Err(_) => vec![Note {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => vec![Note {
                 id: 0,
                 text: WELCOME.to_string(),
             }],
+            Err(error) => {
+                unreadable = Some(format!("{} could not be read: {error}", path.display()));
+                Vec::new()
+            }
         };
+        let alert = unreadable.as_ref().map(|error| {
+            (
+                "Notes could not be opened".to_string(),
+                format!("{error}\n\nChanges will not be saved over it."),
+            )
+        });
         let mut app = Self {
             path,
             next_id: notes.len() as u64,
@@ -115,16 +128,19 @@ impl Notes {
             written: Arc::default(),
             closing: None,
             file_task: None,
-            alert: None,
+            alert,
+            unreadable,
         };
         app.refresh();
         app
     }
 
     fn refresh(&mut self) {
-        let search = fold(&self.search);
+        let all = fold(&self.search).is_empty();
         self.visible = (0..self.notes.len())
-            .filter(|&index| fold(&self.notes[index].text).contains(&search))
+            .filter(|&index| {
+                all || find_ignoring_case(&self.notes[index].text, &self.search).is_some()
+            })
             .collect();
     }
 
@@ -152,6 +168,11 @@ impl Notes {
     }
 
     fn flush(&mut self, cx: &Context<Self>) {
+        if let Some(error) = &self.unreadable {
+            self.task = None;
+            self.status = Status::Failed(error.clone());
+            return;
+        }
         let (path, written) = (self.path.clone(), Arc::clone(&self.written));
         let (generation, contents) = (self.generation, self.contents());
         let work = background(move || save(&path, &written, generation, &contents));
@@ -475,7 +496,7 @@ fn note_editor(note: &Note, cx: &mut ViewContext<Notes>) -> ScrollView {
 
 impl Drop for Notes {
     fn drop(&mut self) {
-        if matches!(self.status, Status::Saving) {
+        if matches!(self.status, Status::Saving) && self.unreadable.is_none() {
             let _ = save(&self.path, &self.written, self.generation, &self.contents());
         }
     }
@@ -589,9 +610,12 @@ fn find_ignoring_case(text: &str, search: &str) -> Option<(usize, usize)> {
             .ok()
             .map(|index| starts[index].1)
     };
-    lower
-        .match_indices(&search)
-        .find_map(|(start, found)| Some((original(start)?, original(start + found.len())?)))
+    // Every character boundary is a candidate, so a match rejected for ending inside a character
+    // does not hide an overlapping match that starts later.
+    starts
+        .iter()
+        .filter(|&&(lowered, _)| lower[lowered..].starts_with(&search))
+        .find_map(|&(lowered, offset)| Some((offset, original(lowered + search.len())?)))
 }
 
 #[cfg(test)]
@@ -615,5 +639,32 @@ mod tests {
         let road = "\u{039f}\u{0394}\u{039f}\u{03a3}";
         assert_eq!(find_ignoring_case(road, road), Some((0, 8)));
         assert_eq!(find_ignoring_case(road, "\u{03bf}\u{03c2}"), Some((4, 8)));
+        // A rejected match does not hide an overlapping one: the first dot comes from the
+        // dotted capital I, the pair after it is two combining dots.
+        let dots = "\u{0130}\u{0307}\u{0307}";
+        assert_eq!(find_ignoring_case(dots, "\u{0307}\u{0307}"), Some((2, 6)));
+    }
+
+    #[test]
+    fn an_unreadable_notes_file_is_reported_and_not_replaced() {
+        let folder = std::env::temp_dir().join(format!("notes-unreadable-{}", std::process::id()));
+        // A directory exists but cannot be read as the notes file.
+        let path = folder.join("notes.txt");
+        std::fs::create_dir_all(&path).unwrap();
+        let mut notes = Notes::load(path.clone());
+        assert!(notes.notes.is_empty());
+        assert!(notes.unreadable.is_some());
+        assert!(notes.alert.is_some());
+        // Exiting with an edit pending does not write over it.
+        notes.status = Status::Saving;
+        notes.generation = 1;
+        drop(notes);
+        assert!(path.is_dir());
+        assert!(!path.with_extension("tmp").exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+
+        let missing = Notes::load(folder.join("missing.txt"));
+        assert_eq!(missing.notes[0].text, WELCOME);
+        assert!(missing.unreadable.is_none() && missing.alert.is_none());
     }
 }

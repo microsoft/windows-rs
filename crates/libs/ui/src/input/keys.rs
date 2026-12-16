@@ -97,6 +97,7 @@ impl Input {
     ) {
         let focused = self.focused.and_then(|id| root.find(id));
         let popup = root.top_popup();
+        self.bound_key = false;
 
         if key == VirtualKey::Escape
             && let Some((id, _)) = popup
@@ -151,6 +152,7 @@ impl Input {
             {
                 let callback = binding.callback.clone();
                 effects.calls.push(Box::new(move || callback.call(())));
+                self.bound_key = true;
                 return;
             }
         }

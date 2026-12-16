@@ -1,119 +1,170 @@
-use crate::model::{Model, Row, SortColumn};
+use crate::model::{Column, Item, Model, Row};
 use crate::{Message, TaskManager};
 use std::rc::Rc;
 use windows_ui::*;
 
 const ROW_HEIGHT: f32 = 32.0;
 
-/// The initial column widths. They are fixed, as in Task Manager, so that resizing a column
-/// moves the columns after it rather than the ones before.
-pub const WIDTHS: [Length; 5] = [
-    Length::Fixed(240.0),
-    Length::Fixed(72.0),
-    Length::Fixed(72.0),
-    Length::Fixed(128.0),
-    Length::Fixed(104.0),
-];
-
-fn columns(widths: &[Length; 5]) -> TableColumns {
-    TableColumns::new([
-        table_column("Name", widths[0]),
-        table_column("PID", widths[1]).align(Align::End),
-        table_column("CPU", widths[2]).align(Align::End),
-        table_column("Working set (MB)", widths[3]).align(Align::End),
-        table_column("Private (MB)", widths[4]).align(Align::End),
-    ])
+/// The initial width of each column, by `Column`. They are fixed, as in Task Manager, so that
+/// resizing a column moves the columns after it rather than the ones before.
+pub fn widths() -> [Length; Column::ALL.len()] {
+    Column::ALL.map(|column| {
+        Length::Fixed(match column {
+            Column::Name => 240.0,
+            Column::Pid | Column::Session | Column::Priority | Column::Cpu => 72.0,
+            Column::ParentPid | Column::Threads | Column::Handles => 88.0,
+            Column::Private | Column::Virtual => 104.0,
+            Column::WorkingSet | Column::PagedPool => 128.0,
+            Column::NonPagedPool => 152.0,
+            Column::PeakWorkingSet => 168.0,
+        })
+    })
 }
 
-fn megabytes(bytes: Option<u64>) -> String {
-    bytes.map_or_else(
-        || "--".into(),
-        |bytes| format!("{:.1}", bytes as f64 / 1_048_576.0),
-    )
+fn columns(model: &Model, widths: &[Length; Column::ALL.len()]) -> TableColumns {
+    TableColumns::new(model.columns.iter().map(|&column| {
+        let header = table_column(column.label(), widths[column as usize]);
+        if column == Column::Name {
+            header
+        } else {
+            header.align(Align::End)
+        }
+    }))
 }
 
-fn percent(tenths: Option<u32>) -> String {
-    tenths.map_or_else(
-        || "--".into(),
-        |tenths| format!("{:.1}%", f64::from(tenths) / 10.0),
-    )
+/// The text of a cell. A group shows its name and member count.
+fn text(item: &Item, column: Column) -> String {
+    if column == Column::Name {
+        return match item {
+            Item::Group(group) => format!("{} ({})", group.name, group.members.len()),
+            Item::Process(process) => process.name.clone(),
+        };
+    }
+    let Some(value) = item.value(column) else {
+        return match (item, column) {
+            (Item::Group(_), Column::Pid) => String::new(),
+            _ => "--".into(),
+        };
+    };
+    match column {
+        Column::Cpu => format!("{:.1}%", value as f64 / 10.0),
+        Column::WorkingSet | Column::PeakWorkingSet | Column::Private | Column::Virtual => {
+            format!("{:.1}", value as f64 / 1_048_576.0)
+        }
+        Column::PagedPool | Column::NonPagedPool => format!("{:.0}", value as f64 / 1024.0),
+        _ => value.to_string(),
+    }
 }
 
-/// The row's place in the tree: groups are expandable, and their members are indented.
 fn tree_item(row: &Row) -> TreeItem {
-    match row {
-        Row::Group(_, expanded) => TreeItem {
-            depth: 0,
-            expanded: Some(*expanded),
-        },
-        Row::Process(_, member) => TreeItem {
-            depth: usize::from(*member),
-            expanded: None,
-        },
+    TreeItem {
+        depth: row.depth,
+        expanded: row.expanded,
     }
 }
 
-/// A group shows its name, member count, and totals, without a PID.
-fn cells(row: &Row) -> [Label; 5] {
-    match row {
-        Row::Group(group, _) => [
-            label(format!("{} ({})", group.name, group.members.len())).ellipsis(),
-            label(""),
-            label(percent(group.cpu_tenths)),
-            label(megabytes(group.working_set)),
-            label(megabytes(group.private_bytes)),
-        ],
-        Row::Process(process, _) => [
-            label(process.name.clone()).ellipsis(),
-            label(process.id.pid.to_string()),
-            label(percent(process.cpu_tenths)),
-            label(megabytes(process.working_set)),
-            label(megabytes(process.private_bytes)),
-        ],
-    }
-}
-
-/// The processes in a table, in the model's sort order, with columns of the given widths.
-/// Processes that share a name are grouped under an expandable row. Rows are keyed by process
-/// or group, so the selection follows its row as rows move.
-pub fn table_view(model: &Model, widths: &[Length; 5], cx: &ViewContext<TaskManager>) -> Element {
-    let columns = columns(widths);
+/// The processes in a table, filtered, arranged, and sorted by the model, with its columns at
+/// the given widths. Rows are keyed by process or group, so the selection follows its row as
+/// rows move. Opening a process shows its details; opening a group expands or collapses it.
+/// The context menu acts on the selected row; a secondary click selects the row first.
+pub fn table_view(
+    model: &Model,
+    widths: &[Length; Column::ALL.len()],
+    live: bool,
+    cx: &ViewContext<TaskManager>,
+) -> Element {
+    let columns = columns(model, widths);
+    let shown: Rc<[Column]> = model.columns.iter().copied().collect();
     let rows = Rc::clone(&model.rows);
     let items = Rc::clone(&model.rows);
     let selected = Rc::clone(&model.rows);
     let expanded = Rc::clone(&model.rows);
+    let invoked = Rc::clone(&model.rows);
     let row_columns = columns.clone();
     let list = cx
         .list(rows.len(), ROW_HEIGHT, move |_, index, _| {
             let row = &rows[index];
+            let cells = shown.iter().map(|&column| {
+                let cell = label(text(&row.item, column));
+                if column == Column::Name {
+                    cell.ellipsis()
+                } else {
+                    cell
+                }
+            });
             row_columns
-                .tree_row(tree_item(row), cells(row))
-                .key(row.key())
+                .tree_row(tree_item(row), cells)
+                .key(row.item.key())
                 .into()
         })
         .tree(move |index| tree_item(&items[index]))
         .selected(model.selected_row())
-        .on_select(cx.callback(move |index: usize| Message::Select(selected[index].selection())))
-        .on_expand(
-            cx.callback(move |(index, open): (usize, bool)| match &expanded[index] {
-                Row::Group(group, _) => Message::Expand(group.name.clone(), open),
-                Row::Process(..) => unreachable!(),
-            }),
-        );
-    let sorted = SortColumn::ALL
+        .on_select(
+            cx.callback(move |index: usize| Message::Select(selected[index].item.selection())),
+        )
+        .on_expand(cx.callback(move |(index, open): (usize, bool)| {
+            Message::Expand(expanded[index].item.selection(), open)
+        }))
+        .on_invoke(cx.callback(move |index: usize| {
+            let row = &invoked[index];
+            match (&row.item, row.expanded) {
+                (Item::Process(_), _) => Message::Open,
+                (Item::Group(_), Some(open)) => Message::Expand(row.item.selection(), !open),
+                (Item::Group(_), None) => Message::Open,
+            }
+        }));
+    let sorted = model
+        .columns
         .iter()
-        .position(|column| *column == model.sort)
-        .unwrap();
+        .position(|column| *column == model.sort);
     let order = if model.ascending {
         SortOrder::Ascending
     } else {
         SortOrder::Descending
     };
-    table(&columns, list)
-        .sorted(sorted, order)
-        .on_sort(cx.callback(|index: usize| Message::Sort(SortColumn::ALL[index])))
-        .on_resize(cx.callback(|(index, width)| Message::Resize(index, width)))
+    let visible = model.columns.clone();
+    let sort = visible.clone();
+    let mut table = table(&columns, list)
+        .on_sort(cx.callback(move |index: usize| Message::Sort(sort[index])))
+        .on_resize(cx.callback(move |(index, width)| Message::Resize(visible[index], width)))
+        .on_key(VirtualKey::Delete, cx.callback(|()| Message::End(false)))
         .width(Length::Fill(1.0))
-        .height(Length::Fill(1.0))
-        .into()
+        .height(Length::Fill(1.0));
+    if let Some(sorted) = sorted {
+        table = table.sorted(sorted, order);
+    }
+    let process = model.selected_process().is_some();
+    let end = process && live;
+    context_menu(
+        table,
+        [
+            menu_item("Details")
+                .shortcut("Enter")
+                .enabled(process)
+                .on_click(cx.callback(move |()| Message::Open)),
+            menu_separator(),
+            menu_item("End task")
+                .shortcut("Delete")
+                .enabled(end)
+                .on_click(cx.callback(move |()| Message::End(false))),
+            menu_item("End process tree")
+                .enabled(end)
+                .on_click(cx.callback(move |()| Message::End(true))),
+        ],
+    )
+    .into()
+}
+
+/// A menu of the columns, each checked while shown. The name is always shown.
+pub fn columns_menu(model: &Model, cx: &ViewContext<TaskManager>) -> Popup {
+    menu(
+        button("Columns"),
+        Column::ALL.into_iter().map(|column| {
+            let shown = model.columns.contains(&column);
+            menu_item(column.label())
+                .checked(shown)
+                .enabled(column != Column::Name)
+                .on_click(cx.callback(move |()| Message::ShowColumn(column, !shown)))
+        }),
+    )
 }

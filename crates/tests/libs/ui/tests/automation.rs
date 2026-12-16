@@ -1504,14 +1504,6 @@ fn tables_find_cells_by_row_and_column_under_their_headers() {
         wait_until("row opened", &|| {
             state() == "Sorted None, opened Some(1), collapsed false"
         });
-        invoke_element(&header);
-        wait_until("column sorted", &|| {
-            state() == "Sorted Some(1), opened Some(1), collapsed false"
-        });
-        assert_eq!(
-            names(&pattern.GetCurrentColumnHeaders().unwrap()),
-            ["Name", "Id, sorted descending"]
-        );
 
         // Tree rows report their level; a row with children expands and collapses.
         let parent = children.GetElement(1).unwrap();
@@ -1523,6 +1515,9 @@ fn tables_find_cells_by_row_and_column_under_their_headers() {
             )
             .is_err()
         );
+        let third = children.GetElement(4).unwrap();
+        assert_eq!(first_cell(&fixture, &third), "Item 3");
+        assert_eq!(int_property(&third, UIA_PositionInSetPropertyId), "4");
         let expand: IUIAutomationExpandCollapsePattern = parent
             .GetCurrentPatternAs(UIA_ExpandCollapsePatternId)
             .unwrap();
@@ -1532,15 +1527,55 @@ fn tables_find_cells_by_row_and_column_under_their_headers() {
         );
         expand.Collapse().unwrap();
         wait_until("row collapsed", &|| {
-            state() == "Sorted Some(1), opened Some(1), collapsed true"
+            state() == "Sorted None, opened Some(1), collapsed true"
         });
         assert_eq!(grid.CurrentRowCount().unwrap(), 28);
         assert_eq!(
             expand.CurrentExpandCollapseState().unwrap(),
             ExpandCollapseState_Collapsed
         );
+        // Elements follow their rows' keys: a hidden child is gone, and a row that moved up is
+        // the same element at its new position.
+        assert_eq!(
+            row.CurrentName().unwrap_err().code(),
+            UIA_E_ELEMENTNOTAVAILABLE
+        );
+        assert_eq!(first_cell(&fixture, &third), "Item 3");
+        assert_eq!(int_property(&third, UIA_PositionInSetPropertyId), "2");
+
+        // Sorting reverses the rows, so the parent moves out of the built rows and its element
+        // does not become the row now in its place.
+        invoke_element(&header);
+        wait_until("column sorted", &|| {
+            state() == "Sorted Some(1), opened Some(1), collapsed true"
+        });
+        assert_eq!(
+            names(&pattern.GetCurrentColumnHeaders().unwrap()),
+            ["Name", "Id, sorted descending"]
+        );
+        assert_eq!(
+            parent.CurrentName().unwrap_err().code(),
+            UIA_E_ELEMENTNOTAVAILABLE
+        );
+        assert_eq!(
+            String::from_utf16_lossy(&grid.GetItem(0, 0).unwrap().CurrentName().unwrap()),
+            "Item 29"
+        );
     }
     fixture.close();
+}
+
+/// The name of a row's first cell.
+unsafe fn first_cell(fixture: &Fixture, row: &IUIAutomationElement) -> String {
+    unsafe {
+        let cell = row
+            .FindFirst(
+                TreeScope_Children,
+                &fixture.client.CreateTrueCondition().unwrap(),
+            )
+            .unwrap();
+        String::from_utf16_lossy(&cell.CurrentName().unwrap())
+    }
 }
 
 #[test]

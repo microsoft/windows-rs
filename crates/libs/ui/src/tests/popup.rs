@@ -305,3 +305,27 @@ fn popup_opens_above_when_there_is_more_room_and_stays_in_the_window() {
     present(&mut ui);
     assert_eq!(content_bounds(&ui), Rect::new(220.0, 96.0, 300.0, 216.0));
 }
+
+#[test]
+fn popup_is_sized_in_the_layout_as_its_anchor() {
+    // The anchor fills the height left under a fixed row and keeps its limits.
+    let mut ui = popper(|_| {
+        let anchor = column()
+            .width(Length::Fill(1.0))
+            .height(Length::Fill(1.0))
+            .min_width(320.0)
+            .id("anchor");
+        column()
+            .child(row().height(Length::Fixed(100.0)))
+            .child(context_menu(anchor, [menu_item("A")]))
+            .into()
+    });
+    present(&mut ui);
+    let mut bounds = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if node.tag == Some("anchor") {
+            bounds = Some(node.bounds);
+        }
+    });
+    assert_eq!(bounds, Some(Rect::new(0.0, 100.0, 320.0, 300.0)));
+}

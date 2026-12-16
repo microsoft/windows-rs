@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 
+mod details;
+mod inspect;
 mod model;
 mod performance;
 mod processes;
@@ -17,7 +19,8 @@ mod bindings {
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
 
-use model::{Model, Selection, Snapshot, SortColumn};
+use details::Details;
+use model::{Arrangement, Column, Model, ProcessId, Selection, Snapshot};
 use performance::{CpuView, Metric};
 use source::Source;
 use std::cell::Cell;
@@ -43,6 +46,11 @@ pub struct Options {
 }
 
 impl Options {
+    /// Whether snapshots come from this machine, so processes can be inspected and ended.
+    fn live(&self) -> bool {
+        self.demo.is_none() && self.replay.is_none()
+    }
+
     fn parse(mut args: impl Iterator<Item = String>) -> std::result::Result<Self, String> {
         let mut options = Self {
             demo: None,
@@ -94,10 +102,29 @@ enum Message {
     Pause,
     Page(Page),
     Select(Selection),
-    Expand(String, bool),
-    Sort(SortColumn),
-    Resize(usize, Length),
+    Expand(Selection, bool),
+    Sort(Column),
+    Resize(Column, Length),
+    ShowColumn(Column, bool),
+    Arrange(usize),
+    Filter(String),
     CpuView(usize),
+    /// Shows the selected process on the Details page.
+    Open,
+    Identity(ProcessId, std::result::Result<inspect::Identity, String>),
+    Counters(ProcessId, std::result::Result<inspect::Counters, String>),
+    /// Asks to end the selected process, or with its descendants.
+    End(bool),
+    Confirm,
+    Cancel,
+    Dismiss,
+}
+
+/// A request to end processes, waiting for confirmation.
+struct Pending {
+    name: String,
+    tree: bool,
+    targets: Vec<ProcessId>,
 }
 
 struct TaskManager {
@@ -117,8 +144,14 @@ struct TaskManager {
     failed: Rc<Cell<bool>>,
     page: Page,
     cpu_view: CpuView,
-    /// The widths of the process table's columns.
-    widths: [Length; 5],
+    /// The widths of the process table's columns, by `Column`.
+    widths: [Length; Column::ALL.len()],
+    /// Whether processes are read from this machine.
+    live: bool,
+    details: Option<Details>,
+    pending: Option<Pending>,
+    /// Processes that could not be ended.
+    failures: Option<String>,
     format: Rc<TextFormat>,
 }
 
@@ -164,8 +197,18 @@ impl Component for TaskManager {
                     Some(snapshot) => self.model.apply(snapshot).map(|()| true),
                     None => Ok(false),
                 }) {
-                    Ok(true) if self.paused => {}
-                    Ok(true) => self.acquire(self.interval, cx),
+                    Ok(true) => {
+                        if self.page == Page::Details
+                            && self.live
+                            && let Some(details) = &mut self.details
+                            && self.model.processes.contains_key(&details.id)
+                        {
+                            details.refresh(cx);
+                        }
+                        if !self.paused {
+                            self.acquire(self.interval, cx);
+                        }
+                    }
                     Ok(false) => self.stop(None, cx),
                     Err(error) => self.stop(Some(error), cx),
                 }
@@ -182,9 +225,52 @@ impl Component for TaskManager {
             }
             Message::Page(page) => self.page = page,
             Message::Select(selection) => self.model.selected = Some(selection),
-            Message::Expand(name, open) => self.model.expand(&name, open),
+            Message::Expand(row, open) => self.model.expand(&row, open),
             Message::Sort(column) => self.model.sort_by(column),
-            Message::Resize(column, width) => self.widths[column] = width,
+            Message::Resize(column, width) => self.widths[column as usize] = width,
+            Message::ShowColumn(column, shown) => self.model.show_column(column, shown),
+            Message::Arrange(index) => self.model.arrange(Arrangement::ALL[index]),
+            Message::Filter(text) => self.model.set_filter(text),
+            Message::Open => {
+                if let Some(process) = self.model.selected_process() {
+                    if self.details.as_ref().map(|details| details.id) != Some(process.id) {
+                        self.details = Some(Details::new(process, self.live, cx));
+                    }
+                    self.page = Page::Details;
+                }
+            }
+            Message::Identity(id, result) => {
+                if let Some(details) = &mut self.details {
+                    details.identity(id, result);
+                }
+            }
+            Message::Counters(id, result) => {
+                if let Some(details) = &mut self.details {
+                    details.counters(id, result);
+                }
+            }
+            Message::End(tree) => {
+                if self.live
+                    && let Some(process) = self.model.selected_process()
+                {
+                    self.pending = Some(Pending {
+                        name: process.name.clone(),
+                        tree,
+                        targets: if tree {
+                            self.model.descendants(process.id)
+                        } else {
+                            vec![process.id]
+                        },
+                    });
+                }
+            }
+            Message::Confirm => {
+                if let Some(pending) = self.pending.take() {
+                    self.failures = end(&self.model, &pending.targets);
+                }
+            }
+            Message::Cancel => self.pending = None,
+            Message::Dismiss => self.failures = None,
             Message::CpuView(index) => {
                 self.cpu_view = if index == 0 {
                     CpuView::Overall
@@ -199,6 +285,7 @@ impl Component for TaskManager {
         let history = &self.model.history;
         let pages = [
             Page::Processes,
+            Page::Details,
             Page::Performance(Metric::Cpu),
             Page::Performance(Metric::Memory),
         ]
@@ -206,6 +293,12 @@ impl Component for TaskManager {
             let selected = page == self.page;
             let (title, summary) = match page {
                 Page::Processes => ("Processes", format!("{}", self.model.processes.len())),
+                Page::Details => (
+                    "Details",
+                    self.details
+                        .as_ref()
+                        .map_or_else(|| "--".into(), |details| details.name.clone()),
+                ),
                 Page::Performance(metric) => (metric.label(), metric.summary(history)),
             };
             column()
@@ -232,36 +325,123 @@ impl Component for TaskManager {
             (None, false, true) => "Paused".into(),
             (None, false, false) => String::new(),
         };
-        let mut toolbar = row().spacing(12.0).align(Align::Center);
-        if self.page == Page::Performance(Metric::Cpu) {
+        let mut toolbar = row().spacing(8.0).align(Align::Center);
+        match self.page {
+            Page::Performance(Metric::Cpu) => {
+                toolbar = toolbar.child(
+                    tabs(
+                        ["Overall", "Logical processors"],
+                        usize::from(self.cpu_view == CpuView::Logical),
+                    )
+                    .on_select(cx.callback(Message::CpuView)),
+                );
+            }
+            Page::Processes => {
+                toolbar = toolbar
+                    .child(
+                        text_field(self.model.filter.clone())
+                            .placeholder("Search by name or PID")
+                            .name("Search")
+                            .width(Length::Fixed(240.0))
+                            .on_change(cx.callback(Message::Filter)),
+                    )
+                    .child(
+                        combo_box(
+                            Arrangement::ALL.map(Arrangement::label),
+                            Arrangement::ALL
+                                .iter()
+                                .position(|a| *a == self.model.arrangement),
+                        )
+                        .name("Arrangement")
+                        .on_select(cx.callback(Message::Arrange)),
+                    )
+                    .child(processes::columns_menu(&self.model, cx));
+            }
+            _ => {}
+        }
+        toolbar = toolbar.child(label(status).ellipsis().width(Length::Fill(1.0)));
+        if self.page == Page::Processes {
             toolbar = toolbar.child(
-                tabs(
-                    ["Overall", "Logical processors"],
-                    usize::from(self.cpu_view == CpuView::Logical),
-                )
-                .on_select(cx.callback(Message::CpuView)),
+                button("End task")
+                    .enabled(self.live && self.model.selected_process().is_some())
+                    .on_click(cx.callback(|()| Message::End(false))),
             );
         }
-        toolbar = toolbar
-            .child(label(status).ellipsis().width(Length::Fill(1.0)))
-            .child(
-                button(if self.paused { "Resume" } else { "Pause" })
-                    .enabled(!self.finished)
-                    .on_click(cx.callback(|()| Message::Pause)),
-            );
+        let toolbar = toolbar.child(
+            button(if self.paused { "Resume" } else { "Pause" })
+                .enabled(!self.finished)
+                .on_click(cx.callback(|()| Message::Pause)),
+        );
         let content = match self.page {
             Page::Processes => column()
                 .width(Length::Fill(1.0))
                 .spacing(8.0)
                 .child(label("Processes").size(28.0))
                 .child(toolbar)
-                .child(processes::table_view(&self.model, &self.widths, cx)),
+                .child(processes::table_view(
+                    &self.model,
+                    &self.widths,
+                    self.live,
+                    cx,
+                )),
+            Page::Details => column()
+                .width(Length::Fill(1.0))
+                .spacing(8.0)
+                .child(label("Details").size(28.0))
+                .child(toolbar)
+                .child(details::page(
+                    self.details.as_ref(),
+                    self.details
+                        .as_ref()
+                        .and_then(|details| self.model.processes.get(&details.id))
+                        .map(|process| &**process),
+                    self.live,
+                )),
             Page::Performance(metric) => self.performance(metric, toolbar),
         };
+        let content = content
+            .children(self.pending.as_ref().map(|pending| {
+                let (title, message, action) = if pending.tree {
+                    (
+                        format!("End {} and its descendants?", pending.name),
+                        format!(
+                            "{} processes will be ended. Unsaved data will be lost.",
+                            pending.targets.len()
+                        ),
+                        "End process tree",
+                    )
+                } else {
+                    (
+                        format!("End {}?", pending.name),
+                        "Unsaved data will be lost.".to_string(),
+                        "End process",
+                    )
+                };
+                dialog(title, label(message).wrap())
+                    .primary_button(action, cx.callback(|()| Message::Confirm))
+                    .close_button("Cancel")
+                    .on_close(cx.callback(|()| Message::Cancel))
+            }))
+            .children(self.failures.as_ref().map(|failures| {
+                dialog(
+                    "Some processes could not be ended",
+                    label(failures.clone()).wrap(),
+                )
+                .on_close(cx.callback(|()| Message::Dismiss))
+            }));
 
-        row()
+        let title = if self.paused && !self.finished {
+            "Task Manager - paused (Ctrl+Space to resume)"
+        } else {
+            "Task Manager"
+        };
+        let main = row()
             .padding(16.0)
             .spacing(16.0)
+            .on_key(
+                Shortcut::new(VirtualKey::Space).ctrl(),
+                cx.callback(|()| Message::Pause),
+            )
             .child(
                 column()
                     .width(Length::Fixed(160.0))
@@ -270,9 +450,27 @@ impl Component for TaskManager {
                     .role(Role::TabList)
                     .children(pages),
             )
-            .child(content)
-            .into()
+            .child(content);
+        window(main).title(title).into()
     }
+}
+
+/// Ends each target, verifying its identity first, and describes the ones that could not be
+/// ended. Task Manager refuses to end itself, so a tree containing it ends nothing. Like
+/// `Process.Kill(entireProcessTree)`, a failure does not stop the rest of a tree.
+fn end(model: &Model, targets: &[ProcessId]) -> Option<String> {
+    if targets.iter().any(|id| id.pid == std::process::id()) {
+        return Some("Task Manager cannot end itself.".into());
+    }
+    let failures: Vec<_> = targets
+        .iter()
+        .filter_map(|&id| {
+            let error = inspect::terminate(id).err()?;
+            let name = model.processes.get(&id).map_or("", |p| &p.name);
+            Some(format!("{name} (PID {}): {error}", id.pid))
+        })
+        .collect();
+    (!failures.is_empty()).then(|| failures.join("\n"))
 }
 
 impl TaskManager {
@@ -312,6 +510,7 @@ impl TaskManager {
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
     Processes,
+    Details,
     Performance(Metric),
 }
 fn main() -> Result<()> {
@@ -343,7 +542,11 @@ fn main() -> Result<()> {
                 Page::Performance(Metric::Cpu)
             },
             cpu_view: options.cpu_view,
-            widths: processes::WIDTHS,
+            widths: processes::widths(),
+            live: options.live(),
+            details: None,
+            pending: None,
+            failures: None,
             format: Rc::new(format),
         })?;
     if failed.get() {

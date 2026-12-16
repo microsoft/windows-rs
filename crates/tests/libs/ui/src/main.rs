@@ -235,54 +235,58 @@ impl Component for Controls {
 
 impl Controls {
     /// A table of 30 items whose headers sort and whose rows open, with a label showing both.
-    /// Item 0 is a tree row whose children are items 1 and 2.
+    /// Item 0 is a tree row whose children are items 1 and 2. Rows are keyed by item, and
+    /// sorting reverses the items, keeping children under their parent.
     fn table(&self, cx: &mut ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
             table_column("Name", Length::Fill(1.0)),
             table_column("Id", Length::Fixed(40.0)).align(Align::End),
         ]);
         let row_columns = columns.clone();
-        let collapsed = self.collapsed;
-        let item = move |index: usize| {
-            let index = if collapsed && index > 0 {
-                index + 2
+        let (collapsed, sorted) = (self.collapsed, self.sorted.is_some());
+        let ordered = |items: Vec<usize>| {
+            if sorted {
+                items.into_iter().rev().collect()
             } else {
-                index
-            };
-            let tree = match index {
-                0 => TreeItem {
-                    depth: 0,
-                    expanded: Some(!collapsed),
-                },
-                1 | 2 => TreeItem {
-                    depth: 1,
-                    expanded: None,
-                },
-                _ => TreeItem::default(),
-            };
-            (index, tree)
+                items
+            }
         };
+        let mut items = Vec::new();
+        for item in ordered(std::iter::once(0).chain(3..30).collect()) {
+            let expanded = (item == 0).then_some(!collapsed);
+            items.push((item, TreeItem { depth: 0, expanded }));
+            if item == 0 && !collapsed {
+                for child in ordered(vec![1, 2]) {
+                    items.push((
+                        child,
+                        TreeItem {
+                            depth: 1,
+                            expanded: None,
+                        },
+                    ));
+                }
+            }
+        }
+        let items = std::rc::Rc::new(items);
+        let tree_items = items.clone();
         let list = cx
-            .list(
-                if collapsed { 28 } else { 30 },
-                20.0,
-                move |_: &Self, index, _| {
-                    let (index, tree) = item(index);
-                    row_columns
-                        .tree_row(
-                            tree,
-                            [label(format!("Item {index}")), label(index.to_string())],
-                        )
-                        .into()
-                },
-            )
-            .tree(move |index| item(index).1)
+            .list(items.len(), 20.0, move |_: &Self, index, _| {
+                let (item, tree) = items[index];
+                row_columns
+                    .tree_row(
+                        tree,
+                        [label(format!("Item {item}")), label(item.to_string())],
+                    )
+                    .key(item as u64)
+                    .into()
+            })
+            .tree(move |index| tree_items[index].1)
             .on_invoke(cx.callback(Message::Open))
             .on_expand(cx.callback(|(_, open): (usize, bool)| Message::Expand(open)));
         let table = table(&columns, list)
             .id("table")
             .name("Items")
-            .height(Length::Fixed(90.0))
+            .height(Length::Fixed(130.0))
             .on_sort(cx.callback(Message::Sort));
         let table = match self.sorted {
             Some(column) => table.sorted(column, SortOrder::Descending),

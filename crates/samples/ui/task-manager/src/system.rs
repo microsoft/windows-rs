@@ -486,8 +486,8 @@ mod tests {
         assert!(model.processes.len() > 10);
         assert!(model.rows.len() < model.processes.len());
         assert!(model.rows.iter().any(|row| matches!(
-            row,
-            crate::model::Row::Group(group, false) if group.name == "svchost.exe"
+            (&row.item, row.expanded),
+            (crate::model::Item::Group(group), Some(false)) if group.name == "svchost.exe"
         )));
     }
 

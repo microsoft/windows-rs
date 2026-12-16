@@ -481,6 +481,40 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     send(&mut ui, Event::PointerUp(Vector2::new(20.0, 55.0)));
 }
 
+/// A window root in a fit group around ungrouped content.
+struct FitRoot {
+    drags: Vec<Drag>,
+}
+
+impl Component for FitRoot {
+    type Message = Drag;
+
+    fn update(&mut self, drag: Drag, _: &mut Context<Self>) {
+        self.drags.push(drag);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        row()
+            .width(Length::Fixed(300.0))
+            .height(Length::Fixed(40.0))
+            .fit_group(0)
+            .on_drag(cx.callback(|drag| drag))
+            .child(row().width(Length::Fixed(120.0)))
+            .into()
+    }
+}
+
+#[test]
+fn a_grouped_window_root_fits_to_its_content() {
+    let mut ui = new_ui(FitRoot { drags: Vec::new() });
+    ui.resize(MAIN, Vector2::new(400.0, 100.0));
+    present(&mut ui);
+    send(&mut ui, down(Vector2::new(10.0, 10.0)));
+    let fits: Vec<_> = ui.component().drags.iter().map(|drag| drag.fit).collect();
+    assert_eq!(fits, [Some(120.0)]);
+    send(&mut ui, Event::PointerUp(Vector2::new(10.0, 10.0)));
+}
+
 /// Buttons with tooltips: two side by side, one disabled, a group with its own tooltip around a
 /// button with a tooltip and one without, and a button whose label has the tooltip.
 struct Tips {

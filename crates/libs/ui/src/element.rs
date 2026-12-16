@@ -430,7 +430,8 @@ pub trait Framed: Sized {
     /// Invokes `callback` when `shortcut` is pressed while this element or something inside it
     /// has focus, or for the outermost element, while nothing has focus. The innermost binding
     /// for a key wins, and on one element the last. A focused text field keeps the keys it uses
-    /// for editing; Escape closes an open popup first. Held keys repeat.
+    /// for editing; Escape closes an open popup first. Held keys repeat. A key that runs a
+    /// binding does not also type text, such as the space of Ctrl+Space.
     fn on_key(mut self, shortcut: impl Into<Shortcut>, callback: Callback<()>) -> Self {
         self.frame().bindings.push(Binding {
             shortcut: shortcut.into(),
@@ -1153,7 +1154,9 @@ pub struct Popup {
 
 framed!(Popup);
 
-/// Creates a popup. Its size and position in the layout are the anchor's.
+/// Creates a popup. Its size and position in the layout are the anchor's: unless set on the
+/// popup, its width, height, and limits are the anchor's, so an anchor with a `Fill` height fills
+/// the popup's slot.
 pub fn popup(anchor: impl Into<Element>, content: impl Into<Element>) -> Popup {
     let content = content.into();
     popup_with(anchor, move || content)
@@ -1198,7 +1201,15 @@ impl Popup {
 
 impl From<Popup> for Element {
     fn from(value: Popup) -> Self {
-        value.frame.build(Kind::Popup(Box::new(value.data)))
+        // The popup takes the anchor's place, so a parent sizes it as it would the anchor.
+        let Popup { mut frame, data } = value;
+        let anchor = &data.anchor;
+        frame.width = frame.width.or(Some(anchor.width));
+        frame.height = frame.height.or(Some(anchor.height));
+        frame.min_width = frame.min_width.or(Some(anchor.min_width));
+        frame.min_height = frame.min_height.or(Some(anchor.min_height));
+        frame.max_width = frame.max_width.or(Some(anchor.max_width));
+        frame.build(Kind::Popup(Box::new(data)))
     }
 }
 

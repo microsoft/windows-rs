@@ -375,6 +375,7 @@ impl Component for Keys {
             .on_key(Shortcut::new(VirtualKey::Digit(b'1')).ctrl(), log("one"))
             .on_key(VirtualKey::Other, log("other"))
             .on_key(VirtualKey::Function(5), log("refresh"))
+            .on_key(Shortcut::new(VirtualKey::Space).ctrl(), log("pause"))
             .child(
                 row()
                     .on_key(VirtualKey::Left, log("row left"))
@@ -458,6 +459,31 @@ fn key_bindings_route_from_focus_outward() {
         shortcut(&mut ui, (VirtualKey::Digit(b'1'), false, true)),
         ["one"]
     );
+    // A bound key's text is not typed, but text after its release is.
+    let (space, ctrl) = (VirtualKey::Space, true);
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: space,
+            shift: false,
+            ctrl,
+        },
+    );
+    send(&mut ui, Event::Char(' '));
+    send(&mut ui, Event::KeyUp { key: space });
+    assert_eq!(std::mem::take(&mut ui.component_mut().log), ["pause"]);
+    assert_eq!(ui.component().field, "b");
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: space,
+            shift: false,
+            ctrl: false,
+        },
+    );
+    send(&mut ui, Event::Char(' '));
+    send(&mut ui, Event::KeyUp { key: space });
+    assert_eq!(ui.component().field, " b");
 
     // A text area keeps Enter, but not Ctrl+Enter.
     key(&mut ui, VirtualKey::Tab, false);

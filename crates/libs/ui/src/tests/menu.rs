@@ -76,6 +76,37 @@ fn context_requests_open_the_menu_at_the_pointer() {
 }
 
 #[test]
+fn context_requests_over_a_list_select_the_row_first() {
+    let mut ui = popper(|cx| {
+        let rows = cx
+            .list(5, 30.0, |_: &Popper, index, _| {
+                label(format!("Row {index}")).into()
+            })
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(150.0))
+            .on_select(cx.callback(|index: usize| 100 + index as u32));
+        column()
+            .align(Align::Start)
+            .child(context_menu(
+                rows,
+                [menu_item("End task").on_click(cx.message(1))],
+            ))
+            .into()
+    });
+    open_at(&mut ui, Vector2::new(50.0, 75.0));
+    assert_eq!(ui.component().clicks, [102]);
+    assert_eq!(open_popups(&ui), 1);
+
+    // The keyboard request acts on the selection and does not select again.
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    send(&mut ui, Event::ContextMenu(None));
+    present(&mut ui);
+    assert_eq!(ui.component().clicks, [102]);
+    assert_eq!(open_popups(&ui), 1);
+}
+
+#[test]
 fn context_requests_outside_the_region_open_nothing() {
     let mut ui = popper(view);
     open_at(&mut ui, Vector2::new(50.0, 120.0));

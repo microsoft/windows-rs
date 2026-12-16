@@ -178,6 +178,9 @@ pub(crate) struct Input {
     row_press: Option<(NodeId, Key)>,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
+    /// Whether the key held down ran a binding, so the text it produces, such as the space of
+    /// Ctrl+Space, is not typed.
+    bound_key: bool,
 }
 
 type VisualState = (
@@ -660,12 +663,14 @@ impl Input {
                 }
             }
             Event::KeyDown { key, shift, ctrl } => self.key_down(key, shift, ctrl, root, effects),
+            Event::Char(_) if self.bound_key => {}
             Event::Char(ch) => self.edit(root, effects, Edit::Insert(ch.to_string())),
             Event::Compose { text, cursor } => {
                 self.edit(root, effects, Edit::Compose { text, cursor });
             }
             Event::Commit(text) => self.edit(root, effects, Edit::Commit(text)),
             Event::KeyUp { key } => {
+                self.bound_key = false;
                 if key == VirtualKey::Space
                     && let Some(Press::Keyboard(id)) = self.pressed
                 {
@@ -697,11 +702,32 @@ impl Input {
     }
 
     /// Opens the innermost context popup whose anchor holds the point, placed at the point. A
-    /// request outside the topmost popup only closes popups, as a press does. A request from the
-    /// keyboard opens the innermost one holding the focused element, placed against it.
+    /// request outside the topmost popup only closes popups, as a press does. A request over a
+    /// list row first focuses the list and selects the row, as a press does, so the menu acts on
+    /// the row under the pointer. A request from the keyboard opens the innermost one holding the
+    /// focused element, placed against it.
     fn context_menu(&mut self, point: Option<Vector2>, root: &Node, effects: &mut Effects) {
         if let Some(point) = point {
             self.dismiss_outside(point, effects);
+            if let Some(Target {
+                id,
+                kind: TargetKind::List(list),
+                ..
+            }) = self.hit(point).cloned()
+                && list.scrollbar_at(point).is_none()
+                && let Some(index) = list.row_at(point)
+                && let Some(key) = list.key(index)
+                && let Some(node) = root.find(id)
+                && node.accepts_pointer()
+            {
+                if node.is_focusable() {
+                    self.focused = Some(id);
+                    self.focused_link = 0;
+                    self.focus_visible = false;
+                }
+                self.row_press = None;
+                effects.rows.push((id, index, key, false));
+            }
             if let Some(target) = self.layer().iter().rev().find(|target| {
                 matches!(target.kind, TargetKind::Context) && contains(&target.bounds, point)
             }) {

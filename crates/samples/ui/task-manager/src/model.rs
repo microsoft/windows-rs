@@ -237,55 +237,240 @@ pub struct Process {
     pub id: ProcessId,
     /// Identifies the process's row while it exists.
     pub key: u64,
+    pub parent_pid: u32,
     pub name: String,
+    /// The name in lowercase, for sorting and filtering without regard to case.
+    folded: String,
+    pub threads: u32,
     pub cpu_tenths: Option<u32>,
     pub working_set: Option<u64>,
     pub private_bytes: Option<u64>,
+    /// Why some of the process's values could not be read.
+    pub unavailable: Option<String>,
+    pub counters: Counters,
+}
+
+impl Process {
+    /// Whether a folded filter is part of the name or the PID.
+    fn matches(&self, filter: &str) -> bool {
+        self.folded.contains(filter) || self.id.pid.to_string().contains(filter)
+    }
+}
+
+/// Lowercases each character on its own, so that names and filters fold the same way.
+fn fold(text: &str) -> String {
+    text.chars().flat_map(char::to_lowercase).collect()
+}
+
+/// A column of the process table. Every column except `Name` can be hidden, and every column
+/// sorts.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub enum Column {
+    Name,
+    Pid,
+    ParentPid,
+    Session,
+    Priority,
+    #[default]
+    Cpu,
+    Threads,
+    Handles,
+    WorkingSet,
+    PeakWorkingSet,
+    Private,
+    Virtual,
+    PagedPool,
+    NonPagedPool,
+}
+
+impl Column {
+    /// The columns in the order the table shows them.
+    pub const ALL: [Self; 14] = [
+        Self::Name,
+        Self::Pid,
+        Self::ParentPid,
+        Self::Session,
+        Self::Priority,
+        Self::Cpu,
+        Self::Threads,
+        Self::Handles,
+        Self::WorkingSet,
+        Self::PeakWorkingSet,
+        Self::Private,
+        Self::Virtual,
+        Self::PagedPool,
+        Self::NonPagedPool,
+    ];
+
+    /// The columns shown at first.
+    pub const DEFAULT: [Self; 5] = [
+        Self::Name,
+        Self::Pid,
+        Self::Cpu,
+        Self::WorkingSet,
+        Self::Private,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Name => "Name",
+            Self::Pid => "PID",
+            Self::ParentPid => "Parent PID",
+            Self::Session => "Session",
+            Self::Priority => "Priority",
+            Self::Cpu => "CPU",
+            Self::Threads => "Threads",
+            Self::Handles => "Handles",
+            Self::WorkingSet => "Working set (MB)",
+            Self::PeakWorkingSet => "Peak working set (MB)",
+            Self::Private => "Private (MB)",
+            Self::Virtual => "Virtual (MB)",
+            Self::PagedPool => "Paged pool (KB)",
+            Self::NonPagedPool => "Non-paged pool (KB)",
+        }
+    }
+
+    /// Amounts sort largest first, and a group shows the total of its members. Identities sort
+    /// ascending, and a group shows one only if its members share it.
+    fn amount(self) -> bool {
+        !matches!(
+            self,
+            Self::Name | Self::Pid | Self::ParentPid | Self::Session | Self::Priority
+        )
+    }
+
+    /// The value shown and sorted for every column except `Name`.
+    pub fn value(self, process: &Process) -> Option<u64> {
+        let counters = &process.counters;
+        match self {
+            Self::Name => None,
+            Self::Pid => Some(process.id.pid.into()),
+            Self::ParentPid => Some(process.parent_pid.into()),
+            Self::Session => counters.session.map(u64::from),
+            Self::Priority => counters.priority.map(u64::from),
+            Self::Cpu => process.cpu_tenths.map(u64::from),
+            Self::Threads => Some(process.threads.into()),
+            Self::Handles => counters.handles.map(u64::from),
+            Self::WorkingSet => process.working_set,
+            Self::PeakWorkingSet => counters.peak_working_set,
+            Self::Private => process.private_bytes,
+            Self::Virtual => counters.virtual_size,
+            Self::PagedPool => counters.paged_pool,
+            Self::NonPagedPool => counters.nonpaged_pool,
+        }
+    }
 }
 
 /// Processes that share a name, shown as one row with their totals.
 #[derive(Debug)]
 pub struct Group {
     pub name: String,
-    /// Identifies the group's row while it has more than one member.
+    folded: String,
+    /// Identifies the group's row while more than one process has its name.
     pub key: u64,
-    /// The members in the sort order.
+    /// The members shown, in the sort order.
     pub members: Vec<Rc<Process>>,
-    pub cpu_tenths: Option<u32>,
-    pub working_set: Option<u64>,
-    pub private_bytes: Option<u64>,
+    /// Each column's total or shared identity; none for the name and PID.
+    values: [Option<u64>; Column::ALL.len()],
 }
 
-/// A row of the process table.
-#[derive(Clone, Debug)]
-pub enum Row {
-    /// A group, and whether its members are shown after it.
-    Group(Rc<Group>, bool),
-    /// A process, and whether it is a member of the group before it.
-    Process(Rc<Process>, bool),
-}
-
-impl Row {
-    pub fn key(&self) -> u64 {
-        match self {
-            Self::Group(group, _) => group.key,
-            Self::Process(process, _) => process.key,
+impl Group {
+    fn new(name: &str, key: u64, members: Vec<Rc<Process>>) -> Self {
+        let values = Column::ALL.map(|column| {
+            let mut values = members.iter().map(|member| column.value(member));
+            match column {
+                Column::Name | Column::Pid => None,
+                column if column.amount() => total(values),
+                _ => {
+                    let first = values.next().flatten();
+                    values
+                        .all(|value| value == first)
+                        .then_some(first)
+                        .flatten()
+                }
+            }
+        });
+        Self {
+            name: name.to_string(),
+            folded: fold(name),
+            key,
+            members,
+            values,
         }
     }
+}
 
-    fn sort_key(&self) -> SortKey<'_> {
+/// What a row of the process table shows.
+#[derive(Clone, Debug)]
+pub enum Item {
+    Group(Rc<Group>),
+    Process(Rc<Process>),
+}
+
+impl Item {
+    pub fn key(&self) -> u64 {
         match self {
-            Self::Group(group, _) => SortKey::group(group),
-            Self::Process(process, _) => SortKey::process(process),
+            Self::Group(group) => group.key,
+            Self::Process(process) => process.key,
         }
     }
 
     pub fn selection(&self) -> Selection {
         match self {
-            Self::Group(group, _) => Selection::Group(group.name.clone()),
-            Self::Process(process, _) => Selection::Process(process.id),
+            Self::Group(group) => Selection::Group(group.name.clone()),
+            Self::Process(process) => Selection::Process(process.id),
         }
     }
+
+    fn is(&self, selection: &Selection) -> bool {
+        match (self, selection) {
+            (Self::Group(group), Selection::Group(name)) => group.name == *name,
+            (Self::Process(process), Selection::Process(id)) => process.id == *id,
+            _ => false,
+        }
+    }
+
+    /// The value shown in a column; none for the name.
+    pub fn value(&self, column: Column) -> Option<u64> {
+        match self {
+            Self::Group(group) => group.values[column as usize],
+            Self::Process(process) => column.value(process),
+        }
+    }
+
+    /// The value sorted by: a group sorts by its first member's PID.
+    fn sort_value(&self, column: Column) -> Option<u64> {
+        match (self, column) {
+            (Self::Group(_), Column::Pid) => Some(self.id().pid.into()),
+            _ => self.value(column),
+        }
+    }
+
+    fn folded(&self) -> &str {
+        match self {
+            Self::Group(group) => &group.folded,
+            Self::Process(process) => &process.folded,
+        }
+    }
+
+    /// Orders rows with equal values; a group is ordered by its first member.
+    fn id(&self) -> ProcessId {
+        match self {
+            Self::Group(group) => group.members.iter().map(|member| member.id).min().unwrap(),
+            Self::Process(process) => process.id,
+        }
+    }
+}
+
+/// A row of the process table.
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub item: Item,
+    /// Members of a group and children in the process tree are one level deeper.
+    pub depth: usize,
+    /// Whether the rows under this one are shown, or none if it has none or they cannot be
+    /// hidden, as while filtering.
+    pub expanded: Option<bool>,
 }
 
 /// The selected row: a process instance, or a group by name.
@@ -295,39 +480,26 @@ pub enum Selection {
     Group(String),
 }
 
-/// The values a row is sorted by.
-struct SortKey<'a> {
-    name: &'a str,
-    pid: u32,
-    cpu_tenths: Option<u32>,
-    working_set: Option<u64>,
-    private_bytes: Option<u64>,
-    /// Orders rows with equal values.
-    id: ProcessId,
+/// How the process table arranges processes.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Arrangement {
+    /// Processes that share a name are grouped under one row with their totals.
+    #[default]
+    Groups,
+    /// Each process is shown under the process that started it, if that is still running.
+    Tree,
+    /// Each process is shown on its own row.
+    Flat,
 }
 
-impl<'a> SortKey<'a> {
-    fn process(process: &'a Process) -> Self {
-        Self {
-            name: &process.name,
-            pid: process.id.pid,
-            cpu_tenths: process.cpu_tenths,
-            working_set: process.working_set,
-            private_bytes: process.private_bytes,
-            id: process.id,
-        }
-    }
+impl Arrangement {
+    pub const ALL: [Self; 3] = [Self::Groups, Self::Tree, Self::Flat];
 
-    /// A group sorts by its totals, and by its first member's PID.
-    fn group(group: &'a Group) -> Self {
-        let first = group.members.iter().min_by_key(|member| member.id).unwrap();
-        Self {
-            name: &group.name,
-            pid: first.id.pid,
-            cpu_tenths: group.cpu_tenths,
-            working_set: group.working_set,
-            private_bytes: group.private_bytes,
-            id: first.id,
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Groups => "Group by name",
+            Self::Tree => "Process tree",
+            Self::Flat => "No grouping",
         }
     }
 }
@@ -339,53 +511,56 @@ fn total<T: std::iter::Sum<T>>(values: impl Iterator<Item = Option<T>>) -> Optio
     Some(values.sum())
 }
 
-/// A column the processes can be sorted by.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum SortColumn {
-    Name,
-    Pid,
-    #[default]
-    Cpu,
-    WorkingSet,
-    Private,
-}
-
-impl SortColumn {
-    /// The columns in the order the table shows them.
-    pub const ALL: [Self; 5] = [
-        Self::Name,
-        Self::Pid,
-        Self::Cpu,
-        Self::WorkingSet,
-        Self::Private,
-    ];
-
-    /// Resource columns sort largest first; identity columns sort ascending.
-    fn descending_first(self) -> bool {
-        matches!(self, Self::Cpu | Self::WorkingSet | Self::Private)
-    }
-}
-
 /// The system history and processes built from validated snapshots.
-#[derive(Default)]
 pub struct Model {
     sequence: u64,
     pub history: Rc<History>,
     pub processes: BTreeMap<ProcessId, Rc<Process>>,
-    /// The rows of the process table in the sort order: processes with unique names, and groups
-    /// of processes that share one, each followed by its members if it is expanded.
+    /// The rows of the process table, in the sort order within each level, filtered and
+    /// arranged.
     pub rows: Rc<Vec<Row>>,
-    pub sort: SortColumn,
+    /// The columns shown, in the order of `Column::ALL`.
+    pub columns: Vec<Column>,
+    pub sort: Column,
     /// Whether the sort is ascending; the default sort is CPU usage, highest first.
     pub ascending: bool,
+    pub arrangement: Arrangement,
+    /// The filter as typed.
+    pub filter: String,
+    folded_filter: String,
     pub selected: Option<Selection>,
-    /// The names of the expanded groups.
+    /// The names of the expanded groups; groups start collapsed.
     expanded: HashSet<String>,
+    /// The collapsed processes of the tree; the tree starts expanded.
+    collapsed: HashSet<ProcessId>,
     /// The key of each group's row, by name.
     groups: HashMap<String, u64>,
     /// The sample time and CPU ticks of each process in the previous snapshot.
     previous: HashMap<ProcessId, (u64, u64)>,
     next_key: u64,
+}
+
+impl Default for Model {
+    fn default() -> Self {
+        Self {
+            sequence: 0,
+            history: Rc::default(),
+            processes: BTreeMap::new(),
+            rows: Rc::default(),
+            columns: Column::DEFAULT.to_vec(),
+            sort: Column::Cpu,
+            ascending: false,
+            arrangement: Arrangement::Groups,
+            filter: String::new(),
+            folded_filter: String::new(),
+            selected: None,
+            expanded: HashSet::new(),
+            collapsed: HashSet::new(),
+            groups: HashMap::new(),
+            previous: HashMap::new(),
+            next_key: 0,
+        }
+    }
 }
 
 impl Model {
@@ -442,10 +617,15 @@ impl Model {
                     },
                     |old| old.key,
                 ),
+                parent_pid: item.parent_pid,
+                folded: fold(&item.name),
                 name: item.name,
+                threads: item.threads,
                 cpu_tenths,
                 working_set: item.working_set,
                 private_bytes: item.private_bytes,
+                unavailable: item.unavailable,
+                counters: item.counters,
             };
             let process = match old {
                 Some(old) if **old == process => Rc::clone(old),
@@ -462,120 +642,283 @@ impl Model {
         self.next_key = next_key;
         self.previous = counters;
         self.processes = processes;
+        self.collapsed.retain(|id| self.processes.contains_key(id));
         self.order();
         Ok(())
     }
 
     /// Sorts by `column`, reversing the order if it is already the sort column.
-    pub fn sort_by(&mut self, column: SortColumn) {
+    pub fn sort_by(&mut self, column: Column) {
         self.ascending = if self.sort == column {
             !self.ascending
         } else {
-            !column.descending_first()
+            !column.amount()
         };
         self.sort = column;
         self.order();
     }
 
-    /// Shows or hides the members of the group with this name. Collapsing a group that holds
-    /// the selected process selects the group.
-    pub fn expand(&mut self, name: &str, open: bool) {
-        if open {
-            self.expanded.insert(name.to_string());
-        } else {
-            self.expanded.remove(name);
+    /// Shows or hides a column, keeping the columns in their standard order. The name is always
+    /// shown, and hiding the sort column sorts by name.
+    pub fn show_column(&mut self, column: Column, visible: bool) {
+        if column == Column::Name || self.columns.contains(&column) == visible {
+            return;
+        }
+        self.columns = Column::ALL
+            .into_iter()
+            .filter(|&c| {
+                if c == column {
+                    visible
+                } else {
+                    self.columns.contains(&c)
+                }
+            })
+            .collect();
+        if !visible && self.sort == column {
+            self.sort = Column::Name;
+            self.ascending = true;
+            self.order();
+        }
+    }
+
+    pub fn arrange(&mut self, arrangement: Arrangement) {
+        self.arrangement = arrangement;
+        self.order();
+    }
+
+    /// Shows the processes whose name or PID contains the text, ignoring case, and their
+    /// ancestors in the process tree. Every row under a shown row is shown while filtering.
+    pub fn set_filter(&mut self, text: String) {
+        self.folded_filter = fold(text.trim());
+        self.filter = text;
+        self.order();
+    }
+
+    /// Shows or hides the rows under a group or a process in the tree.
+    pub fn expand(&mut self, row: &Selection, open: bool) {
+        match row {
+            Selection::Group(name) if open => _ = self.expanded.insert(name.clone()),
+            Selection::Group(name) => _ = self.expanded.remove(name),
+            Selection::Process(id) if open => _ = self.collapsed.remove(id),
+            Selection::Process(id) => _ = self.collapsed.insert(*id),
         }
         self.order();
     }
 
-    fn compare(&self, a: &SortKey, b: &SortKey) -> std::cmp::Ordering {
+    fn compare(&self, a: &Item, b: &Item) -> std::cmp::Ordering {
         let ascending = self.ascending;
         match self.sort {
-            SortColumn::Name => {
-                let order = a
-                    .name
-                    .chars()
-                    .flat_map(char::to_lowercase)
-                    .cmp(b.name.chars().flat_map(char::to_lowercase));
+            Column::Name => {
+                let order = a.folded().cmp(b.folded());
                 if ascending { order } else { order.reverse() }
             }
-            SortColumn::Pid => compare(Some(a.pid), Some(b.pid), ascending),
-            SortColumn::Cpu => compare(a.cpu_tenths, b.cpu_tenths, ascending),
-            SortColumn::WorkingSet => compare(a.working_set, b.working_set, ascending),
-            SortColumn::Private => compare(a.private_bytes, b.private_bytes, ascending),
+            column => compare(a.sort_value(column), b.sort_value(column), ascending),
         }
-        .then_with(|| a.id.cmp(&b.id))
+        .then_with(|| a.id().cmp(&b.id()))
     }
 
-    /// Groups processes by name, sorts the groups and the remaining processes together and the
-    /// members of each group, and drops the expansion of groups that are gone. The selection
-    /// stays on a shown row while what it selected exists: a process hidden in a collapsed group,
-    /// including one that just formed, selects the group, and a group reduced to one process
-    /// selects that process.
+    /// Each process's parent, by identity.
+    fn parents(&self) -> HashMap<ProcessId, ProcessId> {
+        let by_pid: HashMap<_, _> = self.processes.keys().map(|id| (id.pid, *id)).collect();
+        self.processes
+            .values()
+            .filter_map(|process| Some((process.id, parent(&by_pid, process)?)))
+            .collect()
+    }
+
+    /// Returns `root` followed by its descendants, each listed before its children.
+    pub fn descendants(&self, root: ProcessId) -> Vec<ProcessId> {
+        let mut children: HashMap<ProcessId, Vec<ProcessId>> = HashMap::new();
+        for (child, parent) in self.parents() {
+            children.entry(parent).or_default().push(child);
+        }
+        let mut result = Vec::new();
+        let mut pending = vec![root];
+        while let Some(id) = pending.pop() {
+            result.push(id);
+            if let Some(children) = children.get_mut(&id) {
+                children.sort_unstable();
+                pending.extend(children.iter().rev());
+            }
+        }
+        result
+    }
+
+    /// Filters, sorts, and arranges the processes into rows, and drops the expansion of groups
+    /// that are gone. The selection stays on a shown row while what it selected exists: a
+    /// process hidden under a collapsed row, including a group that just formed, selects that
+    /// row, and a group that is not shown selects its first shown process. A selection the
+    /// filter hides is kept for when it is shown again.
     fn order(&mut self) {
-        let mut names: BTreeMap<&str, Vec<Rc<Process>>> = BTreeMap::new();
-        for process in self.processes.values() {
-            names
-                .entry(&process.name)
-                .or_default()
-                .push(Rc::clone(process));
-        }
         let mut next_key = self.next_key;
+        let mut counts: HashMap<&str, usize> = HashMap::new();
+        for process in self.processes.values() {
+            *counts.entry(&process.name).or_default() += 1;
+        }
+        // A group keeps its key while its name is shared, whatever is shown.
         let mut groups = HashMap::new();
-        let mut top = Vec::new();
-        for (name, mut members) in names {
-            if let [process] = &members[..] {
-                top.push(Row::Process(Rc::clone(process), false));
-                continue;
-            }
-            members.sort_by(|a, b| self.compare(&SortKey::process(a), &SortKey::process(b)));
-            let key = self.groups.get(name).copied().unwrap_or_else(|| {
-                next_key += 1;
-                next_key
-            });
-            groups.insert(name.to_string(), key);
-            let group = Group {
-                name: name.to_string(),
-                key,
-                cpu_tenths: total(members.iter().map(|member| member.cpu_tenths)),
-                working_set: total(members.iter().map(|member| member.working_set)),
-                private_bytes: total(members.iter().map(|member| member.private_bytes)),
-                members,
-            };
-            top.push(Row::Group(Rc::new(group), self.expanded.contains(name)));
-        }
-        top.sort_by(|a, b| self.compare(&a.sort_key(), &b.sort_key()));
-        let mut rows = Vec::with_capacity(self.processes.len() + groups.len());
-        for row in top {
-            let members = match &row {
-                Row::Group(group, true) => Some(Rc::clone(group)),
-                _ => None,
-            };
-            rows.push(row);
-            if let Some(group) = members {
-                let members = group.members.iter();
-                rows.extend(members.map(|member| Row::Process(Rc::clone(member), true)));
+        for (name, count) in counts {
+            if count > 1 {
+                let key = self.groups.get(name).copied().unwrap_or_else(|| {
+                    next_key += 1;
+                    next_key
+                });
+                groups.insert(name.to_string(), key);
             }
         }
+
+        let filter = self.folded_filter.as_str();
+        let filtering = !filter.is_empty();
+        let parents = if self.arrangement == Arrangement::Tree {
+            self.parents()
+        } else {
+            HashMap::new()
+        };
+        let mut included = HashSet::new();
+        for process in self.processes.values() {
+            if process.matches(filter) {
+                let mut id = process.id;
+                while included.insert(id)
+                    && let Some(parent) = parents.get(&id)
+                {
+                    id = *parent;
+                }
+            }
+        }
+        let mut items: Vec<_> = self
+            .processes
+            .values()
+            .filter(|process| included.contains(&process.id))
+            .map(|process| Item::Process(Rc::clone(process)))
+            .collect();
+        items.sort_by(|a, b| self.compare(a, b));
+
+        let mut rows = Vec::with_capacity(items.len());
+        // The collapsed row that holds each hidden process.
+        let mut holders = HashMap::new();
+        match self.arrangement {
+            Arrangement::Flat => rows.extend(items.into_iter().map(|item| Row {
+                item,
+                depth: 0,
+                expanded: None,
+            })),
+            Arrangement::Groups => {
+                let mut names: BTreeMap<&str, Vec<Rc<Process>>> = BTreeMap::new();
+                for item in &items {
+                    let Item::Process(process) = item else {
+                        unreachable!()
+                    };
+                    names
+                        .entry(&process.name)
+                        .or_default()
+                        .push(Rc::clone(process));
+                }
+                let mut top: Vec<_> = names
+                    .into_iter()
+                    // The members are already in the sort order.
+                    .map(|(name, members)| match &members[..] {
+                        [process] => Item::Process(Rc::clone(process)),
+                        _ => Item::Group(Rc::new(Group::new(name, groups[name], members))),
+                    })
+                    .collect();
+                top.sort_by(|a, b| self.compare(a, b));
+                for item in top {
+                    let Item::Group(group) = &item else {
+                        rows.push(Row {
+                            item,
+                            depth: 0,
+                            expanded: None,
+                        });
+                        continue;
+                    };
+                    let group = Rc::clone(group);
+                    let open = filtering || self.expanded.contains(&group.name);
+                    rows.push(Row {
+                        item,
+                        depth: 0,
+                        expanded: (!filtering).then_some(open),
+                    });
+                    for member in &group.members {
+                        if open {
+                            rows.push(Row {
+                                item: Item::Process(Rc::clone(member)),
+                                depth: 1,
+                                expanded: None,
+                            });
+                        } else {
+                            holders.insert(member.id, Selection::Group(group.name.clone()));
+                        }
+                    }
+                }
+            }
+            Arrangement::Tree => {
+                let mut children: HashMap<Option<ProcessId>, Vec<Item>> = HashMap::new();
+                for item in items {
+                    let parent = parents.get(&item.id()).copied();
+                    children.entry(parent).or_default().push(item);
+                }
+                let mut pending: Vec<_> = children
+                    .remove(&None)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .rev()
+                    .map(|item| (item, 0))
+                    .collect();
+                while let Some((item, depth)) = pending.pop() {
+                    let id = item.id();
+                    let mut expanded = None;
+                    if let Some(under) = children.remove(&Some(id)) {
+                        let open = filtering || !self.collapsed.contains(&id);
+                        expanded = (!filtering).then_some(open);
+                        if open {
+                            pending.extend(under.into_iter().rev().map(|item| (item, depth + 1)));
+                        } else {
+                            let mut hidden = under;
+                            while let Some(item) = hidden.pop() {
+                                let child = item.id();
+                                holders.insert(child, Selection::Process(id));
+                                hidden.extend(children.remove(&Some(child)).into_iter().flatten());
+                            }
+                        }
+                    }
+                    rows.push(Row {
+                        item,
+                        depth,
+                        expanded,
+                    });
+                }
+            }
+        }
+
         self.next_key = next_key;
         self.expanded.retain(|name| groups.contains_key(name));
         self.selected = match self.selected.take() {
-            Some(Selection::Process(id)) => self.processes.get(&id).map(|process| {
-                if groups.contains_key(&process.name) && !self.expanded.contains(&process.name) {
-                    Selection::Group(process.name.clone())
-                } else {
-                    Selection::Process(id)
-                }
-            }),
-            Some(Selection::Group(name)) if groups.contains_key(&name) => {
-                Some(Selection::Group(name))
-            }
-            Some(Selection::Group(name)) => self
-                .processes
-                .values()
-                .find(|process| process.name == name)
-                .map(|process| Selection::Process(process.id)),
             None => None,
+            Some(selection) if rows.iter().any(|row| row.item.is(&selection)) => Some(selection),
+            Some(Selection::Process(id)) => holders.remove(&id).or_else(|| {
+                self.processes
+                    .contains_key(&id)
+                    .then_some(Selection::Process(id))
+            }),
+            Some(Selection::Group(name)) => rows
+                .iter()
+                .find_map(|row| match &row.item {
+                    Item::Process(process) if process.name == name => {
+                        Some(Selection::Process(process.id))
+                    }
+                    _ => None,
+                })
+                .or_else(|| {
+                    let named = || self.processes.values().filter(|p| p.name == name);
+                    named()
+                        .find_map(|process| holders.get(&process.id).cloned())
+                        .or_else(|| {
+                            named()
+                                .next()
+                                .is_some()
+                                .then(|| Selection::Group(name.clone()))
+                        })
+                }),
         };
         self.groups = groups;
         self.rows = Rc::new(rows);
@@ -584,12 +927,26 @@ impl Model {
     /// The row of the selection, if it is shown.
     pub fn selected_row(&self) -> Option<usize> {
         let selected = self.selected.as_ref()?;
-        self.rows.iter().position(|row| match (row, selected) {
-            (Row::Group(group, _), Selection::Group(name)) => group.name == *name,
-            (Row::Process(process, _), Selection::Process(id)) => process.id == *id,
-            _ => false,
-        })
+        self.rows.iter().position(|row| row.item.is(selected))
     }
+
+    /// The selected process, if its row is shown.
+    pub fn selected_process(&self) -> Option<&Rc<Process>> {
+        match &self.rows[self.selected_row()?].item {
+            Item::Process(process) => Some(process),
+            Item::Group(_) => None,
+        }
+    }
+}
+
+/// The process that started this one, if it is still running. A parent PID that was reused, or
+/// whose process has no verified creation time, is not evidence of ancestry.
+fn parent(by_pid: &HashMap<u32, ProcessId>, process: &Process) -> Option<ProcessId> {
+    if process.parent_pid == 0 {
+        return None;
+    }
+    let parent = *by_pid.get(&process.parent_pid)?;
+    (parent.created? < process.id.created? && parent.pid != process.id.pid).then_some(parent)
 }
 
 /// Orders known values in the given direction, with unknown values last either way.
@@ -737,47 +1094,60 @@ mod tests {
         assert_eq!(model.history.points.len(), 2);
     }
 
-    /// The processes in the order shown with every group expanded.
+    /// The processes in the order shown, with the members of collapsed groups in place.
     fn flat(model: &Model) -> Vec<Rc<Process>> {
         let mut processes = Vec::new();
         for row in model.rows.iter() {
-            match row {
-                Row::Group(group, false) => processes.extend(group.members.iter().cloned()),
-                Row::Group(_, true) => {}
-                Row::Process(process, _) => processes.push(Rc::clone(process)),
+            match &row.item {
+                Item::Group(group) if row.expanded == Some(false) => {
+                    processes.extend(group.members.iter().cloned());
+                }
+                Item::Group(_) => {}
+                Item::Process(process) => processes.push(Rc::clone(process)),
             }
         }
         processes
     }
 
-    /// The rows shown at the top level and within each expanded group.
-    fn levels(model: &Model) -> Vec<Vec<&Row>> {
-        let mut levels = vec![Vec::new()];
-        for row in model.rows.iter() {
-            if let Row::Process(_, true) = row {
-                levels.last_mut().unwrap().push(row);
-            } else {
-                levels[0].push(row);
-                if let Row::Group(_, true) = row {
-                    levels.push(Vec::new());
-                }
-            }
-        }
-        levels
-    }
-
-    /// Whether each level is ordered by a value, with unknown values last.
-    fn ordered<T: Ord>(
-        model: &Model,
-        value: impl Fn(&SortKey) -> Option<T>,
-        ascending: bool,
-    ) -> bool {
-        levels(model).iter().all(|level| {
-            level.windows(2).all(|w| {
-                let (a, b) = (value(&w[0].sort_key()), value(&w[1].sort_key()));
+    /// Whether each row is ordered after the previous row at its level under the same parent,
+    /// with unknown values last.
+    fn ordered(model: &Model, column: Column, ascending: bool) -> bool {
+        let rows = &model.rows;
+        (0..rows.len()).all(|i| {
+            let next = rows[i + 1..]
+                .iter()
+                .find(|row| row.depth <= rows[i].depth)
+                .filter(|row| row.depth == rows[i].depth);
+            next.is_none_or(|next| {
+                let (a, b) = (
+                    rows[i].item.sort_value(column),
+                    next.item.sort_value(column),
+                );
                 compare(a, b, ascending) != std::cmp::Ordering::Greater
             })
         })
+    }
+
+    fn group(model: &Model, name: &str) -> (Rc<Group>, Option<bool>) {
+        model
+            .rows
+            .iter()
+            .find_map(|row| match &row.item {
+                Item::Group(group) if group.name == name => Some((Rc::clone(group), row.expanded)),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    fn row_of(model: &Model, pid: u32) -> Option<&Row> {
+        model
+            .rows
+            .iter()
+            .find(|row| matches!(&row.item, Item::Process(p) if p.id.pid == pid))
+    }
+
+    fn id(model: &Model, pid: u32) -> ProcessId {
+        *model.processes.keys().find(|id| id.pid == pid).unwrap()
     }
 
     #[test]
@@ -788,29 +1158,25 @@ mod tests {
         assert!(flat(&model).iter().all(|p| p.cpu_tenths.is_none()));
         assert!(flat(&model).is_sorted_by_key(|p| p.id));
         let kept = flat(&model)[12].id;
-        let reused = flat(&model)
-            .iter()
-            .find(|p| p.id.pid == 100 + 245 * 4)
-            .unwrap()
-            .id;
+        let reused = id(&model, 100 + 245 * 4);
         model.selected = Some(Selection::Process(kept));
         let keys: HashMap<_, _> = model
             .rows
             .iter()
-            .map(|row| (row.selection(), row.key()))
+            .map(|row| (row.item.selection(), row.item.key()))
             .collect();
 
         let mut orders = HashSet::new();
         for sequence in 2..=12 {
             model.apply(demo(sequence, 8)).unwrap();
-            assert!(ordered(&model, |key| key.cpu_tenths, false));
+            assert!(ordered(&model, Column::Cpu, false));
             orders.insert(flat(&model).iter().map(|p| p.id).collect::<Vec<_>>());
             assert_eq!(model.selected, Some(Selection::Process(kept)));
             let row = &model.rows[model.selected_row().unwrap()];
-            assert_eq!(row.selection(), Selection::Process(kept));
+            assert_eq!(row.item.selection(), Selection::Process(kept));
             for row in model.rows.iter() {
-                if let Some(key) = keys.get(&row.selection()) {
-                    assert_eq!(*key, row.key());
+                if let Some(key) = keys.get(&row.item.selection()) {
+                    assert_eq!(*key, row.item.key());
                 }
             }
         }
@@ -836,65 +1202,62 @@ mod tests {
         let mut model = Model::default();
         model.apply(demo(1, 8)).unwrap();
         model.apply(demo(2, 8)).unwrap();
-        let group = |model: &Model, name: &str| {
-            model
-                .rows
-                .iter()
-                .find_map(|row| match row {
-                    Row::Group(group, expanded) if group.name == name => {
-                        Some((Rc::clone(group), *expanded))
-                    }
-                    _ => None,
-                })
-                .unwrap()
-        };
         let (edge, expanded) = group(&model, "msedge.exe");
-        assert!(!expanded);
+        assert_eq!(expanded, Some(false));
         assert_eq!(edge.members.len(), 6);
-        let sum = |value: fn(&Process) -> Option<u64>| {
+        let edge_row = Item::Group(Rc::clone(&edge));
+        let sum = |column: Column| {
             edge.members
                 .iter()
-                .map(|member| value(member).unwrap())
+                .map(|member| column.value(member).unwrap())
                 .sum::<u64>()
         };
-        assert_eq!(edge.working_set, Some(sum(|p| p.working_set)));
-        assert_eq!(edge.private_bytes, Some(sum(|p| p.private_bytes)));
-        assert_eq!(
-            edge.cpu_tenths,
-            Some(edge.members.iter().map(|p| p.cpu_tenths.unwrap()).sum())
-        );
+        for column in [
+            Column::Cpu,
+            Column::WorkingSet,
+            Column::Private,
+            Column::Handles,
+        ] {
+            assert_eq!(edge_row.value(column), Some(sum(column)));
+        }
+        // Identities are shown only where the members share them: the first is in session 0.
+        assert_eq!(edge_row.value(Column::Priority), Some(8));
+        assert_eq!(edge_row.value(Column::Session), None);
+        assert_eq!(edge_row.value(Column::Pid), None);
         assert_eq!(group(&model, "svchost.exe").0.members.len(), 3);
         // Nine processes collapse into two group rows.
         assert_eq!(model.rows.len(), flat(&model).len() - 7);
 
         // Expanding shows the members after the group, in the sort order.
-        model.expand("msedge.exe", true);
+        let edge_selection = Selection::Group("msedge.exe".into());
+        model.expand(&edge_selection, true);
         let at = model
             .rows
             .iter()
-            .position(|row| row.key() == edge.key)
+            .position(|row| row.item.key() == edge.key)
             .unwrap();
+        assert_eq!(model.rows[at].expanded, Some(true));
         let members: Vec<_> = model.rows[at + 1..at + 7]
             .iter()
-            .map(|row| match row {
-                Row::Process(process, true) => process.cpu_tenths,
+            .map(|row| match (&row.item, row.depth) {
+                (Item::Process(process), 1) => process.cpu_tenths,
                 _ => panic!(),
             })
             .collect();
         assert!(members.is_sorted_by(|a, b| a >= b));
-        assert!(!matches!(model.rows[at + 7], Row::Process(_, true)));
-        assert!(ordered(&model, |key| key.cpu_tenths, false));
+        assert_eq!(model.rows[at + 7].depth, 0);
+        assert!(ordered(&model, Column::Cpu, false));
 
         // The group keeps its key and expansion across samples; collapsing it with a member
         // selected selects the group.
-        let member = model.rows[at + 3].selection();
+        let member = model.rows[at + 3].item.selection();
         model.selected = Some(member.clone());
         model.apply(demo(3, 8)).unwrap();
         let (again, expanded) = group(&model, "msedge.exe");
-        assert_eq!((again.key, expanded), (edge.key, true));
+        assert_eq!((again.key, expanded), (edge.key, Some(true)));
         assert_eq!(model.selected, Some(member));
-        model.expand("msedge.exe", false);
-        assert_eq!(model.selected, Some(Selection::Group("msedge.exe".into())));
+        model.expand(&edge_selection, false);
+        assert_eq!(model.selected, Some(edge_selection.clone()));
         assert_eq!(model.rows.len(), flat(&model).len() - 7);
 
         // A group whose other members exit becomes a process row, which takes its selection.
@@ -906,13 +1269,9 @@ mod tests {
             model
                 .rows
                 .iter()
-                .all(|row| !matches!(row, Row::Group(group, _) if group.name == "msedge.exe"))
+                .all(|row| !matches!(&row.item, Item::Group(group) if group.name == "msedge.exe"))
         );
-        let survivor = flat(&model)
-            .into_iter()
-            .find(|p| p.name == "msedge.exe")
-            .unwrap();
-        assert_eq!(model.selected, Some(Selection::Process(survivor.id)));
+        assert_eq!(model.selected, Some(Selection::Process(id(&model, 100))));
         assert!(model.selected_row().is_some());
 
         // A selected process that gains a peer is hidden in a new collapsed group, which takes
@@ -929,11 +1288,11 @@ mod tests {
         peer.pid = 99_999;
         next.processes.push(peer);
         model.apply(next).unwrap();
-        assert_eq!(model.selected, Some(Selection::Group("msedge.exe".into())));
-        assert!(matches!(
-            model.rows[model.selected_row().unwrap()],
-            Row::Group(_, false)
-        ));
+        assert_eq!(model.selected, Some(edge_selection));
+        assert_eq!(
+            model.rows[model.selected_row().unwrap()].expanded,
+            Some(false)
+        );
     }
 
     #[test]
@@ -947,33 +1306,188 @@ mod tests {
         let unknown = next.processes[20].pid;
         model.apply(next).unwrap();
         let pids = |model: &Model| flat(model).iter().map(|p| p.id.pid).collect::<Vec<_>>();
-        let name = |row: &Row| row.sort_key().name.to_string();
+        let name = |row: &Row| match &row.item {
+            Item::Group(group) => group.name.clone(),
+            Item::Process(process) => process.name.clone(),
+        };
 
         // A new column starts in its natural direction and reorders without a new sample.
-        model.sort_by(SortColumn::Name);
+        model.sort_by(Column::Name);
         assert!(model.ascending);
         assert_eq!(name(&model.rows[0]), "Alpha.exe");
         assert_eq!(name(&model.rows[1]), "beta.exe");
-        model.sort_by(SortColumn::Name);
+        model.sort_by(Column::Name);
         assert!(!model.ascending);
         assert_eq!(name(model.rows.last().unwrap()), "Alpha.exe");
 
-        model.sort_by(SortColumn::WorkingSet);
+        model.sort_by(Column::WorkingSet);
         assert!(!model.ascending);
-        assert!(ordered(&model, |key| key.working_set, false));
+        assert!(ordered(&model, Column::WorkingSet, false));
         assert_eq!(*pids(&model).last().unwrap(), unknown);
-        model.sort_by(SortColumn::WorkingSet);
+        model.sort_by(Column::WorkingSet);
         assert!(model.ascending);
-        assert!(ordered(&model, |key| key.working_set, true));
+        assert!(ordered(&model, Column::WorkingSet, true));
         assert_eq!(*pids(&model).last().unwrap(), unknown);
 
-        model.sort_by(SortColumn::Pid);
+        model.sort_by(Column::Pid);
         assert!(model.ascending);
         assert!(pids(&model).is_sorted());
+
+        // Every column sorts, including ones not shown.
+        model.sort_by(Column::Handles);
+        assert!(!model.ascending);
+        assert!(ordered(&model, Column::Handles, false));
 
         // The sort holds across samples.
         model.apply(demo(3, 8)).unwrap();
-        assert_eq!(model.sort, SortColumn::Pid);
-        assert!(pids(&model).is_sorted());
+        assert_eq!(model.sort, Column::Handles);
+        assert!(ordered(&model, Column::Handles, false));
+    }
+
+    #[test]
+    fn columns_keep_their_order_and_hiding_the_sort_column_sorts_by_name() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        model.show_column(Column::Handles, true);
+        model.show_column(Column::ParentPid, true);
+        model.show_column(Column::Name, false);
+        assert_eq!(
+            model.columns,
+            [
+                Column::Name,
+                Column::Pid,
+                Column::ParentPid,
+                Column::Cpu,
+                Column::Handles,
+                Column::WorkingSet,
+                Column::Private
+            ]
+        );
+        model.sort_by(Column::Handles);
+        model.show_column(Column::ParentPid, false);
+        assert_eq!(model.sort, Column::Handles);
+        model.show_column(Column::Handles, false);
+        assert_eq!((model.sort, model.ascending), (Column::Name, true));
+        assert!(ordered(&model, Column::Name, true));
+        assert_eq!(model.columns, Column::DEFAULT);
+    }
+
+    #[test]
+    fn the_tree_nests_children_under_verified_parents() {
+        let mut model = Model::default();
+        model.sort_by(Column::Pid);
+        model.arrange(Arrangement::Tree);
+        let mut frame = demo(1, 8);
+        // A parent PID reused by a later process, and a parent without a creation time, are not
+        // ancestry.
+        let later = frame.processes.iter_mut().find(|p| p.pid == 104).unwrap();
+        later.created = Some(5_000);
+        let unverified = frame.processes.iter_mut().find(|p| p.pid == 108).unwrap();
+        unverified.created = None;
+        unverified.cpu_ticks = None;
+        unverified.unavailable = Some("Access denied".into());
+        model.apply(frame).unwrap();
+
+        // 100 started 104 to 116, but 104's children, 120 to 132, predate it, so they are roots.
+        // 108 has no creation time, so it is neither a verified child nor a verified parent,
+        // and its children, 136 to 148, are roots. 112 started 152 to 164, 152 started 312 to
+        // 324, and 312 started 952 to 964.
+        let depth = |model: &Model, pid| row_of(model, pid).map(|row| (row.depth, row.expanded));
+        assert_eq!(depth(&model, 100), Some((0, Some(true))));
+        assert_eq!(depth(&model, 104), Some((1, None)));
+        assert_eq!(depth(&model, 108), Some((0, None)));
+        assert_eq!(depth(&model, 112), Some((1, Some(true))));
+        assert_eq!(depth(&model, 120), Some((0, Some(true))));
+        assert_eq!(depth(&model, 136), Some((0, Some(true))));
+        assert_eq!(depth(&model, 148), Some((0, Some(true))));
+        assert_eq!(depth(&model, 312), Some((3, Some(true))));
+        assert_eq!(depth(&model, 952), Some((4, None)));
+        assert!(ordered(&model, Column::Pid, true));
+        assert_eq!(model.rows.len(), model.processes.len());
+
+        // Descendants are listed before their children.
+        let root = id(&model, 100);
+        let descendants = model.descendants(root);
+        let pids: Vec<_> = descendants.iter().map(|id| id.pid).collect();
+        assert_eq!(pids[..6], [100, 104, 112, 152, 312, 952]);
+        assert!(descendants.iter().enumerate().skip(1).all(|(at, id)| {
+            let parent = model.processes[id].parent_pid;
+            pids[..at].contains(&parent)
+        }));
+
+        // Collapsing a process hides its descendants and takes a hidden selection.
+        model.selected = Some(Selection::Process(id(&model, 952)));
+        let root = Selection::Process(root);
+        model.expand(&root, false);
+        assert_eq!(
+            model.rows.len(),
+            model.processes.len() + 1 - descendants.len()
+        );
+        assert_eq!(model.rows[0].expanded, Some(false));
+        assert_eq!(model.selected, Some(root.clone()));
+        model.expand(&root, true);
+        assert_eq!(model.selected, Some(root));
+        assert_eq!(model.rows.len(), model.processes.len());
+    }
+
+    #[test]
+    fn filtering_shows_matches_with_their_ancestors_and_keeps_hidden_selections() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        model.arrange(Arrangement::Tree);
+        let target = 100 + 4 * 21;
+        let hidden = id(&model, 100 + 4 * 30);
+        model.selected = Some(Selection::Process(hidden));
+        model.set_filter(" WORKER-021 ".into());
+        // 21 was started by 5, which was started by 1, which was started by 0.
+        let pids: Vec<_> = flat(&model).iter().map(|p| p.id.pid).collect();
+        assert_eq!(pids, [100, 104, 120, target]);
+        assert!(model.rows.iter().all(|row| row.expanded.is_none()));
+        assert_eq!(model.rows.last().unwrap().depth, 3);
+        assert_eq!(model.selected, Some(Selection::Process(hidden)));
+        assert_eq!(model.selected_row(), None);
+        assert!(model.selected_process().is_none());
+
+        // A filter matches PIDs; grouping shows each matching member under its group.
+        model.arrange(Arrangement::Groups);
+        model.set_filter("10".into());
+        let pids: Vec<_> = flat(&model).iter().map(|p| p.id.pid).collect();
+        assert!(
+            flat(&model)
+                .iter()
+                .all(|p| p.name.contains("10") || p.id.pid.to_string().contains("10"))
+        );
+        assert!(pids.contains(&100) && !pids.contains(&112));
+        let (edge, expanded) = group(&model, "msedge.exe");
+        assert_eq!((edge.members.len(), expanded), (3, None));
+        // The totals are of the members shown: 100, 104, and 108 have 1, 2, and 3 threads.
+        assert_eq!(Item::Group(edge).value(Column::Threads), Some(6));
+
+        model.set_filter(String::new());
+        assert_eq!(group(&model, "msedge.exe").1, Some(false));
+        assert_eq!(model.selected, Some(Selection::Process(hidden)));
+        assert!(model.selected_process().is_some());
+    }
+
+    #[test]
+    fn changing_the_arrangement_keeps_the_selection_on_a_shown_row() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        model.selected = Some(Selection::Group("msedge.exe".into()));
+        model.sort_by(Column::Pid);
+        // Without groups, a group selects its first shown process.
+        model.arrange(Arrangement::Flat);
+        assert_eq!(model.selected, Some(Selection::Process(id(&model, 100))));
+        assert!(model.rows.iter().all(|row| row.depth == 0));
+        // A process hidden in a collapsed group selects the group.
+        model.selected = Some(Selection::Process(id(&model, 104)));
+        model.arrange(Arrangement::Groups);
+        assert_eq!(model.selected, Some(Selection::Group("msedge.exe".into())));
+        // A group whose members are all under a collapsed process selects that process.
+        model.arrange(Arrangement::Tree);
+        model.expand(&Selection::Process(id(&model, 100)), false);
+        model.selected = Some(Selection::Group("svchost.exe".into()));
+        model.arrange(Arrangement::Tree);
+        assert_eq!(model.selected, Some(Selection::Process(id(&model, 100))));
     }
 }
