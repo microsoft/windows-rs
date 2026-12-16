@@ -423,10 +423,17 @@ Design rules:
   Canvas, windows-text, windows-threading, or Win32; they are `cfg(windows)` dependencies. The
   Linux check in `no-default-features.yml` builds the core against the uninhabited
   `unsupported` backend.
-- `drawing(callback)` paints with `Draw` (fills, strokes, ellipses, text) and is called on every
-  paint while any part is visible. `Draw::request_frame` repaints without rebuilding the view or
-  layout; it keeps `Ui::animating` true only while a drawing that asks is visible in a nonempty
-  window. On Windows, `windows_ui::canvas::canvas` draws with a full `windows-canvas` session into
+- `drawing(callback)` is a leaf with no intrinsic size. The callback gets a `Draw` that borrows
+  the frame's surface for the call only (no backend handles escape) and fills and strokes
+  rectangles, ellipses, lines, polylines, and filled polygons in local DIPs, clipped to the
+  drawing's bounds; colors are theme roles resolved at paint. It has no text, transforms,
+  gradients, or hit testing; compose labels and stacks around it. It is called on every paint
+  while any part is visible, and each view replaces the callback, so state it captures follows
+  messages. It takes no input, focus, or role of its own: a named drawing is `Role::Image`, and a
+  wrapping stack adds drag, keys, and a slider role (the gallery's chart). Paths are built per
+  call from the device's factory, and a failure to build one fails the frame like an image
+  upload. `Draw::request_frame` repaints without rebuilding the view or layout; it keeps
+  `Ui::animating` true only while a drawing that asks is visible in a nonempty window. On Windows, `windows_ui::canvas::canvas` draws with a full `windows-canvas` session into
   a retained offscreen target on the window's device. It draws again only on a new declaration,
   `request_frame`, or a size, scale, or device change, and otherwise composites the last image.
   The core holds each drawing's backend resources as an opaque `Retained` slot; a paint that does
@@ -649,15 +656,6 @@ Design rules:
   when it overflows. The host keeps one GPU bitmap per source per device, keyed by the pixels'
   address with a `Weak` that pins it, pruned when each frame starts and dropped with the device.
   Images are decorative unless named or given a tooltip (`Role::Image`).
-- Custom drawing: `drawing(callback)` is a leaf with no intrinsic size; the callback gets a `Draw`
-  that borrows the frame's surface for the call only (no backend handles escape) and fills and
-  strokes rectangles, lines, polylines, and filled polygons in local DIPs, clipped to the drawing's
-  bounds. Colors are theme roles resolved at paint. Full-frame rendering redraws it every frame;
-  each view replaces the callback, so state it captures follows messages. It takes no input, focus,
-  or role of its own: a named drawing is `Role::Image`, and a wrapping stack adds drag, keys, and a
-  slider role (the gallery's chart). Paths are built per call from the device's factory, and a
-  failure to build one fails the frame like an image upload. No text, transforms, gradients, or hit
-  testing inside a drawing yet; compose labels and stacks around it.
 - Editor sample files (`crates/samples/ui/editor`): `text.rs` decodes UTF-8 (BOM kept) and
   UTF-16 with a BOM and rejects anything else (invalid data, NUL characters) rather than guess,
   since saving a misread file corrupts it. Text is edited with `\n` breaks, because the text
@@ -959,31 +957,31 @@ no private knowledge, not feature counts or parity with Reactor:
   establish it.
 - Defer broad control expansion and further large-document optimization unless a measured
   workload needs them.
+- windows-ui provides a feature only if it cannot be built outside it with the public API. Apps
+  should be able to build controls with the same freedom the crate's own controls have.
+- Producers are app-side (`crates/samples/ui/maxcpu`): a worker writes the latest value into a
+  shared slot and wakes one waiting future; the component keeps one `spawn` of that wait in flight
+  and re-arms it on each message. One wait per turn gives backpressure, dropping the `Task`
+  discards a queued value, and the worker stops through its own flag. A library channel plus
+  `Context::listen` was tried and reverted: it added no guarantee `spawn` and `Task` lack.
 
 Roadmap:
 
 | Milestone | Status |
 | --- | --- |
-| M1-M3: window, layout, buttons, focus, virtualized list, single-line text field with IME | Done |
-| M4: Contacts comparison with Reactor | Done |
-| M5: styled primitives, composite controls, light/dark theme, gallery | Done |
-| M6: scroll view, popups and ComboBox, platform seam | Done (accessibility deferred) |
-| M7: time - tasks, timers, background work, caret blink, smooth wheel, state fades | Done |
-| M8: text - wrapping layout, styled spans, multi-line editing, large documents, quality | Done |
-| M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
-| M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
-| M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
-| M11b: live input fixtures - posted mouse, wheel, keyboard, context, and DPI messages, and `SendInput` cursor, Ctrl and clipboard, Shift+F10, and readiness cases; IME is not verified | Done (IME open) |
-| M11c: app essentials - images, custom drawing, and grid layout, context menus, submenus, and menu bar, file dialogs (done), access keys, shadows | In progress |
-| Table/tree control (the Canvas details-control goal): header, keyed virtualized rows, fixed and fill columns, single selection, controlled sorting by header, column resize by dragging, horizontal scrolling, row invoke, UIA grid and table patterns, tree rows, autosize by double-clicking a divider done; next keyboard and UIA column resize | In progress |
-| Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
-| Task Manager sample: Processes page with groups, process tree, flat view, search, column chooser, Details page, End task and End process tree, Ctrl+Space pause (live, demo, and replay data) | Parity with the Reactor sample; under review |
-| Editor sample, stage 1: one reliable file (`crates/samples/ui/editor`): open, edit, Save and Save As, dirty state, close with save, don't save, or cancel, encoding and line endings kept, unsupported data rejected, failures keep edits, changes by other programs noticed at save | Done; live check pending |
-| Editor stage 2: find and replace (Ctrl+F, Ctrl+H, F3, Shift+F3, match case, Replace All as one undo step) done on `select_text`, `replace_text`, and `on_select`; next line and column status, wrap on and off | In progress |
-| Editor stage 3: two documents with undo, selection, caret, and scroll kept when switching, without hidden editor trees (an app-owned document or session type) | Done: `TextSession`; the editor opens documents in tabs (Ctrl+Tab, Ctrl+W), asks about each unsaved one on exit, and applies file completions to their document by id. Switching a 9 MB document reuses its layout (about 3 ms CPU) |
-| Editor stage 4: measured scale (prose, many short lines, one huge line, non-ASCII, mixed endings) and native behavior against Notepad | In progress: a 4 MB single-line file starts in 0.4 s (0.9 s CPU), types 20 characters in 0.4 s CPU, and peaks at 96 MB; non-ASCII, mixed endings, and Notepad comparison remain |
-| Task Manager stage 2: two independent reusable inspector panels (element ids scoped to a child component), chart hover and wheel zoom on a drawing, the intent sequence above | Planned |
-| Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
+| M1-M11b: window, layout, controls, focus, virtualized list, text fields and large documents, IME, time, accessibility (UIA), high contrast, windows and lifecycle, modal dialogs, live posted and `SendInput` fixtures | Done (owned windows later; IME not verified live) |
+| Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
+| Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
+| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui; test with Task Manager chart hover and wheel zoom | Next |
+| Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Planned |
+| Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Planned |
+| Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
+| Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
+| M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
+| Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
+| Task Manager stage 2: two reusable inspector panels (Q2), chart hover and wheel zoom on a drawing (Q1) | Planned |
+| Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After the above |
+| Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |
 
@@ -1030,6 +1028,20 @@ linear interpolation, so large downscales alias (no mipmaps or high-quality cubi
 GIF frames, EXIF orientation, color management, or SVG; images larger than the device's maximum
 bitmap size (16384 on most hardware) are not drawn, and other failures to copy one to the GPU fail
 the frame.
+
+Public API review (open; propose before changing public or UIA contracts):
+
+| Finding | Proposal |
+| --- | --- |
+| `Rope` exposes `char_before`, `char_after`, `char_indices`, `find`, `rfind`, `common_prefix`, and `common_suffix`, which only the crate uses | Make them `pub(crate)` before publishing |
+| Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, and `TableRow` (`controls/tabs.rs`, the Task Manager page list) | Derive one from the other; decide in Q3 |
+| Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
+| `on_set_value` is on every frame but only a slider role uses it | Could move into `Role::Slider`; decide in Q3 |
+| Multiple windows and modal dialogs are used only by `test-ui` fixtures, not by a sample | Task Manager inspector panels (Q2) exercise them |
+| `ui.rs` holds target and popup collection and scrolling and reveal | Move them to their own modules when a feature next changes `ui.rs` |
+
+`drawing` and `canvas` both stay: `drawing` is portable with a small `Draw` set, `canvas` is the
+full Windows Canvas session. `popup` and `popup_with` both stay (built and lazy content).
 
 ## Conventions
 
