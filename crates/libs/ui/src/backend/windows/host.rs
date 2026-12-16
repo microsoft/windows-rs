@@ -66,6 +66,7 @@ fn frame<C: Component>(host: &Rc<HostCell<C>>, fired: bool) -> Result<window::Ne
     settle(host);
     sync_windows(host)?;
     show_dialogs(host);
+    host.borrow_mut().sync_blink();
     let mut more = false;
     let ids = host.borrow().ids();
     for id in ids {
@@ -524,7 +525,6 @@ impl<C: Component> Host<C> {
             return Ok(false);
         }
 
-        self.tick();
         let Self { ui, natives, .. } = self;
         let Some(native) = natives.iter_mut().find(|native| native.id == id) else {
             return Ok(false);
@@ -595,6 +595,13 @@ impl<C: Component> Host<C> {
     /// Advances the clock, running tasks and timers that are due.
     fn tick(&mut self) {
         self.ui.tick(Instant::now());
+        self.timer.set(self.ui.deadline());
+    }
+
+    /// Restarts the caret blink where settled requests or new windows moved the caret, and waits
+    /// for its deadline.
+    fn sync_blink(&mut self) {
+        self.ui.sync_blink();
         self.timer.set(self.ui.deadline());
     }
 }
@@ -858,25 +865,26 @@ fn placement(hwnd: HWND) -> Placement {
     }
 }
 
-/// Resolves focus requested by the application, running effects such as a committed composition's
-/// change handler without the host borrowed. Those handlers can request focus again. Focus moves
+/// Resolves focus and text requests from the application, running effects such as a committed
+/// composition's change handler without the host borrowed. Those handlers can request focus again. Focus moves
 /// within the window that has the requested field; that window is not activated.
 fn settle<C: Component>(host: &HostCell<C>) {
     loop {
-        let Some(effects) = host.borrow_mut().ui.resolve_focus() else {
+        let Some(requests) = host.borrow_mut().ui.resolve_requests() else {
             return;
         };
         host.application(|| {
-            for call in effects.calls {
+            for call in requests.calls {
                 call();
             }
         });
         host.borrow_mut().ui.update();
-        // Focus moving off a field cancels its composition, which `sync_ime` sees in the window
+        // A request that edits a composing field commits the composition, which the IME must
+        // discard. Focus moving off a field also cancels it, which `sync_ime` sees in the window
         // whose field changed.
         let ids = host.borrow().ids();
         for id in ids {
-            sync_ime(host, id, false);
+            sync_ime(host, id, requests.cancel.contains(&id));
         }
     }
 }
@@ -1408,8 +1416,11 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
     match input {
         Input::Resize(width, height) => {
             host.borrow_mut().resize(id, (width, height));
-            // The modal size loop does not return to the frame loop, so draw here to keep the
-            // content in step with the frame. Graphics are created by the frame loop.
+            // The modal size loop does not return to the frame loop, so tick and draw here to
+            // keep the content in step with the frame. Graphics are created by the frame loop.
+            host.borrow_mut().tick();
+            settle(host);
+            host.borrow_mut().sync_blink();
             host.borrow_mut().render(id, false).unwrap();
             raise_access(host, id);
         }

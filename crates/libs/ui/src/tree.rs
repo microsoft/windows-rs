@@ -630,7 +630,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             node.children = reconcile_children(old, elements, ids, enabled);
         }
         (Kind::TextField(data), NodeKind::TextField(field)) => {
-            field.declare(data.value, data.placeholder, data.on_change, data.multiline);
+            field.declare(data);
             node.children.clear();
         }
         (
@@ -880,6 +880,22 @@ impl Node {
         self.children
             .iter()
             .find_map(|child| child.focusable_tagged(tag))
+    }
+
+    /// The first text field, in tree order, that is tagged `tag` or inside such a node.
+    pub fn field_tagged(&self, tag: &str) -> Option<NodeId> {
+        if self.tag == Some(tag) {
+            let mut found = None;
+            self.visit(&mut |node| {
+                if found.is_none() && matches!(node.kind, NodeKind::TextField(_)) {
+                    found = Some(node.id);
+                }
+            });
+            return found;
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.field_tagged(tag))
     }
 
     /// The first focusable node after `id` in tree order, or else the last one before it.

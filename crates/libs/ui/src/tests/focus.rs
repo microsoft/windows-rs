@@ -77,7 +77,7 @@ fn focuser() -> Ui<Focuser> {
 
 /// Settles focus requests as the host does after input and tasks.
 fn settle(ui: &mut Ui<impl Component>) {
-    while let Some(effects) = ui.resolve_focus() {
+    while let Some(effects) = ui.resolve_requests() {
         for call in effects.calls {
             call();
         }
@@ -119,7 +119,7 @@ fn focus_requests_find_the_first_focusable_element_with_the_id() {
     request(&mut ui, FocusMessage::Focus("plain"));
     request(&mut ui, FocusMessage::Focus("missing"));
     assert_eq!(focused_id(&ui).as_deref(), Some("Inner"));
-    assert!(ui.resolve_focus().is_none());
+    assert!(ui.resolve_requests().is_none());
 }
 
 #[test]
@@ -144,6 +144,24 @@ fn focus_requests_stay_inside_an_open_popup() {
 }
 
 #[test]
+fn a_caret_focused_by_a_task_blinks_once_synced() {
+    let mut ui = focuser();
+    send(&mut ui, Event::FocusIn);
+    ui.set_caret_blink(Some(Duration::from_millis(500)));
+    ui.queue(FocusMessage::Later(100, "name"));
+    ui.update();
+    ui.tick(base());
+    ui.tick(at(100));
+    // The request is settled after the tick that ran the task, so the blink has not seen the
+    // caret yet and nothing would wake the host to hide it.
+    settle(&mut ui);
+    assert_eq!(focused_id(&ui).as_deref(), Some("name"));
+    assert_eq!(ui.deadline(), None);
+    ui.sync_blink();
+    assert_eq!(ui.deadline(), Some(at(600)));
+}
+
+#[test]
 fn moving_focus_by_request_commits_the_composition() {
     let mut ui = focuser();
     request(&mut ui, FocusMessage::Focus("name"));
@@ -159,9 +177,9 @@ fn moving_focus_by_request_commits_the_composition() {
 
     ui.queue(FocusMessage::Focus("go"));
     ui.update();
-    let effects = ui.resolve_focus().unwrap();
-    assert!(effects.cancel_composition);
-    for call in effects.calls {
+    let requests = ui.resolve_requests().unwrap();
+    assert_eq!(requests.cancel, [MAIN]);
+    for call in requests.calls {
         call();
     }
     ui.update();
@@ -674,7 +692,7 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
     // Focus moved by the component is remembered too.
     ui.queue(FOCUS);
     ui.update();
-    while let Some(effects) = ui.resolve_focus() {
+    while let Some(effects) = ui.resolve_requests() {
         for call in effects.calls {
             call();
         }

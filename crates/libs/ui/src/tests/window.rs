@@ -149,7 +149,7 @@ fn exiting_drops_later_messages_input_and_tasks() {
     assert!(!ui.component().ran.get());
     assert!(ui.component().log.is_empty(), "{:?}", ui.component().log);
     assert!(ui.on_close(MAIN).is_none());
-    assert!(ui.resolve_focus().is_none());
+    assert!(ui.resolve_requests().is_none());
 }
 
 #[test]

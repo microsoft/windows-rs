@@ -945,6 +945,56 @@ fn text_areas_measure_large_texts_over_ticks() {
     );
 }
 
+/// Two large text areas, each in its own scroll view.
+struct Pair(Rope);
+
+impl Component for Pair {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let area = || scroll_view(text_area(self.0.clone())).height(Length::Fixed(150.0));
+        column().child(area()).child(area()).into()
+    }
+}
+
+#[test]
+fn ticks_measure_one_batch_across_text_areas() {
+    let text = large_text();
+    let mut ui = new_ui(Pair(text.as_str().into()));
+    ui.resize(MAIN, Vector2::new(300.0, 400.0));
+    present(&mut ui);
+    let pending = |ui: &Ui<Pair>| {
+        let mut pending = Vec::new();
+        ui.root(MAIN).visit(&mut |node| {
+            if let NodeKind::TextField(field) = &node.kind {
+                pending.push(field.measuring());
+            }
+        });
+        pending
+    };
+    assert_eq!(pending(&ui), [true, true]);
+
+    // The first area is measured before the second starts, so a tick does one batch of work.
+    let batches = cost(&text).div_ceil(BATCH);
+    let mut ticks = 0;
+    while pending(&ui)[0] {
+        ticks += 1;
+        ui.tick(base() + Duration::from_millis(16 * ticks as u64));
+        present(&mut ui);
+        assert!(ticks <= batches + 1, "{ticks}");
+    }
+    assert_eq!(pending(&ui), [false, true]);
+    while ui.animating() {
+        ticks += 1;
+        ui.tick(base() + Duration::from_millis(16 * ticks as u64));
+        present(&mut ui);
+        assert!(ticks <= 2 * batches + 2, "{ticks}");
+    }
+    assert_eq!(pending(&ui), [false, false]);
+}
+
 #[test]
 fn caret_reveals_measure_the_text_they_reach() {
     let text = skewed_text();

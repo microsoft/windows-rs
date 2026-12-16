@@ -15,6 +15,7 @@ mod document;
 mod drawing;
 mod expand_access;
 mod files;
+mod find;
 mod focus;
 mod grid;
 mod images;

@@ -2,9 +2,11 @@
 
 mod editor;
 mod file;
+mod find;
 mod text;
 
 use editor::*;
+use find::*;
 use std::path::PathBuf;
 use windows_ui::*;
 
@@ -65,7 +67,9 @@ impl App {
                     });
                     self.task = Some(cx.spawn(work));
                 }
-                Effect::Focus => cx.focus("editor"),
+                Effect::Focus(id) => cx.focus(id),
+                Effect::Select(id, range) => cx.select_text(id, range),
+                Effect::Replace(ranges, text) => cx.replace_text(EDITOR, ranges, text),
                 Effect::Exit => cx.exit(),
             }
         }
@@ -78,7 +82,7 @@ impl Component for App {
     fn start(&mut self, cx: &mut Context<Self>) {
         let effects = match self.path.take() {
             Some(path) => self.editor.start(path),
-            None => vec![Effect::Focus],
+            None => vec![Effect::Focus(EDITOR)],
         };
         self.run(effects, cx);
     }
@@ -92,25 +96,44 @@ impl Component for App {
         let document = &self.editor.document;
         let name = document.name();
         let request = |intent| cx.message(Message::Request(intent));
-        let bar = menu_bar().menu(
-            "File",
-            [
-                menu_item("New")
-                    .shortcut("Ctrl+N")
-                    .on_click(request(Intent::New)),
-                menu_item("Open...")
-                    .shortcut("Ctrl+O")
-                    .on_click(request(Intent::Open)),
-                menu_item("Save")
-                    .shortcut("Ctrl+S")
-                    .on_click(cx.message(Message::Save)),
-                menu_item("Save As...")
-                    .shortcut("Ctrl+Shift+S")
-                    .on_click(cx.message(Message::SaveAs)),
-                menu_separator(),
-                menu_item("Exit").on_click(request(Intent::Exit)),
-            ],
-        );
+        let find = |message| cx.message(Message::Find(message));
+        let bar = menu_bar()
+            .menu(
+                "File",
+                [
+                    menu_item("New")
+                        .shortcut("Ctrl+N")
+                        .on_click(request(Intent::New)),
+                    menu_item("Open...")
+                        .shortcut("Ctrl+O")
+                        .on_click(request(Intent::Open)),
+                    menu_item("Save")
+                        .shortcut("Ctrl+S")
+                        .on_click(cx.message(Message::Save)),
+                    menu_item("Save As...")
+                        .shortcut("Ctrl+Shift+S")
+                        .on_click(cx.message(Message::SaveAs)),
+                    menu_separator(),
+                    menu_item("Exit").on_click(request(Intent::Exit)),
+                ],
+            )
+            .menu(
+                "Edit",
+                [
+                    menu_item("Find...")
+                        .shortcut("Ctrl+F")
+                        .on_click(find(FindMessage::Open { replace: false })),
+                    menu_item("Find Next")
+                        .shortcut("F3")
+                        .on_click(find(FindMessage::Next)),
+                    menu_item("Find Previous")
+                        .shortcut("Shift+F3")
+                        .on_click(find(FindMessage::Previous)),
+                    menu_item("Replace...")
+                        .shortcut("Ctrl+H")
+                        .on_click(find(FindMessage::Open { replace: true })),
+                ],
+            );
 
         let status = if self.editor.busy() {
             "Working...".to_string()
@@ -133,8 +156,9 @@ impl Component for App {
         // The key gives each document its own undo history and scroll position.
         let area = scroll_view(
             text_area(document.text.clone())
-                .id("editor")
-                .on_change(cx.callback(Message::Edit)),
+                .id(EDITOR)
+                .on_change(cx.callback(Message::Edit))
+                .on_select(cx.callback(Message::Selected)),
         )
         .key(document.id)
         .height(Length::Fill(1.0));
@@ -164,13 +188,73 @@ impl Component for App {
                 .on_close(cx.message(Message::Dismiss)),
         });
 
+        let search = &self.editor.find;
+        let find_bar = search.open.then(|| {
+            let field = |id, value: &str, placeholder, change: fn(String) -> FindMessage| {
+                text_field(value)
+                    .id(id)
+                    .placeholder(placeholder)
+                    .width(Length::Fixed(280.0))
+                    .on_change(cx.callback(move |text: String| Message::Find(change(text))))
+            };
+            let query = field(FIND, &search.query, "Find", FindMessage::Query)
+                .on_key(VirtualKey::Enter, find(FindMessage::Next))
+                .on_key(
+                    Shortcut::new(VirtualKey::Enter).shift(),
+                    find(FindMessage::Previous),
+                );
+            let first = row()
+                .spacing(8.0)
+                .child(query)
+                .child(button("Previous").on_click(find(FindMessage::Previous)))
+                .child(button("Next").on_click(find(FindMessage::Next)))
+                .child(check_box(search.match_case, "Match case").on_change(
+                    cx.callback(|match_case| Message::Find(FindMessage::MatchCase(match_case))),
+                ))
+                .child(
+                    label(search.status.clone())
+                        .color(Color::TextSecondary)
+                        .width(Length::Fill(1.0))
+                        .ellipsis(),
+                )
+                .child(button("Close").on_click(find(FindMessage::Close)));
+            let replace = search.replacing.then(|| {
+                let field = field(
+                    REPLACE,
+                    &search.replacement,
+                    "Replace",
+                    FindMessage::Replacement,
+                )
+                .on_key(VirtualKey::Enter, find(FindMessage::Replace));
+                row()
+                    .spacing(8.0)
+                    .child(field)
+                    .child(button("Replace").on_click(find(FindMessage::Replace)))
+                    .child(button("Replace all").on_click(find(FindMessage::ReplaceAll)))
+            });
+            column()
+                .padding_xy(12.0, 6.0)
+                .spacing(6.0)
+                .on_key(VirtualKey::Escape, find(FindMessage::Close))
+                .child(first)
+                .children(replace)
+        });
+
         let shortcut = |letter| Shortcut::new(VirtualKey::Letter(letter)).ctrl();
         let content = column()
             .on_key(shortcut(b'N'), request(Intent::New))
             .on_key(shortcut(b'O'), request(Intent::Open))
             .on_key(shortcut(b'S'), cx.message(Message::Save))
             .on_key(shortcut(b'S').shift(), cx.message(Message::SaveAs))
+            .on_key(shortcut(b'F'), find(FindMessage::Open { replace: false }))
+            .on_key(shortcut(b'H'), find(FindMessage::Open { replace: true }))
+            .on_key(VirtualKey::Function(3), find(FindMessage::Next))
+            .on_key(
+                Shortcut::new(VirtualKey::Function(3)).shift(),
+                find(FindMessage::Previous),
+            )
             .child(bar)
+            .children(find_bar)
             .child(area)
             .child(status)
             .children(prompt);

@@ -296,8 +296,10 @@ Design rules:
   lines.
 - Controls are composites of public styled stacks and labels (`src/controls/`, one file per
   control). A new control touches one file and no internal match sites; do not add built-in node
-  kinds for controls. Theme color roles resolve at paint time; a stack with a click handler gives
-  its subtree a shared interaction state.
+  kinds for controls. `tests/controls.rs` compiles `src/controls` outside the crate, so a control
+  that reaches a private field or function fails the build (a submenu moves its item's key to its
+  popup with `Frame::take_key`). Theme color roles resolve at paint time; a stack with a click
+  handler gives its subtree a shared interaction state.
 - Layout rounding follows WinUI's `UseLayoutRounding`: padding, spacing, `Fill` shares
   (cumulative rounding), and centering offsets are whole device pixels in both measure and
   arrange; desired sizes round up; edges snap. Arranged widths then equal measured widths, so text
@@ -344,6 +346,17 @@ Design rules:
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
   UTF-8 bytes. IME uses IMM32 inline composition.
+- Text requests: `Context::select_text(id, range)` and `Context::replace_text(id, ranges, text)`
+  are queued like `focus` and resolved after it, in order, once the view and layout are current
+  (`Ui::resolve_requests`), against the first text field with the tag or inside it. They go
+  through the field's edit path (`Ui::edit`), so a replacement is the user's edit: one undo step
+  for every range (changes built from the end, so their offsets hold both ways), reported by
+  `on_change` and rejected by the declaration like typing. Ranges out of order or overlapping are
+  skipped and ranges already holding the text are left alone. Select reveals the whole range
+  (`reveal_text`) without moving focus. `TextField::on_select` reports the selection once per
+  batch for each field an edit touched, if it changed (`FieldState::reported`); a declaration
+  that moves it is not reported, since the app caused it. An unfocused field paints a non-empty
+  selection in `selection_inactive` roles, so a find bar's match stays visible.
 - A field holds its text as a `Rope` (`rope.rs`): an `Arc` list of `Arc<str>` pieces of about 4 KB,
   so an edit copies only the pieces it touches and clones share the rest. Ropes made from one
   another compare by skipping shared pieces, which finds the edited range without an edit hint.
@@ -353,19 +366,22 @@ Design rules:
   only at its boundary, and a rope under 8 KB is one piece.
 - Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`;
   dropping it cancels the future and discards its result if still queued, checked at delivery since
-  an earlier message in the batch may drop it) and `timer`; the free function `background` runs
-  work on another thread, so a task can start it after a timer and deliver one message. Every
-  delivered message rebuilds, lays out, and paints the view, so a cycle should deliver one message.
-  The single-threaded executor in `task.rs` runs on a clock the host passes to `Ui::tick`; the core
-  never reads the real clock, so tests use virtual instants. The Windows host ticks in each frame
-  and posts `WM_APP` from wakers to a message-only window that also owns the clipboard, so neither
-  depends on a declared window. For `Ui::deadline` it sets a high-resolution waitable timer that
-  the loop waits on with the message queue; window timers round to the 15.6 ms system tick and can
-  fire early, and once it fires the host sets it again even for the same deadline. Drop removed
-  futures outside executor borrows. A turn (`Ui::update`, `Ui::tick`) delivers the queued
-  messages, polls the tasks ready at its start once, and delivers their messages; work raised
-  meanwhile waits for the next turn and `Ui::busy` makes the host render again after pending
-  input, so a self-waking task or message chain cannot starve input or drawing.
+  an earlier message in the batch may drop it) and `timer`; the free function `background` runs work
+  on another thread, so a task can start it after a timer and deliver one message. Every delivered
+  message rebuilds, lays out, and paints the view, so a cycle should deliver one message. The
+  single-threaded executor in `task.rs` runs on a clock the host passes to `Ui::tick`; the core
+  never reads the real clock, so tests use virtual instants. The Windows host ticks once at the
+  start of each frame, before settling requests and drawing every window, and before drawing during
+  the modal size loop; drawing itself does not tick. After settling, it calls `Ui::sync_blink` so a
+  caret that a request or a new window moved blinks from its next deadline. It posts `WM_APP` from
+  wakers to a message-only window that also owns the clipboard, so neither depends on a declared
+  window. For `Ui::deadline` it sets a high-resolution waitable timer that the loop waits on with
+  the message queue; window timers round to the 15.6 ms system tick and can fire early, and once it
+  fires the host sets it again even for the same deadline. Drop removed futures outside executor
+  borrows. A turn (`Ui::update`, `Ui::tick`) delivers the queued messages, polls the tasks ready at
+  its start once, and delivers their messages; work raised meanwhile waits for the next turn and
+  `Ui::busy` makes the host render again after pending input, so a self-waking task or message chain
+  cannot starve input or drawing.
 - The Windows backend owns its window class, window procedure, and frame loop
   (`backend/windows/window.rs`), not windows-window: the host receives messages from
   `WM_NCCREATE`, and the loop renders after every message. It waits with
@@ -423,40 +439,41 @@ Design rules:
   unless End or a pointer hit puts it at the end of a wrapped line (upstream). Edits reveal the
   caret through enclosing scroll views after layout. Trailing spaces hang past the wrap width, as
   DirectWrite lays them out.
-- Text areas lay out a `Document` (`document.rs`): one DirectWrite layout per paragraph (split
-  after each newline; CRLF is one break; the trailing empty line DirectWrite adds after a break is
+- Text areas lay out a `Document` (`document.rs`): one DirectWrite layout per paragraph (split after
+  each newline; CRLF is one break; the trailing empty line DirectWrite adds after a break is
   dropped). An edit reshapes only the paragraphs between the unchanged head and tail; paint, hit
   testing, and navigation touch only the paragraphs they need. Paint culls to the scroll view clip.
   A width change keeps paragraphs laid out as one line no wider than the new width. Others wrap
   without shaping: each wrapped paragraph keeps its break opportunities (`Line::segments`: the
   advance up to each break and of the whitespace after it, from DirectWrite cluster metrics) and
   breaks them greedily as DirectWrite does. This applies only when every line has the font's own
-  line height (a taller fallback font, as for Myanmar, depends on which line it lands on), no tab
-  is present (its advance depends on its position), and no segment is wider than the box
-  (DirectWrite then breaks inside the word). Those paragraphs are shaped again. A wrapped
-  paragraph records the widths that make the same greedy comparisons (`Keeps`), and a chunk the
-  widths all its paragraphs keep, so a resize (`Document::at_width`, before any edit is applied)
-  shares whole chunks whose lines still fit and skips paragraphs whose breaks do not move. Debug
-  builds check predicted breaks against each layout shaped on demand.
-  Batches are split into runs of about 16 KB that at most 8 workers take in turn through
-  `windows_threading::for_each`; beyond about 8, DirectWrite contention adds CPU without saving
-  wall time. A large changed text is measured from the top: `Document::new` shapes about
-  `FIRST` (64 KB, counting each paragraph as 80 bytes, since a paragraph costs about 2 us apart
-  from its text) and estimates the rest from the measured height per byte; `Measured::end` is where
-  the unmeasured text starts. While a field is pending, each `Ui::tick` measures one `BATCH` (256
-  KB by the same count, 7-8.5 ms on 8 workers for prose and logs alike) and lays out again, and
-  `Ui::animating` stays true. Measured paragraphs never move; only the estimate changes. Queries
-  that reach unmeasured text (hit testing, paint, line moves, `lines`) measure up to it, so caret
-  and text reveals lay out again when their field was pending. An edit on a pending document first
-  measures past the change, so the unmeasured text is unchanged. A large change before a larger
-  measured tail is shaped fully and keeps the tail, as before; otherwise the tail is measured
-  again later. Dragging the scrollbar into the estimate measures up to it at once, and the thumb
-  can jump; a UIA client and Ctrl+End measure everything. A batch of more than 256
-  paragraphs keeps only line metrics, and `Document::layout` shapes a released paragraph again on
-  demand, keeping at most 256 layouts (oldest released first); a layout costs about 22 KB.
-  Paragraphs are grouped in chunks of about 256 with chunk-relative offsets, so an edit rebuilds
-  only the chunks it touches and shares the rest with the old document. Paragraph breaks are found
-  by a byte scan of the rope's pieces, not per character.
+  line height (a taller fallback font, as for Myanmar, depends on which line it lands on), no tab is
+  present (its advance depends on its position), and no segment is wider than the box (DirectWrite
+  then breaks inside the word). Those paragraphs are shaped again. A wrapped paragraph records the
+  widths that make the same greedy comparisons (`Keeps`), and a chunk the widths all its paragraphs
+  keep, so a resize (`Document::at_width`, before any edit is applied) shares whole chunks whose
+  lines still fit and skips paragraphs whose breaks do not move. Debug builds check predicted breaks
+  against each layout shaped on demand. Batches are split into runs of about 16 KB that at most 8
+  workers take in turn through `windows_threading::for_each`; beyond about 8, DirectWrite contention
+  adds CPU without saving wall time. A large changed text is measured from the top: `Document::new`
+  shapes about `FIRST` (64 KB, counting each paragraph as 80 bytes, since a paragraph costs about 2
+  us apart from its text) and estimates the rest from the measured height per byte; `Measured::end`
+  is where the unmeasured text starts. While a field is pending, each `Ui::tick` measures one
+  `BATCH` (256 KB by the same count, 7-8.5 ms on 8 workers for prose and logs alike) for the first
+  pending field across all windows, so more fields or windows do not add work per frame, and lays
+  out that window again; `Ui::animating` stays true. One paragraph is never split, so a single huge
+  paragraph is one batch however large. Measured paragraphs never move; only the estimate changes.
+  Queries that reach unmeasured text (hit testing, paint, line moves, `lines`) measure up to it, so
+  caret and text reveals lay out again when their field was pending. An edit on a pending document
+  first measures past the change, so the unmeasured text is unchanged. A large change before a
+  larger measured tail is shaped fully and keeps the tail, as before; otherwise the tail is measured
+  again later. Dragging the scrollbar into the estimate measures up to it at once, and the thumb can
+  jump; a UIA client and Ctrl+End measure everything. A batch of more than 256 paragraphs keeps only
+  line metrics, and `Document::layout` shapes a released paragraph again on demand, keeping at most
+  256 layouts (oldest released first); a layout costs about 22 KB. Paragraphs are grouped in chunks
+  of about 256 with chunk-relative offsets, so an edit rebuilds only the chunks it touches and
+  shares the rest with the old document. Paragraph breaks are found by a byte scan of the rope's
+  pieces, not per character.
 - Undo steps record their replacements (coalesced typing extends the last insertion) and the
   selection to restore, not copies of the text.
 - Fields select by unit: a double press selects a word (a run of whitespace or non-whitespace
@@ -575,7 +592,13 @@ Design rules:
   changes; one made while a file operation runs waits for it; a failure or a cancelled save drops
   the pending request, so a failure's alert is seen first; edits are rejected from choosing a
   file to open until it is read. Session end delivers the close request, but the app ends before
-  the prompt can be answered, so unsaved edits are lost.
+  the prompt can be answered, so unsaved edits are lost. `find.rs` is the find bar the same way:
+  it searches the `Rope` with Knuth-Morris-Pratt over characters (streamed across pieces, no
+  copy; without Match case each character compares by its single-character lowercase, so `ss`
+  does not match `ß`), Next searches from the selection's end and Previous before its start, both
+  wrapping. The app tracks the selection from `on_select` and moves it as soon as it selects a
+  match, so a second F3 in the same batch moves on. Replace replaces the selection only if it is
+  a match and then selects the next match in the predicted text; Replace All is one request.
 - Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the
   `test-ui` crate runs live UIA fixtures against real windows. Check that each new contract's
   tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo test -p test-ui`, and
@@ -846,7 +869,7 @@ Roadmap:
 | Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
 | Task Manager sample: Processes page with groups, process tree, flat view, search, column chooser, Details page, End task and End process tree, Ctrl+Space pause (live, demo, and replay data) | Parity with the Reactor sample; under review |
 | Editor sample, stage 1: one reliable file (`crates/samples/ui/editor`): open, edit, Save and Save As, dirty state, close with save, don't save, or cancel, encoding and line endings kept, unsupported data rejected, failures keep edits, changes by other programs noticed at save | Done; live check pending |
-| Editor stage 2: find and replace, caret and selection queries and commands, line and column status, wrap on and off (needs a `TextField` caret and selection API) | Next |
+| Editor stage 2: find and replace (Ctrl+F, Ctrl+H, F3, Shift+F3, match case, Replace All as one undo step) done on `select_text`, `replace_text`, and `on_select`; next line and column status, wrap on and off | In progress |
 | Editor stage 3: two documents with undo, selection, caret, and scroll kept when switching, without hidden editor trees (an app-owned document or session type) | Planned |
 | Editor stage 4: measured scale (prose, many short lines, one huge line, non-ASCII, mixed endings) and native behavior against Notepad | Planned |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |

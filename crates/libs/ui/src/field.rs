@@ -47,6 +47,8 @@ pub(crate) enum Edit {
     Commit(String),
     /// Replaces all of the text, as assistive technology sets a field's value.
     Replace(String),
+    /// Replaces each range with `text` in one undo step, as the application requests.
+    ReplaceRanges(Vec<Range<usize>>, String),
 }
 
 /// The result of applying an [`Edit`].
@@ -181,6 +183,9 @@ pub(crate) struct FieldState {
     pub composition: Option<Composition>,
     pub placeholder: Text,
     pub on_change: Option<Callback<Rope>>,
+    pub on_select: Option<Callback<Range<usize>>>,
+    /// The selection last reported to `on_select`.
+    pub reported: Range<usize>,
     /// Whether the field wraps, grows with its lines, and accepts newlines.
     pub multiline: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
@@ -245,6 +250,8 @@ impl FieldState {
             composition: None,
             placeholder: Text::new(String::new(), theme::BODY_SIZE),
             on_change: None,
+            on_select: None,
+            reported: 0..0,
             multiline: false,
             scroll: 0.0,
             painted: None,
@@ -262,16 +269,18 @@ impl FieldState {
     }
 
     /// Applies a declaration.
-    pub fn declare(
-        &mut self,
-        value: Rope,
-        placeholder: String,
-        on_change: Option<Callback<Rope>>,
-        multiline: bool,
-    ) {
+    pub fn declare(&mut self, data: TextFieldData) {
+        let TextFieldData {
+            value,
+            placeholder,
+            on_change,
+            on_select,
+            multiline,
+        } = data;
         self.placeholder
             .update(placeholder, theme::BODY_SIZE, None, Flow::Line, Vec::new());
         self.on_change = on_change;
+        self.on_select = on_select;
         if self.multiline != multiline {
             self.multiline = multiline;
             self.scroll = 0.0;
@@ -510,6 +519,10 @@ impl FieldState {
                     outcome.changed = true;
                 }
             }
+            Edit::ReplaceRanges(ranges, text) => {
+                outcome = self.commit_composition();
+                outcome.changed |= self.replace_ranges(ranges, &self.accept(&text));
+            }
             Edit::Commit(text) => {
                 self.composition = None;
                 self.stale = true;
@@ -605,6 +618,61 @@ impl FieldState {
         self.unit_origin = None;
         self.stale = true;
         self.edited = Some(Edited::Replaced);
+    }
+
+    /// Replaces the ranges that are in order, do not overlap, and end within the text, rounded
+    /// down to character boundaries, as one undo step, leaving the caret after the last
+    /// replacement. Returns whether the text changed.
+    fn replace_ranges(&mut self, ranges: Vec<Range<usize>>, text: &str) -> bool {
+        let mut kept: Vec<Range<usize>> = Vec::new();
+        for range in ranges {
+            let range =
+                floor_boundary(&self.text, range.start)..floor_boundary(&self.text, range.end);
+            if range.start <= range.end && kept.last().is_none_or(|last| last.end <= range.start) {
+                kept.push(range);
+            }
+        }
+        let changes: Vec<Change> = kept
+            .iter()
+            .rev()
+            .filter(|range| self.text.slice((*range).clone()) != text)
+            .map(|range| Change {
+                start: range.start,
+                removed: self.text.slice(range.clone()).into_owned(),
+                inserted: text.to_string(),
+            })
+            .collect();
+        if changes.is_empty() {
+            return false;
+        }
+        let mut edited = self.text.clone();
+        for change in &changes {
+            let range = change.start..change.start + change.removed.len();
+            edited = edited.replace(range, &change.inserted);
+        }
+        // The last replacement in the text is the first change, made from the end.
+        let first = &changes[0];
+        let shift: isize = changes[1..]
+            .iter()
+            .map(|change| change.inserted.len() as isize - change.removed.len() as isize)
+            .sum();
+        let caret = (first.start + first.inserted.len()).wrapping_add_signed(shift);
+        self.undo.push(Step {
+            changes,
+            anchor: self.anchor,
+            caret: self.caret,
+        });
+        self.redo.clear();
+        self.group = None;
+        self.text = edited;
+        self.caret = caret;
+        self.anchor = caret;
+        self.upstream = false;
+        self.column = None;
+        self.unit_origin = None;
+        self.stale = true;
+        self.edited = Some(Edited::Replaced);
+        true
     }
 
     /// The start of the cluster before the caret, or with `word`, of the word before it,

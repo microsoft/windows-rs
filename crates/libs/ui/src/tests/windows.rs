@@ -95,7 +95,7 @@ fn app(documents: &[u64]) -> Ui<App> {
 fn step(ui: &mut Ui<App>, step: Step) {
     ui.queue(step);
     ui.update();
-    if let Some(effects) = ui.resolve_focus() {
+    if let Some(effects) = ui.resolve_requests() {
         assert!(effects.calls.is_empty());
     }
     ui.prepare();

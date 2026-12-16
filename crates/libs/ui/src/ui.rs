@@ -22,6 +22,9 @@ pub(crate) struct Ui<C: Component> {
     blink_interval: Option<Duration>,
     /// The id passed to the last `Context::focus` call not yet resolved.
     focus_request: Cell<Option<&'static str>>,
+    text_requests: RefCell<Vec<TextRequest>>,
+    /// Text fields whose selection may have changed since it was last reported.
+    selections: Vec<(usize, NodeId)>,
     /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
     exit: Cell<bool>,
     /// File dialogs requested through `Context::choose_file` that the host has not yet taken.
@@ -29,6 +32,14 @@ pub(crate) struct Ui<C: Component> {
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
+}
+
+/// What resolving application requests leaves for the host.
+pub(crate) struct Requests {
+    /// Change and selection handlers to run without the host borrowed.
+    pub calls: Vec<Box<dyn FnOnce()>>,
+    /// Windows whose focused field committed its composition, so the IME must discard its own.
+    pub cancel: Vec<WindowId>,
 }
 
 /// A declared window: its retained tree, layout, and input.
@@ -128,6 +139,8 @@ impl<C: Component> Ui<C> {
             animate: false,
             blink_interval: None,
             focus_request: Cell::new(None),
+            text_requests: RefCell::default(),
+            selections: Vec::new(),
             exit: Cell::new(false),
             files: RefCell::default(),
             windows: Vec::new(),
@@ -138,6 +151,7 @@ impl<C: Component> Ui<C> {
             &ui.executor,
             &ui.queue,
             &ui.focus_request,
+            &ui.text_requests,
             &ui.exit,
             &ui.files,
         );
@@ -155,6 +169,8 @@ impl<C: Component> Ui<C> {
         }
         self.turn(now);
         self.prepare();
+        // One batch of measurement per tick, however many fields and windows are measuring.
+        let mut batch = true;
         for w in 0..self.windows.len() {
             self.sync_tip(w);
             if self.windows[w].tip.id.is_some() && !self.windows[w].tip.shown {
@@ -171,7 +187,7 @@ impl<C: Component> Ui<C> {
                 }
             }
             if self.windows[w].measuring {
-                self.measure(w);
+                self.measure(w, &mut batch);
             }
             if self.windows[w].gliding {
                 self.glide(w);
@@ -179,6 +195,15 @@ impl<C: Component> Ui<C> {
             if self.windows[w].fading || self.windows[w].redraw {
                 self.windows[w].stale_frame = true;
             }
+        }
+        self.sync_blink();
+    }
+
+    /// Brings each window's caret blink up to date with its focus and the clock, without running
+    /// tasks. Requests settled after a tick can move the caret, so the host calls this before
+    /// waiting, to wait for the blink's next deadline.
+    pub fn sync_blink(&mut self) {
+        for w in 0..self.windows.len() {
             let caret = self.blinking_caret(w);
             if self.windows[w].blink.tick(caret, self.executor.now()) {
                 self.windows[w].stale_frame = true;
@@ -278,6 +303,7 @@ impl<C: Component> Ui<C> {
                 &self.executor,
                 &self.queue,
                 &self.focus_request,
+                &self.text_requests,
                 &self.exit,
                 &self.files,
             );
@@ -334,7 +360,7 @@ impl<C: Component> Ui<C> {
     }
 
     /// Whether an animation needs another frame as soon as the display can show it, or text is
-    /// still being measured, a batch each tick.
+    /// still being measured, a batch each tick across all windows.
     pub fn animating(&self) -> bool {
         (self.windows.iter()).any(|window| {
             window.gliding
@@ -344,27 +370,35 @@ impl<C: Component> Ui<C> {
         })
     }
 
-    /// Measures the next batch of each text field's text not measured yet, and lays out again,
-    /// since the estimated height of the rest changes. A query can measure the rest of a text
-    /// after layout, so a window that was measuring is laid out again even if nothing is left.
-    fn measure(&mut self, w: usize) {
-        fn walk(node: &Node) -> bool {
+    /// Measures the next batch of the first text field in the window whose text is not measured
+    /// yet, if `batch` is still set, and lays out again, since the estimated height of the rest
+    /// changes. Fields after it wait for later ticks. A query can measure the rest of a text after
+    /// layout, so a window whose fields are all measured is laid out again.
+    fn measure(&mut self, w: usize, batch: &mut bool) {
+        fn walk(node: &Node, batch: &mut bool, measured: &mut bool) -> bool {
             let mut measuring = false;
             if let NodeKind::TextField(field) = &node.kind
                 && field.measuring()
             {
-                field.measure();
+                if std::mem::take(batch) {
+                    field.measure();
+                    *measured = true;
+                }
                 measuring = field.measuring();
             }
             for child in &node.children {
-                measuring |= walk(child);
+                measuring |= walk(child, batch, measured);
             }
             measuring
         }
+        let mut measured = false;
         let window = &mut self.windows[w];
-        window.measuring = window.root.as_ref().is_some_and(walk);
-        window.stale_layout = true;
-        self.layout(w);
+        window.measuring =
+            (window.root.as_ref()).is_some_and(|root| walk(root, batch, &mut measured));
+        if measured || !window.measuring {
+            window.stale_layout = true;
+            self.layout(w);
+        }
     }
 
     /// Moves gliding viewports to their offsets for the current time.
@@ -552,7 +586,33 @@ impl<C: Component> Ui<C> {
                 }
             }
         }
+        self.report_selections(&mut effects);
         effects
+    }
+
+    /// Reports each edited field's selection to its `on_select` handler if it changed.
+    fn report_selections(&mut self, effects: &mut Effects) {
+        for (w, id) in std::mem::take(&mut self.selections) {
+            let Some(Node {
+                kind: NodeKind::TextField(field),
+                ..
+            }) = self
+                .windows
+                .get_mut(w)
+                .and_then(|window| window.root.as_mut()?.find_mut(id))
+            else {
+                continue;
+            };
+            let selection = field.selection();
+            if field.reported != selection {
+                field.reported = selection.clone();
+                if let Some(callback) = field.on_select.clone() {
+                    effects
+                        .calls
+                        .push(Box::new(move || callback.call(selection)));
+                }
+            }
+        }
     }
 
     /// Reports the start of a drag on a stack in a fit group with the widest natural width in
@@ -697,23 +757,86 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Resolves a `Context::focus` request against the current view and layout, or returns
-    /// `None` if there is none. The caller handles the effects as for [`event`](Self::event).
-    pub fn resolve_focus(&mut self) -> Option<Effects> {
+    /// Resolves `Context::focus` and text requests against the current view and layout, or
+    /// returns `None` if there are none.
+    pub fn resolve_requests(&mut self) -> Option<Requests> {
         if self.exit.get() {
             return None;
         }
-        let tag = self.focus_request.take()?;
+        let tag = self.focus_request.take();
+        let text = std::mem::take(&mut *self.text_requests.borrow_mut());
+        if tag.is_none() && text.is_empty() {
+            return None;
+        }
         let mut effects = Effects::default();
+        let mut cancel = Vec::new();
         self.prepare();
+        // Each request records the window it resolved in, so a composition it commits is
+        // cancelled in that window's IME and no other.
+        let mut cancelled = |ui: &Self, w: Option<usize>, effects: &mut Effects| {
+            if std::mem::take(&mut effects.cancel_composition)
+                && let Some(w) = w
+                && !cancel.contains(&ui.windows[w].id)
+            {
+                cancel.push(ui.windows[w].id);
+            }
+        };
+        if let Some(tag) = tag {
+            let w = self.resolve_focus(tag, &mut effects);
+            cancelled(self, w, &mut effects);
+        }
+        for request in text {
+            let w = self.resolve_text(request, &mut effects);
+            cancelled(self, w, &mut effects);
+        }
+        self.report_selections(&mut effects);
+        Some(Requests {
+            calls: effects.calls,
+            cancel,
+        })
+    }
+
+    /// Applies a `Context::select_text` or `Context::replace_text` request to the first text
+    /// field in any window that has the tag or is inside an element with it.
+    fn resolve_text(&mut self, request: TextRequest, effects: &mut Effects) -> Option<usize> {
+        let tag = match &request {
+            TextRequest::Select(tag, _) | TextRequest::Replace(tag, ..) => *tag,
+        };
+        let found = self
+            .windows
+            .iter()
+            .enumerate()
+            .find_map(|(w, window)| Some((w, window.root.as_ref()?.field_tagged(tag)?)));
+        let (w, id) = found?;
+        match request {
+            TextRequest::Select(_, range) => {
+                for (offset, extend) in [(range.start, false), (range.end, true)] {
+                    let point = Edit::Point {
+                        offset,
+                        upstream: false,
+                        extend,
+                        unit: Unit::Char,
+                    };
+                    self.edit(w, id, Some(point), effects);
+                }
+                self.reveal_text(w, id, range);
+            }
+            TextRequest::Replace(_, ranges, text) => {
+                self.edit(w, id, Some(Edit::ReplaceRanges(ranges, text)), effects);
+            }
+        }
+        self.windows[w].stale_frame = true;
+        Some(w)
+    }
+
+    /// Returns the window that has the element.
+    fn resolve_focus(&mut self, tag: &'static str, effects: &mut Effects) -> Option<usize> {
         let found = self.windows.iter().enumerate().find_map(|(w, window)| {
             let root = window.root.as_ref().unwrap();
             let scope = root.top_popup().map_or(root, |(_, content)| content);
             Some((w, scope.focusable_tagged(tag)?))
         });
-        let Some((w, target)) = found else {
-            return Some(effects);
-        };
+        let (w, target) = found?;
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let focused = window.input.focused;
@@ -723,11 +846,11 @@ impl<C: Component> Ui<C> {
             window.blink.restart();
             window.stale_frame = true;
             if let Some(id) = focused.filter(|id| *id != target) {
-                self.edit(w, id, None, &mut effects);
+                self.edit(w, id, None, effects);
             }
         }
         self.reveal(w, target);
-        Some(effects)
+        Some(w)
     }
 
     /// Opens or closes a popup. Opening places its content against `at`, or against the anchor
@@ -858,6 +981,9 @@ impl<C: Component> Ui<C> {
         else {
             return;
         };
+        if !self.selections.contains(&(w, id)) {
+            self.selections.push((w, id));
+        }
         let outcome = match edit {
             Some(edit) => {
                 window.caret_reveal = Some(id);
@@ -1109,6 +1235,7 @@ impl<C: Component> Ui<C> {
                 &self.executor,
                 &self.queue,
                 &self.focus_request,
+                &self.text_requests,
                 &self.exit,
                 &self.files,
             );

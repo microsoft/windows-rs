@@ -190,7 +190,7 @@ fn content(items: Vec<MenuItem>) -> Element {
         .into()
 }
 
-fn entry(item: MenuItem, indent: bool) -> Element {
+fn entry(mut item: MenuItem, indent: bool) -> Element {
     if item.separator {
         let line = row()
             .width(Length::Fill(1.0))
@@ -244,13 +244,16 @@ fn entry(item: MenuItem, indent: bool) -> Element {
         .role(Role::MenuItem(item.checked))
         // Named by its text alone, not its shortcut.
         .name(item.text);
-    let mut stack = item.frame.apply(stack);
+    // A submenu's popup is the menu's child, so it takes the item's key and keeps its open state
+    // with it.
+    let key = item.submenu.as_ref().and_then(|_| item.frame.take_key());
+    let stack = item.frame.apply(stack);
     let Some(items) = item.submenu else {
         return stack;
     };
-    // The popup is the menu's child, so it takes the item's key and keeps its open state with it.
-    let key = stack.key.take();
-    let mut popup: Element = popup_with(stack, move || content(items)).beside().into();
-    popup.key = key;
-    popup
+    let popup = popup_with(stack, move || content(items)).beside();
+    match key {
+        Some(key) => popup.key(key).into(),
+        None => popup.into(),
+    }
 }

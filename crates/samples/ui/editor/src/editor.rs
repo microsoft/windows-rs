@@ -3,9 +3,14 @@
 //! without windows or threads.
 
 use super::file::{Expect, ReadError, Stamp, WriteError};
+use super::find::{Find, FindMessage};
 use super::text::{Decoded, Format};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use windows_ui::Rope;
+
+/// The id of the document's text area.
+pub const EDITOR: &str = "editor";
 
 /// A request that discards the document, so it asks to save unsaved changes first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +29,8 @@ pub enum Purpose {
 #[derive(Clone, Debug)]
 pub enum Message {
     Edit(Rope),
+    Selected(Range<usize>),
+    Find(FindMessage),
     Request(Intent),
     Save,
     SaveAs,
@@ -49,7 +56,11 @@ pub enum Effect {
         format: Format,
         expect: Expect,
     },
-    Focus,
+    Focus(&'static str),
+    /// Selects a range in a text field and scrolls it into view.
+    Select(&'static str, Range<usize>),
+    /// Replaces ranges of the document as one undo step.
+    Replace(Vec<Range<usize>>, String),
     Exit,
 }
 
@@ -124,6 +135,9 @@ fn empty() -> Decoded {
 pub struct Editor {
     pub document: Document,
     pub prompt: Option<Prompt>,
+    pub find: Find,
+    /// The document's selection as the text area last reported it, or as a search moved it.
+    selection: Range<usize>,
     busy: Busy,
     /// The intent to carry out once the current operation or prompt is done.
     next: Option<Intent>,
@@ -134,6 +148,8 @@ impl Default for Editor {
         Self {
             document: Document::new(0, None, empty(), Expect::Any),
             prompt: None,
+            find: Find::default(),
+            selection: 0..0,
             busy: Busy::Idle,
             next: None,
         }
@@ -166,6 +182,14 @@ impl Editor {
                     self.document.text = text;
                 }
                 Vec::new()
+            }
+            Message::Selected(selection) => {
+                self.selection = selection;
+                Vec::new()
+            }
+            Message::Find(message) => {
+                self.find
+                    .step(message, &self.document.text, &mut self.selection)
             }
             Message::Request(intent) => self.request(intent),
             Message::Save => self.save(),
@@ -232,12 +256,12 @@ impl Editor {
                 let mut effects = match result {
                     Ok((decoded, stamp)) => {
                         let expect = Expect::Unchanged(stamp);
-                        self.document = Document::new(id, Some(path), decoded, expect);
-                        vec![Effect::Focus]
+                        self.show(Document::new(id, Some(path), decoded, expect));
+                        vec![Effect::Focus(EDITOR)]
                     }
                     Err(ReadError::NotFound) if create => {
-                        self.document = Document::new(id, Some(path), empty(), Expect::Missing);
-                        vec![Effect::Focus]
+                        self.show(Document::new(id, Some(path), empty(), Expect::Missing));
+                        vec![Effect::Focus(EDITOR)]
                     }
                     Err(error) => {
                         let error = match error {
@@ -301,8 +325,13 @@ impl Editor {
     fn perform(&mut self, intent: Intent) -> Vec<Effect> {
         match intent {
             Intent::New => {
-                self.document = Document::new(self.document.id + 1, None, empty(), Expect::Any);
-                vec![Effect::Focus]
+                self.show(Document::new(
+                    self.document.id + 1,
+                    None,
+                    empty(),
+                    Expect::Any,
+                ));
+                vec![Effect::Focus(EDITOR)]
             }
             Intent::Open => {
                 self.busy = Busy::Choosing(Purpose::Open);
@@ -310,6 +339,12 @@ impl Editor {
             }
             Intent::Exit => vec![Effect::Exit],
         }
+    }
+
+    /// Replaces the document. Its text area is new, with the caret at the start.
+    fn show(&mut self, document: Document) {
+        self.document = document;
+        self.selection = 0..0;
     }
 
     fn resume(&mut self) -> Vec<Effect> {
@@ -374,7 +409,7 @@ mod tests {
         editor.start(path.clone());
         let decoded = decode(text.as_bytes()).unwrap();
         let effects = editor.step(Message::Read(path.clone(), Ok((decoded, some_stamp()))));
-        assert_eq!(effects, [Effect::Focus]);
+        assert_eq!(effects, [Effect::Focus(EDITOR)]);
         (editor, path)
     }
 
@@ -536,7 +571,7 @@ mod tests {
 
         let decoded = decode(b"b\r\nc\nd\n").unwrap();
         let effects = editor.step(Message::Read(path.clone(), Ok((decoded, some_stamp()))));
-        assert_eq!(effects, [Effect::Focus]);
+        assert_eq!(effects, [Effect::Focus(EDITOR)]);
         let document = &editor.document;
         assert_eq!(document.text, "b\nc\nd\n");
         assert!(!document.dirty);
@@ -602,7 +637,7 @@ mod tests {
         let path = PathBuf::from("new.txt");
         assert_eq!(editor.start(path.clone()), [Effect::Read(path.clone())]);
         let effects = editor.step(Message::Read(path.clone(), Err(ReadError::NotFound)));
-        assert_eq!(effects, [Effect::Focus]);
+        assert_eq!(effects, [Effect::Focus(EDITOR)]);
         assert_eq!(editor.document.name(), "new.txt");
         editor.step(Message::Edit("a".into()));
         assert!(matches!(

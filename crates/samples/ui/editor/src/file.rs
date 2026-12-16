@@ -83,12 +83,16 @@ pub fn write(path: &Path, bytes: &[u8], expect: Expect) -> Result<Stamp, WriteEr
     }
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let temp = path.with_file_name(format!("{name}.{}.tmp", std::process::id()));
-    let result = File::create_new(&temp)
-        .and_then(|mut file| {
-            file.write_all(bytes)?;
-            file.sync_all()
-        })
-        .and_then(|()| std::fs::rename(&temp, path));
+    // A file already at the temporary path belongs to someone else, so only a temporary this
+    // save created is removed when the save fails.
+    let mut file = File::create_new(&temp).map_err(failed)?;
+    let result = file
+        .write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .and_then(|()| {
+            drop(file);
+            std::fs::rename(&temp, path)
+        });
     if let Err(error) = result {
         _ = std::fs::remove_file(&temp);
         return Err(failed(error));
@@ -167,6 +171,18 @@ mod tests {
 
         assert_eq!(read(&folder.join("none.txt")), Err(ReadError::NotFound));
         assert!(matches!(read(&path), Err(ReadError::Failed(_))));
+
+        // A file another program left at the temporary path stays, as does the target.
+        let path = folder.join("taken.txt");
+        std::fs::write(&path, b"old").unwrap();
+        let temp = folder.join(format!("taken.txt.{}.tmp", std::process::id()));
+        std::fs::write(&temp, b"theirs").unwrap();
+        assert!(matches!(
+            write(&path, b"new", Expect::Any),
+            Err(WriteError::Failed(_))
+        ));
+        assert_eq!(std::fs::read(&temp).unwrap(), b"theirs");
+        assert_eq!(std::fs::read(&path).unwrap(), b"old");
         std::fs::write(folder.join("bin"), b"\0").unwrap();
         assert!(
             matches!(read(&folder.join("bin")), Err(ReadError::Failed(e)) if e.contains("NUL"))

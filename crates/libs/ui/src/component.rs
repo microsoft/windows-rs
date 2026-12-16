@@ -151,6 +151,12 @@ impl<C: Component> ViewContext<C> {
     }
 }
 
+/// A `Context::select_text` or `Context::replace_text` request for a field's id.
+pub(crate) enum TextRequest {
+    Select(&'static str, Range<usize>),
+    Replace(&'static str, Vec<Range<usize>>, String),
+}
+
 /// Starts work whose results return to a component as messages.
 ///
 /// Tasks run on the window's UI thread, so their futures need not be `Send`. Timers follow the
@@ -159,6 +165,7 @@ pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     sink: Sink<C::Message>,
     focus: &'a Cell<Option<&'static str>>,
+    text: &'a RefCell<Vec<TextRequest>>,
     exit: &'a Cell<bool>,
     files: &'a FileRequests,
 }
@@ -168,6 +175,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         executor: &'a Executor,
         queue: &Queue<C::Message>,
         focus: &'a Cell<Option<&'static str>>,
+        text: &'a RefCell<Vec<TextRequest>>,
         exit: &'a Cell<bool>,
         files: &'a FileRequests,
     ) -> Self {
@@ -175,6 +183,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             executor,
             sink: sink(queue),
             focus,
+            text,
             exit,
             files,
         }
@@ -196,6 +205,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             executor: self.executor,
             sink: Rc::new(move |message, live| sink(map(message), live)),
             focus: self.focus,
+            text: self.text,
             exit: self.exit,
             files: self.files,
         }
@@ -214,6 +224,36 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// that finds nothing is dropped.
     pub fn focus(&self, id: &'static str) {
         self.focus.set(Some(id));
+    }
+
+    /// Selects `range` in the text field with this [id](Framed::id), or the first one inside an
+    /// element with it, and scrolls the range into view, once the view and layout are up to
+    /// date. Focus does not move. Offsets are UTF-8 bytes in the field's text, rounded down to
+    /// character boundaries and clamped to its end.
+    ///
+    /// Text requests apply in order after a [`focus`](Self::focus) request, and one that finds no
+    /// field is dropped.
+    pub fn select_text(&self, id: &'static str, range: Range<usize>) {
+        self.text.borrow_mut().push(TextRequest::Select(id, range));
+    }
+
+    /// Replaces each of `ranges` with `text` in a text field, found as for
+    /// [`select_text`](Self::select_text), as one undo step. The edit is the user's: the field
+    /// reports the new text to its [`on_change`](TextField::on_change) handler and the next
+    /// declaration decides the text. The caret follows the last replacement.
+    ///
+    /// Ranges are offsets in the field's text when the request applies, which follows any earlier
+    /// request. They must be in order and not overlap; a range that overlaps the one before it
+    /// is skipped. A text area normalizes line breaks in `text`, and a single-line field takes
+    /// its first line.
+    pub fn replace_text(
+        &self,
+        id: &'static str,
+        ranges: impl IntoIterator<Item = Range<usize>>,
+        text: impl Into<String>,
+    ) {
+        let request = TextRequest::Replace(id, ranges.into_iter().collect(), text.into());
+        self.text.borrow_mut().push(request);
     }
 
     /// Runs a future and delivers its output as a message. Dropping the returned task cancels

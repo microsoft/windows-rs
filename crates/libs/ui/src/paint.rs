@@ -559,7 +559,14 @@ fn paint_field(
         }
 
         let selection = field.selection();
-        if active && field.composition.is_none() {
+        // Without focus the selection stays visible in a muted color, as it does while another
+        // element searches the field.
+        let (fill, text) = if active {
+            (palette.accent, palette.text_on_accent)
+        } else {
+            (palette.selection_inactive, palette.selection_inactive_text)
+        };
+        if field.composition.is_none() && !selection.is_empty() {
             for (paragraph, layout) in &paragraphs {
                 let start = selection.start.max(paragraph.start);
                 let end = selection.end.min(paragraph.start + layout.text().len());
@@ -570,9 +577,9 @@ fn paint_field(
                 let range = start - paragraph.start..end - paragraph.start;
                 for rect in layout.range_bounds(range) {
                     let rect = rect.offset(origin.x, origin.y);
-                    surface.fill(rect, 0.0, palette.accent);
+                    surface.fill(rect, 0.0, fill);
                     surface.clip(rect, &mut || {
-                        surface.text(origin, layout, palette.text_on_accent, &[]);
+                        surface.text(origin, layout, text, &[]);
                     });
                 }
             }

@@ -148,6 +148,7 @@ pub(crate) struct TextFieldData {
     pub value: Rope,
     pub placeholder: String,
     pub on_change: Option<Callback<Rope>>,
+    pub on_select: Option<Callback<Range<usize>>>,
     pub multiline: bool,
 }
 
@@ -351,6 +352,12 @@ impl Frame {
         element.min_height = self.min_height.unwrap_or(element.min_height);
         element.max_width = self.max_width.unwrap_or(element.max_width);
         element
+    }
+
+    /// Takes the key, for a control whose outermost element is not the one it applies the frame
+    /// to. A menu item with a submenu applies its frame to the item and keys the popup around it.
+    pub fn take_key(&mut self) -> Option<Key> {
+        self.key.take()
     }
 
     fn build(self, kind: Kind) -> Element {
@@ -1482,6 +1489,7 @@ pub fn text_field(value: impl Into<Rope>) -> TextField {
             value: value.into(),
             placeholder: String::new(),
             on_change: None,
+            on_select: None,
             multiline: false,
         },
     }
@@ -1512,6 +1520,15 @@ impl TextField {
         self.data.on_change = Some(Callback::new(move |text: Rope| {
             callback.call(T::from(text));
         }));
+        self
+    }
+
+    /// Sets the handler that receives the selection, as UTF-8 byte offsets in the field's text,
+    /// when input or a [`Context::select_text`] or [`Context::replace_text`] request changes
+    /// it. An empty range is the caret. A declaration that changes the text, such as one that
+    /// rejects an edit or shortens the text, does not report the selection it moves.
+    pub fn on_select(mut self, callback: Callback<Range<usize>>) -> Self {
+        self.data.on_select = Some(callback);
         self
     }
 }
