@@ -200,7 +200,7 @@ impl File {
                 0x2b => unused_method_spec.len = len,
                 0x2c => unused_generic_param_constraint.len = len,
                 _ => return None,
-            };
+            }
         }
 
         let tables = &result.tables;

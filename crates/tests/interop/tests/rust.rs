@@ -25,6 +25,15 @@ use windows_core::*;
 include!(concat!(env!("OUT_DIR"), "/client.rs"));
 include!(concat!(env!("OUT_DIR"), "/fixtures.rs"));
 
+/// Returns the reference count after a balanced `AddRef` and `Release`.
+fn ref_count<T: Interface>(object: &T) -> u32 {
+    let unknown: &IUnknown = unsafe { core::mem::transmute(object) };
+    unsafe {
+        (unknown.vtable().AddRef)(unknown.as_raw());
+        (unknown.vtable().Release)(unknown.as_raw())
+    }
+}
+
 fn run(name: &str, namespace: &str) {
     let Some(test) = fixture_client(name) else {
         return;

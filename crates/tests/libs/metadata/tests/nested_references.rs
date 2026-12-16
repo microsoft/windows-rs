@@ -1,4 +1,4 @@
-use windows_metadata::{reader::*, writer, *};
+use windows_metadata::{reader::*, *};
 
 fn output(name: &str) -> std::path::PathBuf {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -86,6 +86,15 @@ fn assert_scope(field: Field, namespace: &str, names: &[&str]) {
     assert_eq!(reference.name(), names[0]);
     assert_eq!(reference.namespace(), namespace);
     assert!(matches!(reference.scope(), ResolutionScope::Module(_)));
+}
+
+fn nested_recursive<'a>(index: &'a Index, ty: TypeDef<'a>) -> Vec<TypeDef<'a>> {
+    let mut out = Vec::new();
+    for inner in index.nested(ty) {
+        out.push(inner);
+        out.extend(nested_recursive(index, inner));
+    }
+    out
 }
 
 fn assert_references(index: &Index, a_namespace: &str, b_namespace: &str, deep_type: &Type) {
@@ -192,8 +201,7 @@ fn nested_references_survive_architecture_merge() {
         let a = index.expect("Test", "A");
         assert_eq!(a.arches(), bits);
         assert!(
-            index
-                .nested_recursive(a)
+            nested_recursive(&index, a)
                 .iter()
                 .all(|child| child.arches() == bits)
         );

@@ -1,5 +1,5 @@
 use bindings::*;
-use std::mem::{align_of, size_of, transmute};
+use std::mem::transmute;
 use windows_numerics::{Matrix3x2, Matrix4x4, Rect, Vector2, Vector3, Vector4};
 
 #[expect(nonstandard_style, clippy::upper_case_acronyms)]

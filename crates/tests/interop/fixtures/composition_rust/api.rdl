@@ -1,0 +1,58 @@
+use Windows::Foundation::Metadata::*;
+
+#[winrt]
+mod CompositionRust {
+    // A composable base class implemented in Rust, so that each client can derive from it.
+    #[unsealed]
+    #[Composable(IBaseFactory, Public, 1)]
+    #[Static(IBaseStatics, 1)]
+    class Base {
+        IBase,
+        #[Overridable]
+        IBaseOverrides,
+        #[Protected]
+        IBaseProtected,
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBase {
+        #[get]
+        Value: i32;
+
+        // Calls the overridable `Name` through the outer object, so a derived override wins.
+        fn Describe(&self) -> String;
+
+        // Queries the outer object for `IStringable`, which only a derived class implements.
+        fn Stringify(&self) -> String;
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseOverrides {
+        fn Name(&self) -> String;
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseProtected {
+        fn Doubled(&self) -> i32;
+    }
+
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseFactory {
+        fn CreateInstance(&self, #[in] outer: Object, #[out] inner: &mut Object) -> Base;
+        fn WithValue(
+            &self, #[in] value: i32, #[in] outer: Object, #[out] inner: &mut Object
+        ) -> Base;
+    }
+
+    // The number of live `Base` objects, so clients can check that derived objects are released.
+    #[ExclusiveTo(Base)]
+    #[guid(auto)]
+    interface IBaseStatics {
+        #[get]
+        Instances: i32;
+    }
+}

@@ -386,7 +386,10 @@ macro_rules! __implement_decl {
         { [$($gp:ident),*] { $($wc:tt)* } [$($const:tt)?] [$($compose:ident)?] [$agile:literal] $vis:vis $name:ident $impl_name:ident }
         $first:ty
     ) => {
-        impl<$($gp),*> $crate::Compose for $name<$($gp),*> where $($wc)* {
+        // SAFETY: `ComCell::compose` returns the identity of a new object that owns the slot,
+        // delegates unrecognized queries to it, and releases it on destruction. The object is
+        // agile because it is `Send` and `Sync` and the slot's contents must be agile.
+        unsafe impl<$($gp),*> $crate::Compose for $name<$($gp),*> where $($wc)* {
             unsafe fn compose<'a>(
                 implementation: Self,
             ) -> ($crate::IInspectable, &'a mut ::core::option::Option<$crate::IInspectable>) {
@@ -395,6 +398,19 @@ macro_rules! __implement_decl {
                     let this = $crate::Interface::as_raw(&identity) as *mut $impl_name<$($gp),*>;
                     $crate::imp::ComCell::compose::<$first>(&raw mut (*this).__com, identity)
                 }
+            }
+        }
+
+        impl<$($gp),*> $impl_name<$($gp),*> where $($wc)* {
+            /// Queries the inner object of the composed base class for an interface.
+            ///
+            /// Methods of the requested interface run the base class's implementation, not this
+            /// object's overrides, so an override can extend the base behavior. Request the
+            /// interface that declares the method: other methods on the result, such as class
+            /// methods from overridable interfaces, query the outer object and can reach an override.
+            #[allow(dead_code)]
+            pub fn base<__I: $crate::ComposableInterface>(&self) -> $crate::Result<__I> {
+                self.__com.base()
             }
         }
     };

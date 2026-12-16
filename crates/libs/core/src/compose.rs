@@ -44,6 +44,22 @@ impl ComposeBase {
     }
 }
 
+/// A composable class, or an instance interface declared by one, that an inner object returns
+/// counted on its outer object.
+///
+/// `windows-bindgen` implements this trait for composable classes and their exclusive instance
+/// interfaces, including overridable and protected interfaces. The base calls of
+/// `#[implement(..., Compose = true)]` objects require it: the inner object may answer other
+/// interfaces, such as `IUnknown` or `IWeakReferenceSource`, with references that do not keep the
+/// outer object alive.
+///
+/// # Safety
+///
+/// `Self` must be a composable class or an interface that is exclusive to and implemented by a
+/// composable class. Composable implementations count references to these interfaces on the
+/// outer object, as COM aggregation requires.
+pub unsafe trait ComposableInterface: Interface {}
+
 /// A trait used to support aggregation (composition) of WinRT runtime classes.
 ///
 /// Composable WinRT factory methods take an "outer" `IInspectable` (the controlling
@@ -53,8 +69,15 @@ impl ComposeBase {
 ///
 /// The `windows-implement` proc macro implements this trait for types marked with
 /// `#[implement(..., Compose = true)]`. The first interface must derive from `IInspectable`.
+///
+/// # Safety
+///
+/// `compose` must return the identity of a newly allocated object that owns the returned slot,
+/// delegates unrecognized queries to the slot's contents, and releases them on destruction. The
+/// identity must be agile: it and every interface it returns from `QueryInterface` must be safe to
+/// call from any thread, since a composable base may call them from any thread.
 #[doc(hidden)]
-pub trait Compose: Sized {
+pub unsafe trait Compose: Sized {
     /// Returns the outer `IInspectable` for `implementation` together with a mutable
     /// reference to the slot where the runtime should write back the inner non-delegating
     /// `IInspectable`.

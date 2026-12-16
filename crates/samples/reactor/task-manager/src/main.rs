@@ -1193,7 +1193,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .title("Task Manager")
             .client_size(1250.0, 800.0),
     )?;
-    if let Some(error) = outcome.0.lock().unwrap().take() {
+    let error = outcome.0.lock().unwrap().take();
+    if let Some(error) = error {
         return Err(error.into());
     }
     Ok(())

@@ -1,5 +1,5 @@
 #![cfg(windows)]
-use test_implement::{byte, *};
+use test_implement::*;
 use windows_core::*;
 
 #[implement(IBufferByteAccess)]

@@ -4,7 +4,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 use windows_animation::*;
-use windows_canvas::Brush;
 use windows_canvas::*;
 use windows_reactor::{
     App, Component, ComponentContext, SystemBackdrop, View, ViewContext, WindowVisuals,

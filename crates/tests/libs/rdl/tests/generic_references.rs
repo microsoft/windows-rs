@@ -27,7 +27,7 @@ fn generic_type_refs_use_assembly_scope() {
     let instance = [blob.read_u8(), blob.read_u8()];
     let reference: TypeDefOrRef = blob.decode();
     let arguments: Vec<u8> = (0..3).map(|_| blob.read_u8()).collect();
-    drop(blob);
+    assert!(blob.is_empty());
 
     // HASTHIS, one parameter, VALUETYPE return (EventRegistrationToken).
     assert_eq!(header, [0x20, 1, 0x11]);

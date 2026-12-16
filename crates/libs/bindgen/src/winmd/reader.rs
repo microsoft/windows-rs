@@ -145,6 +145,7 @@ pub struct Reader {
     namespaces: HashMap<&'static str, Namespace>,
     project_numerics: bool,
     legacy: bool,
+    open_composable: OnceLock<HashSet<TypeDef>>,
 }
 
 impl Reader {
@@ -190,6 +191,7 @@ impl Reader {
             namespaces: HashMap::default(),
             project_numerics,
             legacy,
+            open_composable: OnceLock::new(),
         };
 
         for namespace in index.namespaces() {
@@ -205,6 +207,53 @@ impl Reader {
         }
 
         reader
+    }
+
+    /// Whether other classes can derive from the composable class: it or a class derived from it
+    /// has a composable factory with at least one constructor.
+    pub fn is_open_composable(&self, def: TypeDef) -> bool {
+        self.open_composable
+            .get_or_init(|| {
+                let mut open = HashSet::default();
+                for namespace in self.index.namespaces() {
+                    for (_, item) in self.index.namespace_items(namespace) {
+                        let Item::Type(mut def) = item else {
+                            continue;
+                        };
+                        if def.category() != TypeCategory::Class || !self.has_constructors(def) {
+                            continue;
+                        }
+                        while open.insert(def) {
+                            let extends = def.extends().unwrap();
+                            if extends == (TypeName::Object.0, TypeName::Object.1) {
+                                break;
+                            }
+                            let Type::Class(base) =
+                                self.unwrap_type_name(extends.namespace(), extends.name())
+                            else {
+                                panic!("type not found: {extends:?}");
+                            };
+                            def = base.def;
+                        }
+                    }
+                }
+                open
+            })
+            .contains(&def)
+    }
+
+    fn has_constructors(&self, def: TypeDef) -> bool {
+        def.attributes()
+            .filter(|attribute| attribute.name() == "ComposableAttribute")
+            .flat_map(|attribute| attribute.value())
+            .any(|(_, arg)| {
+                let Value::TypeName(tn) = arg else {
+                    return false;
+                };
+                self.index
+                    .get_item(&tn.namespace, &tn.name)
+                    .any(|item| matches!(item, Item::Type(factory) if factory.methods().next().is_some()))
+            })
     }
 
     fn members<'a>(&self, namespace: &'static str, ns: &'a Namespace) -> &'a Members {

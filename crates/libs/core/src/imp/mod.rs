@@ -13,6 +13,7 @@ mod can_into;
 #[cfg(windows_cast_diagnostics)]
 mod cast_diagnostics;
 mod com_cell;
+mod composable;
 mod delegate_box;
 #[cfg(windows_cast_diagnostics)]
 mod live_objects;
@@ -32,6 +33,7 @@ pub use can_into::*;
 #[cfg(windows_cast_diagnostics)]
 pub use cast_diagnostics::*;
 pub use com_cell::*;
+pub use composable::*;
 pub use delegate_box::*;
 #[cfg(windows_cast_diagnostics)]
 pub use live_objects::{LiveObjects, live_objects};

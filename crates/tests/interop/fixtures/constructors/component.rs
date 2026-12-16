@@ -98,7 +98,7 @@ impl BaseFactory_Impl {
 }
 
 impl IBaseFactory_Impl for BaseFactory_Impl {
-    fn CreateInstance(
+    unsafe fn CreateInstance(
         &self,
         outer: Ref<IInspectable>,
         inner: OutRef<IInspectable>,
@@ -106,7 +106,7 @@ impl IBaseFactory_Impl for BaseFactory_Impl {
         self.create(0, outer, inner)
     }
 
-    fn WithValue(
+    unsafe fn WithValue(
         &self,
         value: i32,
         outer: Ref<IInspectable>,

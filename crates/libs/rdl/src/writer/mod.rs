@@ -215,13 +215,13 @@ impl Writer {
                     };
                     let layout = layouts.entry(stem.clone()).or_default();
                     for (item_name, tokens) in write_items(namespace, item)? {
-                        layout.insert(namespace, &item_name, item_winrt(item), tokens.to_string());
+                        layout.insert(namespace, &item_name, item_winrt(item), tokens);
                     }
                 }
             }
 
-            for (stem, layout) in &layouts {
-                let output = layout.to_string();
+            for (stem, layout) in layouts {
+                let output = layout.format();
                 if output.is_empty() {
                     continue;
                 }
@@ -230,7 +230,7 @@ impl Writer {
                 path.push(&self.output);
                 path.push(format!("{stem}.rdl"));
 
-                write_to_file(path, formatter::format(&output))?;
+                write_to_file(path, output)?;
             }
 
             return Ok(());
@@ -261,11 +261,11 @@ impl Writer {
                         continue;
                     }
                     for (item_name, tokens) in write_items(namespace, item)? {
-                        layout.insert(namespace, &item_name, item_winrt(item), tokens.to_string());
+                        layout.insert(namespace, &item_name, item_winrt(item), tokens);
                     }
                 }
 
-                let output = layout.to_string();
+                let output = layout.format();
 
                 if output.is_empty() {
                     continue;
@@ -275,7 +275,7 @@ impl Writer {
                 path.push(&self.output);
                 path.push(format!("{namespace}.rdl"));
 
-                write_to_file(path, formatter::format(&output))?;
+                write_to_file(path, output)?;
             }
         } else {
             let mut layout = Layout::new();
@@ -286,13 +286,12 @@ impl Writer {
                         continue;
                     }
                     for (item_name, tokens) in write_items(namespace, item)? {
-                        layout.insert(namespace, &item_name, item_winrt(item), tokens.to_string());
+                        layout.insert(namespace, &item_name, item_winrt(item), tokens);
                     }
                 }
             }
 
-            let output = layout.to_string();
-            write_to_file(&self.output, formatter::format(&output))?;
+            write_to_file(&self.output, layout.format())?;
         }
 
         Ok(())

@@ -112,10 +112,11 @@ pub fn write_impl_field_methods<M: MethodItem>(
         .collect()
 }
 
-// Shared `_Impl` trait method emitter.
+// Shared `_Impl` trait method emitter. `signature` returns any `unsafe` qualifier and the
+// signature after the name.
 pub fn write_impl_trait_methods<M: MethodItem>(
     methods: &[MethodOrName<M>],
-    mut signature: impl FnMut(&M) -> TokenStream,
+    mut signature: impl FnMut(&M) -> (TokenStream, TokenStream),
 ) -> Vec<TokenStream> {
     let mut names = MethodNames::new();
     methods
@@ -123,8 +124,8 @@ pub fn write_impl_trait_methods<M: MethodItem>(
         .map(|method| match method {
             MethodOrName::Method(method) => {
                 let name = names.add(method.def());
-                let sig = signature(method);
-                quote! { fn #name #sig; }
+                let (unsafety, sig) = signature(method);
+                quote! { #unsafety fn #name #sig; }
             }
             _ => quote! {},
         })
@@ -282,6 +283,13 @@ impl Interface {
             });
             }
 
+            if self.is_composable_instance(config.reader) {
+                result.combine(quote! {
+                    #cfg
+                    unsafe impl windows_core::ComposableInterface for #name {}
+                });
+            }
+
             if !is_exclusive && !required_interfaces.is_empty() {
                 if self.generics.is_empty() {
                     let interfaces: Vec<_> = required_interfaces
@@ -333,7 +341,8 @@ impl Interface {
                 && config.plan.selection.is_shell(type_name);
             let suppress_methods = minimal
                 && ((is_exclusive && self.is_factory(config.reader)) || implementation_only);
-            let emit_methods = !suppress_methods && (!is_exclusive || minimal);
+            let emit_methods = !suppress_methods
+                && (!is_exclusive || minimal || self.is_overridable(config.reader));
             if emit_methods {
                 let method_names = &mut MethodNames::new();
                 let mut method_tokens = TokenStream::new();
@@ -513,7 +522,10 @@ impl Interface {
                     let name = names.add(method.def);
                     let signature = method.write_abi(config, true);
                     let call = quote! { #impl_name::#name };
-                    let upcall = method.write_upcall(call, true, config);
+                    let upcall = match method.composable_inner(self) {
+                        Some(inner) => method.write_composable_upcall(call, inner, config),
+                        None => method.write_upcall(call, true, config),
+                    };
 
                     quote! {
                         unsafe extern "system" fn #name<#constraints Identity: #impl_name <#(#generics,)*>, const OFFSET: isize> (#signature) -> windows_core::HRESULT {
@@ -528,7 +540,13 @@ impl Interface {
             }).collect();
 
                     let trait_methods = write_impl_trait_methods(&methods, |method| {
-                        method.write_impl_signature(config, true, true)
+                        let signature = method.write_impl_signature(config, true, true);
+                        let unsafety = if method.composable_inner(self).is_some() {
+                            quote! { unsafe }
+                        } else {
+                            quote! {}
+                        };
+                        (unsafety, signature)
                     });
 
                     let requires = if required_interfaces.is_empty() {
@@ -666,19 +684,46 @@ impl Interface {
         self.def.has_attribute("ExclusiveToAttribute")
     }
 
-    // Factory interfaces are reached through their class in minimal mode.
-    pub fn is_factory(&self, reader: &Reader) -> bool {
-        let Some(attribute) = self.def.find_attribute("ExclusiveToAttribute") else {
-            return false;
-        };
+    fn exclusive_class(&self, reader: &Reader) -> Option<Class> {
+        let attribute = self.def.find_attribute("ExclusiveToAttribute")?;
         let value = attribute.value();
         let Some((_, Value::TypeName(class_tn))) = value.first() else {
-            return false;
+            return None;
         };
         let Some(Type::Class(class)) = reader
             .with_full_name(class_tn.namespace.as_str(), class_tn.name.as_str())
             .next()
         else {
+            return None;
+        };
+        Some(class)
+    }
+
+    // Overridable interfaces have callable methods so that a derived class can call the base
+    // class's implementation through the base's non-delegating inner object.
+    fn is_overridable(&self, reader: &Reader) -> bool {
+        self.exclusive_class(reader).is_some_and(|class| {
+            class.def.interface_impls().any(|imp| {
+                imp.has_attribute("OverridableAttribute")
+                    && matches!(imp.ty(&[], reader), Type::Interface(ty) if ty.def == self.def)
+            })
+        })
+    }
+
+    // Instance interfaces of composable classes are answered by an inner object counted on its
+    // outer object, so derived classes may query the inner object for them.
+    fn is_composable_instance(&self, reader: &Reader) -> bool {
+        self.exclusive_class(reader).is_some_and(|class| {
+            class.is_composable(reader)
+                && class.def.interface_impls().any(
+                    |imp| matches!(imp.ty(&[], reader), Type::Interface(ty) if ty.def == self.def),
+                )
+        })
+    }
+
+    // Factory interfaces are reached through their class in minimal mode.
+    pub fn is_factory(&self, reader: &Reader) -> bool {
+        let Some(class) = self.exclusive_class(reader) else {
             return false;
         };
 

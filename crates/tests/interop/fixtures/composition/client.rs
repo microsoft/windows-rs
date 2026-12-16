@@ -84,6 +84,18 @@ pub fn test() -> Result<()> {
     ));
     let derived = base.cast_object::<Derived>()?;
 
+    // The base call reaches the C++/WinRT base's interfaces from its inner object, counted on the
+    // outer object.
+    let count = ref_count(&base);
+    let overrides = derived.base::<IBaseOverrides>()?;
+    assert_eq!(ref_count(&base), count + 1);
+    assert_eq!(overrides.Name()?, "Base");
+    drop(overrides);
+    assert_eq!(ref_count(&base), count);
+    assert_eq!(derived.base::<Base>()?.Value()?, 7);
+    assert_eq!(derived.base::<Base>()?.Doubled()?, 14);
+    assert_eq!(ref_count(&base), count);
+
     assert_eq!(Base::Instances()?, 1);
     assert_eq!(DERIVED.load(Ordering::Relaxed), 1);
     drop(stringable);

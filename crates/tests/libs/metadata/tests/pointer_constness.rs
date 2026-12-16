@@ -1,4 +1,4 @@
-use windows_metadata::{reader::*, writer, *};
+use windows_metadata::{reader::*, *};
 
 fn pointer(constant: bool, ty: Type) -> Type {
     match (constant, ty) {

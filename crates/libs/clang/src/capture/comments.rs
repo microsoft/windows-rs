@@ -2,6 +2,79 @@ use super::*;
 
 type Token = (CXTokenKind, String, CXSourceLocation, u32);
 
+/// Top-level preprocessing entities ordered by source position.
+///
+/// `clang_getCursor` searches the whole translation unit for each location. Preprocessing
+/// entity ranges are nested or disjoint, and file locations share one ordered address space, so
+/// the innermost entity containing a token is found by a binary search and a walk up its parents.
+pub(super) struct Expansions(Vec<Entity>);
+
+struct Entity {
+    begin: u32,
+    end: u32,
+    parent: Option<usize>,
+    cursor: CXCursor,
+}
+
+impl Expansions {
+    pub(super) fn new(declarations: &[CXCursor]) -> Self {
+        let mut entities: Vec<_> = declarations
+            .iter()
+            .filter(|cursor| unsafe { clang_isPreprocessing(clang_getCursorKind(**cursor)) } != 0)
+            .map(|cursor| {
+                let extent = unsafe { clang_getCursorExtent(*cursor) };
+                Entity {
+                    begin: extent.begin_int_data,
+                    end: extent.end_int_data,
+                    parent: None,
+                    cursor: *cursor,
+                }
+            })
+            .collect();
+        entities.sort_by_key(|entity| (entity.begin, std::cmp::Reverse(entity.end)));
+        let mut open: Vec<usize> = Vec::new();
+        for index in 0..entities.len() {
+            while open
+                .last()
+                .is_some_and(|parent| entities[*parent].end <= entities[index].begin)
+            {
+                open.pop();
+            }
+            entities[index].parent = open.last().copied();
+            open.push(index);
+        }
+        Self(entities)
+    }
+
+    /// The innermost macro expansion containing a token. `clang_getCursor` reports the same
+    /// expansion unless its declaration pass stops first and reports an overlapping declaration.
+    /// Tokens within other preprocessing entities, such as macro definitions, defer to
+    /// `clang_getCursor`, which reports expansions written inside a definition.
+    fn cursor(&self, unit: CXTranslationUnit, location: CXSourceLocation) -> CXCursor {
+        const MACRO_LOCATION: u32 = 1 << 31;
+        let at = location.int_data;
+        if at & MACRO_LOCATION != 0 {
+            return unsafe { clang_getCursor(unit, location) };
+        }
+        let mut index = self
+            .0
+            .partition_point(|entity| entity.begin <= at)
+            .checked_sub(1);
+        while let Some(current) = index {
+            let entity = &self.0[current];
+            if at < entity.end {
+                return if entity.cursor.kind == CXCursor_MacroExpansion {
+                    entity.cursor
+                } else {
+                    unsafe { clang_getCursor(unit, location) }
+                };
+            }
+            index = entity.parent;
+        }
+        unsafe { clang_getNullCursor() }
+    }
+}
+
 /// Tokens of `owner`'s extent, or `None` when the extent spans more than one expansion file.
 fn tokens(owner: CXCursor) -> Result<Option<Vec<Token>>, Error> {
     let unit = unsafe { clang_Cursor_getTranslationUnit(owner) };
@@ -73,7 +146,7 @@ impl Capture<'_> {
                 "parameter macro ownership is unavailable",
             ));
         }
-        if macro_parameter_markers(cursor)? {
+        if macro_parameter_markers(&self.expansions, cursor)? {
             return Err(unsupported(
                 parameter,
                 "macro-generated parameter annotations are unsupported",
@@ -115,7 +188,7 @@ impl Capture<'_> {
             .filter(|cursor| cursor.kind == CXCursor_ParmDecl)
             .collect();
         if cursors.len() != parameters.len() {
-            return unresolved_parameter_contracts(owner, &owned);
+            return unresolved_parameter_contracts(&self.expansions, owner, &owned);
         }
         let spans: Vec<_> = cursors
             .iter()
@@ -134,13 +207,13 @@ impl Capture<'_> {
                 .windows(2)
                 .any(|pair| pair[0].1.offset >= pair[1].0.offset)
         {
-            return unresolved_parameter_contracts(owner, &owned);
+            return unresolved_parameter_contracts(&self.expansions, owner, &owned);
         }
         let source_file =
             expansion(unsafe { clang_getRangeStart(clang_getCursorExtent(cursors[0])) }).0;
         if expansion(unsafe { clang_getRangeStart(clang_getCursorExtent(owner)) }).0 != source_file
         {
-            return unresolved_parameter_contracts(owner, &owned);
+            return unresolved_parameter_contracts(&self.expansions, owner, &owned);
         }
         // Select the innermost parentheses enclosing every compiler-owned parameter span.
         let mut stack = Vec::new();
@@ -166,7 +239,7 @@ impl Capture<'_> {
             }
         }
         let Some((open, close)) = open else {
-            return unresolved_parameter_contracts(owner, &owned);
+            return unresolved_parameter_contracts(&self.expansions, owner, &owned);
         };
         let mut separators = Vec::new();
         let mut token = open + 1;
@@ -187,10 +260,10 @@ impl Capture<'_> {
                 offset >= pair[0].1.offset && offset < pair[1].0.offset
             });
             let Some(boundary) = commas.next() else {
-                return unresolved_parameter_contracts(owner, &owned);
+                return unresolved_parameter_contracts(&self.expansions, owner, &owned);
             };
             if commas.next().is_some() {
-                return unresolved_parameter_contracts(owner, &owned);
+                return unresolved_parameter_contracts(&self.expansions, owner, &owned);
             }
             boundaries.push(boundary);
         }
@@ -238,21 +311,20 @@ impl Capture<'_> {
                     }
                 }
                 if *kind == CXToken_Identifier {
-                    if let Some(marker) = parameter_marker(unit, *location)? {
+                    let cursor = self.expansions.cursor(unit, *location);
+                    if cursor.kind != CXCursor_MacroExpansion {
+                        continue;
+                    }
+                    if let Some(marker) = parameter_marker(cursor)? {
                         parameter.attributes.push(Attribute {
                             kind: AttributeKind::ParameterMarker(marker),
                             location: Some(self.location_at(*location)),
                         });
-                    } else {
-                        let cursor = unsafe { clang_getCursor(unit, *location) };
-                        if cursor.kind == CXCursor_MacroExpansion
-                            && macro_parameter_markers(cursor)?
-                        {
-                            return Err(unsupported(
-                                cursors[index],
-                                "macro-generated parameter annotations are unsupported",
-                            ));
-                        }
+                    } else if macro_parameter_markers(&self.expansions, cursor)? {
+                        return Err(unsupported(
+                            cursors[index],
+                            "macro-generated parameter annotations are unsupported",
+                        ));
                     }
                 }
             }
@@ -261,12 +333,18 @@ impl Capture<'_> {
     }
 }
 
-fn unresolved_parameter_contracts(owner: CXCursor, owned: &[Token]) -> Result<(), Error> {
+fn unresolved_parameter_contracts(
+    expansions: &Expansions,
+    owner: CXCursor,
+    owned: &[Token],
+) -> Result<(), Error> {
     let unit = unsafe { clang_Cursor_getTranslationUnit(owner) };
     for (kind, _, location, _) in owned {
         if *kind == CXToken_Identifier {
-            let cursor = unsafe { clang_getCursor(unit, *location) };
-            if cursor.kind == CXCursor_MacroExpansion && macro_parameter_markers(cursor)? {
+            let cursor = expansions.cursor(unit, *location);
+            if cursor.kind == CXCursor_MacroExpansion
+                && macro_parameter_markers(expansions, cursor)?
+            {
                 return Err(unsupported(
                     owner,
                     "parameter annotation ownership is unavailable",
@@ -277,7 +355,7 @@ fn unresolved_parameter_contracts(owner: CXCursor, owned: &[Token]) -> Result<()
     Ok(())
 }
 
-fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
+fn macro_parameter_markers(expansions: &Expansions, cursor: CXCursor) -> Result<bool, Error> {
     let has_markers = |cursor| {
         let mut markers = 0;
         let status = unsafe { windows_clang_macroHasParameterMarkers(cursor, &raw mut markers) };
@@ -298,7 +376,7 @@ fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
         .ok_or_else(|| unsupported(cursor, "parameter macro source is unavailable"))?;
     for (kind, _, location, _) in source {
         if kind == CXToken_Identifier {
-            let argument = unsafe { clang_getCursor(unit, location) };
+            let argument = expansions.cursor(unit, location);
             if argument.kind == CXCursor_MacroExpansion
                 && Cursor(argument) != Cursor(cursor)
                 && has_markers(argument)?
@@ -310,14 +388,7 @@ fn macro_parameter_markers(cursor: CXCursor) -> Result<bool, Error> {
     Ok(false)
 }
 
-fn parameter_marker(
-    unit: CXTranslationUnit,
-    location: CXSourceLocation,
-) -> Result<Option<ParameterMarker>, Error> {
-    let expansion = unsafe { clang_getCursor(unit, location) };
-    if expansion.kind != CXCursor_MacroExpansion {
-        return Ok(None);
-    }
+fn parameter_marker(expansion: CXCursor) -> Result<Option<ParameterMarker>, Error> {
     let definition = unsafe { clang_getCursorReferenced(expansion) };
     if definition.kind != CXCursor_MacroDefinition {
         return Ok(None);

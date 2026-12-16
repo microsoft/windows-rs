@@ -74,6 +74,7 @@ impl core::ops::Deref for Constructed {
 impl windows_core::RuntimeName for Constructed {
     const NAME: &'static str = "Test.Constructed";
 }
+unsafe impl windows_core::ComposableInterface for Constructed {}
 windows_core::imp::define_winrt_interface!(
     IConstructed,
     IConstructed_Vtbl,
@@ -99,7 +100,7 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IInspectable
 );
 impl IConstructedFactory {
-    pub fn CreateInstance<P0>(
+    pub unsafe fn CreateInstance<P0>(
         &self,
         outer: P0,
         inner: &mut Option<windows_core::IInspectable>,
@@ -249,3 +250,4 @@ impl core::ops::Deref for MemberOnly {
 impl windows_core::RuntimeName for MemberOnly {
     const NAME: &'static str = "Test.MemberOnly";
 }
+unsafe impl windows_core::ComposableInterface for MemberOnly {}

@@ -403,7 +403,7 @@ fn count_literal(text: &str) -> Option<u64> {
         }
         return u64::from_str_radix(hex, 16)
             .ok()
-            .filter(|value| *value <= i32::MAX as u64);
+            .filter(|value| i32::try_from(*value).is_ok());
     }
     if text.is_empty()
         || text.len() > 1 && text.starts_with('0')
@@ -411,7 +411,9 @@ fn count_literal(text: &str) -> Option<u64> {
     {
         return None;
     }
-    text.parse().ok().filter(|value| *value <= i32::MAX as u64)
+    text.parse()
+        .ok()
+        .filter(|value| i32::try_from(*value).is_ok())
 }
 
 fn count_group(mut text: &str) -> &str {

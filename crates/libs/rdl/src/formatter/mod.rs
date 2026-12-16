@@ -1,22 +1,25 @@
-use proc_macro2::{Delimiter, Group, Spacing, TokenStream, TokenTree};
+use proc_macro2::{Delimiter, Punct, Spacing, TokenStream, TokenTree};
 
 /// Formats RDL source with indentation and alphabetically ordered attribute names.
 /// Repeated attributes retain their relative order.
 pub fn format(input: &str) -> String {
-    let stream: TokenStream = input.parse().unwrap_or_default();
-    let tokens: Vec<TokenTree> = stream.into_iter().collect();
+    format_tokens(input.parse().unwrap_or_default())
+}
+
+/// Formats RDL tokens without first rendering them as text.
+pub fn format_tokens(stream: TokenStream) -> String {
     let mut output = String::new();
-    format_seq(&tokens, &mut output, 0, false);
+    format_seq(flatten(stream), &mut output, 0, false);
     output
 }
 
-fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: bool) {
+fn format_seq(mut tokens: Vec<TokenTree>, output: &mut String, indent: usize, inline: bool) {
     let mut i = 0;
     let mut angle_depth: usize = 0;
 
     while i < tokens.len() {
         // Detect outer attribute: `#` followed by a `[...]` group.
-        if attribute(&tokens[i..]).is_some() {
+        if is_attribute(&tokens[i..]) {
             // An attribute that immediately follows `->` is a return-type
             // attribute and must stay inline (e.g. `-> #[Const] *const u8`).
             // An attribute that immediately follows `: ` is in type position
@@ -26,10 +29,10 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
             let after_colon = output.ends_with(": ");
             let treat_inline = inline || after_arrow || after_colon;
             let mut attributes = Vec::new();
-            while let Some(group) = attribute(&tokens[i..]) {
-                let name: String = group
-                    .stream()
-                    .into_iter()
+            while is_attribute(&tokens[i..]) {
+                let inner = take_group(&mut tokens, i + 1);
+                let name: String = inner
+                    .iter()
                     .take_while(|token| match token {
                         TokenTree::Ident(_) => true,
                         TokenTree::Punct(p) => p.as_char() == ':',
@@ -38,7 +41,7 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
                     .map(|token| token.to_string().trim_start_matches("r#").to_string())
                     .collect();
                 let mut text = String::new();
-                format_attribute(group, &mut text);
+                format_attribute(inner, &mut text);
                 attributes.push((name, text));
                 i += 2;
             }
@@ -51,17 +54,6 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
                 output.push(if treat_inline { ' ' } else { '\n' });
             }
             continue;
-        }
-
-        fn attribute(tokens: &[TokenTree]) -> Option<&Group> {
-            match tokens.get(..2)? {
-                [TokenTree::Punct(p), TokenTree::Group(g)]
-                    if p.as_char() == '#' && g.delimiter() == Delimiter::Bracket =>
-                {
-                    Some(g)
-                }
-                _ => None,
-            }
         }
 
         if !inline && at_line_start(output) {
@@ -147,7 +139,7 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
             },
             TokenTree::Group(g) => match g.delimiter() {
                 Delimiter::Brace => {
-                    let inner: Vec<TokenTree> = g.stream().into_iter().collect();
+                    let inner = take_group(&mut tokens, i);
                     if inner.is_empty() {
                         output.push_str("{}\n");
                     } else {
@@ -155,7 +147,7 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
                             output.push(' ');
                         }
                         output.push_str("{\n");
-                        format_seq(&inner, output, indent + 1, false);
+                        format_seq(inner, output, indent + 1, false);
                         push_indent(output, indent);
                         output.push('}');
                         if matches!(tokens.get(i + 1), Some(TokenTree::Punct(p)) if p.as_char() == ',')
@@ -170,19 +162,17 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
                 Delimiter::Parenthesis => {
                     trim_space(output);
                     output.push('(');
-                    let inner: Vec<TokenTree> = g.stream().into_iter().collect();
-                    format_seq(&inner, output, indent, true);
+                    format_seq(take_group(&mut tokens, i), output, indent, true);
                     trim_space(output);
                     output.push_str(") ");
                 }
                 Delimiter::Bracket => {
                     output.push('[');
-                    let inner: Vec<TokenTree> = g.stream().into_iter().collect();
-                    format_seq(&inner, output, indent, true);
+                    format_seq(take_group(&mut tokens, i), output, indent, true);
                     trim_space(output);
                     output.push(']');
                 }
-                _ => {}
+                Delimiter::None => unreachable!(),
             },
         }
 
@@ -190,9 +180,8 @@ fn format_seq(tokens: &[TokenTree], output: &mut String, indent: usize, inline: 
     }
 }
 
-fn format_attribute(g: &Group, output: &mut String) {
+fn format_attribute(inner: Vec<TokenTree>, output: &mut String) {
     output.push_str("#[");
-    let inner: Vec<TokenTree> = g.stream().into_iter().collect();
     if matches!(&inner[..], [TokenTree::Ident(ident)] if ident == "r#in") {
         output.push_str("in]");
         return;
@@ -207,14 +196,51 @@ fn format_attribute(g: &Group, output: &mut String) {
         output.push_str(")]");
         return;
     }
-    format_seq(&inner, output, 0, true);
+    format_seq(inner, output, 0, true);
     trim_space(output);
     output.push(']');
 }
 
+fn is_attribute(tokens: &[TokenTree]) -> bool {
+    matches!(tokens, [TokenTree::Punct(p), TokenTree::Group(g), ..]
+        if p.as_char() == '#' && g.delimiter() == Delimiter::Bracket)
+}
+
+/// Takes a group's tokens, releasing the group first so its stream is moved rather than copied.
+fn take_group(tokens: &mut [TokenTree], index: usize) -> Vec<TokenTree> {
+    let placeholder = TokenTree::Punct(Punct::new('.', Spacing::Alone));
+    let TokenTree::Group(group) = std::mem::replace(&mut tokens[index], placeholder) else {
+        unreachable!()
+    };
+    let stream = group.stream();
+    drop(group);
+    flatten(stream)
+}
+
+/// Collects tokens, splicing in the contents of delimiterless groups so they format like the
+/// equivalent flat stream.
+fn flatten(stream: TokenStream) -> Vec<TokenTree> {
+    let mut tokens = vec![];
+    flatten_into(stream, &mut tokens);
+    tokens
+}
+
+fn flatten_into(stream: TokenStream, tokens: &mut Vec<TokenTree>) {
+    for token in stream {
+        match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
+                let stream = group.stream();
+                drop(group);
+                flatten_into(stream, tokens);
+            }
+            token => tokens.push(token),
+        }
+    }
+}
+
 fn format_expression(stream: TokenStream, output: &mut String) {
     let mut operand = false;
-    for token in stream {
+    for token in flatten(stream) {
         match &token {
             TokenTree::Ident(_) | TokenTree::Literal(_) => {
                 if operand {

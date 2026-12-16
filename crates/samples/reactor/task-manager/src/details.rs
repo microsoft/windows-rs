@@ -3,7 +3,7 @@ use crate::model::{Process, ProcessId};
 use std::rc::Rc;
 use windows_reactor::*;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DetailInput {
     pub process: Option<Rc<Process>>,
     pub live: bool,

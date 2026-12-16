@@ -20,6 +20,7 @@ required-features = ["native-midl"]
 [dev-dependencies]
 windows-rdl = { workspace = true }
 windows-metadata = { workspace = true, features = ["writer"] }
+proc-macro2 = { workspace = true }
 
 [lints]
 workspace = true

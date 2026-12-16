@@ -9,7 +9,7 @@ where
     fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
         use core::fmt::Write;
         let iter = self.0.clone();
-        for c in iter().into_iter() {
+        for c in iter() {
             f.write_char(c.unwrap_or(core::char::REPLACEMENT_CHARACTER))?;
         }
         Ok(())

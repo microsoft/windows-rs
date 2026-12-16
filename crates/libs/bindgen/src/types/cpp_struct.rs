@@ -911,7 +911,7 @@ pub(super) fn member_alignment(field: Field) -> Option<usize> {
     };
     let alignment = usize::try_from(*alignment).unwrap();
     assert!(
-        alignment.is_power_of_two() && alignment <= u16::MAX as usize,
+        alignment.is_power_of_two() && u16::try_from(alignment).is_ok(),
         "unsupported member alignment on `{}`",
         field.name()
     );

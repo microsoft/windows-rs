@@ -725,3 +725,29 @@ fn enum_members_are_separate_from_items() {
     std::fs::remove_file(&path).unwrap();
     assert!(windows_rdl::enum_member_names(&path, "Test").is_err());
 }
+
+#[test]
+fn partition_map_prefers_earlier_files() {
+    let dir = std::path::Path::new(env!("OUT_DIR")).join("partition_map");
+    std::fs::create_dir_all(&dir).unwrap();
+    let first = dir.join("first.rdl");
+    let second = dir.join("second.rdl");
+    std::fs::write(
+        &first,
+        "#[win32] mod Test { struct Shared { a: u8 } extern fn Call(); }",
+    )
+    .unwrap();
+    std::fs::write(
+        &second,
+        "#[win32] mod Test { struct Shared { a: u8 } const VALUE: u32 = 1; }",
+    )
+    .unwrap();
+
+    let map = windows_rdl::partition_map(&[first, second], "Test").unwrap();
+    let mut map: Vec<_> = map.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    map.sort();
+    assert_eq!(
+        map,
+        [("Call", "first"), ("Shared", "first"), ("VALUE", "second")]
+    );
+}

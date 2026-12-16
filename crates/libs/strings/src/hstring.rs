@@ -14,7 +14,16 @@ impl HSTRING {
 
     /// Creates an `HSTRING` from UTF-16 code units.
     pub fn from_wide(value: &[u16]) -> Self {
-        unsafe { Self::from_wide_iter(value.iter().copied(), value.len()) }
+        let ptr = HStringHeader::alloc(value.len().try_into().unwrap());
+
+        if !ptr.is_null() {
+            unsafe {
+                core::ptr::copy_nonoverlapping(value.as_ptr(), (*ptr).data, value.len());
+                (*ptr).data.add(value.len()).write(0);
+            }
+        }
+
+        Self(ptr)
     }
 
     /// Returns a pointer to the UTF-16 buffer, including its trailing null terminator.
@@ -31,13 +40,17 @@ impl HSTRING {
 
     /// Converts the string to a lossy UTF-8 `String`.
     pub fn to_string_lossy(&self) -> String {
-        String::from_utf16_lossy(self)
+        self.to_ascii_string()
+            .unwrap_or_else(|| String::from_utf16_lossy(self))
     }
 
     /// Converts the string to an `OsString`.
     #[cfg(all(feature = "std", windows))]
     pub fn to_os_string(&self) -> std::ffi::OsString {
-        std::os::windows::ffi::OsStringExt::from_wide(self)
+        match self.to_ascii_string() {
+            Some(value) => value.into(),
+            None => std::os::windows::ffi::OsStringExt::from_wide(self),
+        }
     }
 
     /// Returns a display adapter for the string.
@@ -45,32 +58,82 @@ impl HSTRING {
         Decode(move || core::char::decode_utf16(self.iter().copied()))
     }
 
+    /// Creates an `HSTRING` from bytes encoded as UTF-8 or WTF-8. ASCII bytes are widened directly
+    /// and the remainder is encoded with `encode`.
+    ///
     /// # Safety
-    /// `len` must not be less than the number of items in `iter`.
-    unsafe fn from_wide_iter<I: Iterator<Item = u16>>(iter: I, len: usize) -> Self {
-        if len == 0 {
-            return Self::new();
-        }
+    /// `encode` must yield no more code units than `bytes.len() - ascii`, where `ascii` is the
+    /// length of the ASCII prefix it receives.
+    unsafe fn from_bytes<I: Iterator<Item = u16>>(
+        bytes: &[u8],
+        encode: impl FnOnce(usize) -> I,
+    ) -> Self {
+        let ptr = HStringHeader::alloc(bytes.len().try_into().unwrap());
 
-        let ptr = HStringHeader::alloc(len.try_into().unwrap());
-
-        for (index, wide) in iter.enumerate() {
-            debug_assert!(index < len);
-
-            unsafe {
-                (*ptr).data.add(index).write(wide);
-                (*ptr).len = index as u32 + 1;
-            }
+        if ptr.is_null() {
+            return Self(ptr);
         }
 
         unsafe {
-            (*ptr).data.offset((*ptr).len as isize).write(0);
+            let data = (*ptr).data;
+            let ascii = ascii_len(bytes);
+
+            for (index, byte) in bytes[..ascii].iter().enumerate() {
+                data.add(index).write(*byte as u16);
+            }
+
+            let mut len = ascii;
+
+            for wide in encode(ascii) {
+                debug_assert!(len < bytes.len());
+                data.add(len).write(wide);
+                len += 1;
+            }
+
+            (*ptr).len = len as u32;
+            data.add(len).write(0);
         }
+
         Self(ptr)
     }
 
     fn as_header(&self) -> Option<&HStringHeader> {
         unsafe { self.0.as_ref() }
+    }
+
+    /// Compares with bytes encoded as UTF-8 or WTF-8, where `encode` yields the UTF-16 encoding
+    /// of the bytes following the ASCII prefix it receives.
+    fn eq_bytes<I: Iterator<Item = u16>>(
+        &self,
+        bytes: &[u8],
+        encode: impl FnOnce(usize) -> I,
+    ) -> bool {
+        // Each UTF-16 code unit takes one to three UTF-8 or WTF-8 bytes.
+        if self.len() > bytes.len() || bytes.len() > self.len() * 3 {
+            return false;
+        }
+
+        let ascii = ascii_len(bytes);
+
+        let Some((head, tail)) = self.split_at_checked(ascii) else {
+            return false;
+        };
+
+        // A non-short-circuiting comparison vectorizes.
+        head.iter()
+            .zip(&bytes[..ascii])
+            .fold(true, |eq, (wide, byte)| eq & (*wide == *byte as u16))
+            && tail.iter().copied().eq(encode(ascii))
+    }
+
+    /// Converts to a `String` if every code unit is ASCII.
+    fn to_ascii_string(&self) -> Option<String> {
+        if self.iter().fold(0, |bits, wide| bits | wide) >= 0x80 {
+            return None;
+        }
+
+        let bytes = self.iter().map(|wide| *wide as u8).collect();
+        Some(unsafe { String::from_utf8_unchecked(bytes) })
     }
 }
 
@@ -123,7 +186,9 @@ impl core::fmt::Debug for HSTRING {
 
 impl From<&str> for HSTRING {
     fn from(value: &str) -> Self {
-        unsafe { Self::from_wide_iter(value.encode_utf16(), value.len()) }
+        // The ASCII prefix ends on a character boundary and each UTF-8 sequence encodes to no
+        // more UTF-16 code units than it has bytes.
+        unsafe { Self::from_bytes(value.as_bytes(), |ascii| value[ascii..].encode_utf16()) }
     }
 }
 
@@ -149,11 +214,11 @@ impl From<&std::path::Path> for HSTRING {
 #[cfg(all(feature = "std", windows))]
 impl From<&std::ffi::OsStr> for HSTRING {
     fn from(value: &std::ffi::OsStr) -> Self {
+        // WTF-8 encodes each code point in at least as many bytes as UTF-16 code units.
         unsafe {
-            Self::from_wide_iter(
-                std::os::windows::ffi::OsStrExt::encode_wide(value),
-                value.len(),
-            )
+            Self::from_bytes(value.as_encoded_bytes(), |ascii| {
+                std::os::windows::ffi::OsStrExt::encode_wide(os_str_tail(value, ascii))
+            })
         }
     }
 }
@@ -218,7 +283,7 @@ impl PartialEq<&String> for HSTRING {
 
 impl PartialEq<str> for HSTRING {
     fn eq(&self, other: &str) -> bool {
-        self.iter().copied().eq(other.encode_utf16())
+        self.eq_bytes(other.as_bytes(), |ascii| other[ascii..].encode_utf16())
     }
 }
 
@@ -294,9 +359,9 @@ impl PartialEq<&std::ffi::OsString> for HSTRING {
 #[cfg(all(feature = "std", windows))]
 impl PartialEq<std::ffi::OsStr> for HSTRING {
     fn eq(&self, other: &std::ffi::OsStr) -> bool {
-        self.iter()
-            .copied()
-            .eq(std::os::windows::ffi::OsStrExt::encode_wide(other))
+        self.eq_bytes(other.as_encoded_bytes(), |ascii| {
+            std::os::windows::ffi::OsStrExt::encode_wide(os_str_tail(other, ascii))
+        })
     }
 }
 
@@ -360,7 +425,10 @@ impl TryFrom<&HSTRING> for String {
     type Error = alloc::string::FromUtf16Error;
 
     fn try_from(hstring: &HSTRING) -> Result<Self, Self::Error> {
-        Self::from_utf16(hstring)
+        match hstring.to_ascii_string() {
+            Some(value) => Ok(value),
+            None => Self::from_utf16(hstring),
+        }
     }
 }
 
@@ -384,4 +452,35 @@ impl From<HSTRING> for std::ffi::OsString {
     fn from(hstring: HSTRING) -> Self {
         Self::from(&hstring)
     }
+}
+
+/// Returns the length of the ASCII prefix of `bytes`.
+fn ascii_len(bytes: &[u8]) -> usize {
+    if bytes.is_ascii() {
+        return bytes.len();
+    }
+
+    const CHUNK: usize = 16;
+    let mut len = 0;
+
+    // A non-short-circuiting test vectorizes within each chunk.
+    for chunk in bytes.chunks_exact(CHUNK) {
+        if chunk.iter().fold(0, |bits, byte| bits | byte) >= 0x80 {
+            break;
+        }
+
+        len += CHUNK;
+    }
+
+    len + bytes[len..]
+        .iter()
+        .position(|byte| !byte.is_ascii())
+        .unwrap_or(bytes.len() - len)
+}
+
+/// Returns the part of `value` following its ASCII prefix of length `ascii`.
+#[cfg(all(feature = "std", windows))]
+fn os_str_tail(value: &std::ffi::OsStr, ascii: usize) -> &std::ffi::OsStr {
+    // Splitting immediately after a valid UTF-8 prefix preserves a valid encoding.
+    unsafe { std::ffi::OsStr::from_encoded_bytes_unchecked(&value.as_encoded_bytes()[ascii..]) }
 }

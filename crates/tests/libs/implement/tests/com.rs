@@ -39,3 +39,26 @@ fn mix() -> Result<()> {
 
     Ok(())
 }
+
+// Hidden `IUnknownImpl` helpers must not shadow the implementation's own methods.
+#[implement(IStringable)]
+struct Outer;
+
+impl Outer {
+    fn outer(&self) -> &'static str {
+        "Outer"
+    }
+}
+
+impl IStringable_Impl for Outer_Impl {
+    fn ToString(&self) -> Result<HSTRING> {
+        Ok(self.outer().into())
+    }
+}
+
+#[test]
+fn own_methods() -> Result<()> {
+    let a: IStringable = Outer.into();
+    assert!(a.ToString()? == "Outer");
+    Ok(())
+}

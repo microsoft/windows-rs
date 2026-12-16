@@ -107,6 +107,59 @@ impl Method {
         }
     }
 
+    /// Returns the inner parameter if this is a composable factory method of `factory`: its last
+    /// parameters are the outer and inner objects and it returns a class composed by `factory`.
+    pub fn composable_inner(&self, factory: &Interface) -> Option<&Param> {
+        let Type::Class(class) = &self.signature.return_type else {
+            return None;
+        };
+        let [.., outer, inner] = self.signature.params.as_slice() else {
+            return None;
+        };
+        if !outer.is_input_only()
+            || outer.ty != Type::Object
+            || !inner.is_metadata_output_only()
+            || inner.ty != Type::Object
+        {
+            return None;
+        }
+        class
+            .def
+            .attributes()
+            .filter(|attribute| attribute.name() == "ComposableAttribute")
+            .any(|attribute| {
+                attribute.value().iter().any(|(_, arg)| {
+                    matches!(arg, Value::TypeName(name) if name.namespace == factory.def.namespace()
+                        && name.name == factory.def.name())
+                })
+            })
+            .then_some(inner)
+    }
+
+    /// Like `write_upcall`, but releases the inner object if a composable factory method fails.
+    pub fn write_composable_upcall(
+        &self,
+        call: TokenStream,
+        inner: &Param,
+        config: &Config,
+    ) -> TokenStream {
+        let upcall = self.write_upcall(call, true, config);
+        let inner = inner.write_ident();
+        quote! {
+            if !#inner.is_null() {
+                #inner.write(core::ptr::null_mut());
+            }
+            let hresult__ = { #upcall };
+            if hresult__.is_err() && !#inner.is_null() {
+                let inner__ = #inner.replace(core::ptr::null_mut());
+                if !inner__.is_null() {
+                    _ = <windows_core::IInspectable as windows_core::Interface>::from_raw(inner__);
+                }
+            }
+            hresult__
+        }
+    }
+
     /// Like `write_upcall`, but for minimal event handlers returning `S_OK`.
     pub fn write_upcall_no_return(
         &self,
@@ -992,9 +1045,19 @@ impl Method {
             };
         }
 
+        // Raw composable factory methods retain an uncounted outer, so callers must uphold the
+        // ownership contract. Class constructors and `compose` uphold it themselves.
+        let unsafety = if interface.is_some_and(|factory| {
+            kind != InterfaceKind::Composable && self.composable_inner(factory).is_some()
+        }) {
+            quote! { unsafe }
+        } else {
+            quote! {}
+        };
+
         match kind {
             InterfaceKind::Default => quote! {
-                #vis fn #name<#(#generics,)*>(&self, #(#params)*) #return_type #where_clause {
+                #vis #unsafety fn #name<#(#generics,)*>(&self, #(#params)*) #return_type #where_clause {
                     #prelude
                     unsafe {
                         #vcall
@@ -1011,7 +1074,7 @@ impl Method {
                 let interface_name = interface.unwrap().write_name(config);
 
                 quote! {
-                    #vis fn #name<#(#generics,)*>(&self, #(#params)*) #return_type #where_clause {
+                    #vis #unsafety fn #name<#(#generics,)*>(&self, #(#params)*) #return_type #where_clause {
                         let this = &windows_core::Interface::cast::<#interface_name>(self)#unwrap;
                         #prelude
                         unsafe {

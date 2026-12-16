@@ -253,9 +253,29 @@ bounded experiment that can disprove the claimed improvement.
   workaround growth. Plan, rules, and progress live in the windows-ui section below.
 When an experiment ends, update its decision, evidence, limitations, and reopening condition here
 before shelving or replacing it. Keep executable regressions in the owning test crate and unresolved
-reproductions in Focused Investigations or focused issues. Preserve the resulting invariant after
-removing a resolved investigation; do not rely on chat history or local stashes as the only record.
-Keep this section to current decisions, not a chronological account of rewrites.
+reproductions in focused issues. Preserve the resulting invariant after removing a resolved
+investigation; do not rely on chat history or local stashes as the only record. Keep this section
+to current decisions, not a chronological account of rewrites.
+
+### Known WinUI behavior
+
+Known native defects. Keep native reproductions separate from Reactor-only observations, and do
+not add timing workarounds:
+
+| Area | Observation | Reproduction |
+| --- | --- | --- |
+| `ToggleSwitch.IsOn` | Repeated updates become progressively slower | Plain C# WinUI |
+| `UIElement.ScaleTransition` | Setting a scale axis to zero hides the element immediately, without visible intermediate shrinkage | Plain C# WinUI 2.6.4; `test-reactor` scale fixture: full, transition, zero |
+| `NavigationView.IsPaneOpen` | Reopening before layout leaves compact width while the property reads true | Plain C# WinUI |
+| `DynamicOverflowOrder` | Changing priorities after a `CommandBar` has overflowed does not move commands, even after `InvalidateMeasure` or a 1px resize; they apply when commands are restored and overflow again. `CommandBar` recomputes overflow only on collection, `IsDynamicOverflowEnabled`, or overflow-threshold changes | Plain C# WinUI 2.6.4; matches `CommandBar_Partial.cpp` |
+| `TeachingTip.IsOpen` | Changes during open/close animation can be ignored without an event | Reactor only |
+| `ListView.ScrollIntoView` (#5146) | Access violation after seven removals, insert, append, and scroll on the next tick | Rust and C# WinUI; C# hangs after the same access violation |
+| `ItemsRepeater` pinned element (microsoft/microsoft-ui-xaml#12659) | A focused row scrolled out of view keeps its old index after a reorder; the next keyed Reset fails with "unique id is not unique" | Plain C# WinUI; the same steps in ListView are correct |
+| Pointer input after first show (microsoft/microsoft-ui-xaml#12753) | The first injected move within about 40-60 ms of root `Loaded` raises no pointer events; `Loaded` and `Rendered` do not signal readiness | Plain C# WinUI; WinForms receives the same move |
+
+For `NavigationView`, reopening from `PaneClosed` avoided the width defect in the native repro,
+but visibly closes and reopens the pane. That behavior is not implemented in Reactor; the `pane`
+fixture does not assert width after a rejected toggle.
 
 ### Canvas architecture
 
@@ -1040,6 +1060,11 @@ the frame.
   Run the crate alone when checking default features rather than the workspace's unified
   features.
   Canvas tests use WARP rendering.
+- **Workspace lints**: Add a lint only when its fixes catch bugs or wasted work or clearly simplify
+  the code, after reading its hits; use `warn`. Crates that are `no_std` without their `std` feature
+  (strings, result, collections, future) need `alloc` imports that feature-unified Clippy reports
+  as redundant. Do not run `cargo clippy --fix` across the workspace; it is several times slower
+  than Clippy and invalidates its cache, so fix only the packages with hits.
 - **Reactor test documentation**: Keep testing instructions in
   `crates/tests/libs/reactor/readme.md`, not the library README. `cargo test -p test-reactor`
   must run the automated suite without ignored-test flags. Generate its native bindings with
@@ -1158,160 +1183,3 @@ Leave partial-generation changes visible, including deletions. Committed metadat
 baseline, not a correctness oracle; partial output and declaration counts do not prove coverage.
 Validate metadata semantics independently of downstream generators, and add generated-code or ABI
 coverage when a change affects consumers. Do not omit correct metadata to hide a consumer defect.
-
-## Focused Investigations
-
-Keep only unresolved questions here, with the affected file and symbol. Use focused GitHub issues
-for reproducible bugs. Remove resolved entries rather than appending a history of fixes.
-
-### Mutable COM collections
-
-- Direct stock storage still clones and compares values under structural locks, including map keys.
-  `Send + Sync` does not prohibit reentrant `Clone`, `AddRef`, or comparison. Reproduce the owning
-  path before changing storage; retirement safety does not establish arbitrary callback reentrancy.
-- Native `PropertySet` is not behaviorally identical to the stock observable map. The comparison
-  in `crates/tests/libs/collections/tests/stock_observable_map.rs::native_property_set_contract`
-  covers nulls, snapshot invalidation, reset notifications, and mutation during notification.
-  Native map behavior alone does not establish WinUI binding compatibility or apartment ownership.
-
-### Metadata and tooling
-
-- x86 raw import spelling: `link!` in `crates/libs/link/src/lib.rs` imports `scprintf` for
-  `extern "C" fn _scprintf(format: *const i8, ...) -> i32`, but `msvcrt.dll` exports `_scprintf`.
-  Reproduces without bindgen on Rust 1.100.0 for `i686-pc-windows-msvc`, using a plain
-  `#[link(name = "msvcrt.dll", kind = "raw-dylib", modifiers = "+verbatim",
-  import_name_type = "undecorated")]` declaration. A passing `sprintf` call tests argument
-  passing, not leading-underscore import spelling.
-- Metadata reader bounds: `File::new` in `crates/libs/metadata/src/reader/file.rs` and decoding in
-  `blob.rs` need focused malformed-input coverage for container/table/heap bounds, compressed
-  integers, signature depth, and relationship ordering.
-- WDK/SDK x86 callback ownership: `CLFS_BLOCK_ALLOCATION`, `CLFS_BLOCK_DEALLOCATION`, and
-  `PIO_IRP_EXT_PROCESS_TRACKED_OFFSET_CALLBACK` are written without a convention in both SDK and
-  WDK headers, so x86 user-mode builds read C and driver builds read stdcall. The SDK owns the
-  `Windows.Win32` names and `crates/tools/win32/src/wdk.rs` correctly omits the kernel
-  observations; no published ntdll/offreg import depends on them. Publishing kernel exports such
-  as `ClfsCreateMarshallingArea` or `IoSetFsTrackOffsetState` needs a separate home for kernel
-  metadata, not a per-name or per-header preference.
-- SAL transport ownership: review the split between the producer in `crates/tools/win32/src/sal.h`
-  and capture-time decoder in `crates/libs/clang/src/sal/transport.rs`; changes must keep them
-  synchronized.
-- Public color value: `DARK_SLATE_BLUE` in `crates/libs/canvas/src/color.rs` does not match the CSS
-  color of that name. Changing it needs a public-value decision, not a silent refactor.
-
-### Native UI behavior and coverage
-
-#### Canvas details recovery
-
-The destination is a reusable in-house details/list control, proved with the Task Manager sample.
-Use that workload to harden Reactor and Canvas at the layer owning each demonstrated failure.
-This is not another Reactor rewrite or an attempt to match every WinUI ListView feature.
-
-Build on updated master, retaining `reactor-experiments` and closed PR #5382 as salvage references,
-not a patch to import wholesale. Paths and symbols for the custom control below refer to that
-experimental branch until ported. Keep each iteration independently reviewable and leave the
-sample runnable. Subscription-lifetime fixes can be assessed separately.
-
-Current gate: maintainer acceptance of the bounded submitted-frame input change. After acceptance,
-integrate that boundary into the existing table, harden it under churn, and adopt it in Task Manager,
-keeping those changes separate. Measure performance against the same workload and an agreed
-baseline; drawing time is not input-to-pixel latency.
-
-1. **Integrate submitted-frame input in the table.** Use `Canvas::on_submitted` to publish prepared
-   geometry and routed pointer callbacks to resolve row targets before queuing messages. Retain
-   the small Canvas fixture while adding control-level coverage; do not infer the table's behavior
-   from the framework fixture.
-   In `crates/tests/libs/reactor/tests/ui/canvas_details.rs`, wheel injection alone is not evidence
-   that the scrolled frame was submitted; observe the marker before asserting a new-frame click.
-2. **One submitted geometry for input feedback.** In
-   `crates/samples/reactor/task-manager/src/details_view/`, review `Frames::present`, pointer
-   state, and drawing together. Hover and divider feedback must follow the submitted geometry
-   when scrolling or resizing without pointer movement. Cover wheel, keyboard, and scrollbar
-   changes, stale row targets, and failed-frame publication with focused cases.
-3. **Resolve the cursor observation without changing the reproduction.** In the experimental
-   `RoutingFixture` in `crates/tests/libs/reactor/src/pointer.rs`, change a child's cursor while the
-   pointer stays over it and its ancestor has an explicit cursor. The experimental test in
-   `tests/ui/main.rs` moves away before changing mode; it proves re-entry behavior only. Compare the
-   unchanged case with native WinUI before fixing Reactor or documenting a native limitation.
-
-The drawing-completion contract is a prerequisite for claiming successful-frame publication.
-Only then assess the complete process-view replacement. Remove resolved items from this recovery
-section rather than extending it into a change journal.
-
-#### Other native observations
-
-`test-ui` UIA client stall (`crates/tests/libs/ui/tests/automation.rs`): about 1 full run in 4
-blocks a desktop `FindAll`/`FindFirst` for 60 s, and the test waiting under its 10 s `TIMEOUT`
-fails (seen in `wait_for_windows`, `Fixture::start`, and others). Fixtures register UIA event
-handlers, so the test process's UIA event thread answers `EVENT_OBJECT_SHOW` for every top-level
-window by calling `ConnectUsingHwnd`. An ETW trace (`Microsoft-Windows-UIAutomationCore`) showed
-it connecting to an `Internet Explorer_Hidden` window that was shown and destroyed about 8 ms
-later without answering; the call returned `NobodyThereEvent signaled` 59.8 s later, holding the
-client lock throughout. A WinEvent monitor found the window's owner: ms-teams.exe creates them in
-pairs at irregular intervals, not the file dialog. A helper that creates, shows (`SW_SHOWNA`), and
-destroys a popup every 200 ms with an 8 ms life stalled 3 of 5 runs; the same churn with hidden
-windows stalled none of 8. This is UIA client behavior any client with event handlers can hit, not
-a windows-ui defect; CI runners have no such process. Quit Teams before local `test-ui` runs. Do
-not shorten the UIA connection timeout or retry.
-
-`bounds_are_on_screen_and_points_find_elements` (`crates/tests/libs/ui/tests/automation.rs`) failed
-once in a full `test-ui` run: `ElementFromPoint` at the check box's center did not return it.
-Fixtures are serialized, so another window covered the point; which one was not captured. The
-assertion now reports the element found and its window. Four later full runs passed.
-
-The `pointer_wheel_changed_delivers_delta` test in
-`crates/tests/libs/reactor/tests/ui/main.rs` once observed `+120` but not the following `-120`.
-Keep that exact sequence without pointer movement or wheel retries. The cause was not captured.
-Subsequent runs passed. A later full-suite failure injected the first wheel below the target after
-unrequested cursor movement; a separate focus test also detected the pointer over another process.
-That establishes interference in that run, not the cause of the original failure. Wheel injection
-now checks target bounds and logs cursor positions; the fixture logs callback delivery.
-
-In `pointer::WheelRoutingFixture` (`crates/tests/libs/reactor/src/pointer.rs`), a test sent
-`-120`, observed a positive UIA vertical scroll percentage, changed callback mode, and called
-`IUIAutomationScrollPattern::SetScrollPercent(-1, 0)` before the next wheel. After the second wheel
-and reset, the call succeeded but the percentage stayed at `8.78048780487805` instead of zero.
-Wheel delivery and parent routing had completed; the test had not observed native scroll completion.
-The relationship to an in-progress WinUI scroll animation is unconfirmed. The wheel-routing test
-uses a fresh scroller for each mode; it does not establish UIA reset behavior during scrolling.
-
-`pointer_wheel_routing_controls_ancestor_scrolling` (#5566) failed its first attempt in 8 CI runs
-from Dec 11 to 14 (for example 49356159941, 49315383621), each with `calls` still empty after
-`-120`: no wheel callback was delivered. Those errors did not name the case; they now do. Cases 0
-and 4 both expect `parent, queued`, and case 0 sends the wheel to a fresh process with no prior
-interaction, which matches microsoft/microsoft-ui-xaml#12753. Read the case from the next failure
-before assigning a cause; do not add a settle move or delay.
-
-Investigate `pointer_cursor_follows_declarations_under_a_stationary_pointer` in
-`crates/tests/libs/reactor/tests/ui/main.rs` and `system_cursor` in `tests/ui/pointer.rs`.
-CI run 47250723506 observed clearing the outer cursor with the pointer stationary: the state read
-`Inner Some(IBeam); outer None`, but the global cursor stayed `0x10019` instead of Arrow `0x10003`.
-The fixture owned the foreground and pointer target, and its UI thread responded. The observed
-handle's shape was not captured; the cause remains unconfirmed.
-Keep the same input sequence and assertion when reproducing; a green rerun does not resolve it.
-
-Investigate `MenuThemeState::refresh` and `show_pending` in
-`crates/libs/reactor/src/native/transient_menu.rs`: a CI run observed a flyout item remaining Light
-while its anchor reported Dark. The cause is unconfirmed; headless preference and callback tests
-do not establish native theme propagation.
-
-Live coverage still needs a flyout-driven `DatePicker::on_date_changed` case. Objects without UIA
-peers (`InfoBadge`, `PersonPicture`, shapes, icons) have lifecycle coverage without observed
-property values. WebView process failure, actual downloads, and deferral paths also need behavioral
-coverage.
-
-Keep native reproductions separate from Reactor-only observations; do not add timing workarounds:
-
-| Area | Observation | Reproduction |
-| --- | --- | --- |
-| `ToggleSwitch.IsOn` | Repeated updates become progressively slower | Plain C# WinUI |
-| `UIElement.ScaleTransition` | Setting a scale axis to zero hides the element immediately, without visible intermediate shrinkage | Plain C# WinUI 2.6.4; `test-reactor` scale fixture: full, transition, zero |
-| `NavigationView.IsPaneOpen` | Reopening before layout leaves compact width while the property reads true | Plain C# WinUI |
-| `DynamicOverflowOrder` | Changing priorities after a `CommandBar` has overflowed does not move commands, even after `InvalidateMeasure` or a 1px resize; they apply when commands are restored and overflow again. `CommandBar` recomputes overflow only on collection, `IsDynamicOverflowEnabled`, or overflow-threshold changes | Plain C# WinUI 2.6.4; matches `CommandBar_Partial.cpp` |
-| `TeachingTip.IsOpen` | Changes during open/close animation can be ignored without an event | Reactor only |
-| `ListView.ScrollIntoView` (#5146) | Access violation after seven removals, insert, append, and scroll on the next tick | Rust and C# WinUI; C# hangs after the same access violation |
-| `ItemsRepeater` pinned element (microsoft/microsoft-ui-xaml#12659) | A focused row scrolled out of view keeps its old index after a reorder; the next keyed Reset fails with "unique id is not unique" | Plain C# WinUI; the same steps in ListView are correct |
-| Pointer input after first show (microsoft/microsoft-ui-xaml#12753) | The first injected move within about 40-60 ms of root `Loaded` raises no pointer events; `Loaded` and `Rendered` do not signal readiness | Plain C# WinUI; WinForms receives the same move |
-
-For `NavigationView`, reopening from `PaneClosed` avoided the width defect in the native repro,
-but visibly closes and reopens the pane. That behavior is not implemented in Reactor; the `pane`
-fixture does not assert width after a rejected toggle.
