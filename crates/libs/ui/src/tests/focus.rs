@@ -966,3 +966,43 @@ fn focus_handlers_report_focus_entering_and_leaving_their_stacks() {
     settle(&mut ui);
     assert_eq!(take(&mut ui), [("outer", false)]);
 }
+
+/// Days moved by the application's arrow-key binding, as a calendar does.
+struct Days;
+
+#[derive(Clone)]
+enum DaysMessage {
+    Next,
+}
+
+impl Component for Days {
+    type Message = DaysMessage;
+
+    fn update(&mut self, DaysMessage::Next: DaysMessage, cx: &mut Context<Self>) {
+        cx.focus("second");
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        row()
+            .align(Align::Start)
+            .on_key(VirtualKey::Right, cx.message(DaysMessage::Next))
+            .child(button("1").id("first").width(Length::Fixed(40.0)))
+            .child(button("2").id("second").width(Length::Fixed(40.0)))
+            .into()
+    }
+}
+
+#[test]
+fn keys_handled_by_bindings_show_the_focus_they_move() {
+    let mut ui = new_ui(Days);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    click_at(&mut ui, Vector2::new(10.0, 10.0));
+    assert!(!ui.window(MAIN).input.focus_visible);
+
+    key(&mut ui, VirtualKey::Right, false);
+    settle(&mut ui);
+    let focused = ui.window(MAIN).input.focused().unwrap();
+    assert_eq!(ui.root(MAIN).find(focused).unwrap().tag, Some("second"));
+    assert!(ui.window(MAIN).input.focus_visible);
+}

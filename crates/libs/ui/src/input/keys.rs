@@ -158,6 +158,9 @@ impl Input {
                 let callback = binding.callback.clone();
                 effects.calls.push(Box::new(move || callback.call(())));
                 self.bound_key = true;
+                // The user is using the keyboard, so focus the binding moves, as in a calendar's
+                // days, shows its ring, as browsers' `:focus-visible` does.
+                self.focus_visible |= self.focus.is_some();
                 return;
             }
         }

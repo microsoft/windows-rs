@@ -72,7 +72,7 @@ impl From<ToggleSplitButton> for Element {
             .width(Length::Fixed(1.0))
             .height(Length::Fixed(16.0))
             .style(Style::new().fill(if value.checked {
-                Color::TextOnAccent
+                Color::AccentPressed
             } else {
                 Color::ControlStroke
             }));

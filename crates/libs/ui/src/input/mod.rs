@@ -157,6 +157,8 @@ pub(crate) struct Input {
     pub pressed: Option<Press>,
     /// The focused node, and the focused link when it is a label with links (zero otherwise).
     focus: Option<(NodeId, usize)>,
+    /// Whether focus shows its ring: set by keyboard input, including keys an `on_key` binding
+    /// handles, and cleared by pointer presses. Focus requests leave it unchanged.
     pub focus_visible: bool,
     pub window_focused: bool,
     pointer: Option<Vector2>,
