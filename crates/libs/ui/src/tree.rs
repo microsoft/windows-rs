@@ -32,6 +32,7 @@ pub(crate) enum NodeKind {
     /// A stack and the transition between its interaction styles.
     Stack(StackProps, Fade),
     Grid(Box<GridState>),
+    Panel(Rc<dyn Layout>),
     Label {
         text: Text,
         color: Option<Color>,
@@ -310,6 +311,7 @@ impl NodeKind {
             (self, kind),
             (Self::Stack(..), Kind::Stack(_))
                 | (Self::Grid(_), Kind::Grid(_))
+                | (Self::Panel(_), Kind::Panel(_))
                 | (Self::Label { .. }, Kind::Label(_))
                 | (Self::List(_), Kind::List(_))
                 | (Self::TextField(_), Kind::TextField(_))
@@ -510,6 +512,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                     widths: Vec::new(),
                     inner: f32::NAN,
                 })),
+                Kind::Panel(data) => NodeKind::Panel(Rc::clone(&data.layout)),
                 Kind::Label(_) => NodeKind::Label {
                     text: Text::new(String::new(), 0.0),
                     color: None,
@@ -579,6 +582,11 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
         (Kind::Grid(data), NodeKind::Grid(grid)) => {
             grid.props = data.props;
             grid.cells = data.cells;
+            let old = std::mem::take(&mut node.children);
+            node.children = reconcile_children(old, data.children, ids, enabled);
+        }
+        (Kind::Panel(data), NodeKind::Panel(layout)) => {
+            *layout = data.layout;
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, data.children, ids, enabled);
         }
@@ -709,6 +717,7 @@ impl Node {
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
                 NodeKind::Grid(_)
+                | NodeKind::Panel(_)
                 | NodeKind::Scroll(_)
                 | NodeKind::Popup(_)
                 | NodeKind::Image { .. }

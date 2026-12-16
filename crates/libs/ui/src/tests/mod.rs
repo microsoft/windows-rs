@@ -25,6 +25,7 @@ mod labels;
 mod layout;
 mod list;
 mod menu;
+mod panel;
 mod popup;
 mod rope;
 mod scroll;

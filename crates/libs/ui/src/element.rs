@@ -112,6 +112,7 @@ pub struct Element {
 pub(crate) enum Kind {
     Stack(StackData),
     Grid(GridData),
+    Panel(PanelData),
     Label(LabelData),
     List(ListData),
     TextField(TextFieldData),
@@ -372,7 +373,7 @@ impl Frame {
         self.key.take()
     }
 
-    fn build(self, kind: Kind) -> Element {
+    pub(crate) fn build(self, kind: Kind) -> Element {
         self.apply(Element {
             key: None,
             tag: None,

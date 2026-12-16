@@ -210,6 +210,7 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
                 total(&heights, row_spacing) + padding.top + padding.bottom,
             )
         }
+        NodeKind::Panel(layout) => measure_panel(&**layout, &mut node.children, available, fit),
         NodeKind::Scroll(_) => measure(&mut node.children[0], available, fit),
         // The content is measured for placement but takes no space in the layout.
         NodeKind::Popup(_) => {
@@ -343,6 +344,12 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
 
     if let NodeKind::Grid(grid) = &mut node.kind {
         arrange_grid(grid, &mut node.children, bounds, realize);
+        return;
+    }
+
+    if let NodeKind::Panel(layout) = &node.kind {
+        let layout = Rc::clone(layout);
+        arrange_panel(&*layout, &mut node.children, bounds, realize);
         return;
     }
 

@@ -15,6 +15,7 @@ mod image;
 mod input;
 mod layout;
 mod paint;
+mod panel;
 mod rope;
 mod session;
 mod style;
@@ -34,6 +35,7 @@ use field::*;
 use file::*;
 use image::*;
 use input::*;
+use panel::*;
 use session::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -47,7 +49,6 @@ use style::*;
 use task::*;
 use tree::*;
 use ui::*;
-use windows_numerics::{Rect, Vector2};
 
 pub use access::{RangeValue, Role};
 pub use application::{Application, Placement};
@@ -72,8 +73,10 @@ pub use input::{
     Cursor, Drag, DragPhase, Hover, HoverPhase, Shortcut, VirtualKey, Wheel, WheelAmount,
 };
 pub use paint::Draw;
+pub use panel::{Arrange, Layout, Measure, Panel, panel};
 pub use rope::Rope;
 pub use session::{TextSession, TextTarget};
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer, background};
 pub use windows_core::Result;
+pub use windows_numerics::{Rect, Vector2};

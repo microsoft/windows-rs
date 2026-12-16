@@ -580,6 +580,15 @@ Design rules:
   hover does not go stale. `focusable(true)` makes any stack a Tab stop that a press focuses,
   with a focus ring and its `on_key` bindings, so a chart drawn in a canvas takes keys; by
   default only interactive stacks are focusable.
+- `panel(layout)` positions ordinary children with an app's `Layout` (`panel.rs`), as WinUI's
+  `Panel` does with `MeasureOverride` and `ArrangeOverride` and SwiftUI's `Layout`: `measure`
+  gets the offered width (maybe infinite) and measures children through `Measure`; `arrange`
+  gets the final size and places children through `Arrange` in panel-relative DIPs. The core
+  snaps placed edges, clips a child that extends past the panel, gives an unplaced child no room,
+  and treats NaN, infinite, and negative results as data. Modal overlays are not shown to the
+  layout. Children keep their own paint, input, focus (declaration order), and UIA; the panel
+  adds no role. The layout is a declaration value replaced each `view`, with no retained state.
+  The gallery's chip `Wrap` is the proof. `Vector2` and `Rect` are re-exported for layouts.
 - Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
   values, bounds, text) after each submitted frame, but only once a UIA client has asked; apps
   without a client pay nothing. The UIA provider in `backend/windows/uia` uses `implement_decl!` and
@@ -985,7 +994,7 @@ Roadmap:
 | M1-M11b: window, layout, controls, focus, virtualized list, text fields and large documents, IME, time, accessibility (UIA), high contrast, windows and lifecycle, modal dialogs, live posted and `SendInput` fixtures | Done (owned windows later; IME not verified live) |
 | Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
-| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Custom layout and accessibility patterns not yet tested |
+| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility patterns for app-built controls not yet tested |
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Planned |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Planned |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
@@ -1050,6 +1059,8 @@ Public API review (open; propose before changing public or UIA contracts):
 | Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
 | `on_set_value` is on every frame but only a slider role uses it | Could move into `Role::Slider`; decide in Q3 |
 | Multiple windows and modal dialogs are used only by `test-ui` fixtures, not by a sample | Task Manager inspector panels (Q2) exercise them |
+| Roving focus is a `Stack` option, so an app container gets it only inside a roving stack (the gallery wraps its chip panel in one) | Keep unless a second app container needs it; then move roving to `Frame` |
+| Roving arrows move in declaration order, so Up and Down in wrapped chips do not move between lines | Spatial navigation from submitted bounds, if a wrap or grid of items needs it |
 | `ui.rs` holds target and popup collection and scrolling and reveal | Move them to their own modules when a feature next changes `ui.rs` |
 
 `drawing` and `canvas` both stay: `drawing` is portable with a small `Draw` set, `canvas` is the

@@ -4,7 +4,20 @@ use std::time::{Duration, Instant};
 use windows_ui::*;
 
 const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
-const TOPPINGS: [&str; 4] = ["Cheese", "Olives", "Peppers", "Basil"];
+const TOPPINGS: [&str; 12] = [
+    "Cheese",
+    "Olives",
+    "Peppers",
+    "Basil",
+    "Mushrooms",
+    "Onions",
+    "Pineapple",
+    "Spinach",
+    "Tomatoes",
+    "Garlic",
+    "Jalapenos",
+    "Artichokes",
+];
 const CRUSTS: [&str; 5] = ["Thin", "Hand tossed", "Deep dish", "Stuffed", "Gluten free"];
 const ACTIONS: [&str; 3] = ["Save", "Share", "Reset"];
 const TABS: [&str; 3] = ["General", "Privacy", "About"];
@@ -108,8 +121,8 @@ fn heading(text: &'static str) -> Label {
     label(text).size(20.0)
 }
 
-/// A panel's sections, spaced and aligned as the gallery lays out its panels.
-fn panel() -> Stack {
+/// A section's parts, spaced and aligned as the gallery lays out its sections.
+fn section() -> Stack {
     column().spacing(12.0).align(Align::Start)
 }
 
@@ -161,7 +174,7 @@ impl Component for Buttons {
             )
             .child(button("Disabled").enabled(false))
             .child(label(count));
-        panel()
+        section()
             .child(heading("Buttons"))
             // Right-click the buttons, or press Shift+F10 or the Menu key on one.
             .child(context_menu(buttons, self.menu_items(cx)))
@@ -267,7 +280,7 @@ impl Component for Choices {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        panel()
+        section()
             .child(heading("Toggles"))
             .child(
                 check_box(self.enabled, "Enable the size options")
@@ -288,12 +301,19 @@ impl Component for Choices {
                 }),
             ))
             .child(heading("Toppings"))
-            .child(row().spacing(8.0).roving(Roving::Focus).children(
-                TOPPINGS.iter().enumerate().map(|(index, topping)| {
-                    chip(self.toppings.contains(&index), topping)
-                        .on_click(cx.message(ChoicesMessage::Topping(index)))
-                }),
-            ))
+            // The chips wrap to the window's width, with arrow keys moving among them.
+            .child(
+                column()
+                    .roving(Roving::Focus)
+                    .child(
+                        panel(Wrap { spacing: 8.0 }).children(TOPPINGS.iter().enumerate().map(
+                            |(index, topping)| {
+                                chip(self.toppings.contains(&index), topping)
+                                    .on_click(cx.message(ChoicesMessage::Topping(index)))
+                            },
+                        )),
+                    ),
+            )
             .child(heading("Values"))
             .child(
                 row()
@@ -432,7 +452,7 @@ impl Component for Tasks {
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let running = self.stopwatch.is_some();
-        panel()
+        section()
             .child(heading("Tasks"))
             .child(
                 row()
@@ -630,7 +650,7 @@ impl Component for Chart {
                 .on_key(VirtualKey::End, select(last));
         }
 
-        panel()
+        section()
             .child(heading("Drawing"))
             .child(
                 row()
@@ -654,7 +674,7 @@ impl Component for Chart {
 
 /// A stateless part of a view is a function rather than a component.
 fn images(sunset: &Sunset) -> Stack {
-    panel().child(heading("Images")).child(
+    section().child(heading("Images")).child(
         row().spacing(8.0).children(
             [
                 ("Uniform", Stretch::Uniform),
@@ -701,7 +721,7 @@ impl Component for Text {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        panel()
+        section()
             .child(heading("Text"))
             .child(label(PARAGRAPH).wrap())
             .child(label(PARAGRAPH).max_lines(2))
@@ -770,6 +790,49 @@ fn menu_button(text: &'static str, cx: &mut ViewContext<Choices>) -> Popup {
         )
         .children(items);
     popup(button(text), menu)
+}
+
+/// Flows children left to right in lines, starting a line when the next child does not fit: a
+/// layout defined outside the library, as WinUI's `WrapPanel` is a `Panel`.
+struct Wrap {
+    spacing: f32,
+}
+
+impl Wrap {
+    /// The position of each child of `sizes` within `width`, and the size of all of them.
+    fn flow(&self, width: f32, sizes: &[Vector2]) -> (Vec<Vector2>, Vector2) {
+        let (mut x, mut y, mut line, mut widest) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+        let mut positions = Vec::with_capacity(sizes.len());
+        for size in sizes {
+            if x > 0.0 && x + size.x > width {
+                (x, y, line) = (0.0, y + line + self.spacing, 0.0);
+            }
+            positions.push(Vector2::new(x, y));
+            widest = widest.max(x + size.x);
+            line = line.max(size.y);
+            x += size.x + self.spacing;
+        }
+        (positions, Vector2::new(widest, y + line))
+    }
+}
+
+impl Layout for Wrap {
+    fn measure(&self, width: f32, children: &mut Measure) -> Vector2 {
+        let sizes: Vec<_> = (0..children.len())
+            .map(|index| children.measure(index, width))
+            .collect();
+        self.flow(width, &sizes).1
+    }
+
+    fn arrange(&self, size: Vector2, children: &mut Arrange) {
+        let sizes: Vec<_> = (0..children.len())
+            .map(|index| children.desired(index))
+            .collect();
+        let (positions, _) = self.flow(size.x, &sizes);
+        for (index, (at, size)) in positions.into_iter().zip(sizes).enumerate() {
+            children.place(index, Rect::from_xywh(at.x, at.y, size.x, size.y));
+        }
+    }
 }
 
 /// A rounded toggle defined outside the library from the same public parts as its controls.
