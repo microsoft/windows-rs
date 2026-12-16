@@ -1,6 +1,6 @@
 [package]
 name = "windows-ui"
-version = "0.0.0"
+version = "0.101.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -8,7 +8,6 @@ description = "Experimental Windows UI toolkit drawn with Canvas"
 repository = "https://github.com/microsoft/windows-rs"
 categories = ["os::windows-apis"]
 readme = "readme.md"
-publish = false
 
 [features]
 default = ["accessibility"]
