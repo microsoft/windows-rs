@@ -20,7 +20,7 @@ pub struct Observation {
 }
 
 /// Optional per-process values. Recordings made before these were captured leave them unset.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Counters {
     pub session: Option<u32>,
@@ -73,7 +73,7 @@ impl Snapshot {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MemoryObservation {
     pub total: u64,
@@ -232,7 +232,7 @@ pub struct ProcessId {
     pub observation: u64,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub struct Process {
     pub id: ProcessId,
     /// Identifies the process's row while it exists.

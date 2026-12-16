@@ -5,7 +5,7 @@ use windows_text::TextFormat;
 use windows_ui::canvas::{CanvasContext, canvas};
 use windows_ui::*;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Metric {
     #[default]
     Cpu,
@@ -37,7 +37,7 @@ impl Metric {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum CpuView {
     #[default]
     Overall,

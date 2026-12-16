@@ -55,7 +55,7 @@ pub enum Message {
     Written(u64, PathBuf, Rope, Result<Stamp, WriteError>),
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum Effect {
     Choose(Purpose),
     Read(PathBuf),
