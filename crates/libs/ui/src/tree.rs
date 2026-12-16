@@ -206,6 +206,8 @@ pub(crate) struct ListState {
     pub header: bool,
     /// The rows currently built as children, or `None` when they must be rebuilt.
     pub realized: Option<Range<usize>>,
+    /// The key of the selected row as last built, kept while it is not built.
+    pub selected_key: Option<Key>,
 }
 
 impl ListState {
@@ -530,6 +532,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                     viewport: Rect::default(),
                     header: false,
                     realized: None,
+                    selected_key: None,
                 }),
                 Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
                 Kind::Scroll(_) => NodeKind::Scroll(ScrollState::default()),

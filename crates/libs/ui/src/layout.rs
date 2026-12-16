@@ -906,6 +906,17 @@ fn arrange_list(
     }
 
     let (_, rows) = list.split_mut(children);
+    match list.selected {
+        None => list.selected_key = None,
+        Some(selected) => {
+            if let Some(row) = selected
+                .checked_sub(visible.start)
+                .and_then(|index| rows.get(index))
+            {
+                list.selected_key = row.key;
+            }
+        }
+    }
     for (index, child) in visible.zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
         let top = list.viewport.top + list.row_top(index);

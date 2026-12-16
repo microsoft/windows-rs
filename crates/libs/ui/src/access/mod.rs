@@ -261,6 +261,8 @@ pub(crate) struct AccessNode {
     pub invokable: bool,
     /// A table's row and column counts.
     pub grid: Option<(usize, usize)>,
+    /// The key of a list's or table's selected row as last built, kept while it is not built.
+    pub selected_key: Option<Key>,
     /// A table cell's row and column, from zero.
     pub cell: Option<(usize, usize)>,
     /// A tree row's level, from one for a top-level item.
@@ -352,6 +354,7 @@ impl AccessTree {
             position: None,
             invokable: false,
             grid: None,
+            selected_key: None,
             cell: None,
             level: None,
         });
@@ -518,6 +521,7 @@ impl AccessTree {
                         }
                     ) || role == Role::ColumnHeader && node.is_pressable(),
                     grid: None,
+                    selected_key: None,
                     cell,
                     level: match hint {
                         Hint::Row {
@@ -560,6 +564,7 @@ impl AccessTree {
                             position: None,
                             invokable: false,
                             grid: None,
+                            selected_key: None,
                             cell: None,
                             level: None,
                         });
@@ -598,6 +603,7 @@ impl AccessTree {
                         .count();
                     self.nodes[parent].grid = Some((list.count, columns));
                 }
+                self.nodes[parent].selected_key = list.selected_key;
                 let visible = intersect(list.viewport, visible);
                 for (index, child) in (start..).zip(rows) {
                     let hint = Hint::Row {
@@ -749,6 +755,18 @@ impl AccessTree {
         }
         for node in &self.nodes {
             let Some(before) = old.get(node.id) else {
+                // A row built already selected, as when End selects a row out of view, was
+                // selected in this frame only if its list's selected row was another. Scrolling
+                // back to a selected row, or moving it by changing rows above it, builds it again
+                // without selecting it.
+                if let Some(Role::ListItem(true) | Role::TableRow(true)) = node.role
+                    && let Some(list) = node.parent.map(|parent| &self.nodes[parent])
+                    && old
+                        .get(list.id)
+                        .is_some_and(|before| before.selected_key != list.selected_key)
+                {
+                    events.push(AccessEvent::State(node.id));
+                }
                 continue;
             };
             let ids = |tree: &Self, node: &AccessNode| -> Vec<NodeId> {

@@ -553,8 +553,11 @@ Design rules:
   the whole list. Every element supports ScrollItem, which scrolls enclosing lists and scroll views,
   as keyboard focus does. Reveals (ScrollIntoView on elements and text ranges) work on disabled
   elements. `GetSelection` returns only built rows, and ItemContainer and VirtualizedItem are not
-  implemented: unrealized rows have no node ids until they are built. High contrast reads
-  `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows `WM_SYSCOLORCHANGE`.
+  implemented: unrealized rows have no node ids until they are built. A row built already
+  selected (End in a long list) raises ElementSelected only if its key differs from the selected
+  row last built (`ListState::selected_key`), so scrolling back to it or moving rows above it is
+  silent. High contrast reads `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows
+  `WM_SYSCOLORCHANGE`.
 - Text snapshots (`access/text.rs`) hold the field's `Rope` and its measured lines in chunks
   (`AccessLines`) keyed by the document's `Rc<Chunk>`, so a snapshot after an edit rebuilds only
   the lines of the chunks it touched, and a snapshot never measures: text after `Measured::end`
@@ -839,7 +842,7 @@ remains and must be designed in, not patched later:
 | Echo of programmatic changes as user input (gist 2, #5193, #5559) | Controlled fields compare against the declaration; only input produces `on_change` | Designed in |
 | Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop; a removed window's id is ignored | Designed in |
 | Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built. Large text areas estimate the unmeasured tail until it is measured over the next frames | Partial |
-| First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | Unverified live (no input fixtures) |
+| First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | A click posted as the window appears is handled; the `SendInput` path is unverified |
 | Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
 | Dialog vs window destruction crash (#5440) | In-window modal dialogs need no second native window. Declared windows: the tree drops with the declaration, the native window is destroyed later by the loop with no borrow held, and nothing targets a removed id | Designed in; live test opens, closes, and reopens a second window |
@@ -877,11 +880,12 @@ Window rules that keep #5440-class failures out (implemented in M11a; keep them)
 - Pre-show configuration (owner, style, icon, hidden start, placement) is declared, not applied
   after creation through a native handle.
 
-Coverage (`cargo llvm-cov`, lines): headless `windows-ui` tests 64% overall; with the 7 live
-`test-ui` fixtures 83% overall and about 91% of hand-written code (excluding generated UIA
-bindings). Core modules are 93-100%. `backend/windows/host.rs` is 51%: the fixtures use UIA only,
-so mouse, wheel, keyboard, IME, capture, cursor, cross-thread wake, timers, clipboard, DPI and
-theme changes, and device loss have no live coverage. Measure with
+Coverage (`cargo llvm-cov`, lines): with the live `test-ui` cases, 91% overall and about 94% of
+hand-written code (excluding generated UIA bindings). Core modules are 95-100%.
+`backend/windows/host.rs` is 77%: posted messages cover clicks, capture loss, double presses,
+wheel and tilt, characters and surrogates, navigation keys, context requests, and `WM_DPICHANGED`.
+IME, the clipboard (it needs a real Ctrl), cursor, cross-thread wake, theme and system color
+changes, queued file dialogs, and device loss have no live coverage. Measure with
 `cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then
 `cargo llvm-cov report -p windows-ui -p test-ui --summary-only`.
 
@@ -889,9 +893,9 @@ Test reliability. `test-reactor` first attempts failed in 15 of about 200 recent
 (Dec 2026), each passing on rerun: 8 in `pointer_wheel_routing_controls_ancestor_scrolling`, 1 in
 the wheel delta test, 2 WebView fixture timeouts, 1 each in list move, UIA live regions, and cursor.
 Most wait on a native completion with no signal, such as WinUI's first-input readiness, scroll
-animation, or WebView startup. `test-ui` (7 cases) passed 30 of 30 runs (3-4 s) and 10 of 10 with
-every core busy (7-9 s), but it injects no input and has never run in CI. Keep it that way as input
-fixtures are added:
+animation, or WebView startup. `test-ui` with UIA cases only passed 30 of 30 runs and 10 of 10 with
+every core busy; with its posted-input cases (29 cases, about 20 s) it passed every full run so
+far. It has never run in CI. Keep it that way as input fixtures are added:
 
 - Behavior belongs in the headless tests, which drive `Ui` with virtual time. Live fixtures check
   only what the host adds: message translation, foreground, cursor, IME, UIA, and readiness.
@@ -940,7 +944,7 @@ Roadmap:
 | M9: controls - slider, progress, tabs, expander, tooltips, roving focus, shortcuts, drag | Done |
 | M10: accessibility (UIA), high contrast, layout rounding, overflow clipping | Done |
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
-| M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
+| M11b: live input fixtures - posted mouse, wheel, keyboard, context, and DPI messages done; `SendInput` cases (cursor, modifiers, clipboard, hover) and IME next | In progress |
 | M11c: app essentials - images, custom drawing, and grid layout, context menus, submenus, and menu bar, file dialogs (done), access keys, shadows | In progress |
 | Table/tree control (the Canvas details-control goal): header, keyed virtualized rows, fixed and fill columns, single selection, controlled sorting by header, column resize by dragging, horizontal scrolling, row invoke, UIA grid and table patterns, tree rows, autosize by double-clicking a divider done; next keyboard and UIA column resize | In progress |
 | Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
@@ -964,8 +968,8 @@ shadows, table and tree controls, drag and drop, touch panning, number box and d
 text editing, RTL mirroring, macOS.
 
 Not verified: Japanese IME end to end (deferred: language pack issue on the maintainer's machine),
-a live DPI change (both monitors here are 144 DPI; IME placement re-syncs on `WM_DPICHANGED` by
-code review only), device loss, touchpad wheel feel, icon font on Windows 10, restoring a
+a live DPI change (both monitors here are 144 DPI; a posted `WM_DPICHANGED` rescales the content,
+and IME placement re-syncs on it by code review only), device loss, touchpad wheel feel, icon font on Windows 10, restoring a
 placement saved on a monitor with a different DPI, and a real session end (the fixture sends
 `WM_ENDSESSION` itself).
 Unresolved: once, a UIA Invoke on the gallery's Start button right after first show returned success

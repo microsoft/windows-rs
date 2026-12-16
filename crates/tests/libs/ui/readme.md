@@ -5,8 +5,11 @@ Automation from the test process, as a screen reader would.
 cargo test -p test-ui
 ```
 
-The tests inject no input and capture no pixels. The hit-test case asks UI Automation for the
-element at a screen point, so another window covering the fixture fails it. On a locked desktop,
+The input cases post mouse, wheel, keyboard, context menu, and DPI messages to the fixture's window
+and observe the results through UI Automation. Posted messages do not move the system pointer or
+need the foreground, so these cases run with the window in the background. The tests capture no
+pixels. The hit-test case asks UI Automation for the element at a screen point, so another window
+covering the fixture fails it. On a locked desktop,
 pattern calls such as Toggle or Invoke wait about 2 s each while UI Automation tries to focus the
 hosting window; they take a few milliseconds when unlocked.
 

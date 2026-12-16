@@ -101,8 +101,50 @@ impl Component for Controls {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let mut root = column()
+        let root = row()
             .padding(24.0)
+            .spacing(24.0)
+            .child(self.form(cx))
+            .child(self.collections(cx))
+            .children(self.confirming.then(|| {
+                dialog("Discard notes?", label("The notes are cleared.").wrap())
+                    .id("dialog")
+                    .primary_button("Discard", cx.message(Message::Discard))
+                    .close_button("Keep")
+                    .on_close(cx.message(Message::Confirm(false)))
+            }));
+        let mut main = window(root)
+            .key(0u32)
+            .on_close(cx.callback(|_| Message::Close));
+        if self.edited {
+            main = main.title("windows-ui test fixture (edited)");
+        }
+        let inspector = self.inspecting.then(|| {
+            window(
+                column()
+                    .padding(24.0)
+                    .spacing(12.0)
+                    .child(label(format!("Name [{}]", self.name)).id("inspector-name"))
+                    .child(
+                        button("Choose file")
+                            .id("choose")
+                            .on_click(cx.message(Message::Choose)),
+                    ),
+            )
+            .key(1u32)
+            .title("Inspector")
+            .size(240.0, 160.0)
+            .on_close(cx.callback(|_| Message::Inspect(false)))
+        });
+        windows(std::iter::once(main).chain(inspector))
+    }
+}
+
+impl Controls {
+    /// The left column: buttons, values, and fields.
+    fn form(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .width(Length::Fill(1.0))
             .spacing(12.0)
             .child(
                 check_box(self.checked, "Remember me")
@@ -141,33 +183,40 @@ impl Component for Controls {
                 expander("Details", self.details, label("Shown"))
                     .on_toggle(cx.callback(Message::Details)),
             )
-            .child(
+            .child(context_menu(
                 label("Visit the ")
                     .span(span("site").on_click(cx.message(Message::Visit)))
                     .span(format!(", visited {}", self.visits))
                     .id("visits"),
+                [menu_item("Visit again")
+                    .id("visit-again")
+                    .on_click(cx.message(Message::Visit))],
+            ))
+            .children(self.extra.then(|| label("Extra").id("extra")))
+            .into()
+    }
+
+    /// The right column: tabs, a list, a table, notes, and the file and discard actions.
+    fn collections(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .width(Length::Fill(1.0))
+            .spacing(12.0)
+            .child(
+                tabs(["One", "Two"], self.tab)
+                    .id("tabs")
+                    .on_select(cx.callback(Message::Tab)),
             )
             .child(
-                row()
-                    .spacing(12.0)
-                    .child(
-                        cx.list(30, 20.0, |_: &Self, index, _| {
-                            label(format!("Row {index}")).into()
-                        })
-                        .id("rows")
-                        .name("Rows")
-                        .width(Length::Fixed(120.0))
-                        .height(Length::Fixed(50.0))
-                        .selected(self.row)
-                        .on_select(cx.callback(Message::Row)),
-                    )
-                    .child(
-                        tabs(["One", "Two"], self.tab)
-                            .id("tabs")
-                            .on_select(cx.callback(Message::Tab)),
-                    )
-                    .child(self.table(cx)),
+                cx.list(30, 20.0, |_: &Self, index, _| {
+                    label(format!("Row {index}")).into()
+                })
+                .id("rows")
+                .name("Rows")
+                .height(Length::Fixed(100.0))
+                .selected(self.row)
+                .on_select(cx.callback(Message::Row)),
             )
+            .child(self.table(cx))
             .child(
                 scroll_view(
                     text_area(self.notes.clone())
@@ -176,64 +225,33 @@ impl Component for Controls {
                         .on_change(cx.callback(Message::Notes)),
                 )
                 .id("notes-view")
-                .height(Length::Fixed(60.0)),
+                .height(Length::Fixed(80.0)),
             )
             .child(
-                button("Forget file")
-                    .id("forget")
-                    .on_click(cx.message(Message::Forget)),
-            )
-            .child(
-                label(if self.file.is_some() {
-                    "Choosing"
-                } else {
-                    "Idle"
-                })
-                .id("file"),
+                row()
+                    .spacing(12.0)
+                    .child(
+                        button("Forget file")
+                            .id("forget")
+                            .on_click(cx.message(Message::Forget)),
+                    )
+                    .child(
+                        label(if self.file.is_some() {
+                            "Choosing"
+                        } else {
+                            "Idle"
+                        })
+                        .id("file"),
+                    ),
             )
             .child(
                 button("Discard notes")
                     .id("discard")
                     .on_click(cx.message(Message::Confirm(true))),
             )
-            .children(self.confirming.then(|| {
-                dialog("Discard notes?", label("The notes are cleared.").wrap())
-                    .id("dialog")
-                    .primary_button("Discard", cx.message(Message::Discard))
-                    .close_button("Keep")
-                    .on_close(cx.message(Message::Confirm(false)))
-            }));
-        if self.extra {
-            root = root.child(label("Extra").id("extra"));
-        }
-        let mut main = window(root)
-            .key(0u32)
-            .on_close(cx.callback(|_| Message::Close));
-        if self.edited {
-            main = main.title("windows-ui test fixture (edited)");
-        }
-        let inspector = self.inspecting.then(|| {
-            window(
-                column()
-                    .padding(24.0)
-                    .spacing(12.0)
-                    .child(label(format!("Name [{}]", self.name)).id("inspector-name"))
-                    .child(
-                        button("Choose file")
-                            .id("choose")
-                            .on_click(cx.message(Message::Choose)),
-                    ),
-            )
-            .key(1u32)
-            .title("Inspector")
-            .size(240.0, 160.0)
-            .on_close(cx.callback(|_| Message::Inspect(false)))
-        });
-        windows(std::iter::once(main).chain(inspector))
+            .into()
     }
-}
 
-impl Controls {
     /// A table of 30 items whose headers sort and whose rows open, with a label showing both.
     /// Item 0 is a tree row whose children are items 1 and 2. Rows are keyed by item, and
     /// sorting reverses the items, keeping children under their parent.
@@ -286,14 +304,14 @@ impl Controls {
         let table = table(&columns, list)
             .id("table")
             .name("Items")
-            .height(Length::Fixed(130.0))
+            .height(Length::Fixed(160.0))
             .on_sort(cx.callback(Message::Sort));
         let table = match self.sorted {
             Some(column) => table.sorted(column, SortOrder::Descending),
             None => table,
         };
         column()
-            .width(Length::Fill(1.0))
+            .spacing(4.0)
             .child(table)
             .child(
                 label(format!(
@@ -308,7 +326,7 @@ impl Controls {
 
 fn main() -> Result<()> {
     Application::new("windows-ui test fixture")
-        .size(400.0, 840.0)
+        .size(720.0, 620.0)
         .run(Controls {
             notes: (1..=20)
                 .map(|line| format!("line {line}\n"))

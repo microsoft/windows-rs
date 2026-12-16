@@ -381,6 +381,111 @@ fn focus_is_reported_before_the_state_changes_that_move_it() {
     );
 }
 
+/// A list longer than its viewport, whose rows are keyed by their item number.
+struct Long {
+    first: usize,
+    count: usize,
+    selected: Option<usize>,
+}
+
+enum Rows {
+    Select(usize),
+    /// Removes items from the front, keeping the selected item selected.
+    Drop(usize),
+    /// Shows the items after the first, leaving the selected index as it is.
+    Shift,
+}
+
+impl Component for Long {
+    type Message = Rows;
+
+    fn update(&mut self, message: Rows, _: &mut Context<Self>) {
+        match message {
+            Rows::Select(index) => self.selected = Some(index),
+            Rows::Drop(count) => {
+                self.first += count;
+                self.count -= count;
+                self.selected = self.selected.map(|index| index - count);
+            }
+            Rows::Shift => self.first += 1,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(self.count, 20.0, |long: &Self, index, _| {
+            let item = long.first + index;
+            label(format!("Row {item}")).key(item as u64).into()
+        })
+        .id("rows")
+        .height(Length::Fixed(60.0))
+        .selected(self.selected)
+        .on_select(cx.callback(Rows::Select))
+        .into()
+    }
+}
+
+#[test]
+fn rows_built_selected_report_their_selection_only_when_it_moved() {
+    let mut ui = new_ui(Long {
+        first: 0,
+        count: 30,
+        selected: None,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.access(MAIN).unwrap();
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    present(&mut ui);
+    let row = |tree: &AccessTree, name: &str| {
+        tree.nodes
+            .iter()
+            .find(|node| node.name == name)
+            .map(|node| (node.id, node.role))
+    };
+
+    // End selects a row that is built only once the list scrolls to it.
+    key(&mut ui, VirtualKey::End, false);
+    let (tree, events) = present(&mut ui).unwrap();
+    let (last, role) = row(&tree, "Row 29").unwrap();
+    assert_eq!(role, Some(Role::ListItem(true)));
+    assert!(events.contains(&AccessEvent::State(last)), "{events:?}");
+
+    // Scrolled away and back, the row is built again, still selected but not newly selected.
+    let point = center(&tree, "rows");
+    wheel_at(&mut ui, point, 30.0);
+    assert_eq!(row(&ui.access(MAIN).unwrap(), "Row 29"), None);
+    send(
+        &mut ui,
+        Event::Wheel {
+            point,
+            amount: Wheel::Lines(-30.0),
+            axis: Axis::Vertical,
+        },
+    );
+    let (tree, events) = present(&mut ui).unwrap();
+    let (last, role) = row(&tree, "Row 29").unwrap();
+    assert_eq!(role, Some(Role::ListItem(true)));
+    assert!(!events.contains(&AccessEvent::State(last)), "{events:?}");
+
+    // Removing the rows above it moves it into view at another index, and it is still the
+    // selected item.
+    wheel_at(&mut ui, point, 30.0);
+    ui.queue(Rows::Drop(27));
+    ui.update();
+    let (tree, events) = present(&mut ui).unwrap();
+    let (last, role) = row(&tree, "Row 29").unwrap();
+    assert_eq!(role, Some(Role::ListItem(true)));
+    assert!(!events.contains(&AccessEvent::State(last)), "{events:?}");
+
+    // Another item at the same index is a new selection.
+    ui.queue(Rows::Shift);
+    ui.update();
+    let (tree, events) = present(&mut ui).unwrap();
+    let (next, role) = row(&tree, "Row 30").unwrap();
+    assert_eq!(role, Some(Role::ListItem(true)));
+    assert!(events.contains(&AccessEvent::State(next)), "{events:?}");
+}
+
 struct Links {
     clicks: Vec<usize>,
     enabled: bool,
