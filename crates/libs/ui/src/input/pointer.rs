@@ -276,7 +276,8 @@ pub(crate) fn expand_row(list: &ListState, index: usize, open: bool, effects: &m
 }
 
 /// Invoking an element in a popup's anchor opens or closes the popup, unless a context request
-/// opens it. Invoking one in its content closes it and every popup containing it.
+/// opens it. Invoking one in its content closes it and every popup containing it, up to one the
+/// application opens and closes.
 fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
     let Some(path) = root.ancestors(id) else {
         return;
@@ -300,6 +301,9 @@ fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
             if !closing {
                 effects.popups.push((node.id, !state.open));
             }
+            return;
+        }
+        if state.declared.is_some() {
             return;
         }
         effects.popups.push((node.id, false));

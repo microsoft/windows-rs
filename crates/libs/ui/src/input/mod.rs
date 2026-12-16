@@ -179,6 +179,9 @@ pub(crate) struct Input {
     /// and their latest handlers, which are told when the pointer leaves even if the stack or
     /// its handler is gone by then.
     hovers: Vec<(NodeId, Hover, Callback<Hover>)>,
+    /// The stacks with focus handlers last told focus is inside them, outermost first, and
+    /// their latest handlers.
+    focus_within: Vec<(NodeId, Callback<bool>)>,
 }
 
 /// What takes a wheel event.
@@ -331,6 +334,46 @@ impl Input {
         })
     }
 
+    /// Tells the stacks with focus handlers that hold the focused element that focus entered
+    /// them, and those that held it that it left them, innermost first. A stack that was
+    /// removed or lost its handler while holding focus is told with its last handler.
+    pub fn report_focus(&mut self, root: &Node, calls: &mut Vec<Box<dyn FnOnce()>>) {
+        let path = self.focused().and_then(|id| {
+            let mut path = root.ancestors(id)?;
+            path.push(id);
+            Some(path)
+        });
+        let current: Vec<_> = path
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|id| match root.find(id).map(|node| &node.kind) {
+                Some(NodeKind::Stack(
+                    StackProps {
+                        on_focus: Some(callback),
+                        ..
+                    },
+                    _,
+                )) => Some((id, callback.clone())),
+                _ => None,
+            })
+            .collect();
+        let previous = std::mem::replace(&mut self.focus_within, current);
+        let mut report = |callback: &Callback<bool>, inside: bool| {
+            let callback = callback.clone();
+            calls.push(Box::new(move || callback.call(inside)));
+        };
+        for (id, callback) in previous.iter().rev() {
+            if !self.focus_within.iter().any(|(current, _)| current == id) {
+                report(callback, false);
+            }
+        }
+        for (id, callback) in &self.focus_within {
+            if !previous.iter().any(|(earlier, _)| earlier == id) {
+                report(callback, true);
+            }
+        }
+    }
+
     /// Tells the stacks with hover handlers in the topmost layer under the pointer where it is
     /// over them, if that changed, and those it left that it has left. A stack that was removed,
     /// disabled, or lost its handler has left, and its last handler is told.
@@ -432,6 +475,7 @@ impl Input {
         self.submitted = targets;
         self.update_hover();
         self.report_hovers(root, calls);
+        self.report_focus(root, calls);
         before != self.visual_state()
     }
 

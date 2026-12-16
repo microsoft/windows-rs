@@ -892,3 +892,77 @@ fn handles_find_each_instance_of_a_component() {
     );
     assert_eq!(focused_handle(&ui), Some(ui.component().left.field.clone()));
 }
+
+/// A group with a focus handler around two buttons, the second of them removable, and a nested
+/// group with its own handler around the first, before a button outside both.
+struct Within {
+    second: bool,
+    reports: Vec<(&'static str, bool)>,
+}
+
+#[derive(Clone)]
+enum WithinMessage {
+    Focus(&'static str, bool),
+    Remove,
+    Request(&'static str),
+}
+
+impl Component for Within {
+    type Message = WithinMessage;
+
+    fn update(&mut self, message: WithinMessage, cx: &mut Context<Self>) {
+        match message {
+            WithinMessage::Focus(name, inside) => self.reports.push((name, inside)),
+            WithinMessage::Remove => self.second = false,
+            WithinMessage::Request(id) => cx.focus(id),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let inner = row()
+            .on_focus(cx.callback(|inside| WithinMessage::Focus("inner", inside)))
+            .child(button("First").id("first"));
+        let mut outer = column()
+            .on_focus(cx.callback(|inside| WithinMessage::Focus("outer", inside)))
+            .child(inner);
+        if self.second {
+            outer = outer.child(button("Second").id("second"));
+        }
+        column()
+            .child(outer)
+            .child(button("After").id("after"))
+            .into()
+    }
+}
+
+#[test]
+fn focus_handlers_report_focus_entering_and_leaving_their_stacks() {
+    let mut ui = new_ui(Within {
+        second: true,
+        reports: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let take = |ui: &mut Ui<Within>| std::mem::take(&mut ui.component_mut().reports);
+
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(take(&mut ui), [("outer", true), ("inner", true)]);
+    // Moving within the outer group leaves only the inner one.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(take(&mut ui), [("inner", false)]);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(take(&mut ui), [("outer", false)]);
+
+    // A focus request is reported with the request's other effects.
+    ui.queue(WithinMessage::Request("second"));
+    ui.update();
+    settle(&mut ui);
+    assert_eq!(take(&mut ui), [("outer", true)]);
+
+    // Removing the focused element leaves its group once the next frame is submitted.
+    ui.queue(WithinMessage::Remove);
+    ui.update();
+    present(&mut ui);
+    settle(&mut ui);
+    assert_eq!(take(&mut ui), [("outer", false)]);
+}

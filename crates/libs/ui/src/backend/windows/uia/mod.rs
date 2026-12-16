@@ -250,6 +250,12 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                         len,
                     );
                 }
+                AccessEvent::Live(id) => {
+                    _ = UiaRaiseAutomationEvent(
+                        provider(id).as_raw(),
+                        UIA_LiveRegionChangedEventId,
+                    );
+                }
                 AccessEvent::Name(id) => {
                     if let Some(node) = tree.get(id) {
                         changed(provider(id), UIA_NamePropertyId, bstr(&node.name));
@@ -280,9 +286,9 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                             }
                             (UIA_SelectionItemIsSelectedPropertyId, boolean(on))
                         }
-                        Some(Role::Slider(range) | Role::ProgressBar(range)) => {
-                            (UIA_RangeValueValuePropertyId, double(range.value))
-                        }
+                        Some(
+                            Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(range),
+                        ) => (UIA_RangeValueValuePropertyId, double(range.value)),
                         _ => continue,
                     };
                     changed(provider(id), property, value);
@@ -565,7 +571,9 @@ impl Element {
 
     fn range(&self) -> Result<RangeValue> {
         match self.role()? {
-            Some(Role::Slider(range) | Role::ProgressBar(range)) => Ok(range),
+            Some(Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(range)) => {
+                Ok(range)
+            }
             _ => Err(Error::empty()),
         }
     }
@@ -626,7 +634,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                     Some(Role::CheckBox(_) | Role::Switch(_) | Role::MenuItem(Some(_))),
                     UIA_TogglePatternId
                 ) | (
-                    Some(Role::Slider(_) | Role::ProgressBar(_)),
+                    Some(Role::Slider(_) | Role::Spinner(_) | Role::ProgressBar(_)),
                     UIA_RangeValuePatternId
                 ) | (
                     Some(
@@ -665,6 +673,10 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             UIA_IsOffscreenPropertyId => boolean(node.offscreen()),
             UIA_IsControlElementPropertyId | UIA_IsContentElementPropertyId => boolean(true),
             UIA_IsDialogPropertyId => boolean(node.role == Some(Role::Dialog)),
+            UIA_LiveSettingPropertyId if let Some(live) = node.live => int(match live {
+                Politeness::Polite => Polite,
+                Politeness::Assertive => Assertive,
+            }),
             UIA_PositionInSetPropertyId if let Some((position, _)) = node.position => {
                 int(position as i32)
             }
@@ -684,6 +696,7 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::CheckBox(_)) => UIA_CheckBoxControlTypeId,
         Some(Role::RadioButton(_)) => UIA_RadioButtonControlTypeId,
         Some(Role::Slider(_)) => UIA_SliderControlTypeId,
+        Some(Role::Spinner(_)) => UIA_SpinnerControlTypeId,
         Some(Role::ProgressBar(_)) => UIA_ProgressBarControlTypeId,
         Some(Role::Tab(_)) => UIA_TabItemControlTypeId,
         Some(Role::TabList) => UIA_TabControlTypeId,
@@ -801,7 +814,7 @@ impl IToggleProvider_Impl for Element_Impl {
 impl IRangeValueProvider_Impl for Element_Impl {
     fn SetValue(&self, value: f64) -> HRESULT {
         let range = self.with(|_, node| match node.role {
-            Some(Role::Slider(range)) if node.settable => Some(range),
+            Some(Role::Slider(range) | Role::Spinner(range)) if node.settable => Some(range),
             _ => None,
         });
         match range {

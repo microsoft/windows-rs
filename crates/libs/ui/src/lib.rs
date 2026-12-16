@@ -50,7 +50,7 @@ use task::*;
 use tree::*;
 use ui::*;
 
-pub use access::{RangeValue, Role};
+pub use access::{Politeness, RangeValue, Role};
 pub use application::{Application, Placement};
 #[cfg(windows)]
 pub use backend::windows::canvas;

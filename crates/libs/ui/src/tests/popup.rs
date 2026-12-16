@@ -329,3 +329,126 @@ fn popup_is_sized_in_the_layout_as_its_anchor() {
     });
     assert_eq!(bounds, Some(Rect::new(0.0, 100.0, 320.0, 300.0)));
 }
+
+/// A popup the application opens and closes, as a calendar flyout: Next changes the month
+/// without closing it, and a day closes it. Requests are recorded and applied unless `deaf`.
+struct Flyout {
+    open: bool,
+    deaf: bool,
+    month: u32,
+    requests: Vec<bool>,
+}
+
+#[derive(Clone)]
+enum FlyoutMessage {
+    Request(bool),
+    Next,
+    Day,
+    Show,
+    /// Opens it with focus on Day, as a calendar opens on the chosen date.
+    ShowDay,
+}
+
+impl Component for Flyout {
+    type Message = FlyoutMessage;
+
+    fn update(&mut self, message: FlyoutMessage, cx: &mut Context<Self>) {
+        match message {
+            FlyoutMessage::Request(open) => {
+                self.requests.push(open);
+                if !self.deaf {
+                    self.open = open;
+                }
+            }
+            FlyoutMessage::Next => self.month += 1,
+            FlyoutMessage::Day => self.open = false,
+            FlyoutMessage::Show => self.open = true,
+            FlyoutMessage::ShowDay => {
+                self.open = true;
+                cx.focus("day");
+            }
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let button = |text: &'static str, message| {
+            button(text)
+                .width(Length::Fixed(100.0))
+                .height(Length::Fixed(40.0))
+                .on_click(cx.message(message))
+        };
+        let content = column()
+            .child(button("Next", FlyoutMessage::Next))
+            .child(button("Day", FlyoutMessage::Day).id("day"));
+        column()
+            .align(Align::Start)
+            .child(popup(anchor(), content).open(self.open, cx.callback(FlyoutMessage::Request)))
+            .into()
+    }
+}
+
+#[test]
+fn application_decides_whether_a_declared_popup_is_open() {
+    let mut ui = new_ui(Flyout {
+        open: false,
+        deaf: true,
+        month: 0,
+        requests: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let open = |ui: &Ui<Flyout>| ui.root(MAIN).open_popups().len();
+    let focused = |ui: &Ui<Flyout>| {
+        label_of(
+            ui.root(MAIN)
+                .find(ui.window(MAIN).input.focused().unwrap())
+                .unwrap(),
+        )
+    };
+
+    // Invoking the anchor only asks, so an application that does not answer keeps it closed.
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    assert_eq!(ui.component().requests, [true]);
+    assert_eq!(open(&ui), 0);
+
+    ui.component_mut().deaf = false;
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    assert_eq!(open(&ui), 1);
+    assert_eq!(focused(&ui), "Next");
+
+    // Invoking its content does not close it.
+    click_at(&mut ui, Vector2::new(50.0, 64.0));
+    present(&mut ui);
+    assert_eq!((ui.component().month, open(&ui)), (1, 1));
+
+    // Declaring it closed closes it and returns focus to the anchor.
+    click_at(&mut ui, Vector2::new(50.0, 104.0));
+    present(&mut ui);
+    assert_eq!(open(&ui), 0);
+    assert_eq!(focused(&ui), "Open");
+    assert_eq!(ui.component().requests, [true, true]);
+
+    // The application opens it without input, and Escape asks to close it.
+    ui.queue(FlyoutMessage::Show);
+    ui.update();
+    present(&mut ui);
+    assert_eq!(open(&ui), 1);
+    assert_eq!(focused(&ui), "Next");
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(ui.component().requests, [true, true, false]);
+    assert_eq!(open(&ui), 0);
+
+    // A focus request made with the declaration wins over focusing the first item.
+    ui.queue(FlyoutMessage::ShowDay);
+    ui.update();
+    while let Some(requests) = ui.resolve_requests() {
+        for call in requests.calls {
+            call();
+        }
+    }
+    present(&mut ui);
+    assert_eq!(focused(&ui), "Day");
+}

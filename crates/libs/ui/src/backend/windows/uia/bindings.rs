@@ -9,6 +9,7 @@ windows_core::link!("uiautomationcore.dll" "system" fn UiaRaiseAutomationEvent(p
 windows_core::link!("uiautomationcore.dll" "system" fn UiaRaiseAutomationPropertyChangedEvent(pprovider : *mut core::ffi::c_void, id : PROPERTYID, oldvalue : VARIANT, newvalue : VARIANT) -> windows_core::HRESULT);
 windows_core::link!("uiautomationcore.dll" "system" fn UiaRaiseStructureChangedEvent(pprovider : *mut core::ffi::c_void, structurechangetype : StructureChangeType, pruntimeid : *mut i32, cruntimeidlen : i32) -> windows_core::HRESULT);
 windows_core::link!("uiautomationcore.dll" "system" fn UiaReturnRawElementProvider(hwnd : HWND, wparam : WPARAM, lparam : LPARAM, el : *mut core::ffi::c_void) -> LRESULT);
+pub const Assertive: LiveSetting = 2;
 pub type BYTE = u8;
 pub type CHAR = i8;
 #[repr(C)]
@@ -2718,6 +2719,7 @@ pub type LONGLONG = i64;
 pub type LPARAM = isize;
 pub type LPPOINT = *mut POINT;
 pub type LRESULT = isize;
+pub type LiveSetting = i32;
 pub type NavigateDirection = i32;
 pub const NavigateDirection_FirstChild: NavigateDirection = 3;
 pub const NavigateDirection_LastChild: NavigateDirection = 4;
@@ -2733,6 +2735,7 @@ pub struct POINT {
 }
 pub type PROPERTYID = i32;
 pub type PVOID = *mut core::ffi::c_void;
+pub const Polite: LiveSetting = 1;
 pub type ProviderOptions = i32;
 pub const ProviderOptions_ServerSideProvider: ProviderOptions = 2;
 pub type RowOrColumnMajor = i32;
@@ -2815,6 +2818,8 @@ pub const UIA_IsOffscreenPropertyId: i32 = 30022;
 pub const UIA_LevelPropertyId: i32 = 30154;
 pub const UIA_ListControlTypeId: i32 = 50008;
 pub const UIA_ListItemControlTypeId: i32 = 50007;
+pub const UIA_LiveRegionChangedEventId: i32 = 20024;
+pub const UIA_LiveSettingPropertyId: i32 = 30135;
 pub const UIA_LocalizedControlTypePropertyId: i32 = 30004;
 pub const UIA_MenuBarControlTypeId: i32 = 50010;
 pub const UIA_MenuControlTypeId: i32 = 50009;
@@ -2842,6 +2847,7 @@ pub const UIA_SelectionPatternId: i32 = 10001;
 pub const UIA_SeparatorControlTypeId: i32 = 50038;
 pub const UIA_SizeOfSetPropertyId: i32 = 30153;
 pub const UIA_SliderControlTypeId: i32 = 50015;
+pub const UIA_SpinnerControlTypeId: i32 = 50016;
 pub const UIA_TabControlTypeId: i32 = 50018;
 pub const UIA_TabItemControlTypeId: i32 = 50019;
 pub const UIA_TableItemPatternId: i32 = 10013;

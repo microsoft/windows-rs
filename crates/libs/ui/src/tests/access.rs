@@ -657,6 +657,13 @@ impl Component for Custom {
             )
             .child(
                 row()
+                    .id("count")
+                    .name("Count")
+                    .role(Role::Spinner(stars))
+                    .child(text_field("4").id("count-text")),
+            )
+            .child(
+                row()
                     .id("pin")
                     .role(Role::Switch(self.pinned))
                     .on_click(cx.message(Tweak::Pin))
@@ -676,6 +683,9 @@ fn application_controls_get_patterns_from_roles_and_hooks() {
     assert_eq!(rating.name, "Rating");
     assert!(rating.settable && rating.focusable);
     assert!(matches!(rating.role, Some(Role::Slider(range)) if range.max == 5.0));
+    // A spinner shows the field it is edited with, as WinUI's NumberBox does.
+    let count = find(&tree, "count-text").parent.map(|i| tree.nodes[i].id);
+    assert_eq!(count, Some(find(&tree, "count").id));
     assert_eq!(find(&tree, "pin").role, Some(Role::Switch(false)));
     let details = find(&tree, "details");
     assert_eq!(
@@ -703,4 +713,73 @@ fn application_controls_get_patterns_from_roles_and_hooks() {
     assert_eq!(find(&tree, "pin").role, Some(Role::Switch(true)));
     assert_eq!(find(&tree, "details").expanded, Some(true));
     find(&tree, "more");
+}
+
+#[derive(Default)]
+struct Status {
+    count: usize,
+    error: bool,
+}
+
+impl Component for Status {
+    type Message = usize;
+
+    fn update(&mut self, count: usize, _: &mut Context<Self>) {
+        self.count = count;
+        self.error = count > 2;
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let mut content = column()
+            .child(
+                label(format!("{} results", self.count))
+                    .id("results")
+                    .live(Politeness::Polite),
+            )
+            .child(label(format!("{} items", self.count)).id("plain"));
+        if self.error {
+            content = content.child(label("Too many").id("error").live(Politeness::Assertive));
+        }
+        content.into()
+    }
+}
+
+#[test]
+fn live_elements_announce_when_they_appear_and_when_their_name_changes() {
+    let mut ui = new_ui(Status::default());
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let tree = ui.access(MAIN).unwrap();
+    assert_eq!(find(&tree, "results").live, Some(Politeness::Polite));
+    assert_eq!(find(&tree, "plain").live, None);
+    let live = |events: &[AccessEvent]| {
+        events
+            .iter()
+            .filter_map(|event| match event {
+                AccessEvent::Live(id) => Some(*id),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+
+    ui.queue(1);
+    ui.update();
+    let (tree, events) = present(&mut ui).unwrap();
+    let results = find(&tree, "results").id;
+    assert_eq!(live(&events), [results]);
+    // The new name is reported before the announcement that reads it.
+    let name = events.iter().position(|e| *e == AccessEvent::Name(results));
+    let announce = events.iter().position(|e| *e == AccessEvent::Live(results));
+    assert!(name < announce);
+
+    ui.queue(1);
+    ui.update();
+    let (_, events) = present(&mut ui).unwrap();
+    assert!(live(&events).is_empty());
+
+    ui.queue(3);
+    ui.update();
+    let (tree, events) = present(&mut ui).unwrap();
+    let error = find(&tree, "error");
+    assert_eq!(error.live, Some(Politeness::Assertive));
+    assert_eq!(live(&events), [results, error.id]);
 }

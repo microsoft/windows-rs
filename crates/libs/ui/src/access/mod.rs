@@ -39,6 +39,10 @@ pub enum Role {
     /// A toggle switch, and whether it is on.
     Switch(bool),
     Slider(RangeValue),
+    /// A numeric value stepped up and down, such as a number box: a text field with spin
+    /// buttons. Assistive technology sets the value with [`Framed::on_set_value`]. Its
+    /// elements stay exposed, so the field it is edited with is its child.
+    Spinner(RangeValue),
     ProgressBar(RangeValue),
     /// A tab, and whether it is selected.
     Tab(bool),
@@ -122,8 +126,19 @@ impl Role {
                 | Self::Header
                 | Self::TableRow(_)
                 | Self::Cell
+                | Self::Spinner(_)
         )
     }
+}
+
+/// How urgently assistive technology reads a change to a live element, set with
+/// [`Framed::live`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Politeness {
+    /// Read when the user is idle, such as a count of search results.
+    Polite,
+    /// Read at once, interrupting what is being read, such as an error.
+    Assertive,
 }
 
 /// Accessibility properties declared on an element. Boxed, since most elements set none.
@@ -134,6 +149,7 @@ pub(crate) struct Access {
     pub on_set_value: Option<Callback<f64>>,
     pub expanded: Option<bool>,
     pub value: Option<String>,
+    pub live: Option<Politeness>,
 }
 
 impl Access {
@@ -146,6 +162,7 @@ impl Access {
                 on_set_value: over.on_set_value.or(under.on_set_value),
                 expanded: over.expanded.or(under.expanded),
                 value: over.value.or(under.value),
+                live: over.live.or(under.live),
             })),
             (under, over) => over.or(under),
         }
@@ -267,6 +284,7 @@ pub(crate) struct AccessNode {
     pub cell: Option<(usize, usize)>,
     /// A tree row's level, from one for a top-level item.
     pub level: Option<usize>,
+    pub live: Option<Politeness>,
 }
 
 impl AccessNode {
@@ -298,6 +316,8 @@ pub(crate) enum AccessEvent {
     /// The part of a list's or scroll view's content in view changed size, or whether it can
     /// scroll, along an axis.
     ScrollSize(NodeId, Axis),
+    /// A live element appeared, became live, or its name changed.
+    Live(NodeId),
 }
 
 /// What a node's place in the tree says about it.
@@ -357,6 +377,7 @@ impl AccessTree {
             selected_key: None,
             cell: None,
             level: None,
+            live: None,
         });
         tree.walk(root, 0, window, window, 0, Hint::None);
         // A focused element inside an atomic one is reported as the atomic one, and a focused
@@ -486,6 +507,7 @@ impl AccessTree {
                             _ => None,
                         }),
                     value: node.access.as_ref().and_then(|access| access.value.clone()),
+                    live: node.access.as_ref().and_then(|access| access.live),
                     scroll: match &node.kind {
                         NodeKind::List(list) => Some(AccessScroll {
                             horizontal: AccessAxis::new(
@@ -567,6 +589,7 @@ impl AccessTree {
                             selected_key: None,
                             cell: None,
                             level: None,
+                            live: None,
                         });
                     }
                 }
@@ -755,6 +778,9 @@ impl AccessTree {
         }
         for node in &self.nodes {
             let Some(before) = old.get(node.id) else {
+                if node.live.is_some() {
+                    events.push(AccessEvent::Live(node.id));
+                }
                 // A row built already selected, as when End selects a row out of view, was
                 // selected in this frame only if its list's selected row was another. Scrolling
                 // back to a selected row, or moving it by changing rows above it, builds it again
@@ -780,6 +806,9 @@ impl AccessTree {
             }
             if node.name != before.name {
                 events.push(AccessEvent::Name(node.id));
+            }
+            if node.live.is_some() && (node.name != before.name || before.live.is_none()) {
+                events.push(AccessEvent::Live(node.id));
             }
             if node.role != before.role {
                 events.push(AccessEvent::State(node.id));
@@ -873,7 +902,6 @@ fn is_icon(text: &Text) -> bool {
     text.family.as_deref() == Some(theme::ICON_FONT_FAMILY)
 }
 
-/// The text of the labels inside a node, separated by spaces.
 /// The node that takes focus for an element: a popup's anchor for the popup.
 pub(crate) fn focus_target(node: &Node) -> &Node {
     match &node.kind {
@@ -882,6 +910,7 @@ pub(crate) fn focus_target(node: &Node) -> &Node {
     }
 }
 
+/// The text of the labels inside a node, separated by spaces.
 fn content_name(node: &Node) -> String {
     let mut name = String::new();
     node.visit(&mut |node| {

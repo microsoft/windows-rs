@@ -52,6 +52,14 @@ pub(crate) struct Palette {
     pub surface_stroke: Rgba,
     /// Dims the window behind a modal overlay.
     pub smoke: Rgba,
+    pub attention: Rgba,
+    pub attention_background: Rgba,
+    pub success: Rgba,
+    pub success_background: Rgba,
+    pub caution: Rgba,
+    pub caution_background: Rgba,
+    pub critical: Rgba,
+    pub critical_background: Rgba,
 }
 
 pub(crate) const LIGHT: Palette = Palette {
@@ -94,6 +102,14 @@ pub(crate) const LIGHT: Palette = Palette {
     surface: Rgba::from_rgb8(0xF9, 0xF9, 0xF9),
     surface_stroke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x24),
     smoke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x4D),
+    attention: Rgba::from_rgb8(0x00, 0x5F, 0xB7),
+    attention_background: Rgba::from_rgba8(0xF6, 0xF6, 0xF6, 0x80),
+    success: Rgba::from_rgb8(0x0F, 0x7B, 0x0F),
+    success_background: Rgba::from_rgb8(0xDF, 0xF6, 0xDD),
+    caution: Rgba::from_rgb8(0x9D, 0x5D, 0x00),
+    caution_background: Rgba::from_rgb8(0xFF, 0xF4, 0xCE),
+    critical: Rgba::from_rgb8(0xC4, 0x2B, 0x1C),
+    critical_background: Rgba::from_rgb8(0xFD, 0xE7, 0xE9),
 };
 
 pub(crate) const DARK: Palette = Palette {
@@ -136,6 +152,14 @@ pub(crate) const DARK: Palette = Palette {
     surface: Rgba::from_rgb8(0x2C, 0x2C, 0x2C),
     surface_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x18),
     smoke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x4D),
+    attention: Rgba::from_rgb8(0x60, 0xCD, 0xFF),
+    attention_background: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x08),
+    success: Rgba::from_rgb8(0x6C, 0xCB, 0x5F),
+    success_background: Rgba::from_rgb8(0x39, 0x3D, 0x1B),
+    caution: Rgba::from_rgb8(0xFC, 0xE1, 0x00),
+    caution_background: Rgba::from_rgb8(0x43, 0x35, 0x19),
+    critical: Rgba::from_rgb8(0xFF, 0x99, 0xA4),
+    critical_background: Rgba::from_rgb8(0x44, 0x27, 0x26),
 };
 
 /// The system colors of a high contrast theme. Text in the window text color is legible over the
@@ -207,6 +231,15 @@ impl Palette {
             surface_stroke: window_text,
             // The overlay's outline sets it apart; dimming would blend the system colors.
             smoke: Rgba::TRANSPARENT,
+            // Status is told by the glyph and text, as WinUI does in high contrast.
+            attention: window_text,
+            attention_background: window,
+            success: window_text,
+            success_background: window,
+            caution: window_text,
+            caution_background: window,
+            critical: window_text,
+            critical_background: window,
         }
     }
 }

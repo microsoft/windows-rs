@@ -144,6 +144,9 @@ pub(crate) struct PopupData {
     /// Whether the content is placed beside the anchor rather than below it.
     pub side: bool,
     pub on_dismiss: Option<Callback<()>>,
+    /// Whether the application declares the popup open, and its handler for requests to change
+    /// that, if the application decides.
+    pub open: Option<(bool, Callback<bool>)>,
 }
 
 pub(crate) struct TextFieldData {
@@ -208,6 +211,7 @@ pub(crate) struct StackProps {
     pub on_click: Option<Callback<()>>,
     pub on_drag: Option<Callback<Drag>>,
     pub on_hover: Option<Callback<Hover>>,
+    pub on_focus: Option<Callback<bool>>,
     pub on_wheel: Option<Callback<Wheel>>,
     pub on_ctrl_wheel: Option<Callback<Wheel>>,
     pub expands_row: bool,
@@ -230,6 +234,7 @@ impl StackProps {
             on_click: None,
             on_drag: None,
             on_hover: None,
+            on_focus: None,
             on_wheel: None,
             on_ctrl_wheel: None,
             expands_row: false,
@@ -503,6 +508,14 @@ pub trait Framed: Sized {
         self
     }
 
+    /// Makes the element a live region: assistive technology reads it when it appears and when its
+    /// name changes, without focus moving to it, as for a status message or an error. Only exposed
+    /// elements, those with a role, are read; a label's name is its text.
+    fn live(mut self, live: Politeness) -> Self {
+        self.frame().access.get_or_insert_default().live = Some(live);
+        self
+    }
+
     /// Tells assistive technology that the element shows or hides other content, such as the
     /// header of an expander, and whether that content is shown. Assistive technology expands or
     /// collapses it by clicking it. Elements in the anchor of a [`popup`] follow the popup.
@@ -519,7 +532,7 @@ pub trait Framed: Sized {
     }
 
     /// Invokes `callback` when assistive technology sets the value of an element with a
-    /// [`Role::Slider`] role.
+    /// [`Role::Slider`] or [`Role::Spinner`] role.
     fn on_set_value(mut self, callback: Callback<f64>) -> Self {
         self.frame().access.get_or_insert_default().on_set_value = Some(callback);
         self
@@ -662,6 +675,17 @@ impl Stack {
     /// stack take presses or focus.
     pub fn on_hover(mut self, callback: Callback<Hover>) -> Self {
         self.data.props.on_hover = Some(callback);
+        self
+    }
+
+    /// Sets the handler told `true` when keyboard focus moves to the stack or an element inside
+    /// it, and `false` when focus leaves them, as when a number box commits its text once focus
+    /// moves elsewhere. Focus leaves when it moves to another element, including into a popup
+    /// declared inside the stack's anchor content, or when the focused element is removed or
+    /// disabled. A stack that is removed while it holds focus is told with its last handler.
+    /// Focus that stays while the window is deactivated has not left.
+    pub fn on_focus(mut self, callback: Callback<bool>) -> Self {
+        self.data.props.on_focus = Some(callback);
         self
     }
 
@@ -1211,7 +1235,8 @@ impl From<ScrollView> for Element {
 /// window. Content with a `Fill` width is at least as wide as the anchor.
 ///
 /// With [`context`](Self::context), a context request opens the popup instead, as for a
-/// [`context_menu`](crate::context_menu).
+/// [`context_menu`](crate::context_menu). With [`open`](Self::open), the application decides
+/// whether it is open.
 pub struct Popup {
     frame: Frame,
     data: PopupData,
@@ -1242,6 +1267,7 @@ pub fn popup_with(
             context: false,
             side: false,
             on_dismiss: None,
+            open: None,
         },
     }
 }
@@ -1260,6 +1286,20 @@ impl Popup {
     /// while focus is in the anchor, and Left closes it while focus is in its content.
     pub fn beside(mut self) -> Self {
         self.data.side = true;
+        self
+    }
+
+    /// Lets the application decide whether the popup is open, as for a flyout whose content
+    /// stays open while it is used: it is open while `open` is declared, and input that would
+    /// open or close it calls `on_open` with what it asks for instead. Invoking the anchor asks
+    /// for the opposite of `open`; Escape, a press outside, and the window losing focus ask to
+    /// close it. Invoking an element in its content does not ask to close it or the popups
+    /// around it, so a calendar can change months and close once a day is chosen. Declaring it
+    /// open moves focus into its content, and declaring it closed returns focus from there, as
+    /// when input opens and closes it. While a modal overlay is shown, only popups inside it
+    /// open.
+    pub fn open(mut self, open: bool, on_open: Callback<bool>) -> Self {
+        self.data.open = Some((open, on_open));
         self
     }
 }
@@ -1313,6 +1353,7 @@ pub fn modal(content: impl Into<Element>) -> Modal {
             context: false,
             side: false,
             on_dismiss: None,
+            open: None,
         },
     }
 }

@@ -93,6 +93,10 @@ pub(crate) struct PopupState {
     pub side: bool,
     /// What Escape invokes in a modal overlay.
     pub on_dismiss: Option<Callback<()>>,
+    /// Whether the application declares the popup open, if it decides, and its handler for
+    /// requests to change that.
+    pub declared: Option<bool>,
+    pub on_open: Option<Callback<bool>>,
     /// The focus, and focused link, to restore when the popup closes.
     pub restore: Option<(NodeId, usize)>,
 }
@@ -636,14 +640,21 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                 context,
                 side,
                 on_dismiss,
+                open,
             } = *data;
             state.modal = modal;
             state.context = context;
             state.side = side;
             state.on_dismiss = on_dismiss;
             state.open |= modal;
+            (state.declared, state.on_open) = open.unzip();
+            // A context request's point is kept only until the application answers it.
+            if state.declared == Some(false) && !state.open {
+                state.at = None;
+            }
             let mut elements = vec![anchor];
-            if state.open {
+            // A popup declared open has its content built now; the window then opens it.
+            if state.open || state.declared == Some(true) {
                 elements.push(content());
             }
             let old = std::mem::take(&mut node.children);
@@ -838,6 +849,21 @@ impl Node {
         self.visit(&mut |node| {
             if node.is_modal() {
                 result.push(node.id);
+            }
+        });
+        result
+    }
+
+    /// Popups whose application declares them open or closed while they are not, in tree order,
+    /// with what is declared.
+    pub fn declared_popups(&self) -> Vec<(NodeId, bool)> {
+        let mut result = Vec::new();
+        self.visit(&mut |node| {
+            if let NodeKind::Popup(state) = &node.kind
+                && let Some(open) = state.declared
+                && open != state.open
+            {
+                result.push((node.id, open));
             }
         });
         result

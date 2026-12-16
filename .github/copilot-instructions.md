@@ -607,6 +607,18 @@ Design rules:
   row last built (`ListState::selected_key`), so scrolling back to it or moving rows above it is
   silent. High contrast reads `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows
   `WM_SYSCOLORCHANGE`.
+- Building blocks added for app-built controls (Q3, `crates/samples/ui/controls`):
+  `Stack::on_focus` reports focus entering and leaving a stack's subtree (focus within; a number
+  box commits its draft on blur). `Popup::open(open, on_open)` makes a popup controlled: anchor
+  invocation, Escape, outside presses, and deactivation only ask, and the declaration decides, so
+  a calendar flyout stays open while its month changes. A focus request made in the update that
+  opens it wins over focusing its first item, because requests resolve after reconcile. Status
+  roles (`Attention`, `Success`, `Caution`, `Critical`, each with a background) are theme roles
+  because `Color::Rgba` does not follow dark mode or high contrast. `Role::Spinner` is a range
+  role like Slider but keeps its children exposed, so its text field is an Edit inside it.
+  `Framed::live(Politeness)` makes an exposed element a UIA live region: it raises
+  LiveRegionChanged when it appears (not in the first snapshot) and when its name changes. There
+  is no imperative announcement API.
 - Text snapshots (`access/text.rs`) hold the field's `Rope` and its measured lines in chunks
   (`AccessLines`) keyed by the document's `Rc<Chunk>`, so a snapshot after an edit rebuilds only
   the lines of the chunks it touched, and a snapshot never measures: text after `Measured::end`
@@ -715,6 +727,13 @@ settled contract. Record the outcome here when one is confirmed or replaced:
 | Accessibility comes from a closed `Role` enum plus public hooks (`role`, `name`, `value`, `expanded`, `on_set_value`, `on_click`); patterns derive from the role | App-defined automation providers or pattern traits (WinUI `AutomationPeer`) | UIA control types are a fixed platform set, and every UIA action already reaches an app through the same handlers as input (`tests/access.rs`) | A control needs a pattern behavior the hooks cannot express (a three-state toggle, a settable text value outside text fields), or the roles needed grow without bound |
 | Requests from repeated components target a `FocusHandle` kept in the component's state; string ids stay window-wide for single-instance apps, automation ids, and tests | Ids scoped by an element path (`Context::within(id)` plus wrapping the child's view in that id) | Prior art is per-instance handles (GPUI `FocusHandle`, SwiftUI `FocusState`, Flutter `FocusNode`, React refs, iced `Id::unique`); a path scope repeats the scope string in `view` and `update`, drops a mismatched request silently, and cannot scope list rows; handles generalize `TextSession` targeting | Two ways to address an element (id and handle) confuse apps, or handles kept in models become a burden for large row sets |
 | Roving focus is a `Stack` option and moves in declaration order | A `Frame` property for any container, and spatial arrow navigation from submitted bounds | One app container (the gallery's chip panel) needed it, and wrapping it in a roving stack works | A second app container needs roving, or wrapped or grid items need Up and Down between lines |
+| Two-dimensional item navigation is model-driven: the calendar's days are a `grid` with `on_key` arrows and PageUp/PageDown, only the focused day is focusable and carries a `FocusHandle` | Spatial roving from submitted bounds, or a grid roving mode | The model already knows the focused date and moves across months, which bounds-based roving cannot; no new building block was needed | A grid of items cannot keep its focused item in the model (virtualized grids), or several apps repeat the same key handling |
+| Focus within is an event (`Stack::on_focus(bool)`), not a queryable state | `Context::focused()` queries, or blur only on text fields | Commit-on-blur needs a message at the transition; a query would need polling in `update` | A control needs focus state during `view` (a focus ring on a composite) |
+| Popups can be controlled (`Popup::open`); uncontrolled popups stay the default | Imperative `Context::close_popup`, or making every popup controlled | Menus and combo boxes close themselves correctly; a flyout whose content keeps it open needs the app to decide, as WinUI's `IsOpen` binding does | Apps make most popups controlled, which would argue for one model |
+| Severity colors are theme roles, not app tokens | App-defined `Color::Rgba` per theme, or public theme tokens first | `Rgba` is fixed across dark mode and high contrast, and WinUI's InfoBar colors are system brushes | The Theming milestone makes app-defined roles possible; move them out then if no stock control uses them |
+| A split button is a composite: a Group holding a `Switch` part and a menu anchor, no SplitButton role | A `Role::SplitButton` with ExpandCollapse and Invoke | UIA has no split button control type; WinUI exposes SplitButton as a button with ExpandCollapse, which the parts already give screen readers separately | Screen reader users need the parts as one element |
+| Announcements are declarative live regions (`Framed::live`), not an imperative notification call | `Context::announce(text)` raising a UIA Notification event (WinUI's InfoBar uses `RaiseNotificationEvent`) | A live region follows the declaration and its removal like every other UIA state; an imperative call could announce text that is not on screen | A message must be read without showing text, such as completion of background work |
+| Apps copy the crate's private button recipes (`raised`, `subtle`) into their own style module | Making `controls/mod.rs` recipes public now | Their shape is part of the Theming milestone's tokens and appearance hooks; publishing them first would freeze it | Theming lands, or app copies drift from the stock controls |
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
@@ -1007,7 +1026,7 @@ Roadmap:
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
 | Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility done: patterns follow the role and public hooks (`role`, `expanded`, `value`, `on_set_value`, `on_click`), and `tests/access.rs` drives an app-built rating, switch, and disclosure through UIA actions. No element trait is needed so far; the remaining limits are the closed role set, listed in the review table for Q3 |
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. No sample uses handles yet |
-| Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Planned |
+| Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Controls built in `crates/samples/ui/controls`, needing `Stack::on_focus`, `Popup::open`, status roles, `Role::Spinner`, and `Framed::live` (see the extensibility decisions). None used the control-specific options in the review table, so those stay until a second user or Theming. Gaps left: per-corner radii and clipping to a rounded outline (split button parts round all corners), a label weight builder (bold needs a span), and a way to test a component's `update` and `view` without a window (the sample's logic moves into plain methods) |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
@@ -1024,8 +1043,9 @@ combo box, focus/roving/shortcuts, drag within a window, light/dark/high contras
 IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades, images, custom
 drawing, grid layout, in-window modal dialogs, declared multiple windows, child components, context
 menus, submenus, and menu bar, file dialogs. Missing, roughly in priority order: access keys, owned windows,
-shadows, table and tree controls, drag and drop, touch panning, number box and date picker, rich
-text editing, RTL mirroring, macOS.
+shadows, table and tree controls, drag and drop, touch panning, rich text editing, RTL mirroring,
+macOS. Number box, calendar date picker, toggle split button, and info bar are app code in the
+controls sample, not crate controls.
 
 Not verified: Japanese IME end to end (with the fixture's layout switched to Japanese by
 `WM_INPUTLANGCHANGEREQUEST`, injected Hiragana, Kanji, and Alt+` keys did not turn the IME on;
@@ -1068,9 +1088,9 @@ Public API review (open; propose before changing public or UIA contracts):
 | --- | --- |
 | Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, and `TableRow` (`controls/tabs.rs`, the Task Manager page list) | Derive one from the other; decide in Q3 |
 | Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
-| `on_set_value` is on every frame but only a slider role uses it | Could move into `Role::Slider`; decide in Q3 |
+| `on_set_value` is on every frame but only range roles use it | Keep on frames: Slider and Spinner both use it, and a settable text value outside text fields would too |
 | Multiple windows and modal dialogs are used only by `test-ui` fixtures, not by a sample | Task Manager inspector panels (Q2) exercise them |
-| `Role` is a closed enum and patterns derive from it: an app cannot expose a control type the crate lacks (Spinner for a NumberBox, SplitButton, Calendar, ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as Q3's controls need them; UIA's control types are a fixed platform set, so a closed enum can cover them without an app-defined provider |
+| `Role` is a closed enum and patterns derive from it: an app cannot expose a control type the crate lacks (ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as controls need them; Q3 added only Spinner (split buttons are composites, calendar days are buttons named by their date) |
 | Roving focus is a `Stack` option, so an app container gets it only inside a roving stack (the gallery wraps its chip panel in one) | Keep unless a second app container needs it; then move roving to `Frame` |
 | Roving arrows move in declaration order, so Up and Down in wrapped chips do not move between lines | Spatial navigation from submitted bounds, if a wrap or grid of items needs it |
 | `ui.rs` holds target and popup collection and scrolling and reveal | Move them to their own modules when a feature next changes `ui.rs` |

@@ -32,9 +32,10 @@ pub(crate) struct Ui<C: Component> {
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
-    /// Hover handlers to call for geometry that moved under a still pointer, found when a frame
-    /// is submitted and called with the requests.
-    hovers: Vec<Box<dyn FnOnce()>>,
+    /// Hover and focus handlers to call for changes found when a frame is submitted, such as
+    /// geometry that moved under a still pointer or a focused element the view removed, called
+    /// with the requests.
+    reports: Vec<Box<dyn FnOnce()>>,
 }
 
 /// What resolving application requests leaves for the host.
@@ -131,6 +132,58 @@ impl WindowState {
         };
         if shown {
             self.stale_layout = true;
+        }
+    }
+
+    /// Opens or closes a popup for input, or asks the application to if it decides. Returns
+    /// whether the popup opened or closed.
+    fn request_popup(
+        &mut self,
+        id: NodeId,
+        open: bool,
+        at: Option<Rect>,
+        calls: &mut Vec<Box<dyn FnOnce()>>,
+    ) -> bool {
+        if let Some(Node {
+            kind: NodeKind::Popup(state),
+            ..
+        }) = self.root.as_mut().and_then(|root| root.find_mut(id))
+            && let Some(callback) = &state.on_open
+        {
+            if open != state.open {
+                // Kept for when the application opens it in response.
+                if open {
+                    state.at = at;
+                }
+                let callback = callback.clone();
+                calls.push(Box::new(move || callback.call(open)));
+            }
+            return false;
+        }
+        self.set_popup(id, open, at)
+    }
+
+    /// Opens or closes the popups whose application declares them open or closed. Their content
+    /// was built if declared open; a popup that stays closed, as outside the top modal overlay,
+    /// drops it.
+    fn sync_declared_popups(&mut self, declared: &[(NodeId, bool)]) {
+        for &(id, open) in declared {
+            let at = match self.root.as_ref().and_then(|root| root.find(id)) {
+                Some(Node {
+                    kind: NodeKind::Popup(state),
+                    ..
+                }) => state.at,
+                _ => None,
+            };
+            self.set_popup(id, open, at.filter(|_| open));
+        }
+        for &(id, _) in declared {
+            if let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id))
+                && let NodeKind::Popup(state) = &node.kind
+                && !state.open
+            {
+                node.children.truncate(1);
+            }
         }
     }
 
@@ -429,7 +482,7 @@ impl<C: Component> Ui<C> {
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
-            hovers: Vec::new(),
+            reports: Vec::new(),
         };
         let mut context = Context::new(
             &ui.executor,
@@ -847,10 +900,11 @@ impl<C: Component> Ui<C> {
             self.edit(w, id, Some(edit), &mut effects);
         }
         for (id, open) in std::mem::take(&mut effects.popups) {
-            self.stale_view |= self.windows[w].set_popup(id, open, None);
+            self.stale_view |= self.windows[w].request_popup(id, open, None, &mut effects.calls);
         }
         if let Some((id, at)) = effects.context.take() {
-            self.stale_view |= self.windows[w].set_popup(id, true, Some(at));
+            self.stale_view |=
+                self.windows[w].request_popup(id, true, Some(at), &mut effects.calls);
         }
         for (id, range) in std::mem::take(&mut effects.reveals) {
             self.reveal_text(w, id, range);
@@ -870,8 +924,19 @@ impl<C: Component> Ui<C> {
                 }
             }
         }
+        self.report_focus(&mut effects);
         self.report_selections(&mut effects);
         effects
+    }
+
+    /// Tells focus handlers in every window where focus moved. Focus that moves when the view
+    /// removes or disables the focused element is reported once the next frame is submitted.
+    fn report_focus(&mut self, effects: &mut Effects) {
+        for window in &mut self.windows {
+            if let Some(root) = &window.root {
+                window.input.report_focus(root, &mut effects.calls);
+            }
+        }
     }
 
     /// Reports each edited field's selection to its `on_select` handler if it changed.
@@ -1004,11 +1069,11 @@ impl<C: Component> Ui<C> {
         }
         let focus = self.focus_request.take();
         let text = std::mem::take(&mut *self.text_requests.borrow_mut());
-        if focus.is_none() && text.is_empty() && self.hovers.is_empty() {
+        if focus.is_none() && text.is_empty() && self.reports.is_empty() {
             return None;
         }
         let mut effects = Effects {
-            calls: std::mem::take(&mut self.hovers),
+            calls: std::mem::take(&mut self.reports),
             ..Effects::default()
         };
         let mut cancel = Vec::new();
@@ -1031,6 +1096,7 @@ impl<C: Component> Ui<C> {
             let w = self.resolve_text(request, &mut effects);
             cancelled(self, w, &mut effects);
         }
+        self.report_focus(&mut effects);
         self.report_selections(&mut effects);
         Some(Requests {
             calls: effects.calls,
@@ -1248,7 +1314,7 @@ impl<C: Component> Ui<C> {
     /// Whether messages or tasks are waiting for another [`update`](Self::update).
     pub fn busy(&self) -> bool {
         !self.exit.get()
-            && (!self.queue.borrow().is_empty() || self.executor.busy() || !self.hovers.is_empty())
+            && (!self.queue.borrow().is_empty() || self.executor.busy() || !self.reports.is_empty())
     }
 
     /// Brings the retained trees and layouts up to date.
@@ -1335,6 +1401,10 @@ impl<C: Component> Ui<C> {
         let mut root = reconcile(window.root.take(), element, &mut self.ids, true);
         self.windows[w].sync_modals(&mut root);
         let window = &mut self.windows[w];
+        let declared = root.declared_popups();
+        window.root = Some(root);
+        window.sync_declared_popups(&declared);
+        let root = window.root.take().unwrap();
         for id in std::mem::take(&mut window.opened) {
             let first = root
                 .find(id)
@@ -1457,7 +1527,7 @@ impl<C: Component> Ui<C> {
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let targets = std::mem::take(&mut window.painted);
-        if window.input.submitted(targets, root, &mut self.hovers) {
+        if window.input.submitted(targets, root, &mut self.reports) {
             window.stale_frame = true;
         }
         let tree = self.windows[w].painted_access.take()?;

@@ -48,6 +48,16 @@ pub enum Color {
     /// The background of popups and menus.
     Surface,
     SurfaceStroke,
+    /// Status colors for icons and marks, such as the glyph of an info bar, and the backgrounds
+    /// behind them. In high contrast they are the window text and window colors.
+    Attention,
+    AttentionBackground,
+    Success,
+    SuccessBackground,
+    Caution,
+    CautionBackground,
+    Critical,
+    CriticalBackground,
 }
 
 impl Color {
@@ -140,6 +150,14 @@ impl theme::Palette {
             Color::SubtleFillPressed => self.row_fill_selected,
             Color::Surface => self.surface,
             Color::SurfaceStroke => self.surface_stroke,
+            Color::Attention => self.attention,
+            Color::AttentionBackground => self.attention_background,
+            Color::Success => self.success,
+            Color::SuccessBackground => self.success_background,
+            Color::Caution => self.caution,
+            Color::CautionBackground => self.caution_background,
+            Color::Critical => self.critical,
+            Color::CriticalBackground => self.critical_background,
         }
     }
 }

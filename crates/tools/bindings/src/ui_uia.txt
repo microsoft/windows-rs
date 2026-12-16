@@ -109,6 +109,10 @@
     UIA_IsControlElementPropertyId
     UIA_IsDialogPropertyId
     UIA_IsEnabledPropertyId
+    UIA_LiveRegionChangedEventId
+    UIA_LiveSettingPropertyId
+    Assertive
+    Polite
     UIA_IsKeyboardFocusablePropertyId
     UIA_IsOffscreenPropertyId
     UIA_ListControlTypeId
@@ -127,6 +131,7 @@
     UIA_SelectionItemIsSelectedPropertyId
     UIA_SelectionItemPatternId
     UIA_SliderControlTypeId
+    UIA_SpinnerControlTypeId
     UIA_TabControlTypeId
     UIA_TableItemPatternId
     UIA_TablePatternId
