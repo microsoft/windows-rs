@@ -13,6 +13,8 @@ readme = "readme.md"
 default = ["accessibility"]
 # Exposes windows to assistive technology such as screen readers.
 accessibility = []
+# A headless harness for testing components: `windows_ui::testing`.
+testing = []
 
 [dependencies]
 windows-core = { workspace = true }

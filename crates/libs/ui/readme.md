@@ -10,7 +10,10 @@ popups, menus, dialogs and multiple windows, file dialogs, tasks, and state fade
 system animation setting.
 
 The default `accessibility` feature exposes windows to screen readers through UI Automation. An
-application that turns it off saves about 100 KB.
+application that turns it off saves about 100 KB. The `testing` feature adds
+`windows_ui::testing::Harness`, which runs a component without a window for tests: it finds
+elements by name and role, clicks and types through the same input paths as a window, and runs
+timers on a virtual clock. Enable it in `[dev-dependencies]`.
 
 - 🧩 [Samples](https://github.com/microsoft/windows-rs/tree/master/crates/samples/ui)
 - 📁 [Source](https://github.com/microsoft/windows-rs/tree/master/crates/libs/ui)

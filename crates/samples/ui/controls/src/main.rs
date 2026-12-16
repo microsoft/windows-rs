@@ -149,13 +149,46 @@ impl Component for Order {
     }
 }
 
+impl Order {
+    fn new() -> Self {
+        Self {
+            quantity: NumberBox::new("Quantity", 1.0, 1.0, 99.0),
+            delivery: DatePicker::new("Delivery date"),
+            notify: true,
+            muted: None,
+            placed: false,
+            dismissed_large: false,
+        }
+    }
+}
+
 fn main() -> Result<()> {
-    Application::new("Controls").size(560.0, 560.0).run(Order {
-        quantity: NumberBox::new("Quantity", 1.0, 1.0, 99.0),
-        delivery: DatePicker::new("Delivery date"),
-        notify: true,
-        muted: None,
-        placed: false,
-        dismissed_large: false,
-    })
+    Application::new("Controls")
+        .size(560.0, 560.0)
+        .run(Order::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_ui::testing::*;
+
+    #[test]
+    fn a_draft_commits_when_focus_moves_to_another_control() {
+        let mut harness = Harness::new(Order::new());
+        let large = Query::matching("the large order bar", |found| {
+            found.name().starts_with("Large order.")
+        });
+        harness.click(Query::role(Role::Edit));
+        harness.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+        harness.type_text("60");
+        assert_eq!(harness.component().quantity.value, 1.0);
+        assert!(harness.try_find(large.clone()).is_none());
+        harness.click(Query::role(Role::ComboBox));
+        assert_eq!(harness.component().quantity.value, 60.0);
+        harness.find(large.clone());
+        harness.key(VirtualKey::Escape);
+        assert!(harness.find(Query::role(Role::ComboBox)).is_focused());
+        harness.find(large);
+    }
 }

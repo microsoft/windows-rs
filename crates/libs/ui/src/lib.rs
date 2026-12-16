@@ -20,6 +20,8 @@ mod rope;
 mod session;
 mod style;
 mod task;
+#[cfg(all(feature = "testing", windows))]
+pub mod testing;
 #[cfg(all(test, windows))]
 mod tests;
 mod theme;

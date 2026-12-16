@@ -58,9 +58,12 @@ impl NumberBox {
     pub fn text(&self) -> String {
         self.draft.clone().unwrap_or_else(|| self.value.to_string())
     }
+}
 
-    /// Applies a message. Separate from `update`, which needs a `Context`, so tests can call it.
-    fn apply(&mut self, message: NumberBoxMessage) {
+impl Component for NumberBox {
+    type Message = NumberBoxMessage;
+
+    fn update(&mut self, message: NumberBoxMessage, _: &mut Context<Self>) {
         match message {
             NumberBoxMessage::Edit(text) => self.draft = Some(text),
             NumberBoxMessage::Focus(true) => {}
@@ -75,23 +78,18 @@ impl NumberBox {
             }
         }
     }
-}
-
-impl Component for NumberBox {
-    type Message = NumberBoxMessage;
-
-    fn update(&mut self, message: NumberBoxMessage, _: &mut Context<Self>) {
-        self.apply(message);
-    }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let step = |amount: f64| cx.message(NumberBoxMessage::Step(amount));
-        let spin = |glyph: char, amount: f64, enabled: bool| {
-            // Spin buttons take the pointer but not focus, so the field keeps it.
+        let spin = |glyph: char, name: &str, amount: f64, enabled: bool| {
+            // Spin buttons take the pointer but not focus, so the field keeps it. Without focus
+            // they have no role of their own, so they declare one.
             subtle(row())
                 .width(Length::Fixed(28.0))
                 .height(Length::Fixed(24.0))
                 .focusable(false)
+                .role(Role::Button)
+                .name(name.to_string())
                 .enabled(enabled)
                 .on_click(step(amount))
                 .child(icon(glyph).size(10.0))
@@ -121,8 +119,8 @@ impl Component for NumberBox {
                     .on_change(cx.callback(NumberBoxMessage::Edit))
                     .width(Length::Fill(1.0)),
             )
-            .child(spin('\u{E70E}', small, self.value < self.max))
-            .child(spin('\u{E70D}', -small, self.value > self.min));
+            .child(spin('\u{E70E}', "Increase", small, self.value < self.max))
+            .child(spin('\u{E70D}', "Decrease", -small, self.value > self.min));
         column()
             .spacing(4.0)
             .width(Length::Fixed(160.0))
@@ -135,38 +133,76 @@ impl Component for NumberBox {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows_ui::testing::*;
 
-    fn apply(number_box: &mut NumberBox, message: NumberBoxMessage) {
-        number_box.apply(message);
+    fn field() -> Query {
+        Query::role(Role::Edit)
+    }
+
+    fn spinner() -> Query {
+        Query::matching("a spinner", |e| matches!(e.role(), Some(Role::Spinner(_))))
+    }
+
+    fn value(harness: &Harness<NumberBox>) -> f64 {
+        harness.find(spinner()).range().unwrap().value
+    }
+
+    /// Replaces the field's text by typing, as a user selecting all and typing does.
+    fn retype(harness: &mut Harness<NumberBox>, text: &str) {
+        harness.key(Shortcut::new(VirtualKey::Letter(b'A')).ctrl());
+        harness.type_text(text);
     }
 
     #[test]
-    fn drafts_commit_clamped_or_revert() {
-        let mut number_box = NumberBox::new("Quantity", 5.0, 1.0, 99.0);
-        apply(&mut number_box, NumberBoxMessage::Edit("12".into()));
-        assert_eq!((number_box.value, number_box.text()), (5.0, "12".into()));
-        apply(&mut number_box, NumberBoxMessage::Commit);
-        assert_eq!((number_box.value, number_box.text()), (12.0, "12".into()));
-        apply(&mut number_box, NumberBoxMessage::Edit("500".into()));
-        apply(&mut number_box, NumberBoxMessage::Focus(false));
-        assert_eq!(number_box.value, 99.0);
-        apply(&mut number_box, NumberBoxMessage::Edit("lots".into()));
-        apply(&mut number_box, NumberBoxMessage::Commit);
-        assert_eq!((number_box.value, number_box.text()), (99.0, "99".into()));
+    fn drafts_commit_on_enter_clamped_or_revert() {
+        let mut harness = Harness::new(NumberBox::new("Quantity", 5.0, 1.0, 99.0));
+        harness.click(field());
+        retype(&mut harness, "12");
+        assert_eq!(value(&harness), 5.0);
+        assert_eq!(harness.find(field()).text(), Some("12"));
+        harness.key(VirtualKey::Enter);
+        assert_eq!(value(&harness), 12.0);
+        retype(&mut harness, "500");
+        harness.key(VirtualKey::Enter);
+        assert_eq!(value(&harness), 99.0);
+        assert_eq!(harness.find(field()).text(), Some("99"));
+        retype(&mut harness, "lots");
+        harness.key(VirtualKey::Enter);
+        assert_eq!(value(&harness), 99.0);
+        assert_eq!(harness.find(field()).text(), Some("99"));
     }
 
     #[test]
-    fn steps_commit_the_draft_first_and_stay_in_range() {
-        let mut number_box = NumberBox::new("Quantity", 5.0, 1.0, 99.0);
-        apply(&mut number_box, NumberBoxMessage::Edit("20".into()));
-        apply(&mut number_box, NumberBoxMessage::Step(1.0));
-        assert_eq!(number_box.value, 21.0);
-        apply(&mut number_box, NumberBoxMessage::Step(100.0));
-        assert_eq!(number_box.value, 99.0);
+    fn keys_and_spin_buttons_step_within_the_range() {
+        let mut harness = Harness::new(NumberBox::new("Quantity", 5.0, 1.0, 99.0));
+        harness.click(field());
+        retype(&mut harness, "20");
+        harness.key(VirtualKey::Up);
+        assert_eq!(value(&harness), 21.0);
+        harness.key(VirtualKey::PageDown);
+        assert_eq!(value(&harness), 11.0);
+        let decrease = harness.find(Query::name("Decrease"));
+        assert_eq!(decrease.role(), Some(Role::Button));
+        harness.click(decrease);
+        assert_eq!(value(&harness), 10.0);
+        assert!(harness.find(field()).is_focused());
+        harness.set_value(spinner(), 98.0);
+        harness.click(Query::name("Increase"));
+        assert_eq!(value(&harness), 99.0);
+        assert!(!harness.find(Query::name("Increase")).is_enabled());
+        harness.click(Query::name("Increase"));
+        assert_eq!(value(&harness), 99.0);
+    }
+
+    #[test]
+    fn steps_of_a_tenth_do_not_accumulate_error() {
         let mut tenths = NumberBox::new("Weight", 0.0, 0.0, 1.0);
+        tenths.small_change = 0.1;
+        let mut harness = Harness::new(tenths);
+        harness.click(field());
         for _ in 0..3 {
-            apply(&mut tenths, NumberBoxMessage::Step(0.1));
+            harness.key(VirtualKey::Up);
         }
-        assert_eq!(tenths.text(), "0.3");
+        assert_eq!(harness.find(field()).text(), Some("0.3"));
     }
 }

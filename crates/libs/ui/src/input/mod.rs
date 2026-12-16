@@ -250,6 +250,18 @@ impl Input {
         &self.submitted[start..]
     }
 
+    /// The popup whose layer is topmost, if one is open, and the target a press at `point`
+    /// would reach.
+    #[cfg(feature = "testing")]
+    pub fn press_target(&self, point: Vector2) -> (Option<NodeId>, Option<NodeId>) {
+        let layer = self
+            .submitted
+            .iter()
+            .rfind(|target| matches!(target.kind, TargetKind::Layer))
+            .map(|target| target.id);
+        (layer, self.hit(point).map(|target| target.id))
+    }
+
     fn hit(&self, point: Vector2) -> Option<&Target> {
         self.layer()
             .iter()

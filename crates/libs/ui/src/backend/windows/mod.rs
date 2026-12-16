@@ -27,6 +27,36 @@ pub(crate) use host::run;
 #[cfg(test)]
 pub(crate) use host::{Clicks, virtual_key};
 
+/// Paints frames into an offscreen target on a WARP device, for [`testing`](crate::testing).
+#[cfg(feature = "testing")]
+pub(crate) struct Offscreen {
+    device: GpuDevice,
+    images: Images,
+}
+
+#[cfg(feature = "testing")]
+impl Offscreen {
+    pub fn new() -> Result<Self> {
+        Ok(Self {
+            device: GpuDevice::new_warp()?,
+            images: Images::default(),
+        })
+    }
+
+    /// Paints a frame of `size` device-independent pixels at `scale` device pixels each.
+    pub fn draw(&self, size: Vector2, scale: f32, paint: impl FnOnce(&dyn Surface)) -> Result<()> {
+        let width = (size.x * scale).ceil().max(1.0) as u32;
+        let height = (size.y * scale).ceil().max(1.0) as u32;
+        let target = self.device.create_render_target(width, height)?;
+        target.set_dpi(96.0 * scale, 96.0 * scale);
+        target.draw(|session| {
+            Direct2D::draw(session, &self.device, &self.images, |surface| {
+                paint(surface);
+            })
+        })
+    }
+}
+
 /// Runs work on the system thread pool.
 pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     windows_threading::submit(work);

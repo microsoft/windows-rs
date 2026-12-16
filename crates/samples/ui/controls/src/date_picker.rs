@@ -220,3 +220,82 @@ impl Calendar {
         day.child(text)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_ui::testing::*;
+
+    const TODAY: Date = Date {
+        year: 2026,
+        month: 3,
+        day: 3,
+    };
+
+    fn picker() -> Harness<DatePicker> {
+        Harness::new(DatePicker {
+            today: TODAY,
+            focus: TODAY,
+            ..DatePicker::new("Delivery date")
+        })
+    }
+
+    fn combo_box() -> Query {
+        Query::role(Role::ComboBox)
+    }
+
+    fn focused(harness: &Harness<DatePicker>) -> String {
+        harness.focused().unwrap().name().to_string()
+    }
+
+    #[test]
+    fn keys_move_the_focused_day_and_enter_picks_it() {
+        let mut harness = picker();
+        harness.click(combo_box());
+        assert_eq!(harness.find(combo_box()).expanded(), Some(true));
+        assert_eq!(focused(&harness), TODAY.long());
+        harness.key(VirtualKey::Right);
+        assert_eq!(focused(&harness), TODAY.add_days(1).long());
+        harness.key(VirtualKey::Down);
+        assert_eq!(focused(&harness), TODAY.add_days(8).long());
+        harness.key(VirtualKey::PageDown);
+        let picked = TODAY.add_days(8).add_months(1);
+        assert_eq!(focused(&harness), picked.long());
+        harness.try_find(Query::name("April 2026")).unwrap();
+        harness.key(VirtualKey::Enter);
+        let combo = harness.find(combo_box());
+        assert_eq!(combo.expanded(), Some(false));
+        assert_eq!(combo.value(), Some(picked.short().as_str()));
+        assert!(combo.is_focused());
+        assert_eq!(harness.component().date, Some(picked));
+        harness.key(VirtualKey::Enter);
+        assert_eq!(focused(&harness), picked.long());
+    }
+
+    #[test]
+    fn the_calendar_is_one_tab_stop() {
+        let mut harness = picker();
+        harness.click(combo_box());
+        harness.key(VirtualKey::Tab);
+        assert_eq!(focused(&harness), "Previous month");
+        harness.key(VirtualKey::Tab);
+        assert_eq!(focused(&harness), "Next month");
+        harness.key(VirtualKey::Tab);
+        assert_eq!(focused(&harness), TODAY.long());
+    }
+
+    #[test]
+    fn changing_months_keeps_the_calendar_open() {
+        let mut harness = picker();
+        harness.click(combo_box());
+        harness.click(Query::name("Next month"));
+        harness.click(Query::name("Next month"));
+        harness.find(Query::name("May 2026"));
+        assert_eq!(harness.find(combo_box()).expanded(), Some(true));
+        let day = Date::new(2026, 5, 20);
+        harness.click(Query::name(&day.long()));
+        assert_eq!(harness.component().date, Some(day));
+        assert_eq!(harness.find(combo_box()).expanded(), Some(false));
+        assert!(harness.try_find(Query::name("May 2026")).is_none());
+    }
+}

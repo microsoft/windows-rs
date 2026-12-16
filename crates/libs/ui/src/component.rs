@@ -50,7 +50,7 @@ pub(crate) struct Queued<M> {
 }
 
 impl<M> Queued<M> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn new(message: M) -> Self {
         Self {
             message,

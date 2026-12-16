@@ -714,10 +714,22 @@ Design rules:
   a match and then selects the next match in the predicted text; Replace All is one request.
 - Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the
   `test-ui` crate runs live UIA fixtures against real windows. Check that each new contract's
-  tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo test -p test-ui`, and
-  Clippy with `-D warnings` on `-p windows-ui -p test-ui --all-targets` (x64 and i686),
-  `-p windows-ui --no-default-features --all-targets`, and `-p windows-ui --target
-  x86_64-unknown-linux-gnu`.
+  tests catch mutations. Commands: `cargo test -p windows-ui` (and `--features testing` for
+  `tests/harness.rs`), `cargo test -p test-ui`, `cargo test -p sample_ui_controls`, and Clippy
+  with `-D warnings` on `-p windows-ui -p test-ui --all-targets` (x64 and i686),
+  `-p windows-ui --features testing --all-targets`, `-p windows-ui --no-default-features
+  --all-targets`, and `-p windows-ui --target x86_64-unknown-linux-gnu`.
+- App tests: `windows_ui::testing::Harness` (opt-in `testing` feature, Windows only) runs a
+  component headless on WARP, with the host's turn order: deliver, tick, resolve requests,
+  paint, submit, until nothing is pending. Queries (`Query::name`, `role`, `id`, `matching`)
+  read the accessibility snapshot, so a test finds what a screen reader finds. Input goes
+  through `Ui::event` with the pointer at the element's visible center; `click` panics when a
+  popup, modal, or other target would take the press (`Ui::covering`; `covered_by` asserts
+  it), and `invoke`, `focus`, and `set_value` use UIA actions. Time is virtual (`advance` steps
+  through deadlines); `wait_until` waits in real time for `background` work. Scope: the first
+  window, a clipboard local to the harness, no IME or file dialogs, animations off. A settle
+  that never goes idle panics after 1000 turns; `animating` is not awaited, since
+  `request_frame` drawings never stop.
 
 Extensibility decisions (Q1-Q3). Each is a bet to evaluate against later controls and apps, not a
 settled contract. Record the outcome here when one is confirmed or replaced:
@@ -735,6 +747,8 @@ settled contract. Record the outcome here when one is confirmed or replaced:
 | Severity colors are theme roles, not app tokens | App-defined `Color::Rgba` per theme, or public theme tokens first | `Rgba` is fixed across dark mode and high contrast, and WinUI's InfoBar colors are system brushes | The Theming milestone makes app-defined roles possible; move them out then if no stock control uses them |
 | A split button is a composite: a Group holding a `Switch` part and a menu anchor, no SplitButton role | A `Role::SplitButton` with ExpandCollapse and Invoke | UIA has no split button control type; WinUI exposes SplitButton as a button with ExpandCollapse, which the parts already give screen readers separately | Screen reader users need the parts as one element |
 | Announcements are declarative live regions (`Framed::live`), not an imperative notification call | `Context::announce(text)` raising a UIA Notification event (WinUI's InfoBar uses `RaiseNotificationEvent`) | A live region follows the declaration and its removal like every other UIA state; an imperative call could announce text that is not on screen | A message must be read without showing text, such as completion of background work |
+| App tests run the component in `Harness` against the accessibility snapshot, through the same `Ui::event` and UIA action paths as the host | Testing `update` and `view` as plain functions (an element-tree assertion API), or only live UIA fixtures | Plain-function tests miss focus, popups, commit on blur, and hit testing, which is where the controls sample's bugs were; live fixtures are slow and need a desktop. Queries by name and role keep tests honest about accessibility (the spin buttons showed as `Group` until given `Role::Button`) | Tests need state the snapshot does not expose, or apps need several windows, IME, or the clipboard in tests |
+| A pointer-only stack (`focusable(false)`) has no role unless it declares one; app spin buttons declare `Role::Button` | Inferring Button from `on_click` on pointer-only stacks | The crate's pointer-only stacks (divider grips, tree chevrons) are not buttons to UIA; a role is a claim the app makes | Most app pointer-only stacks turn out to be buttons |
 | Apps copy the crate's private button recipes (`raised`, `subtle`) into their own style module | Making `controls/mod.rs` recipes public now | Their shape is part of the Theming milestone's tokens and appearance hooks; publishing them first would freeze it | Theming lands, or app copies drift from the stock controls |
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
@@ -1028,7 +1042,8 @@ Roadmap:
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
 | Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility done: patterns follow the role and public hooks (`role`, `expanded`, `value`, `on_set_value`, `on_click`), and `tests/access.rs` drives an app-built rating, switch, and disclosure through UIA actions. No element trait is needed so far; the remaining limits are the closed role set, listed in the review table for Q3 |
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. No sample uses handles yet |
-| Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Controls built in `crates/samples/ui/controls`, needing `Stack::on_focus`, `Popup::open`, status roles, `Role::Spinner`, and `Framed::live` (see the extensibility decisions). None used the control-specific options in the review table, so those stay until a second user or Theming. Gaps left: per-corner radii and clipping to a rounded outline (split button parts round all corners), a label weight builder (bold needs a span), spin buttons inside a text field's chrome (the number box puts them beside it, since a field cannot hold adornments; part of Theming), and a way to test a component's `update` and `view` without a window (the sample's logic moves into plain methods) |
+| Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Controls built in `crates/samples/ui/controls`, needing `Stack::on_focus`, `Popup::open`, status roles, `Role::Spinner`, and `Framed::live` (see the extensibility decisions). None used the control-specific options in the review table, so those stay until a second user or Theming. Gaps left: per-corner radii and clipping to a rounded outline (split button parts round all corners), a label weight builder (bold needs a span), spin buttons inside a text field's chrome (the number box puts them beside it, since a field cannot hold adornments; part of Theming). Testing without a window is the `testing` harness (next row) |
+| Component test harness: `windows_ui::testing` for app tests, clicks checked against covers, virtual time | Done; the controls sample's NumberBox, DatePicker, and Order tests use it, and `tests/harness.rs` covers covers and time |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |

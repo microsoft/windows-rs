@@ -48,9 +48,9 @@ pub enum VirtualKey {
 /// so `Shortcut::new(VirtualKey::Delete)` does not match Ctrl+Delete.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shortcut {
-    key: VirtualKey,
-    ctrl: bool,
-    shift: bool,
+    pub(crate) key: VirtualKey,
+    pub(crate) ctrl: bool,
+    pub(crate) shift: bool,
 }
 
 impl Shortcut {

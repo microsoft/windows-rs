@@ -707,6 +707,38 @@ impl<C: Component> Ui<C> {
         })
     }
 
+    /// What would take a press at `point` instead of `element`, with its ancestors, innermost
+    /// first: the content of the topmost popup or modal overlay when the element is outside it,
+    /// or another target over the element. A press reaches the element when the target is the
+    /// element, contains it, or is inside it.
+    #[cfg(feature = "testing")]
+    pub fn covering(&self, id: WindowId, element: NodeId, point: Vector2) -> Option<Vec<NodeId>> {
+        let window = &self.windows[self.find(id)?];
+        let root = window.root.as_ref()?;
+        let ancestors = root.ancestors(element)?;
+        let (layer, target) = window.input.press_target(point);
+        let cover = match layer.filter(|layer| *layer != element && !ancestors.contains(layer)) {
+            Some(layer) => root.find(layer)?.popup_content()?.id,
+            None => target.filter(|target| {
+                *target != element
+                    && !ancestors.contains(target)
+                    && root
+                        .ancestors(*target)
+                        .is_none_or(|inner| !inner.contains(&element))
+            })?,
+        };
+        let mut chain = root.ancestors(cover)?;
+        chain.push(cover);
+        chain.reverse();
+        Some(chain)
+    }
+
+    /// Whether a window's text is still being measured, a batch each tick.
+    #[cfg(feature = "testing")]
+    pub fn measuring(&self) -> bool {
+        self.windows.iter().any(|window| window.measuring)
+    }
+
     /// Measures the next batch of the first text field in the window whose text is not measured
     /// yet, if `batch` is still set, and lays out again, since the estimated height of the rest
     /// changes. Fields after it wait for later ticks. A query can measure the rest of a text after
@@ -1582,7 +1614,7 @@ impl<C: Component> Ui<C> {
         Some((text.string.clone(), node.bounds))
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub fn component(&self) -> &C {
         self.component.as_ref().unwrap()
     }
@@ -1593,7 +1625,7 @@ impl<C: Component> Ui<C> {
         self.component.as_mut().unwrap()
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub fn queue(&self, message: C::Message) {
         self.queue.borrow_mut().push_back(Queued::new(message));
     }
