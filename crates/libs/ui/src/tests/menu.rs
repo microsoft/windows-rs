@@ -137,7 +137,7 @@ fn key_requests_open_the_menu_below_the_focused_element() {
     // Focus moves past the disabled item and the separator; Escape returns it.
     key(&mut ui, VirtualKey::Down, false);
     let wrap = find(&ui.access(MAIN).unwrap(), "wrap").id;
-    assert_eq!(ui.window(MAIN).input.focused, Some(wrap));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(wrap));
     key(&mut ui, VirtualKey::Escape, false);
     present(&mut ui);
     assert_eq!(open_popups(&ui), 0);

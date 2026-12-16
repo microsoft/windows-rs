@@ -158,7 +158,7 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     let long = "line\n".repeat(40);
     let mut ui = docs(&[&long, "short"]);
     focus(&mut ui, "editor");
-    let editor = ui.window(MAIN).input.focused;
+    let editor = ui.window(MAIN).input.focused();
     ctrl(&mut ui, VirtualKey::End);
     type_text(&mut ui, "x");
     let scrolled = offset(&ui);
@@ -167,7 +167,7 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
 
     // The other document starts at its own state, in the same field, which keeps focus.
     message(&mut ui, DocsMessage::Show(Some(1)));
-    assert_eq!(ui.window(MAIN).input.focused, editor);
+    assert_eq!(ui.window(MAIN).input.focused(), editor);
     assert_eq!(field(&ui, "editor").selection(), 0..0);
     assert_eq!(offset(&ui), 0.0);
     ctrl(&mut ui, VirtualKey::End);

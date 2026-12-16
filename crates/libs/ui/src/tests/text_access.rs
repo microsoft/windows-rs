@@ -6,7 +6,8 @@ fn plain(text: &str) -> AccessText {
         text: text.into(),
         selection: 0..0,
         read_only: false,
-        lines: Arc::new([]),
+        multiline: false,
+        lines: AccessLines::default(),
         stops: Vec::new(),
         origin: Vector2::new(0.0, 0.0),
         clip: Rect::new(0.0, 0.0, 0.0, 0.0),
@@ -181,7 +182,7 @@ fn set_text_and_select_text_edit_through_the_field() {
     assert_eq!(ui.component().value, "ABC DEF");
     let (tree, events) = present(&mut ui).unwrap();
     let text = tree.get(id).unwrap().text.as_ref().unwrap();
-    assert_eq!(&*text.text, "ABC DEF");
+    assert_eq!(text.text, "ABC DEF");
     assert_eq!(text.selection, 7..7);
     assert!(events.contains(&AccessEvent::Text(id)), "{events:?}");
 
@@ -242,7 +243,7 @@ fn fields_without_a_change_handler_are_read_only() {
     let action = Action::SetText("other".into());
     send(&mut ui, Event::Action { id, action });
     let (_, text) = snapshot(&mut ui);
-    assert_eq!(&*text.text, "fixed");
+    assert_eq!(text.text, "fixed");
 
     // Their text can still be selected for reading.
     let action = Action::SelectText(1..3);
@@ -269,8 +270,65 @@ fn compositions_show_as_text_with_a_caret() {
     let text = "xy".to_string();
     send(&mut ui, Event::Compose { text, cursor: 1 });
     let (_, text) = snapshot(&mut ui);
-    assert_eq!(&*text.text, "axyb");
+    assert_eq!(text.text, "axyb");
     assert_eq!(text.selection, 2..2);
+}
+
+/// A text too large to measure in one frame.
+fn large_text() -> String {
+    (0..20000)
+        .map(|n| format!("{n} {}\n", "word ".repeat(n % 30 + 5)))
+        .collect()
+}
+
+#[test]
+fn snapshots_leave_large_texts_to_be_measured_over_ticks() {
+    let text = large_text();
+    let mut ui = notes(150.0);
+    ui.access(MAIN);
+    present(&mut ui);
+    set_value(&mut ui, &text);
+    let (_, snapshot_text) = snapshot(&mut ui);
+    assert!(field(&mut ui).measuring());
+    let document = field(&mut ui).painted.clone().unwrap();
+    assert!(snapshot_text.text.ptr_eq(document.text()));
+
+    // Lines after the measured text are paragraphs, and line moves cross into them.
+    let lines = &snapshot_text.lines;
+    let end = lines.end;
+    assert!(0 < end && end < text.len(), "{end}");
+    let next = end + text[end..].find('\n').unwrap() + 1;
+    assert_eq!(
+        snapshot_text.expand(end + 1..end + 1, TextUnit::Line),
+        end..next
+    );
+    let last = lines.get(lines.len() - 1).unwrap().start;
+    assert_eq!(
+        snapshot_text.move_by(last..last, TextUnit::Line, 2),
+        (next..next, 2)
+    );
+    assert_eq!(snapshot_text.previous(next, TextUnit::Line), Some(end));
+    assert_eq!(snapshot_text.previous(end, TextUnit::Line), Some(last));
+
+    let mut ticks = 0;
+    while ui.animating() {
+        ticks += 1;
+        ui.tick(base() + Duration::from_millis(16 * ticks));
+        present(&mut ui);
+    }
+    let (_, measured) = snapshot(&mut ui);
+    assert_eq!(measured.lines.end, text.len());
+    let starts: Vec<_> = measured.lines.iter().map(|line| line.start).collect();
+    let expected: Vec<_> = field_lines(&mut ui).iter().map(|l| l.range.start).collect();
+    assert_eq!(starts, expected);
+
+    // An edit makes the lines of the chunks it touches; the others are shared.
+    type_text(&mut ui, "x");
+    let (_, edited) = snapshot(&mut ui);
+    assert_eq!(edited.len(), text.len() + 1);
+    let chunks = measured.lines.chunk_count();
+    assert!(chunks > 4, "{chunks}");
+    assert!(edited.lines.shared(&measured.lines) >= chunks - 2);
 }
 
 #[test]

@@ -162,6 +162,23 @@ impl Rope {
         self.chunks_in(range).flat_map(str::chars)
     }
 
+    /// The characters of a range with their offsets.
+    pub fn char_indices(
+        &self,
+        range: Range<usize>,
+    ) -> impl DoubleEndedIterator<Item = (usize, char)> + '_ {
+        let start = range.start;
+        let pieces = self.pieces_in(range.clone());
+        pieces.iter().flat_map(move |piece| {
+            let from = start.max(piece.start) - piece.start;
+            let to = range.end.min(piece.end()) - piece.start;
+            let base = piece.start + from;
+            piece.text[from..to]
+                .char_indices()
+                .map(move |(index, ch)| (base + index, ch))
+        })
+    }
+
     /// The character ending at `offset`.
     pub fn char_before(&self, offset: usize) -> Option<char> {
         self.chars(0..offset).next_back()
@@ -247,7 +264,10 @@ impl Rope {
     /// The rope with each range replaced by its text, in one pass: the ranges are in order, do
     /// not overlap, and are offsets in this rope. Pieces between the ranges are shared, so many
     /// edits cost about the length of the rope rather than a copy of its pieces per edit.
-    pub(crate) fn edit<'a>(&self, edits: impl IntoIterator<Item = (Range<usize>, &'a str)>) -> Self {
+    pub(crate) fn edit<'a>(
+        &self,
+        edits: impl IntoIterator<Item = (Range<usize>, &'a str)>,
+    ) -> Self {
         let mut builder = Builder::default();
         let mut at = 0;
         for (range, text) in edits {

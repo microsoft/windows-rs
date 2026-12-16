@@ -788,7 +788,7 @@ impl AccessTree {
                 }
             }
             if let (Some(text), Some(old)) = (&node.text, &before.text) {
-                if !Arc::ptr_eq(&text.text, &old.text) && text.text != old.text {
+                if !text.text.ptr_eq(&old.text) && text.text != old.text {
                     events.push(AccessEvent::Text(node.id));
                 }
                 if text.selection != old.selection {

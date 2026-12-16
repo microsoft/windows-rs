@@ -128,12 +128,12 @@ fn focus_editor(ui: &mut Ui<Finder>) {
 fn select_text_selects_and_reveals_the_range_without_moving_focus() {
     let text = "line\n".repeat(40) + "needle";
     let mut ui = finder(&text);
-    let query = ui.window(MAIN).input.focused;
+    let query = ui.window(MAIN).input.focused();
     let start = text.len() - "needle".len();
     request(&mut ui, FinderMessage::Select("editor", start..text.len()));
     assert_eq!(editor(&mut ui).selection(), start..text.len());
     assert!(scroll_offset(&ui) > 0.0);
-    assert_eq!(ui.window(MAIN).input.focused, query);
+    assert_eq!(ui.window(MAIN).input.focused(), query);
     // Both ends of the range are one report.
     assert_eq!(ui.component().selections, [start..text.len()]);
 

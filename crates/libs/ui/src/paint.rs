@@ -260,7 +260,7 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             }
         }
         NodeKind::TextField(field) => {
-            let focused = input.focused == Some(node.id);
+            let focused = input.focused() == Some(node.id);
             let hovered = input.hovered == Some(node.id);
             paint_field(painter, field, bounds, focused, hovered, node.enabled);
         }
@@ -354,7 +354,7 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
                 surface.text(origin, line, color, &ranges);
             }
             if let Some(link) = links
-                .get(input.focused_link)
+                .get(input.focused_link())
                 .filter(|_| input.shows_link_focus(node.id))
             {
                 for rect in line.range_bounds(link.range.clone()) {

@@ -95,7 +95,7 @@ impl Input {
         root: &Node,
         effects: &mut Effects,
     ) {
-        let focused = self.focused.and_then(|id| root.find(id));
+        let focused = self.focused().and_then(|id| root.find(id));
         let popup = root.top_popup();
         self.bound_key = false;
 
@@ -126,7 +126,7 @@ impl Input {
 
         // Bindings on the focused node come first, then on each node containing it, up to the
         // innermost modal overlay, which hides the bindings outside it.
-        let start = self.focused.or_else(|| root.modals().last().copied());
+        let start = self.focused().or_else(|| root.modals().last().copied());
         let path = match start.and_then(|id| Some((id, root.ancestors(id)?))) {
             Some((id, mut path)) => {
                 path.push(id);
@@ -160,7 +160,7 @@ impl Input {
         // A popup placed beside its anchor, such as a submenu, opens with Right and closes with
         // Left.
         if key == VirtualKey::Right
-            && let Some(id) = self.focused
+            && let Some(id) = self.focused()
             && let Some(node) = anchoring_popup(root, id)
             && let NodeKind::Popup(state) = &node.kind
             && state.side
@@ -188,7 +188,7 @@ impl Input {
                 | VirtualKey::Down
                 | VirtualKey::Home
                 | VirtualKey::End
-        ) && let Some(id) = self.focused
+        ) && let Some(id) = self.focused()
             && !(matches!(focused.map(|node| &node.kind), Some(NodeKind::List(_)))
                 && !matches!(key, VirtualKey::Left | VirtualKey::Right))
             && let Some((group, roving)) = root.roving_group(id)
@@ -265,7 +265,7 @@ impl Input {
                 }) = focused
                 {
                     self.focus_visible = true;
-                    invoke_link(root, *id, self.focused_link, effects);
+                    invoke_link(root, *id, self.focused_link(), effects);
                 } else if let Some(Node {
                     id,
                     kind: NodeKind::List(list),
@@ -369,8 +369,7 @@ impl Input {
                         if let Some(Press::Keyboard(_)) = self.pressed {
                             self.pressed = None;
                         }
-                        self.focused = Some(order[next].0);
-                        self.focused_link = order[next].1;
+                        self.set_focus(Some(order[next]));
                         self.focus_visible = true;
                     }
                 }
@@ -381,15 +380,13 @@ impl Input {
 
     /// The position of the focused node, or link, in a focus order.
     fn stop_index(&self, order: &[(NodeId, usize)]) -> Option<usize> {
-        order
-            .iter()
-            .position(|stop| Some(stop.0) == self.focused && stop.1 == self.focused_link)
+        order.iter().position(|stop| Some(*stop) == self.focus)
     }
 
     /// Records the focused element as the one to return to in its stack with roving focus. Called
     /// wherever focus may have moved, with the tree it moved in.
     pub fn remember(&mut self, root: &Node) {
-        if let Some(id) = self.focused
+        if let Some(id) = self.focused()
             && let Some((group, _)) = root.roving_group(id)
         {
             self.roving.retain(|(other, _)| *other != group.id);
@@ -413,14 +410,14 @@ impl Input {
         }
     }
 
+    /// Moves focus to a node and link, ending the press of a held key if focus moves.
     pub fn focus_stop(&mut self, stop: (NodeId, usize)) {
-        if (self.focused, self.focused_link) != (Some(stop.0), stop.1)
+        if self.focus != Some(stop)
             && let Some(Press::Keyboard(_)) = self.pressed
         {
             self.pressed = None;
         }
-        self.focused = Some(stop.0);
-        self.focused_link = stop.1;
+        self.set_focus(Some(stop));
     }
 }
 
@@ -495,7 +492,7 @@ impl Input {
     /// focus, with each link of a label a stop of its own.
     fn stops(&self, root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
         let mut ids = Vec::new();
-        roving_stops(node, self.focused, &self.roving, &mut ids);
+        roving_stops(node, self.focused(), &self.roving, &mut ids);
         stops(root, ids)
     }
 }

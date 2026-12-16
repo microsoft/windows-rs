@@ -1,4 +1,5 @@
 --out crates/libs/ui/src/backend/windows/uia/bindings.rs
+--dead-code
 --implement
     Windows.Win32.IExpandCollapseProvider
     Windows.Win32.IGridItemProvider
@@ -20,24 +21,24 @@
     Windows.Win32.IValueProvider
 
 --filter
-    Windows.Win32.IExpandCollapseProvider
-    Windows.Win32.IGridItemProvider
-    Windows.Win32.IGridProvider
-    Windows.Win32.IInvokeProvider
-    Windows.Win32.IRangeValueProvider
-    Windows.Win32.IRawElementProviderFragment
-    Windows.Win32.IRawElementProviderFragmentRoot
-    Windows.Win32.IRawElementProviderSimple
-    Windows.Win32.IScrollItemProvider
-    Windows.Win32.IScrollProvider
-    Windows.Win32.ISelectionItemProvider
-    Windows.Win32.ISelectionProvider
-    Windows.Win32.ITextProvider
-    Windows.Win32.ITextRangeProvider
-    Windows.Win32.ITableItemProvider
-    Windows.Win32.ITableProvider
-    Windows.Win32.IToggleProvider
-    Windows.Win32.IValueProvider
+    Windows.Win32.IExpandCollapseProvider::{}
+    Windows.Win32.IGridItemProvider::{}
+    Windows.Win32.IGridProvider::{}
+    Windows.Win32.IInvokeProvider::{}
+    Windows.Win32.IRangeValueProvider::{}
+    Windows.Win32.IRawElementProviderFragment::{}
+    Windows.Win32.IRawElementProviderFragmentRoot::{}
+    Windows.Win32.IRawElementProviderSimple::{}
+    Windows.Win32.IScrollItemProvider::{}
+    Windows.Win32.IScrollProvider::{}
+    Windows.Win32.ISelectionItemProvider::{}
+    Windows.Win32.ISelectionProvider::{}
+    Windows.Win32.ITextProvider::{}
+    Windows.Win32.ITextRangeProvider::{}
+    Windows.Win32.ITableItemProvider::{}
+    Windows.Win32.ITableProvider::{}
+    Windows.Win32.IToggleProvider::{}
+    Windows.Win32.IValueProvider::{}
     ClientToScreen
     ExpandCollapseState_Collapsed
     ExpandCollapseState_Expanded

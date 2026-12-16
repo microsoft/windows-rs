@@ -535,13 +535,13 @@ fn the_resize_gap_shows_its_cursor_and_leaves_focus_and_tab_stops_alone() {
     // Focus stays on the list while resizing, and the cursor follows the drag over the rows.
     let row = rows(&ui)[0].bounds;
     click_at(&mut ui, center(row));
-    let focused = ui.window(MAIN).input.focused;
+    let focused = ui.window(MAIN).input.focused();
     assert!(focused.is_some());
     send(&mut ui, down(gap));
     send(&mut ui, Event::PointerMove(center(row)));
     assert_eq!(ui.cursor(MAIN), Some(Cursor::ResizeHorizontal));
     send(&mut ui, Event::PointerUp(center(row)));
-    assert_eq!(ui.window(MAIN).input.focused, focused);
+    assert_eq!(ui.window(MAIN).input.focused(), focused);
     assert_eq!(ui.cursor(MAIN), Some(Cursor::Arrow));
 }
 

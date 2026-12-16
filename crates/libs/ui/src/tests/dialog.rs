@@ -98,7 +98,7 @@ fn step(ui: &mut Ui<Page>, step: Step) {
 fn focused(ui: &Ui<Page>) -> String {
     ui.window(MAIN)
         .input
-        .focused
+        .focused()
         .and_then(|id| ui.root(MAIN).find(id))
         .map(label_of)
         .unwrap_or_default()
@@ -167,7 +167,7 @@ fn input_outside_a_dialog_does_nothing() {
         send(ui, Event::KeyUp { key });
     };
     save(&mut ui);
-    ui.window_mut(MAIN).input.focused = None;
+    ui.window_mut(MAIN).input.set_focus(None);
     save(&mut ui);
     assert_eq!(ui.component().log, [Step::Open]);
 

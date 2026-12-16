@@ -203,7 +203,7 @@ pub(crate) struct FieldState {
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<Range<usize>>>,
     /// The selection last reported to `on_select`.
-    pub reported: Range<usize>,
+    reported: Range<usize>,
     /// Whether the field wraps, grows with its lines, and accepts newlines.
     pub multiline: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
@@ -637,6 +637,77 @@ impl FieldState {
         let line = self.display(text_system);
         let upstream = self.upstream && self.composition.is_none();
         caret_rect(&line, self.display_caret(), upstream)
+    }
+
+    /// The caret rectangle relative to the displayed text, and whether that text was still being
+    /// measured: finding the caret can measure more of it, which changes the field's height.
+    pub fn caret_query(&mut self, text_system: &TextSystem) -> (Rect, bool) {
+        let measuring = self.display(text_system).pending();
+        (self.caret_bounds(text_system), measuring)
+    }
+
+    /// The extent from the top of the first to the bottom of the last line holding `range` of
+    /// the displayed text, relative to that text, and whether it was still being measured:
+    /// finding the lines can measure more of it, which changes the field's height.
+    pub fn range_lines(
+        &mut self,
+        range: Range<usize>,
+        text_system: &TextSystem,
+    ) -> (Range<f32>, bool) {
+        let document = self.display(text_system);
+        let measuring = document.pending();
+        let clamp = |offset: usize| floor_boundary(document.text(), offset);
+        let first = document.caret(clamp(range.start), false);
+        // The trailing edge of the last character, so a range ending at a line break does not
+        // reach the next line.
+        let last = match range.end.checked_sub(1).filter(|_| !range.is_empty()) {
+            Some(last) => document.caret(clamp(last), true),
+            None => first,
+        };
+        let lines = first.top.min(last.top)..first.bottom.max(last.bottom);
+        (lines, measuring)
+    }
+
+    /// The window rectangle across a field placed at `bounds` that covers `lines` of its
+    /// displayed text, as found by [`range_lines`](Self::range_lines). As for the caret, the
+    /// padding shows the margins of the first and last lines.
+    pub fn lines_rect(
+        &mut self,
+        bounds: Rect,
+        lines: Range<f32>,
+        text_system: &TextSystem,
+    ) -> Rect {
+        let rect = self.window_rect(
+            bounds,
+            Rect::new(0.0, lines.start, 0.0, lines.end),
+            text_system,
+        );
+        Rect::new(
+            bounds.left,
+            rect.top - theme::FIELD_PADDING_Y,
+            bounds.right,
+            rect.bottom + theme::FIELD_PADDING_Y,
+        )
+    }
+
+    /// The window rectangle of `rect`, relative to the displayed text, in a field placed at
+    /// `bounds`.
+    pub fn window_rect(&mut self, bounds: Rect, rect: Rect, text_system: &TextSystem) -> Rect {
+        let document = self.display(text_system);
+        let origin = self.origin(bounds, &document);
+        rect.offset(origin.x, origin.y)
+    }
+
+    /// The selection to report to `on_select` if it changed since it was last reported, which
+    /// it then is, as a call to make outside the tree.
+    pub fn report_selection(&mut self) -> Option<impl FnOnce() + 'static> {
+        let selection = self.selection();
+        if self.reported == selection {
+            return None;
+        }
+        self.reported = selection.clone();
+        let callback = self.on_select.clone()?;
+        Some(move || callback.call(selection))
     }
 
     /// The window position of the origin of `layout`, the displayed text, in a field placed at

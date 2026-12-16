@@ -112,6 +112,286 @@ impl WindowState {
             stale_frame: true,
         }
     }
+
+    /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
+    /// leaves; moving straight to another element with a tooltip shows its tooltip at once.
+    fn sync_tip(&mut self) {
+        let id = self.input.tooltip();
+        if id == self.tip.id {
+            return;
+        }
+        let shown = self.tip.shown;
+        self.tip = Tip {
+            id,
+            shown: shown && id.is_some(),
+            ..Tip::default()
+        };
+        if shown {
+            self.stale_layout = true;
+        }
+    }
+
+    /// Opens or closes a popup. Opening places its content against `at`, or against the anchor
+    /// without one. Closing returns focus from its content to where it was before the popup
+    /// opened. Returns whether it opened or closed.
+    fn set_popup(&mut self, id: NodeId, open: bool, at: Option<Rect>) -> bool {
+        let focus = self.input.focus();
+        let focused = focus.map(|(id, _)| id);
+        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+            return false;
+        };
+        let NodeKind::Popup(state) = &mut node.kind else {
+            return false;
+        };
+        // A modal overlay is shown while it is declared, and while one is shown, only popups inside
+        // it open.
+        if state.modal || state.open == open {
+            return false;
+        }
+        if open
+            && let Some(&(modal, _)) = self.modals.last()
+            && let Some(root) = self.root.as_ref()
+            && !root
+                .find(modal)
+                .and_then(Node::popup_content)
+                .is_some_and(|content| content.find(id).is_some())
+        {
+            return false;
+        }
+        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+            return false;
+        };
+        let NodeKind::Popup(state) = &mut node.kind else {
+            return false;
+        };
+        state.open = open;
+        state.at = at;
+        if open {
+            state.restore = focus;
+            self.opened.push(id);
+        } else {
+            let restore = state.restore.take();
+            let inside = focused.is_none_or(|focused| {
+                node.children
+                    .get(1)
+                    .is_some_and(|content| content.find(focused).is_some())
+            });
+            if inside {
+                self.input.set_focus(restore);
+            }
+        }
+        true
+    }
+
+    /// Follows the modal overlays a new view declares. Focus moves into one that appears, and
+    /// returns to where it was when one is removed while focus was inside it. Showing a modal
+    /// overlay closes the popups outside it.
+    fn sync_modals(&mut self, root: &mut Node) {
+        let current = root.modals();
+        let mut shown = Vec::new();
+        for (id, restore) in std::mem::take(&mut self.modals).into_iter().rev() {
+            if current.contains(&id) {
+                shown.insert(0, (id, restore));
+            } else if self
+                .input
+                .focused()
+                .is_none_or(|id| root.find(id).is_none())
+            {
+                // Innermost first, so a restore target inside an outer overlay that is also
+                // removed gives way to the outer overlay's.
+                self.input.set_focus(restore);
+            }
+        }
+        for id in current {
+            if shown.iter().any(|(shown, _)| *shown == id) {
+                continue;
+            }
+            let restore = self.input.focus();
+            for popup in root.open_popups() {
+                // A popup inside one closed earlier is already gone.
+                let Some(node) = root.find(popup) else {
+                    continue;
+                };
+                let content = root.find(id).and_then(Node::popup_content).unwrap();
+                if !node.is_modal() && content.find(popup).is_none() && node.find(id).is_none() {
+                    close_popup(root.find_mut(popup).unwrap());
+                }
+            }
+            let content = root.find(id).and_then(Node::popup_content).unwrap();
+            let first = content.focusables().first().copied();
+            self.input.set_focus(first.map(|id| (id, 0)));
+            shown.push((id, restore));
+        }
+        self.modals = shown;
+    }
+
+    /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
+    /// the node, is in view or as much of it as fits, starting from its top.
+    fn reveal_rect(&mut self, id: NodeId, mut rect: Rect) {
+        // Without area the window is not laid out, so its geometry is from before the view.
+        if self.size.x <= 0.0 || self.size.y <= 0.0 {
+            return;
+        }
+        let root = self.root.as_mut().unwrap();
+        let Some(ancestors) = root.ancestors(id) else {
+            return;
+        };
+        let mut child = id;
+        for ancestor in ancestors.into_iter().rev() {
+            let node = root.find_mut(ancestor).unwrap();
+            let within = std::mem::replace(&mut child, ancestor);
+            // Popup content is placed over the window, so scroll views around the popup do not
+            // move it.
+            if node
+                .popup_content()
+                .is_some_and(|content| content.id == within)
+            {
+                break;
+            }
+            if let NodeKind::List(list) = &mut node.kind {
+                let Some(position) = node.children.iter().position(|child| child.id == within)
+                else {
+                    continue;
+                };
+                let viewport = list.viewport;
+                // The header and rows scroll horizontally together. The child's arranged left
+                // edge, rounded to pixels, gives the current offset, so `rect` and the offset
+                // agree. A rect that spans the viewport, such as a whole row, is already shown.
+                let current = (viewport.left - node.children[position].bounds.left) as f64;
+                let offset = if rect.left <= viewport.left && rect.right >= viewport.right {
+                    current
+                } else if rect.left < viewport.left || rect.width() > viewport.width() {
+                    current + (rect.left - viewport.left) as f64
+                } else if rect.right > viewport.right {
+                    current + (rect.right - viewport.right) as f64
+                } else {
+                    current
+                };
+                let offset = offset.clamp(0.0, list.max_offset_x());
+                if offset != current {
+                    list.glide_x = None;
+                    list.offset_x = offset;
+                    rect = rect.offset(-(offset - current) as f32, 0.0);
+                    self.stale_layout = true;
+                }
+                let Some(row) = position.checked_sub(list.header as usize) else {
+                    // The list does not scroll its header down, so only the part in the band
+                    // above the rows, where it is painted, can be shown; the band if none is.
+                    let (band_top, band_bottom) = (node.bounds.top, viewport.top);
+                    let top = rect.top.clamp(band_top, band_bottom);
+                    let bottom = rect.bottom.clamp(band_top, band_bottom);
+                    rect = if top < bottom {
+                        Rect::new(rect.left, top, rect.right, bottom)
+                    } else {
+                        Rect::new(rect.left, band_top, rect.right, band_bottom)
+                    };
+                    continue;
+                };
+                // Rows are placed from their index, so the target is found in content
+                // coordinates rather than from rounded bounds.
+                let index = list.realized.clone().unwrap().start + row;
+                let row_top = node.children[position].bounds.top;
+                let top = index as f64 * list.row_height as f64 + (rect.top - row_top) as f64;
+                let offset = reveal_offset(list.offset, viewport.height(), top, rect.height());
+                let offset = offset.clamp(0.0, list.max_offset());
+                if offset != list.offset {
+                    list.glide = None;
+                    list.offset = offset;
+                    self.stale_layout = true;
+                }
+                let top = viewport.top + (top - offset) as f32;
+                rect = Rect::new(rect.left, top, rect.right, top + rect.height());
+                continue;
+            }
+            let viewport = node.bounds;
+            let NodeKind::Scroll(scroll) = &mut node.kind else {
+                continue;
+            };
+            // The content's arranged position, rounded to pixels, rather than the stored offset,
+            // so `rect` and the offset agree.
+            let current = (viewport.top - node.children[0].bounds.top) as f64;
+            let offset = if rect.top < viewport.top || rect.height() > viewport.height() {
+                current + (rect.top - viewport.top) as f64
+            } else if rect.bottom > viewport.bottom {
+                current + (rect.bottom - viewport.bottom) as f64
+            } else {
+                continue;
+            };
+            let offset = offset.clamp(0.0, scroll.max_offset(viewport.height()));
+            let delta = (offset - current) as f32;
+            if offset != scroll.offset {
+                scroll.glide = None;
+                scroll.offset = offset;
+                rect = rect.offset(0.0, -delta);
+                self.stale_layout = true;
+            }
+        }
+    }
+
+    /// Changes a list's or scroll view's offset along an axis against its current layout. A
+    /// wheel glides when `animate` allows it.
+    fn scroll(&mut self, id: NodeId, axis: Axis, scroll: Scroll, animate: bool) {
+        let Some(node) = self.root.as_mut().and_then(|root| root.find_mut(id)) else {
+            return;
+        };
+        let viewport = node.viewport_length(axis);
+        let (line, reveal) = match (&node.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => (
+                list.row_height as f64,
+                match scroll {
+                    Scroll::Reveal(index) => Some(reveal_offset(
+                        list.offset,
+                        viewport,
+                        index as f64 * list.row_height as f64,
+                        list.row_height,
+                    )),
+                    _ => None,
+                },
+            ),
+            _ => (theme::SCROLL_LINE as f64, None),
+        };
+        let Some((offset, glide, max)) = node.scroller_mut(axis) else {
+            return;
+        };
+        if let Scroll::Wheel(distance) = scroll {
+            let current = glide.map_or(*offset, |glide| glide.to);
+            let target = (current + distance).clamp(0.0, max);
+            if target == current {
+                return;
+            }
+            if animate {
+                *glide = Some(Glide {
+                    from: *offset,
+                    to: target,
+                    start: None,
+                });
+                self.gliding = true;
+                return;
+            }
+            *offset = target;
+            self.stale_layout = true;
+            return;
+        }
+        // Keyboard, scrollbar, and reveal moves are immediate.
+        *glide = None;
+        let target = match scroll {
+            Scroll::Wheel(_) => return,
+            Scroll::By(distance) => *offset + distance,
+            Scroll::To(offset) => offset,
+            Scroll::Percent(percent) => max * percent / 100.0,
+            Scroll::Lines(lines) => *offset + lines * line,
+            Scroll::Pages(pages) => *offset + pages * viewport as f64,
+            Scroll::Reveal(_) => match reveal {
+                Some(target) => target,
+                None => return,
+            },
+        };
+        let target = target.clamp(0.0, max);
+        if target != *offset {
+            *offset = target;
+            self.stale_layout = true;
+        }
+    }
 }
 
 impl<C: Component> Ui<C> {
@@ -172,7 +452,7 @@ impl<C: Component> Ui<C> {
         // One batch of measurement per tick, however many fields and windows are measuring.
         let mut batch = true;
         for w in 0..self.windows.len() {
-            self.sync_tip(w);
+            self.windows[w].sync_tip();
             if self.windows[w].tip.id.is_some() && !self.windows[w].tip.shown {
                 let now = self.executor.now();
                 if now
@@ -459,7 +739,7 @@ impl<C: Component> Ui<C> {
         if !self.windows[w].input.window_focused {
             return None;
         }
-        let id = self.windows[w].input.focused?;
+        let id = self.windows[w].input.focused()?;
         let NodeKind::TextField(field) = &self.windows[w].root.as_ref()?.find(id)?.kind else {
             return None;
         };
@@ -542,31 +822,31 @@ impl<C: Component> Ui<C> {
         let mut effects = Effects::default();
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
-        let focused = window.input.focused;
+        let focused = window.input.focused();
         if window.input.event(event, root, &mut effects) {
             window.stale_frame = true;
         }
-        if focused != self.windows[w].input.focused {
+        if focused != self.windows[w].input.focused() {
             if let Some(id) = focused {
                 self.edit(w, id, None, &mut effects);
             }
             if self.windows[w].input.focus_visible
-                && let Some(id) = self.windows[w].input.focused
+                && let Some(id) = self.windows[w].input.focused()
             {
                 self.reveal(w, id);
             }
         }
         for (id, axis, scroll) in std::mem::take(&mut effects.scroll) {
-            self.scroll(w, id, axis, scroll);
+            self.windows[w].scroll(id, axis, scroll, self.animate);
         }
         for (id, edit) in std::mem::take(&mut effects.edits) {
             self.edit(w, id, Some(edit), &mut effects);
         }
         for (id, open) in std::mem::take(&mut effects.popups) {
-            self.set_popup(w, id, open, None);
+            self.stale_view |= self.windows[w].set_popup(id, open, None);
         }
         if let Some((id, at)) = effects.context.take() {
-            self.set_popup(w, id, true, Some(at));
+            self.stale_view |= self.windows[w].set_popup(id, true, Some(at));
         }
         for (id, range) in std::mem::take(&mut effects.reveals) {
             self.reveal_text(w, id, range);
@@ -593,24 +873,14 @@ impl<C: Component> Ui<C> {
     /// Reports each edited field's selection to its `on_select` handler if it changed.
     fn report_selections(&mut self, effects: &mut Effects) {
         for (w, id) in std::mem::take(&mut self.selections) {
-            let Some(Node {
-                kind: NodeKind::TextField(field),
-                ..
-            }) = self
+            let root = self
                 .windows
                 .get_mut(w)
-                .and_then(|window| window.root.as_mut()?.find_mut(id))
-            else {
-                continue;
-            };
-            let selection = field.selection();
-            if field.reported != selection {
-                field.reported = selection.clone();
-                if let Some(callback) = field.on_select.clone() {
-                    effects
-                        .calls
-                        .push(Box::new(move || callback.call(selection)));
-                }
+                .and_then(|window| window.root.as_mut());
+            if let Some((field, _)) = root.and_then(|root| text_field(root, id))
+                && let Some(call) = field.report_selection()
+            {
+                effects.calls.push(Box::new(call));
             }
         }
     }
@@ -678,83 +948,48 @@ impl<C: Component> Ui<C> {
     /// Scrolls the views around a text field to show the lines of a range of its displayed
     /// text. A single-line field keeps showing its caret.
     fn reveal_text(&mut self, w: usize, id: NodeId, range: Range<usize>) {
-        let Some(node) = self.windows[w]
-            .root
-            .as_mut()
-            .and_then(|root| root.find_mut(id))
-        else {
-            return;
-        };
-        let NodeKind::TextField(field) = &mut node.kind else {
-            return;
-        };
-        let document = field.display(&self.text_system);
-        let measuring = document.pending();
-        let clamp = |offset: usize| floor_boundary(document.text(), offset);
-        let first = document.caret(clamp(range.start), false);
-        // The trailing edge of the last character, so a range ending at a line break does not
-        // reach the next line.
-        let last = match range.end.checked_sub(1).filter(|_| !range.is_empty()) {
-            Some(last) => document.caret(clamp(last), true),
-            None => first,
-        };
-        let rect = |bounds: Rect, field: &FieldState| {
-            let origin = field.origin(bounds, &document);
-            // As for the caret, the padding shows the margins of the first and last lines.
-            Rect::new(
-                bounds.left,
-                origin.y + first.top.min(last.top) - theme::FIELD_PADDING_Y,
-                bounds.right,
-                origin.y + first.bottom.max(last.bottom) + theme::FIELD_PADDING_Y,
-            )
-        };
-        let mut bounds = rect(node.bounds, field);
-        // Finding the range can measure more of the text, which changes the field's height, so
-        // the views around it are laid out with it before they scroll.
+        let rect = self.place_in_field(
+            w,
+            id,
+            |field, text_system| field.range_lines(range, text_system),
+            |field, bounds, lines, text_system| {
+                field.lines_rect(bounds, lines.clone(), text_system)
+            },
+        );
+        if let Some(rect) = rect {
+            self.windows[w].reveal_rect(id, rect);
+        }
+    }
+
+    /// The window rectangle of a text field's caret.
+    fn field_caret(&mut self, w: usize, id: NodeId) -> Option<Rect> {
+        self.place_in_field(
+            w,
+            id,
+            FieldState::caret_query,
+            |field, bounds, caret, text_system| field.window_rect(bounds, *caret, text_system),
+        )
+    }
+
+    /// Places a region of a text field's displayed text in the window: `query` finds the region
+    /// and reports whether the text was still being measured, and `place` positions it in the
+    /// field's bounds. Finding the region can measure more of the text, which changes the
+    /// field's height, so the window is first laid out again.
+    fn place_in_field<T>(
+        &mut self,
+        w: usize,
+        id: NodeId,
+        query: impl FnOnce(&mut FieldState, &TextSystem) -> (T, bool),
+        place: impl FnOnce(&mut FieldState, Rect, &T, &TextSystem) -> Rect,
+    ) -> Option<Rect> {
+        let (field, _) = text_field(self.windows[w].root.as_mut()?, id)?;
+        let (region, measuring) = query(field, &self.text_system);
         if measuring {
             self.windows[w].stale_layout = true;
             self.layout(w);
-            let node = self.windows[w].root.as_mut().unwrap().find_mut(id).unwrap();
-            let NodeKind::TextField(field) = &node.kind else {
-                unreachable!()
-            };
-            bounds = rect(node.bounds, field);
         }
-        self.reveal_rect(w, id, bounds);
-    }
-
-    /// The window rectangle of a text field's caret. Finding it can measure more of the text,
-    /// which changes the field's height, so the window is then laid out again.
-    fn field_caret(&mut self, w: usize, id: NodeId) -> Option<Rect> {
-        let root = self.windows[w].root.as_mut()?;
-        let node = root.find_mut(id)?;
-        let measuring = matches!(&node.kind, NodeKind::TextField(field) if field.measuring());
-        let caret = field_caret(node, &self.text_system)?;
-        if !measuring {
-            return Some(caret);
-        }
-        self.windows[w].stale_layout = true;
-        self.layout(w);
-        let root = self.windows[w].root.as_mut()?;
-        field_caret(root.find_mut(id)?, &self.text_system)
-    }
-
-    /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
-    /// leaves; moving straight to another element with a tooltip shows its tooltip at once.
-    fn sync_tip(&mut self, w: usize) {
-        let id = self.windows[w].input.tooltip();
-        if id == self.windows[w].tip.id {
-            return;
-        }
-        let shown = self.windows[w].tip.shown;
-        self.windows[w].tip = Tip {
-            id,
-            shown: shown && id.is_some(),
-            ..Tip::default()
-        };
-        if shown {
-            self.windows[w].stale_layout = true;
-        }
+        let (field, bounds) = text_field(self.windows[w].root.as_mut()?, id)?;
+        Some(place(field, bounds, &region, &self.text_system))
     }
 
     /// Resolves `Context::focus` and text requests against the current view and layout, or
@@ -843,8 +1078,8 @@ impl<C: Component> Ui<C> {
         let (w, target) = found?;
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
-        let focused = window.input.focused;
-        if (focused, window.input.focused_link) != (Some(target), 0) {
+        let focused = window.input.focused();
+        if window.input.focus() != Some((target, 0)) {
             window.input.focus_stop((target, 0));
             window.input.remember(root);
             window.blink.restart();
@@ -855,116 +1090,6 @@ impl<C: Component> Ui<C> {
         }
         self.reveal(w, target);
         Some(w)
-    }
-
-    /// Opens or closes a popup. Opening places its content against `at`, or against the anchor
-    /// without one. Closing returns focus from its content to where it was before the popup
-    /// opened.
-    fn set_popup(&mut self, w: usize, id: NodeId, open: bool, at: Option<Rect>) {
-        let focused = self.windows[w].input.focused;
-        let focused_link = self.windows[w].input.focused_link;
-        let Some(node) = self.windows[w]
-            .root
-            .as_mut()
-            .and_then(|root| root.find_mut(id))
-        else {
-            return;
-        };
-        let NodeKind::Popup(state) = &mut node.kind else {
-            return;
-        };
-        // A modal overlay is shown while it is declared, and while one is shown, only popups inside
-        // it open.
-        if state.modal || state.open == open {
-            return;
-        }
-        if open
-            && let Some(&(modal, _)) = self.windows[w].modals.last()
-            && let Some(root) = self.windows[w].root.as_ref()
-            && !root
-                .find(modal)
-                .and_then(Node::popup_content)
-                .is_some_and(|content| content.find(id).is_some())
-        {
-            return;
-        }
-        let Some(node) = self.windows[w]
-            .root
-            .as_mut()
-            .and_then(|root| root.find_mut(id))
-        else {
-            return;
-        };
-        let NodeKind::Popup(state) = &mut node.kind else {
-            return;
-        };
-        state.open = open;
-        state.at = at;
-        if open {
-            state.restore = focused.map(|focused| (focused, focused_link));
-            self.windows[w].opened.push(id);
-        } else {
-            let restore = state.restore.take();
-            let inside = focused.is_none_or(|focused| {
-                node.children
-                    .get(1)
-                    .is_some_and(|content| content.find(focused).is_some())
-            });
-            if inside {
-                self.windows[w].input.focused = restore.map(|(id, _)| id);
-                self.windows[w].input.focused_link = restore.map_or(0, |(_, link)| link);
-            }
-        }
-        self.stale_view = true;
-    }
-
-    /// Follows the modal overlays a new view declares. Focus moves into one that appears, and
-    /// returns to where it was when one is removed while focus was inside it. Showing a modal
-    /// overlay closes the popups outside it.
-    fn sync_modals(&mut self, w: usize, root: &mut Node) {
-        let current = root.modals();
-        let mut shown = Vec::new();
-        for (id, restore) in std::mem::take(&mut self.windows[w].modals)
-            .into_iter()
-            .rev()
-        {
-            if current.contains(&id) {
-                shown.insert(0, (id, restore));
-            } else if self.windows[w]
-                .input
-                .focused
-                .is_none_or(|id| root.find(id).is_none())
-            {
-                // Innermost first, so a restore target inside an outer overlay that is also
-                // removed gives way to the outer overlay's.
-                self.windows[w].input.focused = restore.map(|(id, _)| id);
-                self.windows[w].input.focused_link = restore.map_or(0, |(_, link)| link);
-            }
-        }
-        for id in current {
-            if shown.iter().any(|(shown, _)| *shown == id) {
-                continue;
-            }
-            let restore = self.windows[w]
-                .input
-                .focused
-                .map(|id| (id, self.windows[w].input.focused_link));
-            for popup in root.open_popups() {
-                // A popup inside one closed earlier is already gone.
-                let Some(node) = root.find(popup) else {
-                    continue;
-                };
-                let content = root.find(id).and_then(Node::popup_content).unwrap();
-                if !node.is_modal() && content.find(popup).is_none() && node.find(id).is_none() {
-                    close_popup(root.find_mut(popup).unwrap());
-                }
-            }
-            let content = root.find(id).and_then(Node::popup_content).unwrap();
-            self.windows[w].input.focused = content.focusables().first().copied();
-            self.windows[w].input.focused_link = 0;
-            shown.push((id, restore));
-        }
-        self.windows[w].modals = shown;
     }
 
     /// Applies an edit to a text field, or commits its composition when `edit` is `None`.
@@ -999,7 +1124,12 @@ impl<C: Component> Ui<C> {
         if outcome.paged != 0.0
             && let Some(view) = view
         {
-            self.scroll(w, view, Axis::Vertical, Scroll::By(outcome.paged as f64));
+            self.windows[w].scroll(
+                view,
+                Axis::Vertical,
+                Scroll::By(outcome.paged as f64),
+                self.animate,
+            );
         }
         let Some(Node {
             kind: NodeKind::TextField(field),
@@ -1035,13 +1165,12 @@ impl<C: Component> Ui<C> {
     pub fn text_input(&mut self, id: WindowId) -> Option<((NodeId, u64), Rect)> {
         self.prepare();
         let w = self.find(id)?;
-        let id = self.windows[w].input.focused?;
-        let node = self.windows[w].root.as_mut()?.find_mut(id)?;
-        let NodeKind::TextField(field) = &node.kind else {
-            return None;
-        };
+        let id = self.windows[w].input.focused()?;
+        let (field, bounds) = text_field(self.windows[w].root.as_mut()?, id)?;
         let generation = field.generation;
-        Some(((id, generation), field_caret(node, &self.text_system)?))
+        let caret = field.caret_bounds(&self.text_system);
+        let caret = field.window_rect(bounds, caret, &self.text_system);
+        Some(((id, generation), caret))
     }
 
     /// Scrolls every scroll view containing a node, innermost first, until the node is in view
@@ -1066,179 +1195,7 @@ impl<C: Component> Ui<C> {
             return;
         }
         let rect = node.bounds;
-        self.reveal_rect(w, id, rect);
-    }
-
-    /// Scrolls every scroll view containing a node, innermost first, until `rect`, a region of
-    /// the node, is in view or as much of it as fits, starting from its top.
-    fn reveal_rect(&mut self, w: usize, id: NodeId, mut rect: Rect) {
-        let window = &mut self.windows[w];
-        // Without area the window is not laid out, so its geometry is from before the view.
-        if window.size.x <= 0.0 || window.size.y <= 0.0 {
-            return;
-        }
-        let root = window.root.as_mut().unwrap();
-        let Some(ancestors) = root.ancestors(id) else {
-            return;
-        };
-        let mut child = id;
-        for ancestor in ancestors.into_iter().rev() {
-            let node = root.find_mut(ancestor).unwrap();
-            let within = std::mem::replace(&mut child, ancestor);
-            // Popup content is placed over the window, so scroll views around the popup do not
-            // move it.
-            if node
-                .popup_content()
-                .is_some_and(|content| content.id == within)
-            {
-                break;
-            }
-            if let NodeKind::List(list) = &mut node.kind {
-                let Some(position) = node.children.iter().position(|child| child.id == within)
-                else {
-                    continue;
-                };
-                let viewport = list.viewport;
-                // The header and rows scroll horizontally together. The child's arranged left
-                // edge, rounded to pixels, gives the current offset, so `rect` and the offset
-                // agree. A rect that spans the viewport, such as a whole row, is already shown.
-                let current = (viewport.left - node.children[position].bounds.left) as f64;
-                let offset = if rect.left <= viewport.left && rect.right >= viewport.right {
-                    current
-                } else if rect.left < viewport.left || rect.width() > viewport.width() {
-                    current + (rect.left - viewport.left) as f64
-                } else if rect.right > viewport.right {
-                    current + (rect.right - viewport.right) as f64
-                } else {
-                    current
-                };
-                let offset = offset.clamp(0.0, list.max_offset_x());
-                if offset != current {
-                    list.glide_x = None;
-                    list.offset_x = offset;
-                    rect = rect.offset(-(offset - current) as f32, 0.0);
-                    window.stale_layout = true;
-                }
-                let Some(row) = position.checked_sub(list.header as usize) else {
-                    // The list does not scroll its header down, so only the part in the band
-                    // above the rows, where it is painted, can be shown; the band if none is.
-                    let (band_top, band_bottom) = (node.bounds.top, viewport.top);
-                    let top = rect.top.clamp(band_top, band_bottom);
-                    let bottom = rect.bottom.clamp(band_top, band_bottom);
-                    rect = if top < bottom {
-                        Rect::new(rect.left, top, rect.right, bottom)
-                    } else {
-                        Rect::new(rect.left, band_top, rect.right, band_bottom)
-                    };
-                    continue;
-                };
-                // Rows are placed from their index, so the target is found in content
-                // coordinates rather than from rounded bounds.
-                let index = list.realized.clone().unwrap().start + row;
-                let row_top = node.children[position].bounds.top;
-                let top = index as f64 * list.row_height as f64 + (rect.top - row_top) as f64;
-                let offset = reveal_offset(list.offset, viewport.height(), top, rect.height());
-                let offset = offset.clamp(0.0, list.max_offset());
-                if offset != list.offset {
-                    list.glide = None;
-                    list.offset = offset;
-                    window.stale_layout = true;
-                }
-                let top = viewport.top + (top - offset) as f32;
-                rect = Rect::new(rect.left, top, rect.right, top + rect.height());
-                continue;
-            }
-            let viewport = node.bounds;
-            let NodeKind::Scroll(scroll) = &mut node.kind else {
-                continue;
-            };
-            // The content's arranged position, rounded to pixels, rather than the stored offset,
-            // so `rect` and the offset agree.
-            let current = (viewport.top - node.children[0].bounds.top) as f64;
-            let offset = if rect.top < viewport.top || rect.height() > viewport.height() {
-                current + (rect.top - viewport.top) as f64
-            } else if rect.bottom > viewport.bottom {
-                current + (rect.bottom - viewport.bottom) as f64
-            } else {
-                continue;
-            };
-            let offset = offset.clamp(0.0, scroll.max_offset(viewport.height()));
-            let delta = (offset - current) as f32;
-            if offset != scroll.offset {
-                scroll.glide = None;
-                scroll.offset = offset;
-                rect = rect.offset(0.0, -delta);
-                window.stale_layout = true;
-            }
-        }
-    }
-
-    /// Changes a list's or scroll view's offset along an axis against its current layout.
-    fn scroll(&mut self, w: usize, id: NodeId, axis: Axis, scroll: Scroll) {
-        let Some(node) = self.windows[w]
-            .root
-            .as_mut()
-            .and_then(|root| root.find_mut(id))
-        else {
-            return;
-        };
-        let viewport = node.viewport_length(axis);
-        let (line, reveal) = match (&node.kind, axis) {
-            (NodeKind::List(list), Axis::Vertical) => (
-                list.row_height as f64,
-                match scroll {
-                    Scroll::Reveal(index) => Some(reveal_offset(
-                        list.offset,
-                        viewport,
-                        index as f64 * list.row_height as f64,
-                        list.row_height,
-                    )),
-                    _ => None,
-                },
-            ),
-            _ => (theme::SCROLL_LINE as f64, None),
-        };
-        let Some((offset, glide, max)) = node.scroller_mut(axis) else {
-            return;
-        };
-        if let Scroll::Wheel(distance) = scroll {
-            let current = glide.map_or(*offset, |glide| glide.to);
-            let target = (current + distance).clamp(0.0, max);
-            if target == current {
-                return;
-            }
-            if self.animate {
-                *glide = Some(Glide {
-                    from: *offset,
-                    to: target,
-                    start: None,
-                });
-                self.windows[w].gliding = true;
-                return;
-            }
-            *offset = target;
-            self.windows[w].stale_layout = true;
-            return;
-        }
-        // Keyboard, scrollbar, and reveal moves are immediate.
-        *glide = None;
-        let target = match scroll {
-            Scroll::Wheel(_) => return,
-            Scroll::By(distance) => *offset + distance,
-            Scroll::To(offset) => offset,
-            Scroll::Percent(percent) => max * percent / 100.0,
-            Scroll::Lines(lines) => *offset + lines * line,
-            Scroll::Pages(pages) => *offset + pages * viewport as f64,
-            Scroll::Reveal(_) => match reveal {
-                Some(target) => target,
-                None => return,
-            },
-        };
-        let target = target.clamp(0.0, max);
-        if target != *offset {
-            *offset = target;
-            self.windows[w].stale_layout = true;
-        }
+        self.windows[w].reveal_rect(id, rect);
     }
 
     /// Delivers the queued messages, polls the tasks that are ready once, and delivers the
@@ -1368,16 +1325,15 @@ impl<C: Component> Ui<C> {
         } = data;
         (window.title, window.on_close) = (title, on_close);
         let mut root = reconcile(window.root.take(), element, &mut self.ids, true);
-        self.sync_modals(w, &mut root);
+        self.windows[w].sync_modals(&mut root);
         let window = &mut self.windows[w];
         for id in std::mem::take(&mut window.opened) {
             let first = root
                 .find(id)
                 .and_then(Node::popup_content)
                 .and_then(|content| content.focusables().first().copied());
-            if first.is_some() {
-                window.input.focused = first;
-                window.input.focused_link = 0;
+            if let Some(first) = first {
+                window.input.set_focus(Some((first, 0)));
             }
         }
         window.input.remember(&root);
@@ -1447,7 +1403,7 @@ impl<C: Component> Ui<C> {
                 caret.right,
                 caret.bottom + theme::FIELD_PADDING_Y,
             );
-            self.reveal_rect(w, id, rect);
+            self.windows[w].reveal_rect(id, rect);
             self.layout(w);
         }
     }
@@ -1523,11 +1479,8 @@ impl<C: Component> Ui<C> {
     }
 
     fn build_access(&self, w: usize) -> AccessTree {
-        let focused = self.windows[w]
-            .input
-            .focused
-            .filter(|_| self.windows[w].input.window_focused);
-        let focused = focused.map(|id| (id, self.windows[w].input.focused_link));
+        let input = &self.windows[w].input;
+        let focused = input.focus().filter(|_| input.window_focused);
         let window = Rect::from_xywh(0.0, 0.0, self.windows[w].size.x, self.windows[w].size.y);
         AccessTree::build(self.windows[w].root.as_ref().unwrap(), window, focused)
     }
@@ -1650,15 +1603,16 @@ fn measuring(node: &Node) -> bool {
         || node.children.iter().any(measuring)
 }
 
-/// The window rectangle of a text field's caret.
-fn field_caret(node: &mut Node, text_system: &TextSystem) -> Option<Rect> {
-    let NodeKind::TextField(field) = &mut node.kind else {
-        return None;
-    };
-    let caret = field.caret_bounds(text_system);
-    let layout = field.display(text_system);
-    let origin = field.origin(node.bounds, &layout);
-    Some(caret.offset(origin.x, origin.y))
+/// A text field in a tree, with its bounds.
+fn text_field(root: &mut Node, id: NodeId) -> Option<(&mut FieldState, Rect)> {
+    match root.find_mut(id)? {
+        Node {
+            kind: NodeKind::TextField(field),
+            bounds,
+            ..
+        } => Some((field, *bounds)),
+        _ => None,
+    }
 }
 
 /// Closes a popup outside of input, as when a modal overlay appears: its content is dropped and

@@ -79,7 +79,7 @@ pub(super) fn label_of(node: &Node) -> String {
 pub(super) fn focused_label(ui: &Ui<Popper>) -> String {
     label_of(
         ui.root(MAIN)
-            .find(ui.window(MAIN).input.focused.unwrap())
+            .find(ui.window(MAIN).input.focused().unwrap())
             .unwrap(),
     )
 }

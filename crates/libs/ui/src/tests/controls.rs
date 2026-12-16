@@ -152,7 +152,7 @@ fn disabled_selection_controls_ignore_input() {
         (state.checked, state.on, state.selections),
         (false, false, 0)
     );
-    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
 }
 
 #[test]
@@ -200,7 +200,7 @@ fn combo_box_items_show_their_whole_focus_ring() {
     // The ring's outer stroke is 1-3 outside the item, inside the list's padding.
     let item = ui
         .root(MAIN)
-        .find(ui.window(MAIN).input.focused.unwrap())
+        .find(ui.window(MAIN).input.focused().unwrap())
         .unwrap()
         .bounds;
     let (x, y) = (item.left as u32, item.top as u32);
@@ -335,7 +335,7 @@ fn sliders_progress_tabs_and_expanders() {
     // component decides where Tab enters next.
     let tab = |ui: &Ui<Gauges>, index: usize| ui.root(MAIN).children[4].children[index].id;
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused, Some(tab(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(tab(&ui, 1)));
     key(&mut ui, VirtualKey::Right, false);
     assert_eq!(log(&mut ui), [GaugeMessage::Select(2)]);
     key(&mut ui, VirtualKey::Tab, true);
@@ -343,7 +343,7 @@ fn sliders_progress_tabs_and_expanders() {
     ui.update();
     log(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused, Some(tab(&ui, 0)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(tab(&ui, 0)));
 
     // The expander header toggles its content.
     assert_eq!(ui.root(MAIN).children[5].children.len(), 1);

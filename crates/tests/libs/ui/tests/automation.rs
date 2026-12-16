@@ -157,6 +157,33 @@ fn string(value: &str) -> VARIANT {
     }
 }
 
+/// Whether Teams is running. UI Automation's event thread connects to each top-level window as it
+/// is shown; Teams shows windows that it destroys within milliseconds without answering, and the
+/// connection then blocks the client for its 60 s timeout.
+fn teams_is_running() -> bool {
+    static RUNNING: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *RUNNING.get_or_init(|| unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS as u32, 0);
+        if snapshot as isize == -1 {
+            return false;
+        }
+        let mut entry = PROCESSENTRY32W {
+            dwSize: size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut found = false;
+        let mut more = Process32FirstW(snapshot, &mut entry).as_bool();
+        while more && !found {
+            let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(260);
+            found = String::from_utf16_lossy(&entry.szExeFile[..len])
+                .eq_ignore_ascii_case("ms-teams.exe");
+            more = Process32NextW(snapshot, &mut entry).as_bool();
+        }
+        CloseHandle(snapshot).unwrap();
+        found
+    })
+}
+
 /// A running fixture and a UI Automation client attached to its window.
 struct Fixture {
     child: Process,
@@ -176,6 +203,13 @@ impl Fixture {
     /// Starts a fixture executable and attaches to the first window it shows.
     fn start_with(path: &str) -> Self {
         let serial = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
+        // Captured output is shown only for failing tests, which is when this matters.
+        if teams_is_running() {
+            eprintln!(
+                "ms-teams.exe is running: its transient windows can stall UI Automation clients \
+                 for 60 s and fail this test (see crates/tests/libs/ui/readme.md)"
+            );
+        }
         unsafe {
             // Screen readers are DPI aware and see physical coordinates. Fails after the first
             // fixture, once the process already has this awareness.
@@ -869,11 +903,21 @@ fn closing_is_a_request_the_application_can_defer() {
             .GetCurrentPatternAs(UIA_ValuePatternId)
             .unwrap();
         value.SetValue(&BSTR::from("draft")).ok().unwrap();
-        fixture.log.wait(&Observed::Property(
+        fixture.log.wait(&Observed::Event(
             "notes".into(),
-            UIA_ValueValuePropertyId,
-            "draft".into(),
+            UIA_Text_TextChangedEventId,
         ));
+        // A text area's value is read on request; its changes are not raised.
+        assert_eq!(value.CurrentValue().unwrap(), "draft");
+        let events = fixture.log.events.lock().unwrap().clone();
+        assert!(
+            !events.iter().any(|event| matches!(
+                event,
+                Observed::Property(id, property, _)
+                    if id == "notes" && *property == UIA_ValueValuePropertyId
+            )),
+            "{events:?}"
+        );
         assert_eq!(
             fixture.window.CurrentName().unwrap(),
             "windows-ui test fixture (edited)"
@@ -918,10 +962,9 @@ fn session_end_ends_the_app_even_with_a_deferred_close() {
             .GetCurrentPatternAs(UIA_ValuePatternId)
             .unwrap();
         value.SetValue(&BSTR::from("draft")).ok().unwrap();
-        fixture.log.wait(&Observed::Property(
+        fixture.log.wait(&Observed::Event(
             "notes".into(),
-            UIA_ValueValuePropertyId,
-            "draft".into(),
+            UIA_Text_TextChangedEventId,
         ));
         fixture.client.RemoveAllEventHandlers().ok().unwrap();
         // The session can end once the window returns from the message, so the app has ended

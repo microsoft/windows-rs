@@ -144,7 +144,7 @@ fn windows_follow_the_declaration_by_key() {
     let two = WindowId(2);
     ui.resize(two, Vector2::new(300.0, 300.0));
     step(&mut ui, Step::Focus("one"));
-    let field = ui.window(one).input.focused.unwrap();
+    let field = ui.window(one).input.focused().unwrap();
     step(&mut ui, Step::Order(vec![2, 1]));
     assert_eq!(
         windows_of(&ui),
@@ -154,8 +154,8 @@ fn windows_follow_the_declaration_by_key() {
             (one, Some("Document 1"))
         ]
     );
-    assert_eq!(ui.window(one).input.focused, Some(field));
-    assert_eq!(ui.window(two).input.focused, None);
+    assert_eq!(ui.window(one).input.focused(), Some(field));
+    assert_eq!(ui.window(two).input.focused(), None);
 
     // A window declared again after it was removed is a new window.
     step(&mut ui, Step::Order(vec![2]));
@@ -175,8 +175,8 @@ fn input_and_close_requests_belong_to_their_window() {
     send_to(&mut ui, two, down(Vector2::new(50.0, 20.0)));
     send_to(&mut ui, two, Event::PointerUp(Vector2::new(50.0, 20.0)));
     assert_eq!(ui.component().log, [(2, "click")]);
-    assert!(ui.window(two).input.focused.is_some());
-    assert_eq!(ui.window(one).input.focused, None);
+    assert!(ui.window(two).input.focused().is_some());
+    assert_eq!(ui.window(one).input.focused(), None);
 
     // Closing a window is a request handled by the component, which removes the window.
     ui.on_close(one).unwrap().call(PLACEMENT);
@@ -242,10 +242,10 @@ fn focus_requests_find_the_window_with_the_tag() {
     let mut ui = app(&[1, 2]);
     step(&mut ui, Step::Focus("other"));
     let two = WindowId(2);
-    let focused = ui.window(two).input.focused.unwrap();
+    let focused = ui.window(two).input.focused().unwrap();
     assert_eq!(ui.root(two).find(focused).unwrap().tag, Some("other"));
-    assert_eq!(ui.window(MAIN).input.focused, None);
-    assert_eq!(ui.window(WindowId(1)).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
+    assert_eq!(ui.window(WindowId(1)).input.focused(), None);
 }
 
 #[test]
@@ -255,7 +255,7 @@ fn the_caret_blinks_only_in_the_focused_window() {
     ui.set_caret_blink(Some(Duration::from_millis(500)));
     step(&mut ui, Step::Focus("main"));
     step(&mut ui, Step::Focus("one"));
-    assert!(ui.window(one).input.focused.is_some());
+    assert!(ui.window(one).input.focused().is_some());
     send_to(&mut ui, MAIN, Event::FocusIn);
     ui.tick(base());
     // Only the main window has system focus, and its field shows a caret.

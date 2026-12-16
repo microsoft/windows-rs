@@ -160,9 +160,8 @@ pub(crate) struct Input {
     /// The hovered link and its label.
     pub hovered_link: Option<(NodeId, usize)>,
     pub pressed: Option<Press>,
-    pub focused: Option<NodeId>,
-    /// The link that has focus when a label with links is focused, and zero otherwise.
-    pub focused_link: usize,
+    /// The focused node, and the focused link when it is a label with links (zero otherwise).
+    focus: Option<(NodeId, usize)>,
     pub focus_visible: bool,
     pub window_focused: bool,
     pointer: Option<Vector2>,
@@ -194,13 +193,35 @@ type VisualState = (
 );
 
 impl Input {
+    /// The focused node.
+    pub fn focused(&self) -> Option<NodeId> {
+        self.focus.map(|(id, _)| id)
+    }
+
+    /// The focused link when a label with links is focused, and zero otherwise.
+    pub fn focused_link(&self) -> usize {
+        self.focus.map_or(0, |(_, link)| link)
+    }
+
+    /// The focused node and link, as [`set_focus`](Self::set_focus) restores them.
+    pub fn focus(&self) -> Option<(NodeId, usize)> {
+        self.focus
+    }
+
+    /// Moves focus to a node and link, or removes it, leaving a held key pressed: for focus that
+    /// returns or moves into a popup or overlay. [`focus_stop`](Self::focus_stop) is for moves
+    /// that end a held key's press.
+    pub fn set_focus(&mut self, focus: Option<(NodeId, usize)>) {
+        self.focus = focus;
+    }
+
     fn visual_state(&self) -> VisualState {
         (
             self.hovered,
             self.hovered_row,
             self.hovered_link,
             self.pressed,
-            (self.focused, self.focused_link),
+            (self.focused(), self.focused_link()),
             self.focus_visible,
             self.window_focused,
         )
@@ -358,20 +379,16 @@ impl Input {
         }) {
             self.pressed = None;
         }
-        if let Some(id) = self.focused
+        if let Some(id) = self.focused()
             && !root.find(id).is_some_and(|node| node.is_focusable())
         {
-            self.focused = if root.find(id).is_some() {
-                root.focusable_near(id)
-            } else {
-                None
-            };
+            let near = root.find(id).and_then(|_| root.focusable_near(id));
+            self.set_focus(near.map(|id| (id, 0)));
         }
         self.roving
             .retain(|&(group, id)| root.find(group).is_some() && root.find(id).is_some());
-        let count = self.focused.map_or(0, links);
-        if self.focused_link >= count {
-            self.focused_link = count.saturating_sub(1);
+        if let Some((id, link)) = &mut self.focus {
+            *link = (*link).min(links(*id).saturating_sub(1));
         }
     }
 
@@ -529,13 +546,15 @@ impl Input {
                 {
                     // A pointer-only stack leaves focus where it is.
                     if root.find(target.id).unwrap().is_focusable() {
-                        self.focused = Some(target.id);
-                        self.focused_link = 0;
+                        let link = match target.kind {
+                            TargetKind::Link(index) => index,
+                            _ => 0,
+                        };
+                        self.set_focus(Some((target.id, link)));
                         self.focus_visible = false;
                     }
                     match target.kind {
                         TargetKind::Link(index) => {
-                            self.focused_link = index;
                             self.pressed = Some(Press::Link {
                                 id: target.id,
                                 index,
@@ -675,7 +694,7 @@ impl Input {
                     && let Some(Press::Keyboard(id)) = self.pressed
                 {
                     self.pressed = None;
-                    if self.focused == Some(id) {
+                    if self.focused() == Some(id) {
                         click(root, id, effects);
                     }
                 }
@@ -721,8 +740,7 @@ impl Input {
                 && node.accepts_pointer()
             {
                 if node.is_focusable() {
-                    self.focused = Some(id);
-                    self.focused_link = 0;
+                    self.set_focus(Some((id, 0)));
                     self.focus_visible = false;
                 }
                 self.row_press = None;
@@ -736,7 +754,7 @@ impl Input {
             }
             return;
         }
-        let Some(focused) = self.focused.and_then(|id| root.find(id)) else {
+        let Some(focused) = self.focused().and_then(|id| root.find(id)) else {
             return;
         };
         let Some(path) = root.ancestors(focused.id) else {
@@ -922,7 +940,7 @@ impl Input {
 
     /// Sends an edit to the focused text field, if any.
     fn edit(&self, root: &Node, effects: &mut Effects, edit: Edit) {
-        if let Some(id) = self.focused
+        if let Some(id) = self.focused()
             && let Some(Node {
                 kind: NodeKind::TextField(_),
                 ..
@@ -950,7 +968,7 @@ impl Input {
     }
 
     pub fn shows_focus(&self, id: NodeId) -> bool {
-        self.window_focused && self.focus_visible && self.focused == Some(id)
+        self.window_focused && self.focus_visible && self.focused() == Some(id)
     }
 }
 

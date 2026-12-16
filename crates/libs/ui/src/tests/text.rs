@@ -497,7 +497,7 @@ pub(super) fn set_value(ui: &mut Ui<Form>, value: &str) {
 fn typing_reports_each_edit_and_the_declaration_decides_the_text() {
     let mut ui = form(Policy::Accept);
     assert_eq!(
-        ui.window(MAIN).input.focused,
+        ui.window(MAIN).input.focused(),
         Some(ui.root(MAIN).children[0].id)
     );
     type_text(&mut ui, "ab");

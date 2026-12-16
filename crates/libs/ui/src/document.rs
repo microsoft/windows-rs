@@ -122,6 +122,33 @@ impl Keeps {
     }
 }
 
+/// A measured chunk of paragraphs where a document places it. Documents made from one another
+/// share the chunks an edit did not touch.
+pub(crate) struct MeasuredChunk {
+    chunk: Rc<Chunk>,
+    pub start: usize,
+    pub top: f32,
+}
+
+impl MeasuredChunk {
+    /// The identity of the chunk while it is held.
+    pub fn key(&self) -> *const () {
+        Rc::as_ptr(&self.chunk).cast()
+    }
+
+    /// Its lines, relative to its start and top.
+    pub fn lines(&self) -> impl Iterator<Item = LineBox> + '_ {
+        self.chunk.paragraphs.iter().flat_map(|paragraph| {
+            paragraph.lines().iter().map(|line| LineBox {
+                range: paragraph.start + line.range.start..paragraph.start + line.range.end,
+                newline: line.newline,
+                top: paragraph.top + line.top,
+                height: line.height,
+            })
+        })
+    }
+}
+
 /// A chunk where a document places it.
 struct Placed {
     chunk: Rc<Chunk>,
@@ -878,7 +905,19 @@ impl Document {
         first.lines().first().map_or(0.0, |line| line.height)
     }
 
+    /// The chunks of paragraphs measured so far, and where the text after them starts.
+    pub fn measured_chunks(&self) -> (Vec<MeasuredChunk>, usize) {
+        let measured = self.measured.borrow();
+        let chunks = measured.chunks.iter().map(|placed| MeasuredChunk {
+            chunk: Rc::clone(&placed.chunk),
+            start: placed.start,
+            top: placed.top,
+        });
+        (chunks.collect(), measured.end)
+    }
+
     /// Every line in text order.
+    #[cfg(test)]
     pub fn lines(&self) -> Vec<LineBox> {
         self.measure_until(|_| false);
         (0..self.measured.borrow().count)

@@ -32,7 +32,7 @@ fn native_keypad_shortcuts_reach_the_container_with_a_button_focused() {
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
-    assert!(ui.window(MAIN).input.focused.is_some());
+    assert!(ui.window(MAIN).input.focused().is_some());
     for native in (0x60..=0x69).chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d]) {
         key(&mut ui, virtual_key(native), false);
     }
@@ -63,7 +63,7 @@ fn keyed_children_keep_identity_and_focus_when_reordered() {
     let ids = [id_of(&ui, 1), id_of(&ui, 2), id_of(&ui, 3)];
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused, Some(ids[1]));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[1]));
 
     queue(&ui, Message::Set(vec![3, 2, 1]));
     ui.update();
@@ -71,10 +71,10 @@ fn keyed_children_keep_identity_and_focus_when_reordered() {
 
     let order: Vec<_> = ui.root(MAIN).children.iter().map(|node| node.id).collect();
     assert_eq!(order, [ids[2], ids[1], ids[0]]);
-    assert_eq!(ui.window(MAIN).input.focused, Some(ids[1]));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[1]));
 
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused, Some(ids[0]));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[0]));
 }
 
 #[test]
@@ -82,13 +82,13 @@ fn removing_focused_or_pressed_node_clears_input_state() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
     send(&mut ui, down(Vector2::new(10.0, 50.0)));
-    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 2)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 2)));
     assert!(ui.window(MAIN).input.pressed.is_some());
 
     queue(&ui, Message::Set(vec![1]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
     assert_eq!(ui.window(MAIN).input.pressed, None);
 
     send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
@@ -120,13 +120,13 @@ fn tab_traverses_in_tree_order_and_wraps() {
     let mut forward = Vec::new();
     for _ in 0..4 {
         key(&mut ui, VirtualKey::Tab, false);
-        forward.push(ui.window(MAIN).input.focused.unwrap());
+        forward.push(ui.window(MAIN).input.focused().unwrap());
     }
     assert_eq!(forward, [ids[0], ids[1], ids[2], ids[0]]);
     assert!(ui.window(MAIN).input.focus_visible);
 
     key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.window(MAIN).input.focused, Some(ids[2]));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[2]));
 }
 
 #[test]
@@ -279,11 +279,11 @@ fn disabled_buttons_ignore_input() {
 
     click_at(&mut ui, Vector2::new(10.0, 50.0));
     assert_eq!(ui.window(MAIN).input.hovered, None);
-    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
 
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 1)));
     key(&mut ui, VirtualKey::Space, false);
     assert_eq!(ui.component().clicks, [1]);
 
@@ -292,7 +292,7 @@ fn disabled_buttons_ignore_input() {
     ui.update();
     click_at(&mut ui, Vector2::new(10.0, 10.0));
     assert_eq!(ui.component().clicks, [1]);
-    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
 }
 
 #[test]
@@ -340,22 +340,22 @@ fn disabling_the_focused_button_moves_focus() {
     present(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 2)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 2)));
 
     queue(&ui, Message::Disable(vec![2]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 3)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 3)));
 
     queue(&ui, Message::Disable(vec![2, 3]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused, Some(id_of(&ui, 1)));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 1)));
 
     queue(&ui, Message::Disable(vec![1, 2, 3]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -468,7 +468,7 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     assert!(positions(&mut ui).is_empty());
 
     // Pressing focuses the stack, and the keyboard still clicks.
-    assert_eq!(ui.window(MAIN).input.focused, Some(id));
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id));
     key(&mut ui, VirtualKey::Space, false);
     assert_eq!(ui.component().clicks, 1);
 

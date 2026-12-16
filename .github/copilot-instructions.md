@@ -555,6 +555,16 @@ Design rules:
   elements. `GetSelection` returns only built rows, and ItemContainer and VirtualizedItem are not
   implemented: unrealized rows have no node ids until they are built. High contrast reads
   `SPI_GETHIGHCONTRAST` and `GetSysColor` into the palette and follows `WM_SYSCOLORCHANGE`.
+- Text snapshots (`access/text.rs`) hold the field's `Rope` and its measured lines in chunks
+  (`AccessLines`) keyed by the document's `Rc<Chunk>`, so a snapshot after an edit rebuilds only
+  the lines of the chunks it touched, and a snapshot never measures: text after `Measured::end`
+  moves by paragraphs until the ticks measure it. Units iterate the rope instead of flattening it.
+  At 12 MB with a client, the first frame after loading takes 18 ms (800 ms when snapshots
+  measured every line) and a keystroke 5-6 ms (25-35 ms). A text area raises only
+  `TextChanged` on edits, not a Value property change: its value is the whole text, which would
+  cost a BSTR copy per keystroke (about 20 ms at 12 MB), so clients read it on request, as for
+  RichEdit. Single-line fields raise both. Character units are Unicode scalars, while the editor
+  moves by shaped clusters.
 - Builder numbers are data, never a reason to panic: sizes, weights, spacing, padding, radii,
   row heights, and the window size treat negative, NaN, and infinite values as zero (`extent`);
   an invalid font size or slider step is ignored; a NaN slider value shows the range start, and
@@ -1215,21 +1225,19 @@ section rather than extending it into a change journal.
 
 #### Other native observations
 
-`test-ui` UIA client stall (`crates/tests/libs/ui/tests/automation.rs`): about 1 run in 4 of
-`file_dialogs_are_owned_and_close_with_their_task_or_owner` with the nested modal tests blocks a
-desktop `FindAll`/`FindFirst` for exactly 60 s. An ETW trace (`Microsoft-Windows-UIAutomationCore`)
-showed the test process's UIA event thread, which handles window creation for any registered
-handler, connecting to a transient `Internet Explorer_Hidden` window that was destroyed without
-answering (`ConnectUsingHwnd: NobodyThereEvent signaled` after the connection timeout) while
-holding the client lock. The fixture's UI thread was idle. The window's owner was not identified
-(it lives under 100 ms); the file dialog test, which ends with a shell dialog open, is the
-suspected source. Nested tests alone passed 25 of 25 runs. In a later session 3 of 7 full runs
-stalled: one only took 73 s, and two failed whichever test was then waiting under its 10 s
-`TIMEOUT` (the fixture window lookup in `links_are_hyperlinks_inside_their_label`, the window
-count in `declared_windows_open_close_and_share_the_model`). One stalled run also failed
-`nested_modal_loop_in_a_task` posting `WM_CLOSE` to its message box; `post_close` now reports
-whether that window still existed. Find the owner before changing the harness; do not shorten
-the UIA connection timeout or retry.
+`test-ui` UIA client stall (`crates/tests/libs/ui/tests/automation.rs`): about 1 full run in 4
+blocks a desktop `FindAll`/`FindFirst` for 60 s, and the test waiting under its 10 s `TIMEOUT`
+fails (seen in `wait_for_windows`, `Fixture::start`, and others). Fixtures register UIA event
+handlers, so the test process's UIA event thread answers `EVENT_OBJECT_SHOW` for every top-level
+window by calling `ConnectUsingHwnd`. An ETW trace (`Microsoft-Windows-UIAutomationCore`) showed
+it connecting to an `Internet Explorer_Hidden` window that was shown and destroyed about 8 ms
+later without answering; the call returned `NobodyThereEvent signaled` 59.8 s later, holding the
+client lock throughout. A WinEvent monitor found the window's owner: ms-teams.exe creates them in
+pairs at irregular intervals, not the file dialog. A helper that creates, shows (`SW_SHOWNA`), and
+destroys a popup every 200 ms with an 8 ms life stalled 3 of 5 runs; the same churn with hidden
+windows stalled none of 8. This is UIA client behavior any client with event handlers can hit, not
+a windows-ui defect; CI runners have no such process. Quit Teams before local `test-ui` runs. Do
+not shorten the UIA connection timeout or retry.
 
 `bounds_are_on_screen_and_points_find_elements` (`crates/tests/libs/ui/tests/automation.rs`) failed
 once in a full `test-ui` run: `ElementFromPoint` at the check box's center did not return it.

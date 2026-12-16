@@ -405,8 +405,8 @@ fn links_are_clicked_where_their_text_is() {
     assert_eq!(ui.component().clicks, [0, 1]);
     assert_eq!(
         (
-            ui.window(MAIN).input.focused,
-            ui.window(MAIN).input.focused_link
+            ui.window(MAIN).input.focused(),
+            ui.window(MAIN).input.focused_link()
         ),
         (Some(label), 1)
     );
@@ -436,8 +436,8 @@ fn each_link_is_a_tab_stop_and_enter_invokes_it() {
     for _ in 0..4 {
         key(&mut ui, VirtualKey::Tab, false);
         stops.push((
-            ui.window(MAIN).input.focused.unwrap(),
-            ui.window(MAIN).input.focused_link,
+            ui.window(MAIN).input.focused().unwrap(),
+            ui.window(MAIN).input.focused_link(),
         ));
     }
     assert_eq!(stops, [(a, 0), (label, 0), (label, 1), (b, 0)]);
@@ -458,8 +458,8 @@ fn each_link_is_a_tab_stop_and_enter_invokes_it() {
     key(&mut ui, VirtualKey::Tab, true);
     assert_eq!(
         (
-            ui.window(MAIN).input.focused,
-            ui.window(MAIN).input.focused_link
+            ui.window(MAIN).input.focused(),
+            ui.window(MAIN).input.focused_link()
         ),
         (Some(label), 1)
     );
@@ -504,7 +504,7 @@ fn links_open_popups_and_focus_returns_to_the_same_link() {
         ui.prepare();
         (
             focused_label(ui),
-            ui.window(MAIN).input.focused_link,
+            ui.window(MAIN).input.focused_link(),
             open_popups(ui),
         )
     };
@@ -531,12 +531,12 @@ fn removing_links_drops_their_focus_hover_and_press() {
     let label = links_label(&ui).id;
     let help = center(link_rects(&ui, 1)[0]);
     send(&mut ui, down(help));
-    assert_eq!(ui.window(MAIN).input.focused_link, 1);
+    assert_eq!(ui.window(MAIN).input.focused_link(), 1);
     ui.queue(LinkMessage::Count(1));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused, Some(label));
-    assert_eq!(ui.window(MAIN).input.focused_link, 0);
+    assert_eq!(ui.window(MAIN).input.focused(), Some(label));
+    assert_eq!(ui.window(MAIN).input.focused_link(), 0);
     assert_eq!(ui.window(MAIN).input.pressed, None);
     present(&mut ui);
     assert_eq!(ui.window(MAIN).input.hovered_link, None);
@@ -546,8 +546,58 @@ fn removing_links_drops_their_focus_hover_and_press() {
     ui.queue(LinkMessage::Count(0));
     ui.update();
     ui.prepare();
-    assert_ne!(ui.window(MAIN).input.focused, Some(label));
+    assert_ne!(ui.window(MAIN).input.focused(), Some(label));
     assert!(ui.component().clicks.is_empty());
+}
+
+/// Two labels with two links each; the first loses its links when `linked` is cleared.
+struct LinkedPair {
+    linked: bool,
+}
+
+impl Component for LinkedPair {
+    type Message = ();
+
+    fn update(&mut self, (): (), _: &mut Context<Self>) {
+        self.linked = false;
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let pair = |linked: bool| {
+            let link = |text: &str| {
+                let text = span(text.to_string());
+                if linked {
+                    text.on_click(Callback::new(|()| {}))
+                } else {
+                    text
+                }
+            };
+            label("").span(link("one")).span(" ").span(link("two"))
+        };
+        column()
+            .align(Align::Start)
+            .child(pair(self.linked))
+            .child(pair(true))
+            .into()
+    }
+}
+
+#[test]
+fn focus_moving_to_a_nearby_label_starts_at_its_first_link() {
+    let mut ui = new_ui(LinkedPair { linked: true });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    let first = ui.root(MAIN).children[0].id;
+    assert_eq!(ui.window(MAIN).input.focus(), Some((first, 1)));
+    // The focused label stops being focusable, and focus moves to the next label's first link,
+    // not to the link index the first label had.
+    ui.queue(());
+    ui.update();
+    ui.prepare();
+    let second = ui.root(MAIN).children[1].id;
+    assert_eq!(ui.window(MAIN).input.focus(), Some((second, 0)));
 }
 
 #[test]

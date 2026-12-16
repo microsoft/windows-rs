@@ -19,8 +19,7 @@ use windows_core::*;
     non_snake_case,
     non_camel_case_types,
     non_upper_case_globals,
-    clippy::upper_case_acronyms,
-    clippy::useless_transmute
+    clippy::upper_case_acronyms
 )]
 mod bindings;
 
@@ -289,8 +288,16 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                     changed(provider(id), property, value);
                 }
                 AccessEvent::Text(id) => {
-                    if let Some(text) = tree.get(id).and_then(|node| node.text.as_ref()) {
-                        changed(provider(id), UIA_ValueValuePropertyId, bstr(&text.text));
+                    // A text area's value is its whole text, so raising it per edit would
+                    // copy the text for every keystroke; clients read it on request and follow
+                    // the text pattern's events instead, as they do for RichEdit.
+                    let text = tree.get(id).and_then(|node| node.text.as_ref());
+                    if let Some(text) = text.filter(|text| !text.multiline) {
+                        changed(
+                            provider(id),
+                            UIA_ValueValuePropertyId,
+                            bstr(&String::from(&text.text)),
+                        );
                     }
                     _ = UiaRaiseAutomationEvent(provider(id).as_raw(), UIA_Text_TextChangedEventId);
                 }
@@ -1125,7 +1132,7 @@ impl IValueProvider_Impl for Element_Impl {
 
     fn Value(&self) -> Result<BSTR> {
         self.with(|_, node| match (&node.text, &node.value) {
-            (Some(text), _) => BSTR::from(&*text.text),
+            (Some(text), _) => BSTR::from(&String::from(&text.text)),
             (None, Some(value)) => BSTR::from(value.as_str()),
             (None, None) => BSTR::new(),
         })
@@ -1422,7 +1429,7 @@ impl ITextRangeProvider_Impl for TextRange_Impl {
     }
 
     fn GetText(&self, max: i32) -> Result<BSTR> {
-        self.with(|text, range| BSTR::from(text.slice(range.clone(), max)))
+        self.with(|text, range| BSTR::from(&*text.slice(range.clone(), max)))
     }
 
     fn Move(&self, unit: TextUnit, count: i32) -> Result<i32> {

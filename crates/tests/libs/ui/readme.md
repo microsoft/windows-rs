@@ -10,6 +10,11 @@ element at a screen point, so another window covering the fixture fails it. On a
 pattern calls such as Toggle or Invoke wait about 2 s each while UI Automation tries to focus the
 hosting window; they take a few milliseconds when unlocked.
 
+Quit Microsoft Teams before running the tests. It shows windows that it destroys within
+milliseconds, and UI Automation's event thread, which connects to each window as it is shown,
+then blocks the client for its 60 s connection timeout; the test waiting at that moment fails.
+Each fixture prints a warning, shown with a failing test's output, while Teams is running.
+
 The test process is per-monitor DPI aware, as screen readers are, so the coordinates it passes
 and receives are physical pixels.
 

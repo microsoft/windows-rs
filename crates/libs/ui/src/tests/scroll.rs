@@ -142,7 +142,7 @@ fn scroll_view_scrollbar_pages_and_drags() {
     ui.prepare();
     assert_eq!(offsets(&ui), [600.0]);
     assert!(ui.component().clicks.is_empty());
-    assert_eq!(ui.window(MAIN).input.focused, None);
+    assert_eq!(ui.window(MAIN).input.focused(), None);
 }
 
 #[test]

@@ -283,7 +283,7 @@ fn children_align_in_their_cells_and_clip_to_them() {
 
 fn focused(ui: &Ui<Static>) -> Option<&'static str> {
     ui.root(MAIN)
-        .find(ui.window(MAIN).input.focused?)
+        .find(ui.window(MAIN).input.focused()?)
         .unwrap()
         .tag
 }

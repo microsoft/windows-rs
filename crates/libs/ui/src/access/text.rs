@@ -2,6 +2,7 @@
 //! a submitted frame, and the range operations of a text pattern over them.
 
 use super::*;
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 /// The units a text range moves and expands by, smallest first.
@@ -24,16 +25,98 @@ pub(crate) struct TextLine {
     pub height: f32,
 }
 
+/// The displayed lines of a text in text order, in chunks that snapshots of an edited text
+/// share. They cover the text before `end`; the text after it is not measured yet.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct AccessLines {
+    chunks: Arc<[LineChunk]>,
+    pub end: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct LineChunk {
+    /// The index of its first line.
+    first: usize,
+    start: usize,
+    top: f32,
+    /// Its lines, relative to its start and top.
+    lines: Arc<[TextLine]>,
+}
+
+impl LineChunk {
+    fn line(&self, line: &TextLine) -> TextLine {
+        TextLine {
+            start: self.start + line.start,
+            top: self.top + line.top,
+            height: line.height,
+        }
+    }
+}
+
+impl AccessLines {
+    pub fn len(&self) -> usize {
+        self.chunks
+            .last()
+            .map_or(0, |chunk| chunk.first + chunk.lines.len())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.chunks.is_empty()
+    }
+
+    pub fn get(&self, index: usize) -> Option<TextLine> {
+        let chunk = self.chunks.partition_point(|chunk| chunk.first <= index);
+        let chunk = &self.chunks[chunk.checked_sub(1)?];
+        Some(chunk.line(chunk.lines.get(index - chunk.first)?))
+    }
+
+    /// The number of lines before the first for which `pred` is false. `pred` must be true for
+    /// a prefix of the lines.
+    pub fn partition_point(&self, pred: impl Fn(&TextLine) -> bool) -> usize {
+        let chunk = self
+            .chunks
+            .partition_point(|chunk| pred(&chunk.line(chunk.lines.last().unwrap())));
+        let Some(chunk) = self.chunks.get(chunk) else {
+            return self.len();
+        };
+        chunk.first + chunk.lines.partition_point(|line| pred(&chunk.line(line)))
+    }
+
+    /// How many chunks of lines two snapshots share.
+    #[cfg(test)]
+    pub fn shared(&self, other: &Self) -> usize {
+        let shares = |chunk: &LineChunk| {
+            let mut others = other.chunks.iter();
+            others.any(|o| Arc::ptr_eq(&o.lines, &chunk.lines))
+        };
+        self.chunks.iter().filter(|chunk| shares(chunk)).count()
+    }
+
+    #[cfg(test)]
+    pub fn chunk_count(&self) -> usize {
+        self.chunks.len()
+    }
+
+    #[cfg(test)]
+    pub fn iter(&self) -> impl Iterator<Item = TextLine> + '_ {
+        let chunks = self.chunks.iter();
+        chunks.flat_map(|chunk| chunk.lines.iter().map(|line| chunk.line(line)))
+    }
+}
+
 /// The content of a text field. Offsets are UTF-8 byte offsets into `text`, which is the text
 /// as displayed, including any IME composition.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct AccessText {
-    pub text: Arc<str>,
+    pub text: Rope,
     /// The selection, or the caret when it is empty.
     pub selection: Range<usize>,
     pub read_only: bool,
-    /// Every line in text order. Empty until the field is painted, when lines are paragraphs.
-    pub lines: Arc<[TextLine]>,
+    /// Whether this is a text area rather than a single-line field.
+    pub multiline: bool,
+    /// The measured lines. Before the field is painted there are none, and lines are paragraphs,
+    /// as they are in the text after the measured lines.
+    pub lines: AccessLines,
     /// The x position of each character boundary of the visible lines, by line index.
     pub stops: Vec<(usize, Arc<[f32]>)>,
     /// The window position of the text's origin.
@@ -52,26 +135,19 @@ impl AccessText {
         let read_only = !enabled || field.on_change.is_none();
         let Some(document) = &field.painted else {
             return Self {
-                text: String::from(&field.text).into(),
+                text: field.text.clone(),
                 selection,
                 read_only,
-                lines: Arc::new([]),
+                multiline: field.multiline,
+                lines: AccessLines::default(),
                 stops: Vec::new(),
                 origin: Vector2::new(bounds.left, bounds.top),
                 clip: visible,
             };
         };
         let mut cache = field.access.borrow_mut();
-        if !cache
-            .document
-            .as_ref()
-            .is_some_and(|cached| Rc::ptr_eq(cached, document))
-        {
-            *cache = TextCache::new(document);
-        }
-        let TextCache {
-            text, lines, stops, ..
-        } = &mut *cache;
+        cache.update(document);
+        let TextCache { lines, stops, .. } = &mut *cache;
         let origin = field.origin(bounds, document);
         let first = lines.partition_point(|line| line.top + line.height <= visible.top - origin.y);
         let last = lines.partition_point(|line| line.top < visible.bottom - origin.y);
@@ -84,10 +160,11 @@ impl AccessText {
             })
             .collect();
         Self {
-            text: Arc::clone(text),
+            text: document.text().clone(),
             selection,
             read_only,
-            lines: Arc::clone(lines),
+            multiline: field.multiline,
+            lines: lines.clone(),
             stops,
             origin,
             clip: visible,
@@ -100,36 +177,50 @@ impl AccessText {
 
     /// The nearest character boundary at or before `offset`, within the text.
     pub fn clamp(&self, offset: usize) -> usize {
-        floor_str_boundary(&self.text, offset)
+        let mut offset = offset.min(self.len());
+        while !self.text.is_char_boundary(offset) {
+            offset -= 1;
+        }
+        offset
     }
 
-    fn before(&self, offset: usize) -> Option<char> {
-        self.text[..offset].chars().next_back()
-    }
-
-    fn at(&self, offset: usize) -> Option<char> {
-        self.text[offset..].chars().next()
+    /// Whether the measured lines decide where lines start at `offset`.
+    fn measured(&self, offset: usize) -> bool {
+        !self.lines.is_empty() && (offset < self.lines.end || self.lines.end == self.len())
     }
 
     /// Whether a unit starts at `offset`, a character boundary within the text. At the end, only
     /// a unit that could hold text typed there starts: a character, or a line after a line break.
     fn starts(&self, offset: usize, unit: TextUnit) -> bool {
+        let (before, at) = (self.text.char_before(offset), self.text.char_after(offset));
+        self.starts_between(offset, unit, before, at)
+    }
+
+    /// Whether a unit starts at `offset`, between the characters `before` and `at`.
+    fn starts_between(
+        &self,
+        offset: usize,
+        unit: TextUnit,
+        before: Option<char>,
+        at: Option<char>,
+    ) -> bool {
         if offset == 0 {
             return true;
         }
         match unit {
             TextUnit::Character => true,
             TextUnit::Word => {
-                self.before(offset).is_some_and(char::is_whitespace)
-                    && self.at(offset).is_some_and(|c| !c.is_whitespace())
+                before.is_some_and(char::is_whitespace) && at.is_some_and(|c| !c.is_whitespace())
             }
-            TextUnit::Line if !self.lines.is_empty() => self
-                .lines
-                .binary_search_by(|line| line.start.cmp(&offset))
-                .is_ok(),
-            TextUnit::Line | TextUnit::Paragraph => match self.before(offset) {
+            TextUnit::Line if self.measured(offset) => {
+                let index = self.lines.partition_point(|line| line.start < offset);
+                self.lines
+                    .get(index)
+                    .is_some_and(|line| line.start == offset)
+            }
+            TextUnit::Line | TextUnit::Paragraph => match before {
                 Some('\n' | '\u{2029}') => true,
-                Some('\r') => self.at(offset) != Some('\n'),
+                Some('\r') => at != Some('\n'),
                 _ => false,
             },
             TextUnit::Document => false,
@@ -141,17 +232,26 @@ impl AccessText {
         if offset >= self.len() {
             return None;
         }
-        if unit == TextUnit::Line && !self.lines.is_empty() {
-            let index = self.lines.partition_point(|line| line.start <= offset);
-            return Some(self.lines.get(index).map_or(self.len(), |line| line.start));
+        if unit == TextUnit::Document {
+            return Some(self.len());
         }
-        let rest = self.text[offset..].char_indices().skip(1);
-        let mut starts = rest.map(|(index, _)| offset + index);
-        Some(
-            starts
-                .find(|&start| self.starts(start, unit))
-                .unwrap_or(self.len()),
-        )
+        if unit == TextUnit::Line && self.measured(offset) {
+            let index = self.lines.partition_point(|line| line.start <= offset);
+            return Some(
+                self.lines
+                    .get(index)
+                    .map_or(self.lines.end, |line| line.start),
+            );
+        }
+        let mut chars = self.text.char_indices(offset..self.len());
+        let mut before = chars.next().map(|(_, ch)| ch);
+        for (start, ch) in chars {
+            if self.starts_between(start, unit, before, Some(ch)) {
+                return Some(start);
+            }
+            before = Some(ch);
+        }
+        Some(self.len())
     }
 
     /// The last unit start before `offset`.
@@ -159,15 +259,21 @@ impl AccessText {
         if offset == 0 {
             return None;
         }
-        if unit == TextUnit::Line && !self.lines.is_empty() {
-            let index = self.lines.partition_point(|line| line.start < offset);
-            return Some(self.lines[index - 1].start);
+        if unit == TextUnit::Document {
+            return Some(0);
         }
-        self.text[..offset]
-            .char_indices()
-            .rev()
-            .map(|(index, _)| index)
-            .find(|&start| self.starts(start, unit))
+        if unit == TextUnit::Line && !self.lines.is_empty() && offset <= self.lines.end {
+            let index = self.lines.partition_point(|line| line.start < offset);
+            return Some(self.line(index - 1).start);
+        }
+        let mut chars = self.text.char_indices(0..offset).rev().peekable();
+        while let Some((start, ch)) = chars.next() {
+            let before = chars.peek().map(|&(_, ch)| ch);
+            if self.starts_between(start, unit, before, Some(ch)) {
+                return Some(start);
+            }
+        }
+        None
     }
 
     /// The start of the unit holding `offset`. At the end of the text, that is the end itself
@@ -238,15 +344,13 @@ impl AccessText {
     }
 
     /// The text of a range, cut to `max` characters unless negative.
-    pub fn slice(&self, range: Range<usize>, max: i32) -> &str {
-        let text = &self.text[range];
-        match usize::try_from(max) {
-            Ok(max) => text
-                .char_indices()
-                .nth(max)
-                .map_or(text, |(index, _)| &text[..index]),
-            Err(_) => text,
-        }
+    pub fn slice(&self, range: Range<usize>, max: i32) -> Cow<'_, str> {
+        let end = match usize::try_from(max) {
+            Ok(max) => self.text.char_indices(range.clone()).nth(max),
+            Err(_) => None,
+        };
+        self.text
+            .slice(range.start..end.map_or(range.end, |(index, _)| index))
     }
 
     /// The first, or with `backward` last, occurrence of `needle` within a range.
@@ -260,9 +364,8 @@ impl AccessText {
         if needle.is_empty() {
             return None;
         }
-        let haystack = &self.text[range.clone()];
         let matches = |start: usize| -> Option<usize> {
-            let mut rest = haystack[start..].char_indices();
+            let mut rest = self.text.char_indices(start..range.end);
             for wanted in needle.chars() {
                 let (_, found) = rest.next()?;
                 let same = if ignore_case {
@@ -274,14 +377,12 @@ impl AccessText {
                     return None;
                 }
             }
-            Some(
-                start
-                    + rest
-                        .next()
-                        .map_or(haystack.len() - start, |(index, _)| index),
-            )
+            Some(rest.next().map_or(range.end, |(index, _)| index))
         };
-        let mut starts = haystack.char_indices().map(|(index, _)| index);
+        let mut starts = self
+            .text
+            .char_indices(range.clone())
+            .map(|(index, _)| index);
         let found = if backward {
             starts
                 .rev()
@@ -289,7 +390,7 @@ impl AccessText {
         } else {
             starts.find_map(|start| Some((start, matches(start)?)))
         };
-        found.map(|(start, end)| range.start + start..range.start + end)
+        found.map(|(start, end)| start..end)
     }
 
     /// The line holding `offset`, or the last line at the end of the text.
@@ -300,16 +401,19 @@ impl AccessText {
             - 1
     }
 
+    fn line(&self, index: usize) -> TextLine {
+        self.lines.get(index).unwrap()
+    }
+
     fn line_end(&self, index: usize) -> usize {
         self.lines
             .get(index + 1)
-            .map_or(self.len(), |line| line.start)
+            .map_or(self.lines.end, |line| line.start)
     }
 
     /// The x position of a character boundary on a visible line.
     fn x(&self, index: usize, stops: &[f32], offset: usize) -> f32 {
-        let line = &self.lines[index];
-        stops[self.text[line.start..offset].chars().count()]
+        stops[self.text.chars(self.line(index).start..offset).count()]
     }
 
     /// The window rectangles covering a range on visible lines, one per line. A caret is an
@@ -317,7 +421,7 @@ impl AccessText {
     pub fn bounds(&self, range: Range<usize>) -> Vec<Rect> {
         let mut rects = Vec::new();
         for (index, stops) in &self.stops {
-            let (index, line) = (*index, &self.lines[*index]);
+            let (index, line) = (*index, self.line(*index));
             let end = self.line_end(index);
             let holds = if range.is_empty() {
                 self.line_of(range.start) == index
@@ -350,22 +454,24 @@ impl AccessText {
         let (index, stops) = self
             .stops
             .iter()
-            .find(|(index, _)| y < self.lines[*index].top + self.lines[*index].height)
+            .find(|(index, _)| {
+                let line = self.line(*index);
+                y < line.top + line.height
+            })
             .or(self.stops.last())?;
         let x = point.x - self.origin.x;
         let nearest = (0..stops.len())
             .min_by(|&a, &b| (stops[a] - x).abs().total_cmp(&(stops[b] - x).abs()))
             .unwrap();
-        let start = self.lines[*index].start;
-        let mut boundaries = self.text[start..].char_indices().map(|(at, _)| start + at);
-        let last = self.line_end(*index);
-        Some(boundaries.nth(nearest).unwrap_or(last).min(last))
+        let (start, last) = (self.line(*index).start, self.line_end(*index));
+        let mut boundaries = self.text.char_indices(start..last).map(|(at, _)| at);
+        Some(boundaries.nth(nearest).unwrap_or(last))
     }
 
     /// The text on the visible lines.
     pub fn visible(&self) -> Range<usize> {
         match (self.stops.first(), self.stops.last()) {
-            (Some((first, _)), Some((last, _))) => self.lines[*first].start..self.line_end(*last),
+            (Some((first, _)), Some((last, _))) => self.line(*first).start..self.line_end(*last),
             _ => 0..0,
         }
     }
@@ -381,38 +487,68 @@ pub(crate) fn set_end(range: Range<usize>, end: bool, offset: usize) -> Range<us
     }
 }
 
-/// What a text field keeps between snapshots of the same displayed document, so that only the
-/// first snapshot after an edit copies its text and measures its visible lines.
+/// What a text field keeps between snapshots, so that a snapshot after an edit makes only the
+/// lines of the chunks the edit touched and the stops of the visible lines.
 #[derive(Default)]
 pub(crate) struct TextCache {
     document: Option<Rc<Document>>,
-    text: Arc<str>,
-    lines: Arc<[TextLine]>,
+    lines: AccessLines,
+    /// The lines of each chunk of the document, by its key. Holding the chunk keeps its key its
+    /// own.
+    chunks: HashMap<*const (), (MeasuredChunk, Arc<[TextLine]>)>,
     stops: HashMap<usize, Arc<[f32]>>,
 }
 
 impl TextCache {
-    fn new(document: &Rc<Document>) -> Self {
-        let lines = document.lines().into_iter().map(|line| TextLine {
-            start: line.range.start,
-            top: line.top,
-            height: line.height,
-        });
-        Self {
-            document: Some(Rc::clone(document)),
-            text: String::from(document.text()).into(),
-            lines: lines.collect(),
-            stops: HashMap::new(),
+    /// Follows the displayed document and the part of it measured so far.
+    fn update(&mut self, document: &Rc<Document>) {
+        let (chunks, end) = document.measured_chunks();
+        let same = self
+            .document
+            .as_ref()
+            .is_some_and(|cached| Rc::ptr_eq(cached, document));
+        if same && end == self.lines.end {
+            return;
         }
+        if !same {
+            self.document = Some(Rc::clone(document));
+            self.stops.clear();
+        }
+        let mut old = std::mem::take(&mut self.chunks);
+        let mut placed = Vec::with_capacity(chunks.len());
+        let mut first = 0;
+        for chunk in chunks {
+            let lines = match old.remove(&chunk.key()) {
+                Some((_, lines)) => lines,
+                None => chunk
+                    .lines()
+                    .map(|line| TextLine {
+                        start: line.range.start,
+                        top: line.top,
+                        height: line.height,
+                    })
+                    .collect(),
+            };
+            placed.push(LineChunk {
+                first,
+                start: chunk.start,
+                top: chunk.top,
+                lines: Arc::clone(&lines),
+            });
+            first += lines.len();
+            self.chunks.insert(chunk.key(), (chunk, lines));
+        }
+        self.lines = AccessLines {
+            chunks: placed.into(),
+            end,
+        };
     }
 }
 
 /// The caret position of each character boundary on a line, from its start to its end.
-fn line_stops(document: &Document, lines: &[TextLine], index: usize) -> Arc<[f32]> {
-    let start = lines[index].start;
-    let end = lines
-        .get(index + 1)
-        .map_or(document.text().len(), |line| line.start);
+fn line_stops(document: &Document, lines: &AccessLines, index: usize) -> Arc<[f32]> {
+    let start = lines.get(index).unwrap().start;
+    let end = lines.get(index + 1).map_or(lines.end, |line| line.start);
     let text = &*document.text().slice(start..end);
     let mut stops: Vec<f32> = text
         .char_indices()
