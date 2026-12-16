@@ -599,3 +599,108 @@ fn links_are_elements_of_their_label() {
     let (tree, _) = present(&mut ui).unwrap();
     assert_ne!(tree.focus, Some(faq));
 }
+
+/// Controls an application builds from stacks and the access builders, as the crate's own
+/// controls are built.
+#[derive(Default)]
+struct Custom {
+    stars: f64,
+    pinned: bool,
+    open: bool,
+}
+
+#[derive(Clone)]
+enum Tweak {
+    Stars(f64),
+    Pin,
+    Open,
+}
+
+impl Component for Custom {
+    type Message = Tweak;
+
+    fn update(&mut self, tweak: Tweak, _: &mut Context<Self>) {
+        match tweak {
+            Tweak::Stars(stars) => self.stars = stars.round().clamp(0.0, 5.0),
+            Tweak::Pin => self.pinned = !self.pinned,
+            Tweak::Open => self.open = !self.open,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let stars = RangeValue {
+            value: self.stars,
+            min: 0.0,
+            max: 5.0,
+            small_change: 1.0,
+            large_change: 1.0,
+        };
+        let mut details = column().child(
+            row()
+                .id("details")
+                .expanded(self.open)
+                .on_click(cx.message(Tweak::Open))
+                .child(label("Details")),
+        );
+        if self.open {
+            details = details.child(label("More").id("more"));
+        }
+        column()
+            .child(
+                row()
+                    .id("rating")
+                    .name("Rating")
+                    .focusable(true)
+                    .role(Role::Slider(stars))
+                    .on_set_value(cx.callback(Tweak::Stars))
+                    .children((0..5).map(|_| icon('\u{E734}'))),
+            )
+            .child(
+                row()
+                    .id("pin")
+                    .role(Role::Switch(self.pinned))
+                    .on_click(cx.message(Tweak::Pin))
+                    .child(label("Pin")),
+            )
+            .child(details)
+            .into()
+    }
+}
+
+#[test]
+fn application_controls_get_patterns_from_roles_and_hooks() {
+    let mut ui = new_ui(Custom::default());
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let tree = ui.access(MAIN).unwrap();
+    let rating = find(&tree, "rating");
+    assert_eq!(rating.name, "Rating");
+    assert!(rating.settable && rating.focusable);
+    assert!(matches!(rating.role, Some(Role::Slider(range)) if range.max == 5.0));
+    assert_eq!(find(&tree, "pin").role, Some(Role::Switch(false)));
+    let details = find(&tree, "details");
+    assert_eq!(
+        (details.role, details.expanded),
+        (Some(Role::Button), Some(false))
+    );
+
+    let act = |ui: &mut Ui<Custom>, id: &str, action: Action| {
+        let id = find(&ui.access(MAIN).unwrap(), id).id;
+        send(ui, Event::Action { id, action });
+    };
+    act(&mut ui, "rating", Action::SetValue(3.6));
+    act(&mut ui, "pin", Action::Click);
+    act(&mut ui, "details", Action::Expand(true));
+    // Expanding what is already shown does nothing, as for the crate's expander.
+    act(&mut ui, "details", Action::Expand(true));
+    let custom = ui.component();
+    assert_eq!(
+        (custom.stars, custom.pinned, custom.open),
+        (4.0, true, true)
+    );
+
+    let (tree, _) = present(&mut ui).unwrap();
+    assert!(matches!(find(&tree, "rating").role, Some(Role::Slider(range)) if range.value == 4.0));
+    assert_eq!(find(&tree, "pin").role, Some(Role::Switch(true)));
+    assert_eq!(find(&tree, "details").expanded, Some(true));
+    find(&tree, "more");
+}
