@@ -51,6 +51,54 @@ pub struct Drag {
     pub fit: Option<f32>,
 }
 
+/// The stage of hovering reported to [`Stack::on_hover`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HoverPhase {
+    /// The pointer is over the stack, or the stack moved under it.
+    Move,
+    /// The pointer left the stack, the window, or the window or popup the stack is in, or the
+    /// stack was disabled. The position is the last one reported.
+    Leave,
+}
+
+/// The pointer's position over a stack, relative to the stack as last presented: `x` and `y`
+/// are from its top-left corner.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hover {
+    pub phase: HoverPhase,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl Hover {
+    /// The horizontal position as a fraction of the width, from 0.0 to 1.0.
+    pub fn fraction_x(&self) -> f32 {
+        fraction(self.x, self.width)
+    }
+
+    /// The vertical position as a fraction of the height, from 0.0 to 1.0.
+    pub fn fraction_y(&self) -> f32 {
+        fraction(self.y, self.height)
+    }
+}
+
+/// Wheel input over a stack, reported to [`Stack::on_wheel`] and [`Stack::on_ctrl_wheel`], with
+/// the pointer's position relative to the stack as last presented.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wheel {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    /// Notches of rotation, positive away from the user, or of tilt, positive to the left. A
+    /// precise wheel or touchpad reports fractions of a notch.
+    pub notches: f32,
+    /// Whether the wheel was tilted or rotated with Shift held, which scrolls horizontally.
+    pub horizontal: bool,
+}
+
 /// Where a drag started: the press position, the stack's bounds then, and the press count.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct DragStart {
@@ -150,6 +198,26 @@ pub(super) fn drag(
             let callback = callback.clone();
             effects.calls.push(Box::new(move || callback.call(drag)));
         }
+    }
+}
+
+/// Reports wheel input to a stack's handler for it, without or with Ctrl held.
+pub(super) fn wheel_stack(
+    root: &Node,
+    id: NodeId,
+    ctrl: bool,
+    wheel: Wheel,
+    effects: &mut Effects,
+) {
+    if let Some(NodeKind::Stack(props, _)) = root.find(id).map(|node| &node.kind)
+        && let Some(callback) = if ctrl {
+            &props.on_ctrl_wheel
+        } else {
+            &props.on_wheel
+        }
+    {
+        let callback = callback.clone();
+        effects.calls.push(Box::new(move || callback.call(wheel)));
     }
 }
 

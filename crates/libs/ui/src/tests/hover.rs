@@ -1,0 +1,271 @@
+use super::*;
+
+/// A stack with a hover handler around a pressable stack with one, which holds a small stack
+/// with only a hover handler, below a gap the application sets, with a modal overlay over them
+/// when `modal` is set.
+struct Hovers {
+    top: f32,
+    modal: bool,
+    hovers: Vec<(&'static str, Hover)>,
+    clicks: usize,
+}
+
+#[derive(Clone)]
+enum HoverMessage {
+    Hover(&'static str, Hover),
+    Top(f32),
+    Modal,
+    Click,
+}
+
+impl Component for Hovers {
+    type Message = HoverMessage;
+
+    fn update(&mut self, message: HoverMessage, _: &mut Context<Self>) {
+        match message {
+            HoverMessage::Hover(name, hover) => self.hovers.push((name, hover)),
+            HoverMessage::Top(top) => self.top = top,
+            HoverMessage::Modal => self.modal = true,
+            HoverMessage::Click => self.clicks += 1,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let inner = row()
+            .width(Length::Fixed(50.0))
+            .height(Length::Fixed(50.0))
+            .on_click(cx.message(HoverMessage::Click))
+            .on_hover(cx.callback(|hover| HoverMessage::Hover("inner", hover)))
+            .child(
+                row()
+                    .width(Length::Fixed(10.0))
+                    .height(Length::Fixed(10.0))
+                    .on_hover(cx.callback(|hover| HoverMessage::Hover("leaf", hover))),
+            );
+        let outer = row()
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0))
+            .padding(20.0)
+            .on_hover(cx.callback(|hover| HoverMessage::Hover("outer", hover)))
+            .child(inner);
+        let mut root = column()
+            .align(Align::Start)
+            .child(row().height(Length::Fixed(self.top)))
+            .child(outer);
+        if self.modal {
+            root = root.child(modal(button("Modal")));
+        }
+        root.into()
+    }
+}
+
+fn hover(phase: HoverPhase, x: f32, y: f32, width: f32, height: f32) -> Hover {
+    Hover {
+        phase,
+        x,
+        y,
+        width,
+        height,
+    }
+}
+
+fn take_hovers(ui: &mut Ui<Hovers>) -> Vec<(&'static str, Hover)> {
+    std::mem::take(&mut ui.component_mut().hovers)
+}
+
+/// Runs the handlers a submitted frame left, as the host does on its next turn.
+fn settle(ui: &mut Ui<impl Component>) {
+    while let Some(requests) = ui.resolve_requests() {
+        for call in requests.calls {
+            call();
+        }
+        ui.update();
+    }
+}
+
+#[test]
+fn hover_reaches_every_stack_under_the_pointer_and_reports_leaving() {
+    use HoverPhase::*;
+    let mut ui = new_ui(Hovers {
+        top: 0.0,
+        modal: false,
+        hovers: Vec::new(),
+        clicks: 0,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+
+    send(&mut ui, Event::PointerMove(Vector2::new(10.0, 10.0)));
+    let outer = |phase, x, y| ("outer", hover(phase, x, y, 200.0, 100.0));
+    let inner = |phase, x, y| ("inner", hover(phase, x, y, 50.0, 50.0));
+    assert_eq!(take_hovers(&mut ui), [outer(Move, 10.0, 10.0)]);
+
+    // A pressable stack drawn over the outer stack does not hide it.
+    send(&mut ui, Event::PointerMove(Vector2::new(30.0, 30.0)));
+    assert_eq!(
+        take_hovers(&mut ui),
+        [outer(Move, 30.0, 30.0), inner(Move, 10.0, 10.0)]
+    );
+    send(&mut ui, Event::PointerMove(Vector2::new(30.0, 30.0)));
+    assert_eq!(take_hovers(&mut ui), []);
+    click_at(&mut ui, Vector2::new(30.0, 30.0));
+    assert_eq!(take_hovers(&mut ui), []);
+
+    // A stack with only a hover handler does not take presses from the stack around it.
+    click_at(&mut ui, Vector2::new(25.0, 25.0));
+    assert_eq!(
+        take_hovers(&mut ui),
+        [
+            outer(Move, 25.0, 25.0),
+            inner(Move, 5.0, 5.0),
+            ("leaf", hover(Move, 5.0, 5.0, 10.0, 10.0))
+        ]
+    );
+    assert_eq!(ui.component().clicks, 2);
+    send(&mut ui, Event::PointerMove(Vector2::new(30.0, 30.0)));
+    take_hovers(&mut ui);
+
+    send(&mut ui, Event::PointerMove(Vector2::new(100.0, 80.0)));
+    assert_eq!(
+        take_hovers(&mut ui),
+        [inner(Leave, 10.0, 10.0), outer(Move, 100.0, 80.0)]
+    );
+    send(&mut ui, Event::PointerLeave);
+    assert_eq!(take_hovers(&mut ui), [outer(Leave, 100.0, 80.0)]);
+}
+
+#[test]
+fn hover_follows_stacks_that_move_under_a_still_pointer() {
+    use HoverPhase::*;
+    let mut ui = new_ui(Hovers {
+        top: 0.0,
+        modal: false,
+        hovers: Vec::new(),
+        clicks: 0,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::PointerMove(Vector2::new(30.0, 30.0)));
+    take_hovers(&mut ui);
+
+    // The new positions are found when the frame that moved the stacks is submitted, and
+    // reported once the host runs the handlers, outside the frame.
+    ui.queue(HoverMessage::Top(15.0));
+    ui.update();
+    present(&mut ui);
+    assert_eq!(take_hovers(&mut ui), []);
+    assert!(ui.busy());
+    settle(&mut ui);
+    assert!(!ui.busy());
+    assert_eq!(
+        take_hovers(&mut ui),
+        [
+            ("inner", hover(Leave, 10.0, 10.0, 50.0, 50.0)),
+            ("outer", hover(Move, 30.0, 15.0, 200.0, 100.0)),
+        ]
+    );
+
+    // A modal overlay takes the pointer from the stacks beneath it.
+    ui.queue(HoverMessage::Modal);
+    ui.update();
+    present(&mut ui);
+    settle(&mut ui);
+    assert_eq!(
+        take_hovers(&mut ui),
+        [("outer", hover(Leave, 30.0, 15.0, 200.0, 100.0))]
+    );
+}
+
+/// A scroll view around a stack that takes Ctrl+wheel and one that takes the wheel without Ctrl.
+struct Wheels {
+    wheels: Vec<(bool, Wheel)>,
+}
+
+impl Component for Wheels {
+    type Message = (bool, Wheel);
+
+    fn update(&mut self, message: (bool, Wheel), _: &mut Context<Self>) {
+        self.wheels.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let content = column()
+            .child(
+                row()
+                    .height(Length::Fixed(100.0))
+                    .on_ctrl_wheel(cx.callback(|wheel| (true, wheel))),
+            )
+            .child(
+                row()
+                    .height(Length::Fixed(100.0))
+                    .on_wheel(cx.callback(|wheel| (false, wheel))),
+            )
+            .child(row().height(Length::Fixed(400.0)));
+        scroll_view(content).height(Length::Fixed(200.0)).into()
+    }
+}
+
+fn wheel_event(point: Vector2, notches: f32, axis: Axis, ctrl: bool) -> Event {
+    Event::Wheel {
+        point,
+        amount: WheelAmount::Lines(notches * 3.0),
+        notches,
+        axis,
+        ctrl,
+    }
+}
+
+fn scroll_offset(ui: &Ui<Wheels>) -> f64 {
+    let mut offset = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offset = Some(scroll.offset);
+        }
+    });
+    offset.unwrap()
+}
+
+#[test]
+fn wheel_handlers_take_the_wheel_they_declare_ahead_of_scroll_views() {
+    let mut ui = new_ui(Wheels { wheels: Vec::new() });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let zoom = Vector2::new(50.0, 50.0);
+    let plain = Vector2::new(50.0, 150.0);
+
+    // Without Ctrl, the wheel passes the Ctrl+wheel stack and scrolls the view.
+    send(&mut ui, wheel_event(zoom, -1.0, Axis::Vertical, false));
+    assert!(ui.component().wheels.is_empty());
+    let scrolled = scroll_offset(&ui);
+    assert!(scrolled > 0.0);
+    send(&mut ui, wheel_event(zoom, 1.0, Axis::Vertical, false));
+    present(&mut ui);
+    assert_eq!(scroll_offset(&ui), 0.0);
+
+    send(&mut ui, wheel_event(zoom, 1.0, Axis::Vertical, true));
+    send(&mut ui, wheel_event(plain, -0.5, Axis::Horizontal, false));
+    let expected = |ctrl, y, notches, horizontal| {
+        let wheel = Wheel {
+            x: 50.0,
+            y,
+            width: 300.0,
+            height: 100.0,
+            notches,
+            horizontal,
+        };
+        (ctrl, wheel)
+    };
+    assert_eq!(
+        ui.component().wheels,
+        [
+            expected(true, 50.0, 1.0, false),
+            expected(false, 50.0, -0.5, true)
+        ]
+    );
+    assert_eq!(scroll_offset(&ui), 0.0);
+
+    // With Ctrl, the wheel passes the stack that takes it without.
+    send(&mut ui, wheel_event(plain, -1.0, Axis::Vertical, true));
+    assert_eq!(ui.component().wheels.len(), 2);
+    assert_eq!(scroll_offset(&ui), scrolled);
+}

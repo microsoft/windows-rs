@@ -704,8 +704,8 @@ fn lparam_point(lparam: isize) -> POINT {
 
 /// Converts wheel rotation or tilt with the user's scroll setting, which is read for each
 /// message so changes apply without restarting. `setting` is `SPI_GETWHEELSCROLLLINES` for
-/// rotation or `SPI_GETWHEELSCROLLCHARS` for tilt.
-fn wheel(wparam: usize, setting: u32) -> Wheel {
+/// rotation or `SPI_GETWHEELSCROLLCHARS` for tilt. Also returns the notches.
+fn wheel(wparam: usize, setting: u32) -> (WheelAmount, f32) {
     let notches = ((wparam >> 16) & 0xffff) as i16 as f32 / WHEEL_DELTA as f32;
     let mut lines = 3u32;
     unsafe {
@@ -713,20 +713,22 @@ fn wheel(wparam: usize, setting: u32) -> Wheel {
             .ok()
             .unwrap();
     }
-    if lines == WHEEL_PAGESCROLL {
-        Wheel::Pages(notches)
+    let amount = if lines == WHEEL_PAGESCROLL {
+        WheelAmount::Pages(notches)
     } else {
-        Wheel::Lines(notches * lines as f32)
-    }
+        WheelAmount::Lines(notches * lines as f32)
+    };
+    (amount, notches)
 }
 
 /// Tilting the wheel right reports a positive delta, the opposite of rotation, which is positive
 /// toward the start.
-fn tilt(wheel: Wheel) -> Wheel {
-    match wheel {
-        Wheel::Lines(lines) => Wheel::Lines(-lines),
-        Wheel::Pages(pages) => Wheel::Pages(-pages),
-    }
+fn tilt((amount, notches): (WheelAmount, f32)) -> (WheelAmount, f32) {
+    let amount = match amount {
+        WheelAmount::Lines(lines) => WheelAmount::Lines(-lines),
+        WheelAmount::Pages(pages) => WheelAmount::Pages(-pages),
+    };
+    (amount, -notches)
 }
 
 pub(crate) fn virtual_key(wparam: usize) -> VirtualKey {
@@ -1196,7 +1198,7 @@ enum Input {
     Event(Event),
     /// A position in client pixels.
     Move(POINT),
-    Wheel(POINT, Wheel, Axis),
+    Wheel(POINT, WheelAmount, f32, bool, Axis),
     Press {
         point: POINT,
         time: u32,
@@ -1280,9 +1282,10 @@ fn receive<C: Component>(
         WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {
             let mut point = lparam_point(lparam);
             unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
+            let ctrl = wparam & MK_CONTROL as usize != 0;
             let input = if message == WM_MOUSEHWHEEL as u32 {
-                let amount = tilt(wheel(wparam, SPI_GETWHEELSCROLLCHARS as u32));
-                Input::Wheel(point, amount, Axis::Horizontal)
+                let (amount, notches) = tilt(wheel(wparam, SPI_GETWHEELSCROLLCHARS as u32));
+                Input::Wheel(point, amount, notches, ctrl, Axis::Horizontal)
             } else {
                 // Shift turns rotation into horizontal scrolling.
                 let axis = if wparam & MK_SHIFT as usize != 0 {
@@ -1290,7 +1293,8 @@ fn receive<C: Component>(
                 } else {
                     Axis::Vertical
                 };
-                Input::Wheel(point, wheel(wparam, SPI_GETWHEELSCROLLLINES as u32), axis)
+                let (amount, notches) = wheel(wparam, SPI_GETWHEELSCROLLLINES as u32);
+                Input::Wheel(point, amount, notches, ctrl, axis)
             };
             (Some(0), input)
         }
@@ -1453,12 +1457,14 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
         Input::Colors => apply_theme(host),
         Input::Event(event) => dispatch(host, id, hwnd, event),
         Input::Move(point) => dispatch(host, id, hwnd, Event::PointerMove(pointer(point))),
-        Input::Wheel(point, amount, axis) => {
+        Input::Wheel(point, amount, notches, ctrl, axis) => {
             let point = pointer(point);
             let event = Event::Wheel {
                 point,
                 amount,
+                notches,
                 axis,
+                ctrl,
             };
             dispatch(host, id, hwnd, event);
         }

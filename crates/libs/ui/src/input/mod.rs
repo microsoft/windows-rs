@@ -8,10 +8,10 @@ pub use keys::*;
 pub use pointer::*;
 pub(crate) use targets::*;
 
-/// Wheel rotation converted with the system scroll setting. Positive values scroll toward the
-/// start of the content.
+/// Wheel rotation converted with the system scroll setting, which chooses lines or pages per
+/// notch. Positive values scroll toward the start of the content.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Wheel {
+pub(crate) enum WheelAmount {
     Lines(f32),
     Pages(f32),
 }
@@ -30,11 +30,14 @@ pub(crate) enum Event {
     PointerUp(Vector2),
     /// Capture was taken away or the system cancelled the pointer interaction.
     PointerCancel,
-    /// Wheel rotation, or tilt or Shift+rotation for `Horizontal`.
+    /// Wheel rotation, or tilt or Shift+rotation for `Horizontal`. `notches` has the sign of
+    /// `amount`.
     Wheel {
         point: Vector2,
-        amount: Wheel,
+        amount: WheelAmount,
+        notches: f32,
         axis: Axis,
+        ctrl: bool,
     },
     KeyDown {
         key: VirtualKey,
@@ -180,6 +183,17 @@ pub(crate) struct Input {
     /// Whether the key held down ran a binding, so the text it produces, such as the space of
     /// Ctrl+Space, is not typed.
     bound_key: bool,
+    /// The stacks with hover handlers last told the pointer is over them, and what they were
+    /// told.
+    hovers: Vec<(NodeId, Hover)>,
+}
+
+/// What takes a wheel event.
+enum WheelTarget {
+    /// A list or scroll view, scrolled by a distance.
+    Scroll(NodeId, f64),
+    /// A stack with a wheel handler, with its submitted bounds before clipping.
+    Stack(NodeId, Rect),
 }
 
 type VisualState = (
@@ -239,15 +253,10 @@ impl Input {
     }
 
     fn hit(&self, point: Vector2) -> Option<&Target> {
-        self.layer().iter().rev().find(|target| {
-            !matches!(
-                target.kind,
-                TargetKind::Viewport(_)
-                    | TargetKind::Layer
-                    | TargetKind::Tooltip
-                    | TargetKind::Context
-            ) && contains(&target.bounds, point)
-        })
+        self.layer()
+            .iter()
+            .rev()
+            .find(|target| target.kind.takes_pointer() && contains(&target.bounds, point))
     }
 
     /// Closes the popups a press is outside of, innermost first. The press itself reaches only
@@ -282,17 +291,29 @@ impl Input {
     }
 
     /// The innermost viewport under the point that can scroll in the wheel's direction, so the
-    /// wheel passes to an outer viewport once an inner one reaches its end. The submitted frame
-    /// decides what is under the pointer; the current offsets decide whether a viewport can move,
-    /// since wheel events can arrive faster than frames.
+    /// wheel passes to an outer viewport once an inner one reaches its end, or the innermost
+    /// stack whose wheel handlers take it. The submitted frame decides what is under the
+    /// pointer; the current offsets decide whether a viewport can move, since wheel events can
+    /// arrive faster than frames.
     fn wheel_target(
         &self,
         point: Vector2,
-        amount: Wheel,
+        amount: WheelAmount,
         axis: Axis,
+        ctrl: bool,
         root: &Node,
-    ) -> Option<(NodeId, f64)> {
+    ) -> Option<WheelTarget> {
         self.layer().iter().rev().find_map(|target| {
+            if let TargetKind::Wheel {
+                frame,
+                plain,
+                ctrl: takes_ctrl,
+            } = target.kind
+            {
+                let takes = if ctrl { takes_ctrl } else { plain };
+                return (takes && contains(&target.bounds, point))
+                    .then_some(WheelTarget::Stack(target.id, frame));
+            }
             let scroll = match (&target.kind, axis) {
                 (TargetKind::List(list), _) => list.scroll(axis),
                 (TargetKind::Viewport(scroll), Axis::Vertical) => *scroll,
@@ -308,13 +329,64 @@ impl Input {
                 return None;
             }
             let distance = -match amount {
-                Wheel::Lines(lines) => lines as f64 * scroll.line,
-                Wheel::Pages(pages) => pages as f64 * scroll.viewport as f64,
+                WheelAmount::Lines(lines) => lines as f64 * scroll.line,
+                WheelAmount::Pages(pages) => pages as f64 * scroll.viewport as f64,
             };
             let (offset, max_offset) = root.find(target.id)?.scroll_range(axis)?;
             let moved = (offset + distance).clamp(0.0, max_offset);
-            (moved != offset).then_some((target.id, distance))
+            (moved != offset).then_some(WheelTarget::Scroll(target.id, distance))
         })
+    }
+
+    /// Tells the stacks with hover handlers in the topmost layer under the pointer where it is
+    /// over them, if that changed, and those it left that it has left. Stacks no longer in the
+    /// tree are not told.
+    fn report_hovers(&mut self, root: &Node, calls: &mut Vec<Box<dyn FnOnce()>>) {
+        let current: Vec<(NodeId, Hover)> = match self.pointer {
+            Some(point) => self
+                .layer()
+                .iter()
+                .filter_map(|target| match target.kind {
+                    TargetKind::Hover(frame) if contains(&target.bounds, point) => {
+                        let hover = Hover {
+                            phase: HoverPhase::Move,
+                            x: point.x - frame.left,
+                            y: point.y - frame.top,
+                            width: frame.width(),
+                            height: frame.height(),
+                        };
+                        Some((target.id, hover))
+                    }
+                    _ => None,
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        let previous = std::mem::replace(&mut self.hovers, current);
+        let mut report = |id: NodeId, hover: Hover| {
+            if let Some(NodeKind::Stack(
+                StackProps {
+                    on_hover: Some(callback),
+                    ..
+                },
+                _,
+            )) = root.find(id).map(|node| &node.kind)
+            {
+                let callback = callback.clone();
+                calls.push(Box::new(move || callback.call(hover)));
+            }
+        };
+        for &(id, hover) in &previous {
+            if !self.hovers.iter().any(|&(current, _)| current == id) {
+                let phase = HoverPhase::Leave;
+                report(id, Hover { phase, ..hover });
+            }
+        }
+        for &(id, hover) in &self.hovers {
+            if !previous.contains(&(id, hover)) {
+                report(id, hover);
+            }
+        }
     }
 
     fn update_hover(&mut self) {
@@ -351,11 +423,18 @@ impl Input {
     }
 
     /// Replaces the hit-test geometry once a frame is submitted and re-evaluates hover for a
-    /// stationary pointer. Returns `true` if visual state changed.
-    pub fn submitted(&mut self, targets: Vec<Target>) -> bool {
+    /// stationary pointer, adding the hover handlers to call to `calls`. Returns `true` if
+    /// visual state changed.
+    pub fn submitted(
+        &mut self,
+        targets: Vec<Target>,
+        root: &Node,
+        calls: &mut Vec<Box<dyn FnOnce()>>,
+    ) -> bool {
         let before = self.visual_state();
         self.submitted = targets;
         self.update_hover();
+        self.report_hovers(root, calls);
         before != self.visual_state()
     }
 
@@ -427,6 +506,13 @@ impl Input {
     /// Applies an event. Returns `true` if visual state changed.
     pub fn event(&mut self, event: Event, root: &Node, effects: &mut Effects) -> bool {
         let before = self.visual_state();
+        let moves = matches!(
+            event,
+            Event::PointerMove(_)
+                | Event::PointerLeave
+                | Event::PointerDown { .. }
+                | Event::PointerUp(_)
+        );
         let hides_tip = matches!(
             event,
             Event::PointerDown { .. }
@@ -595,7 +681,9 @@ impl Input {
                         | TargetKind::Scrollbar(_)
                         | TargetKind::Layer
                         | TargetKind::Tooltip
-                        | TargetKind::Context => {}
+                        | TargetKind::Context
+                        | TargetKind::Hover(_)
+                        | TargetKind::Wheel { .. } => {}
                         TargetKind::TextField { layout, origin } => {
                             let unit = Unit::from_clicks(clicks);
                             self.pressed = Some(Press::Select {
@@ -675,12 +763,26 @@ impl Input {
             Event::Wheel {
                 point,
                 amount,
+                notches,
                 axis,
-            } => {
-                if let Some((id, distance)) = self.wheel_target(point, amount, axis, root) {
+                ctrl,
+            } => match self.wheel_target(point, amount, axis, ctrl, root) {
+                Some(WheelTarget::Scroll(id, distance)) => {
                     effects.scroll.push((id, axis, Scroll::Wheel(distance)));
                 }
-            }
+                Some(WheelTarget::Stack(id, frame)) => {
+                    let wheel = Wheel {
+                        x: point.x - frame.left,
+                        y: point.y - frame.top,
+                        width: frame.width(),
+                        height: frame.height(),
+                        notches,
+                        horizontal: axis == Axis::Horizontal,
+                    };
+                    wheel_stack(root, id, ctrl, wheel, effects);
+                }
+                None => {}
+            },
             Event::KeyDown { key, shift, ctrl } => self.key_down(key, shift, ctrl, root, effects),
             Event::Char(_) if self.bound_key => {}
             Event::Char(ch) => self.edit(root, effects, Edit::Insert(ch.to_string())),
@@ -713,6 +815,9 @@ impl Input {
             }
         }
 
+        if moves {
+            self.report_hovers(root, &mut effects.calls);
+        }
         if hides_tip {
             self.tip_hidden = self.tip;
         }

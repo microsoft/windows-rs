@@ -608,8 +608,10 @@ fn tooltips_show_after_the_pointer_rests() {
         },
         Event::Wheel {
             point: alpha,
-            amount: Wheel::Lines(-1.0),
+            amount: WheelAmount::Lines(-1.0),
+            notches: 0.0,
             axis: Axis::Vertical,
+            ctrl: false,
         },
         Event::FocusOut,
     ];

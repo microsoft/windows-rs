@@ -567,6 +567,15 @@ Design rules:
   after input and frames, since `WM_SETCURSOR` precedes the move it belongs to and stops during
   capture. A stack with `focusable(false)` takes the pointer but not focus or a UIA role; pressing
   it leaves focus where it is.
+- `Stack::on_hover` and `on_wheel`/`on_ctrl_wheel` let apps observe the pointer without making a
+  stack focusable or pressable. Hover reaches every enabled hover stack under the pointer in the
+  topmost layer, ignoring presses and capture, with positions relative to the stack as last
+  presented; it reports Move when the pointer or the stack moves and Leave when it no longer
+  contains the pointer. Reports after a submitted frame run under the host borrow, so they queue
+  in `Ui::hovers` and `busy` takes another turn. A wheel stack takes the wheel its Ctrl state
+  declares ahead of the scroll views around it; inner views that can still move take it first,
+  and without a matching handler the wheel passes the stack. `Wheel::notches` is fractional for
+  touchpads. A removed handler gets no Leave: the app clears state it keeps from hover.
 - Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
   values, bounds, text) after each submitted frame, but only once a UIA client has asked; apps
   without a client pay nothing. The UIA provider in `backend/windows/uia` uses `implement_decl!` and
@@ -972,14 +981,14 @@ Roadmap:
 | M1-M11b: window, layout, controls, focus, virtualized list, text fields and large documents, IME, time, accessibility (UIA), high contrast, windows and lifecycle, modal dialogs, live posted and `SendInput` fixtures | Done (owned windows later; IME not verified live) |
 | Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
-| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui; test with Task Manager chart hover and wheel zoom | Next |
+| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer done: the Task Manager chart's hover readout and Ctrl+wheel zoom are app code over `on_hover` and `on_ctrl_wheel`. Custom layout and accessibility patterns not yet tested |
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Planned |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Planned |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
-| Task Manager stage 2: two reusable inspector panels (Q2), chart hover and wheel zoom on a drawing (Q1) | Planned |
+| Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After the above |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
@@ -1037,6 +1046,9 @@ Public API review (open; propose before changing public or UIA contracts):
 | Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
 | `on_set_value` is on every frame but only a slider role uses it | Could move into `Role::Slider`; decide in Q3 |
 | Multiple windows and modal dialogs are used only by `test-ui` fixtures, not by a sample | Task Manager inspector panels (Q2) exercise them |
+| A hover stack whose handler is removed gets no Leave, so app hover state goes stale (the Task Manager clears it on page and view changes) | Deliver Leave through the last callback, or keep it as the documented contract |
+| `Wheel` omits the system scroll-lines setting (`SPI_GETWHEELSCROLLLINES`), so a scroller built on `on_wheel` cannot follow it | Add the line count to `Wheel` when an app-built scroller needs it |
+| Chart zoom has no keyboard path: a hover or wheel stack is not focusable | Decide with the accessibility evaluation whether a focusable non-pressable stack is needed |
 | `ui.rs` holds target and popup collection and scrolling and reveal | Move them to their own modules when a feature next changes `ui.rs` |
 
 `drawing` and `canvas` both stay: `drawing` is portable with a small `Draw` set, `canvas` is the

@@ -73,6 +73,7 @@
     ISC_SHOWUICOMPOSITIONWINDOW
     IsClipboardFormatAvailable
     LoadCursorW
+    MK_CONTROL
     MK_SHIFT
     MSG
     MsgWaitForMultipleObjectsEx

@@ -364,7 +364,7 @@ fn wheel_glides_with_ease_out_and_accumulates() {
     present(&mut ui);
     ui.set_animate(true);
 
-    wheel(&mut ui, Wheel::Lines(-3.0));
+    wheel(&mut ui, WheelAmount::Lines(-3.0));
     assert_eq!(list(&ui).offset, 0.0);
     assert!(ui.animating());
 
@@ -377,7 +377,7 @@ fn wheel_glides_with_ease_out_and_accumulates() {
     assert!(ui.needs_frame(MAIN));
 
     // Another notch extends the target from where the content is.
-    wheel(&mut ui, Wheel::Lines(-3.0));
+    wheel(&mut ui, WheelAmount::Lines(-3.0));
     ui.tick(at(1075));
     ui.tick(at(1149));
     assert!(list(&ui).offset > 160.0 && list(&ui).offset < 180.0);
@@ -387,7 +387,7 @@ fn wheel_glides_with_ease_out_and_accumulates() {
     assert_eq!(ui.deadline(), None);
 
     // Turning animation off finishes a glide at once.
-    wheel(&mut ui, Wheel::Lines(-3.0));
+    wheel(&mut ui, WheelAmount::Lines(-3.0));
     ui.tick(at(1300));
     ui.set_animate(false);
     assert_eq!(list(&ui).offset, 270.0);
@@ -401,7 +401,7 @@ fn keyboard_scrolling_cancels_a_glide() {
     ui.set_animate(true);
     key(&mut ui, VirtualKey::Tab, false);
 
-    wheel(&mut ui, Wheel::Lines(-3.0));
+    wheel(&mut ui, WheelAmount::Lines(-3.0));
     ui.tick(at(2000));
     ui.tick(at(2075));
     key(&mut ui, VirtualKey::Home, false);

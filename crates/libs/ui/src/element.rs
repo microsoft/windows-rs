@@ -205,6 +205,9 @@ pub(crate) struct StackProps {
     pub styles: Styles,
     pub on_click: Option<Callback<()>>,
     pub on_drag: Option<Callback<Drag>>,
+    pub on_hover: Option<Callback<Hover>>,
+    pub on_wheel: Option<Callback<Wheel>>,
+    pub on_ctrl_wheel: Option<Callback<Wheel>>,
     pub expands_row: bool,
     pub fit_group: Option<usize>,
     pub roving: Option<Roving>,
@@ -224,6 +227,9 @@ impl StackProps {
             styles: Styles::default(),
             on_click: None,
             on_drag: None,
+            on_hover: None,
+            on_wheel: None,
+            on_ctrl_wheel: None,
             expands_row: false,
             fit_group: None,
             roving: None,
@@ -625,6 +631,35 @@ impl Stack {
     /// unless it is not [`focusable`](Self::focusable).
     pub fn on_drag(mut self, callback: Callback<Drag>) -> Self {
         self.data.props.on_drag = Some(callback);
+        self
+    }
+
+    /// Sets the handler told where the pointer is while it is over the stack, and when it
+    /// leaves. Every enabled stack with a hover handler under the pointer is told, whatever is
+    /// drawn over it in the same window or popup, so a chart can follow the pointer across the
+    /// labels it shows. Positions are relative to the stack as last presented, so a stack that
+    /// moves under a still pointer is told its new position. A hover handler does not make the
+    /// stack take presses or focus.
+    pub fn on_hover(mut self, callback: Callback<Hover>) -> Self {
+        self.data.props.on_hover = Some(callback);
+        self
+    }
+
+    /// Sets the handler for wheel rotation and tilt over the stack without Ctrl held. The stack
+    /// takes the wheel ahead of the lists and scroll views around it; those inside it that can
+    /// still scroll take it first. With Ctrl held, the wheel goes to
+    /// [`on_ctrl_wheel`](Self::on_ctrl_wheel) instead, or past the stack if it has none.
+    pub fn on_wheel(mut self, callback: Callback<Wheel>) -> Self {
+        self.data.props.on_wheel = Some(callback);
+        self
+    }
+
+    /// Sets the handler for wheel rotation and tilt over the stack with Ctrl held, as for zoom,
+    /// taking the wheel as [`on_wheel`](Self::on_wheel) does. Without Ctrl, the wheel goes to
+    /// `on_wheel`, or past the stack if it has none, so a zoomable chart in a scroll view still
+    /// lets the wheel scroll.
+    pub fn on_ctrl_wheel(mut self, callback: Callback<Wheel>) -> Self {
+        self.data.props.on_ctrl_wheel = Some(callback);
         self
     }
 

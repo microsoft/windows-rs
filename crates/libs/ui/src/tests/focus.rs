@@ -320,8 +320,10 @@ fn disabled_containers_disable_everything_inside() {
         &mut ui,
         Event::Wheel {
             point: center(3),
-            amount: Wheel::Lines(-1.0),
+            amount: WheelAmount::Lines(-1.0),
+            notches: 0.0,
             axis: Axis::Vertical,
+            ctrl: false,
         },
     );
     ui.update();

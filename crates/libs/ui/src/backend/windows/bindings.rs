@@ -238,6 +238,7 @@ pub type LPTRACKMOUSEEVENT = *mut TRACKMOUSEEVENT;
 pub type LPVOID = *mut core::ffi::c_void;
 pub type LRESULT = isize;
 pub type LSTATUS = i32;
+pub const MK_CONTROL: i32 = 8;
 pub const MK_SHIFT: i32 = 4;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

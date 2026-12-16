@@ -271,8 +271,10 @@ fn drawings_clipped_inside_a_retained_list_row_stop_requesting_frames() {
         &mut ui,
         Event::Wheel {
             point: Vector2::new(50.0, 150.0),
-            amount: Wheel::Lines(-0.5),
+            amount: WheelAmount::Lines(-0.5),
+            notches: 0.0,
             axis: Axis::Vertical,
+            ctrl: false,
         },
     );
     frame(&mut ui);

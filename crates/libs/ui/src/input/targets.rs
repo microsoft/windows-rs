@@ -135,6 +135,31 @@ pub(crate) enum TargetKind {
     /// The anchor of a popup that a context request opens. Like a tooltip, it takes no other
     /// input.
     Context,
+    /// A stack with a hover handler, with its bounds before clipping. Like a tooltip, it does
+    /// not hide what is beneath.
+    Hover(Rect),
+    /// A stack with wheel handlers, with its bounds before clipping and whether it takes the
+    /// wheel without and with Ctrl held. It takes only the wheel.
+    Wheel {
+        frame: Rect,
+        plain: bool,
+        ctrl: bool,
+    },
+}
+
+impl TargetKind {
+    /// Whether the target is hit by pointer presses and decides hover state and the cursor.
+    pub(super) fn takes_pointer(&self) -> bool {
+        !matches!(
+            self,
+            Self::Viewport(_)
+                | Self::Layer
+                | Self::Tooltip
+                | Self::Context
+                | Self::Hover(_)
+                | Self::Wheel { .. }
+        )
+    }
 }
 
 /// The caret offset in a submitted text layout nearest a point.

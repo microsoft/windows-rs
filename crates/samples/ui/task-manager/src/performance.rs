@@ -110,7 +110,45 @@ struct Plot {
     runs: Vec<Vec<(f32, f32)>>,
 }
 
-fn plot(history: &History, series: Series, width: f32, height: f32, dense: bool) -> Plot {
+/// The fewest seconds of history the chart zooms in to.
+pub const MIN_SPAN: f64 = 10.0;
+
+/// The span after `notches` of Ctrl+wheel. Turning away from the user zooms in by 20% a notch,
+/// so a touchpad's fractions of a notch zoom smoothly.
+pub fn zoom(span: f64, notches: f32) -> f64 {
+    (span * 0.8f64.powf(f64::from(notches))).clamp(MIN_SPAN, HISTORY_SECONDS as f64)
+}
+
+fn age(latest: &HistoryPoint, point: &HistoryPoint) -> f64 {
+    (latest.sampled_at - point.sampled_at) as f64 / SECOND as f64
+}
+
+/// The sample nearest the pointer at `fraction` of the chart's width, as its age in seconds
+/// and value.
+pub fn inspect(
+    history: &History,
+    metric: Metric,
+    span: f64,
+    fraction: f32,
+) -> Option<(f64, Option<f64>)> {
+    let latest = history.points.back()?;
+    let target = (1.0 - f64::from(fraction)) * span;
+    history
+        .points
+        .iter()
+        .map(|point| (age(latest, point), metric.value(point)))
+        .filter(|(age, _)| *age <= span)
+        .min_by(|a, b| (a.0 - target).abs().total_cmp(&(b.0 - target).abs()))
+}
+
+fn plot(
+    history: &History,
+    series: Series,
+    span: f64,
+    width: f32,
+    height: f32,
+    dense: bool,
+) -> Plot {
     let (columns, rows) = if dense {
         (
             ((width / 40.0) as usize).clamp(1, 12),
@@ -123,11 +161,13 @@ fn plot(history: &History, series: Series, width: f32, height: f32, dense: bool)
     if let Some(latest) = history.points.back() {
         let mut run = Vec::new();
         for point in &history.points {
+            let age = age(latest, point);
+            if age > span {
+                continue;
+            }
             match series.value(point) {
                 Some(value) => run.push((
-                    width
-                        - width * (latest.sampled_at - point.sampled_at) as f32
-                            / (HISTORY_SECONDS * SECOND) as f32,
+                    width - width * (age / span) as f32,
                     height - height * value as f32 / 100.0,
                 )),
                 None if run.is_empty() => {}
@@ -172,27 +212,49 @@ fn logical_label(history: &History, id: ProcessorId, value: bool) -> String {
     text
 }
 
-/// The chart for the selected metric and view.
+/// The chart for the selected metric and view, showing the last `span` seconds. In the
+/// overall view, `hover` is where the pointer is across its width, which the chart marks.
 pub fn chart(
     history: &Rc<History>,
     metric: Metric,
     cpu_view: CpuView,
+    span: f64,
+    hover: Option<f32>,
     format: &Rc<TextFormat>,
-) -> Element {
+) -> Stack {
     let history = Rc::clone(history);
     let (name, chart) = if metric == Metric::Cpu && cpu_view == CpuView::Logical {
         let format = Rc::clone(format);
         (
             "Logical processor usage",
-            canvas(move |ctx| draw_logical(ctx, &history, &format)),
+            canvas(move |ctx| draw_logical(ctx, &history, span, &format)),
         )
     } else {
         (
-            "Usage over 60 seconds",
+            "Usage history",
             canvas(move |ctx| {
                 let rect = Rect::from_xywh(1.0, 1.0, ctx.width() - 2.0, ctx.height() - 2.0);
-                let plots = Plots::new(ctx)?.add(rect, &history, Series::Metric(metric), false);
-                plots.draw(ctx, &Brushes::new(ctx)?)
+                let series = Series::Metric(metric);
+                let plots = Plots::new(ctx)?.add(rect, &history, series, span, false);
+                let brushes = Brushes::new(ctx)?;
+                plots.draw(ctx, &brushes)?;
+                if let Some((age, value)) =
+                    hover.and_then(|fraction| inspect(&history, metric, span, fraction))
+                {
+                    let x = rect.right - rect.width() * (age / span) as f32;
+                    ctx.draw_line(
+                        Vector2::new(x, rect.top),
+                        Vector2::new(x, rect.bottom),
+                        &brushes.text,
+                        1.0,
+                    );
+                    if let Some(value) = value {
+                        let y = rect.bottom - rect.height() * value as f32 / 100.0;
+                        let dot = Ellipse::circle(Vector2::new(x, y), 3.5);
+                        ctx.fill_ellipse(&dot, &brushes.line);
+                    }
+                }
+                Ok(())
             }),
         )
     };
@@ -201,7 +263,6 @@ pub fn chart(
         .height(Length::Fill(1.0))
         .name(name)
         .child(chart.width(Length::Fill(1.0)).height(Length::Fill(1.0)))
-        .into()
 }
 
 struct Brushes {
@@ -224,7 +285,12 @@ impl Brushes {
 }
 
 /// Every logical-processor plot and label in one canvas, in a grid fitted to its aspect ratio.
-fn draw_logical(ctx: &CanvasContext, history: &History, format: &TextFormat) -> Result<()> {
+fn draw_logical(
+    ctx: &CanvasContext,
+    history: &History,
+    span: f64,
+    format: &TextFormat,
+) -> Result<()> {
     let (width, height) = (ctx.width(), ctx.height());
     let count = history.logical_ids().len();
     if count == 0 || width < 4.0 || height < 4.0 {
@@ -259,7 +325,7 @@ fn draw_logical(ctx: &CanvasContext, history: &History, format: &TextFormat) -> 
                 cell_width - 8.0,
                 cell_height - header - 8.0,
             );
-            plots = plots.add(rect, history, Series::Logical(id), true);
+            plots = plots.add(rect, history, Series::Logical(id), span, true);
         }
     }
     plots.draw(ctx, &brushes)
@@ -296,8 +362,15 @@ impl Plots {
         ((value * self.scale - offset).round() + offset) / self.scale
     }
 
-    fn add(mut self, rect: Rect, history: &History, series: Series, dense: bool) -> Self {
-        let plot = plot(history, series, rect.width(), rect.height(), dense);
+    fn add(
+        mut self,
+        rect: Rect,
+        history: &History,
+        series: Series,
+        span: f64,
+        dense: bool,
+    ) -> Self {
+        let plot = plot(history, series, span, rect.width(), rect.height(), dense);
         let (left, top) = (self.snap(rect.left), self.snap(rect.top));
         let (right, bottom) = (self.snap(rect.right), self.snap(rect.bottom));
         for column in 1..plot.columns {
@@ -368,6 +441,7 @@ mod tests {
         let plot = plot(
             &model.history,
             Series::Metric(Metric::Cpu),
+            HISTORY_SECONDS as f64,
             100.0,
             50.0,
             false,
@@ -377,5 +451,30 @@ mod tests {
         let last = plot.runs[1][1];
         assert_eq!(last.0, 100.0);
         assert!((0.0..=50.0).contains(&last.1));
+    }
+
+    #[test]
+    fn zooming_shows_and_inspects_only_the_recent_span() {
+        let mut model = Model::default();
+        for sequence in 1..=30 {
+            model.apply(demo(sequence, 2)).unwrap();
+        }
+        let history = &model.history;
+        let series = Series::Metric(Metric::Cpu);
+        let all = plot(history, series, HISTORY_SECONDS as f64, 100.0, 50.0, false);
+        let recent = plot(history, series, MIN_SPAN, 100.0, 50.0, false);
+        let count = |plot: &Plot| plot.runs.iter().map(Vec::len).sum::<usize>();
+        assert_eq!(count(&recent), MIN_SPAN as usize + 1);
+        assert!(count(&all) > count(&recent));
+        assert!(recent.runs[0][0].0.abs() < 1e-3);
+
+        assert_eq!(zoom(MIN_SPAN, 5.0), MIN_SPAN);
+        assert_eq!(zoom(HISTORY_SECONDS as f64, -5.0), HISTORY_SECONDS as f64);
+        assert!(zoom(30.0, 1.0) < 30.0);
+
+        let (age, value) = inspect(history, Metric::Cpu, MIN_SPAN, 0.0).unwrap();
+        assert_eq!(age, MIN_SPAN);
+        assert!(value.is_some());
+        assert_eq!(inspect(history, Metric::Cpu, MIN_SPAN, 1.0).unwrap().0, 0.0);
     }
 }

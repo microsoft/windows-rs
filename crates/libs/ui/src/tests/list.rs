@@ -60,13 +60,15 @@ pub(super) fn row_ids(ui: &Ui<Rows>) -> Vec<(Key, NodeId)> {
         .collect()
 }
 
-pub(super) fn wheel(ui: &mut Ui<Rows>, amount: Wheel) {
+pub(super) fn wheel(ui: &mut Ui<Rows>, amount: WheelAmount) {
     send(
         ui,
         Event::Wheel {
             point: Vector2::new(100.0, 100.0),
             amount,
+            notches: 0.0,
             axis: Axis::Vertical,
+            ctrl: false,
         },
     );
 }
@@ -97,13 +99,13 @@ fn wheel_scrolls_by_lines_or_pages_and_clamps() {
     let mut ui = rows(100);
     present(&mut ui);
 
-    wheel(&mut ui, Wheel::Lines(-3.0));
+    wheel(&mut ui, WheelAmount::Lines(-3.0));
     assert_eq!(list(&ui).offset, 90.0);
-    wheel(&mut ui, Wheel::Pages(-1.0));
+    wheel(&mut ui, WheelAmount::Pages(-1.0));
     assert_eq!(list(&ui).offset, 390.0);
-    wheel(&mut ui, Wheel::Lines(30.0));
+    wheel(&mut ui, WheelAmount::Lines(30.0));
     assert_eq!(list(&ui).offset, 0.0);
-    wheel(&mut ui, Wheel::Pages(-100.0));
+    wheel(&mut ui, WheelAmount::Pages(-100.0));
     assert_eq!(list(&ui).offset, 2700.0);
 }
 
@@ -135,7 +137,7 @@ fn row_click_resolves_against_submitted_offset() {
     let mut ui = rows(100);
     present(&mut ui);
 
-    wheel(&mut ui, Wheel::Lines(-3.0));
+    wheel(&mut ui, WheelAmount::Lines(-3.0));
     click_at(&mut ui, Vector2::new(100.0, 15.0));
     assert_eq!(ui.component().selected, Some(0));
 
@@ -178,7 +180,7 @@ fn rows_keep_identity_across_small_scrolls() {
     present(&mut ui);
     let before = row_ids(&ui);
 
-    wheel(&mut ui, Wheel::Lines(-1.0));
+    wheel(&mut ui, WheelAmount::Lines(-1.0));
     ui.prepare();
     let after = row_ids(&ui);
     assert_eq!(after.first().unwrap().0, Key(1));
@@ -193,7 +195,7 @@ fn hovered_row_follows_submitted_offset_under_a_stationary_pointer() {
     send(&mut ui, Event::PointerMove(Vector2::new(100.0, 15.0)));
     assert_eq!(ui.window(MAIN).input.hovered_row, Some((id, 0)));
 
-    wheel(&mut ui, Wheel::Lines(-1.0));
+    wheel(&mut ui, WheelAmount::Lines(-1.0));
     ui.prepare();
     assert_eq!(ui.window(MAIN).input.hovered_row, Some((id, 0)));
 
@@ -211,7 +213,7 @@ fn row_clicks_follow_rows_rounded_to_device_pixels() {
         ui.set_scale(MAIN, scale);
         present(&mut ui);
         // Fractional offsets put row edges between device pixels, rounding up or down.
-        wheel(&mut ui, Wheel::Lines(-lines));
+        wheel(&mut ui, WheelAmount::Lines(-lines));
         present(&mut ui);
         assert!(list(&ui).offset.fract() != 0.0);
         let drawn: Vec<_> = ui

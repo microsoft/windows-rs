@@ -458,8 +458,10 @@ fn rows_built_selected_report_their_selection_only_when_it_moved() {
         &mut ui,
         Event::Wheel {
             point,
-            amount: Wheel::Lines(-30.0),
+            amount: WheelAmount::Lines(-30.0),
+            notches: 0.0,
             axis: Axis::Vertical,
+            ctrl: false,
         },
     );
     let (tree, events) = present(&mut ui).unwrap();

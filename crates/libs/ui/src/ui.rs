@@ -32,6 +32,9 @@ pub(crate) struct Ui<C: Component> {
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
+    /// Hover handlers to call for geometry that moved under a still pointer, found when a frame
+    /// is submitted and called with the requests.
+    hovers: Vec<Box<dyn FnOnce()>>,
 }
 
 /// What resolving application requests leaves for the host.
@@ -426,6 +429,7 @@ impl<C: Component> Ui<C> {
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
+            hovers: Vec::new(),
         };
         let mut context = Context::new(
             &ui.executor,
@@ -1000,10 +1004,13 @@ impl<C: Component> Ui<C> {
         }
         let tag = self.focus_request.take();
         let text = std::mem::take(&mut *self.text_requests.borrow_mut());
-        if tag.is_none() && text.is_empty() {
+        if tag.is_none() && text.is_empty() && self.hovers.is_empty() {
             return None;
         }
-        let mut effects = Effects::default();
+        let mut effects = Effects {
+            calls: std::mem::take(&mut self.hovers),
+            ..Effects::default()
+        };
         let mut cancel = Vec::new();
         self.prepare();
         // Each request records the window it resolved in, so a composition it commits is
@@ -1240,7 +1247,8 @@ impl<C: Component> Ui<C> {
 
     /// Whether messages or tasks are waiting for another [`update`](Self::update).
     pub fn busy(&self) -> bool {
-        !self.exit.get() && (!self.queue.borrow().is_empty() || self.executor.busy())
+        !self.exit.get()
+            && (!self.queue.borrow().is_empty() || self.executor.busy() || !self.hovers.is_empty())
     }
 
     /// Brings the retained trees and layouts up to date.
@@ -1447,7 +1455,9 @@ impl<C: Component> Ui<C> {
     pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
         let w = self.find(id)?;
         let window = &mut self.windows[w];
-        if window.input.submitted(std::mem::take(&mut window.painted)) {
+        let root = window.root.as_ref().unwrap();
+        let targets = std::mem::take(&mut window.painted);
+        if window.input.submitted(targets, root, &mut self.hovers) {
             window.stale_frame = true;
         }
         let tree = self.windows[w].painted_access.take()?;
@@ -1681,6 +1691,18 @@ fn collect_targets(
     };
     if node.enabled && node.tooltip.is_some() {
         push(bounds, TargetKind::Tooltip);
+    }
+    if node.enabled
+        && let NodeKind::Stack(props, _) = &node.kind
+    {
+        if props.on_hover.is_some() {
+            push(bounds, TargetKind::Hover(node.bounds));
+        }
+        let (plain, ctrl) = (props.on_wheel.is_some(), props.on_ctrl_wheel.is_some());
+        if plain || ctrl {
+            let frame = node.bounds;
+            push(bounds, TargetKind::Wheel { frame, plain, ctrl });
+        }
     }
     match &node.kind {
         _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),

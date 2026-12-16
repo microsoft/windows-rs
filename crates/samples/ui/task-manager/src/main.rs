@@ -109,6 +109,10 @@ enum Message {
     Arrange(usize),
     Filter(String),
     CpuView(usize),
+    /// Where the pointer is across the chart's width, if over it.
+    Hover(Option<f32>),
+    /// Zooms the chart by Ctrl+wheel notches.
+    Zoom(f32),
     /// Shows the selected process on the Details page.
     Open,
     Identity(ProcessId, std::result::Result<inspect::Identity, String>),
@@ -144,6 +148,9 @@ struct TaskManager {
     failed: Rc<Cell<bool>>,
     page: Page,
     cpu_view: CpuView,
+    /// The seconds of history the chart shows.
+    span: f64,
+    hover: Option<f32>,
     /// The widths of the process table's columns, by `Column`.
     widths: [Length; Column::ALL.len()],
     /// Whether processes are read from this machine.
@@ -223,7 +230,12 @@ impl Component for TaskManager {
                     self.acquire(Duration::ZERO, cx);
                 }
             }
-            Message::Page(page) => self.page = page,
+            Message::Page(page) => {
+                self.page = page;
+                self.hover = None;
+            }
+            Message::Hover(hover) => self.hover = hover,
+            Message::Zoom(notches) => self.span = performance::zoom(self.span, notches),
             Message::Select(selection) => self.model.selected = Some(selection),
             Message::Expand(row, open) => self.model.expand(&row, open),
             Message::Sort(column) => self.model.sort_by(column),
@@ -272,6 +284,7 @@ impl Component for TaskManager {
             Message::Cancel => self.pending = None,
             Message::Dismiss => self.failures = None,
             Message::CpuView(index) => {
+                self.hover = None;
                 self.cpu_view = if index == 0 {
                     CpuView::Overall
                 } else {
@@ -397,7 +410,7 @@ impl Component for TaskManager {
                         .map(|process| &**process),
                     self.live,
                 )),
-            Page::Performance(metric) => self.performance(metric, toolbar),
+            Page::Performance(metric) => self.performance(metric, toolbar, cx),
         };
         let content = content
             .children(self.pending.as_ref().map(|pending| {
@@ -474,9 +487,35 @@ fn end(model: &Model, targets: &[ProcessId]) -> Option<String> {
 }
 
 impl TaskManager {
-    fn performance(&self, metric: Metric, toolbar: Stack) -> Stack {
+    fn performance(&self, metric: Metric, toolbar: Stack, cx: &ViewContext<Self>) -> Stack {
         let history = &self.model.history;
         let caption = |text: &str| label(text).size(12.0).color(Color::TextSecondary);
+        let span = self.span.round();
+        let overall = metric == Metric::Memory || self.cpu_view == CpuView::Overall;
+        let hover = self.hover.filter(|_| overall);
+        let readout = hover
+            .and_then(|fraction| performance::inspect(history, metric, self.span, fraction))
+            .map_or_else(
+                || "100%".into(),
+                |(age, value)| {
+                    let value = value.map_or_else(|| "--".into(), |value| format!("{value:.1}%"));
+                    format!("{age:.0} s ago: {value}")
+                },
+            );
+        let mut chart = performance::chart(
+            history,
+            metric,
+            self.cpu_view,
+            self.span,
+            hover,
+            &self.format,
+        )
+        .on_ctrl_wheel(cx.callback(|wheel: Wheel| Message::Zoom(wheel.notches)));
+        if overall {
+            chart = chart.on_hover(cx.callback(|hover: Hover| {
+                Message::Hover((hover.phase == HoverPhase::Move).then(|| hover.fraction_x()))
+            }));
+        }
         column()
             .width(Length::Fill(1.0))
             .spacing(8.0)
@@ -488,18 +527,13 @@ impl TaskManager {
             .child(toolbar)
             .child(
                 row()
-                    .child(caption("Usage over 60 seconds").width(Length::Fill(1.0)))
-                    .child(caption("100%")),
+                    .child(caption(&format!("Usage over {span} seconds")).width(Length::Fill(1.0)))
+                    .child(caption(&readout)),
             )
-            .child(performance::chart(
-                history,
-                metric,
-                self.cpu_view,
-                &self.format,
-            ))
+            .child(chart)
             .child(
                 row()
-                    .child(caption("60 seconds ago").width(Length::Fill(1.0)))
+                    .child(caption(&format!("{span} seconds ago")).width(Length::Fill(1.0)))
                     .child(caption("Latest sample")),
             )
             .child(label(performance::description(history, metric, self.cpu_view)).wrap())
@@ -542,6 +576,8 @@ fn main() -> Result<()> {
                 Page::Performance(Metric::Cpu)
             },
             cpu_view: options.cpu_view,
+            span: model::HISTORY_SECONDS as f64,
+            hover: None,
             widths: processes::widths(),
             live: options.live(),
             details: None,

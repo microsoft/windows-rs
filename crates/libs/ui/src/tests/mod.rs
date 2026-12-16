@@ -18,6 +18,7 @@ mod files;
 mod find;
 mod focus;
 mod grid;
+mod hover;
 mod images;
 mod input;
 mod labels;
@@ -229,8 +230,10 @@ fn wheel_at(ui: &mut Ui<impl Component>, point: Vector2, lines: f32) {
         ui,
         Event::Wheel {
             point,
-            amount: Wheel::Lines(lines),
+            amount: WheelAmount::Lines(lines),
+            notches: 0.0,
             axis: Axis::Vertical,
+            ctrl: false,
         },
     );
     present(ui);

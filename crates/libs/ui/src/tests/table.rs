@@ -562,8 +562,10 @@ fn wheel_x(ui: &mut Ui<Items>, point: Vector2, lines: f32) {
         ui,
         Event::Wheel {
             point,
-            amount: Wheel::Lines(lines),
+            amount: WheelAmount::Lines(lines),
+            notches: 0.0,
             axis: Axis::Horizontal,
+            ctrl: false,
         },
     );
 }
