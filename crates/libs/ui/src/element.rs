@@ -145,9 +145,9 @@ pub(crate) struct PopupData {
 }
 
 pub(crate) struct TextFieldData {
-    pub value: String,
+    pub value: Rope,
     pub placeholder: String,
-    pub on_change: Option<Callback<String>>,
+    pub on_change: Option<Callback<Rope>>,
     pub multiline: bool,
 }
 
@@ -1475,7 +1475,7 @@ pub struct TextField {
 framed!(TextField);
 
 /// Creates a single-line text field displaying `value`.
-pub fn text_field(value: impl Into<String>) -> TextField {
+pub fn text_field(value: impl Into<Rope>) -> TextField {
     TextField {
         frame: Frame::default(),
         data: TextFieldData {
@@ -1489,7 +1489,7 @@ pub fn text_field(value: impl Into<String>) -> TextField {
 
 /// Creates a multi-line text field displaying `value`. Its text wraps to its width, Enter inserts
 /// a newline, and it grows with its lines; place it in a [`scroll_view`] to limit its height.
-pub fn text_area(value: impl Into<String>) -> TextField {
+pub fn text_area(value: impl Into<Rope>) -> TextField {
     let mut field = text_field(value);
     field.data.multiline = true;
     field
@@ -1502,9 +1502,16 @@ impl TextField {
         self
     }
 
-    /// Sets the handler that receives the edited text.
-    pub fn on_change(mut self, callback: Callback<String>) -> Self {
-        self.data.on_change = Some(callback);
+    /// Sets the handler that receives the edited text, as a [`String`] or a [`Rope`].
+    ///
+    /// A `String` copies the whole text for each edit, which suits short fields. A large document
+    /// should keep the `Rope` in its model and pass it back to [`text_area`]: an edit then copies
+    /// only the pieces it touches, and the field recognizes the pieces it already has. A closure
+    /// that does not name the type needs an annotation, as in `|text: String|`.
+    pub fn on_change<T: From<Rope> + 'static>(mut self, callback: Callback<T>) -> Self {
+        self.data.on_change = Some(Callback::new(move |text: Rope| {
+            callback.call(T::from(text));
+        }));
         self
     }
 }

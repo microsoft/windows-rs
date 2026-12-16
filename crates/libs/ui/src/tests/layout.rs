@@ -412,3 +412,36 @@ fn fill_children_keep_their_minimum_and_the_rest_share_what_remains() {
         );
     }
 }
+
+#[test]
+fn windows_without_area_are_not_laid_out() {
+    fn height(ui: &Ui<Static>) -> Option<f32> {
+        let NodeKind::Label { text, .. } = &ui.root(MAIN).kind else {
+            unreachable!()
+        };
+        text.built().map(|layout| layout.size().y)
+    }
+
+    let mut ui = new_ui(Static {
+        flag: true,
+        view: |_| label(labels::PARAGRAPH).wrap().into(),
+    });
+    // At zero width every word would be a line of its own.
+    assert_eq!(height(&ui), None);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.prepare();
+    let laid_out = height(&ui).unwrap();
+    // A minimized window reports a zero size and keeps its layout.
+    for size in [
+        Vector2::zero(),
+        Vector2::new(300.0, 0.0),
+        Vector2::new(0.0, 300.0),
+    ] {
+        ui.resize(MAIN, size);
+        ui.prepare();
+        assert_eq!(height(&ui), Some(laid_out));
+    }
+    ui.resize(MAIN, Vector2::new(600.0, 300.0));
+    ui.prepare();
+    assert!(height(&ui).unwrap() < laid_out);
+}

@@ -203,6 +203,24 @@ fn set_text_and_select_text_edit_through_the_field() {
     assert!(events.contains(&AccessEvent::Text(id)), "{events:?}");
 }
 
+#[test]
+fn set_text_takes_input_as_paste_does() {
+    let mut ui = notes(100.0);
+    let (id, _) = snapshot(&mut ui);
+    let action = Action::SetText("a\r\nb\rc\n".into());
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(ui.component().value, "a\nb\nc\n");
+
+    let mut ui = form(Policy::Accept);
+    let (id, _) = snapshot(&mut ui);
+    let action = Action::SetText("one\r\ntwo".into());
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(ui.component().value, "one");
+    let action = Action::SetText("three\rfour".into());
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(ui.component().value, "three");
+}
+
 struct Display;
 
 impl Component for Display {

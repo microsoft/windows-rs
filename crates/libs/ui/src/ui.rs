@@ -1161,6 +1161,11 @@ impl<C: Component> Ui<C> {
             return;
         }
         let window = &mut self.windows[w];
+        // A window without area, such as a minimized one, shows nothing, and laying text out at
+        // zero width would wrap every word. It is laid out once it has a size again.
+        if window.size.x <= 0.0 || window.size.y <= 0.0 {
+            return;
+        }
         if window.stale_layout {
             window.stale_layout = false;
             let root = window.root.as_mut().unwrap();

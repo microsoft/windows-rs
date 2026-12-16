@@ -10,7 +10,7 @@ pub(super) enum Policy {
 }
 
 pub(super) struct Form {
-    pub(super) value: String,
+    pub(super) value: Rope,
     policy: Policy,
     changes: usize,
     /// A text area in a scroll view of this height instead of a single-line field.
@@ -20,7 +20,7 @@ pub(super) struct Form {
 
 #[derive(Clone)]
 pub(super) enum FormMessage {
-    Changed(String),
+    Changed(Rope),
     Set(String),
     Disable,
 }
@@ -35,15 +35,21 @@ impl Component for Form {
                 match self.policy {
                     Policy::Accept => self.value = value,
                     Policy::Digits => {
-                        if value.chars().all(|ch| ch.is_ascii_digit()) {
+                        if value.chars(0..value.len()).all(|ch| ch.is_ascii_digit()) {
                             self.value = value;
                         }
                     }
-                    Policy::Upper => self.value = value.to_uppercase(),
-                    Policy::Short => self.value = value.chars().take(3).collect(),
+                    Policy::Upper => self.value = value.to_string().to_uppercase().into(),
+                    Policy::Short => {
+                        self.value = value
+                            .chars(0..value.len())
+                            .take(3)
+                            .collect::<String>()
+                            .into();
+                    }
                 }
             }
-            FormMessage::Set(value) => self.value = value,
+            FormMessage::Set(value) => self.value = value.into(),
             FormMessage::Disable => self.enabled = false,
         }
     }
@@ -75,7 +81,7 @@ pub(super) fn notes(height: f32) -> Ui<Form> {
 
 pub(super) fn form_with(policy: Policy, area: Option<f32>) -> Ui<Form> {
     let mut ui = new_ui(Form {
-        value: String::new(),
+        value: Rope::new(),
         policy,
         changes: 0,
         area,
@@ -158,7 +164,7 @@ fn text_area_wraps_and_grows_with_its_lines() {
     // Trailing spaces hang past the wrap width, as in other editors.
     let text = layout.text();
     for line in &lines {
-        let visible = text[line.range.clone()].trim_end().len();
+        let visible = text.slice(line.range.clone()).trim_end().len();
         for rect in layout.range_bounds(line.range.start..line.range.start + visible) {
             assert!(rect.right <= wrap + 0.5);
         }
@@ -553,7 +559,7 @@ fn undo_and_redo_follow_text_the_app_changed() {
     let mut values = Vec::new();
     for letter in *b"ZZZYYY" {
         ctrl(&mut ui, VirtualKey::Letter(letter));
-        values.push(field(&mut ui).text.clone());
+        values.push(field(&mut ui).text.to_string());
     }
     assert_eq!(values, ["A", "AB", "", "AB", "A", "AC"]);
 
@@ -595,14 +601,14 @@ fn undo_coalesces_typing_and_external_changes_clear_history() {
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
     let state = field(&mut ui);
     assert_eq!(
-        (state.text.as_str(), state.anchor, state.caret),
-        ("abc", 3, 1)
+        (state.text.to_string(), state.anchor, state.caret),
+        ("abc".to_string(), 3, 1)
     );
     ctrl(&mut ui, VirtualKey::Letter(b'Y'));
     let state = field(&mut ui);
     assert_eq!(
-        (state.text.as_str(), state.anchor, state.caret),
-        ("ax", 2, 2)
+        (state.text.to_string(), state.anchor, state.caret),
+        ("ax".to_string(), 2, 2)
     );
 
     set_value(&mut ui, "xyz");

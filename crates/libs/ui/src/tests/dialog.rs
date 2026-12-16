@@ -5,6 +5,7 @@ struct Page {
     open: bool,
     dismissable: bool,
     long: bool,
+    secondary: bool,
     log: Vec<Step>,
 }
 
@@ -13,6 +14,7 @@ enum Step {
     Open,
     Close,
     Primary,
+    Secondary,
     Save,
     Before,
 }
@@ -59,6 +61,9 @@ impl Component for Page {
             let mut dialog = dialog("Title", content)
                 .id("dialog")
                 .primary_button("OK", cx.message(Step::Primary));
+            if self.secondary {
+                dialog = dialog.secondary_button("Other", cx.message(Step::Secondary));
+            }
             if self.dismissable {
                 dialog = dialog.on_close(cx.message(Step::Close));
             }
@@ -76,6 +81,7 @@ fn page() -> Ui<Page> {
         open: false,
         dismissable: true,
         long: false,
+        secondary: false,
         log: Vec::new(),
     });
     ui.resize(MAIN, WINDOW);
@@ -215,6 +221,25 @@ fn buttons_invoke_their_handlers() {
     present(&mut ui);
     assert_eq!(ui.component().log, [Step::Open, Step::Primary, Step::Close]);
     assert_eq!(modals(&ui), 0);
+}
+
+#[test]
+fn a_secondary_button_sits_between_the_primary_and_close_buttons() {
+    let mut ui = page();
+    ui.component_mut().secondary = true;
+    step(&mut ui, Step::Open);
+    let mut order = Vec::new();
+    for _ in 0..3 {
+        key(&mut ui, VirtualKey::Tab, false);
+        order.push(focused(&ui));
+    }
+    assert_eq!(order, ["OK", "Other", "Close"]);
+
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(ui.component().log, [Step::Open, Step::Secondary]);
+    assert_eq!(modals(&ui), 1);
 }
 
 #[test]

@@ -52,7 +52,7 @@ impl AccessText {
         let read_only = !enabled || field.on_change.is_none();
         let Some(document) = &field.painted else {
             return Self {
-                text: field.text.as_str().into(),
+                text: String::from(&field.text).into(),
                 selection,
                 read_only,
                 lines: Arc::new([]),
@@ -100,7 +100,7 @@ impl AccessText {
 
     /// The nearest character boundary at or before `offset`, within the text.
     pub fn clamp(&self, offset: usize) -> usize {
-        floor_boundary(&self.text, offset)
+        floor_str_boundary(&self.text, offset)
     }
 
     fn before(&self, offset: usize) -> Option<char> {
@@ -400,7 +400,7 @@ impl TextCache {
         });
         Self {
             document: Some(Rc::clone(document)),
-            text: document.text().into(),
+            text: String::from(document.text()).into(),
             lines: lines.collect(),
             stops: HashMap::new(),
         }
@@ -413,7 +413,7 @@ fn line_stops(document: &Document, lines: &[TextLine], index: usize) -> Arc<[f32
     let end = lines
         .get(index + 1)
         .map_or(document.text().len(), |line| line.start);
-    let text = &document.text()[start..end];
+    let text = &*document.text().slice(start..end);
     let mut stops: Vec<f32> = text
         .char_indices()
         .map(|(offset, _)| document.caret(start + offset, false).left)

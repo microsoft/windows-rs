@@ -103,21 +103,19 @@ struct Change {
 impl Change {
     /// The change from `from` to `to`, replacing only what differs between their common prefix
     /// and suffix.
-    fn between(from: &str, to: &str) -> Self {
-        let common = |a: &mut dyn Iterator<Item = (u8, u8)>| a.take_while(|(a, b)| a == b).count();
-        let mut prefix = common(&mut from.bytes().zip(to.bytes()));
-        while !from.is_char_boundary(prefix) {
-            prefix -= 1;
-        }
-        let (from_rest, to_rest) = (&from[prefix..], &to[prefix..]);
-        let mut suffix = common(&mut from_rest.bytes().rev().zip(to_rest.bytes().rev()));
-        while !from_rest.is_char_boundary(from_rest.len() - suffix) {
+    fn between(from: &Rope, to: &Rope) -> Self {
+        let prefix = floor_boundary(from, from.common_prefix(to));
+        let mut suffix = from
+            .common_suffix(to)
+            .min(from.len() - prefix)
+            .min(to.len() - prefix);
+        while !from.is_char_boundary(from.len() - suffix) {
             suffix -= 1;
         }
         Self {
             start: prefix,
-            removed: from_rest[..from_rest.len() - suffix].to_string(),
-            inserted: to_rest[..to_rest.len() - suffix].to_string(),
+            removed: from.slice(prefix..from.len() - suffix).into_owned(),
+            inserted: to.slice(prefix..to.len() - suffix).into_owned(),
         }
     }
 
@@ -140,22 +138,22 @@ struct Step {
 
 impl Step {
     /// Applies the changes to `text`, or with `undo`, reverses them.
-    fn apply(&self, text: &mut String, undo: bool) {
+    fn apply(&self, text: &mut Rope, undo: bool) {
         if undo {
             for change in self.changes.iter().rev() {
                 let range = change.start..change.start + change.inserted.len();
-                text.replace_range(range, &change.removed);
+                *text = text.replace(range, &change.removed);
             }
         } else {
             for change in &self.changes {
                 let range = change.start..change.start + change.removed.len();
-                text.replace_range(range, &change.inserted);
+                *text = text.replace(range, &change.inserted);
             }
         }
     }
 
     /// The length of `text` after undoing the step.
-    fn undone_len(&self, text: &str) -> usize {
+    fn undone_len(&self, text: &Rope) -> usize {
         let changes = self.changes.iter();
         changes.fold(text.len(), |len, change| {
             len + change.removed.len() - change.inserted.len()
@@ -173,7 +171,8 @@ pub(crate) struct Composition {
 /// reports a new value and re-renders the view, and the next declaration replaces the buffer if
 /// the application accepted something else.
 pub(crate) struct FieldState {
-    pub text: String,
+    /// The text, shared with the displayed layout.
+    pub text: Rope,
     pub anchor: usize,
     pub caret: usize,
     /// A caret at a soft line break is drawn at the end of the earlier line rather than the start
@@ -181,7 +180,7 @@ pub(crate) struct FieldState {
     pub upstream: bool,
     pub composition: Option<Composition>,
     pub placeholder: Text,
-    pub on_change: Option<Callback<String>>,
+    pub on_change: Option<Callback<Rope>>,
     /// Whether the field wraps, grows with its lines, and accepts newlines.
     pub multiline: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
@@ -208,7 +207,15 @@ pub(crate) struct FieldState {
     stale: bool,
 }
 
-pub(crate) fn floor_boundary(text: &str, offset: usize) -> usize {
+pub(crate) fn floor_boundary(text: &Rope, offset: usize) -> usize {
+    let mut offset = offset.min(text.len());
+    while !text.is_char_boundary(offset) {
+        offset -= 1;
+    }
+    offset
+}
+
+pub(crate) fn floor_str_boundary(text: &str, offset: usize) -> usize {
     let mut offset = offset.min(text.len());
     while !text.is_char_boundary(offset) {
         offset -= 1;
@@ -220,7 +227,7 @@ pub(crate) fn floor_boundary(text: &str, offset: usize) -> usize {
 /// of a soft line break, follows the character before it.
 fn caret_rect(line: &Document, offset: usize, upstream: bool) -> Rect {
     let text = line.text();
-    match text[..offset].chars().next_back() {
+    match text.char_before(offset) {
         Some(previous) if (upstream || offset == text.len()) && !is_newline(previous) => {
             line.caret(offset - previous.len_utf8(), true)
         }
@@ -231,7 +238,7 @@ fn caret_rect(line: &Document, offset: usize, upstream: bool) -> Rect {
 impl FieldState {
     pub fn new() -> Self {
         Self {
-            text: String::new(),
+            text: Rope::default(),
             anchor: 0,
             caret: 0,
             upstream: false,
@@ -257,9 +264,9 @@ impl FieldState {
     /// Applies a declaration.
     pub fn declare(
         &mut self,
-        value: String,
+        value: Rope,
         placeholder: String,
-        on_change: Option<Callback<String>>,
+        on_change: Option<Callback<Rope>>,
         multiline: bool,
     ) {
         self.placeholder
@@ -332,12 +339,7 @@ impl FieldState {
         let (text, underline) = match &self.composition {
             Some(composition) => {
                 let selection = self.selection();
-                let text = format!(
-                    "{}{}{}",
-                    &self.text[..selection.start],
-                    composition.text,
-                    &self.text[selection.end..]
-                );
+                let text = self.text.replace(selection.clone(), &composition.text);
                 let underline = selection.start..selection.start + composition.text.len();
                 (text, Some(underline))
             }
@@ -480,14 +482,15 @@ impl FieldState {
             }
             Edit::Compose { text, cursor } => {
                 self.composition = (!text.is_empty()).then(|| Composition {
-                    cursor: floor_boundary(&text, cursor),
+                    cursor: floor_str_boundary(&text, cursor),
                     text,
                 });
                 self.stale = true;
             }
             Edit::Replace(text) => {
                 outcome = self.commit_composition();
-                if text != self.text {
+                let text = self.accept(&text);
+                if self.text != text {
                     self.group = None;
                     self.anchor = 0;
                     self.caret = self.text.len();
@@ -527,13 +530,29 @@ impl FieldState {
 
     /// Applies or undoes an undo step, restoring its selection.
     fn step(&mut self, step: &Step, undo: bool) {
-        step.apply(&mut self.text, undo);
+        let mut text = self.text.clone();
+        step.apply(&mut text, undo);
+        self.text = text;
         self.anchor = step.anchor;
         self.caret = step.caret;
         self.upstream = false;
         self.column = None;
         self.unit_origin = None;
         self.stale = true;
+    }
+
+    /// The part of `text` the field takes as input, from paste or UI Automation: a text area
+    /// normalizes CRLF and CR to `\n`, which Enter inserts, and a single-line field takes the
+    /// first line.
+    fn accept(&self, text: &str) -> String {
+        if self.multiline {
+            text.replace("\r\n", "\n").replace('\r', "\n")
+        } else {
+            text.split(['\r', '\n'])
+                .next()
+                .unwrap_or_default()
+                .to_string()
+        }
     }
 
     /// Replaces the selection, coalescing consecutive edits of the same group into one undo step.
@@ -559,11 +578,14 @@ impl FieldState {
             }
             _ => changes.push(Change {
                 start: selection.start,
-                removed: self.text[selection.clone()].to_string(),
+                removed: self.text.slice(selection.clone()).into_owned(),
                 inserted: text.to_string(),
             }),
         }
-        self.text.replace_range(selection.clone(), text);
+        // The displayed layout shares the text, so the edit makes a new one rather than copying it
+        // and then moving the rest of it.
+        let edited = self.text.replace(selection.clone(), text);
+        self.text = edited;
         self.caret = selection.start + text.len();
         self.anchor = self.caret;
         self.upstream = false;
@@ -635,19 +657,19 @@ impl FieldState {
     ) -> Range<usize> {
         let text = &self.text;
         if unit == Unit::Line {
-            let start = text[..offset]
-                .char_indices()
-                .rfind(|(_, ch)| is_newline(*ch))
-                .map_or(0, |(index, ch)| index + ch.len_utf8());
-            let end = text[offset..]
-                .find(is_newline)
-                .map_or(text.len(), |index| offset + index);
+            let start = text.rfind(offset, is_newline).map_or(0, |index| {
+                index + text.char_after(index).unwrap().len_utf8()
+            });
+            let end = text.find(offset, is_newline).unwrap_or(text.len());
             return start..end;
         }
         // Words end at newlines, so the paragraph holds the whole word.
         let clusters = self.display(text_system).paragraph_clusters(offset);
         let text = &self.text;
-        let newline = |index: usize| text[clusters[index].range.clone()].starts_with(is_newline);
+        let newline = |index: usize| {
+            let mut chars = text.chars(clusters[index].range.clone());
+            chars.next().is_some_and(is_newline)
+        };
         let after = clusters
             .iter()
             .position(|cluster| cluster.range.start == offset);
@@ -822,19 +844,14 @@ impl FieldState {
                 }
                 b'C' | b'X' if !selection.is_empty() => {
                     // Cut keeps the text if it could not be placed on the clipboard.
-                    if clipboard.set(&self.text[selection]) && letter == b'X' {
+                    if clipboard.set(&self.text.slice(selection)) && letter == b'X' {
                         self.replace("", None);
                         return true;
                     }
                 }
                 b'V' => {
                     if let Some(text) = clipboard.get() {
-                        if self.multiline {
-                            self.replace(&text.replace("\r\n", "\n").replace('\r', "\n"), None);
-                        } else {
-                            // A single-line field takes the first line.
-                            self.replace(text.lines().next().unwrap_or_default(), None);
-                        }
+                        self.replace(&self.accept(&text), None);
                         return true;
                     }
                 }

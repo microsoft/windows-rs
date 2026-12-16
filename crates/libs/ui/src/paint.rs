@@ -534,7 +534,7 @@ fn paint_field(
     let visible = intersect(inner, painter.clip.get());
     let paragraphs: Vec<_> = document
         .visible(visible.top - origin.y, visible.bottom - origin.y)
-        .map(|index| (&document.paragraphs()[index], document.layout(index)))
+        .map(|index| (document.paragraph(index), document.layout(index)))
         .collect();
 
     surface.clip(inner, &mut || {

@@ -15,6 +15,7 @@ mod image;
 mod input;
 mod layout;
 mod paint;
+mod rope;
 mod style;
 mod task;
 #[cfg(all(test, windows))]
@@ -67,6 +68,7 @@ pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};
 pub use input::{Cursor, Drag, DragPhase, Shortcut, VirtualKey};
 pub use paint::Draw;
+pub use rope::Rope;
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer, background};
 pub use windows_core::Result;

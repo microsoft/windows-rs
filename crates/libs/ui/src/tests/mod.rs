@@ -24,6 +24,7 @@ mod layout;
 mod list;
 mod menu;
 mod popup;
+mod rope;
 mod scroll;
 mod scroll_access;
 mod table;

@@ -1,7 +1,15 @@
 use super::*;
+use crate::rope::{common_prefix, common_suffix};
 
 fn document(old: Option<&Document>, text: &str, width: f32) -> Document {
-    Document::new(old, text.to_string(), None, true, width, &TextSystem)
+    Document::new(
+        old,
+        Rope::from(text.to_string()),
+        None,
+        true,
+        width,
+        &TextSystem,
+    )
 }
 
 fn assert_near(a: f32, b: f32) {
@@ -65,6 +73,36 @@ fn paragraphs_lay_out_like_one_layout() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn paragraphs_break_at_every_newline_across_rope_pieces() {
+    let pad = |n: usize| "a".repeat(n);
+    // The first rope piece ends after 4096 bytes, so each break below meets a piece boundary.
+    for (head, tail) in [
+        ("\r", "\n"),
+        ("\r", "c"),
+        ("\n", "\r"),
+        ("\u{85}", "\u{2028}"),
+        ("\u{2029}", "\r\n"),
+        ("\u{2028}", "x"),
+    ] {
+        let text = pad(4096 - head.len()) + head + tail + &pad(4100) + "\u{85}e\u{2029}f";
+        let mut expected = vec![0];
+        let mut chars = text.char_indices().peekable();
+        while let Some((offset, ch)) = chars.next() {
+            let breaks = match ch {
+                '\r' => chars.peek().map(|(_, next)| *next) != Some('\n'),
+                ch => is_newline(ch),
+            };
+            if breaks {
+                expected.push(offset + ch.len_utf8());
+            }
+        }
+        let document = document(None, &text, 1.0e6);
+        let starts: Vec<_> = document.paragraphs().iter().map(|p| p.start).collect();
+        assert_eq!(starts, expected, "{head:?} {tail:?}");
     }
 }
 
@@ -139,13 +177,13 @@ fn large_documents_keep_metrics_and_shape_layouts_on_demand() {
     // Metrics kept without layouts still wrap at another width without shaping.
     let resized = Document::new(
         Some(&document),
-        text.clone(),
+        Rope::from(text.clone()),
         None,
         true,
         150.0,
         &TextSystem,
     );
-    let pairs = document.paragraphs().iter().zip(resized.paragraphs());
+    let pairs = document.paragraphs().into_iter().zip(resized.paragraphs());
     let reused: Vec<_> = pairs
         .map(|(a, b)| Rc::ptr_eq(&a.shaped, &b.shaped))
         .collect();
@@ -155,7 +193,7 @@ fn large_documents_keep_metrics_and_shape_layouts_on_demand() {
         2001
     );
     assert!(reused.iter().filter(|&&r| r).count() < 1000);
-    let fresh = Document::new(None, text, None, true, 150.0, &TextSystem);
+    let fresh = Document::new(None, Rope::from(text), None, true, 150.0, &TextSystem);
     let (lines, expected) = (resized.lines(), fresh.lines());
     assert_eq!(lines.len(), expected.len());
     for (line, expected) in lines.iter().zip(&expected) {
@@ -237,27 +275,48 @@ fn edits_reshape_only_the_paragraphs_they_change() {
 fn underline_and_width_changes_reshape_what_they_affect() {
     let text = "one\ntwo\nthree";
     let system = TextSystem;
-    let plain = Document::new(None, text.into(), None, true, 200.0, &system);
-    let underlined = Document::new(Some(&plain), text.into(), Some(5..7), true, 200.0, &system);
+    let plain = Document::new(None, Rope::from(text), None, true, 200.0, &system);
+    let underlined = Document::new(
+        Some(&plain),
+        Rope::from(text),
+        Some(5..7),
+        true,
+        200.0,
+        &system,
+    );
     let reused = |a: &Document, b: &Document| {
-        let pairs = a.paragraphs().iter().zip(b.paragraphs());
+        let pairs = a.paragraphs().into_iter().zip(b.paragraphs());
         pairs
             .map(|(a, b)| Rc::ptr_eq(&a.shaped, &b.shaped))
             .collect::<Vec<_>>()
     };
     assert_eq!(reused(&plain, &underlined), [true, false, true]);
-    let committed = Document::new(Some(&underlined), text.into(), None, true, 200.0, &system);
+    let committed = Document::new(
+        Some(&underlined),
+        Rope::from(text),
+        None,
+        true,
+        200.0,
+        &system,
+    );
     assert_eq!(reused(&underlined, &committed), [true, false, true]);
 
-    let narrow = Document::new(Some(&committed), text.into(), None, true, 20.0, &system);
+    let narrow = Document::new(
+        Some(&committed),
+        Rope::from(text),
+        None,
+        true,
+        20.0,
+        &system,
+    );
     assert_eq!(reused(&committed, &narrow), [false, false, false]);
     assert!(narrow.lines().len() > 3);
 
     // A paragraph keeps its layout at a new width only if it is one line that fits.
     let text = "one\nsome words that wrap at a narrow width\nthree";
     let resized = |old: &Document, width: f32, wrap: bool| {
-        let document = Document::new(Some(old), text.into(), None, wrap, width, &system);
-        let fresh = Document::new(None, text.into(), None, wrap, width, &system);
+        let document = Document::new(Some(old), Rope::from(text), None, wrap, width, &system);
+        let fresh = Document::new(None, Rope::from(text), None, wrap, width, &system);
         let (lines, expected) = (document.lines(), fresh.lines());
         assert_eq!(lines.len(), expected.len());
         for (line, expected) in lines.iter().zip(&expected) {
@@ -267,7 +326,7 @@ fn underline_and_width_changes_reshape_what_they_affect() {
         assert_near(document.size().x, fresh.size().x);
         document
     };
-    let wide = Document::new(None, text.into(), None, true, 400.0, &system);
+    let wide = Document::new(None, Rope::from(text), None, true, 400.0, &system);
     let narrow = resized(&wide, 100.0, true);
     assert_eq!(reused(&wide, &narrow), [true, false, true]);
     assert!(narrow.lines().len() > 3);
@@ -279,7 +338,7 @@ fn underline_and_width_changes_reshape_what_they_affect() {
     let narrower = resized(&narrow, (width(0) + width(2)) / 2.0, true);
     assert_eq!(reused(&narrow, &narrower), [true, false, false]);
 
-    let unwrapped = Document::new(None, text.into(), None, false, 400.0, &system);
+    let unwrapped = Document::new(None, Rope::from(text), None, false, 400.0, &system);
     let resized = resized(&unwrapped, 20.0, false);
     assert_eq!(reused(&unwrapped, &resized), [true, true, true]);
 }
@@ -311,11 +370,18 @@ fn width_changes_wrap_without_shaping_like_directwrite() {
     text += "https://example.com/a/very/long/url/without/any/spaces/that/must/break/somewhere";
 
     let system = TextSystem;
-    let base = Document::new(None, text.clone(), None, true, 2000.0, &system);
+    let base = Document::new(None, Rope::from(text.clone()), None, true, 2000.0, &system);
     let (mut rewrapped, mut width) = (0, 20.0f32);
     while width < 900.0 {
-        let resized = Document::new(Some(&base), text.clone(), None, true, width, &system);
-        let fresh = Document::new(None, text.clone(), None, true, width, &system);
+        let resized = Document::new(
+            Some(&base),
+            Rope::from(text.clone()),
+            None,
+            true,
+            width,
+            &system,
+        );
+        let fresh = Document::new(None, Rope::from(text.clone()), None, true, width, &system);
         let (lines, expected) = (resized.lines(), fresh.lines());
         assert_eq!(lines.len(), expected.len(), "{width}");
         for (line, expected) in lines.iter().zip(&expected) {
@@ -332,7 +398,14 @@ fn width_changes_wrap_without_shaping_like_directwrite() {
     }
     // Most paragraphs at most widths avoid shaping; a word wider than the box does not.
     assert!(rewrapped > 1000, "{rewrapped}");
-    let narrow = Document::new(Some(&base), text.clone(), None, true, 40.0, &system);
+    let narrow = Document::new(
+        Some(&base),
+        Rope::from(text.clone()),
+        None,
+        true,
+        40.0,
+        &system,
+    );
     assert!(!narrow.rewrapped(narrow.paragraphs().len() - 1));
     assert!(narrow.rewrapped(0));
 }
@@ -493,4 +566,80 @@ fn text_areas_rewrap_when_their_width_changes() {
     let wide = field_lines(&mut ui).len();
     ui.resize(MAIN, Vector2::new(150.0, 300.0));
     assert!(field_lines(&mut ui).len() > wide);
+}
+
+#[test]
+fn edits_across_chunks_match_shaping_from_scratch() {
+    let mut text: String = (0..3000)
+        .map(|n| format!("{n} {}\n", "w ".repeat(n % 7)))
+        .collect();
+    let mut before = document(None, &text, 200.0);
+    let chunks = before.chunk_count();
+    assert!(chunks > 4);
+    let at = |text: &str, line: usize| text.match_indices('\n').nth(line).unwrap().0 + 1;
+    let edits: Vec<Box<dyn Fn(&mut String)>> = vec![
+        Box::new(|t| t.insert(at(t, 10) + 1, 'x')),
+        Box::new(|t| t.insert(at(t, 1500), '\n')),
+        // Removes paragraphs across chunk boundaries.
+        Box::new(|t| t.replace_range(at(t, 200)..at(t, 900), "")),
+        Box::new(|t| t.replace_range(at(t, 100) - 1..at(t, 100), "")),
+        Box::new(|t| t.insert_str(at(t, 50), &"new\n".repeat(700))),
+        // A carriage return before a chunk's first paragraph joins the line feed after it.
+        Box::new(|t| {
+            let n = at(t, 255);
+            t.replace_range(n - 1..n, "\r");
+            t.insert(n - 1, 'a');
+        }),
+        Box::new(|t| t.replace_range(at(t, 255) - 1..at(t, 255) - 1, "\r")),
+        Box::new(|t| t.truncate(at(t, 2000))),
+        Box::new(|t| t.push_str("tail")),
+        Box::new(|t| t.replace_range(..at(t, 10), "")),
+    ];
+    for edit in edits {
+        edit(&mut text);
+        let after = document(Some(&before), &text, 200.0);
+        let fresh = document(None, &text, 200.0);
+        let starts = |d: &Document| d.paragraphs().iter().map(|p| p.start).collect::<Vec<_>>();
+        assert_eq!(starts(&after), starts(&fresh));
+        let (lines, expected) = (after.lines(), fresh.lines());
+        assert_eq!(lines.len(), expected.len());
+        for (line, expected) in lines.iter().zip(&expected) {
+            assert_eq!(line.range, expected.range);
+            assert_near(line.top, expected.top);
+        }
+        assert_near(after.size().x, fresh.size().x);
+        assert_near(after.size().y, fresh.size().y);
+        for y in [0.0, 1000.0, after.size().y - 1.0] {
+            assert_eq!(after.line_at(y), fresh.line_at(y));
+            assert_eq!(after.visible(y, y + 300.0), fresh.visible(y, y + 300.0));
+        }
+        before = after;
+    }
+
+    // An edit rebuilds only the chunk holding it, and edits do not split the paragraphs into
+    // ever smaller chunks.
+    let count = before.paragraphs().len();
+    let mut edited = before;
+    for n in 0..50 {
+        let mut next = text.clone();
+        next.insert(at(&text, n * 37 % 1000), 'y');
+        let after = document(Some(&edited), &next, 200.0);
+        let index = after.paragraph_at(at(&text, n * 37 % 1000));
+        let shared = (0..count)
+            .filter(|&p| after.shares_chunk(&edited, p))
+            .count();
+        assert!(!after.shares_chunk(&edited, index));
+        assert!(shared >= count - 2 * 256, "{shared} of {count}");
+        (text, edited) = (next, after);
+    }
+    assert!(edited.chunk_count() <= count.div_ceil(128));
+
+    // Deleting paragraphs merges a small chunk with a neighbor.
+    for _ in 0..400 {
+        let mut next = text.clone();
+        next.replace_range(at(&text, 300)..at(&text, 301), "");
+        let after = document(Some(&edited), &next, 200.0);
+        assert!(after.smallest_chunk() >= 128, "{}", after.smallest_chunk());
+        (text, edited) = (next, after);
+    }
 }

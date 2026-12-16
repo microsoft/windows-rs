@@ -344,6 +344,13 @@ Design rules:
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
   UTF-8 bytes. IME uses IMM32 inline composition.
+- A field holds its text as a `Rope` (`rope.rs`): an `Arc` list of `Arc<str>` pieces of about 4 KB,
+  so an edit copies only the pieces it touches and clones share the rest. Ropes made from one
+  another compare by skipping shared pieces, which finds the edited range without an edit hint.
+  `text_field`/`text_area` take `impl Into<Rope>` and `on_change` takes a `Callback<T>` for any
+  `T: From<Rope>`, so short fields keep `String` models (one copy per edit) and large documents
+  keep the `Rope` (the editor and bigtext samples). Keep it one storage type: a `String` app pays
+  only at its boundary, and a rope under 8 KB is one piece.
 - Time: `update` and `start` get a `Context` with `spawn` (future -> message, returns a `Task`;
   dropping it cancels the future and discards its result if still queued, checked at delivery since
   an earlier message in the batch may drop it) and `timer`; the free function `background` runs
@@ -410,11 +417,12 @@ Design rules:
   brush), cleared after drawing. Color-only changes do not reshape.
 - `text_area(value)` shares the text field's state and editing. It wraps to its width and grows
   with its lines (at least three); put it in a `scroll_view` to bound its height. Enter inserts
-  `\n`, and paste normalizes CRLF. Up/Down keep a sticky column, Home/End are per visual line, and
-  PageUp/PageDown move by the enclosing scroll view's height and scroll it by the caret's move.
-  The caret is downstream unless End or a pointer hit puts it at the end of a wrapped line
-  (upstream). Edits reveal the caret through enclosing scroll views after layout. Trailing spaces
-  hang past the wrap width, as DirectWrite lays them out.
+  `\n`; paste and UIA SetValue turn CRLF and CR into `\n` (a single-line field takes the first
+  line). Up/Down keep a sticky column, Home/End are per visual line, and PageUp/PageDown move by
+  the enclosing scroll view's height and scroll it by the caret's move. The caret is downstream
+  unless End or a pointer hit puts it at the end of a wrapped line (upstream). Edits reveal the
+  caret through enclosing scroll views after layout. Trailing spaces hang past the wrap width, as
+  DirectWrite lays them out.
 - Text areas lay out a `Document` (`document.rs`): one DirectWrite layout per paragraph (split
   after each newline; CRLF is one break; the trailing empty line DirectWrite adds after a break is
   dropped). An edit reshapes only the paragraphs between the unchanged head and tail; paint, hit
@@ -432,6 +440,9 @@ Design rules:
   wall time. Heights are exact: every paragraph is measured. A batch of more than 256
   paragraphs keeps only line metrics, and `Document::layout` shapes a released paragraph again on
   demand, keeping at most 256 layouts (oldest released first); a layout costs about 22 KB.
+  Paragraphs are grouped in chunks of about 256 with chunk-relative offsets, so an edit rebuilds
+  only the chunks it touches and shares the rest with the old document. Paragraph breaks are found
+  by a byte scan of the rope's pieces, not per character.
 - Undo steps record their replacements (coalesced typing extends the last insertion) and the
   selection to restore, not copies of the text.
 - Fields select by unit: a double press selects a word (a run of whitespace or non-whitespace
@@ -479,8 +490,9 @@ Design rules:
   pointer, keyboard, shortcut, and UIA requests reach only the top modal's content; Escape calls
   its `on_dismiss` instead of closing it. A smoke scrim covers the window (transparent in high
   contrast). `dialog(title, content)` is a card on it (`max_width` 548, `min_width` 320) exposed
-  to UIA as a pane with `IsDialog`, as browsers expose dialogs. `max_width` caps a node's measured
-  and arranged width.
+  to UIA as a pane with `IsDialog`, as browsers expose dialogs. Its buttons are primary,
+  secondary, and close, in that order, as in WinUI's ContentDialog. `max_width` caps a node's
+  measured and arranged width.
 - Windows: a view returns content (one window), `window(content)`, or `windows([..])`; a `window`
   anywhere else panics. Windows are matched by `key`, or by position among unkeyed ones, like
   children; a new one gets a `WindowId` and its declared `size` and `placement` (the first window
@@ -536,6 +548,20 @@ Design rules:
   slider role (the gallery's chart). Paths are built per call from the device's factory, and a
   failure to build one fails the frame like an image upload. No text, transforms, gradients, or hit
   testing inside a drawing yet; compose labels and stacks around it.
+- Editor sample files (`crates/samples/ui/editor`): `text.rs` decodes UTF-8 (BOM kept) and
+  UTF-16 with a BOM and rejects anything else (invalid data, NUL characters) rather than guess,
+  since saving a misread file corrupts it. Text is edited with `\n` breaks, because the text
+  area inserts `\n` and pastes CRLF as `\n`, and saved with the file's most common ending, so
+  consistent files save byte for byte and mixed ones are reported. `file.rs` writes a temporary
+  file beside the target, flushes it, and renames it over, and first compares a stamp (length and
+  modified time) from the last read or write: another program's change, creation, or deletion
+  asks before overwriting. Changes are noticed only at save, and the rename does not keep ACLs,
+  hard links, or streams. `editor.rs` is the flow as a pure `step(message) -> effects`, tested
+  without windows: a request that discards the document (New, Open, Exit) asks about unsaved
+  changes; one made while a file operation runs waits for it; a failure or a cancelled save drops
+  the pending request, so a failure's alert is seen first; edits are rejected from choosing a
+  file to open until it is read. Session end delivers the close request, but the app ends before
+  the prompt can be answered, so unsaved edits are lost.
 - Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the
   `test-ui` crate runs live UIA fixtures against real windows. Check that each new contract's
   tests catch mutations. Commands: `cargo test -p windows-ui`, `cargo test -p test-ui`, and
@@ -580,8 +606,14 @@ logical processors); 8 workers use 1.6 s for 210 ms, and the 10 MB log layout dr
 500 ms. Wrapping from kept break opportunities brings a 10 MB resize to 9-13 ms (prose) and 6-7 ms
 (log) headless, for about 18 MB more working set at 10 MB prose; startup layout is unchanged
 within noise.
-The remaining keystroke cost is linear: whole-text copies through the controlled value (display,
-`on_change`, the application model, the declaration) and rebuilding the paragraph list.
+With the rope and chunked paragraphs (same harness, quiet machine, 3 runs, 10 MB prose / log): a
+keystroke costs 0.38-0.39 / 0.27 ms including paint (0.30 / 0.19 of it; an arrow key frame is
+0.28-0.30 / 0.17-0.18), down from 7.8-8.9 / 7.5 ms with whole-text copies. A `String` model keeps
+the old cost (7.6 / 8.5 ms), so large documents keep the `Rope`. Narrowing drops from 17 / 13 to
+14 / 11 ms; initial layout is unchanged (355-385 / 626-675 -> 357-362 / 650-667 ms). Earlier,
+noisier runs: 1 MB keystroke 0.4 ms, 100 MB 0.8 ms. A shared `Arc<String>` value with an edit hint
+reached only 2.2-2.5 ms at 10 MB, since each edit still copied the text, and IME composition
+copied it again.
 
 Real input against WinUI (Reactor `TextBox`, wrapping) and Zed 1.32 (soft wrap), the same files,
 release, 1200x900 window, 2 runs, uncapped shaping (before the 8-worker cap). Startup to idle in
@@ -790,6 +822,10 @@ Roadmap:
 | Table/tree control (the Canvas details-control goal): header, keyed virtualized rows, fixed and fill columns, single selection, controlled sorting by header, column resize by dragging, horizontal scrolling, row invoke, UIA grid and table patterns, tree rows, autosize by double-clicking a divider done; next keyboard and UIA column resize | In progress |
 | Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
 | Task Manager sample: Processes page with groups, process tree, flat view, search, column chooser, Details page, End task and End process tree, Ctrl+Space pause (live, demo, and replay data) | Parity with the Reactor sample; under review |
+| Editor sample, stage 1: one reliable file (`crates/samples/ui/editor`): open, edit, Save and Save As, dirty state, close with save, don't save, or cancel, encoding and line endings kept, unsupported data rejected, failures keep edits, changes by other programs noticed at save | Done; live check pending |
+| Editor stage 2: find and replace, caret and selection queries and commands, line and column status, wrap on and off (needs a `TextField` caret and selection API) | Next |
+| Editor stage 3: two documents with undo, selection, caret, and scroll kept when switching, without hidden editor trees (an app-owned document or session type) | Planned |
+| Editor stage 4: measured scale (prose, many short lines, one huge line, non-ASCII, mixed endings) and native behavior against Notepad | Planned |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |

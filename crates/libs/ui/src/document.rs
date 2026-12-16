@@ -1,12 +1,19 @@
 use super::*;
+use std::rc::Weak;
 
 /// Text shaped one paragraph at a time, so an edit reshapes only the paragraphs it touches and
 /// drawing and queries visit only the paragraphs they need. Offsets are UTF-8 byte offsets into
 /// [`text`](Self::text), and positions are relative to the document origin, with paragraphs
 /// stacked from the top.
+///
+/// Paragraphs are grouped in chunks whose offsets and positions are relative to the chunk, so a
+/// document made from an edit shares the chunks the edit leaves unchanged with the old one, and
+/// its cost follows the size of the edit rather than the number of paragraphs.
 pub(crate) struct Document {
-    text: String,
-    paragraphs: Vec<Paragraph>,
+    text: Rope,
+    chunks: Vec<Placed>,
+    /// The number of paragraphs.
+    count: usize,
     /// The underlined range, which an edit that keeps the text may still move.
     underline: Option<Range<usize>>,
     wrap: bool,
@@ -15,13 +22,18 @@ pub(crate) struct Document {
     line_height: f32,
     size: Vector2,
     text_system: TextSystem,
-    /// The paragraphs holding layouts, oldest first. Layouts take far more memory than the
-    /// text, so only the last [`CACHED`] are kept; the rest keep only their line metrics.
-    cached: RefCell<VecDeque<Rc<Shaped>>>,
+    /// The paragraphs holding layouts, oldest first, shared by the documents made from one
+    /// another. Layouts take far more memory than the text, so only the last [`CACHED`] are
+    /// kept; the rest keep only their line metrics.
+    cached: Rc<RefCell<VecDeque<Weak<Shaped>>>>,
 }
 
 /// How many paragraph layouts a document keeps: more than fit in a window.
 const CACHED: usize = 256;
+
+/// How many paragraphs a chunk holds: an edit rebuilds the chunks it touches, and a document is
+/// placed one chunk at a time.
+const PARAGRAPHS: usize = 256;
 
 /// A paragraph: its text runs to and includes a newline, except for the last paragraph, which
 /// has none and may be empty.
@@ -30,6 +42,25 @@ pub(crate) struct Paragraph {
     pub start: usize,
     pub top: f32,
     pub shaped: Rc<Shaped>,
+}
+
+/// Consecutive paragraphs, with starts and tops relative to the first.
+struct Chunk {
+    paragraphs: Vec<Paragraph>,
+    /// The length of the text of its paragraphs.
+    len: usize,
+    height: f32,
+    /// The width of its widest paragraph.
+    width: f32,
+}
+
+/// A chunk where a document places it.
+struct Placed {
+    chunk: Rc<Chunk>,
+    /// The index of its first paragraph.
+    first: usize,
+    start: usize,
+    top: f32,
 }
 
 pub(crate) struct Shaped {
@@ -61,12 +92,37 @@ pub(crate) struct LineIndex {
 
 /// Whether a paragraph break ends at `end`. A carriage return followed by a line feed is one
 /// break.
-fn break_before(text: &str, end: usize) -> bool {
-    match text[..end].chars().next_back() {
-        Some('\r') => !text[end..].starts_with('\n'),
+fn break_before(text: &Rope, end: usize) -> bool {
+    match text.char_before(end) {
+        Some('\r') => text.char_after(end) != Some('\n'),
         Some(ch) => is_newline(ch),
         None => false,
     }
+}
+
+/// The offsets in `range` after each paragraph break: a newline, or a carriage return not
+/// followed by a line feed.
+fn breaks(text: &Rope, range: Range<usize>) -> impl Iterator<Item = usize> + '_ {
+    let mut base = range.start;
+    text.chunks_in(range).flat_map(move |chunk| {
+        let start = base;
+        base += chunk.len();
+        let bytes = chunk.as_bytes();
+        // A rope piece holds whole characters, so a character's bytes are in one chunk.
+        bytes.iter().enumerate().filter_map(move |(index, byte)| {
+            let breaks = match byte {
+                b'\n' => true,
+                b'\r' => match bytes.get(index + 1) {
+                    Some(next) => *next != b'\n',
+                    None => text.char_after(start + index + 1) != Some('\n'),
+                },
+                0x85 => index >= 1 && bytes[index - 1] == 0xC2,
+                0xA8 | 0xA9 => index >= 2 && bytes[index - 2] == 0xE2 && bytes[index - 1] == 0x80,
+                _ => false,
+            };
+            breaks.then_some(start + index + 1)
+        })
+    })
 }
 
 pub(crate) fn is_newline(ch: char) -> bool {
@@ -83,12 +139,44 @@ impl Paragraph {
     }
 }
 
+/// Groups paragraphs with absolute starts into chunks of about [`PARAGRAPHS`]; `end` is where
+/// the last one ends.
+fn chunks(paragraphs: Vec<(usize, Rc<Shaped>)>, end: usize) -> Vec<Rc<Chunk>> {
+    let count = paragraphs.len().div_ceil(PARAGRAPHS);
+    let mut paragraphs = paragraphs.into_iter().peekable();
+    let mut chunks = Vec::with_capacity(count);
+    for index in 0..count {
+        let take = paragraphs.len() / (count - index);
+        let first = paragraphs.peek().unwrap().0;
+        let (mut top, mut width) = (0.0, 0.0f32);
+        let mut held = Vec::with_capacity(take);
+        for (start, shaped) in paragraphs.by_ref().take(take) {
+            let height = shaped.height;
+            width = width.max(shaped.width);
+            held.push(Paragraph {
+                start: start - first,
+                top,
+                shaped,
+            });
+            top += height;
+        }
+        let len = paragraphs.peek().map_or(end, |next| next.0) - first;
+        chunks.push(Rc::new(Chunk {
+            paragraphs: held,
+            len,
+            height: top,
+            width,
+        }));
+    }
+    chunks
+}
+
 impl Document {
     /// Shapes `text`, underlining `underline`, and reusing the paragraphs of `old` whose text and
     /// underline are unchanged and that lay out the same way at `width`.
     pub fn new(
         old: Option<&Self>,
-        text: String,
+        text: Rope,
         underline: Option<Range<usize>>,
         wrap: bool,
         width: f32,
@@ -100,16 +188,14 @@ impl Document {
         );
         let rewrap = wrap.then_some(line_height);
         let old = old.filter(|old| old.wrap == wrap);
-        let (prefix, suffix) = match old {
+        let same_width = old.is_some_and(|old| old.width == width);
+        let (head, tail) = match old {
             Some(old) => old.reusable(&text, underline.as_ref()),
-            None => (&[][..], &[][..]),
+            None => (0, 0),
         };
         // A paragraph laid out as one line no wider than the box lays out the same way in it.
-        let fits = |p: &Paragraph| {
-            old.is_some_and(|old| old.width == width)
-                || !wrap
-                || p.lines().len() == 1 && p.shaped.width <= width
-        };
+        let fits =
+            |p: &Paragraph| same_width || !wrap || p.lines().len() == 1 && p.shaped.width <= width;
         let reuse = |p: &Paragraph, start: usize| {
             let shaped = if fits(p) {
                 Some(p.shaped.clone())
@@ -119,35 +205,90 @@ impl Document {
             (start, shaped)
         };
 
+        let old_count = old.map_or(0, |old| old.count);
+        let removed = old_count - tail;
         let shift = text.len() as isize - old.map_or(0, |old| old.text.len() as isize);
-        let middle_end = suffix
-            .first()
-            .map_or(text.len(), |p| p.start.wrapping_add_signed(shift));
-        let mut start = old.map_or(0, |old| old.end_of(prefix.len()));
-        let mut layout: Vec<_> = prefix.iter().map(|p| reuse(p, p.start)).collect();
-        layout.push((start, None));
-        for ch in text[start..middle_end].chars() {
-            start += ch.len_utf8();
-            if break_before(&text, start) {
-                layout.push((start, None));
-            }
+        let moved = |old: &Self, index: usize| old.start(index).wrapping_add_signed(shift);
+        let middle_end = old
+            .filter(|_| tail > 0)
+            .map_or(text.len(), |old| moved(old, removed));
+        let start = old.map_or(0, |old| old.end_of(head));
+        let mut middle = vec![(start, None)];
+        middle.extend(breaks(&text, start..middle_end).map(|start| (start, None)));
+        if tail > 0 {
+            middle.pop();
         }
-        if !suffix.is_empty() {
-            layout.pop();
-        }
-        layout.extend(
-            suffix
-                .iter()
-                .map(|p| reuse(p, p.start.wrapping_add_signed(shift))),
-        );
 
-        let end = |index: usize| layout.get(index + 1).map_or(text.len(), |next| next.0);
-        let texts: Vec<_> = (0..layout.len())
+        // The old chunks holding changed paragraphs are rebuilt, with a neighbor if they would
+        // be small. At another width every chunk is.
+        let rebuilt = match old {
+            None => 0..0,
+            Some(old) if !same_width => 0..old.chunks.len(),
+            Some(old) => {
+                let first = old.chunk_of(head);
+                let last = if removed > head {
+                    old.chunk_of(removed - 1)
+                } else {
+                    first
+                };
+                let mut rebuilt = first..last + 1;
+                let held = |range: &Range<usize>| {
+                    let held = old.chunks[range.clone()].iter();
+                    held.map(|placed| placed.chunk.paragraphs.len())
+                        .sum::<usize>()
+                };
+                while held(&rebuilt) + middle.len() - (removed - head) < PARAGRAPHS / 2 {
+                    if rebuilt.end < old.chunks.len() {
+                        rebuilt.end += 1;
+                    } else if rebuilt.start > 0 {
+                        rebuilt.start -= 1;
+                    } else {
+                        break;
+                    }
+                }
+                rebuilt
+            }
+        };
+        let (from, to) = match old {
+            Some(old) => (
+                old.chunks
+                    .get(rebuilt.start)
+                    .map_or(0, |placed| placed.first),
+                old.chunks
+                    .get(rebuilt.end)
+                    .map_or(old.count, |placed| placed.first),
+            ),
+            None => (0, 0),
+        };
+        let mut layout = Vec::new();
+        if let Some(old) = old {
+            layout.extend((from..head).map(|index| {
+                let p = old.paragraph(index);
+                reuse(&p, p.start)
+            }));
+        }
+        layout.extend(middle);
+        if let Some(old) = old {
+            layout.extend(
+                (removed.max(from)..to)
+                    .map(|index| reuse(&old.paragraph(index), moved(old, index))),
+            );
+        }
+        let layout_end = old
+            .filter(|_| to < old_count)
+            .map_or(text.len(), |old| moved(old, to));
+
+        let end = |index: usize| layout.get(index + 1).map_or(layout_end, |next| next.0);
+        let slices: Vec<_> = (0..layout.len())
             .filter(|&index| layout[index].1.is_none())
             .map(|index| {
                 let (start, end) = (layout[index].0, end(index));
-                (&text[start..end], runs(underline.as_ref(), start, end))
+                (text.slice(start..end), runs(underline.as_ref(), start, end))
             })
+            .collect();
+        let texts: Vec<_> = slices
+            .iter()
+            .map(|(text, runs)| (&**text, runs.clone()))
             .collect();
         // A large batch keeps only line metrics, so its layouts are released as it is shaped.
         let shape = shape(wrap, width);
@@ -169,80 +310,128 @@ impl Document {
                 .collect()
         };
         drop(texts);
+        drop(slices);
+
+        // The newly shaped layouts are the newest.
+        let cached = old.map_or_else(Rc::default, |old| old.cached.clone());
         let mut shaped = shaped.into_iter();
-        let mut fresh = VecDeque::new();
-        let mut cached = VecDeque::new();
-        let mut paragraphs: Vec<_> = layout
+        let paragraphs: Vec<_> = layout
             .into_iter()
             .map(|(start, reused)| {
-                let (shaped, queue) = match reused {
-                    Some(reused) => (reused, &mut cached),
-                    None => (Rc::new(shaped.next().unwrap()), &mut fresh),
-                };
-                if shaped.layout.borrow().is_some() {
-                    queue.push_back(shaped.clone());
-                }
-                Paragraph {
-                    start,
-                    top: 0.0,
-                    shaped,
-                }
+                let shaped = reused.unwrap_or_else(|| {
+                    let shaped = Rc::new(shaped.next().unwrap());
+                    if shaped.layout.borrow().is_some() {
+                        cached.borrow_mut().push_back(Rc::downgrade(&shaped));
+                    }
+                    shaped
+                });
+                (start, shaped)
             })
             .collect();
-        // The newly shaped layouts are the newest.
-        cached.append(&mut fresh);
-        release(&mut cached);
+        release(&mut cached.borrow_mut());
 
-        let mut top = 0.0;
-        let mut widest = 0.0f32;
-        for paragraph in &mut paragraphs {
-            paragraph.top = top;
-            top += paragraph.height();
-            widest = widest.max(paragraph.shaped.width);
-        }
+        let fresh = chunks(paragraphs, layout_end);
+        let kept = |range: Range<usize>| {
+            old.into_iter()
+                .flat_map(move |old| old.chunks[range.clone()].iter())
+                .map(|placed| placed.chunk.clone())
+        };
+        let all = kept(0..rebuilt.start)
+            .chain(fresh)
+            .chain(kept(rebuilt.end..old.map_or(0, |old| old.chunks.len())));
+        let (mut first, mut start, mut top, mut widest) = (0, 0, 0.0, 0.0f32);
+        let chunks: Vec<_> = all
+            .map(|chunk| {
+                let placed = Placed {
+                    first,
+                    start,
+                    top,
+                    chunk,
+                };
+                first += placed.chunk.paragraphs.len();
+                start += placed.chunk.len;
+                top += placed.chunk.height;
+                widest = widest.max(placed.chunk.width);
+                placed
+            })
+            .collect();
+        debug_assert_eq!(start, text.len());
 
         Self {
             text,
-            paragraphs,
+            chunks,
+            count: first,
             underline,
             wrap,
             width,
             line_height,
             size: Vector2::new(widest, top),
             text_system: text_system.clone(),
-            cached: RefCell::new(cached),
+            cached,
         }
+    }
+
+    /// The paragraphs, placed in the document.
+    #[cfg(test)]
+    pub fn paragraphs(&self) -> Vec<Paragraph> {
+        (0..self.count).map(|index| self.paragraph(index)).collect()
     }
 
     /// How many paragraphs hold layouts.
     #[cfg(test)]
     pub fn layouts(&self) -> usize {
-        let held = self.paragraphs.iter();
+        let held = self.paragraphs().into_iter();
         held.filter(|p| p.shaped.layout.borrow().is_some()).count()
     }
 
     /// Whether a paragraph holds its layout.
     #[cfg(test)]
     pub fn holds_layout(&self, index: usize) -> bool {
-        self.paragraphs[index].shaped.layout.borrow().is_some()
+        self.paragraph(index).shaped.layout.borrow().is_some()
     }
 
     /// Whether a paragraph's lines were wrapped from its break opportunities rather than shaped.
     #[cfg(test)]
     pub fn rewrapped(&self, index: usize) -> bool {
-        let shaped = &self.paragraphs[index].shaped;
+        let shaped = self.paragraph(index).shaped;
         shaped.rewrap.is_some() && shaped.layout.borrow().is_none()
+    }
+
+    /// How many chunks the paragraphs are grouped in.
+    #[cfg(test)]
+    pub fn chunk_count(&self) -> usize {
+        self.chunks.len()
+    }
+
+    /// The paragraph count of the smallest chunk.
+    #[cfg(test)]
+    pub fn smallest_chunk(&self) -> usize {
+        let sizes = self
+            .chunks
+            .iter()
+            .map(|placed| placed.chunk.paragraphs.len());
+        sizes.min().unwrap_or(0)
+    }
+
+    /// Whether two documents share the chunk holding a paragraph.
+    #[cfg(test)]
+    pub fn shares_chunk(&self, other: &Self, index: usize) -> bool {
+        let chunk = &self.chunks[self.chunk_of(index)].chunk;
+        other
+            .chunks
+            .iter()
+            .any(|placed| Rc::ptr_eq(&placed.chunk, chunk))
     }
 
     /// The layout of a paragraph, shaping it again if it was released.
     pub fn layout(&self, index: usize) -> Rc<TextLine> {
-        let shaped = &self.paragraphs[index].shaped;
+        let shaped = self.paragraph(index).shaped;
         if let Some(layout) = &*shaped.layout.borrow() {
             return layout.clone();
         }
-        let (start, end) = (self.paragraphs[index].start, self.end(index));
+        let (start, end) = (self.start(index), self.end(index));
         let layout = Rc::new(self.text_system.shape(
-            &self.text[start..end],
+            &self.text.slice(start..end),
             &shape(self.wrap, self.width),
             &runs(self.underline.as_ref(), start, end),
         ));
@@ -259,21 +448,16 @@ impl Document {
         );
         *shaped.layout.borrow_mut() = Some(layout.clone());
         let mut cached = self.cached.borrow_mut();
-        cached.push_back(shaped.clone());
+        cached.push_back(Rc::downgrade(&shaped));
         release(&mut cached);
         layout
     }
 
-    /// The paragraphs at the start and end of the document that `text` with `underline` leaves
+    /// How many paragraphs at the start and end of the document `text` with `underline` leaves
     /// unchanged.
-    fn reusable(
-        &self,
-        text: &str,
-        underline: Option<&Range<usize>>,
-    ) -> (&[Paragraph], &[Paragraph]) {
-        let old = self.text.as_bytes();
-        let new = text.as_bytes();
-        let mut prefix = common_prefix(old, new);
+    fn reusable(&self, text: &Rope, underline: Option<&Range<usize>>) -> (usize, usize) {
+        let (old, new) = (&self.text, text);
+        let mut prefix = old.common_prefix(new);
         let underlines = [self.underline.as_ref(), underline];
         for range in underlines.iter().flatten() {
             prefix = prefix.min(range.start);
@@ -281,20 +465,20 @@ impl Document {
 
         // A paragraph before the change keeps its offsets. It must end with its break, and a
         // carriage return at the change could join a line feed inserted after it.
-        let last = self.paragraphs.len() - 1;
-        let head = self.paragraphs[..last]
-            .iter()
-            .enumerate()
-            .take_while(|&(index, _)| {
-                let end = self.end(index);
-                end < prefix || end == prefix && !self.text[..end].ends_with('\r')
-            })
-            .count();
+        let last = self.count - 1;
+        let before = self.partition_point(|start, _, _| start < prefix);
+        let mut head = before.saturating_sub(1).min(last);
+        if head < last && self.end(head) == prefix && self.text.char_before(prefix) != Some('\r') {
+            head += 1;
+        }
 
         // The suffix is measured after the reused paragraphs rather than the common prefix,
         // which can extend into the next paragraph when a whole paragraph is removed.
         let kept = self.end_of(head);
-        let mut suffix = common_suffix(&old[kept..], &new[kept..]);
+        let mut suffix = old
+            .common_suffix(new)
+            .min(old.len() - kept)
+            .min(new.len() - kept);
         if let Some(range) = &self.underline {
             suffix = suffix.min(old.len() - range.end);
         }
@@ -303,20 +487,60 @@ impl Document {
         }
 
         // A paragraph after the change moves with the end of the text, and must still start a
-        // paragraph there.
+        // paragraph there. Only a paragraph starting within a character of the change can stop
+        // doing so, since the text before any later one is unchanged.
         let shift = new.len() as isize - old.len() as isize;
-        let tail = self.paragraphs[head..]
-            .iter()
-            .rev()
-            .take_while(|p| {
-                let start = p.start.wrapping_add_signed(shift);
-                p.start >= old.len() - suffix && (start == 0 || break_before(text, start))
-            })
-            .count();
-        (
-            &self.paragraphs[..head],
-            &self.paragraphs[self.paragraphs.len() - tail..],
-        )
+        let changed = old.len() - suffix;
+        let mut tail = self
+            .partition_point(|start, _, _| start < changed)
+            .max(head);
+        let mut index = tail;
+        while index < self.count && self.start(index) < changed + 4 {
+            let start = self.start(index).wrapping_add_signed(shift);
+            if start != 0 && !break_before(text, start) {
+                tail = index + 1;
+            }
+            index += 1;
+        }
+        (head, self.count - tail)
+    }
+
+    /// The index of the chunk holding a paragraph.
+    fn chunk_of(&self, index: usize) -> usize {
+        self.chunks.partition_point(|placed| placed.first <= index) - 1
+    }
+
+    /// A paragraph, placed in the document.
+    pub fn paragraph(&self, index: usize) -> Paragraph {
+        let placed = &self.chunks[self.chunk_of(index)];
+        let p = &placed.chunk.paragraphs[index - placed.first];
+        Paragraph {
+            start: placed.start + p.start,
+            top: placed.top + p.top,
+            shaped: p.shaped.clone(),
+        }
+    }
+
+    /// The number of paragraphs before the first for which `pred` is false, given each
+    /// paragraph's start, top, and height. `pred` must be true for a prefix of the paragraphs.
+    fn partition_point(&self, pred: impl Fn(usize, f32, f32) -> bool) -> usize {
+        let chunk = self.chunks.partition_point(|placed| {
+            let p = placed.chunk.paragraphs.last().unwrap();
+            pred(placed.start + p.start, placed.top + p.top, p.height())
+        });
+        let Some(placed) = self.chunks.get(chunk) else {
+            return self.count;
+        };
+        let paragraphs = &placed.chunk.paragraphs;
+        placed.first
+            + paragraphs
+                .partition_point(|p| pred(placed.start + p.start, placed.top + p.top, p.height()))
+    }
+
+    /// The offset of the first character of a paragraph.
+    fn start(&self, index: usize) -> usize {
+        let placed = &self.chunks[self.chunk_of(index)];
+        placed.start + placed.chunk.paragraphs[index - placed.first].start
     }
 
     /// The offset where the paragraphs after the first `count` start.
@@ -324,7 +548,7 @@ impl Document {
         count.checked_sub(1).map_or(0, |index| self.end(index))
     }
 
-    pub fn text(&self) -> &str {
+    pub fn text(&self) -> &Rope {
         &self.text
     }
 
@@ -333,51 +557,45 @@ impl Document {
         self.size
     }
 
-    pub fn paragraphs(&self) -> &[Paragraph] {
-        &self.paragraphs
-    }
-
     /// The offset after the last character of a paragraph.
     pub fn end(&self, index: usize) -> usize {
-        self.paragraphs
-            .get(index + 1)
-            .map_or(self.text.len(), |next| next.start)
+        if index + 1 < self.count {
+            self.start(index + 1)
+        } else {
+            self.text.len()
+        }
     }
 
     /// The paragraph holding the character at `offset`, or the last paragraph at the end.
-    fn paragraph_at(&self, offset: usize) -> usize {
-        self.paragraphs.partition_point(|p| p.start <= offset) - 1
+    pub fn paragraph_at(&self, offset: usize) -> usize {
+        self.partition_point(|start, _, _| start <= offset) - 1
     }
 
     /// The paragraphs that overlap the band between `top` and `bottom`.
     pub fn visible(&self, top: f32, bottom: f32) -> Range<usize> {
-        let first = self
-            .paragraphs
-            .partition_point(|p| p.top + p.height() <= top);
-        let last = self.paragraphs.partition_point(|p| p.top < bottom);
+        let first = self.partition_point(|_, y, height| y + height <= top);
+        let last = self.partition_point(|_, y, _| y < bottom);
         first..last.max(first)
     }
 
     /// The height of the first line.
     pub fn first_line_height(&self) -> f32 {
-        self.paragraphs[0]
-            .lines()
-            .first()
-            .map_or(0.0, |line| line.height)
+        let first = &self.chunks[0].chunk.paragraphs[0];
+        first.lines().first().map_or(0.0, |line| line.height)
     }
 
     /// Every line in text order.
     pub fn lines(&self) -> Vec<LineBox> {
-        (0..self.paragraphs.len())
+        (0..self.count)
             .flat_map(|paragraph| {
-                (0..self.paragraphs[paragraph].lines().len())
+                (0..self.paragraph(paragraph).lines().len())
                     .map(move |line| self.line(LineIndex { paragraph, line }))
             })
             .collect()
     }
 
     pub fn line(&self, index: LineIndex) -> LineBox {
-        let paragraph = &self.paragraphs[index.paragraph];
+        let paragraph = self.paragraph(index.paragraph);
         let line = &paragraph.lines()[index.line];
         LineBox {
             range: paragraph.start + line.range.start..paragraph.start + line.range.end,
@@ -390,10 +608,9 @@ impl Document {
     /// The first line whose bottom is below `y`, or the last line.
     pub fn line_at(&self, y: f32) -> LineIndex {
         let paragraph = self
-            .paragraphs
-            .partition_point(|p| p.top + p.height() <= y)
-            .min(self.paragraphs.len() - 1);
-        let p = &self.paragraphs[paragraph];
+            .partition_point(|_, top, height| top + height <= y)
+            .min(self.count - 1);
+        let p = self.paragraph(paragraph);
         let line = p
             .lines()
             .partition_point(|line| p.top + line.top + line.height <= y)
@@ -409,34 +626,34 @@ impl Document {
             });
         }
         let paragraph = index.paragraph.checked_sub(1)?;
-        let line = self.paragraphs[paragraph].lines().len() - 1;
+        let line = self.paragraph(paragraph).lines().len() - 1;
         Some(LineIndex { paragraph, line })
     }
 
     pub fn next_line(&self, index: LineIndex) -> Option<LineIndex> {
-        if index.line + 1 < self.paragraphs[index.paragraph].lines().len() {
+        if index.line + 1 < self.paragraph(index.paragraph).lines().len() {
             return Some(LineIndex {
                 line: index.line + 1,
                 ..index
             });
         }
         let paragraph = index.paragraph + 1;
-        (paragraph < self.paragraphs.len()).then_some(LineIndex { paragraph, line: 0 })
+        (paragraph < self.count).then_some(LineIndex { paragraph, line: 0 })
     }
 
     /// The caret at the leading or trailing edge of the character starting at `offset`. The
     /// leading edge of the end of the text is after the last character, on the last line.
     pub fn caret(&self, offset: usize, trailing: bool) -> Rect {
         let index = self.paragraph_at(offset);
-        let paragraph = &self.paragraphs[index];
+        let paragraph = self.paragraph(index);
         let rect = self.layout(index).caret(offset - paragraph.start, trailing);
         rect.offset(0.0, paragraph.top)
     }
 
     /// The caret offset nearest a point, as for [`Line::hit`].
     pub fn hit(&self, point: Vector2) -> (usize, bool) {
-        let index = self.paragraphs.partition_point(|p| p.top <= point.y).max(1) - 1;
-        let paragraph = &self.paragraphs[index];
+        let index = self.partition_point(|_, top, _| top <= point.y).max(1) - 1;
+        let paragraph = self.paragraph(index);
         let (offset, trailing) = self
             .layout(index)
             .hit(Vector2::new(point.x, point.y - paragraph.top));
@@ -449,9 +666,9 @@ impl Document {
         if range.is_empty() {
             return Vec::new();
         }
-        let first = self.paragraph_at(range.start);
         let mut rects = Vec::new();
-        for (index, paragraph) in self.paragraphs.iter().enumerate().skip(first) {
+        for index in self.paragraph_at(range.start)..self.count {
+            let paragraph = self.paragraph(index);
             if paragraph.start >= range.end {
                 break;
             }
@@ -473,11 +690,10 @@ impl Document {
     }
 
     fn clusters_of(&self, index: usize) -> Vec<Cluster> {
-        let paragraph = &self.paragraphs[index];
+        let start = self.start(index);
         let mut clusters = self.layout(index).clusters();
         for cluster in &mut clusters {
-            cluster.range =
-                paragraph.start + cluster.range.start..paragraph.start + cluster.range.end;
+            cluster.range = start + cluster.range.start..start + cluster.range.end;
         }
         clusters
     }
@@ -492,16 +708,21 @@ impl Document {
 
     /// The clusters ending after `offset`, nearest first.
     pub fn clusters_after(&self, offset: usize) -> impl Iterator<Item = Cluster> + '_ {
-        (self.paragraph_at(offset)..self.paragraphs.len())
+        (self.paragraph_at(offset)..self.count)
             .flat_map(|index| self.clusters_of(index))
             .filter(move |cluster| cluster.range.end > offset)
     }
 }
 
-/// Releases the oldest layouts beyond [`CACHED`].
-fn release(cached: &mut VecDeque<Rc<Shaped>>) {
+/// Releases the oldest layouts beyond [`CACHED`], first forgetting paragraphs no document holds.
+fn release(cached: &mut VecDeque<Weak<Shaped>>) {
+    if cached.len() > CACHED {
+        cached.retain(|shaped| shaped.strong_count() > 0);
+    }
     while cached.len() > CACHED {
-        cached.pop_front().unwrap().layout.take();
+        if let Some(shaped) = cached.pop_front().unwrap().upgrade() {
+            shaped.layout.take();
+        }
     }
 }
 
@@ -510,40 +731,6 @@ fn shape(wrap: bool, width: f32) -> Shape<'static> {
     shape.wrap = wrap;
     shape.width = width;
     shape
-}
-
-/// Bytes compared at a time, so long common runs compare with `memcmp`.
-const CHUNK: usize = 256;
-
-/// The length of the longest common prefix of `a` and `b`.
-pub fn common_prefix(a: &[u8], b: &[u8]) -> usize {
-    let len = a.len().min(b.len());
-    let mut n = 0;
-    while n + CHUNK <= len && a[n..n + CHUNK] == b[n..n + CHUNK] {
-        n += CHUNK;
-    }
-    n + a[n..]
-        .iter()
-        .zip(&b[n..])
-        .take_while(|(a, b)| a == b)
-        .count()
-}
-
-/// The length of the longest common suffix of `a` and `b`.
-pub fn common_suffix(a: &[u8], b: &[u8]) -> usize {
-    let len = a.len().min(b.len());
-    let (a_end, b_end) = (a.len(), b.len());
-    let mut n = 0;
-    while n + CHUNK <= len && a[a_end - n - CHUNK..a_end - n] == b[b_end - n - CHUNK..b_end - n] {
-        n += CHUNK;
-    }
-    let (a, b) = (&a[..a_end - n], &b[..b_end - n]);
-    n + a
-        .iter()
-        .rev()
-        .zip(b.iter().rev())
-        .take_while(|(a, b)| a == b)
-        .count()
 }
 
 /// The underline of the paragraph between `start` and `end`, relative to it.

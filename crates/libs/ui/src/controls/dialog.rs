@@ -22,6 +22,7 @@ pub struct Dialog {
     title: String,
     content: Element,
     primary: Option<(String, Callback<()>)>,
+    secondary: Option<(String, Callback<()>)>,
     close: String,
     on_close: Option<Callback<()>>,
 }
@@ -33,6 +34,7 @@ pub fn dialog(title: impl Into<String>, content: impl Into<Element>) -> Dialog {
         title: title.into(),
         content: content.into(),
         primary: None,
+        secondary: None,
         close: "Close".into(),
         on_close: None,
     }
@@ -48,6 +50,13 @@ impl Dialog {
     /// Adds an accent button before the close button, invoking `callback` when clicked.
     pub fn primary_button(mut self, text: impl Into<String>, callback: Callback<()>) -> Self {
         self.primary = Some((text.into(), callback));
+        self
+    }
+
+    /// Adds a button between the primary and close buttons, invoking `callback` when clicked,
+    /// such as "Don't save" between "Save" and "Cancel".
+    pub fn secondary_button(mut self, text: impl Into<String>, callback: Callback<()>) -> Self {
+        self.secondary = Some((text.into(), callback));
         self
     }
 
@@ -72,6 +81,12 @@ impl From<Dialog> for Element {
                 .width(Length::Fill(1.0))
                 .child(label(text));
             buttons = buttons.child(primary_colors(pressable(primary, Some(callback))));
+        }
+        if let Some((text, callback)) = value.secondary {
+            let secondary = raised(row().justify(Align::Center))
+                .width(Length::Fill(1.0))
+                .child(label(text));
+            buttons = buttons.child(pressable(secondary, Some(callback)));
         }
         let close = raised(row().justify(Align::Center))
             .width(Length::Fill(1.0))
