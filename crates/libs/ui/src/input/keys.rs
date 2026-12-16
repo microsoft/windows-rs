@@ -264,6 +264,15 @@ impl Input {
                 {
                     self.focus_visible = true;
                     invoke_link(root, *id, self.focused_link, effects);
+                } else if let Some(Node {
+                    id,
+                    kind: NodeKind::List(list),
+                    ..
+                }) = focused
+                    && let Some(index) = list.selected.filter(|&index| index < list.count)
+                {
+                    self.focus_visible = true;
+                    invoke_row(root, *id, index, effects);
                 }
             }
             VirtualKey::Space => {
@@ -272,6 +281,54 @@ impl Input {
                 {
                     self.focus_visible = true;
                     self.pressed = Some(Press::Keyboard(node.id));
+                }
+            }
+            // A tree expands and collapses its selected row, or moves between parent and child.
+            VirtualKey::Left | VirtualKey::Right
+                if let Some(Node {
+                    id,
+                    kind: NodeKind::List(list),
+                    ..
+                }) = focused
+                    && list.tree.is_some() =>
+            {
+                self.focus_visible = true;
+                if let Some(index) = list.selected
+                    && let Some(item) = list.tree_item(index)
+                {
+                    let next = match (key, item.expanded) {
+                        (VirtualKey::Right, Some(false)) | (VirtualKey::Left, Some(true)) => {
+                            expand_row(list, index, key == VirtualKey::Right, effects);
+                            None
+                        }
+                        (VirtualKey::Right, Some(true)) => Some(index + 1).filter(|&child| {
+                            list.tree_item(child)
+                                .is_some_and(|child| child.depth > item.depth)
+                        }),
+                        (VirtualKey::Left, _) => list.tree_parent(index),
+                        _ => None,
+                    };
+                    if let Some(next) = next {
+                        select(root, *id, next, effects);
+                        effects
+                            .scroll
+                            .push((*id, Axis::Vertical, Scroll::Reveal(next)));
+                    }
+                }
+            }
+            // A list wider than its viewport scrolls horizontally.
+            VirtualKey::Left | VirtualKey::Right => {
+                if let Some(Node {
+                    id,
+                    kind: NodeKind::List(_),
+                    ..
+                }) = focused
+                {
+                    self.focus_visible = true;
+                    let lines = if key == VirtualKey::Left { -1.0 } else { 1.0 };
+                    effects
+                        .scroll
+                        .push((*id, Axis::Horizontal, Scroll::Lines(lines)));
                 }
             }
             VirtualKey::Up
@@ -288,9 +345,11 @@ impl Input {
                 ) = focused
                 {
                     self.focus_visible = true;
-                    if let Some(index) = navigate(list, node.bounds.height(), key) {
+                    if let Some(index) = navigate(list, key) {
                         select(root, node.id, index, effects);
-                        effects.scroll.push((node.id, Scroll::Reveal(index)));
+                        effects
+                            .scroll
+                            .push((node.id, Axis::Vertical, Scroll::Reveal(index)));
                     }
                 } else if let Some((_, content)) = popup
                     && matches!(key, VirtualKey::Up | VirtualKey::Down)
@@ -364,14 +423,14 @@ impl Input {
 }
 
 /// Moves a list selection with the keyboard, using the current layout.
-fn navigate(list: &ListState, viewport: f32, key: VirtualKey) -> Option<usize> {
+fn navigate(list: &ListState, key: VirtualKey) -> Option<usize> {
     let last = list.count.checked_sub(1)?;
     let page = if list.row_height > 0.0 {
-        ((viewport / list.row_height).floor() as usize).max(1)
+        ((list.viewport.height() / list.row_height).floor() as usize).max(1)
     } else {
         1
     };
-    let first_visible = list.visible(viewport).start;
+    let first_visible = list.visible().start;
     let index = match (key, list.selected) {
         (VirtualKey::Home, _) => 0,
         (VirtualKey::End, _) => last,
@@ -413,10 +472,18 @@ fn roving_stops(
         stops.extend(entry);
         return;
     }
+    // A list's header comes before the rows, which the list's own stop stands for.
+    let header = match &node.kind {
+        NodeKind::List(list) => list.header as usize,
+        _ => 0,
+    };
+    for child in &node.children[..header] {
+        roving_stops(child, focused, roving, stops);
+    }
     if node.is_focusable() {
         stops.push(node.id);
     }
-    for child in &node.children {
+    for child in &node.children[header..] {
         roving_stops(child, focused, roving, stops);
     }
 }

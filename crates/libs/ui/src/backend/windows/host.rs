@@ -674,6 +674,7 @@ fn set_cursor(cursor: Cursor) {
         Cursor::Arrow => IDC_ARROW,
         Cursor::IBeam => IDC_IBEAM,
         Cursor::Hand => IDC_HAND,
+        Cursor::ResizeHorizontal => IDC_SIZEWE,
     };
     unsafe { SetCursor(LoadCursorW(core::ptr::null_mut(), name)) };
 }
@@ -694,25 +695,30 @@ fn lparam_point(lparam: isize) -> POINT {
     }
 }
 
-/// Converts wheel rotation with the user's scroll setting, which is read for each message so
-/// changes apply without restarting.
-fn wheel(wparam: usize) -> Wheel {
+/// Converts wheel rotation or tilt with the user's scroll setting, which is read for each
+/// message so changes apply without restarting. `setting` is `SPI_GETWHEELSCROLLLINES` for
+/// rotation or `SPI_GETWHEELSCROLLCHARS` for tilt.
+fn wheel(wparam: usize, setting: u32) -> Wheel {
     let notches = ((wparam >> 16) & 0xffff) as i16 as f32 / WHEEL_DELTA as f32;
     let mut lines = 3u32;
     unsafe {
-        SystemParametersInfoW(
-            SPI_GETWHEELSCROLLLINES as u32,
-            0,
-            (&mut lines as *mut u32).cast(),
-            0,
-        )
-        .ok()
-        .unwrap();
+        SystemParametersInfoW(setting, 0, (&mut lines as *mut u32).cast(), 0)
+            .ok()
+            .unwrap();
     }
     if lines == WHEEL_PAGESCROLL {
         Wheel::Pages(notches)
     } else {
         Wheel::Lines(notches * lines as f32)
+    }
+}
+
+/// Tilting the wheel right reports a positive delta, the opposite of rotation, which is positive
+/// toward the start.
+fn tilt(wheel: Wheel) -> Wheel {
+    match wheel {
+        Wheel::Lines(lines) => Wheel::Lines(-lines),
+        Wheel::Pages(pages) => Wheel::Pages(-pages),
     }
 }
 
@@ -1182,7 +1188,7 @@ enum Input {
     Event(Event),
     /// A position in client pixels.
     Move(POINT),
-    Wheel(POINT, Wheel),
+    Wheel(POINT, Wheel, Axis),
     Press {
         point: POINT,
         time: u32,
@@ -1263,10 +1269,22 @@ fn receive<C: Component>(
             return Some(1);
         }
         WM_MOUSEMOVE => (Some(0), Input::Move(lparam_point(lparam))),
-        WM_MOUSEWHEEL => {
+        WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {
             let mut point = lparam_point(lparam);
             unsafe { ScreenToClient(hwnd, &mut point).ok().unwrap() };
-            (Some(0), Input::Wheel(point, wheel(wparam)))
+            let input = if message == WM_MOUSEHWHEEL as u32 {
+                let amount = tilt(wheel(wparam, SPI_GETWHEELSCROLLCHARS as u32));
+                Input::Wheel(point, amount, Axis::Horizontal)
+            } else {
+                // Shift turns rotation into horizontal scrolling.
+                let axis = if wparam & MK_SHIFT as usize != 0 {
+                    Axis::Horizontal
+                } else {
+                    Axis::Vertical
+                };
+                Input::Wheel(point, wheel(wparam, SPI_GETWHEELSCROLLLINES as u32), axis)
+            };
+            (Some(0), input)
         }
         WM_MOUSELEAVE => (Some(0), Input::Event(Event::PointerLeave)),
         WM_LBUTTONDOWN => {
@@ -1424,9 +1442,14 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
         Input::Colors => apply_theme(host),
         Input::Event(event) => dispatch(host, id, hwnd, event),
         Input::Move(point) => dispatch(host, id, hwnd, Event::PointerMove(pointer(point))),
-        Input::Wheel(point, amount) => {
+        Input::Wheel(point, amount, axis) => {
             let point = pointer(point);
-            dispatch(host, id, hwnd, Event::Wheel { point, amount });
+            let event = Event::Wheel {
+                point,
+                amount,
+                axis,
+            };
+            dispatch(host, id, hwnd, event);
         }
         Input::Press { point, time, shift } => {
             let clicks = unsafe {

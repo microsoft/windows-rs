@@ -278,6 +278,8 @@ fn actions_go_through_the_same_paths_as_input() {
         tree.nodes[rows.children[0]].role,
         Some(Role::ListItem(false))
     );
+    // Rows of a list without an invoke handler do not open.
+    assert!(!tree.nodes[rows.children[0]].invokable);
 
     // Elements that cannot take focus ignore requests for it.
     send(&mut ui, Event::FocusIn);

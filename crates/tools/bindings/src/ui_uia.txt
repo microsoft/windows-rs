@@ -1,6 +1,8 @@
 --out crates/libs/ui/src/backend/windows/uia/bindings.rs
 --implement
     Windows.Win32.IExpandCollapseProvider
+    Windows.Win32.IGridItemProvider
+    Windows.Win32.IGridProvider
     Windows.Win32.IInvokeProvider
     Windows.Win32.IRangeValueProvider
     Windows.Win32.IRawElementProviderFragment
@@ -12,11 +14,15 @@
     Windows.Win32.ISelectionProvider
     Windows.Win32.ITextProvider
     Windows.Win32.ITextRangeProvider
+    Windows.Win32.ITableItemProvider
+    Windows.Win32.ITableProvider
     Windows.Win32.IToggleProvider
     Windows.Win32.IValueProvider
 
 --filter
     Windows.Win32.IExpandCollapseProvider
+    Windows.Win32.IGridItemProvider
+    Windows.Win32.IGridProvider
     Windows.Win32.IInvokeProvider
     Windows.Win32.IRangeValueProvider
     Windows.Win32.IRawElementProviderFragment
@@ -28,6 +34,8 @@
     Windows.Win32.ISelectionProvider
     Windows.Win32.ITextProvider
     Windows.Win32.ITextRangeProvider
+    Windows.Win32.ITableItemProvider
+    Windows.Win32.ITableProvider
     Windows.Win32.IToggleProvider
     Windows.Win32.IValueProvider
     ClientToScreen
@@ -40,15 +48,20 @@
     NavigateDirection_PreviousSibling
     PostMessageW
     ProviderOptions_ServerSideProvider
+    RowOrColumnMajor_RowMajor
     ScrollAmount_LargeDecrement
     ScrollAmount_LargeIncrement
     ScrollAmount_NoAmount
     ScrollAmount_SmallDecrement
     ScrollAmount_SmallIncrement
+    UIA_LevelPropertyId
     UIA_PositionInSetPropertyId
     UIA_ScrollItemPatternId
     UIA_ScrollPatternId
     UIA_ScrollPatternNoScroll
+    UIA_ScrollHorizontallyScrollablePropertyId
+    UIA_ScrollHorizontalScrollPercentPropertyId
+    UIA_ScrollHorizontalViewSizePropertyId
     UIA_ScrollVerticallyScrollablePropertyId
     UIA_ScrollVerticalScrollPercentPropertyId
     UIA_ScrollVerticalViewSizePropertyId
@@ -71,6 +84,8 @@
     UIA_AutomationIdPropertyId
     UIA_ButtonControlTypeId
     UIA_CheckBoxControlTypeId
+    UIA_DataGridControlTypeId
+    UIA_DataItemControlTypeId
     UIA_ComboBoxControlTypeId
     UIA_ControlTypePropertyId
     UIA_E_ELEMENTNOTAVAILABLE
@@ -79,8 +94,12 @@
     UIA_ExpandCollapseExpandCollapseStatePropertyId
     UIA_ExpandCollapsePatternId
     UIA_FrameworkIdPropertyId
+    UIA_GridItemPatternId
+    UIA_GridPatternId
     UIA_GroupControlTypeId
     UIA_HasKeyboardFocusPropertyId
+    UIA_HeaderControlTypeId
+    UIA_HeaderItemControlTypeId
     UIA_HelpTextPropertyId
     UIA_HyperlinkControlTypeId
     UIA_ImageControlTypeId
@@ -108,6 +127,8 @@
     UIA_SelectionItemPatternId
     UIA_SliderControlTypeId
     UIA_TabControlTypeId
+    UIA_TableItemPatternId
+    UIA_TablePatternId
     UIA_TabItemControlTypeId
     UIA_Text_TextChangedEventId
     UIA_Text_TextSelectionChangedEventId

@@ -49,6 +49,8 @@ struct Options {
     exit: bool,
     /// Opens the Performance page on the logical-processor graphs.
     logical: bool,
+    /// Sorts processes by CPU usage, highest first.
+    sort_cpu: bool,
 }
 
 impl Options {
@@ -63,6 +65,7 @@ impl Options {
             frames: None,
             exit: false,
             logical: false,
+            sort_cpu: false,
         };
         while let Some(arg) = args.next() {
             match arg.as_str() {
@@ -76,6 +79,7 @@ impl Options {
                 "--frames" => options.frames = Some(args.next().unwrap().parse().unwrap()),
                 "--exit" => options.exit = true,
                 "--logical" => options.logical = true,
+                "--sort-cpu" => options.sort_cpu = true,
                 _ => panic!("unknown option: {arg}"),
             }
         }
@@ -285,6 +289,9 @@ impl Component for TaskManager {
             },
             color_scheme: ColorScheme::default(),
         };
+        if options.sort_cpu {
+            manager.model.sort_by(Column::Cpu);
+        }
         manager.acquire(context);
         manager
     }

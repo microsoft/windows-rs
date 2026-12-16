@@ -5,6 +5,25 @@ pub(crate) struct Scrollbar {
     pub track: Rect,
     pub thumb: Rect,
     pub max_offset: f64,
+    pub axis: Axis,
+}
+
+impl Scrollbar {
+    /// The start of the track and the start and end of the thumb along the axis.
+    pub(super) fn span(&self) -> (f32, f32, f32) {
+        match self.axis {
+            Axis::Horizontal => (self.track.left, self.thumb.left, self.thumb.right),
+            Axis::Vertical => (self.track.top, self.thumb.top, self.thumb.bottom),
+        }
+    }
+}
+
+/// A point's position along an axis.
+pub(super) fn along(axis: Axis, point: Vector2) -> f32 {
+    match axis {
+        Axis::Horizontal => point.x,
+        Axis::Vertical => point.y,
+    }
 }
 
 /// List geometry as it was submitted.
@@ -16,8 +35,11 @@ pub(crate) struct ListTarget {
     /// Device pixels per layout unit, to which row edges are rounded.
     pub scale: f32,
     pub count: usize,
+    /// The height of the region rows are shown in.
     pub viewport: f32,
+    pub width: f32,
     pub scrollbar: Option<Scrollbar>,
+    pub scrollbar_x: Option<Scrollbar>,
     /// The index of the first row built, and the keys of the rows built from it.
     pub first: usize,
     pub keys: Rc<[Key]>,
@@ -30,7 +52,8 @@ impl ListTarget {
     }
 
     pub(super) fn row_at(&self, point: Vector2) -> Option<usize> {
-        if self.row_height <= 0.0 {
+        // Rows scrolled under the header are not shown there.
+        if self.row_height <= 0.0 || point.y < self.top || point.y >= self.top + self.viewport {
             return None;
         }
         let y = (point.y - self.top) as f64 + self.offset;
@@ -53,9 +76,12 @@ impl ListTarget {
         (index < self.count).then_some(index)
     }
 
-    pub(super) fn on_scrollbar(&self, point: Vector2) -> bool {
-        self.scrollbar
-            .is_some_and(|scrollbar| contains(&scrollbar.track, point))
+    /// The scrollbar under a point.
+    pub(super) fn scrollbar_at(&self, point: Vector2) -> Option<Scrollbar> {
+        [self.scrollbar, self.scrollbar_x]
+            .into_iter()
+            .flatten()
+            .find(|scrollbar| contains(&scrollbar.track, point))
     }
 }
 
@@ -69,11 +95,18 @@ pub(crate) struct ScrollTarget {
 }
 
 impl ListTarget {
-    pub fn scroll(&self) -> ScrollTarget {
-        ScrollTarget {
-            viewport: self.viewport,
-            line: self.row_height as f64,
-            scrollbar: self.scrollbar,
+    pub fn scroll(&self, axis: Axis) -> ScrollTarget {
+        match axis {
+            Axis::Horizontal => ScrollTarget {
+                viewport: self.width,
+                line: theme::SCROLL_LINE as f64,
+                scrollbar: self.scrollbar_x,
+            },
+            Axis::Vertical => ScrollTarget {
+                viewport: self.viewport,
+                line: self.row_height as f64,
+                scrollbar: self.scrollbar,
+            },
         }
     }
 }
@@ -104,14 +137,6 @@ pub(crate) enum TargetKind {
     Context,
 }
 
-/// The pointer's shape.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Cursor {
-    Arrow,
-    IBeam,
-    Hand,
-}
-
 /// The caret offset in a submitted text layout nearest a point.
 pub(super) fn text_hit(layout: &Document, origin: Vector2, point: Vector2) -> (usize, bool) {
     layout.hit(Vector2::new(point.x - origin.x, point.y - origin.y))
@@ -123,6 +148,8 @@ pub(crate) struct Target {
     pub id: NodeId,
     pub bounds: Rect,
     pub kind: TargetKind,
+    /// The list row holding the target, which stays hovered while the pointer is over it.
+    pub row: Option<(NodeId, usize)>,
 }
 
 pub(crate) fn contains(rect: &Rect, point: Vector2) -> bool {

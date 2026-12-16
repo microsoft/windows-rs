@@ -265,7 +265,12 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                         Some(Role::CheckBox(on) | Role::Switch(on) | Role::MenuItem(Some(on))) => {
                             (UIA_ToggleToggleStatePropertyId, int(toggle_state(on)))
                         }
-                        Some(Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on)) => {
+                        Some(
+                            Role::RadioButton(on)
+                            | Role::Tab(on)
+                            | Role::ListItem(on)
+                            | Role::TableRow(on),
+                        ) => {
                             if on {
                                 _ = UiaRaiseAutomationEvent(
                                     provider(id).as_raw(),
@@ -298,18 +303,30 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                         changed(provider(id), UIA_ValueValuePropertyId, bstr(value));
                     }
                 }
-                AccessEvent::Scroll(id) => {
+                AccessEvent::Scroll(id, axis) => {
                     if let Some(scroll) = tree.get(id).and_then(|node| node.scroll) {
-                        let property = UIA_ScrollVerticalScrollPercentPropertyId;
-                        changed(provider(id), property, double(vertical_percent(scroll)));
+                        let property = match axis {
+                            Axis::Horizontal => UIA_ScrollHorizontalScrollPercentPropertyId,
+                            Axis::Vertical => UIA_ScrollVerticalScrollPercentPropertyId,
+                        };
+                        changed(provider(id), property, double(percent(scroll.axis(axis))));
                     }
                 }
-                AccessEvent::ScrollSize(id) => {
+                AccessEvent::ScrollSize(id, axis) => {
                     if let Some(scroll) = tree.get(id).and_then(|node| node.scroll) {
-                        let property = UIA_ScrollVerticalViewSizePropertyId;
-                        changed(provider(id), property, double(scroll.view));
-                        let property = UIA_ScrollVerticallyScrollablePropertyId;
-                        changed(provider(id), property, boolean(scroll.percent.is_some()));
+                        let scroll = scroll.axis(axis);
+                        let (view, scrollable) = match axis {
+                            Axis::Horizontal => (
+                                UIA_ScrollHorizontalViewSizePropertyId,
+                                UIA_ScrollHorizontallyScrollablePropertyId,
+                            ),
+                            Axis::Vertical => (
+                                UIA_ScrollVerticalViewSizePropertyId,
+                                UIA_ScrollVerticallyScrollablePropertyId,
+                            ),
+                        };
+                        changed(provider(id), view, double(scroll.view));
+                        changed(provider(id), scrollable, boolean(scroll.percent.is_some()));
                     }
                 }
                 AccessEvent::TextSelection(id) => {
@@ -559,6 +576,10 @@ implement_decl! {
         IScrollProvider,
         IScrollItemProvider,
         ISelectionProvider,
+        IGridProvider,
+        ITableProvider,
+        IGridItemProvider,
+        ITableItemProvider,
     ]
 }
 
@@ -568,7 +589,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
     }
 
     fn GetPatternProvider(&self, pattern: PATTERNID) -> Result<IUnknown> {
-        let (role, text, value, expanded, scroll) = self.with(|_, node| {
+        let (role, text, value, expanded, scroll, invokable, cell) = self.with(|_, node| {
             let text = node.text.is_some();
             (
                 node.role,
@@ -576,9 +597,13 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                 text || node.value.is_some(),
                 node.expanded.is_some(),
                 node.scroll.is_some(),
+                node.invokable,
+                node.cell.is_some(),
             )
         })?;
         let supported = pattern == UIA_ScrollItemPatternId
+            || invokable && pattern == UIA_InvokePatternId
+            || cell && (pattern == UIA_GridItemPatternId || pattern == UIA_TableItemPatternId)
             || scroll && pattern == UIA_ScrollPatternId
             || text && pattern == UIA_TextPatternId
             || value && pattern == UIA_ValuePatternId
@@ -595,12 +620,14 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                     Some(Role::Slider(_) | Role::ProgressBar(_)),
                     UIA_RangeValuePatternId
                 ) | (
-                    Some(Role::RadioButton(_) | Role::Tab(_) | Role::ListItem(_)),
+                    Some(
+                        Role::RadioButton(_) | Role::Tab(_) | Role::ListItem(_) | Role::TableRow(_)
+                    ),
                     UIA_SelectionItemPatternId,
                 ) | (
-                    Some(Role::List | Role::TabList | Role::ComboBox),
+                    Some(Role::List | Role::TabList | Role::ComboBox | Role::Table),
                     UIA_SelectionPatternId
-                )
+                ) | (Some(Role::Table), UIA_GridPatternId | UIA_TablePatternId)
             );
         if supported {
             Ok(self.to_interface())
@@ -633,6 +660,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                 int(position as i32)
             }
             UIA_SizeOfSetPropertyId if let Some((_, size)) = node.position => int(size as i32),
+            UIA_LevelPropertyId if let Some(level) = node.level => int(level as i32),
             _ => VARIANT::default(),
         })
     }
@@ -666,6 +694,11 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Menu) => UIA_MenuControlTypeId,
         Some(Role::MenuItem(_)) => UIA_MenuItemControlTypeId,
         Some(Role::Separator) => UIA_SeparatorControlTypeId,
+        // As WinUI and browsers expose a grid with selectable rows, and the cells in its rows.
+        Some(Role::Table) => UIA_DataGridControlTypeId,
+        Some(Role::TableRow(_) | Role::Cell) => UIA_DataItemControlTypeId,
+        Some(Role::Header) => UIA_HeaderControlTypeId,
+        Some(Role::ColumnHeader) => UIA_HeaderItemControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
         _ => UIA_ButtonControlTypeId,
     }
@@ -814,7 +847,9 @@ impl ISelectionItemProvider_Impl for Element_Impl {
 
     fn IsSelected(&self) -> Result<BOOL> {
         match self.role()? {
-            Some(Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on)) => Ok(on.into()),
+            Some(
+                Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on) | Role::TableRow(on),
+            ) => Ok(on.into()),
             _ => Err(Error::empty()),
         }
     }
@@ -839,7 +874,12 @@ impl ISelectionProvider_Impl for Element_Impl {
                 .filter(|item| {
                     matches!(
                         item.role,
-                        Some(Role::Tab(true) | Role::ListItem(true) | Role::RadioButton(true))
+                        Some(
+                            Role::Tab(true)
+                                | Role::ListItem(true)
+                                | Role::TableRow(true)
+                                | Role::RadioButton(true)
+                        )
                     )
                 })
                 .map(|item| item.id)
@@ -861,6 +901,102 @@ impl ISelectionProvider_Impl for Element_Impl {
     }
 }
 
+impl Element_Impl {
+    fn providers(&self, ids: Vec<NodeId>) -> Result<*mut SAFEARRAY> {
+        let providers: Vec<IRawElementProviderSimple> = ids
+            .into_iter()
+            .map(|id| Element::new(&self.shared, id).into())
+            .collect();
+        interfaces(&providers)
+    }
+
+    fn cell(&self) -> Result<(usize, usize)> {
+        self.with(|_, node| node.cell)?.ok_or_else(Error::empty)
+    }
+
+    fn grid(&self) -> Result<(usize, usize)> {
+        self.with(|_, node| node.grid)?.ok_or_else(Error::empty)
+    }
+}
+
+// Only built rows are exposed, so asking for a cell in a row outside the viewport fails as an
+// element that is not available.
+impl IGridProvider_Impl for Element_Impl {
+    fn GetItem(&self, row: i32, column: i32) -> Result<IRawElementProviderSimple> {
+        let (rows, columns) = self.grid()?;
+        let (Ok(row), Ok(column)) = (usize::try_from(row), usize::try_from(column)) else {
+            return Err(E_INVALIDARG.into());
+        };
+        if row >= rows || column >= columns {
+            return Err(E_INVALIDARG.into());
+        }
+        let cell = self.with(|tree, node| tree.table_cell(node.id, row, column))?;
+        let cell = cell.ok_or_else(not_available)?;
+        Ok(Element::new(&self.shared, cell).into())
+    }
+
+    fn RowCount(&self) -> Result<i32> {
+        Ok(self.grid()?.0 as i32)
+    }
+
+    fn ColumnCount(&self) -> Result<i32> {
+        Ok(self.grid()?.1 as i32)
+    }
+}
+
+impl ITableProvider_Impl for Element_Impl {
+    fn GetRowHeaders(&self) -> Result<*mut SAFEARRAY> {
+        self.providers(Vec::new())
+    }
+
+    fn GetColumnHeaders(&self) -> Result<*mut SAFEARRAY> {
+        let headers = self.with(|tree, node| tree.column_headers(node.id))?;
+        self.providers(headers)
+    }
+
+    fn RowOrColumnMajor(&self) -> Result<RowOrColumnMajor> {
+        Ok(RowOrColumnMajor_RowMajor)
+    }
+}
+
+impl IGridItemProvider_Impl for Element_Impl {
+    fn Row(&self) -> Result<i32> {
+        Ok(self.cell()?.0 as i32)
+    }
+
+    fn Column(&self) -> Result<i32> {
+        Ok(self.cell()?.1 as i32)
+    }
+
+    fn RowSpan(&self) -> Result<i32> {
+        Ok(1)
+    }
+
+    fn ColumnSpan(&self) -> Result<i32> {
+        Ok(1)
+    }
+
+    fn ContainingGrid(&self) -> Result<IRawElementProviderSimple> {
+        let table = self.with(|tree, node| tree.table_of(node.id))?;
+        Ok(Element::new(&self.shared, table.ok_or_else(Error::empty)?).into())
+    }
+}
+
+impl ITableItemProvider_Impl for Element_Impl {
+    fn GetRowHeaderItems(&self) -> Result<*mut SAFEARRAY> {
+        self.providers(Vec::new())
+    }
+
+    fn GetColumnHeaderItems(&self) -> Result<*mut SAFEARRAY> {
+        let (_, column) = self.cell()?;
+        let header = self.with(|tree, node| {
+            let table = tree.table_of(node.id)?;
+            tree.column_headers(table).get(column).copied()
+        })?;
+        self.providers(header.into_iter().collect())
+    }
+}
+
 impl IScrollItemProvider_Impl for Element_Impl {
     fn ScrollIntoView(&self) -> HRESULT {
         result(self.shared.act(self.id, Action::Reveal))
@@ -873,84 +1009,98 @@ impl Element {
     }
 }
 
-/// The vertical scroll percentage UI Automation reports, which is a sentinel for content that
-/// fits.
-fn vertical_percent(scroll: AccessScroll) -> f64 {
-    scroll.percent.unwrap_or(UIA_ScrollPatternNoScroll)
+/// The scroll percentage UI Automation reports, which is a sentinel for content that fits.
+fn percent(axis: AccessAxis) -> f64 {
+    axis.percent.unwrap_or(UIA_ScrollPatternNoScroll)
+}
+
+/// The scroll step for a UI Automation amount.
+fn step(amount: ScrollAmount) -> Result<Option<Scroll>> {
+    Ok(match amount {
+        ScrollAmount_NoAmount => None,
+        ScrollAmount_SmallDecrement => Some(Scroll::Lines(-1.0)),
+        ScrollAmount_SmallIncrement => Some(Scroll::Lines(1.0)),
+        ScrollAmount_LargeDecrement => Some(Scroll::Pages(-1.0)),
+        ScrollAmount_LargeIncrement => Some(Scroll::Pages(1.0)),
+        _ => return Err(E_INVALIDARG.into()),
+    })
+}
+
+impl Element_Impl {
+    /// Scrolls along each axis that has a step, after checking that every such axis scrolls.
+    fn scroll_axes(&self, steps: [(Axis, Option<Scroll>); 2]) -> HRESULT {
+        let scroll = match self.scroll() {
+            Ok(scroll) => scroll,
+            Err(error) => return error.code(),
+        };
+        if steps
+            .iter()
+            .any(|(axis, step)| step.is_some() && scroll.axis(*axis).percent.is_none())
+        {
+            return E_INVALIDOPERATION;
+        }
+        for (axis, step) in steps {
+            if let Some(step) = step {
+                let code = result(self.shared.act(self.id, Action::Scroll(axis, step)));
+                if code.is_err() {
+                    return code;
+                }
+            }
+        }
+        HRESULT(0)
+    }
 }
 
 impl IScrollProvider_Impl for Element_Impl {
     fn Scroll(&self, horizontal: ScrollAmount, vertical: ScrollAmount) -> HRESULT {
-        let scroll = match self.scroll() {
-            Ok(scroll) => scroll,
-            Err(error) => return error.code(),
-        };
-        let step = match vertical {
-            ScrollAmount_NoAmount => None,
-            ScrollAmount_SmallDecrement => Some(Scroll::Lines(-1.0)),
-            ScrollAmount_SmallIncrement => Some(Scroll::Lines(1.0)),
-            ScrollAmount_LargeDecrement => Some(Scroll::Pages(-1.0)),
-            ScrollAmount_LargeIncrement => Some(Scroll::Pages(1.0)),
-            _ => return E_INVALIDARG,
-        };
-        // Content scrolls only vertically.
-        if horizontal != ScrollAmount_NoAmount || step.is_some() && scroll.percent.is_none() {
-            return E_INVALIDOPERATION;
-        }
-        match step {
-            Some(step) => result(self.shared.act(self.id, Action::Scroll(step))),
-            None => HRESULT(0),
+        match (step(horizontal), step(vertical)) {
+            (Ok(horizontal), Ok(vertical)) => {
+                self.scroll_axes([(Axis::Horizontal, horizontal), (Axis::Vertical, vertical)])
+            }
+            (Err(error), _) | (_, Err(error)) => error.code(),
         }
     }
 
     fn SetScrollPercent(&self, horizontal: f64, vertical: f64) -> HRESULT {
-        let scroll = match self.scroll() {
-            Ok(scroll) => scroll,
-            Err(error) => return error.code(),
+        let percent = |value: f64| {
+            if value == UIA_ScrollPatternNoScroll {
+                Ok(None)
+            } else if (0.0..=100.0).contains(&value) {
+                Ok(Some(Scroll::Percent(value)))
+            } else {
+                Err(E_INVALIDARG)
+            }
         };
-        if horizontal != UIA_ScrollPatternNoScroll {
-            return E_INVALIDOPERATION;
+        match (percent(horizontal), percent(vertical)) {
+            (Ok(horizontal), Ok(vertical)) => {
+                self.scroll_axes([(Axis::Horizontal, horizontal), (Axis::Vertical, vertical)])
+            }
+            (Err(code), _) | (_, Err(code)) => code,
         }
-        if vertical == UIA_ScrollPatternNoScroll {
-            return HRESULT(0);
-        }
-        if !(0.0..=100.0).contains(&vertical) {
-            return E_INVALIDARG;
-        }
-        if scroll.percent.is_none() {
-            return E_INVALIDOPERATION;
-        }
-        result(
-            self.shared
-                .act(self.id, Action::Scroll(Scroll::Percent(vertical))),
-        )
     }
 
     fn HorizontalScrollPercent(&self) -> Result<f64> {
-        self.scroll()?;
-        Ok(UIA_ScrollPatternNoScroll)
+        Ok(percent(self.scroll()?.horizontal))
     }
 
     fn VerticalScrollPercent(&self) -> Result<f64> {
-        Ok(vertical_percent(self.scroll()?))
+        Ok(percent(self.scroll()?.vertical))
     }
 
     fn HorizontalViewSize(&self) -> Result<f64> {
-        self.scroll()?;
-        Ok(100.0)
+        Ok(self.scroll()?.horizontal.view)
     }
 
     fn VerticalViewSize(&self) -> Result<f64> {
-        Ok(self.scroll()?.view)
+        Ok(self.scroll()?.vertical.view)
     }
 
     fn HorizontallyScrollable(&self) -> Result<BOOL> {
-        self.scroll()?;
-        Ok(false.into())
+        Ok(self.scroll()?.horizontal.percent.is_some().into())
     }
 
     fn VerticallyScrollable(&self) -> Result<BOOL> {
-        Ok(self.scroll()?.percent.is_some().into())
+        Ok(self.scroll()?.vertical.percent.is_some().into())
     }
 }
 

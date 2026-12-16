@@ -66,6 +66,7 @@ pub(super) fn wheel(ui: &mut Ui<Rows>, amount: Wheel) {
         Event::Wheel {
             point: Vector2::new(100.0, 100.0),
             amount,
+            axis: Axis::Vertical,
         },
     );
 }

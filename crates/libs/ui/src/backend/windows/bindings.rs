@@ -195,6 +195,7 @@ pub const IACE_DEFAULT: i32 = 16;
 pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
 pub const IDC_HAND: windows_core::PCWSTR = windows_core::PCWSTR(32649 as _);
 pub const IDC_IBEAM: windows_core::PCWSTR = windows_core::PCWSTR(32513 as _);
+pub const IDC_SIZEWE: windows_core::PCWSTR = windows_core::PCWSTR(32644 as _);
 pub const ISC_SHOWUICOMPOSITIONWINDOW: u32 = 2147483648;
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -298,6 +299,7 @@ pub const SM_CXDOUBLECLK: i32 = 36;
 pub const SM_CYDOUBLECLK: i32 = 37;
 pub const SPI_GETCLIENTAREAANIMATION: i32 = 4162;
 pub const SPI_GETHIGHCONTRAST: i32 = 66;
+pub const SPI_GETWHEELSCROLLCHARS: i32 = 108;
 pub const SPI_GETWHEELSCROLLLINES: i32 = 104;
 pub const SWP_NOACTIVATE: i32 = 16;
 pub const SWP_NOMOVE: i32 = 2;
@@ -374,6 +376,7 @@ pub const WM_KEYUP: i32 = 257;
 pub const WM_KILLFOCUS: i32 = 8;
 pub const WM_LBUTTONDOWN: i32 = 513;
 pub const WM_LBUTTONUP: i32 = 514;
+pub const WM_MOUSEHWHEEL: i32 = 526;
 pub const WM_MOUSELEAVE: i32 = 675;
 pub const WM_MOUSEMOVE: i32 = 512;
 pub const WM_MOUSEWHEEL: i32 = 522;

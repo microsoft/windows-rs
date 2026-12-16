@@ -358,3 +358,57 @@ fn explicit_sizes_overflow_their_slot_clipped() {
     click_at(&mut ui, Vector2::new(50.0, 60.0));
     assert_eq!(ui.component().clicks, 2);
 }
+
+#[test]
+fn fill_children_keep_their_minimum_and_the_rest_share_what_remains() {
+    let mut ui = fixed(|vertical| {
+        let fill = |weight, min: f32| {
+            let child = row()
+                .width(Length::Fill(weight))
+                .height(Length::Fill(weight));
+            if vertical {
+                child.min_height(min)
+            } else {
+                child.min_width(min)
+            }
+        };
+        let (stack, width, height) = if vertical {
+            (column(), 40.0, 170.0)
+        } else {
+            (row(), 170.0, 40.0)
+        };
+        column()
+            .align(Align::Start)
+            .child(
+                stack
+                    .width(Length::Fixed(width))
+                    .height(Length::Fixed(height))
+                    .child(row().width(Length::Fixed(50.0)).height(Length::Fixed(50.0)))
+                    .child(fill(2.0, 0.0))
+                    .child(fill(1.0, 50.0))
+                    .child(fill(1.0, 0.0)),
+            )
+            .into()
+    });
+    for vertical in [false, true] {
+        ui.queue(vertical);
+        ui.update();
+        ui.prepare();
+        let stack = &ui.root(MAIN).children[0];
+        let length = |index: usize| {
+            let bounds = stack.children[index].bounds;
+            if vertical {
+                bounds.height()
+            } else {
+                bounds.width()
+            }
+        };
+        // Weights alone would give 60, 30, and 30 of the 120 left; the second keeps 50, and the
+        // others share the remaining 70 by weight.
+        assert_eq!(
+            (length(1), length(2), length(3)),
+            (47.0, 50.0, 23.0),
+            "{vertical}"
+        );
+    }
+}

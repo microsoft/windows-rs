@@ -265,7 +265,14 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             paint_field(painter, field, bounds, focused, hovered, node.enabled);
         }
         NodeKind::List(list) => {
-            paint_list(painter, node.id, list, bounds, &mut node.children);
+            paint_list(
+                painter,
+                node.id,
+                list,
+                bounds,
+                &mut node.children,
+                inherited,
+            );
             return;
         }
         NodeKind::Scroll(scroll) => {
@@ -400,7 +407,14 @@ fn focus_ring(painter: &Painter, bounds: Rect, radius: f32) {
     surface.stroke(inflate(bounds, 0.5), radius + 0.5, 1.0, palette.focus_inner);
 }
 
-fn paint_list(painter: &Painter, id: NodeId, list: &ListState, bounds: Rect, rows: &mut [Node]) {
+fn paint_list(
+    painter: &Painter,
+    id: NodeId,
+    list: &ListState,
+    bounds: Rect,
+    children: &mut [Node],
+    inherited: Inherited,
+) {
     let Painter {
         surface,
         palette,
@@ -411,8 +425,13 @@ fn paint_list(painter: &Painter, id: NodeId, list: &ListState, bounds: Rect, row
         .hovered_row
         .and_then(|(row_list, row)| (row_list == id).then_some(row));
     let realized = list.realized.clone().unwrap_or_default();
+    let (mut header, rows) = list.split_mut(children);
 
-    painter.clipped(bounds, &mut || {
+    if let Some(header) = &mut header {
+        let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
+        painter.clipped(band, &mut || paint_node(painter, header, inherited));
+    }
+    painter.clipped(list.viewport, &mut || {
         for (index, row) in realized.clone().zip(rows.iter_mut()) {
             let selected = list.selected == Some(index);
             let fill = match (selected, hovered == Some(index)) {
@@ -442,10 +461,13 @@ fn paint_list(painter: &Painter, id: NodeId, list: &ListState, bounds: Rect, row
             paint_node(painter, row, ROOT);
         }
 
-        if let Some(scrollbar) = list.scrollbar(bounds) {
+        if let Some(scrollbar) = list.scrollbar() {
             paint_scrollbar(painter, &scrollbar);
         }
     });
+    if let Some(scrollbar) = list.scrollbar_x() {
+        painter.clipped(bounds, &mut || paint_scrollbar(painter, &scrollbar));
+    }
 
     if input.shows_focus(id) {
         focus_ring(painter, bounds, theme::CORNER_RADIUS);

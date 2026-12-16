@@ -1,6 +1,7 @@
 use crate::Options;
 use crate::model::{
-    LogicalCpuObservation, MemoryObservation, ProcessorId, SECOND, Snapshot, SystemObservation,
+    Counters, LogicalCpuObservation, MemoryObservation, Observation, ProcessorId, SECOND, Snapshot,
+    SystemObservation,
 };
 use crate::system::Sampler;
 use std::fs::{File, OpenOptions};
@@ -93,14 +94,43 @@ fn read_snapshot(reader: &mut impl BufRead) -> Result<Option<Snapshot>, String> 
 }
 
 /// A synthetic snapshot one second after the previous one, with `processors` logical processors
-/// in groups of 64.
+/// in groups of 64 and 256 processes. Process CPU usage varies, so the order by CPU changes in
+/// every snapshot, and the last 16 processes exit and start again. The first six processes share
+/// a name, and so do the next three.
 pub fn demo(sequence: u64, processors: u32) -> Snapshot {
     let phase = sequence as f64 / 4.0;
+    let processes = (0..256u32)
+        .filter(|index| *index < 240 || !(sequence / 5 + u64::from(*index)).is_multiple_of(3))
+        .map(|index| {
+            let generation = if index >= 240 { sequence / 10 } else { 0 };
+            let pid = u64::from(index);
+            // Each interval adds at least 220,000 ticks, so the counter never decreases.
+            let ticks = sequence * (1_100_000 + (pid % 8) * 100_000)
+                + (sequence * 7 + pid * 13) % 23 * 40_000;
+            Observation {
+                pid: index * 4 + 100,
+                parent_pid: 0,
+                created: Some(1000 + pid + generation * 10_000),
+                name: match index {
+                    0..6 => "msedge.exe".into(),
+                    6..9 => "svchost.exe".into(),
+                    _ => format!("worker-{index:03}.exe"),
+                },
+                threads: 1 + index % 8,
+                sampled_at: sequence * SECOND,
+                cpu_ticks: Some(ticks),
+                working_set: Some((20 + (pid * 7 + sequence) % 400) * 1_048_576),
+                private_bytes: Some((30 + pid * 3) * 1_048_576),
+                unavailable: None,
+                counters: Counters::default(),
+            }
+        })
+        .collect();
     Snapshot {
         version: 3,
         sequence,
         processors,
-        processes: Vec::new(),
+        processes,
         system: Some(SystemObservation {
             sampled_at: sequence * SECOND,
             cpu_percent: (sequence > 1).then(|| 15.0 + (phase.sin() + 1.0) * 25.0),

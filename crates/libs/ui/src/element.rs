@@ -160,6 +160,23 @@ pub(crate) struct ListData {
     pub rows: RowBuilder,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
+    pub on_invoke: Option<Callback<usize>>,
+    pub tree: Option<TreeBuilder>,
+    pub on_expand: Option<Callback<(usize, bool)>>,
+    pub header: Option<Box<Element>>,
+}
+
+/// Describes the item at a row index of a list shown as a tree.
+pub(crate) type TreeBuilder = Rc<dyn Fn(usize) -> TreeItem>;
+
+/// Where a row of a list shown as a tree sits in the tree. Returned by the function given to
+/// [List::tree].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TreeItem {
+    /// The number of ancestors the item has: zero for a top-level item.
+    pub depth: usize,
+    /// Whether the item's children are shown, or None for an item without children.
+    pub expanded: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -186,8 +203,11 @@ pub(crate) struct StackProps {
     pub styles: Styles,
     pub on_click: Option<Callback<()>>,
     pub on_drag: Option<Callback<Drag>>,
+    pub expands_row: bool,
     pub roving: Option<Roving>,
     pub selected: bool,
+    pub focusable: bool,
+    pub cursor: Option<Cursor>,
 }
 
 impl StackProps {
@@ -201,14 +221,17 @@ impl StackProps {
             styles: Styles::default(),
             on_click: None,
             on_drag: None,
+            expands_row: false,
             roving: None,
             selected: false,
+            focusable: true,
+            cursor: None,
         }
     }
 
     /// Whether the stack has its own interaction state.
     pub fn is_interactive(&self) -> bool {
-        self.on_click.is_some() || self.on_drag.is_some()
+        self.on_click.is_some() || self.on_drag.is_some() || self.expands_row
     }
 }
 
@@ -587,9 +610,35 @@ impl Stack {
     /// the stack shows its pressed state and receives the pointer wherever it goes. Pointer
     /// presses on a stack with a drag handler do not click; Space and Enter still do.
     ///
-    /// Like [`on_click`](Self::on_click), a drag handler makes the stack take keyboard focus.
+    /// Like [`on_click`](Self::on_click), a drag handler makes the stack take keyboard focus,
+    /// unless it is not [`focusable`](Self::focusable).
     pub fn on_drag(mut self, callback: Callback<Drag>) -> Self {
         self.data.props.on_drag = Some(callback);
+        self
+    }
+
+    /// Makes clicking the stack expand or collapse the row of a [List::tree] that holds it,
+    /// such as the chevron beside the row's item. It is not focusable, since the list's Left and
+    /// Right keys expand and collapse the selected row.
+    pub fn expands_row(mut self) -> Self {
+        self.data.props.expands_row = true;
+        self.data.props.focusable = false;
+        self
+    }
+
+    /// Sets whether a stack with a click or drag handler takes keyboard focus; it does unless
+    /// this is `false`. A stack that does not is pointer-only, such as a handle for resizing
+    /// what the keyboard reaches another way: pressing it leaves focus where it is, and it is
+    /// not exposed to accessibility clients.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.data.props.focusable = focusable;
+        self
+    }
+
+    /// Sets the pointer's shape over the stack where it takes the pointer, and while it is
+    /// dragged.
+    pub fn cursor(mut self, cursor: Cursor) -> Self {
+        self.data.props.cursor = Some(cursor);
         self
     }
 
@@ -1290,6 +1339,8 @@ impl From<Window> for Element {
 ///
 /// Only the rows within the viewport are built and laid out, so cost follows the visible area
 /// rather than the row count. Give the list a `Fill` or `Fixed` size; it has no content size.
+/// A list with a [`header`](Self::header) also scrolls horizontally when the header is wider
+/// than the list.
 pub struct List {
     frame: Frame,
     data: ListData,
@@ -1312,6 +1363,44 @@ impl List {
     /// press on a row no longer built selects nothing. Key rows that can move or be removed.
     pub fn on_select(mut self, callback: Callback<usize>) -> Self {
         self.data.on_select = Some(callback);
+        self
+    }
+
+    /// Sets the handler invoked when the user opens a row: a double press on it, Enter on the
+    /// selected row, or assistive technology invoking it. A double press selects the row first;
+    /// it opens only if both presses hit the same row, by key.
+    pub fn on_invoke(mut self, callback: Callback<usize>) -> Self {
+        self.data.on_invoke = Some(callback);
+        self
+    }
+
+    /// Shows the rows as a tree that the application flattens: `item` describes the row at an
+    /// index, and the rows of an item's children follow it when it is expanded. The application
+    /// decides what is expanded, receiving requests through [`on_expand`](Self::on_expand).
+    ///
+    /// Right expands the selected row, or selects its first child if it is expanded. Left
+    /// collapses it, or selects its parent: the nearest row before it with a smaller depth.
+    /// Neither scrolls the list horizontally. Assistive technology sees each row's level and
+    /// expanded state.
+    pub fn tree(mut self, item: impl Fn(usize) -> TreeItem + 'static) -> Self {
+        self.data.tree = Some(Rc::new(item));
+        self
+    }
+
+    /// Sets the handler invoked with a row index and whether to expand it when the user expands
+    /// or collapses a row of a [`tree`](Self::tree): with the keyboard, by clicking an element
+    /// marked with [`Stack::expands_row`], or through assistive technology.
+    pub fn on_expand(mut self, callback: Callback<(usize, bool)>) -> Self {
+        self.data.on_expand = Some(callback);
+        self
+    }
+
+    /// Sets an element shown above the rows that stays in place as they scroll vertically. The
+    /// header is measured at the list's width, and the header and rows are laid out at the
+    /// greater of the two widths; when the header is wider, the list scrolls horizontally and
+    /// the header scrolls with the rows.
+    pub fn header(mut self, header: impl Into<Element>) -> Self {
+        self.data.header = Some(Box::new(header.into()));
         self
     }
 }
@@ -1341,6 +1430,10 @@ impl<C: Component> ViewContext<C> {
                 rows,
                 selected: None,
                 on_select: None,
+                on_invoke: None,
+                tree: None,
+                on_expand: None,
+                header: None,
             },
         }
     }

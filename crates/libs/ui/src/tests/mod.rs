@@ -26,6 +26,7 @@ mod menu;
 mod popup;
 mod scroll;
 mod scroll_access;
+mod table;
 mod text;
 mod text_access;
 mod time;
@@ -226,6 +227,7 @@ fn wheel_at(ui: &mut Ui<impl Component>, point: Vector2, lines: f32) {
         Event::Wheel {
             point,
             amount: Wheel::Lines(lines),
+            axis: Axis::Vertical,
         },
     );
     present(ui);

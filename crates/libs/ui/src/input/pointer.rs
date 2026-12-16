@@ -1,5 +1,15 @@
 use super::*;
 
+/// The pointer's shape, which a stack can set with [`Stack::cursor`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cursor {
+    Arrow,
+    IBeam,
+    Hand,
+    /// A double arrow pointing left and right, over an edge that resizes horizontally.
+    ResizeHorizontal,
+}
+
 /// The stage of a drag reported to [`Stack::on_drag`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DragPhase {
@@ -23,6 +33,13 @@ pub struct Drag {
     pub y: f32,
     pub width: f32,
     pub height: f32,
+    /// How far the pointer has moved since the press, whether or not the stack has moved.
+    pub dx: f32,
+    pub dy: f32,
+    /// The stack's size when it was pressed. Adding `dx` or `dy` resizes something by dragging
+    /// its edge.
+    pub start_width: f32,
+    pub start_height: f32,
 }
 
 impl Drag {
@@ -74,13 +91,15 @@ pub(super) fn has_drag(root: &Node, id: NodeId) -> bool {
     )
 }
 
-/// Reports a drag position relative to the stack's frame.
+/// Reports a drag position relative to the stack's frame, and the movement since the press
+/// relative to the press position and frame.
 pub(super) fn drag(
     root: &Node,
     id: NodeId,
     phase: DragPhase,
     frame: Rect,
     point: Vector2,
+    start: (Vector2, Rect),
     effects: &mut Effects,
 ) {
     if let Some(Node {
@@ -96,12 +115,17 @@ pub(super) fn drag(
     }) = root.find(id)
     {
         let callback = callback.clone();
+        let (start, start_frame) = start;
         let drag = Drag {
             phase,
             x: point.x - frame.left,
             y: point.y - frame.top,
             width: frame.width(),
             height: frame.height(),
+            dx: point.x - start.x,
+            dy: point.y - start.y,
+            start_width: start_frame.width(),
+            start_height: start_frame.height(),
         };
         effects.calls.push(Box::new(move || callback.call(drag)));
     }
@@ -109,21 +133,45 @@ pub(super) fn drag(
 
 pub(super) fn click(root: &Node, id: NodeId, effects: &mut Effects) {
     if let Some(Node {
-        kind:
-            NodeKind::Stack(
-                StackProps {
-                    on_click: Some(callback),
-                    ..
-                },
-                _,
-            ),
+        kind: NodeKind::Stack(props, _),
         ..
     }) = root.find(id)
     {
-        let callback = callback.clone();
-        effects.calls.push(Box::new(move || callback.call(())));
+        if let Some(callback) = props.on_click.clone() {
+            effects.calls.push(Box::new(move || callback.call(())));
+        }
+        if props.expands_row
+            && let Some((list, index)) = enclosing_row(root, id)
+        {
+            toggle_row(root, list, index, effects);
+        }
     }
     invoke_popups(root, id, effects);
+}
+
+/// The list and row index of the row holding an element.
+fn enclosing_row(root: &Node, id: NodeId) -> Option<(NodeId, usize)> {
+    let mut path = root.ancestors(id)?;
+    path.push(id);
+    path.into_iter().rev().find_map(|id| list_row(root, id))
+}
+
+/// Expands a collapsed row of a tree, or collapses an expanded one.
+fn toggle_row(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+    if let Some(NodeKind::List(list)) = root.find(id).map(|node| &node.kind)
+        && let Some(expanded) = list.tree_item(index).and_then(|item| item.expanded)
+    {
+        expand_row(list, index, !expanded, effects);
+    }
+}
+
+/// Asks the application to expand or collapse a row of a tree.
+pub(crate) fn expand_row(list: &ListState, index: usize, open: bool, effects: &mut Effects) {
+    if let Some(callback) = list.on_expand.clone() {
+        effects
+            .calls
+            .push(Box::new(move || callback.call((index, open))));
+    }
 }
 
 /// Invoking an element in a popup's anchor opens or closes the popup, unless a context request
@@ -168,6 +216,28 @@ pub(crate) fn select(root: &Node, id: NodeId, index: usize, effects: &mut Effect
         ..
     }) = root.find(id)
     {
+        let callback = callback.clone();
+        effects.calls.push(Box::new(move || callback.call(index)));
+    }
+}
+
+/// The handler that opens the rows of a list, if it has one.
+pub(crate) fn row_invoker(root: &Node, id: NodeId) -> Option<&Callback<usize>> {
+    match root.find(id) {
+        Some(Node {
+            kind:
+                NodeKind::List(ListState {
+                    on_invoke: Some(callback),
+                    ..
+                }),
+            ..
+        }) => Some(callback),
+        _ => None,
+    }
+}
+
+pub(crate) fn invoke_row(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+    if let Some(callback) = row_invoker(root, id) {
         let callback = callback.clone();
         effects.calls.push(Box::new(move || callback.call(index)));
     }

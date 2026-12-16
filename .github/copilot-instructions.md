@@ -302,13 +302,20 @@ Design rules:
   (cumulative rounding), and centering offsets are whole device pixels in both measure and
   arrange; desired sizes round up; edges snap. Arranged widths then equal measured widths, so text
   is not re-wrapped narrower. `Fixed` and minimum sizes are kept when the parent has less room and
-  clipped to the parent's slot (`Node::clip`: paint, hit targets, and UIA visible bounds).
+  clipped to the parent's slot (`Node::clip`: paint, hit targets, and UIA visible bounds). A `Fill`
+  child whose share is below its minimum keeps the minimum and the others share the rest
+  (`Fit::fill_shares`, the same in measure and arrange), as WinUI star sizing does.
   A label clips its text only when the layout is larger than the label, as WinUI does, so glyph
   ink that overhangs a layout that fits (italics) is drawn.
 - Input hit-tests the last submitted geometry. A list press records the drawn row's key and selects
   that key's current index (`Ui::current_row`), since the model can change first. Scroll views clip
   paint and hit targets, take the wheel innermost-first until a view reaches its end, and reveal
-  keyboard focus. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
+  keyboard focus. Scroll views are vertical; a list also scrolls horizontally when its pinned
+  header (`List::header`, children[0], tab stops before the rows) is wider than the list. Header
+  and rows share `offset_x`; a horizontal bar under the rows takes space, the vertical bar spans
+  only the rows. Shift+wheel and `WM_MOUSEHWHEEL` (sign flipped, `SPI_GETWHEELSCROLLCHARS`) and
+  Left/Right on a focused list scroll horizontally; revealing a rect that spans the viewport (a
+  row) keeps `offset_x`. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
   deactivation closes it; its content draws over everything and only the topmost popup takes input
   and Tab/arrow focus. Content is built only while open (`popup_with`; `popup` takes it built), so a
   closed ComboBox does not declare its options.
@@ -439,9 +446,11 @@ Design rules:
   invokes it, and a press invokes only on release over the same link. Wherever focus is set
   outside `input.rs` (popup open and restore), the link index must be set with it.
 - `Ui::cursor` reports the pointer shape: I-beam over fields and while drag-selecting, hand over
-  links, arrow elsewhere, `None` outside the window. The Windows host applies it on
-  `WM_SETCURSOR` (client area only) and after input and frames, since `WM_SETCURSOR` precedes the
-  move it belongs to and stops during capture.
+  links, a pressable stack's `Stack::cursor` over it and while it is dragged, arrow elsewhere,
+  `None` outside the window. The Windows host applies it on `WM_SETCURSOR` (client area only) and
+  after input and frames, since `WM_SETCURSOR` precedes the move it belongs to and stops during
+  capture. A stack with `focusable(false)` takes the pointer but not focus or a UIA role; pressing
+  it leaves focus where it is.
 - Accessibility (`accessibility` default feature): `src/access` builds a snapshot (roles, names,
   values, bounds, text) after each submitted frame, but only once a UIA client has asked; apps
   without a client pay nothing. The UIA provider in `backend/windows/uia` uses `implement_decl!` and
@@ -620,6 +629,45 @@ came from this workload: the deadline timer (a `SetTimer` deadline fired 5-30 ms
 early and then a whole period late; 150 samples at 100 ms took 19-21 s) and one message per
 sampling cycle (a timer message and a sample message painted every sample twice).
 
+Task Manager Processes page (`--processes` vs Reactor `--sort-cpu`, a replay of 600 samples of
+256 churning demo processes sorted by CPU, 1 ms interval, release, 144 DPI, quiet machine, 3 runs):
+
+| Case | Wall | CPU | Peak working set |
+| --- | --- | --- | --- |
+| windows-ui, Processes page | 10.4-10.5 s | 1.5-1.7 s | 50 MB |
+| windows-ui, Performance page, same replay | 10.3-10.4 s | 1.3-2.1 s | 53 MB |
+| Reactor, Processes page | 13.4-13.8 s | 14.0-14.5 s | 134-136 MB |
+
+windows-ui is bound by the 60 Hz display. The table's own cost is within the noise of the page
+without it; parsing each 83 KB snapshot and updating the model dominate. The table is a composite
+(`controls/table.rs`): one `TableColumns` builds the header and every row, so cells share column
+edges; rows are keyed list rows, so the offset holds and the selection follows its key under churn,
+and a declared selection does not scroll. Each column is a slot of its cell and a 12 DIP gap, the
+same in the header and the rows. A `Fixed` width includes the gap, so dragging the header gap (a
+pointer-only stack: `focusable(false)`, `Cursor::ResizeHorizontal`) sets the width from
+`Drag::start_width + dx` and the edge lands on the pointer at any scale. `Fill` columns absorb a
+resize, so the edge follows the pointer only when no `Fill` column comes before it; the sample
+uses fixed widths as Task Manager does. The header is the list's pinned header, and a `Fill` slot
+keeps `MIN_WIDTH + GAP`, so columns wider than the table scroll horizontally instead of shrinking.
+`List::on_invoke` opens a row on Enter, UIA Invoke, or a double press whose two presses hit the same
+row by key (`Input::row_press`; any other list press clears it), not by position, so a row that
+moved or scrolled between presses does not open. UIA sees a DataGrid (`Role::Table`) with a Header
+of HeaderItems and DataItem rows whose slots are cells (`Role::Cell`, GridItem and TableItem);
+`walk` turns a `ListItem` under a `Table` into `TableRow` and gives each cell its row position and
+its index among the row's cells. `IGridProvider::GetItem` finds only built rows and returns
+`UIA_E_ELEMENTNOTAVAILABLE` for others. The list costs O(visible rows): a 4-column table
+on WARP takes 0.15-0.2 ms per idle frame and about 0.35 ms per wheel or arrow-key frame from 1k to
+10M rows. Mapping a selected key back to an index in `view` is the application's O(n).
+`List::tree` makes the rows a flattened tree: each index has a `TreeItem` (depth, and
+`expanded` for rows with children), and `on_expand` asks the application to show or hide a row's
+children; the application owns the expanded set and the flattening. `TableColumns::tree_row`
+indents the first cell and puts a chevron in a pointer-only `Stack::expands_row` stack, which
+toggles its enclosing row through the same `on_expand` without selecting it. Right expands a
+collapsed row or selects its first child, Left collapses an expanded row or selects its parent;
+a tree list does not scroll horizontally with them. A row stays hovered while the pointer is over
+a pressable inside it. UIA sees the depth as `Level` and ExpandCollapse on rows with children.
+The sample groups processes by name; collapsing a group with a selected member selects the group.
+
 Risks and stress points. Reactor's churn concentrated in event lifetime and teardown, list
 reconciliation, controlled values, and dialogs/popups/windows (see the WinUI wishlist gist and the
 open Reactor issues). Drawing the controls removes the WinUI-owned half of each; the inherent half
@@ -713,9 +761,9 @@ Roadmap:
 | M11a: windows and lifecycle - close requests with placement and exit, in-window modal dialogs, declared multiple windows, teardown order | Done (owned windows later) |
 | M11b: live input fixtures - injected mouse, wheel, keyboard, and IME against `test-ui` (idle desktop), covering the host gaps above | Next |
 | M11c: app essentials - images, custom drawing, and grid layout, context menus, submenus, and menu bar, file dialogs (done), access keys, shadows | In progress |
-| Table/tree control (the Canvas details-control goal) | After M11 |
+| Table/tree control (the Canvas details-control goal): header, keyed virtualized rows, fixed and fill columns, single selection, controlled sorting by header, column resize by dragging, horizontal scrolling, row invoke, UIA grid and table patterns, tree rows done; next column autosize and keyboard resize | In progress |
 | Task Manager sample: Performance page (CPU overall and per logical processor, memory, replay and recording) | Done |
-| Task Manager sample: Processes page and the rest of a Task Manager replacement | With the table control |
+| Task Manager sample: Processes page grouped by name (live, demo, and replay data) and the rest of a Task Manager replacement | In progress |
 | Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After M11 |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring, startup shaping in the background | Later |
@@ -740,9 +788,9 @@ had just been linked. 16 relaunches with the same and earlier timing did not rep
 cause is unconfirmed.
 Known gaps: no popup or tooltip shadows, visited links, submenus opening on hover, menu bar access
 keys (Alt, F10, mnemonics), an open-state look on menu bar titles, fades for text field and list row
-states, or clipping of overflow along a stack's own direction; a `Fill` child can get less than its
-minimum, and a dialog keeps its 320 minimum width in a narrower window (clipped, not shrunk). Touch
-drag does not pan (pen and touch arrive as promoted mouse messages).
+states, or clipping of overflow along a stack's own direction; a dialog keeps its 320 minimum width
+in a narrower window (clipped, not shrunk). Touch drag does not pan (pen and touch arrive as
+promoted mouse messages).
 Element ids are window-wide `&'static str`s, so instances of one child component cannot give
 their elements distinct ids for focus requests and automation. Field state (undo, selection,
 scroll) lives in the retained node, so it lasts only while the field is declared: Notes loses a

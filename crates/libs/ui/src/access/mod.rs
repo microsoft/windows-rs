@@ -72,6 +72,18 @@ pub enum Role {
     MenuItem(Option<bool>),
     /// A line between groups of elements, such as menu items.
     Separator,
+    /// A list whose rows have cells in columns under a header, such as a [`table`](crate::table).
+    /// Its rows are exposed as [`TableRow`](Self::TableRow)s, and the cells in them are found by
+    /// row and column.
+    Table,
+    /// The row of column headers of a table.
+    Header,
+    /// The header of a table column, in the table's [`Header`](Self::Header).
+    ColumnHeader,
+    /// A row of a table, and whether it is selected.
+    TableRow(bool),
+    /// A cell of a table row. Its column is its position among the row's cells.
+    Cell,
 }
 
 impl Role {
@@ -87,6 +99,9 @@ impl Role {
                 | Self::ListItem(_)
                 | Self::Link
                 | Self::MenuItem(_)
+                | Self::ColumnHeader
+                | Self::TableRow(_)
+                | Self::Cell
         )
     }
 
@@ -103,6 +118,10 @@ impl Role {
                 | Self::ScrollView
                 | Self::MenuBar
                 | Self::Menu
+                | Self::Table
+                | Self::Header
+                | Self::TableRow(_)
+                | Self::Cell
         )
     }
 }
@@ -152,8 +171,8 @@ pub(crate) enum Action {
     Expand(bool),
     /// Scrolls the views and lists around an element to show it.
     Reveal,
-    /// Scrolls a list or scroll view.
-    Scroll(Scroll),
+    /// Scrolls a list or scroll view along an axis.
+    Scroll(Axis, Scroll),
 }
 
 impl Action {
@@ -163,16 +182,38 @@ impl Action {
     }
 }
 
-/// How far a list or scroll view is scrolled, for assistive technology.
+/// How far a list or scroll view is scrolled along each axis, for assistive technology.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct AccessScroll {
-    /// The offset as a percentage of the furthest offset, or `None` if the content fits.
-    pub percent: Option<f64>,
-    /// The viewport's height as a percentage of the content's.
-    pub view: f64,
+    pub horizontal: AccessAxis,
+    pub vertical: AccessAxis,
 }
 
 impl AccessScroll {
+    pub fn axis(&self, axis: Axis) -> AccessAxis {
+        match axis {
+            Axis::Horizontal => self.horizontal,
+            Axis::Vertical => self.vertical,
+        }
+    }
+}
+
+/// How far a viewport is scrolled along one axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct AccessAxis {
+    /// The offset as a percentage of the furthest offset, or `None` if the content fits.
+    pub percent: Option<f64>,
+    /// The viewport's length as a percentage of the content's.
+    pub view: f64,
+}
+
+impl AccessAxis {
+    /// Content that fits.
+    const FITS: Self = Self {
+        percent: None,
+        view: 100.0,
+    };
+
     fn new(offset: f64, viewport: f32, content: f64) -> Self {
         let max = content - viewport as f64;
         Self {
@@ -216,6 +257,14 @@ pub(crate) struct AccessNode {
     pub scroll: Option<AccessScroll>,
     /// A list row's position, from one, and the number of rows.
     pub position: Option<(usize, usize)>,
+    /// A list row that opens when invoked, or a column header that responds to clicks.
+    pub invokable: bool,
+    /// A table's row and column counts.
+    pub grid: Option<(usize, usize)>,
+    /// A table cell's row and column, from zero.
+    pub cell: Option<(usize, usize)>,
+    /// A tree row's level, from one for a top-level item.
+    pub level: Option<usize>,
 }
 
 impl AccessNode {
@@ -242,22 +291,25 @@ pub(crate) enum AccessEvent {
     Expanded(NodeId),
     /// The value of an element other than a text field changed.
     Value(NodeId),
-    /// A list or scroll view scrolled.
-    Scroll(NodeId),
+    /// A list or scroll view scrolled along an axis.
+    Scroll(NodeId, Axis),
     /// The part of a list's or scroll view's content in view changed size, or whether it can
-    /// scroll.
-    ScrollSize(NodeId),
+    /// scroll, along an axis.
+    ScrollSize(NodeId, Axis),
 }
 
 /// What a node's place in the tree says about it.
 #[derive(Clone, Copy)]
 enum Hint {
     None,
-    /// A list row: whether it is selected, its index, and the number of rows.
+    /// A list row: whether it is selected, its index, the number of rows, whether the list
+    /// opens rows, and where it sits if the list is a tree.
     Row {
         selected: bool,
         index: usize,
         count: usize,
+        invokable: bool,
+        tree: Option<TreeItem>,
     },
     /// Inside a popup's anchor, and whether the popup is open. Applies to the outermost exposed
     /// elements.
@@ -298,6 +350,10 @@ impl AccessTree {
             value: None,
             scroll: None,
             position: None,
+            invokable: false,
+            grid: None,
+            cell: None,
+            level: None,
         });
         tree.walk(root, 0, window, window, 0, Hint::None);
         // A focused element inside an atomic one is reported as the atomic one, and a focused
@@ -352,6 +408,23 @@ impl AccessTree {
         {
             role = None;
         }
+        let parent_role = self.nodes[parent].role;
+        if let (Some(Role::ListItem(selected)), Some(Role::Table)) = (role, parent_role) {
+            role = Some(Role::TableRow(selected));
+        }
+        // A cell's column is its position among the cells of its row.
+        let cell = match (role, parent_role) {
+            (Some(Role::Cell), Some(Role::TableRow(_))) => {
+                let row = &self.nodes[parent];
+                let column = row
+                    .children
+                    .iter()
+                    .filter(|&&index| self.nodes[index].role == Some(Role::Cell))
+                    .count();
+                row.position.map(|(position, _)| (position - 1, column))
+            }
+            _ => None,
+        };
         let combo = match (&node.kind, role) {
             (NodeKind::Popup(state), Some(Role::ComboBox)) => Some(state.open),
             _ => None,
@@ -404,24 +477,52 @@ impl AccessTree {
                         .or(combo)
                         .or(match hint {
                             Hint::Anchor(open) => Some(open),
+                            Hint::Row {
+                                tree: Some(item), ..
+                            } => item.expanded,
                             _ => None,
                         }),
                     value: node.access.as_ref().and_then(|access| access.value.clone()),
                     scroll: match &node.kind {
-                        NodeKind::List(list) => Some(AccessScroll::new(
-                            list.offset,
-                            node.bounds.height(),
-                            list.content_height(),
-                        )),
-                        NodeKind::Scroll(scroll) => Some(AccessScroll::new(
-                            scroll.offset,
-                            node.bounds.height(),
-                            scroll.extent as f64,
-                        )),
+                        NodeKind::List(list) => Some(AccessScroll {
+                            horizontal: AccessAxis::new(
+                                list.offset_x,
+                                list.viewport.width(),
+                                list.extent_x as f64,
+                            ),
+                            vertical: AccessAxis::new(
+                                list.offset,
+                                list.viewport.height(),
+                                list.content_height(),
+                            ),
+                        }),
+                        NodeKind::Scroll(scroll) => Some(AccessScroll {
+                            horizontal: AccessAxis::FITS,
+                            vertical: AccessAxis::new(
+                                scroll.offset,
+                                node.bounds.height(),
+                                scroll.extent as f64,
+                            ),
+                        }),
                         _ => None,
                     },
                     position: match hint {
                         Hint::Row { index, count, .. } => Some((index + 1, count)),
+                        _ => None,
+                    },
+                    invokable: matches!(
+                        hint,
+                        Hint::Row {
+                            invokable: true,
+                            ..
+                        }
+                    ) || role == Role::ColumnHeader && node.is_pressable(),
+                    grid: None,
+                    cell,
+                    level: match hint {
+                        Hint::Row {
+                            tree: Some(item), ..
+                        } => Some(item.depth + 1),
                         _ => None,
                     },
                 });
@@ -457,6 +558,10 @@ impl AccessTree {
                             value: None,
                             scroll: None,
                             position: None,
+                            invokable: false,
+                            grid: None,
+                            cell: None,
+                            level: None,
                         });
                     }
                 }
@@ -475,11 +580,32 @@ impl AccessTree {
         match &node.kind {
             NodeKind::List(list) => {
                 let start = list.realized.clone().unwrap_or_default().start;
-                for (index, child) in (start..).zip(&node.children) {
+                let (header, rows) = list.split(&node.children);
+                let first = self.nodes.len();
+                if let Some(header) = header {
+                    let band = Rect::new(
+                        visible.left,
+                        visible.top,
+                        visible.right,
+                        list.viewport.top.clamp(visible.top, visible.bottom),
+                    );
+                    self.walk(header, parent, band, window, layer, inherited);
+                }
+                if self.nodes[parent].role == Some(Role::Table) {
+                    let columns = self.nodes[first..]
+                        .iter()
+                        .filter(|node| node.role == Some(Role::ColumnHeader))
+                        .count();
+                    self.nodes[parent].grid = Some((list.count, columns));
+                }
+                let visible = intersect(list.viewport, visible);
+                for (index, child) in (start..).zip(rows) {
                     let hint = Hint::Row {
                         selected: list.selected == Some(index),
                         index,
                         count: list.count,
+                        invokable: list.on_invoke.is_some(),
+                        tree: list.tree_item(index),
                     };
                     self.walk(child, parent, visible, window, layer, hint);
                 }
@@ -550,6 +676,51 @@ impl AccessTree {
         Some(self.nodes[*index?].id)
     }
 
+    /// The table an element is in.
+    pub fn table_of(&self, id: NodeId) -> Option<NodeId> {
+        let mut index = self.get(id)?.parent;
+        while let Some(current) = index {
+            let node = &self.nodes[current];
+            if node.role == Some(Role::Table) {
+                return Some(node.id);
+            }
+            index = node.parent;
+        }
+        None
+    }
+
+    /// A table's column headers, in column order.
+    pub fn column_headers(&self, table: NodeId) -> Vec<NodeId> {
+        let mut headers = Vec::new();
+        let Some(&start) = self.index.get(&table) else {
+            return headers;
+        };
+        let mut stack: Vec<usize> = self.nodes[start].children.iter().rev().copied().collect();
+        while let Some(index) = stack.pop() {
+            let node = &self.nodes[index];
+            match node.role {
+                Some(Role::ColumnHeader) => headers.push(node.id),
+                Some(Role::TableRow(_)) => {}
+                _ => stack.extend(node.children.iter().rev()),
+            }
+        }
+        headers
+    }
+
+    /// The cell of a table at a row and column, if its row is built.
+    pub fn table_cell(&self, table: NodeId, row: usize, column: usize) -> Option<NodeId> {
+        let table = self.get(table)?;
+        table
+            .children
+            .iter()
+            .map(|&index| &self.nodes[index])
+            .filter(|node| matches!(node.role, Some(Role::TableRow(_))))
+            .flat_map(|node| &node.children)
+            .map(|&index| &self.nodes[index])
+            .find(|node| node.cell == Some((row, column)))
+            .map(|node| node.id)
+    }
+
     /// The innermost element at a point, in the topmost layer.
     pub fn hit(&self, point: Vector2) -> Option<NodeId> {
         let contains = |rect: &Rect| {
@@ -605,11 +776,15 @@ impl AccessTree {
                 events.push(AccessEvent::Value(node.id));
             }
             if let (Some(scroll), Some(old)) = (node.scroll, before.scroll) {
-                if scroll.percent != old.percent {
-                    events.push(AccessEvent::Scroll(node.id));
-                }
-                if scroll.view != old.view || scroll.percent.is_some() != old.percent.is_some() {
-                    events.push(AccessEvent::ScrollSize(node.id));
+                for axis in [Axis::Horizontal, Axis::Vertical] {
+                    let (scroll, old) = (scroll.axis(axis), old.axis(axis));
+                    if scroll.percent != old.percent {
+                        events.push(AccessEvent::Scroll(node.id, axis));
+                    }
+                    if scroll.view != old.view || scroll.percent.is_some() != old.percent.is_some()
+                    {
+                        events.push(AccessEvent::ScrollSize(node.id, axis));
+                    }
                 }
             }
             if let (Some(text), Some(old)) = (&node.text, &before.text) {
@@ -656,7 +831,9 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
         return Some(Role::ListItem(selected));
     }
     match &node.kind {
-        NodeKind::Stack(props, _) if props.is_interactive() => Some(Role::Button),
+        NodeKind::Stack(props, _) if props.is_interactive() && props.focusable => {
+            Some(Role::Button)
+        }
         NodeKind::Label { text, .. } if !is_icon(text) && !text.string.is_empty() => {
             Some(Role::Text)
         }
@@ -709,6 +886,7 @@ pub(crate) fn list_row(root: &Node, id: NodeId) -> Option<(NodeId, usize)> {
     let NodeKind::List(list) = &parent.kind else {
         return None;
     };
-    let position = parent.children.iter().position(|child| child.id == id)?;
+    let (_, rows) = list.split(&parent.children);
+    let position = rows.iter().position(|child| child.id == id)?;
     Some((parent.id, list.realized.clone()?.start + position))
 }

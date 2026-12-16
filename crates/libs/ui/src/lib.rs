@@ -53,17 +53,19 @@ pub use backend::windows::canvas;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
     Button, CheckBox, ComboBox, Dialog, Expander, MenuBar, MenuItem, ProgressBar, RadioButton,
-    Slider, Tabs, ToggleSwitch, button, check_box, combo_box, context_menu, dialog, expander, menu,
-    menu_bar, menu_item, menu_separator, progress_bar, radio_button, slider, tabs, toggle_switch,
+    Slider, SortOrder, Table, TableColumn, TableColumns, Tabs, ToggleSwitch, button, check_box,
+    combo_box, context_menu, dialog, expander, menu, menu_bar, menu_item, menu_separator,
+    progress_bar, radio_button, slider, table, table_column, tabs, toggle_switch,
 };
 pub use element::{
     Align, Drawing, Element, Frame, Framed, Grid, Image, Key, Label, Length, List, Modal, Popup,
-    Roving, ScrollView, Span, Stack, TextField, Window, column, drawing, grid, icon, image, label,
-    modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window, windows,
+    Roving, ScrollView, Span, Stack, TextField, TreeItem, Window, column, drawing, grid, icon,
+    image, label, modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window,
+    windows,
 };
 pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};
-pub use input::{Drag, DragPhase, Shortcut, VirtualKey};
+pub use input::{Cursor, Drag, DragPhase, Shortcut, VirtualKey};
 pub use paint::Draw;
 pub use style::{Color, Style};
 pub use task::{Background, Task, Timer, background};

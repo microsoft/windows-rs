@@ -109,8 +109,23 @@ impl ScrollState {
     }
 
     pub fn scrollbar(&self, bounds: Rect) -> Option<Scrollbar> {
-        scrollbar(bounds, self.extent as f64, self.offset)
+        scrollbar(
+            vertical_track(bounds),
+            Axis::Vertical,
+            self.extent as f64,
+            self.offset,
+        )
     }
+}
+
+/// The track of a vertical scrollbar over the right edge of a viewport.
+fn vertical_track(viewport: Rect) -> Rect {
+    Rect::new(
+        viewport.right - theme::SCROLLBAR_WIDTH,
+        viewport.top,
+        viewport.right,
+        viewport.bottom,
+    )
 }
 
 /// A wheel scroll easing a viewport's offset toward a target.
@@ -140,27 +155,29 @@ impl Glide {
     }
 }
 
-/// Overlay scrollbar geometry for a viewport, or `None` when the content fits. The same geometry
-/// is painted and published for hit testing.
-pub(crate) fn scrollbar(bounds: Rect, content: f64, offset: f64) -> Option<Scrollbar> {
-    let viewport = bounds.height();
+/// Scrollbar geometry for a track as long as the viewport along `axis`, or `None` when the
+/// content fits. The same geometry is painted and published for hit testing.
+pub(crate) fn scrollbar(track: Rect, axis: Axis, content: f64, offset: f64) -> Option<Scrollbar> {
+    let (start, viewport) = match axis {
+        Axis::Horizontal => (track.left, track.width()),
+        Axis::Vertical => (track.top, track.height()),
+    };
     let max_offset = (content - viewport as f64).max(0.0);
     if max_offset <= 0.0 || viewport <= 0.0 {
         return None;
     }
-    let track = Rect::new(
-        bounds.right - theme::SCROLLBAR_WIDTH,
-        bounds.top,
-        bounds.right,
-        bounds.bottom,
-    );
     let length = ((viewport as f64 / content) * viewport as f64) as f32;
     let length = length.clamp(theme::SCROLLBAR_THUMB_MIN.min(viewport), viewport);
-    let top = track.top + ((offset / max_offset) as f32) * (viewport - length);
+    let from = start + ((offset / max_offset) as f32) * (viewport - length);
+    let thumb = match axis {
+        Axis::Horizontal => Rect::new(from, track.top, from + length, track.bottom),
+        Axis::Vertical => Rect::new(track.left, from, track.right, from + length),
+    };
     Some(Scrollbar {
         track,
-        thumb: Rect::new(track.left, top, track.right, top + length),
+        thumb,
         max_offset,
+        axis,
     })
 }
 
@@ -170,35 +187,108 @@ pub(crate) struct ListState {
     pub rows: RowBuilder,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
+    pub on_invoke: Option<Callback<usize>>,
+    pub tree: Option<TreeBuilder>,
+    pub on_expand: Option<Callback<(usize, bool)>>,
     /// Distance from the top of the first row to the top of the viewport. `f64` keeps row
     /// positions exact for row counts where `f32` would lose whole pixels.
     pub offset: f64,
     pub glide: Option<Glide>,
+    /// Distance from the left edge of the header and rows to the left edge of the list.
+    pub offset_x: f64,
+    pub glide_x: Option<Glide>,
+    /// The width the header and rows are arranged at, at least the list's width.
+    pub extent_x: f32,
+    /// Where rows are shown: the list's bounds below the header and above the horizontal
+    /// scrollbar, as last arranged.
+    pub viewport: Rect,
+    /// Whether the first child is the header rather than a row.
+    pub header: bool,
     /// The rows currently built as children, or `None` when they must be rebuilt.
     pub realized: Option<Range<usize>>,
 }
 
 impl ListState {
+    /// Where the row at `index` sits in the tree, if the list is one.
+    pub fn tree_item(&self, index: usize) -> Option<TreeItem> {
+        self.tree
+            .as_ref()
+            .filter(|_| index < self.count)
+            .map(|tree| tree(index))
+    }
+
+    /// The row of the parent of the item at `index`: the nearest row before it with a smaller
+    /// depth.
+    pub fn tree_parent(&self, index: usize) -> Option<usize> {
+        let depth = self.tree_item(index)?.depth;
+        if depth == 0 {
+            return None;
+        }
+        (0..index)
+            .rev()
+            .find(|&row| self.tree_item(row).is_some_and(|item| item.depth < depth))
+    }
+
     pub fn content_height(&self) -> f64 {
         self.count as f64 * self.row_height as f64
     }
 
-    pub fn max_offset(&self, viewport: f32) -> f64 {
-        (self.content_height() - viewport as f64).max(0.0)
+    pub fn max_offset(&self) -> f64 {
+        (self.content_height() - self.viewport.height() as f64).max(0.0)
     }
 
-    pub fn scrollbar(&self, bounds: Rect) -> Option<Scrollbar> {
-        scrollbar(bounds, self.content_height(), self.offset)
+    pub fn max_offset_x(&self) -> f64 {
+        (self.extent_x as f64 - self.viewport.width() as f64).max(0.0)
     }
 
-    /// Rows that intersect a viewport of the given height at the current offset.
-    pub fn visible(&self, viewport: f32) -> Range<usize> {
+    /// The vertical scrollbar, over the right edge of the rows.
+    pub fn scrollbar(&self) -> Option<Scrollbar> {
+        scrollbar(
+            vertical_track(self.viewport),
+            Axis::Vertical,
+            self.content_height(),
+            self.offset,
+        )
+    }
+
+    /// The horizontal scrollbar, under the rows.
+    pub fn scrollbar_x(&self) -> Option<Scrollbar> {
+        let viewport = self.viewport;
+        let track = Rect::new(
+            viewport.left,
+            viewport.bottom,
+            viewport.right,
+            viewport.bottom + theme::SCROLLBAR_WIDTH,
+        );
+        scrollbar(track, Axis::Horizontal, self.extent_x as f64, self.offset_x)
+    }
+
+    /// The header and the rows among a list's children.
+    pub fn split<'a>(&self, children: &'a [Node]) -> (Option<&'a Node>, &'a [Node]) {
+        match children.split_first() {
+            Some((header, rows)) if self.header => (Some(header), rows),
+            _ => (None, children),
+        }
+    }
+
+    pub fn split_mut<'a>(
+        &self,
+        children: &'a mut [Node],
+    ) -> (Option<&'a mut Node>, &'a mut [Node]) {
+        match children.split_first_mut() {
+            Some((header, rows)) if self.header => (Some(header), rows),
+            _ => (None, children),
+        }
+    }
+
+    /// Rows that intersect the viewport at the current offset.
+    pub fn visible(&self) -> Range<usize> {
         if self.row_height <= 0.0 || self.count == 0 {
             return 0..0;
         }
         let height = self.row_height as f64;
         let first = (self.offset / height).floor() as usize;
-        let last = ((self.offset + viewport as f64) / height).ceil() as usize;
+        let last = ((self.offset + self.viewport.height() as f64) / height).ceil() as usize;
         first.min(self.count)..last.min(self.count)
     }
 
@@ -428,8 +518,16 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                     rows: Rc::clone(&data.rows),
                     selected: None,
                     on_select: None,
+                    on_invoke: None,
+                    tree: None,
+                    on_expand: None,
                     offset: 0.0,
                     glide: None,
+                    offset_x: 0.0,
+                    glide_x: None,
+                    extent_x: 0.0,
+                    viewport: Rect::default(),
+                    header: false,
                     realized: None,
                 }),
                 Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
@@ -492,9 +590,18 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             list.rows = data.rows;
             list.selected = data.selected;
             list.on_select = data.on_select;
+            list.on_invoke = data.on_invoke;
+            list.tree = data.tree;
+            list.on_expand = data.on_expand;
             // Rows are rebuilt during layout, when the viewport is known. Existing rows are kept
             // so the rebuilt rows can reuse them.
             list.realized = None;
+            let old = list.header.then(|| node.children.remove(0));
+            list.header = data.header.is_some();
+            if let Some(header) = data.header {
+                let header = reconcile(old, *header, ids, enabled);
+                node.children.insert(0, header);
+            }
         }
         (Kind::Scroll(child), NodeKind::Scroll(_)) => {
             let old = std::mem::take(&mut node.children);
@@ -581,16 +688,16 @@ impl Node {
         self.enabled && matches!(&self.kind, NodeKind::Stack(props, _) if props.is_interactive())
     }
 
-    /// Whether the node can be hovered or pressed: focusable nodes and scroll views, whose
-    /// scrollbars take the pointer without taking focus.
+    /// Whether the node can be hovered or pressed: focusable and pressable nodes, and scroll
+    /// views, whose scrollbars take the pointer without taking focus.
     pub fn accepts_pointer(&self) -> bool {
-        self.is_focusable() || matches!(self.kind, NodeKind::Scroll(_))
+        self.is_focusable() || self.is_pressable() || matches!(self.kind, NodeKind::Scroll(_))
     }
 
     pub fn is_focusable(&self) -> bool {
         self.enabled
             && match &self.kind {
-                NodeKind::Stack(props, _) => props.is_interactive(),
+                NodeKind::Stack(props, _) => props.is_interactive() && props.focusable,
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
                 NodeKind::Grid(_)
@@ -617,31 +724,52 @@ impl Node {
             .find_map(|child| child.find_mut(id))
     }
 
-    /// The current offset and maximum offset of a list or scroll view.
-    /// The offset a viewport is at or gliding to, and its maximum.
-    pub fn scroll_range(&self) -> Option<(f64, f64)> {
+    /// The offset a viewport is at or gliding to along `axis`, and its maximum. Scroll views
+    /// scroll only vertically.
+    pub fn scroll_range(&self, axis: Axis) -> Option<(f64, f64)> {
         let viewport = self.bounds.height();
-        let (offset, glide, max) = match &self.kind {
-            NodeKind::List(list) => (list.offset, list.glide, list.max_offset(viewport)),
-            NodeKind::Scroll(scroll) => (scroll.offset, scroll.glide, scroll.max_offset(viewport)),
+        let (offset, glide, max) = match (&self.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => (list.offset, list.glide, list.max_offset()),
+            (NodeKind::List(list), Axis::Horizontal) => {
+                (list.offset_x, list.glide_x, list.max_offset_x())
+            }
+            (NodeKind::Scroll(scroll), Axis::Vertical) => {
+                (scroll.offset, scroll.glide, scroll.max_offset(viewport))
+            }
             _ => return None,
         };
         Some((glide.map_or(offset, |glide| glide.to), max))
     }
 
-    /// A viewport's offset, glide, and maximum offset.
-    pub fn scroller_mut(&mut self) -> Option<(&mut f64, &mut Option<Glide>, f64)> {
+    /// A viewport's offset, glide, and maximum offset along `axis`.
+    pub fn scroller_mut(&mut self, axis: Axis) -> Option<(&mut f64, &mut Option<Glide>, f64)> {
         let viewport = self.bounds.height();
-        match &mut self.kind {
-            NodeKind::List(list) => {
-                let max = list.max_offset(viewport);
+        match (&mut self.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => {
+                let max = list.max_offset();
                 Some((&mut list.offset, &mut list.glide, max))
             }
-            NodeKind::Scroll(scroll) => {
+            (NodeKind::List(list), Axis::Horizontal) => {
+                let max = list.max_offset_x();
+                Some((&mut list.offset_x, &mut list.glide_x, max))
+            }
+            (NodeKind::Scroll(scroll), Axis::Vertical) => {
                 let max = scroll.max_offset(viewport);
                 Some((&mut scroll.offset, &mut scroll.glide, max))
             }
             _ => None,
+        }
+    }
+
+    /// The length of a viewport along `axis`: the rows of a list, or a scroll view.
+    pub fn viewport_length(&self, axis: Axis) -> f32 {
+        let viewport = match &self.kind {
+            NodeKind::List(list) => list.viewport,
+            _ => self.bounds,
+        };
+        match axis {
+            Axis::Horizontal => viewport.width(),
+            Axis::Vertical => viewport.height(),
         }
     }
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -223,15 +223,174 @@ impl History {
     }
 }
 
-/// The system history built from validated snapshots.
+/// A process instance. A PID can be reused, so its creation time is part of its identity; a
+/// process whose creation time is unavailable is a new instance in every snapshot.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct ProcessId {
+    pub pid: u32,
+    pub created: Option<u64>,
+    pub observation: u64,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Process {
+    pub id: ProcessId,
+    /// Identifies the process's row while it exists.
+    pub key: u64,
+    pub name: String,
+    pub cpu_tenths: Option<u32>,
+    pub working_set: Option<u64>,
+    pub private_bytes: Option<u64>,
+}
+
+/// Processes that share a name, shown as one row with their totals.
+#[derive(Debug)]
+pub struct Group {
+    pub name: String,
+    /// Identifies the group's row while it has more than one member.
+    pub key: u64,
+    /// The members in the sort order.
+    pub members: Vec<Rc<Process>>,
+    pub cpu_tenths: Option<u32>,
+    pub working_set: Option<u64>,
+    pub private_bytes: Option<u64>,
+}
+
+/// A row of the process table.
+#[derive(Clone, Debug)]
+pub enum Row {
+    /// A group, and whether its members are shown after it.
+    Group(Rc<Group>, bool),
+    /// A process, and whether it is a member of the group before it.
+    Process(Rc<Process>, bool),
+}
+
+impl Row {
+    pub fn key(&self) -> u64 {
+        match self {
+            Self::Group(group, _) => group.key,
+            Self::Process(process, _) => process.key,
+        }
+    }
+
+    fn sort_key(&self) -> SortKey<'_> {
+        match self {
+            Self::Group(group, _) => SortKey::group(group),
+            Self::Process(process, _) => SortKey::process(process),
+        }
+    }
+
+    pub fn selection(&self) -> Selection {
+        match self {
+            Self::Group(group, _) => Selection::Group(group.name.clone()),
+            Self::Process(process, _) => Selection::Process(process.id),
+        }
+    }
+}
+
+/// The selected row: a process instance, or a group by name.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub enum Selection {
+    Process(ProcessId),
+    Group(String),
+}
+
+/// The values a row is sorted by.
+struct SortKey<'a> {
+    name: &'a str,
+    pid: u32,
+    cpu_tenths: Option<u32>,
+    working_set: Option<u64>,
+    private_bytes: Option<u64>,
+    /// Orders rows with equal values.
+    id: ProcessId,
+}
+
+impl<'a> SortKey<'a> {
+    fn process(process: &'a Process) -> Self {
+        Self {
+            name: &process.name,
+            pid: process.id.pid,
+            cpu_tenths: process.cpu_tenths,
+            working_set: process.working_set,
+            private_bytes: process.private_bytes,
+            id: process.id,
+        }
+    }
+
+    /// A group sorts by its totals, and by its first member's PID.
+    fn group(group: &'a Group) -> Self {
+        let first = group.members.iter().min_by_key(|member| member.id).unwrap();
+        Self {
+            name: &group.name,
+            pid: first.id.pid,
+            cpu_tenths: group.cpu_tenths,
+            working_set: group.working_set,
+            private_bytes: group.private_bytes,
+            id: first.id,
+        }
+    }
+}
+
+/// The sum of the known values, or None if none is known.
+fn total<T: std::iter::Sum<T>>(values: impl Iterator<Item = Option<T>>) -> Option<T> {
+    let mut values = values.flatten().peekable();
+    values.peek()?;
+    Some(values.sum())
+}
+
+/// A column the processes can be sorted by.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SortColumn {
+    Name,
+    Pid,
+    #[default]
+    Cpu,
+    WorkingSet,
+    Private,
+}
+
+impl SortColumn {
+    /// The columns in the order the table shows them.
+    pub const ALL: [Self; 5] = [
+        Self::Name,
+        Self::Pid,
+        Self::Cpu,
+        Self::WorkingSet,
+        Self::Private,
+    ];
+
+    /// Resource columns sort largest first; identity columns sort ascending.
+    fn descending_first(self) -> bool {
+        matches!(self, Self::Cpu | Self::WorkingSet | Self::Private)
+    }
+}
+
+/// The system history and processes built from validated snapshots.
 #[derive(Default)]
 pub struct Model {
     sequence: u64,
     pub history: Rc<History>,
+    pub processes: BTreeMap<ProcessId, Rc<Process>>,
+    /// The rows of the process table in the sort order: processes with unique names, and groups
+    /// of processes that share one, each followed by its members if it is expanded.
+    pub rows: Rc<Vec<Row>>,
+    pub sort: SortColumn,
+    /// Whether the sort is ascending; the default sort is CPU usage, highest first.
+    pub ascending: bool,
+    pub selected: Option<Selection>,
+    /// The names of the expanded groups.
+    expanded: HashSet<String>,
+    /// The key of each group's row, by name.
+    groups: HashMap<String, u64>,
+    /// The sample time and CPU ticks of each process in the previous snapshot.
+    previous: HashMap<ProcessId, (u64, u64)>,
+    next_key: u64,
 }
 
 impl Model {
-    /// Adds a snapshot's system observation. An invalid snapshot leaves the model unchanged.
+    /// Adds a snapshot's system observation and processes. An invalid snapshot leaves the model
+    /// unchanged.
     pub fn apply(&mut self, snapshot: Snapshot) -> Result<(), String> {
         snapshot.validate()?;
         if snapshot.sequence <= self.sequence {
@@ -242,13 +401,195 @@ impl Model {
         {
             return Err("System sample time did not advance".into());
         }
+        let mut next_key = self.next_key;
+        let mut processes = BTreeMap::new();
+        let mut counters = HashMap::new();
+        for item in snapshot.processes {
+            let id = ProcessId {
+                pid: item.pid,
+                created: item.created,
+                observation: if item.created.is_some() {
+                    0
+                } else {
+                    snapshot.sequence
+                },
+            };
+            let mut cpu_tenths = None;
+            if let Some(ticks) = item.cpu_ticks {
+                if let Some(&(previous_time, previous_ticks)) = self.previous.get(&id) {
+                    let elapsed = item
+                        .sampled_at
+                        .checked_sub(previous_time)
+                        .filter(|elapsed| *elapsed > 0);
+                    let (Some(elapsed), Some(delta)) = (elapsed, ticks.checked_sub(previous_ticks))
+                    else {
+                        return Err(format!("Invalid counter interval for PID {}", id.pid));
+                    };
+                    cpu_tenths = Some(
+                        (delta as f64 / elapsed as f64 / f64::from(snapshot.processors) * 1000.0)
+                            .round() as u32,
+                    );
+                }
+                counters.insert(id, (item.sampled_at, ticks));
+            }
+            let old = self.processes.get(&id);
+            let process = Process {
+                id,
+                key: old.map_or_else(
+                    || {
+                        next_key += 1;
+                        next_key
+                    },
+                    |old| old.key,
+                ),
+                name: item.name,
+                cpu_tenths,
+                working_set: item.working_set,
+                private_bytes: item.private_bytes,
+            };
+            let process = match old {
+                Some(old) if **old == process => Rc::clone(old),
+                _ => Rc::new(process),
+            };
+            processes.insert(id, process);
+        }
         if let Some(system) = snapshot.system {
             Rc::make_mut(&mut self.history).push(system);
         } else if self.history.latest.is_some() {
             self.history = Rc::default();
         }
         self.sequence = snapshot.sequence;
+        self.next_key = next_key;
+        self.previous = counters;
+        self.processes = processes;
+        self.order();
         Ok(())
+    }
+
+    /// Sorts by `column`, reversing the order if it is already the sort column.
+    pub fn sort_by(&mut self, column: SortColumn) {
+        self.ascending = if self.sort == column {
+            !self.ascending
+        } else {
+            !column.descending_first()
+        };
+        self.sort = column;
+        self.order();
+    }
+
+    /// Shows or hides the members of the group with this name. Collapsing a group that holds
+    /// the selected process selects the group.
+    pub fn expand(&mut self, name: &str, open: bool) {
+        if open {
+            self.expanded.insert(name.to_string());
+        } else {
+            self.expanded.remove(name);
+            if let Some(Selection::Process(id)) = &self.selected
+                && self
+                    .processes
+                    .get(id)
+                    .is_some_and(|process| process.name == name)
+                && self.groups.contains_key(name)
+            {
+                self.selected = Some(Selection::Group(name.to_string()));
+            }
+        }
+        self.order();
+    }
+
+    fn compare(&self, a: &SortKey, b: &SortKey) -> std::cmp::Ordering {
+        let ascending = self.ascending;
+        match self.sort {
+            SortColumn::Name => {
+                let order = a
+                    .name
+                    .chars()
+                    .flat_map(char::to_lowercase)
+                    .cmp(b.name.chars().flat_map(char::to_lowercase));
+                if ascending { order } else { order.reverse() }
+            }
+            SortColumn::Pid => compare(Some(a.pid), Some(b.pid), ascending),
+            SortColumn::Cpu => compare(a.cpu_tenths, b.cpu_tenths, ascending),
+            SortColumn::WorkingSet => compare(a.working_set, b.working_set, ascending),
+            SortColumn::Private => compare(a.private_bytes, b.private_bytes, ascending),
+        }
+        .then_with(|| a.id.cmp(&b.id))
+    }
+
+    /// Groups processes by name, sorts the groups and the remaining processes together and the
+    /// members of each group, and drops the expansion and selection of groups that are gone.
+    fn order(&mut self) {
+        let mut names: BTreeMap<&str, Vec<Rc<Process>>> = BTreeMap::new();
+        for process in self.processes.values() {
+            names
+                .entry(&process.name)
+                .or_default()
+                .push(Rc::clone(process));
+        }
+        let mut next_key = self.next_key;
+        let mut groups = HashMap::new();
+        let mut top = Vec::new();
+        for (name, mut members) in names {
+            if let [process] = &members[..] {
+                top.push(Row::Process(Rc::clone(process), false));
+                continue;
+            }
+            members.sort_by(|a, b| self.compare(&SortKey::process(a), &SortKey::process(b)));
+            let key = self.groups.get(name).copied().unwrap_or_else(|| {
+                next_key += 1;
+                next_key
+            });
+            groups.insert(name.to_string(), key);
+            let group = Group {
+                name: name.to_string(),
+                key,
+                cpu_tenths: total(members.iter().map(|member| member.cpu_tenths)),
+                working_set: total(members.iter().map(|member| member.working_set)),
+                private_bytes: total(members.iter().map(|member| member.private_bytes)),
+                members,
+            };
+            top.push(Row::Group(Rc::new(group), self.expanded.contains(name)));
+        }
+        top.sort_by(|a, b| self.compare(&a.sort_key(), &b.sort_key()));
+        let mut rows = Vec::with_capacity(self.processes.len() + groups.len());
+        for row in top {
+            let members = match &row {
+                Row::Group(group, true) => Some(Rc::clone(group)),
+                _ => None,
+            };
+            rows.push(row);
+            if let Some(group) = members {
+                let members = group.members.iter();
+                rows.extend(members.map(|member| Row::Process(Rc::clone(member), true)));
+            }
+        }
+        self.next_key = next_key;
+        self.expanded.retain(|name| groups.contains_key(name));
+        self.selected = self.selected.take().filter(|selected| match selected {
+            Selection::Process(id) => self.processes.contains_key(id),
+            Selection::Group(name) => groups.contains_key(name),
+        });
+        self.groups = groups;
+        self.rows = Rc::new(rows);
+    }
+
+    /// The row of the selection, if it is shown.
+    pub fn selected_row(&self) -> Option<usize> {
+        let selected = self.selected.as_ref()?;
+        self.rows.iter().position(|row| match (row, selected) {
+            (Row::Group(group, _), Selection::Group(name)) => group.name == *name,
+            (Row::Process(process, _), Selection::Process(id)) => process.id == *id,
+            _ => false,
+        })
+    }
+}
+
+/// Orders known values in the given direction, with unknown values last either way.
+fn compare<T: Ord>(a: Option<T>, b: Option<T>, ascending: bool) -> std::cmp::Ordering {
+    match (a, b) {
+        (Some(a), Some(b)) if ascending => a.cmp(&b),
+        (Some(a), Some(b)) => b.cmp(&a),
+        (a, b) => b.is_some().cmp(&a.is_some()),
     }
 }
 
@@ -386,5 +727,220 @@ mod tests {
         assert!(model.apply(demo(1, 8)).is_err());
         model.apply(demo(2, 8)).unwrap();
         assert_eq!(model.history.points.len(), 2);
+    }
+
+    /// The processes in the order shown with every group expanded.
+    fn flat(model: &Model) -> Vec<Rc<Process>> {
+        let mut processes = Vec::new();
+        for row in model.rows.iter() {
+            match row {
+                Row::Group(group, false) => processes.extend(group.members.iter().cloned()),
+                Row::Group(_, true) => {}
+                Row::Process(process, _) => processes.push(Rc::clone(process)),
+            }
+        }
+        processes
+    }
+
+    /// The rows shown at the top level and within each expanded group.
+    fn levels(model: &Model) -> Vec<Vec<&Row>> {
+        let mut levels = vec![Vec::new()];
+        for row in model.rows.iter() {
+            if let Row::Process(_, true) = row {
+                levels.last_mut().unwrap().push(row);
+            } else {
+                levels[0].push(row);
+                if let Row::Group(_, true) = row {
+                    levels.push(Vec::new());
+                }
+            }
+        }
+        levels
+    }
+
+    /// Whether each level is ordered by a value, with unknown values last.
+    fn ordered<T: Ord>(
+        model: &Model,
+        value: impl Fn(&SortKey) -> Option<T>,
+        ascending: bool,
+    ) -> bool {
+        levels(model).iter().all(|level| {
+            level.windows(2).all(|w| {
+                let (a, b) = (value(&w[0].sort_key()), value(&w[1].sort_key()));
+                compare(a, b, ascending) != std::cmp::Ordering::Greater
+            })
+        })
+    }
+
+    #[test]
+    fn processes_sort_by_cpu_and_keep_keys_and_selection_by_instance() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        // Without a previous sample there is no CPU usage, so processes are in identity order.
+        assert!(flat(&model).iter().all(|p| p.cpu_tenths.is_none()));
+        assert!(flat(&model).is_sorted_by_key(|p| p.id));
+        let kept = flat(&model)[12].id;
+        let reused = flat(&model)
+            .iter()
+            .find(|p| p.id.pid == 100 + 245 * 4)
+            .unwrap()
+            .id;
+        model.selected = Some(Selection::Process(kept));
+        let keys: HashMap<_, _> = model
+            .rows
+            .iter()
+            .map(|row| (row.selection(), row.key()))
+            .collect();
+
+        let mut orders = HashSet::new();
+        for sequence in 2..=12 {
+            model.apply(demo(sequence, 8)).unwrap();
+            assert!(ordered(&model, |key| key.cpu_tenths, false));
+            orders.insert(flat(&model).iter().map(|p| p.id).collect::<Vec<_>>());
+            assert_eq!(model.selected, Some(Selection::Process(kept)));
+            let row = &model.rows[model.selected_row().unwrap()];
+            assert_eq!(row.selection(), Selection::Process(kept));
+            for row in model.rows.iter() {
+                if let Some(key) = keys.get(&row.selection()) {
+                    assert_eq!(*key, row.key());
+                }
+            }
+        }
+        // The order changed between samples.
+        assert!(orders.len() > 5);
+        // The restarted process has the same PID but a new creation time, identity, and key.
+        let restarted = flat(&model)
+            .into_iter()
+            .find(|p| p.id.pid == reused.pid)
+            .unwrap();
+        assert_ne!(restarted.id, reused);
+        assert!(keys.values().all(|key| *key != restarted.key));
+        // A selected process that exits is no longer selected.
+        model.selected = Some(Selection::Process(restarted.id));
+        let mut gone = demo(13, 8);
+        gone.processes.retain(|p| p.pid != reused.pid);
+        model.apply(gone).unwrap();
+        assert_eq!(model.selected, None);
+    }
+
+    #[test]
+    fn processes_that_share_a_name_are_grouped_with_their_totals() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        model.apply(demo(2, 8)).unwrap();
+        let group = |model: &Model, name: &str| {
+            model
+                .rows
+                .iter()
+                .find_map(|row| match row {
+                    Row::Group(group, expanded) if group.name == name => {
+                        Some((Rc::clone(group), *expanded))
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        };
+        let (edge, expanded) = group(&model, "msedge.exe");
+        assert!(!expanded);
+        assert_eq!(edge.members.len(), 6);
+        let sum = |value: fn(&Process) -> Option<u64>| {
+            edge.members
+                .iter()
+                .map(|member| value(member).unwrap())
+                .sum::<u64>()
+        };
+        assert_eq!(edge.working_set, Some(sum(|p| p.working_set)));
+        assert_eq!(edge.private_bytes, Some(sum(|p| p.private_bytes)));
+        assert_eq!(
+            edge.cpu_tenths,
+            Some(edge.members.iter().map(|p| p.cpu_tenths.unwrap()).sum())
+        );
+        assert_eq!(group(&model, "svchost.exe").0.members.len(), 3);
+        // Nine processes collapse into two group rows.
+        assert_eq!(model.rows.len(), flat(&model).len() - 7);
+
+        // Expanding shows the members after the group, in the sort order.
+        model.expand("msedge.exe", true);
+        let at = model
+            .rows
+            .iter()
+            .position(|row| row.key() == edge.key)
+            .unwrap();
+        let members: Vec<_> = model.rows[at + 1..at + 7]
+            .iter()
+            .map(|row| match row {
+                Row::Process(process, true) => process.cpu_tenths,
+                _ => panic!(),
+            })
+            .collect();
+        assert!(members.is_sorted_by(|a, b| a >= b));
+        assert!(!matches!(model.rows[at + 7], Row::Process(_, true)));
+        assert!(ordered(&model, |key| key.cpu_tenths, false));
+
+        // The group keeps its key and expansion across samples; collapsing it with a member
+        // selected selects the group.
+        let member = model.rows[at + 3].selection();
+        model.selected = Some(member.clone());
+        model.apply(demo(3, 8)).unwrap();
+        let (again, expanded) = group(&model, "msedge.exe");
+        assert_eq!((again.key, expanded), (edge.key, true));
+        assert_eq!(model.selected, Some(member));
+        model.expand("msedge.exe", false);
+        assert_eq!(model.selected, Some(Selection::Group("msedge.exe".into())));
+        assert_eq!(model.rows.len(), flat(&model).len() - 7);
+
+        // A group whose other members exit becomes a process row, and its selection is dropped.
+        let mut next = demo(4, 8);
+        next.processes
+            .retain(|p| p.name != "msedge.exe" || p.pid == 100);
+        model.apply(next).unwrap();
+        assert!(
+            model
+                .rows
+                .iter()
+                .all(|row| !matches!(row, Row::Group(group, _) if group.name == "msedge.exe"))
+        );
+        assert_eq!(model.selected, None);
+    }
+
+    #[test]
+    fn sorting_reverses_the_sort_column_and_keeps_unknown_values_last() {
+        let mut model = Model::default();
+        model.apply(demo(1, 8)).unwrap();
+        let mut next = demo(2, 8);
+        next.processes[0].name = "beta.exe".into();
+        next.processes[1].name = "Alpha.exe".into();
+        next.processes[20].working_set = None;
+        let unknown = next.processes[20].pid;
+        model.apply(next).unwrap();
+        let pids = |model: &Model| flat(model).iter().map(|p| p.id.pid).collect::<Vec<_>>();
+        let name = |row: &Row| row.sort_key().name.to_string();
+
+        // A new column starts in its natural direction and reorders without a new sample.
+        model.sort_by(SortColumn::Name);
+        assert!(model.ascending);
+        assert_eq!(name(&model.rows[0]), "Alpha.exe");
+        assert_eq!(name(&model.rows[1]), "beta.exe");
+        model.sort_by(SortColumn::Name);
+        assert!(!model.ascending);
+        assert_eq!(name(model.rows.last().unwrap()), "Alpha.exe");
+
+        model.sort_by(SortColumn::WorkingSet);
+        assert!(!model.ascending);
+        assert!(ordered(&model, |key| key.working_set, false));
+        assert_eq!(*pids(&model).last().unwrap(), unknown);
+        model.sort_by(SortColumn::WorkingSet);
+        assert!(model.ascending);
+        assert!(ordered(&model, |key| key.working_set, true));
+        assert_eq!(*pids(&model).last().unwrap(), unknown);
+
+        model.sort_by(SortColumn::Pid);
+        assert!(model.ascending);
+        assert!(pids(&model).is_sorted());
+
+        // The sort holds across samples.
+        model.apply(demo(3, 8)).unwrap();
+        assert_eq!(model.sort, SortColumn::Pid);
+        assert!(pids(&model).is_sorted());
     }
 }

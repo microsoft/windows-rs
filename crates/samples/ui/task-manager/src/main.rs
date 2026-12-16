@@ -2,15 +2,22 @@
 
 mod model;
 mod performance;
+mod processes;
 mod source;
 mod system;
 
 mod bindings {
-    #![allow(non_snake_case, non_camel_case_types, dead_code, clippy::all)]
+    #![allow(
+        non_snake_case,
+        non_camel_case_types,
+        non_upper_case_globals,
+        dead_code,
+        clippy::all
+    )]
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
 
-use model::{Model, Snapshot};
+use model::{Model, Selection, Snapshot, SortColumn};
 use performance::{CpuView, Metric};
 use source::Source;
 use std::cell::Cell;
@@ -31,6 +38,8 @@ pub struct Options {
     /// Exits when sampling stops.
     pub exit: bool,
     pub cpu_view: CpuView,
+    /// Starts on the Processes page.
+    pub processes: bool,
 }
 
 impl Options {
@@ -43,6 +52,7 @@ impl Options {
             frames: None,
             exit: false,
             cpu_view: CpuView::default(),
+            processes: false,
         };
         let mut demo = false;
         let mut processors = 8;
@@ -67,6 +77,7 @@ impl Options {
                 }
                 "--exit" => options.exit = true,
                 "--logical" => options.cpu_view = CpuView::Logical,
+                "--processes" => options.processes = true,
                 other => return Err(format!("Unknown option {other}")),
             }
         }
@@ -81,7 +92,11 @@ impl Options {
 enum Message {
     Sampled(std::result::Result<Option<Snapshot>, String>),
     Pause,
-    Metric(Metric),
+    Page(Page),
+    Select(Selection),
+    Expand(String, bool),
+    Sort(SortColumn),
+    Resize(usize, Length),
     CpuView(usize),
 }
 
@@ -100,8 +115,10 @@ struct TaskManager {
     finished: bool,
     error: Option<String>,
     failed: Rc<Cell<bool>>,
-    metric: Metric,
+    page: Page,
     cpu_view: CpuView,
+    /// The widths of the process table's columns.
+    widths: [Length; 5],
     format: Rc<TextFormat>,
 }
 
@@ -163,7 +180,11 @@ impl Component for TaskManager {
                     self.acquire(Duration::ZERO, cx);
                 }
             }
-            Message::Metric(metric) => self.metric = metric,
+            Message::Page(page) => self.page = page,
+            Message::Select(selection) => self.model.selected = Some(selection),
+            Message::Expand(name, open) => self.model.expand(&name, open),
+            Message::Sort(column) => self.model.sort_by(column),
+            Message::Resize(column, width) => self.widths[column] = width,
             Message::CpuView(index) => {
                 self.cpu_view = if index == 0 {
                     CpuView::Overall
@@ -176,9 +197,17 @@ impl Component for TaskManager {
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let history = &self.model.history;
-        let metrics = [Metric::Cpu, Metric::Memory].map(|metric| {
-            let selected = metric == self.metric;
-            let summary = metric.summary(history);
+        let pages = [
+            Page::Processes,
+            Page::Performance(Metric::Cpu),
+            Page::Performance(Metric::Memory),
+        ]
+        .map(|page| {
+            let selected = page == self.page;
+            let (title, summary) = match page {
+                Page::Processes => ("Processes", format!("{}", self.model.processes.len())),
+                Page::Performance(metric) => (metric.label(), metric.summary(history)),
+            };
             column()
                 .padding_xy(12.0, 8.0)
                 .spacing(2.0)
@@ -190,14 +219,13 @@ impl Component for TaskManager {
                     Style::new()
                 })
                 .hover(Style::new().fill(Color::SubtleFillHover))
-                .on_click(cx.callback(move |()| Message::Metric(metric)))
+                .on_click(cx.callback(move |()| Message::Page(page)))
                 .role(Role::Tab(selected))
-                .name(metric.label())
+                .name(title)
                 .value(summary.clone())
-                .child(label(metric.label()).size(16.0))
+                .child(label(title).size(16.0))
                 .child(label(summary).size(12.0).color(Color::TextSecondary))
         });
-        let caption = |text: &str| label(text).size(12.0).color(Color::TextSecondary);
         let status = match (&self.error, self.finished, self.paused) {
             (Some(error), ..) => error.clone(),
             (None, true, _) => "Sampling stopped".into(),
@@ -205,7 +233,7 @@ impl Component for TaskManager {
             (None, false, false) => String::new(),
         };
         let mut toolbar = row().spacing(12.0).align(Align::Center);
-        if self.metric == Metric::Cpu {
+        if self.page == Page::Performance(Metric::Cpu) {
             toolbar = toolbar.child(
                 tabs(
                     ["Overall", "Logical processors"],
@@ -221,6 +249,15 @@ impl Component for TaskManager {
                     .enabled(!self.finished)
                     .on_click(cx.callback(|()| Message::Pause)),
             );
+        let content = match self.page {
+            Page::Processes => column()
+                .width(Length::Fill(1.0))
+                .spacing(8.0)
+                .child(label("Processes").size(28.0))
+                .child(toolbar)
+                .child(processes::table_view(&self.model, &self.widths, cx)),
+            Page::Performance(metric) => self.performance(metric, toolbar),
+        };
 
         row()
             .padding(16.0)
@@ -231,51 +268,52 @@ impl Component for TaskManager {
                     .spacing(4.0)
                     .roving(Roving::Select)
                     .role(Role::TabList)
-                    .children(metrics),
+                    .children(pages),
             )
-            .child(
-                column()
-                    .width(Length::Fill(1.0))
-                    .spacing(8.0)
-                    .child(
-                        row()
-                            .child(
-                                label(self.metric.label())
-                                    .size(28.0)
-                                    .width(Length::Fill(1.0)),
-                            )
-                            .child(label(self.metric.summary(history)).size(28.0)),
-                    )
-                    .child(toolbar)
-                    .child(
-                        row()
-                            .child(caption("Usage over 60 seconds").width(Length::Fill(1.0)))
-                            .child(caption("100%")),
-                    )
-                    .child(performance::chart(
-                        history,
-                        self.metric,
-                        self.cpu_view,
-                        &self.format,
-                    ))
-                    .child(
-                        row()
-                            .child(caption("60 seconds ago").width(Length::Fill(1.0)))
-                            .child(caption("Latest sample")),
-                    )
-                    .child(
-                        label(performance::description(
-                            history,
-                            self.metric,
-                            self.cpu_view,
-                        ))
-                        .wrap(),
-                    ),
-            )
+            .child(content)
             .into()
     }
 }
 
+impl TaskManager {
+    fn performance(&self, metric: Metric, toolbar: Stack) -> Stack {
+        let history = &self.model.history;
+        let caption = |text: &str| label(text).size(12.0).color(Color::TextSecondary);
+        column()
+            .width(Length::Fill(1.0))
+            .spacing(8.0)
+            .child(
+                row()
+                    .child(label(metric.label()).size(28.0).width(Length::Fill(1.0)))
+                    .child(label(metric.summary(history)).size(28.0)),
+            )
+            .child(toolbar)
+            .child(
+                row()
+                    .child(caption("Usage over 60 seconds").width(Length::Fill(1.0)))
+                    .child(caption("100%")),
+            )
+            .child(performance::chart(
+                history,
+                metric,
+                self.cpu_view,
+                &self.format,
+            ))
+            .child(
+                row()
+                    .child(caption("60 seconds ago").width(Length::Fill(1.0)))
+                    .child(caption("Latest sample")),
+            )
+            .child(label(performance::description(history, metric, self.cpu_view)).wrap())
+    }
+}
+
+/// The page shown beside the navigation.
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    Processes,
+    Performance(Metric),
+}
 fn main() -> Result<()> {
     let options = match Options::parse(std::env::args().skip(1)) {
         Ok(options) => options,
@@ -299,8 +337,13 @@ fn main() -> Result<()> {
             finished: false,
             error: None,
             failed: Rc::clone(&failed),
-            metric: Metric::Cpu,
+            page: if options.processes {
+                Page::Processes
+            } else {
+                Page::Performance(Metric::Cpu)
+            },
             cpu_view: options.cpu_view,
+            widths: processes::WIDTHS,
             format: Rc::new(format),
         })?;
     if failed.get() {

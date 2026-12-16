@@ -2,9 +2,9 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Callback, Color, Drag, DragPhase, Element, Frame, Framed, Length, Popup, RangeValue,
-    Role, Roving, Stack, Style, VirtualKey, column, icon, label, modal, popup_with, row,
-    scroll_view, span,
+    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, Length, List, Popup,
+    RangeValue, Role, Roving, Stack, Style, TreeItem, VirtualKey, column, icon, label, modal,
+    popup_with, row, scroll_view, span,
 };
 
 mod button;
@@ -16,6 +16,7 @@ mod menu;
 mod progress_bar;
 mod radio_button;
 mod slider;
+mod table;
 mod tabs;
 mod toggle_switch;
 
@@ -28,11 +29,13 @@ pub use menu::*;
 pub use progress_bar::*;
 pub use radio_button::*;
 pub use slider::*;
+pub use table::*;
 pub use tabs::*;
 pub use toggle_switch::*;
 
 const CHEVRON_DOWN_GLYPH: char = '\u{E70D}';
 const CHEVRON_UP_GLYPH: char = '\u{E70E}';
+const CHEVRON_RIGHT_GLYPH: char = '\u{E76C}';
 
 /// Padding, size, and colors shared by buttons.
 fn raised(stack: Stack) -> Stack {

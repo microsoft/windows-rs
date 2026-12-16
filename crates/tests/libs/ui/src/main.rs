@@ -18,6 +18,9 @@ struct Controls {
     inspecting: bool,
     row: Option<usize>,
     tab: usize,
+    sorted: Option<usize>,
+    opened: Option<usize>,
+    collapsed: bool,
     // A file dialog the inspector window owns, closed by dropping the task.
     file: Option<Task>,
 }
@@ -38,6 +41,9 @@ enum Message {
     Inspect(bool),
     Row(usize),
     Tab(usize),
+    Sort(usize),
+    Open(usize),
+    Expand(bool),
     Choose,
     Chosen,
     Forget,
@@ -80,6 +86,9 @@ impl Component for Controls {
             Message::Inspect(inspecting) => self.inspecting = inspecting,
             Message::Row(row) => self.row = Some(row),
             Message::Tab(tab) => self.tab = tab,
+            Message::Sort(column) => self.sorted = Some(column),
+            Message::Open(row) => self.opened = Some(row),
+            Message::Expand(open) => self.collapsed = !open,
             Message::Choose => {
                 let choice = cx.choose_file(FileDialog::open().title("Fixture file").owner(1u32));
                 self.file = Some(cx.spawn(async move {
@@ -156,7 +165,8 @@ impl Component for Controls {
                         tabs(["One", "Two"], self.tab)
                             .id("tabs")
                             .on_select(cx.callback(Message::Tab)),
-                    ),
+                    )
+                    .child(self.table(cx)),
             )
             .child(
                 scroll_view(
@@ -223,9 +233,78 @@ impl Component for Controls {
     }
 }
 
+impl Controls {
+    /// A table of 30 items whose headers sort and whose rows open, with a label showing both.
+    /// Item 0 is a tree row whose children are items 1 and 2.
+    fn table(&self, cx: &mut ViewContext<Self>) -> Element {
+        let columns = TableColumns::new([
+            table_column("Name", Length::Fill(1.0)),
+            table_column("Id", Length::Fixed(40.0)).align(Align::End),
+        ]);
+        let row_columns = columns.clone();
+        let collapsed = self.collapsed;
+        let item = move |index: usize| {
+            let index = if collapsed && index > 0 {
+                index + 2
+            } else {
+                index
+            };
+            let tree = match index {
+                0 => TreeItem {
+                    depth: 0,
+                    expanded: Some(!collapsed),
+                },
+                1 | 2 => TreeItem {
+                    depth: 1,
+                    expanded: None,
+                },
+                _ => TreeItem::default(),
+            };
+            (index, tree)
+        };
+        let list = cx
+            .list(
+                if collapsed { 28 } else { 30 },
+                20.0,
+                move |_: &Self, index, _| {
+                    let (index, tree) = item(index);
+                    row_columns
+                        .tree_row(
+                            tree,
+                            [label(format!("Item {index}")), label(index.to_string())],
+                        )
+                        .into()
+                },
+            )
+            .tree(move |index| item(index).1)
+            .on_invoke(cx.callback(Message::Open))
+            .on_expand(cx.callback(|(_, open): (usize, bool)| Message::Expand(open)));
+        let table = table(&columns, list)
+            .id("table")
+            .name("Items")
+            .height(Length::Fixed(90.0))
+            .on_sort(cx.callback(Message::Sort));
+        let table = match self.sorted {
+            Some(column) => table.sorted(column, SortOrder::Descending),
+            None => table,
+        };
+        column()
+            .width(Length::Fill(1.0))
+            .child(table)
+            .child(
+                label(format!(
+                    "Sorted {:?}, opened {:?}, collapsed {}",
+                    self.sorted, self.opened, self.collapsed
+                ))
+                .id("table-state"),
+            )
+            .into()
+    }
+}
+
 fn main() -> Result<()> {
     Application::new("windows-ui test fixture")
-        .size(400.0, 780.0)
+        .size(400.0, 840.0)
         .run(Controls {
             notes: (1..=20)
                 .map(|line| format!("line {line}\n"))

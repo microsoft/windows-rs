@@ -300,11 +300,12 @@ fn disabled_containers_disable_everything_inside() {
         Event::Wheel {
             point: center(3),
             amount: Wheel::Lines(-1.0),
+            axis: Axis::Vertical,
         },
     );
     ui.update();
     let list = &ui.root(MAIN).children[0].children[3];
-    assert!(list.scroll_range().unwrap().0 > 0.0);
+    assert!(list.scroll_range(Axis::Vertical).unwrap().0 > 0.0);
 
     ui.queue(GateMessage::Enable(true));
     ui.update();

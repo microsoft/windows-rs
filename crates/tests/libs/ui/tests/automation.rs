@@ -14,6 +14,7 @@ mod bindings {
 use bindings::*;
 
 const UIA_E_ELEMENTNOTENABLED: HRESULT = HRESULT(0x80040200u32 as i32);
+const UIA_E_ELEMENTNOTAVAILABLE: HRESULT = HRESULT(0x80040201u32 as i32);
 const E_INVALIDARG: HRESULT = HRESULT(0x80070057u32 as i32);
 const E_INVALIDOPERATION: HRESULT = HRESULT(0x80131509u32 as i32);
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -1415,6 +1416,129 @@ fn lists_and_tabs_expose_selection_scrolling_and_set_positions() {
             UIA_SelectionItem_ElementSelectedEventId,
         ));
         assert_eq!(selection(&tabs_selection), ["Two"]);
+    }
+    fixture.close();
+}
+
+fn names(elements: &IUIAutomationElementArray) -> Vec<String> {
+    unsafe {
+        (0..elements.Length().unwrap())
+            .map(|index| {
+                let element = elements.GetElement(index).unwrap();
+                String::from_utf16_lossy(&element.CurrentName().unwrap())
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn tables_find_cells_by_row_and_column_under_their_headers() {
+    let fixture = Fixture::start();
+    let state =
+        || unsafe { String::from_utf16_lossy(&fixture.find("table-state").CurrentName().unwrap()) };
+    unsafe {
+        let table = fixture.find("table");
+        assert_eq!(
+            table.CurrentControlType().unwrap(),
+            UIA_DataGridControlTypeId
+        );
+        let grid: IUIAutomationGridPattern = table.GetCurrentPatternAs(UIA_GridPatternId).unwrap();
+        assert_eq!(grid.CurrentRowCount().unwrap(), 30);
+        assert_eq!(grid.CurrentColumnCount().unwrap(), 2);
+        let pattern: IUIAutomationTablePattern =
+            table.GetCurrentPatternAs(UIA_TablePatternId).unwrap();
+        assert_eq!(
+            pattern.CurrentRowOrColumnMajor().unwrap(),
+            RowOrColumnMajor_RowMajor
+        );
+        let headers = pattern.GetCurrentColumnHeaders().unwrap();
+        assert_eq!(names(&headers), ["Name", "Id"]);
+        assert!(names(&pattern.GetCurrentRowHeaders().unwrap()).is_empty());
+
+        // A cell knows its place and its column's header.
+        let cell = grid.GetItem(2, 1).unwrap();
+        assert_eq!(String::from_utf16_lossy(&cell.CurrentName().unwrap()), "2");
+        assert_eq!(
+            cell.CurrentControlType().unwrap(),
+            UIA_DataItemControlTypeId
+        );
+        let item: IUIAutomationGridItemPattern =
+            cell.GetCurrentPatternAs(UIA_GridItemPatternId).unwrap();
+        assert_eq!(item.CurrentRow().unwrap(), 2);
+        assert_eq!(item.CurrentColumn().unwrap(), 1);
+        let container = item.CurrentContainingGrid().unwrap();
+        assert_eq!(
+            String::from_utf16_lossy(&container.CurrentAutomationId().unwrap()),
+            "table"
+        );
+        let item: IUIAutomationTableItemPattern =
+            cell.GetCurrentPatternAs(UIA_TableItemPatternId).unwrap();
+        let header = item.GetCurrentColumnHeaderItems().unwrap();
+        assert_eq!(names(&header), ["Id"]);
+        let header = header.GetElement(0).unwrap();
+        assert_eq!(
+            header.CurrentControlType().unwrap(),
+            UIA_HeaderItemControlTypeId
+        );
+
+        // Only built rows have cells; asking outside the grid is an error of the caller.
+        assert_eq!(
+            grid.GetItem(29, 0).unwrap_err().code(),
+            UIA_E_ELEMENTNOTAVAILABLE
+        );
+        assert_eq!(grid.GetItem(0, 2).unwrap_err().code(), E_INVALIDARG);
+
+        // The header row comes first, then the rows, which open when invoked.
+        let children = table
+            .FindAll(
+                TreeScope_Children,
+                &fixture.client.CreateTrueCondition().unwrap(),
+            )
+            .unwrap();
+        let first = children.GetElement(0).unwrap();
+        assert_eq!(first.CurrentControlType().unwrap(), UIA_HeaderControlTypeId);
+        let row = children.GetElement(2).unwrap();
+        assert_eq!(row.CurrentControlType().unwrap(), UIA_DataItemControlTypeId);
+        assert_eq!(int_property(&row, UIA_PositionInSetPropertyId), "2");
+        invoke_element(&row);
+        wait_until("row opened", &|| {
+            state() == "Sorted None, opened Some(1), collapsed false"
+        });
+        invoke_element(&header);
+        wait_until("column sorted", &|| {
+            state() == "Sorted Some(1), opened Some(1), collapsed false"
+        });
+        assert_eq!(
+            names(&pattern.GetCurrentColumnHeaders().unwrap()),
+            ["Name", "Id, sorted descending"]
+        );
+
+        // Tree rows report their level; a row with children expands and collapses.
+        let parent = children.GetElement(1).unwrap();
+        assert_eq!(int_property(&parent, UIA_LevelPropertyId), "1");
+        assert_eq!(int_property(&row, UIA_LevelPropertyId), "2");
+        assert!(
+            row.GetCurrentPatternAs::<IUIAutomationExpandCollapsePattern>(
+                UIA_ExpandCollapsePatternId
+            )
+            .is_err()
+        );
+        let expand: IUIAutomationExpandCollapsePattern = parent
+            .GetCurrentPatternAs(UIA_ExpandCollapsePatternId)
+            .unwrap();
+        assert_eq!(
+            expand.CurrentExpandCollapseState().unwrap(),
+            ExpandCollapseState_Expanded
+        );
+        expand.Collapse().unwrap();
+        wait_until("row collapsed", &|| {
+            state() == "Sorted Some(1), opened Some(1), collapsed true"
+        });
+        assert_eq!(grid.CurrentRowCount().unwrap(), 28);
+        assert_eq!(
+            expand.CurrentExpandCollapseState().unwrap(),
+            ExpandCollapseState_Collapsed
+        );
     }
     fixture.close();
 }

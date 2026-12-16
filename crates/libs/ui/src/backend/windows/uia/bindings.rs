@@ -206,6 +206,343 @@ impl IExpandCollapseProvider_Vtbl {
 }
 impl windows_core::RuntimeName for IExpandCollapseProvider {}
 windows_core::imp::define_interface!(
+    IGridItemProvider,
+    IGridItemProvider_Vtbl,
+    0xd02541f1_fb81_4d64_ae32_f520f8a6dbd1
+);
+windows_core::imp::interface_hierarchy!(IGridItemProvider, windows_core::IUnknown);
+impl IGridItemProvider {
+    pub unsafe fn Row(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Row)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn Column(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Column)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn RowSpan(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).RowSpan)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn ColumnSpan(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ColumnSpan)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn ContainingGrid(&self) -> windows_core::Result<IRawElementProviderSimple> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ContainingGrid)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+}
+#[repr(C)]
+pub struct IGridItemProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Row: unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub Column:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub RowSpan:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub ColumnSpan:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub ContainingGrid: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+pub trait IGridItemProvider_Impl: windows_core::IUnknownImpl {
+    fn Row(&self) -> windows_core::Result<i32>;
+    fn Column(&self) -> windows_core::Result<i32>;
+    fn RowSpan(&self) -> windows_core::Result<i32>;
+    fn ColumnSpan(&self) -> windows_core::Result<i32>;
+    fn ContainingGrid(&self) -> windows_core::Result<IRawElementProviderSimple>;
+}
+impl IGridItemProvider_Vtbl {
+    pub const fn new<Identity: IGridItemProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn Row<Identity: IGridItemProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            pretval: *mut i32,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridItemProvider_Impl::Row(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn Column<Identity: IGridItemProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            pretval: *mut i32,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridItemProvider_Impl::Column(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn RowSpan<Identity: IGridItemProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            pretval: *mut i32,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridItemProvider_Impl::RowSpan(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn ColumnSpan<
+            Identity: IGridItemProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut i32,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridItemProvider_Impl::ColumnSpan(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn ContainingGrid<
+            Identity: IGridItemProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridItemProvider_Impl::ContainingGrid(this) {
+                    Ok(ok__) => {
+                        pretval.cast::<IRawElementProviderSimple>().write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Row: Row::<Identity, OFFSET>,
+            Column: Column::<Identity, OFFSET>,
+            RowSpan: RowSpan::<Identity, OFFSET>,
+            ColumnSpan: ColumnSpan::<Identity, OFFSET>,
+            ContainingGrid: ContainingGrid::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<IGridItemProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for IGridItemProvider {}
+windows_core::imp::define_interface!(
+    IGridProvider,
+    IGridProvider_Vtbl,
+    0xb17d6187_0907_464b_a168_0ef17a1572b1
+);
+windows_core::imp::interface_hierarchy!(IGridProvider, windows_core::IUnknown);
+impl IGridProvider {
+    pub unsafe fn GetItem(
+        &self,
+        row: i32,
+        column: i32,
+    ) -> windows_core::Result<IRawElementProviderSimple> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetItem)(
+                windows_core::Interface::as_raw(self),
+                row,
+                column,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub unsafe fn RowCount(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).RowCount)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn ColumnCount(&self) -> windows_core::Result<i32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ColumnCount)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct IGridProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub GetItem: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        i32,
+        i32,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub RowCount:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+    pub ColumnCount:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut i32) -> windows_core::HRESULT,
+}
+pub trait IGridProvider_Impl: windows_core::IUnknownImpl {
+    fn GetItem(&self, row: i32, column: i32) -> windows_core::Result<IRawElementProviderSimple>;
+    fn RowCount(&self) -> windows_core::Result<i32>;
+    fn ColumnCount(&self) -> windows_core::Result<i32>;
+}
+impl IGridProvider_Vtbl {
+    pub const fn new<Identity: IGridProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn GetItem<Identity: IGridProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            row: i32,
+            column: i32,
+            pretval: *mut *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridProvider_Impl::GetItem(
+                    this,
+                    core::mem::transmute_copy(&row),
+                    core::mem::transmute_copy(&column),
+                ) {
+                    Ok(ok__) => {
+                        pretval.cast::<IRawElementProviderSimple>().write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn RowCount<Identity: IGridProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            pretval: *mut i32,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridProvider_Impl::RowCount(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn ColumnCount<Identity: IGridProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            pretval: *mut i32,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IGridProvider_Impl::ColumnCount(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            GetItem: GetItem::<Identity, OFFSET>,
+            RowCount: RowCount::<Identity, OFFSET>,
+            ColumnCount: ColumnCount::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<IGridProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for IGridProvider {}
+windows_core::imp::define_interface!(
     IInvokeProvider,
     IInvokeProvider_Vtbl,
     0x54fcb24b_e18e_47a2_b4d3_eccbe77599a2
@@ -1772,6 +2109,246 @@ impl ISelectionProvider_Vtbl {
 }
 impl windows_core::RuntimeName for ISelectionProvider {}
 windows_core::imp::define_interface!(
+    ITableItemProvider,
+    ITableItemProvider_Vtbl,
+    0xb9734fa6_771f_4d78_9c90_2517999349cd
+);
+windows_core::imp::interface_hierarchy!(ITableItemProvider, windows_core::IUnknown);
+impl ITableItemProvider {
+    pub unsafe fn GetRowHeaderItems(&self) -> windows_core::Result<*mut SAFEARRAY> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetRowHeaderItems)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn GetColumnHeaderItems(&self) -> windows_core::Result<*mut SAFEARRAY> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetColumnHeaderItems)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ITableItemProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub GetRowHeaderItems: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut SAFEARRAY,
+    ) -> windows_core::HRESULT,
+    pub GetColumnHeaderItems: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut SAFEARRAY,
+    ) -> windows_core::HRESULT,
+}
+pub trait ITableItemProvider_Impl: windows_core::IUnknownImpl {
+    fn GetRowHeaderItems(&self) -> windows_core::Result<*mut SAFEARRAY>;
+    fn GetColumnHeaderItems(&self) -> windows_core::Result<*mut SAFEARRAY>;
+}
+impl ITableItemProvider_Vtbl {
+    pub const fn new<Identity: ITableItemProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn GetRowHeaderItems<
+            Identity: ITableItemProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut *mut SAFEARRAY,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITableItemProvider_Impl::GetRowHeaderItems(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn GetColumnHeaderItems<
+            Identity: ITableItemProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut *mut SAFEARRAY,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITableItemProvider_Impl::GetColumnHeaderItems(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            GetRowHeaderItems: GetRowHeaderItems::<Identity, OFFSET>,
+            GetColumnHeaderItems: GetColumnHeaderItems::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ITableItemProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ITableItemProvider {}
+windows_core::imp::define_interface!(
+    ITableProvider,
+    ITableProvider_Vtbl,
+    0x9c860395_97b3_490a_b52a_858cc22af166
+);
+windows_core::imp::interface_hierarchy!(ITableProvider, windows_core::IUnknown);
+impl ITableProvider {
+    pub unsafe fn GetRowHeaders(&self) -> windows_core::Result<*mut SAFEARRAY> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetRowHeaders)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn GetColumnHeaders(&self) -> windows_core::Result<*mut SAFEARRAY> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).GetColumnHeaders)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub unsafe fn RowOrColumnMajor(&self) -> windows_core::Result<RowOrColumnMajor> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).RowOrColumnMajor)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+}
+#[repr(C)]
+pub struct ITableProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub GetRowHeaders: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut SAFEARRAY,
+    ) -> windows_core::HRESULT,
+    pub GetColumnHeaders: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut SAFEARRAY,
+    ) -> windows_core::HRESULT,
+    pub RowOrColumnMajor: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut RowOrColumnMajor,
+    ) -> windows_core::HRESULT,
+}
+pub trait ITableProvider_Impl: windows_core::IUnknownImpl {
+    fn GetRowHeaders(&self) -> windows_core::Result<*mut SAFEARRAY>;
+    fn GetColumnHeaders(&self) -> windows_core::Result<*mut SAFEARRAY>;
+    fn RowOrColumnMajor(&self) -> windows_core::Result<RowOrColumnMajor>;
+}
+impl ITableProvider_Vtbl {
+    pub const fn new<Identity: ITableProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn GetRowHeaders<
+            Identity: ITableProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut *mut SAFEARRAY,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITableProvider_Impl::GetRowHeaders(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn GetColumnHeaders<
+            Identity: ITableProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut *mut SAFEARRAY,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITableProvider_Impl::GetColumnHeaders(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn RowOrColumnMajor<
+            Identity: ITableProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut RowOrColumnMajor,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITableProvider_Impl::RowOrColumnMajor(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            GetRowHeaders: GetRowHeaders::<Identity, OFFSET>,
+            GetColumnHeaders: GetColumnHeaders::<Identity, OFFSET>,
+            RowOrColumnMajor: RowOrColumnMajor::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ITableProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ITableProvider {}
+windows_core::imp::define_interface!(
     ITextProvider,
     ITextProvider_Vtbl,
     0x3589c92c_63f3_4367_99bb_ada653b77cf2
@@ -3046,6 +3623,8 @@ pub type PROPERTYID = i32;
 pub type PVOID = *mut core::ffi::c_void;
 pub type ProviderOptions = i32;
 pub const ProviderOptions_ServerSideProvider: ProviderOptions = 2;
+pub type RowOrColumnMajor = i32;
+pub const RowOrColumnMajor_RowMajor: RowOrColumnMajor = 0;
 #[repr(C, packed(8))]
 #[derive(Clone, Copy)]
 pub struct SAFEARRAY {
@@ -3097,14 +3676,20 @@ pub const UIA_ButtonControlTypeId: i32 = 50000;
 pub const UIA_CheckBoxControlTypeId: i32 = 50002;
 pub const UIA_ComboBoxControlTypeId: i32 = 50003;
 pub const UIA_ControlTypePropertyId: i32 = 30003;
+pub const UIA_DataGridControlTypeId: i32 = 50028;
+pub const UIA_DataItemControlTypeId: i32 = 50029;
 pub const UIA_E_ELEMENTNOTAVAILABLE: u32 = 2147746305;
 pub const UIA_E_ELEMENTNOTENABLED: u32 = 2147746304;
 pub const UIA_EditControlTypeId: i32 = 50004;
 pub const UIA_ExpandCollapseExpandCollapseStatePropertyId: i32 = 30070;
 pub const UIA_ExpandCollapsePatternId: i32 = 10005;
 pub const UIA_FrameworkIdPropertyId: i32 = 30024;
+pub const UIA_GridItemPatternId: i32 = 10007;
+pub const UIA_GridPatternId: i32 = 10006;
 pub const UIA_GroupControlTypeId: i32 = 50026;
 pub const UIA_HasKeyboardFocusPropertyId: i32 = 30008;
+pub const UIA_HeaderControlTypeId: i32 = 50034;
+pub const UIA_HeaderItemControlTypeId: i32 = 50035;
 pub const UIA_HelpTextPropertyId: i32 = 30013;
 pub const UIA_HyperlinkControlTypeId: i32 = 50005;
 pub const UIA_ImageControlTypeId: i32 = 50006;
@@ -3115,6 +3700,7 @@ pub const UIA_IsDialogPropertyId: i32 = 30174;
 pub const UIA_IsEnabledPropertyId: i32 = 30010;
 pub const UIA_IsKeyboardFocusablePropertyId: i32 = 30009;
 pub const UIA_IsOffscreenPropertyId: i32 = 30022;
+pub const UIA_LevelPropertyId: i32 = 30154;
 pub const UIA_ListControlTypeId: i32 = 50008;
 pub const UIA_ListItemControlTypeId: i32 = 50007;
 pub const UIA_LocalizedControlTypePropertyId: i32 = 30004;
@@ -3128,6 +3714,9 @@ pub const UIA_ProgressBarControlTypeId: i32 = 50012;
 pub const UIA_RadioButtonControlTypeId: i32 = 50013;
 pub const UIA_RangeValuePatternId: i32 = 10003;
 pub const UIA_RangeValueValuePropertyId: i32 = 30047;
+pub const UIA_ScrollHorizontalScrollPercentPropertyId: i32 = 30053;
+pub const UIA_ScrollHorizontalViewSizePropertyId: i32 = 30054;
+pub const UIA_ScrollHorizontallyScrollablePropertyId: i32 = 30057;
 pub const UIA_ScrollItemPatternId: i32 = 10017;
 pub const UIA_ScrollPatternId: i32 = 10004;
 pub const UIA_ScrollPatternNoScroll: f64 = -1.0;
@@ -3143,6 +3732,8 @@ pub const UIA_SizeOfSetPropertyId: i32 = 30153;
 pub const UIA_SliderControlTypeId: i32 = 50015;
 pub const UIA_TabControlTypeId: i32 = 50018;
 pub const UIA_TabItemControlTypeId: i32 = 50019;
+pub const UIA_TableItemPatternId: i32 = 10013;
+pub const UIA_TablePatternId: i32 = 10012;
 pub const UIA_TextControlTypeId: i32 = 50020;
 pub const UIA_TextPatternId: i32 = 10014;
 pub const UIA_Text_TextChangedEventId: i32 = 20015;

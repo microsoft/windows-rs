@@ -68,7 +68,7 @@ fn request(ui: &mut Ui<Scrolling>, id: NodeId, action: Action) {
 }
 
 fn percent(tree: &AccessTree, id: &str) -> Option<f64> {
-    find(tree, id).scroll.unwrap().percent
+    find(tree, id).scroll.unwrap().vertical.percent
 }
 
 /// The rows of a list as exposed: their names and positions.
@@ -86,7 +86,15 @@ fn lists_and_scroll_views_report_and_take_scroll_requests() {
     let tree = ui.access(MAIN).unwrap();
     let list = find(&tree, "rows");
     assert_eq!(list.role, Some(Role::List));
-    let scroll = |percent, view| Some(AccessScroll { percent, view });
+    let scroll = |percent, view| {
+        Some(AccessScroll {
+            horizontal: AccessAxis {
+                percent: None,
+                view: 100.0,
+            },
+            vertical: AccessAxis { percent, view },
+        })
+    };
     assert_eq!(list.scroll, scroll(Some(0.0), 2.5));
     let view = find(&tree, "view");
     assert_eq!(view.role, Some(Role::ScrollView));
@@ -98,27 +106,50 @@ fn lists_and_scroll_views_report_and_take_scroll_requests() {
     // Percentages are of the furthest offset; lines are rows in a list.
     let (rows, view) = (list.id, view.id);
     let max = 2000.0 - 50.0;
-    request(&mut ui, rows, Action::Scroll(Scroll::Percent(50.0)));
+    request(
+        &mut ui,
+        rows,
+        Action::Scroll(Axis::Vertical, Scroll::Percent(50.0)),
+    );
     let (tree, events) = present(&mut ui).unwrap();
     assert_eq!(percent(&tree, "rows"), Some(50.0));
     // Different rows are built, which changes the list's children too.
     assert_eq!(
         events,
-        [AccessEvent::Children(rows), AccessEvent::Scroll(rows)]
+        [
+            AccessEvent::Children(rows),
+            AccessEvent::Scroll(rows, Axis::Vertical)
+        ]
     );
-    request(&mut ui, rows, Action::Scroll(Scroll::Lines(1.0)));
+    request(
+        &mut ui,
+        rows,
+        Action::Scroll(Axis::Vertical, Scroll::Lines(1.0)),
+    );
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(percent(&tree, "rows"), Some(995.0 / max * 100.0));
-    request(&mut ui, rows, Action::Scroll(Scroll::Pages(-2.0)));
+    request(
+        &mut ui,
+        rows,
+        Action::Scroll(Axis::Vertical, Scroll::Pages(-2.0)),
+    );
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(percent(&tree, "rows"), Some(895.0 / max * 100.0));
 
     // A scroll view's line is a fixed step, and requests stop at the ends.
-    request(&mut ui, view, Action::Scroll(Scroll::Lines(2.0)));
+    request(
+        &mut ui,
+        view,
+        Action::Scroll(Axis::Vertical, Scroll::Lines(2.0)),
+    );
     let (tree, _) = present(&mut ui).unwrap();
     let step = 2.0 * theme::SCROLL_LINE as f64;
     assert_eq!(percent(&tree, "view"), Some(step / 340.0 * 100.0));
-    request(&mut ui, view, Action::Scroll(Scroll::Pages(10.0)));
+    request(
+        &mut ui,
+        view,
+        Action::Scroll(Axis::Vertical, Scroll::Pages(10.0)),
+    );
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(percent(&tree, "view"), Some(100.0));
 
@@ -130,9 +161,9 @@ fn lists_and_scroll_views_report_and_take_scroll_requests() {
     assert_eq!(list.scroll, scroll(Some(895.0 / 3950.0 * 100.0), 1.25));
     let inner = find(&tree, "inner").id;
     for event in [
-        AccessEvent::Scroll(rows),
-        AccessEvent::ScrollSize(rows),
-        AccessEvent::ScrollSize(inner),
+        AccessEvent::Scroll(rows, Axis::Vertical),
+        AccessEvent::ScrollSize(rows, Axis::Vertical),
+        AccessEvent::ScrollSize(inner, Axis::Vertical),
     ] {
         assert!(events.contains(&event), "{events:?}");
     }
@@ -148,7 +179,11 @@ fn rows_report_their_position_in_the_whole_list() {
         ("Row 0".to_string(), Some((1, 100)))
     );
 
-    request(&mut ui, id, Action::Scroll(Scroll::Percent(50.0)));
+    request(
+        &mut ui,
+        id,
+        Action::Scroll(Axis::Vertical, Scroll::Percent(50.0)),
+    );
     let (tree, _) = present(&mut ui).unwrap();
     let expected: Vec<_> = (48..52)
         .map(|index| (format!("Row {index}"), Some((index + 1, 100))))

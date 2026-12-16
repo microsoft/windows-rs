@@ -88,6 +88,57 @@ impl Fit<'_> {
             share
         }
     }
+
+    /// Divides `remaining` among `Fill` children, given as their weights and minimum lengths, as
+    /// `shares` does, except that a child whose share would be less than its minimum keeps the
+    /// minimum and the others share the rest, until every share meets its minimum.
+    fn fill_shares(&self, remaining: f32, fills: &[(f32, f32)]) -> Vec<f32> {
+        let mut kept = vec![false; fills.len()];
+        loop {
+            let (mut weights, mut free) = (0.0, remaining);
+            for (&(weight, min), &kept) in fills.iter().zip(&kept) {
+                if kept {
+                    free -= min;
+                } else {
+                    weights += weight.max(0.0);
+                }
+            }
+            let mut share = self.shares(free.max(0.0), weights);
+            let lengths: Vec<f32> = fills
+                .iter()
+                .zip(&kept)
+                .map(|(&(weight, min), &kept)| if kept { min } else { share(weight) })
+                .collect();
+            let mut changed = false;
+            for ((length, &(_, min)), kept) in lengths.iter().zip(fills).zip(&mut kept) {
+                if !*kept && *length < min {
+                    *kept = true;
+                    changed = true;
+                }
+            }
+            if !changed {
+                return lengths;
+            }
+        }
+    }
+}
+
+/// The weight and minimum length along `axis` of each `Fill` child in the flow, in order.
+fn fills(axis: Axis, children: &[Node], fit: &Fit) -> Vec<(f32, f32)> {
+    children
+        .iter()
+        .filter(|child| child.in_flow())
+        .filter_map(|child| match length(axis, child) {
+            Length::Fill(weight) => Some((
+                weight,
+                fit.ceil(main_of(
+                    axis,
+                    Vector2::new(child.min_width, child.min_height),
+                )),
+            )),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Computes each node's desired size bottom-up, given the width its parent can offer, so text
@@ -127,24 +178,20 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
                 // children share what remains, as in arrange.
                 Axis::Horizontal => {
                     let mut used = gaps;
-                    let mut weights = 0.0;
                     for child in &mut node.children {
                         if !child.in_flow() {
                             measure(child, inner, fit);
-                        } else if let Length::Fill(weight) = child.width {
-                            weights += weight.max(0.0);
-                        } else {
+                        } else if !matches!(child.width, Length::Fill(_)) {
                             let size = measure(child, (inner - used).max(0.0), fit);
                             used += size.x;
                             add(size);
                         }
                     }
-                    let mut share = fit.shares((inner - used).max(0.0), weights);
+                    let fills = fills(axis, &node.children, fit);
+                    let mut shares = fit.fill_shares((inner - used).max(0.0), &fills).into_iter();
                     for child in &mut node.children {
-                        if let Length::Fill(weight) = child.width
-                            && child.in_flow()
-                        {
-                            add(measure(child, share(weight), fit));
+                        if matches!(child.width, Length::Fill(_)) && child.in_flow() {
+                            add(measure(child, shares.next().unwrap(), fit));
                         }
                     }
                 }
@@ -319,7 +366,9 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
         }
     };
     let fit = realize.fit;
-    let mut share = fit.shares(remaining, weights);
+    let mut shares = fit
+        .fill_shares(remaining, &fills(axis, &node.children, &fit))
+        .into_iter();
     for child in &mut node.children {
         if !child.in_flow() {
             arrange(
@@ -330,7 +379,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
             continue;
         }
         let main = match length(axis, child) {
-            Length::Fill(weight) => share(weight),
+            Length::Fill(_) => shares.next().unwrap(),
             _ => main_of(axis, child.desired),
         };
 
@@ -780,10 +829,42 @@ fn arrange_list(
     enabled: bool,
     realize: &mut Realize,
 ) {
-    let viewport = bounds.height();
-    list.offset = list.offset.clamp(0.0, list.max_offset(viewport));
-    let visible = list.visible(viewport);
+    // The header decides the width of the content, and a horizontal scrollbar under the rows
+    // takes space when the content is wider than the list.
+    let (header, _) = list.split_mut(children);
+    let (width, header_height) = match header {
+        Some(header) => {
+            let size = measure(header, bounds.width(), &realize.fit);
+            (size.x.max(bounds.width()), size.y.min(bounds.height()))
+        }
+        None => (bounds.width(), 0.0),
+    };
+    list.extent_x = width;
+    let bar = if width > bounds.width() {
+        theme::SCROLLBAR_WIDTH
+    } else {
+        0.0
+    };
+    let top = bounds.top + header_height;
+    list.viewport = realize.fit.snap(Rect::new(
+        bounds.left,
+        top,
+        bounds.right,
+        (bounds.bottom - bar).max(top),
+    ));
+    list.offset_x = list.offset_x.clamp(0.0, list.max_offset_x());
+    list.offset = list.offset.clamp(0.0, list.max_offset());
+    let left = bounds.left - list.offset_x as f32;
+    if let (Some(header), _) = list.split_mut(children) {
+        let height = header.desired.y;
+        arrange(
+            header,
+            Rect::from_xywh(left, bounds.top, width, height),
+            realize,
+        );
+    }
 
+    let visible = list.visible();
     if list.realized.as_ref() != Some(&visible) {
         let rows = Rc::clone(&list.rows);
         let elements = visible
@@ -794,16 +875,18 @@ fn arrange_list(
                 element
             })
             .collect();
-        *children = reconcile_children(std::mem::take(children), elements, realize.ids, enabled);
+        let old = children.split_off(list.header as usize);
+        children.extend(reconcile_children(old, elements, realize.ids, enabled));
         list.realized = Some(visible.clone());
     }
 
-    for (index, child) in visible.zip(children.iter_mut()) {
-        measure(child, bounds.width(), &realize.fit);
-        let top = bounds.top + list.row_top(index);
+    let (_, rows) = list.split_mut(children);
+    for (index, child) in visible.zip(rows.iter_mut()) {
+        measure(child, width, &realize.fit);
+        let top = list.viewport.top + list.row_top(index);
         arrange(
             child,
-            Rect::new(bounds.left, top, bounds.right, top + list.row_height),
+            Rect::from_xywh(left, top, width, list.row_height),
             realize,
         );
     }

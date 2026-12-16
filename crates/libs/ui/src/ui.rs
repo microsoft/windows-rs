@@ -340,20 +340,22 @@ impl<C: Component> Ui<C> {
     fn glide(&mut self, w: usize) {
         fn walk(node: &mut Node, now: Option<Instant>, active: &mut bool) -> bool {
             let mut moved = false;
-            if let Some((offset, glide, max)) = node.scroller_mut()
-                && let Some(state) = glide
-            {
-                let (next, done) = now.map_or((state.to, true), |now| state.step(now));
-                if done {
-                    *glide = None;
-                } else {
-                    *active = true;
-                }
-                // The content can shrink during a glide.
-                let next = next.clamp(0.0, max);
-                if next != *offset {
-                    *offset = next;
-                    moved = true;
+            for axis in [Axis::Horizontal, Axis::Vertical] {
+                if let Some((offset, glide, max)) = node.scroller_mut(axis)
+                    && let Some(state) = glide
+                {
+                    let (next, done) = now.map_or((state.to, true), |now| state.step(now));
+                    if done {
+                        *glide = None;
+                    } else {
+                        *active = true;
+                    }
+                    // The content can shrink during a glide.
+                    let next = next.clamp(0.0, max);
+                    if next != *offset {
+                        *offset = next;
+                        moved = true;
+                    }
                 }
             }
             for child in &mut node.children {
@@ -489,8 +491,8 @@ impl<C: Component> Ui<C> {
                 self.reveal(w, id);
             }
         }
-        for (id, scroll) in std::mem::take(&mut effects.scroll) {
-            self.scroll(w, id, scroll);
+        for (id, axis, scroll) in std::mem::take(&mut effects.scroll) {
+            self.scroll(w, id, axis, scroll);
         }
         for (id, edit) in std::mem::take(&mut effects.edits) {
             self.edit(w, id, Some(edit), &mut effects);
@@ -507,10 +509,13 @@ impl<C: Component> Ui<C> {
         for id in std::mem::take(&mut effects.shows) {
             self.reveal(w, id);
         }
-        for (list, index, key) in std::mem::take(&mut effects.rows) {
+        for (list, index, key, invoke) in std::mem::take(&mut effects.rows) {
             let root = self.windows[w].root.as_ref().unwrap();
             if let Some(index) = self.current_row(root, list, index, key) {
                 select(root, list, index, &mut effects);
+                if invoke {
+                    invoke_row(root, list, index, &mut effects);
+                }
             }
         }
         effects
@@ -531,7 +536,8 @@ impl<C: Component> Ui<C> {
                 return Some(index);
             }
         }
-        let position = node.children.iter().position(|row| row.key == Some(key))?;
+        let (_, rows) = state.split(&node.children);
+        let position = rows.iter().position(|row| row.key == Some(key))?;
         Some(state.realized.clone()?.start + position)
     }
 
@@ -758,7 +764,7 @@ impl<C: Component> Ui<C> {
         if outcome.paged != 0.0
             && let Some(view) = view
         {
-            self.scroll(w, view, Scroll::By(outcome.paged as f64));
+            self.scroll(w, view, Axis::Vertical, Scroll::By(outcome.paged as f64));
         }
         let Some(Node {
             kind: NodeKind::TextField(field),
@@ -785,7 +791,8 @@ impl<C: Component> Ui<C> {
     /// The pointer's shape, or `None` when the pointer is outside the window.
     pub fn cursor(&self, id: WindowId) -> Option<Cursor> {
         let w = self.find(id)?;
-        self.windows[w].input.cursor()
+        let window = &self.windows[w];
+        window.input.cursor(window.root.as_ref())
     }
 
     /// The focused text field and its caret, which positions IME windows.
@@ -831,18 +838,42 @@ impl<C: Component> Ui<C> {
             {
                 break;
             }
-            let viewport = node.bounds;
             if let NodeKind::List(list) = &mut node.kind {
-                // Rows are placed from their index, so the target is found in content
-                // coordinates rather than from rounded bounds.
-                let Some(row) = node.children.iter().position(|row| row.id == within) else {
+                let Some(position) = node.children.iter().position(|child| child.id == within)
+                else {
                     continue;
                 };
+                let viewport = list.viewport;
+                // The header and rows scroll horizontally together. The child's arranged left
+                // edge, rounded to pixels, gives the current offset, so `rect` and the offset
+                // agree. A rect that spans the viewport, such as a whole row, is already shown.
+                let current = (viewport.left - node.children[position].bounds.left) as f64;
+                let offset = if rect.left <= viewport.left && rect.right >= viewport.right {
+                    current
+                } else if rect.left < viewport.left || rect.width() > viewport.width() {
+                    current + (rect.left - viewport.left) as f64
+                } else if rect.right > viewport.right {
+                    current + (rect.right - viewport.right) as f64
+                } else {
+                    current
+                };
+                let offset = offset.clamp(0.0, list.max_offset_x());
+                if offset != current {
+                    list.glide_x = None;
+                    list.offset_x = offset;
+                    rect = rect.offset(-(offset - current) as f32, 0.0);
+                    window.stale_layout = true;
+                }
+                let Some(row) = position.checked_sub(list.header as usize) else {
+                    continue;
+                };
+                // Rows are placed from their index, so the target is found in content
+                // coordinates rather than from rounded bounds.
                 let index = list.realized.clone().unwrap().start + row;
-                let row_top = node.children[row].bounds.top;
+                let row_top = node.children[position].bounds.top;
                 let top = index as f64 * list.row_height as f64 + (rect.top - row_top) as f64;
                 let offset = reveal_offset(list.offset, viewport.height(), top, rect.height());
-                let offset = offset.clamp(0.0, list.max_offset(viewport.height()));
+                let offset = offset.clamp(0.0, list.max_offset());
                 if offset != list.offset {
                     list.glide = None;
                     list.offset = offset;
@@ -852,6 +883,7 @@ impl<C: Component> Ui<C> {
                 rect = Rect::new(rect.left, top, rect.right, top + rect.height());
                 continue;
             }
+            let viewport = node.bounds;
             let NodeKind::Scroll(scroll) = &mut node.kind else {
                 continue;
             };
@@ -876,8 +908,8 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Changes a list's or scroll view's offset against its current layout.
-    fn scroll(&mut self, w: usize, id: NodeId, scroll: Scroll) {
+    /// Changes a list's or scroll view's offset along an axis against its current layout.
+    fn scroll(&mut self, w: usize, id: NodeId, axis: Axis, scroll: Scroll) {
         let Some(node) = self.windows[w]
             .root
             .as_mut()
@@ -885,9 +917,9 @@ impl<C: Component> Ui<C> {
         else {
             return;
         };
-        let viewport = node.bounds.height();
-        let (line, reveal) = match &node.kind {
-            NodeKind::List(list) => (
+        let viewport = node.viewport_length(axis);
+        let (line, reveal) = match (&node.kind, axis) {
+            (NodeKind::List(list), Axis::Vertical) => (
                 list.row_height as f64,
                 match scroll {
                     Scroll::Reveal(index) => Some(reveal_offset(
@@ -901,7 +933,7 @@ impl<C: Component> Ui<C> {
             ),
             _ => (theme::SCROLL_LINE as f64, None),
         };
-        let Some((offset, glide, max)) = node.scroller_mut() else {
+        let Some((offset, glide, max)) = node.scroller_mut(axis) else {
             return;
         };
         if let Scroll::Wheel(distance) = scroll {
@@ -1165,7 +1197,7 @@ impl<C: Component> Ui<C> {
         window.redraw = painter.redraw.get();
         window.painted.clear();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
-        collect_targets(root, clip, &mut window.painted, window.scale);
+        collect_targets(root, clip, &mut window.painted, window.scale, None);
         collect_popups(root, clip, &mut window.painted, window.scale);
         if self.windows[w].access.is_some() {
             self.windows[w].painted_access = Some(self.build_access(w));
@@ -1385,8 +1417,15 @@ pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
     )
 }
 
-/// Records hit-test targets in paint order, clipped to their ancestors' visible regions.
-fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f32) {
+/// Records hit-test targets in paint order, clipped to their ancestors' visible regions. `row`
+/// is the list row holding `node`, if any.
+fn collect_targets(
+    node: &Node,
+    clip: Rect,
+    targets: &mut Vec<Target>,
+    scale: f32,
+    row: Option<(NodeId, usize)>,
+) {
     let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
     let bounds = intersect(node.bounds, clip);
     let mut push = |bounds: Rect, kind| {
@@ -1395,6 +1434,7 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f3
                 id: node.id,
                 bounds,
                 kind,
+                row,
             });
         }
     };
@@ -1421,37 +1461,48 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f3
             }
         }
         NodeKind::List(list) => {
+            let (header, rows) = list.split(&node.children);
             let target = ListTarget {
-                top: node.bounds.top,
+                top: list.viewport.top,
                 offset: list.offset,
                 row_height: list.row_height,
                 scale,
                 count: list.count,
-                viewport: node.bounds.height(),
-                scrollbar: list.scrollbar(node.bounds),
+                viewport: list.viewport.height(),
+                width: list.viewport.width(),
+                scrollbar: list.scrollbar(),
+                scrollbar_x: list.scrollbar_x(),
                 first: list.realized.clone().unwrap_or_default().start,
-                keys: node.children.iter().map(|row| row.key.unwrap()).collect(),
+                keys: rows.iter().map(|row| row.key.unwrap()).collect(),
             };
             // A disabled list still scrolls, but its rows can't be hovered or selected.
             if node.enabled {
                 push(bounds, TargetKind::List(target.clone()));
             } else {
-                push(bounds, TargetKind::Viewport(target.scroll()));
+                push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
             }
-            for child in &node.children {
-                collect_targets(child, bounds, targets, scale);
+            if let Some(header) = header {
+                let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
+                collect_targets(header, intersect(band, bounds), targets, scale, row);
             }
-            // The scrollbar overlays the rows, so it is hit tested ahead of them.
-            if let Some(scrollbar) = target.scrollbar {
-                targets.push(Target {
-                    id: node.id,
-                    bounds: intersect(scrollbar.track, bounds),
-                    kind: if node.enabled {
-                        TargetKind::List(target)
-                    } else {
-                        TargetKind::Scrollbar(target.scroll())
-                    },
-                });
+            let shown = intersect(list.viewport, bounds);
+            for (index, child) in (target.first..).zip(rows) {
+                collect_targets(child, shown, targets, scale, Some((node.id, index)));
+            }
+            // The scrollbars overlay the rows, so they are hit tested ahead of them.
+            for axis in [Axis::Vertical, Axis::Horizontal] {
+                if let Some(scrollbar) = target.scroll(axis).scrollbar {
+                    targets.push(Target {
+                        id: node.id,
+                        bounds: intersect(scrollbar.track, bounds),
+                        kind: if node.enabled {
+                            TargetKind::List(target.clone())
+                        } else {
+                            TargetKind::Scrollbar(target.scroll(axis))
+                        },
+                        row,
+                    });
+                }
             }
             return;
         }
@@ -1462,12 +1513,13 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f3
                 scrollbar: scroll.scrollbar(node.bounds),
             };
             push(bounds, TargetKind::Viewport(target));
-            collect_targets(&node.children[0], bounds, targets, scale);
+            collect_targets(&node.children[0], bounds, targets, scale, row);
             if let Some(scrollbar) = target.scrollbar {
                 targets.push(Target {
                     id: node.id,
                     bounds: intersect(scrollbar.track, bounds),
                     kind: TargetKind::Scrollbar(target),
+                    row,
                 });
             }
             return;
@@ -1476,13 +1528,13 @@ fn collect_targets(node: &Node, clip: Rect, targets: &mut Vec<Target>, scale: f3
             if node.enabled && state.context {
                 push(bounds, TargetKind::Context);
             }
-            collect_targets(&node.children[0], clip, targets, scale);
+            collect_targets(&node.children[0], clip, targets, scale, row);
             return;
         }
         _ => {}
     }
     for child in &node.children {
-        collect_targets(child, clip, targets, scale);
+        collect_targets(child, clip, targets, scale, row);
     }
 }
 
@@ -1497,8 +1549,9 @@ fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f
             id: node.id,
             bounds: layer,
             kind: TargetKind::Layer,
+            row: None,
         });
-        collect_targets(content, bounds, targets, scale);
+        collect_targets(content, bounds, targets, scale, None);
         collect_popups(content, window, targets, scale);
         return;
     }

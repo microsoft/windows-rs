@@ -30,9 +30,11 @@ pub(crate) enum Event {
     PointerUp(Vector2),
     /// Capture was taken away or the system cancelled the pointer interaction.
     PointerCancel,
+    /// Wheel rotation, or tilt or Shift+rotation for `Horizontal`.
     Wheel {
         point: Vector2,
         amount: Wheel,
+        axis: Axis,
     },
     KeyDown {
         key: VirtualKey,
@@ -87,7 +89,7 @@ pub(crate) enum Scroll {
 #[derive(Default)]
 pub(crate) struct Effects {
     pub calls: Vec<Box<dyn FnOnce()>>,
-    pub scroll: Vec<(NodeId, Scroll)>,
+    pub scroll: Vec<(NodeId, Axis, Scroll)>,
     pub edits: Vec<(NodeId, Edit)>,
     /// Popups to open or close, innermost first when closing several.
     pub popups: Vec<(NodeId, bool)>,
@@ -101,9 +103,9 @@ pub(crate) struct Effects {
     pub track_leave: bool,
     /// A composition was committed locally, so the IME must discard its own.
     pub cancel_composition: bool,
-    /// Rows pressed: the list, and the index and key of the row as drawn, which the window finds
-    /// in the current rows before selecting.
-    pub rows: Vec<(NodeId, usize, Key)>,
+    /// Rows pressed: the list, the index and key of the row as drawn, which the window finds in
+    /// the current rows before selecting, and whether the press opens the row.
+    pub rows: Vec<(NodeId, usize, Key, bool)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -111,14 +113,17 @@ pub(crate) enum Press {
     Pointer(NodeId),
     Keyboard(NodeId),
     /// Dragging from a press on a stack with a drag handler, with the stack's bounds as last
-    /// submitted and the last position reported.
+    /// submitted, the last position reported, and the press position and the bounds then.
     Drag {
         id: NodeId,
         frame: Rect,
         last: Vector2,
+        start: (Vector2, Rect),
     },
+    /// Dragging a scrollbar thumb, grabbed at a distance from its start along the axis.
     Thumb {
         id: NodeId,
+        axis: Axis,
         grab: f32,
     },
     /// Selecting text in a field by dragging, by the unit the press selected.
@@ -166,6 +171,9 @@ pub(crate) struct Input {
     /// The element last focused in each stack with roving focus.
     roving: Vec<(NodeId, NodeId)>,
     tracking_leave: bool,
+    /// The list and key of the row last pressed, which the second press of a double press must
+    /// hit to open the row.
+    row_press: Option<(NodeId, Key)>,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
 }
@@ -237,10 +245,12 @@ impl Input {
         })
     }
 
-    fn submitted_scrollbar(&self, id: NodeId) -> Option<Scrollbar> {
+    fn submitted_scrollbar(&self, id: NodeId, axis: Axis) -> Option<Scrollbar> {
         self.submitted.iter().find_map(|target| match &target.kind {
-            TargetKind::List(list) if target.id == id => list.scrollbar,
-            TargetKind::Scrollbar(scroll) if target.id == id => scroll.scrollbar,
+            TargetKind::List(list) if target.id == id => list.scroll(axis).scrollbar,
+            TargetKind::Scrollbar(scroll) if target.id == id => {
+                scroll.scrollbar.filter(|scrollbar| scrollbar.axis == axis)
+            }
             _ => None,
         })
     }
@@ -249,11 +259,23 @@ impl Input {
     /// wheel passes to an outer viewport once an inner one reaches its end. The submitted frame
     /// decides what is under the pointer; the current offsets decide whether a viewport can move,
     /// since wheel events can arrive faster than frames.
-    fn wheel_target(&self, point: Vector2, amount: Wheel, root: &Node) -> Option<(NodeId, f64)> {
+    fn wheel_target(
+        &self,
+        point: Vector2,
+        amount: Wheel,
+        axis: Axis,
+        root: &Node,
+    ) -> Option<(NodeId, f64)> {
         self.layer().iter().rev().find_map(|target| {
-            let scroll = match &target.kind {
-                TargetKind::List(list) => list.scroll(),
-                TargetKind::Viewport(scroll) => *scroll,
+            let scroll = match (&target.kind, axis) {
+                (TargetKind::List(list), _) => list.scroll(axis),
+                (TargetKind::Viewport(scroll), Axis::Vertical) => *scroll,
+                // A disabled list, the only viewport other than a list that scrolls horizontally.
+                (TargetKind::Viewport(_), Axis::Horizontal) => ScrollTarget {
+                    viewport: root.find(target.id)?.viewport_length(axis),
+                    line: theme::SCROLL_LINE as f64,
+                    scrollbar: None,
+                },
                 _ => return None,
             };
             if !contains(&target.bounds, point) {
@@ -263,7 +285,7 @@ impl Input {
                 Wheel::Lines(lines) => lines as f64 * scroll.line,
                 Wheel::Pages(pages) => pages as f64 * scroll.viewport as f64,
             };
-            let (offset, max_offset) = root.find(target.id)?.scroll_range()?;
+            let (offset, max_offset) = root.find(target.id)?.scroll_range(axis)?;
             let moved = (offset + distance).clamp(0.0, max_offset);
             (moved != offset).then_some((target.id, distance))
         })
@@ -279,10 +301,11 @@ impl Input {
             _ => None,
         });
         self.hovered_row = target.and_then(|(point, target)| match &target.kind {
-            TargetKind::List(list) if !list.on_scrollbar(point) => {
+            TargetKind::List(list) if list.scrollbar_at(point).is_none() => {
                 Some((target.id, list.row_at(point)?))
             }
-            _ => None,
+            TargetKind::List(_) => None,
+            _ => target.row,
         });
         self.tip = self.pointer.and_then(|point| {
             let target = self.layer().iter().rev().find(|target| {
@@ -348,15 +371,33 @@ impl Input {
     }
 
     /// The pointer's shape over the window, or None when the pointer is outside it. Selecting
-    /// text keeps the I-beam wherever the pointer goes.
-    pub fn cursor(&self) -> Option<Cursor> {
+    /// text keeps the I-beam wherever the pointer goes, and dragging keeps the shape the
+    /// dragged stack declares.
+    pub fn cursor(&self, root: Option<&Node>) -> Option<Cursor> {
         let point = self.pointer?;
-        if let Some(Press::Select { .. }) = self.pressed {
-            return Some(Cursor::IBeam);
+        let declared = |id: NodeId| match root?.find(id).map(|node| &node.kind) {
+            Some(NodeKind::Stack(props, _)) => props.cursor,
+            _ => None,
+        };
+        match self.pressed {
+            Some(Press::Select { .. }) => return Some(Cursor::IBeam),
+            Some(Press::Drag { id, .. }) => return Some(declared(id).unwrap_or(Cursor::Arrow)),
+            _ => {}
         }
-        Some(match self.hit(point).map(|target| &target.kind) {
-            Some(TargetKind::TextField { .. }) => Cursor::IBeam,
-            Some(TargetKind::Link(_)) => Cursor::Hand,
+        Some(match self.hit(point) {
+            Some(Target {
+                kind: TargetKind::TextField { .. },
+                ..
+            }) => Cursor::IBeam,
+            Some(Target {
+                kind: TargetKind::Link(_),
+                ..
+            }) => Cursor::Hand,
+            Some(Target {
+                id,
+                kind: TargetKind::Pressable(_),
+                ..
+            }) => declared(*id).unwrap_or(Cursor::Arrow),
             _ => Cursor::Arrow,
         })
     }
@@ -421,26 +462,35 @@ impl Input {
                         },
                     ));
                 }
-                if let Some(Press::Drag { id, frame, .. }) = self.pressed {
+                if let Some(Press::Drag {
+                    id, frame, start, ..
+                }) = self.pressed
+                {
                     let frame = self.submitted_frame(id).unwrap_or(frame);
                     self.pressed = Some(Press::Drag {
                         id,
                         frame,
                         last: point,
+                        start,
                     });
-                    drag(root, id, DragPhase::Move, frame, point, effects);
+                    drag(root, id, DragPhase::Move, frame, point, start, effects);
                 }
-                if let Some(Press::Thumb { id, grab }) = self.pressed
-                    && let Some(scrollbar) = self.submitted_scrollbar(id)
+                if let Some(Press::Thumb { id, axis, grab }) = self.pressed
+                    && let Some(scrollbar) = self.submitted_scrollbar(id, axis)
                 {
-                    let travel = scrollbar.track.height() - scrollbar.thumb.height();
+                    let (track, start, end) = scrollbar.span();
+                    let length = match axis {
+                        Axis::Horizontal => scrollbar.track.width(),
+                        Axis::Vertical => scrollbar.track.height(),
+                    };
+                    let travel = length - (end - start);
                     let fraction = if travel > 0.0 {
-                        ((point.y - grab - scrollbar.track.top) / travel).clamp(0.0, 1.0)
+                        ((along(axis, point) - grab - track) / travel).clamp(0.0, 1.0)
                     } else {
                         0.0
                     };
                     let offset = fraction as f64 * scrollbar.max_offset;
-                    effects.scroll.push((id, Scroll::To(offset)));
+                    effects.scroll.push((id, axis, Scroll::To(offset)));
                 }
             }
             Event::PointerLeave => {
@@ -468,11 +518,16 @@ impl Input {
                 }
                 // The submitted geometry can predate a declaration that disabled the target.
                 else if let Some(target) = target
-                    && root.find(target.id).is_some_and(|node| node.is_focusable())
+                    && root
+                        .find(target.id)
+                        .is_some_and(|node| node.accepts_pointer())
                 {
-                    self.focused = Some(target.id);
-                    self.focused_link = 0;
-                    self.focus_visible = false;
+                    // A pointer-only stack leaves focus where it is.
+                    if root.find(target.id).unwrap().is_focusable() {
+                        self.focused = Some(target.id);
+                        self.focused_link = 0;
+                        self.focus_visible = false;
+                    }
                     match target.kind {
                         TargetKind::Link(index) => {
                             self.focused_link = index;
@@ -484,11 +539,21 @@ impl Input {
                         }
                         TargetKind::Pressable(frame) => {
                             self.pressed = Some(if has_drag(root, target.id) {
-                                drag(root, target.id, DragPhase::Start, frame, point, effects);
+                                let start = (point, frame);
+                                drag(
+                                    root,
+                                    target.id,
+                                    DragPhase::Start,
+                                    frame,
+                                    point,
+                                    start,
+                                    effects,
+                                );
                                 Press::Drag {
                                     id: target.id,
                                     frame,
                                     last: point,
+                                    start,
                                 }
                             } else {
                                 Press::Pointer(target.id)
@@ -496,7 +561,7 @@ impl Input {
                             effects.capture = Some(true);
                         }
                         TargetKind::List(list) => {
-                            self.list_pointer_down(target.id, &list, point, effects);
+                            self.list_pointer_down(target.id, &list, point, clicks, effects);
                         }
                         TargetKind::Viewport(_)
                         | TargetKind::Scrollbar(_)
@@ -535,11 +600,13 @@ impl Input {
                             click(root, id, effects);
                         }
                     }
-                    Some(Press::Drag { id, frame, .. }) => {
+                    Some(Press::Drag {
+                        id, frame, start, ..
+                    }) => {
                         self.pressed = None;
                         effects.capture = Some(false);
                         let frame = self.submitted_frame(id).unwrap_or(frame);
-                        drag(root, id, DragPhase::End, frame, point, effects);
+                        drag(root, id, DragPhase::End, frame, point, start, effects);
                     }
                     Some(Press::Link { id, index }) => {
                         self.pressed = None;
@@ -557,8 +624,14 @@ impl Input {
                 }
             }
             Event::PointerCancel => {
-                if let Some(Press::Drag { id, frame, last }) = self.pressed {
-                    drag(root, id, DragPhase::Cancel, frame, last, effects);
+                if let Some(Press::Drag {
+                    id,
+                    frame,
+                    last,
+                    start,
+                }) = self.pressed
+                {
+                    drag(root, id, DragPhase::Cancel, frame, last, start, effects);
                 }
                 if let Some(
                     Press::Drag { .. }
@@ -571,9 +644,13 @@ impl Input {
                     self.pressed = None;
                 }
             }
-            Event::Wheel { point, amount } => {
-                if let Some((id, distance)) = self.wheel_target(point, amount, root) {
-                    effects.scroll.push((id, Scroll::Wheel(distance)));
+            Event::Wheel {
+                point,
+                amount,
+                axis,
+            } => {
+                if let Some((id, distance)) = self.wheel_target(point, amount, axis, root) {
+                    effects.scroll.push((id, axis, Scroll::Wheel(distance)));
                 }
             }
             Event::KeyDown { key, shift, ctrl } => self.key_down(key, shift, ctrl, root, effects),
@@ -693,9 +770,9 @@ impl Input {
             }
             Action::Reveal => effects.shows.push(id),
             _ if !node.enabled => {}
-            Action::Scroll(scroll) => {
+            Action::Scroll(axis, scroll) => {
                 if let NodeKind::List(_) | NodeKind::Scroll(_) = &node.kind {
-                    effects.scroll.push((id, scroll));
+                    effects.scroll.push((id, axis, scroll));
                 }
             }
             Action::Focus => {
@@ -733,11 +810,25 @@ impl Input {
             }
             Action::Expand(open) => match &node.kind {
                 NodeKind::Popup(_) => effects.popups.push((id, open)),
+                _ if let Some((list, index)) = list_row(root, id)
+                    && let Some(NodeKind::List(state)) = root.find(list).map(|list| &list.kind)
+                    && state.tree.is_some() =>
+                {
+                    if state.tree_item(index).and_then(|item| item.expanded) == Some(!open) {
+                        expand_row(state, index, open, effects);
+                    }
+                }
                 _ if expanded(root, node) == Some(!open) => click(root, id, effects),
                 _ => {}
             },
             Action::Select if let Some((list, index)) = list_row(root, id) => {
                 select(root, list, index, effects);
+            }
+            Action::Click
+                if let Some((list, index)) = list_row(root, id)
+                    && row_invoker(root, list).is_some() =>
+            {
+                invoke_row(root, list, index, effects);
             }
             Action::Click | Action::Select => {
                 if node.is_pressable() {
@@ -752,19 +843,22 @@ impl Input {
         id: NodeId,
         list: &ListTarget,
         point: Vector2,
+        clicks: u32,
         effects: &mut Effects,
     ) {
-        if let Some(scrollbar) = list.scrollbar
-            && contains(&scrollbar.track, point)
-        {
-            self.scrollbar_down(id, scrollbar, list.viewport, point, effects);
+        let press = self.row_press.take();
+        if let Some(scrollbar) = list.scrollbar_at(point) {
+            let page = list.scroll(scrollbar.axis).viewport;
+            self.scrollbar_down(id, scrollbar, page, point, effects);
             return;
         }
 
         if let Some(index) = list.row_at(point)
             && let Some(key) = list.key(index)
         {
-            effects.rows.push((id, index, key));
+            self.row_press = Some((id, key));
+            let invoke = clicks == 2 && press == self.row_press;
+            effects.rows.push((id, index, key, invoke));
         }
     }
 
@@ -777,20 +871,20 @@ impl Input {
         point: Vector2,
         effects: &mut Effects,
     ) {
+        let axis = scrollbar.axis;
+        let (_, start, _) = scrollbar.span();
+        let at = along(axis, point);
         if contains(&scrollbar.thumb, point) {
             self.pressed = Some(Press::Thumb {
                 id,
-                grab: point.y - scrollbar.thumb.top,
+                axis,
+                grab: at - start,
             });
             effects.capture = Some(true);
         } else {
             let page = viewport as f64;
-            let by = if point.y < scrollbar.thumb.top {
-                -page
-            } else {
-                page
-            };
-            effects.scroll.push((id, Scroll::By(by)));
+            let by = if at < start { -page } else { page };
+            effects.scroll.push((id, axis, Scroll::By(by)));
         }
     }
 
