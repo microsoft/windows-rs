@@ -832,34 +832,33 @@ Window rules that keep #5440-class failures out (implemented in M11a; keep them)
 
 ## Coverage and test reliability
 
-Coverage (`cargo llvm-cov`, lines, at `378d48f319`): with the live `test-ui` cases, 90% overall
-and about 95% of hand-written code (excluding generated bindings). Core modules are 95-100%.
-`backend/windows/host.rs` is 82%: posted messages cover clicks, capture loss, double presses,
-wheel and tilt, characters and surrogates, navigation keys, context requests, and `WM_DPICHANGED`;
-`SendInput` covers the cursor (moves and frames under a stationary pointer), Ctrl shortcuts with
-the clipboard, Shift+F10, and a click as the window appears. Since then, posted Alt and F10 taps
-and Alt+key (`WM_SYSKEYDOWN`, `WM_SYSKEYUP`, `WM_SYSCHAR`) reach access keys instead of the system
-menu; a saved placement, normal and maximized, is restored and the close request reports it; and
-background work started from a click delivers its result. Any message runs ready tasks, so a host
-unit test checks that a wake from another thread posts to the message-only window. Without live
-coverage: IME composition, theme, setting, and system color changes, high contrast, activation,
-the file dialog owner choice and queued or ownerless dialogs, a placement saved at another DPI,
-destruction by other code, and device loss. Measure with
-`cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then
-`cargo llvm-cov report -p windows-ui -p test-ui --summary-only`.
+Coverage (`cargo llvm-cov`, lines, at `011886c3d3`): with the 38 live `test-ui` cases, 91% overall
+and 95% of hand-written code (excluding generated bindings). Core modules are 88-100%.
+`backend/windows/host.rs` is 85%: posted messages cover clicks, capture loss, double presses, wheel
+and tilt, characters and surrogates, navigation keys, context requests, `WM_DPICHANGED`, Alt and F10
+taps and Alt+key (`WM_SYSKEYDOWN`, `WM_SYSKEYUP`, `WM_SYSCHAR`) reaching access keys instead of the
+system menu; `SendInput` covers the cursor (moves and frames under a stationary pointer), Ctrl
+shortcuts with the clipboard, Shift+F10, and a click as the window appears; a saved placement,
+normal and maximized, is restored and the close request reports it; and background work started from
+a click delivers its result. Any message runs ready tasks, so a host unit test checks that a wake
+from another thread posts to the message-only window. Without live coverage: IME composition, theme,
+setting, and system color changes, high contrast, activation, the file dialog owner choice and
+queued or ownerless dialogs, a placement saved at another DPI, destruction by other code, and device
+loss. Measure with `cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then `cargo
+llvm-cov report -p windows-ui -p test-ui --summary-only`.
 
 Test reliability. `test-reactor` first attempts failed in 15 of about 200 recent `reactor.yml` runs
 (Dec 2026), each passing on rerun: 8 in `pointer_wheel_routing_controls_ancestor_scrolling`, 1 in
 the wheel delta test, 2 WebView fixture timeouts, 1 each in list move, UIA live regions, and cursor.
 Most wait on a native completion with no signal, such as WinUI's first-input readiness, scroll
 animation, or WebView startup. `test-ui` with UIA cases only passed 30 of 30 runs and 10 of 10 with
-every core busy; with its posted and `SendInput` cases (38 cases) it passed every full
-run on an idle, unlocked desktop. A `SendInput` case fails, refusing to inject, if someone uses the
-keyboard or mouse during it. `test.yml` runs it on x64 and i686, where all 33 cases pass on hosted
-runners. It is excluded on Arm64 because that image's first sign-in window covers the desktop and
-holds the foreground (actions/runner-images#14069): the UIA and posted cases pass there, but the
-point hit test and the `SendInput` cases cannot. The rules that keep it reliable are in
-`.github/copilot-instructions.md`.
+every core busy; with its posted and `SendInput` cases (38 cases) it passed every full run on an
+idle, unlocked desktop. A `SendInput` case fails, refusing to inject, if someone uses the keyboard
+or mouse during it. `test.yml` runs it on x64 and i686 on hosted runners; their last recorded run
+passed every case it had then, before the latest cases were added. It is excluded on Arm64 because
+that image's first sign-in window covers the desktop and holds the foreground
+(actions/runner-images#14069): the UIA and posted cases pass there, but the point hit test and the
+`SendInput` cases cannot. The rules that keep it reliable are in `.github/copilot-instructions.md`.
 
 ## Quality baseline
 
@@ -874,12 +873,17 @@ the working tree, on a quiet machine, medians of 3 runs:
 | Table | content 223 ms, wheel 18 ms |
 | Editor, 20 MB prose | content 247 ms, key 19 ms, startup CPU 5.7 s, private memory 189 MB |
 
-| Structural measure | Baseline | After hooks and routing |
+At `011886c3d3` (same machine, quiet, medians): grid 2.14 s over 5 runs (2.08-2.22; the baseline
+commit measured 1.94-2.27 in the same session), graphs 0.95 s, table content 229 ms and wheel
+19 ms, editor content 257 ms, key 18 ms, startup CPU 5.7 s, private memory 188 MB over 5 runs.
+All are within noise of the baseline.
+
+| Structural measure | Baseline | At `011886c3d3` |
 | --- | --- | --- |
-| Library lines, excluding tests and bindings | 23,854 (22,150 non-blank) | 24,155 (22,417) |
+| Library lines, excluding tests and bindings | 23,854 (22,150 non-blank) | 24,265 (22,519) |
 | `Input::key_down` and `Input::event` | 359 and 354 lines | 30 and 106 |
-| Lines in `input/` naming menus, popups, trees, tables, or columns | 125 | 124 |
-| Of those, naming menus, trees, tables, or columns | 50 | 21 |
+| Lines in `input/` naming menus, popups, trees, tables, or columns | 125 | 129 |
+| Of those, naming menus, trees, tables, or columns | 50 | 22 |
 | Control-specific `StackProps` fields | 4 (`on_ctrl_wheel`, `expands_row`, `fit_group`, `selected`) | 2 |
 | `size_of::<StackProps>()`, `size_of::<Element>()` | 232, 432 bytes | 200, 400 |
 

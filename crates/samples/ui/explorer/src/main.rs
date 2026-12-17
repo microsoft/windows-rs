@@ -25,7 +25,11 @@ fn list(path: &Path) -> Listing {
     Ok(entries
         .filter_map(|entry| entry.ok())
         .map(|entry| {
-            let metadata = entry.metadata().ok();
+            // Follow links so directory symlinks and junctions show as folders; a broken link
+            // shows as the link itself.
+            let metadata = std::fs::metadata(entry.path())
+                .or_else(|_| entry.metadata())
+                .ok();
             let folder = metadata.as_ref().is_some_and(|metadata| metadata.is_dir());
             Info {
                 name: entry.file_name().to_string_lossy().into_owned(),
@@ -474,6 +478,26 @@ mod tests {
         assert_eq!(names(harness.component()), ["alpha", "deep", "needle.rs"]);
         harness.type_text("x");
         assert!(names(harness.component()).is_empty());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn junctions_to_folders_list_as_folders() {
+        let root = folder("junction");
+        let status = std::process::Command::new("cmd")
+            .arg("/c")
+            .arg("mklink")
+            .arg("/J")
+            .arg(root.join("link"))
+            .arg(root.join("alpha"))
+            .output()
+            .unwrap()
+            .status;
+        assert!(status.success());
+        let listing = list(&root).unwrap();
+        let link = listing.iter().find(|info| info.name == "link").unwrap();
+        assert!(link.folder);
+        assert_eq!(link.size, None);
         std::fs::remove_dir_all(root).unwrap();
     }
 
