@@ -1,7 +1,5 @@
 //! Proleptic Gregorian dates, enough for a calendar.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 pub const MONTHS: [&str; 12] = [
     "January",
     "February",
@@ -41,12 +39,21 @@ impl Date {
         Self { year, month, day }
     }
 
-    /// Today in UTC.
+    /// Today in the local time zone.
     pub fn today() -> Self {
-        let seconds = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |since| since.as_secs());
-        Self::from_days((seconds / 86_400) as i64)
+        #[repr(C)]
+        #[derive(Default)]
+        struct SystemTime {
+            year: u16,
+            month: u16,
+            day_of_week: u16,
+            day: u16,
+            rest: [u16; 4],
+        }
+        windows_link::link!("kernel32.dll" "system" fn GetLocalTime(time: *mut SystemTime));
+        let mut time = SystemTime::default();
+        unsafe { GetLocalTime(&mut time) };
+        Self::new(time.year.into(), time.month.into(), time.day.into())
     }
 
     /// The date `days` after 1970-01-01.
