@@ -68,11 +68,28 @@ rather than a history. Rules for working on the crate and its tests are in
   the topmost side popup; invoking a submenu item toggles only the submenu, since only the
   innermost popup around an anchor responds. A press on the parent menu closes only the submenu
   (the press reaches only the topmost layer). Submenus do not open on hover.
-- `menu_bar` is a `Roving::Menus` row of popup anchors (`Role::MenuBar`): one Tab stop, Left/Right
+- `menu_bar` is a `Roving::Popups` row of popup anchors (`Role::MenuBar`): one Tab stop, Left/Right
   move, Down opens. With one of its menus open, Left/Right (after submenus) and hovering another
-  title switch menus (`Input::switch_menu`: focus moves to the title before the old menu closes, so
-  the new menu restores to its own title). Hover switching takes the topmost target at the point;
-  the open menu or a popup layer above it there hides the bar. A press in progress does not switch.
+  title switch menus: focus moves to the title before the old menu closes, so the new menu
+  restores to its own title. Hover switching applies to any `Roving::Popups` group; it takes the
+  topmost target at the point, the open popup or a popup layer above it there hides the group,
+  and a press in progress does not switch.
+- Controls take keys with `Framed::on_key_press(handler)`: the handler gets a `KeyPress` (key,
+  modifiers, which child holds focus, popup and list state) and returns whether it used the key.
+  Requests it makes (focus a child, open or close a popup, select a row, call a callback) apply
+  in order only if it did; otherwise they are dropped and the key bubbles from the focused node
+  through its ancestors, stopping at the innermost modal. On one node the last declared handler
+  or `on_key` binding is tried first. The menu bar and its titles (`controls/menu.rs`), side
+  popups (`beside_keys`, installed by `From<Popup>`), and tree lists (`controls/tree.rs`,
+  installed by `From<List>`) use only this hook; the built-in handlers go behind the app's.
+  `tests/controls.rs` drives copies compiled outside the crate. `KeyPress::nested_popups` lets
+  the side-popup and bar handlers decline keys from a popup nested in their content, such as a
+  combo box's; side popups do not count, so bar switching works from a submenu.
+- `Input::key_down` is a fixed chain of stages, each returning whether it used the key: Alt access
+  keys and access mode, dismissing the top popup or modal (Escape), the focused element's own
+  keys (text field editing, then Ctrl+Left/Right on `on_set_width`), bindings and handlers
+  bubbling from focus, F10 (access keys), roving focus, then built-in keys (Tab, Enter, Space,
+  list and scroll navigation). `keys_route_through_their_stages_in_order` pins the order.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text and
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
@@ -733,11 +750,13 @@ from 1k to 10M rows. Mapping a selected key back to an index in `view` is the ap
 `List::tree` makes the rows a flattened tree: each index has a `TreeItem` (depth, and
 `expanded` for rows with children), and `on_expand` asks the application to show or hide a row's
 children; the application owns the expanded set and the flattening. `TableColumns::tree_row`
-indents the first cell and puts a chevron in a pointer-only `Stack::expands_row` stack, which
-toggles its enclosing row through the same `on_expand` without selecting it. Right expands a
-collapsed row or selects its first child, Left collapses an expanded row or selects its parent;
-a tree list does not scroll horizontally with them. A row stays hovered while the pointer is over
-a pressable inside it. UIA sees the depth as `Level` and ExpandCollapse on rows with children.
+indents the first cell and puts a chevron in a pointer-only stack (`focusable(false)`) whose
+click calls the row's `on_expand` callback, so it toggles the row without selecting it. Right
+expands a collapsed row or selects its first child, Left collapses an expanded row or selects its
+parent; a tree list does not scroll horizontally with them. They are the list's own handler,
+so they come before ancestor bindings; Ctrl+Left/Right are left to resize or scroll. A row stays hovered while the
+pointer is over a pressable inside it. UIA sees the depth as `Level` and ExpandCollapse on rows
+with children.
 The sample's model (`task-manager/src/model.rs`) arranges processes grouped by name, as a tree
 of verified parents (a parent must have started before its child, so a reused PID is not
 ancestry; a process without a creation time is neither child nor parent), or flat. A filter
@@ -844,13 +863,19 @@ the working tree, on a quiet machine, medians of 3 runs:
 | Table | content 223 ms, wheel 18 ms |
 | Editor, 20 MB prose | content 247 ms, key 19 ms, startup CPU 5.7 s, private memory 189 MB |
 
-| Structural measure | Value |
-| --- | --- |
-| Library lines, excluding tests and bindings | 23,854 (22,150 non-blank) |
-| `Input::key_down` and `Input::event` | 359 and 354 lines |
-| Lines in `input/` naming menus, popups, trees, tables, or columns | 125 |
-| Control-specific `StackProps` fields | 4 (`on_ctrl_wheel`, `expands_row`, `fit_group`, `selected`) |
-| `size_of::<StackProps>()`, `size_of::<Element>()` | 232, 432 bytes |
+| Structural measure | Baseline | After hooks and routing |
+| --- | --- | --- |
+| Library lines, excluding tests and bindings | 23,854 (22,150 non-blank) | 24,155 (22,417) |
+| `Input::key_down` and `Input::event` | 359 and 354 lines | 30 and 106 |
+| Lines in `input/` naming menus, popups, trees, tables, or columns | 125 | 124 |
+| Of those, naming menus, trees, tables, or columns | 50 | 21 |
+| Control-specific `StackProps` fields | 4 (`on_ctrl_wheel`, `expands_row`, `fit_group`, `selected`) | 3 |
+| `size_of::<StackProps>()`, `size_of::<Element>()` | 232, 432 bytes | 232, 432 |
+
+The remaining mentions are the OS context-menu request, UIA expand and collapse of tree rows, and
+`KeyPress::tree_item`. The three remaining fields are generic rather than control-specific: a
+measurement group (`fit_group`), Ctrl+wheel input (`on_ctrl_wheel`), and the roving group's
+selected entry (`selected`).
 
 ## Roadmap
 
@@ -924,7 +949,7 @@ Roadmap:
 | Task Manager stage 2: two reusable inspector panels (Q2) | Done without toolkit edits (frozen-toolkit run) |
 | Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, public recipes (`raised`, `subtle`, `surface`), Task Manager `--dense` with screenshots in both styles, live `test-ui` and screenshots of the controls sample and gallery menus after the recipes, an independent review (one fix: invalid body font size). `tests/themes.rs` keeps an open popup's focus, placement, hit targets, and UIA bounds across a switch. Roles cost nothing measurable: a headless stock grid (4900 labels, 10% change per update, release, WARP, quiet machine, 4 interleaved runs of 300 updates) prepares in 3.10-3.19 ms median against 3.02-3.17 before theming, and paints in 8.9-9.0 ms on both. The remaining fixed chrome (scrollbars, focus rings, list indicators) waits for an app that needs it | Done |
 | Reactor sample ports for usability: port app-like Reactor samples and record toolkit friction and fixes, not performance. Explorer (`crates/samples/ui/explorer`): a real folder browser as a tree table, folders listed by `background` when first expanded, collapse drops the load's `Task`, filter searches loaded folders and shows ancestors, sortable and resizable columns. It needed no toolkit change; friction: a row's `TreeItem` is written for `tree_row` and again for `List::tree` (the list needs it for unbuilt rows), and a cell and its label share a name, so tests query `Role::Cell`. Workbench (`crates/samples/ui/workbench`): tabs for pages, a list whose rows hold a Sync button with a stepped progress bar, sync tasks kept in the project model so reversing keeps progress and leaving the page drops them, a theme combo box. It needed `Query::inside` to find one row's button; friction: forcing light or dark copies one palette into both `Theme` slots. Navigation (`crates/samples/ui/navigation`): two workspace windows, each a child component with a navigation pane, a counter, and a note whose `TextSession` keeps caret and undo across pages, and a shared theme toggle. The navigation pane is app code (a roving list of pill, icon, and label items), so no stock control is needed. It needed `Harness::window` to test the second window and `Context::activate`, so "Open other workspace" brings an open window forward as Reactor's `show_window` does. Solitaire (`crates/samples/ui/solitaire`): the Reactor game's rules unchanged, cards as app-built stacks placed by a `Layout` (later cards draw over and take the press), only cards a click can move are buttons. It needed `Harness::click` to press a partly covered element where it shows. The board scales to fit the window through `ViewContext::responsive` (Reactor uses `Viewbox`; fonts are declared before layout, so a `Layout` alone could not scale them); building it exposed that popups and modals declared in list rows were not followed until the next view, now fixed. Missing against Reactor: `ThemeTransition::Reposition` (no keyed move animation). Next: animated keyed moves, then card dragging | In progress |
-| Quality pause (Solitaire paused at the responsive board): baseline, then a layout invariant sweep, this file, behavior hooks with explicit key routing and a `Requests` value, and live fixtures for the host gaps under Coverage. Hooks pass when a sample outside the crate reproduces the menu bar and tree keyboard behavior with no crate edits and `StackProps` has no control-specific fields | Baseline, sweep (`layout_rules_hold_at_every_scale_and_origin`: half-pixel fit rule, scrollbar room for auto-height horizontal scroll views), and this file done; hooks next |
+| Quality pause (Solitaire paused at the responsive board): baseline, then a layout invariant sweep, this file, behavior hooks with explicit key routing and a `Requests` value, and live fixtures for the host gaps under Coverage. Hooks pass when a sample outside the crate reproduces the menu bar and tree keyboard behavior with no crate edits and `StackProps` has no control-specific fields | Baseline, sweep (`layout_rules_hold_at_every_scale_and_origin`: half-pixel fit rule, scrollbar room for auto-height horizontal scroll views), this file, hooks (`on_key_press`), staged key routing, and one `Requests` value done; live fixtures next |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |
@@ -990,7 +1015,7 @@ Public API review (open; propose before changing public or UIA contracts):
 | Finding | Proposal |
 | --- | --- |
 | Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, and `TableRow` (`controls/tabs.rs`, the Task Manager page list) | Derive one from the other; decide in Q3 |
-| Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
+| Control-specific options on building blocks: `Stack::fit_group`, `Drag::fit`, `List::tree`, `List::header`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3. `expands_row` became an ordinary click handler, and menu and tree keys became `on_key_press` handlers |
 | `on_set_value` is on every frame but only range roles use it | Keep on frames: Slider and Spinner both use it, and a settable text value outside text fields would too |
 | `Role` is a closed enum and patterns derive from it: an app cannot expose a control type the crate lacks (ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as controls need them; Q3 added only Spinner (split buttons are composites, calendar days are buttons named by their date) |
 | Roving focus is a `Stack` option, so an app container gets it only inside a roving stack (the gallery wraps its chip panel in one) | Keep unless a second app container needs it; then move roving to `Frame` |

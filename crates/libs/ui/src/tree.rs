@@ -260,18 +260,6 @@ impl ListState {
             .map(|tree| tree(index))
     }
 
-    /// The row of the parent of the item at `index`: the nearest row before it with a smaller
-    /// depth.
-    pub fn tree_parent(&self, index: usize) -> Option<usize> {
-        let depth = self.tree_item(index)?.depth;
-        if depth == 0 {
-            return None;
-        }
-        (0..index)
-            .rev()
-            .find(|&row| self.tree_item(row).is_some_and(|item| item.depth < depth))
-    }
-
     pub fn content_height(&self) -> f64 {
         self.count as f64 * self.row_height as f64
     }

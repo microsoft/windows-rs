@@ -244,33 +244,11 @@ pub(super) fn click(root: &Node, id: NodeId, effects: &mut Effects) {
         kind: NodeKind::Stack(props, _),
         ..
     }) = root.find(id)
+        && let Some(callback) = props.on_click.clone()
     {
-        if let Some(callback) = props.on_click.clone() {
-            effects.calls.push(Box::new(move || callback.call(())));
-        }
-        if props.expands_row
-            && let Some((list, index)) = enclosing_row(root, id)
-        {
-            toggle_row(root, list, index, effects);
-        }
+        effects.calls.push(Box::new(move || callback.call(())));
     }
     invoke_popups(root, id, effects);
-}
-
-/// The list and row index of the row holding an element.
-fn enclosing_row(root: &Node, id: NodeId) -> Option<(NodeId, usize)> {
-    let mut path = root.ancestors(id)?;
-    path.push(id);
-    path.into_iter().rev().find_map(|id| list_row(root, id))
-}
-
-/// Expands a collapsed row of a tree, or collapses an expanded one.
-fn toggle_row(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
-    if let Some(NodeKind::List(list)) = root.find(id).map(|node| &node.kind)
-        && let Some(expanded) = list.tree_item(index).and_then(|item| item.expanded)
-    {
-        expand_row(list, index, !expanded, effects);
-    }
 }
 
 /// Asks the application to expand or collapse a row of a tree.
@@ -352,5 +330,258 @@ pub(crate) fn invoke_row(root: &Node, id: NodeId, index: usize, effects: &mut Ef
     if let Some(callback) = row_invoker(root, id) {
         let callback = callback.clone();
         effects.calls.push(Box::new(move || callback.call(index)));
+    }
+}
+
+impl Input {
+    pub(super) fn pointer_move(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+        self.pointer = Some(point);
+        self.update_hover();
+        if !self.tracking_leave {
+            self.tracking_leave = true;
+            effects.track_leave = true;
+        }
+        self.switch_group_popup(point, root, effects);
+        if let Some(Press::Select { id, unit }) = self.pressed
+            && let Some(Target {
+                kind: TargetKind::TextField { layout, origin },
+                ..
+            }) = self.submitted.iter().find(|target| target.id == id)
+        {
+            let (offset, upstream) = text_hit(layout, *origin, point);
+            effects.edits.push((
+                id,
+                Edit::Point {
+                    offset,
+                    upstream,
+                    extend: true,
+                    unit,
+                },
+            ));
+        }
+        if let Some(Press::Drag {
+            id, frame, start, ..
+        }) = self.pressed
+        {
+            let frame = self.submitted_frame(id).unwrap_or(frame);
+            self.pressed = Some(Press::Drag {
+                id,
+                frame,
+                last: point,
+                start,
+            });
+            drag(root, id, DragPhase::Move, frame, point, start, effects);
+        }
+        if let Some(Press::Thumb { id, axis, grab }) = self.pressed
+            && let Some(scrollbar) = self.submitted_scrollbar(id, axis)
+        {
+            let (track, start, end) = scrollbar.span();
+            let length = match axis {
+                Axis::Horizontal => scrollbar.track.width(),
+                Axis::Vertical => scrollbar.track.height(),
+            };
+            let travel = length - (end - start);
+            let fraction = if travel > 0.0 {
+                ((along(axis, point) - grab - track) / travel).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let offset = fraction as f64 * scrollbar.max_offset;
+            effects.scroll.push((id, axis, Scroll::To(offset)));
+        }
+    }
+
+    /// Over another anchor of a group whose popup is open, that anchor's popup opens instead,
+    /// unless the open popup or a popup above it covers the point.
+    fn switch_group_popup(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+        if self.pressed.is_none()
+            && let Some((top, _)) = root.top_popup()
+            && let Some((open, anchor, group)) = group_popup(root, top)
+            && !self
+                .submitted
+                .iter()
+                .skip_while(|target| target.id != open)
+                .any(|target| {
+                    matches!(target.kind, TargetKind::Layer) && contains(&target.bounds, point)
+                })
+            && let Some(target) = self.submitted.iter().rev().find(|target| {
+                matches!(target.kind, TargetKind::Pressable(_)) && contains(&target.bounds, point)
+            })
+            && target.id != anchor
+            && group_items(root, group).contains(&target.id)
+        {
+            // Focus moves first, so the closing popup does not restore it and the opening
+            // one returns it to the new anchor.
+            let id = target.id;
+            self.focus_stop((id, 0));
+            effects.popups.push((open, false));
+            if let Some(node) = anchoring_popup(root, id) {
+                effects.popups.push((node.id, true));
+            }
+        }
+    }
+
+    pub(super) fn pointer_down(
+        &mut self,
+        point: Vector2,
+        clicks: u32,
+        shift: bool,
+        root: &Node,
+        effects: &mut Effects,
+    ) {
+        self.pointer = Some(point);
+        self.update_hover();
+        self.access_mode = false;
+        self.alt_alone = false;
+        self.dismiss_outside(point, effects);
+        let target = self.hit(point).cloned();
+        if let Some(Target {
+            id,
+            kind: TargetKind::Scrollbar(scroll),
+            ..
+        }) = &target
+            && let Some(scrollbar) = scroll.scrollbar
+        {
+            self.scrollbar_down(*id, scrollbar, scroll.viewport, point, effects);
+        }
+        // The submitted geometry can predate a declaration that disabled the target.
+        else if let Some(target) = target
+            && root
+                .find(target.id)
+                .is_some_and(|node| node.accepts_pointer())
+        {
+            // A pointer-only stack leaves focus where it is.
+            if root.find(target.id).unwrap().is_focusable() {
+                let link = match target.kind {
+                    TargetKind::Link(index) => index,
+                    _ => 0,
+                };
+                self.set_focus(Some((target.id, link)));
+                self.focus_visible = false;
+            }
+            match target.kind {
+                TargetKind::Link(index) => {
+                    self.pressed = Some(Press::Link {
+                        id: target.id,
+                        index,
+                    });
+                    effects.capture = Some(true);
+                }
+                TargetKind::Pressable(frame) => {
+                    self.pressed = Some(if has_drag(root, target.id) {
+                        let start = DragStart {
+                            point,
+                            frame,
+                            clicks,
+                        };
+                        drag(
+                            root,
+                            target.id,
+                            DragPhase::Start,
+                            frame,
+                            point,
+                            start,
+                            effects,
+                        );
+                        Press::Drag {
+                            id: target.id,
+                            frame,
+                            last: point,
+                            start,
+                        }
+                    } else {
+                        Press::Pointer(target.id)
+                    });
+                    effects.capture = Some(true);
+                }
+                TargetKind::List(list) => {
+                    self.list_pointer_down(target.id, &list, point, clicks, effects);
+                }
+                TargetKind::Viewport(_)
+                | TargetKind::Scrollbar(_)
+                | TargetKind::Layer
+                | TargetKind::Tooltip
+                | TargetKind::Context
+                | TargetKind::AccessKey { .. }
+                | TargetKind::Hover(_)
+                | TargetKind::Wheel { .. }
+                | TargetKind::Focus => {}
+                TargetKind::TextField { layout, origin } => {
+                    let unit = Unit::from_clicks(clicks);
+                    self.pressed = Some(Press::Select {
+                        id: target.id,
+                        unit,
+                    });
+                    effects.capture = Some(true);
+                    let (offset, upstream) = text_hit(&layout, origin, point);
+                    effects.edits.push((
+                        target.id,
+                        Edit::Point {
+                            offset,
+                            upstream,
+                            extend: shift,
+                            unit,
+                        },
+                    ));
+                }
+            }
+        }
+    }
+
+    pub(super) fn pointer_up(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+        self.pointer = Some(point);
+        self.update_hover();
+        match self.pressed {
+            Some(Press::Pointer(id)) => {
+                self.pressed = None;
+                effects.capture = Some(false);
+                if self.hovered == Some(id) {
+                    click(root, id, effects);
+                }
+            }
+            Some(Press::Drag {
+                id, frame, start, ..
+            }) => {
+                self.pressed = None;
+                effects.capture = Some(false);
+                let frame = self.submitted_frame(id).unwrap_or(frame);
+                drag(root, id, DragPhase::End, frame, point, start, effects);
+            }
+            Some(Press::Link { id, index }) => {
+                self.pressed = None;
+                effects.capture = Some(false);
+                if self.hovered_link == Some((id, index)) {
+                    invoke_link(root, id, index, effects);
+                }
+            }
+            // A press dropped by `retain` still holds capture.
+            Some(Press::Thumb { .. } | Press::Select { .. }) | None => {
+                self.pressed = None;
+                effects.capture = Some(false);
+            }
+            Some(Press::Keyboard(_)) => {}
+        }
+    }
+
+    pub(super) fn pointer_cancel(&mut self, root: &Node, effects: &mut Effects) {
+        if let Some(Press::Drag {
+            id,
+            frame,
+            last,
+            start,
+        }) = self.pressed
+        {
+            drag(root, id, DragPhase::Cancel, frame, last, start, effects);
+        }
+        if let Some(
+            Press::Drag { .. }
+            | Press::Pointer(_)
+            | Press::Thumb { .. }
+            | Press::Select { .. }
+            | Press::Link { .. },
+        ) = self.pressed
+        {
+            self.pressed = None;
+        }
     }
 }

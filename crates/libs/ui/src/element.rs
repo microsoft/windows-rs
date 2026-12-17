@@ -44,11 +44,11 @@ pub enum Roving {
     /// The arrow keys move focus and click the element they move to, so that selection follows
     /// focus, as in a set of radio buttons or tabs.
     Select,
-    /// The elements are the anchors of popups, as in a menu bar. Left and Right move focus and
-    /// Down opens the focused element's popup. While one of the popups is open, Left and Right
-    /// in it open the previous or next one instead, after any submenu has handled them, and so
-    /// does moving the pointer over another element in the stack.
-    Menus,
+    /// The elements are the anchors of popups, as in a menu bar, and the arrow keys move focus as
+    /// with `Focus`. While one of the popups is open, moving the pointer over another element
+    /// opens its popup instead. Key handlers give the keys other meanings, such as a
+    /// [`menu_bar`](crate::menu_bar)'s Down opening a menu.
+    Popups,
 }
 
 /// Placement of children in a stack, set with [`Stack::align`] across its direction and with
@@ -86,11 +86,11 @@ impl From<u32> for Key {
     }
 }
 
-/// A key binding declared with [`Framed::on_key`].
+/// A key binding declared with [`Framed::on_key`] or [`Framed::on_key_press`].
 #[derive(Clone)]
-pub(crate) struct Binding {
-    pub shortcut: Shortcut,
-    pub callback: Callback<()>,
+pub(crate) enum Binding {
+    Shortcut(Shortcut, Callback<()>),
+    Handler(KeyHandler),
 }
 
 /// A description of part of the interface, returned from [`Component::view`].
@@ -259,7 +259,6 @@ pub(crate) struct StackProps {
     pub on_focus: Option<Callback<bool>>,
     pub on_wheel: Option<Callback<Wheel>>,
     pub on_ctrl_wheel: Option<Callback<Wheel>>,
-    pub expands_row: bool,
     pub fit_group: Option<usize>,
     pub roving: Option<Roving>,
     pub selected: bool,
@@ -283,7 +282,6 @@ impl StackProps {
             on_focus: None,
             on_wheel: None,
             on_ctrl_wheel: None,
-            expands_row: false,
             fit_group: None,
             roving: None,
             selected: false,
@@ -294,7 +292,7 @@ impl StackProps {
 
     /// Whether the stack has its own interaction state.
     pub fn is_interactive(&self) -> bool {
-        self.on_click.is_some() || self.on_drag.is_some() || self.expands_row
+        self.on_click.is_some() || self.on_drag.is_some()
     }
 
     /// Whether the stack is a Tab stop: interactive stacks are unless declared otherwise.
@@ -526,13 +524,27 @@ pub trait Framed: Sized {
     /// Invokes `callback` when `shortcut` is pressed while this element or something inside it
     /// has focus, or for the outermost element, while nothing has focus. The innermost binding
     /// for a key wins, and on one element the last. A focused text field keeps the keys it uses
-    /// for editing; Escape closes an open popup first. Held keys repeat. A key that runs a
+    /// for editing, and a focused element with [`on_set_width`](Self::on_set_width) keeps
+    /// Ctrl+Left and Ctrl+Right; Escape closes an open popup first. Held keys repeat. A key that runs a
     /// binding does not also type text, such as the space of Ctrl+Space.
     fn on_key(mut self, shortcut: impl Into<Shortcut>, callback: Callback<()>) -> Self {
-        self.frame().bindings.push(Binding {
-            shortcut: shortcut.into(),
-            callback,
-        });
+        self.frame()
+            .bindings
+            .push(Binding::Shortcut(shortcut.into(), callback));
+        self
+    }
+
+    /// Offers keys to `handler` while this element or something inside it has focus, as
+    /// [`on_key`](Self::on_key) does, after the elements inside it and before the toolkit's
+    /// focus movement and activation keys. The handler returns `true` if it used the key, which
+    /// then goes no further, and `false` to pass it on to the elements around this one. It runs
+    /// as the key is handled, so it reads the element's current state through [`KeyPress`] and
+    /// makes its requests there; application handlers it calls run afterwards. On one element,
+    /// handlers and bindings are tried last first.
+    fn on_key_press(mut self, handler: impl Fn(&mut KeyPress) -> bool + 'static) -> Self {
+        self.frame()
+            .bindings
+            .push(Binding::Handler(Rc::new(handler)));
         self
     }
 
@@ -819,15 +831,6 @@ impl Stack {
     /// group, so a double press on a column's divider can size it to its widest visible cell.
     pub fn fit_group(mut self, group: usize) -> Self {
         self.data.props.fit_group = Some(group);
-        self
-    }
-
-    /// Makes clicking the stack expand or collapse the row of a [List::tree] that holds it,
-    /// such as the chevron beside the row's item. It is not focusable, since the list's Left and
-    /// Right keys expand and collapse the selected row.
-    pub fn expands_row(mut self) -> Self {
-        self.data.props.expands_row = true;
-        self.data.props.focusable = Some(false);
         self
     }
 
@@ -1431,6 +1434,11 @@ impl From<Popup> for Element {
     fn from(value: Popup) -> Self {
         // The popup takes the anchor's place, so a parent sizes it as it would the anchor.
         let Popup { mut frame, data } = value;
+        // The keys of a popup beside its anchor come before the application's, as a tree's do.
+        if data.side {
+            let handler = Rc::new(controls::beside_keys);
+            frame.bindings.insert(0, Binding::Handler(handler));
+        }
         let anchor = &data.anchor;
         frame.width = frame.width.or(Some(anchor.width));
         frame.height = frame.height.or(Some(anchor.height));
@@ -1682,8 +1690,9 @@ impl List {
     }
 
     /// Sets the handler invoked with a row index and whether to expand it when the user expands
-    /// or collapses a row of a [`tree`](Self::tree): with the keyboard, by clicking an element
-    /// marked with [`Stack::expands_row`], or through assistive technology.
+    /// or collapses a row of a [`tree`](Self::tree) with the keyboard or through assistive
+    /// technology. Elements in the rows that expand them, such as the chevron of a
+    /// [`TableColumns::tree_row`](crate::TableColumns::tree_row), have their own handlers.
     pub fn on_expand(mut self, callback: Callback<(usize, bool)>) -> Self {
         self.data.on_expand = Some(callback);
         self
@@ -1700,7 +1709,17 @@ impl List {
 }
 
 impl From<List> for Element {
-    fn from(value: List) -> Self {
+    fn from(mut value: List) -> Self {
+        // The tree's keys come before the application's, which are tried first.
+        if value.data.tree.is_some() {
+            let on_expand = value.data.on_expand.clone();
+            let handler =
+                move |press: &mut KeyPress| controls::tree_keys(press, on_expand.as_ref());
+            value
+                .frame
+                .bindings
+                .insert(0, Binding::Handler(Rc::new(handler)));
+        }
         value.frame.build(Kind::List(value.data))
     }
 }

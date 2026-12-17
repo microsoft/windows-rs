@@ -81,7 +81,7 @@ pub fn table_view(
     let invoked = Rc::clone(&model.rows);
     let row_columns = columns.clone();
     let list = cx
-        .list(rows.len(), Metric::ControlHeight, move |_, index, _| {
+        .list(rows.len(), Metric::ControlHeight, move |_, index, cx| {
             let row = &rows[index];
             let cells = shown.iter().map(|&column| {
                 let cell = label(text(&row.item, column));
@@ -92,7 +92,14 @@ pub fn table_view(
                 }
             });
             row_columns
-                .tree_row(tree_item(row), cells)
+                .tree_row(
+                    tree_item(row),
+                    {
+                        let selection = row.item.selection();
+                        cx.callback(move |open| Message::Expand(selection.clone(), open))
+                    },
+                    cells,
+                )
                 .key(row.item.key())
                 .into()
         })

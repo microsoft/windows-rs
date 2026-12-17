@@ -526,6 +526,350 @@ fn key_bindings_route_from_focus_outward() {
     assert_eq!(ui.component().area, "\n");
 }
 
+/// Key handlers on a column of two buttons and on the row around it.
+struct Presses {
+    log: Vec<&'static str>,
+}
+
+impl Component for Presses {
+    type Message = &'static str;
+
+    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+        self.log.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let inner = cx.message("inner");
+        let dropped = cx.message("dropped");
+        let outer = cx.message("outer");
+        let shortcut = cx.message("shortcut");
+        let buttons = column()
+            .child(button("A").on_click(cx.message("a")))
+            .child(button("B").on_click(cx.message("b")))
+            .on_key_press(move |press| match press.key() {
+                // The requests apply once, in order.
+                VirtualKey::Function(3) => {
+                    let next = 1 - press.focused_child().unwrap();
+                    press.focus_child(next);
+                    press.call(&inner, ());
+                    true
+                }
+                // Declining drops the requests made.
+                VirtualKey::Function(4) => {
+                    press.focus_child(1);
+                    press.call(&dropped, ());
+                    false
+                }
+                _ => false,
+            })
+            // Tried before the handler declared earlier on the same element.
+            .on_key(VirtualKey::Function(5), shortcut);
+        row()
+            .child(buttons)
+            .on_key_press(move |press| {
+                if press.key() != VirtualKey::Function(4) && press.key() != VirtualKey::Function(5)
+                {
+                    return false;
+                }
+                assert_eq!(press.focused_child(), Some(0));
+                assert!(!press.has_focus());
+                press.call(&outer, ());
+                true
+            })
+            .into()
+    }
+}
+
+#[test]
+fn key_handlers_bubble_until_one_uses_the_key() {
+    let mut ui = new_ui(Presses { log: Vec::new() });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    let focused = |ui: &Ui<Presses>| {
+        label_of(
+            ui.root(MAIN)
+                .find(ui.window(MAIN).input.focused().unwrap())
+                .unwrap(),
+        )
+    };
+    assert_eq!(focused(&ui), "A");
+    let press = |ui: &mut Ui<Presses>, number| {
+        key(ui, VirtualKey::Function(number), false);
+        std::mem::take(&mut ui.component_mut().log)
+    };
+
+    assert_eq!(press(&mut ui, 3), ["inner"]);
+    assert_eq!(focused(&ui), "B");
+    assert_eq!(press(&mut ui, 3), ["inner"]);
+    assert_eq!(focused(&ui), "A");
+    assert_eq!(press(&mut ui, 4), ["outer"]);
+    assert_eq!(focused(&ui), "A");
+    assert_eq!(press(&mut ui, 5), ["shortcut"]);
+    assert!(press(&mut ui, 6).is_empty());
+    // A key no handler uses keeps its built-in behavior.
+    key(&mut ui, VirtualKey::Enter, false);
+    assert_eq!(ui.component().log, ["a"]);
+}
+
+/// Bindings on Escape and Left around a roving pair, one resizable, and a popup holding a field.
+struct Routing {
+    field: String,
+    log: Vec<&'static str>,
+}
+
+impl Component for Routing {
+    type Message = std::result::Result<&'static str, String>;
+
+    fn update(
+        &mut self,
+        message: std::result::Result<&'static str, String>,
+        _: &mut Context<Self>,
+    ) {
+        match message {
+            Ok(entry) => self.log.push(entry),
+            Err(value) => self.field = value,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let field = self.field.clone();
+        let edit = cx.callback(Err);
+        column()
+            .on_key(VirtualKey::Escape, cx.message(Ok("bound")))
+            .on_key(VirtualKey::Left, cx.message(Ok("bound")))
+            .on_key(
+                Shortcut::new(VirtualKey::Right).ctrl(),
+                cx.message(Ok("bound")),
+            )
+            .child(
+                row()
+                    .roving(Roving::Focus)
+                    .child(
+                        button("A")
+                            .on_click(cx.message(Ok("a")))
+                            .on_set_width(cx.callback(|_| Ok("resized"))),
+                    )
+                    .child(button("B").on_click(cx.message(Ok("b")))),
+            )
+            .child(popup_with(button("Open"), move || {
+                text_field(field).on_change(edit).into()
+            }))
+            .into()
+    }
+}
+
+#[test]
+fn keys_route_through_their_stages_in_order() {
+    let mut ui = new_ui(Routing {
+        field: "ab".into(),
+        log: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    let focused = |ui: &Ui<Routing>| {
+        label_of(
+            ui.root(MAIN)
+                .find(ui.window(MAIN).input.focused().unwrap())
+                .unwrap(),
+        )
+    };
+    let log = |ui: &mut Ui<Routing>| std::mem::take(&mut ui.component_mut().log);
+
+    // Resizing the focused element comes before bindings, and roving focus takes the keys
+    // bindings leave.
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Right,
+            shift: false,
+            ctrl: true,
+            alt: false,
+        },
+    );
+    assert_eq!(log(&mut ui), ["resized"]);
+    assert_eq!(focused(&ui), "A");
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(focused(&ui), "B");
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(log(&mut ui), ["bound"]);
+    assert_eq!(focused(&ui), "B");
+
+    // A field's editing keys come before bindings.
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
+    let id = ui.window(MAIN).input.focused().unwrap();
+    assert!(matches!(
+        ui.root(MAIN).find(id).unwrap().kind,
+        NodeKind::TextField(_)
+    ));
+    key(&mut ui, VirtualKey::End, false);
+    key(&mut ui, VirtualKey::Left, false);
+    key(&mut ui, VirtualKey::Delete, false);
+    assert!(log(&mut ui).is_empty());
+    assert_eq!(ui.component().field, "a");
+
+    // Escape closes the popup before the bindings see it, and reaches them once none is open.
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 0);
+    assert!(log(&mut ui).is_empty());
+    key(&mut ui, VirtualKey::Escape, false);
+    assert_eq!(log(&mut ui), ["bound"]);
+}
+
+/// A popup beside a resizable anchor, holding a nested popup, then a tree list, in a column with a
+/// Ctrl+Left shortcut.
+struct Builtins(Vec<&'static str>);
+
+impl Component for Builtins {
+    type Message = &'static str;
+
+    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+        self.0.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let more = button("More").on_set_width(cx.callback(|_| "more"));
+        column()
+            .on_key(Shortcut::new(VirtualKey::Left).ctrl(), cx.message("outer"))
+            .child(
+                popup_with(more, || {
+                    column()
+                        .child(button("Inner"))
+                        .child(popup_with(button("Combo"), || button("Choice").into()))
+                        .into()
+                })
+                .beside(),
+            )
+            .child(
+                cx.list(2, 30.0, |_, index, _| label(index.to_string()).into())
+                    .tree(|_| TreeItem {
+                        depth: 0,
+                        expanded: Some(false),
+                    })
+                    .selected(Some(0))
+                    .on_expand(cx.callback(|_| "expand"))
+                    .height(Length::Fixed(100.0)),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn built_in_key_handlers_serve_any_side_popup_and_leave_ctrl_arrows_alone() {
+    let mut ui = new_ui(Builtins(Vec::new()));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    let focused = |ui: &Ui<Builtins>| {
+        let node = ui
+            .root(MAIN)
+            .find(ui.window(MAIN).input.focused().unwrap())
+            .unwrap();
+        match node.kind {
+            NodeKind::List(_) => "list".to_string(),
+            _ => label_of(node),
+        }
+    };
+    let ctrl = |ui: &mut Ui<Builtins>, key: VirtualKey| {
+        send(
+            ui,
+            Event::KeyDown {
+                key,
+                shift: false,
+                ctrl: true,
+                alt: false,
+            },
+        );
+        std::mem::take(&mut ui.component_mut().0)
+    };
+    assert_eq!(focused(&ui), "More");
+
+    // A popup beside its anchor opens with Right and closes with Left, outside any menu.
+    assert_eq!(ctrl(&mut ui, VirtualKey::Right), ["more"]);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 0);
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
+    assert_eq!(focused(&ui), "Inner");
+    // Left in a popup nested in it does not close it.
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(focused(&ui), "Choice");
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 2);
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(focused(&ui), "Combo");
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 0);
+    assert_eq!(focused(&ui), "More");
+
+    // A tree list leaves Ctrl+Left and Ctrl+Right to outer bindings and scrolling.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), "list");
+    assert_eq!(ctrl(&mut ui, VirtualKey::Left), ["outer"]);
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(std::mem::take(&mut ui.component_mut().0), ["expand"]);
+}
+
+/// A popup whose handler records `KeyPress::nested_popups` for Q, holding a nested popup.
+struct Nesting(Rc<RefCell<Vec<usize>>>);
+
+impl Component for Nesting {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let seen = Rc::clone(&self.0);
+        popup_with(button("Open"), || {
+            column()
+                .child(button("Inner"))
+                .child(popup_with(button("Combo"), || button("Choice").into()))
+                .into()
+        })
+        .on_key_press(move |press| {
+            if press.key() == VirtualKey::Letter(b'Q') {
+                seen.borrow_mut().push(press.nested_popups());
+            }
+            false
+        })
+        .into()
+    }
+}
+
+#[test]
+fn nested_popups_counts_the_popups_holding_focus_below_the_element() {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let mut ui = new_ui(Nesting(Rc::clone(&seen)));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    // Its anchor and its own content count none; a popup opened inside it counts one.
+    key(&mut ui, VirtualKey::Letter(b'Q'), false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Letter(b'Q'), false);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Letter(b'Q'), false);
+    assert_eq!(*seen.borrow(), [0, 0, 1]);
+}
+
 #[test]
 fn disabled_elements_ignore_their_key_bindings() {
     use std::sync::atomic::{AtomicUsize, Ordering};

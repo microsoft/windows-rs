@@ -1036,11 +1036,12 @@ impl Component for Groups {
         let items = Rc::clone(&rows);
         let built = Rc::clone(&rows);
         let list = cx
-            .list(rows.len(), 30.0, move |_, index, _| {
+            .list(rows.len(), 30.0, move |_, index, cx| {
                 let row = &built[index];
                 row_columns
                     .tree_row(
                         row.item,
+                        cx.callback(move |open| GroupsMessage::Expand(index, open)),
                         [
                             label(row.name.clone()),
                             label(row.key.to_string()),

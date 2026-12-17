@@ -164,6 +164,22 @@ pub(crate) enum TextRequest {
     Replace(FieldTarget, Vec<Range<usize>>, String),
 }
 
+/// Requests a [`Context`] makes for the [`Ui`](crate::Ui) to apply after the update returns: each
+/// is a field here and a `Context` method.
+#[derive(Default)]
+pub(crate) struct Requests {
+    /// The last [`Context::focus`] target, resolved once the view and layout are up to date.
+    pub focus: RefCell<Option<Mark>>,
+    /// [`Context::select_text`] and [`Context::replace_text`] requests, in order.
+    pub text: RefCell<Vec<TextRequest>>,
+    /// Set by [`Context::exit`]. No messages, input, or tasks are handled afterward.
+    pub exit: Cell<bool>,
+    /// The last [`Context::activate`] key not yet taken.
+    pub activate: Cell<Option<Key>>,
+    /// File dialogs requested through [`Context::choose_file`] that the host has not yet taken.
+    pub files: FileRequests,
+}
+
 /// Starts work whose results return to a component as messages.
 ///
 /// Tasks run on the window's UI thread, so their futures need not be `Send`. Timers follow the
@@ -171,31 +187,19 @@ pub(crate) enum TextRequest {
 pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     sink: Sink<C::Message>,
-    focus: &'a RefCell<Option<Mark>>,
-    text: &'a RefCell<Vec<TextRequest>>,
-    exit: &'a Cell<bool>,
-    activate: &'a Cell<Option<Key>>,
-    files: &'a FileRequests,
+    requests: &'a Requests,
 }
 
 impl<'a, C: Component + ?Sized> Context<'a, C> {
     pub(crate) fn new(
         executor: &'a Executor,
         queue: &Queue<C::Message>,
-        focus: &'a RefCell<Option<Mark>>,
-        text: &'a RefCell<Vec<TextRequest>>,
-        exit: &'a Cell<bool>,
-        activate: &'a Cell<Option<Key>>,
-        files: &'a FileRequests,
+        requests: &'a Requests,
     ) -> Self {
         Self {
             executor,
             sink: sink(queue),
-            focus,
-            text,
-            exit,
-            activate,
-            files,
+            requests,
         }
     }
 
@@ -214,18 +218,14 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         Context {
             executor: self.executor,
             sink: Rc::new(move |message, live| sink(map(message), live)),
-            focus: self.focus,
-            text: self.text,
-            exit: self.exit,
-            activate: self.activate,
-            files: self.files,
+            requests: self.requests,
         }
     }
 
     /// Ends the application once this update returns. Messages not yet delivered, input, and
     /// tasks are dropped, and the window closes without another frame.
     pub fn exit(&self) {
-        self.exit.set(true);
+        self.requests.exit.set(true);
     }
 
     /// Brings the window declared with [`key`](Window::key) to the foreground once the view is
@@ -234,7 +234,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// not declare is dropped. Windows lets an application take the foreground only while it
     /// has it, as when handling the user's input; otherwise the window's taskbar button flashes.
     pub fn activate(&self, key: impl Into<Key>) {
-        self.activate.set(Some(key.into()));
+        self.requests.activate.set(Some(key.into()));
     }
 
     /// Moves keyboard focus to the element with this [id](Framed::id) or
@@ -244,7 +244,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// content is searched. A later request replaces an earlier one, and a request that finds
     /// nothing is dropped.
     pub fn focus(&self, target: impl Into<FocusTarget>) {
-        *self.focus.borrow_mut() = Some(target.into().0);
+        *self.requests.focus.borrow_mut() = Some(target.into().0);
     }
 
     /// Selects `range` in a text field and scrolls the range into view, once the view and layout
@@ -257,7 +257,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// field is dropped.
     pub fn select_text(&self, target: impl Into<TextTarget>, range: Range<usize>) {
         let request = TextRequest::Select(target.into().0, range);
-        self.text.borrow_mut().push(request);
+        self.requests.text.borrow_mut().push(request);
     }
 
     /// Replaces each of `ranges` with `text` in a text field, found as for
@@ -277,7 +277,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     ) {
         let request =
             TextRequest::Replace(target.into().0, ranges.into_iter().collect(), text.into());
-        self.text.borrow_mut().push(request);
+        self.requests.text.borrow_mut().push(request);
     }
 
     /// Runs a future and delivers its output as a message. Dropping the returned task cancels
@@ -309,6 +309,6 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// and timers keep running. A window shows one dialog at a time; a later request waits for
     /// the earlier one to close. Dropping the future, or the task awaiting it, closes the dialog.
     pub fn choose_file(&self, dialog: FileDialog) -> FileChoice {
-        FileChoice::new(dialog, self.files)
+        FileChoice::new(dialog, &self.requests.files)
     }
 }

@@ -2,9 +2,9 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, KeyTipPlacement,
-    Length, List, Metric, Popup, RangeValue, Role, Roving, Stack, Style, TreeItem, VirtualKey,
-    column, icon, label, modal, popup_with, row, scroll_view, span,
+    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, KeyPress,
+    KeyTipPlacement, Length, List, Metric, Popup, RangeValue, Role, Roving, Stack, Style, TreeItem,
+    VirtualKey, column, icon, label, modal, popup_with, row, scroll_view, span,
 };
 
 mod button;
@@ -19,6 +19,7 @@ mod slider;
 mod table;
 mod tabs;
 mod toggle_switch;
+mod tree;
 
 pub use button::*;
 pub use check_box::*;
@@ -32,6 +33,7 @@ pub use slider::*;
 pub use table::*;
 pub use tabs::*;
 pub use toggle_switch::*;
+pub(crate) use tree::*;
 
 const CHEVRON_DOWN_GLYPH: char = '\u{E70D}';
 const CHEVRON_UP_GLYPH: char = '\u{E70E}';

@@ -349,6 +349,29 @@ fn submenus_open_beside_their_item_with_right_and_close_with_left() {
 }
 
 #[test]
+fn left_closes_a_submenu_with_nothing_to_focus() {
+    let mut ui = popper(|cx| {
+        let file = crate::menu(
+            button("File"),
+            [
+                menu_item("Recent").submenu([]),
+                menu_item("Exit").on_click(cx.message(3)),
+            ],
+        );
+        column().child(file).into()
+    });
+    open_file_menu(&mut ui);
+    key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 2);
+    assert_eq!(focused_label(&ui), "Recent");
+    key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Recent");
+}
+
+#[test]
 fn submenus_open_on_the_left_without_room_on_the_right() {
     let mut ui = popper(|cx| submenus(cx, Align::End));
     open_file_menu(&mut ui);
@@ -550,6 +573,14 @@ fn hovering_another_title_while_a_menu_is_open_switches_menus() {
     present(&mut ui);
     assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (1, "Cut"));
     assert_eq!(content_bounds(&ui).left, edit.left);
+
+    // Escape returns focus to the title hovered, not the one first clicked.
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (0, "Edit"));
+    click_at(&mut ui, over(file));
+    send(&mut ui, Event::PointerMove(over(edit)));
+    present(&mut ui);
 
     // Back over the title whose menu is open, and past the end of the bar, nothing changes.
     send(&mut ui, Event::PointerMove(over(edit)));

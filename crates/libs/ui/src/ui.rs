@@ -27,17 +27,9 @@ pub(crate) struct Ui<C: Component> {
     animate: bool,
     /// The caret blink interval, which new windows start with.
     blink_interval: Option<Duration>,
-    /// The id passed to the last `Context::focus` call not yet resolved.
-    focus_request: RefCell<Option<Mark>>,
-    text_requests: RefCell<Vec<TextRequest>>,
+    requests: Requests,
     /// Text fields whose selection may have changed since it was last reported.
     selections: Vec<(usize, NodeId)>,
-    /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
-    exit: Cell<bool>,
-    /// The key passed to the last `Context::activate` call not yet taken.
-    activation: Cell<Option<Key>>,
-    /// File dialogs requested through `Context::choose_file` that the host has not yet taken.
-    files: FileRequests,
     windows: Vec<WindowState>,
     next_window: u32,
     stale_view: bool,
@@ -48,7 +40,7 @@ pub(crate) struct Ui<C: Component> {
 }
 
 /// What resolving application requests leaves for the host.
-pub(crate) struct Requests {
+pub(crate) struct Resolved {
     /// Change and selection handlers to run without the host borrowed.
     pub calls: Vec<Box<dyn FnOnce()>>,
     /// Windows whose focused field committed its composition, so the IME must discard its own.
@@ -533,26 +525,14 @@ impl<C: Component> Ui<C> {
             palette: Palette::LIGHT,
             animate: false,
             blink_interval: None,
-            focus_request: RefCell::new(None),
-            text_requests: RefCell::default(),
+            requests: Requests::default(),
             selections: Vec::new(),
-            exit: Cell::new(false),
-            activation: Cell::new(None),
-            files: RefCell::default(),
             windows: Vec::new(),
             next_window: 0,
             stale_view: true,
             reports: Vec::new(),
         };
-        let mut context = Context::new(
-            &ui.executor,
-            &ui.queue,
-            &ui.focus_request,
-            &ui.text_requests,
-            &ui.exit,
-            &ui.activation,
-            &ui.files,
-        );
+        let mut context = Context::new(&ui.executor, &ui.queue, &ui.requests);
         ui.component.as_mut().unwrap().start(&mut context);
         ui.update();
         ui.prepare();
@@ -562,7 +542,7 @@ impl<C: Component> Ui<C> {
     /// Advances the window's clock, runs tasks that are ready, delivers their messages, and
     /// brings the tree and caret blink up to date.
     pub fn tick(&mut self, now: Instant) {
-        if self.exit.get() {
+        if self.requests.exit.get() {
             return;
         }
         self.turn(now);
@@ -635,14 +615,14 @@ impl<C: Component> Ui<C> {
     /// Whether the component called [`Context::exit`]. The host closes the window without
     /// drawing another frame.
     pub fn exiting(&self) -> bool {
-        self.exit.get()
+        self.requests.exit.get()
     }
 
     /// Takes the file dialogs requested since the last call, except those whose futures were
     /// dropped. Returns none once the application is exiting.
     pub fn take_file_requests(&mut self) -> Vec<FileRequest> {
-        let requests = std::mem::take(&mut *self.files.borrow_mut());
-        if self.exit.get() {
+        let requests = std::mem::take(&mut *self.requests.files.borrow_mut());
+        if self.requests.exit.get() {
             return Vec::new();
         }
         requests
@@ -662,8 +642,8 @@ impl<C: Component> Ui<C> {
     /// Takes the window a `Context::activate` request asks for, once the view is up to date, if
     /// the view declares it.
     pub fn take_activation(&mut self) -> Option<WindowId> {
-        let key = self.activation.take()?;
-        if self.exit.get() {
+        let key = self.requests.activate.take()?;
+        if self.requests.exit.get() {
             return None;
         }
         self.prepare();
@@ -672,13 +652,13 @@ impl<C: Component> Ui<C> {
 
     /// Ends the app as [`Context::exit`] does, for a close request the view does not handle.
     pub fn exit(&mut self) {
-        self.exit.set(true);
+        self.requests.exit.set(true);
     }
 
     /// Ends the app now, as [`Context::exit`] does, and returns the component so the caller can
     /// drop it without the host borrowed. Later calls return `None`.
     pub fn end(&mut self) -> Option<C> {
-        self.exit.set(true);
+        self.requests.exit.set(true);
         self.component.take()
     }
 
@@ -708,15 +688,7 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context = Context::new(
-                &self.executor,
-                &self.queue,
-                &self.focus_request,
-                &self.text_requests,
-                &self.exit,
-                &self.activation,
-                &self.files,
-            );
+            let mut context = Context::new(&self.executor, &self.queue, &self.requests);
             component.update(message, &mut context);
         }
         self.end()
@@ -742,7 +714,7 @@ impl<C: Component> Ui<C> {
         self.windows[w]
             .on_close
             .clone()
-            .filter(|_| !self.exit.get())
+            .filter(|_| !self.requests.exit.get())
     }
 
     /// When the host should next call [`tick`](Self::tick) if nothing else wakes it.
@@ -984,7 +956,7 @@ impl<C: Component> Ui<C> {
     /// Applies an input event. The caller invokes the returned callbacks after releasing any
     /// borrow of this object, then calls [`update`](Self::update).
     pub fn event(&mut self, id: WindowId, event: Event) -> Effects {
-        if self.exit.get() {
+        if self.requests.exit.get() {
             return Effects::default();
         }
         // The view can remove or reorder windows, so the window is found after it is current.
@@ -1195,12 +1167,12 @@ impl<C: Component> Ui<C> {
 
     /// Resolves `Context::focus` and text requests against the current view and layout, or
     /// returns `None` if there are none.
-    pub fn resolve_requests(&mut self) -> Option<Requests> {
-        if self.exit.get() {
+    pub fn resolve_requests(&mut self) -> Option<Resolved> {
+        if self.requests.exit.get() {
             return None;
         }
-        let focus = self.focus_request.take();
-        let text = std::mem::take(&mut *self.text_requests.borrow_mut());
+        let focus = self.requests.focus.take();
+        let text = std::mem::take(&mut *self.requests.text.borrow_mut());
         if focus.is_none() && text.is_empty() && self.reports.is_empty() {
             return None;
         }
@@ -1230,7 +1202,7 @@ impl<C: Component> Ui<C> {
         }
         self.report_focus(&mut effects);
         self.report_selections(&mut effects);
-        Some(Requests {
+        Some(Resolved {
             calls: effects.calls,
             cancel,
         })
@@ -1421,22 +1393,14 @@ impl<C: Component> Ui<C> {
     fn deliver(&mut self) {
         let messages = std::mem::take(&mut *self.queue.borrow_mut());
         for queued in messages {
-            if self.exit.get() {
+            if self.requests.exit.get() {
                 return;
             }
             // Checked here, not when taken: an earlier message in the batch may drop the task.
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context = Context::new(
-                &self.executor,
-                &self.queue,
-                &self.focus_request,
-                &self.text_requests,
-                &self.exit,
-                &self.activation,
-                &self.files,
-            );
+            let mut context = Context::new(&self.executor, &self.queue, &self.requests);
             self.component
                 .as_mut()
                 .unwrap()
@@ -1448,11 +1412,11 @@ impl<C: Component> Ui<C> {
     /// Whether messages, tasks, or an activation request are waiting for another
     /// [`update`](Self::update) or frame.
     pub fn busy(&self) -> bool {
-        !self.exit.get()
+        !self.requests.exit.get()
             && (!self.queue.borrow().is_empty()
                 || self.executor.busy()
                 || !self.reports.is_empty()
-                || self.activation.get().is_some())
+                || self.requests.activate.get().is_some())
     }
 
     /// Brings the retained trees and layouts up to date.
@@ -1528,7 +1492,7 @@ impl<C: Component> Ui<C> {
             self.reconcile_window(w, data);
         }
         if self.windows.is_empty() {
-            self.exit.set(true);
+            self.requests.exit.set(true);
         }
     }
 

@@ -114,7 +114,20 @@ impl From<VirtualKey> for Shortcut {
     }
 }
 
+/// A key press as it is routed, without Alt.
+#[derive(Clone, Copy)]
+struct Stroke {
+    key: VirtualKey,
+    shift: bool,
+    ctrl: bool,
+    repeat: bool,
+}
+
 impl Input {
+    /// Routes a key press. Each stage either uses the key or passes it to the next: access
+    /// keys, Escape for the topmost popup or modal, the focused field's editing keys, key
+    /// bindings and handlers from focus outward, F10, resizing, roving focus, and finally the
+    /// built-in keys of the focused element or popup.
     pub(super) fn key_down(
         &mut self,
         key: VirtualKey,
@@ -125,72 +138,113 @@ impl Input {
         effects: &mut Effects,
     ) {
         let repeat = self.held.replace(key) == Some(key);
-        let focused = self.focused().and_then(|id| root.find(id));
-        let popup = root.top_popup();
+        let stroke = Stroke {
+            key,
+            shift,
+            ctrl,
+            repeat,
+        };
         self.bound_key = false;
-
-        // Bindings name no Alt modifier, so a key pressed with Alt can only be an access key.
         if alt {
-            // A held key invokes once: its repeats would reach the popup it opened.
-            if let Some(key) = access_char(key) {
-                self.bound_key = true;
-                if !repeat {
-                    self.invoke_access(key, root, effects);
-                }
-            }
+            self.alt_key(stroke, root, effects);
             return;
         }
-        if self.access_mode {
-            if !self.has_access_keys() {
-                self.access_mode = false;
-            } else if let Some(key) = access_char(key).filter(|_| !ctrl) {
-                // A key that matches nothing is ignored rather than typed.
-                self.bound_key = true;
-                if !repeat {
-                    self.invoke_access(key, root, effects);
-                }
-                return;
-            } else if key == VirtualKey::Escape {
-                // Escape closes the topmost popup, staying in the mode for the layer beneath,
-                // and leaves the mode once none is open.
-                if popup.is_none() {
-                    self.access_mode = false;
-                    return;
-                }
-            } else if key != VirtualKey::Modifier && key != VirtualKey::Function(10) {
-                // Other keys, such as Tab or punctuation, leave the mode and act as usual. A
-                // modifier alone does not, so Shift can be held for the next key.
-                self.access_mode = false;
+        let _ = self.access_mode_key(stroke, root, effects)
+            || self.dismiss(stroke, root, effects)
+            || self.field_key(stroke, root, effects)
+            || self.resize_key(stroke, root, effects)
+            || self.bound(stroke, root, effects)
+            || self.access_toggle(stroke)
+            || self.rove(stroke, root, effects)
+            || self.builtin_key(stroke, root, effects);
+    }
+
+    /// Bindings name no Alt modifier, so a key pressed with Alt can only be an access key. A
+    /// held key invokes once: its repeats would reach the popup it opened.
+    fn alt_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) {
+        if let Some(key) = access_char(stroke.key) {
+            self.bound_key = true;
+            if !stroke.repeat {
+                self.invoke_access(key, root, effects);
             }
         }
+    }
 
-        if key == VirtualKey::Escape
-            && let Some((id, _)) = popup
-        {
-            // Escape asks a modal overlay's owner to dismiss it; the view decides.
-            match root.find(id).map(|node| &node.kind) {
-                Some(NodeKind::Popup(state)) if state.modal => {
-                    if let Some(callback) = state.on_dismiss.clone() {
-                        effects.calls.push(Box::new(move || callback.call(())));
-                    }
-                }
-                _ => effects.popups.push((id, false)),
-            }
-            return;
+    /// While access keys are shown, a letter or digit invokes one, and other keys leave the
+    /// mode.
+    fn access_mode_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        if !self.access_mode {
+            return false;
         }
+        let Stroke { key, ctrl, .. } = stroke;
+        if !self.has_access_keys() {
+            self.access_mode = false;
+        } else if let Some(key) = access_char(key).filter(|_| !ctrl) {
+            // A key that matches nothing is ignored rather than typed.
+            self.bound_key = true;
+            if !stroke.repeat {
+                self.invoke_access(key, root, effects);
+            }
+            return true;
+        } else if key == VirtualKey::Escape {
+            // Escape closes the topmost popup, staying in the mode for the layer beneath,
+            // and leaves the mode once none is open.
+            if root.top_popup().is_none() {
+                self.access_mode = false;
+                return true;
+            }
+        } else if key != VirtualKey::Modifier && key != VirtualKey::Function(10) {
+            // Other keys, such as Tab or punctuation, leave the mode and act as usual. A
+            // modifier alone does not, so Shift can be held for the next key.
+            self.access_mode = false;
+        }
+        false
+    }
 
+    /// Escape closes the topmost popup, or asks a modal overlay's owner to dismiss it; the view
+    /// decides.
+    fn dismiss(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let Some((id, _)) = root
+            .top_popup()
+            .filter(|_| stroke.key == VirtualKey::Escape)
+        else {
+            return false;
+        };
+        match root.find(id).map(|node| &node.kind) {
+            Some(NodeKind::Popup(state)) if state.modal => {
+                if let Some(callback) = state.on_dismiss.clone() {
+                    effects.calls.push(Box::new(move || callback.call(())));
+                }
+            }
+            _ => effects.popups.push((id, false)),
+        }
+        true
+    }
+
+    /// The focused field keeps the keys it edits with.
+    fn field_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let Stroke {
+            key, shift, ctrl, ..
+        } = stroke;
         if let Some(Node {
             kind: NodeKind::TextField(field),
             ..
-        }) = focused
+        }) = self.focused().and_then(|id| root.find(id))
             && field.uses(key, ctrl)
         {
             self.edit(root, effects, Edit::Key { key, shift, ctrl });
-            return;
+            return true;
         }
+        false
+    }
 
-        // Bindings on the focused node come first, then on each node containing it, up to the
-        // innermost modal overlay, which hides the bindings outside it.
+    /// Bindings on the focused node come first, then on each node containing it, up to the
+    /// innermost modal overlay, which hides the bindings outside it. On one node, the binding
+    /// declared last is tried first.
+    fn bound(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let Stroke {
+            key, shift, ctrl, ..
+        } = stroke;
         let start = self.focused().or_else(|| root.modals().last().copied());
         let path = match start.and_then(|id| Some((id, root.ancestors(id)?))) {
             Some((id, mut path)) => {
@@ -209,35 +263,53 @@ impl Input {
             if !node.enabled {
                 continue;
             }
-            if let Some(binding) = node
-                .bindings
-                .iter()
-                .rev()
-                .find(|binding| binding.shortcut.matches(key, shift, ctrl))
-            {
-                let callback = binding.callback.clone();
-                effects.calls.push(Box::new(move || callback.call(())));
+            for binding in node.bindings.iter().rev() {
+                match binding {
+                    Binding::Shortcut(shortcut, callback) => {
+                        if !shortcut.matches(key, shift, ctrl) {
+                            continue;
+                        }
+                        let callback = callback.clone();
+                        effects.calls.push(Box::new(move || callback.call(())));
+                    }
+                    Binding::Handler(handler) => {
+                        let mut press = KeyPress::new((key, shift, ctrl), node, self.focused());
+                        if !handler(&mut press) {
+                            continue;
+                        }
+                        self.apply(press.into_requests(), root, effects);
+                    }
+                }
                 self.bound_key = true;
                 // The user is using the keyboard, so focus the binding moves, as in a calendar's
                 // days, shows its ring, as browsers' `:focus-visible` does.
                 self.focus_visible |= self.focus.is_some();
-                return;
+                return true;
             }
         }
+        false
+    }
 
-        // F10, like a released Alt, shows or hides access keys.
-        if key == VirtualKey::Function(10) && !shift && !ctrl {
-            if !repeat {
-                self.toggle_access();
-            }
-            return;
+    /// F10, like a released Alt, shows or hides access keys.
+    fn access_toggle(&mut self, stroke: Stroke) -> bool {
+        if stroke.key != VirtualKey::Function(10) || stroke.shift || stroke.ctrl {
+            return false;
         }
+        if !stroke.repeat {
+            self.toggle_access();
+        }
+        true
+    }
 
-        // Ctrl+Left and Ctrl+Right resize a resizable element, by a quarter step with Shift, as
-        // Fluent's tables do.
+    /// Ctrl+Left and Ctrl+Right resize a focused resizable element, by a quarter step with Shift,
+    /// as Fluent's tables do. Like a field's editing keys, they come before bindings and handlers.
+    fn resize_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let Stroke {
+            key, shift, ctrl, ..
+        } = stroke;
         if ctrl
             && matches!(key, VirtualKey::Left | VirtualKey::Right)
-            && let Some(node) = focused.filter(|node| {
+            && let Some(node) = self.focused().and_then(|id| root.find(id)).filter(|node| {
                 node.access
                     .as_ref()
                     .is_some_and(|access| access.on_set_width.is_some())
@@ -251,32 +323,16 @@ impl Input {
             let step = if key == VirtualKey::Left { -step } else { step };
             self.focus_visible = true;
             set_width(node, node.bounds.width() + step, effects);
-            return;
+            return true;
         }
+        false
+    }
 
-        // A popup placed beside its anchor, such as a submenu, opens with Right and closes with
-        // Left.
-        if key == VirtualKey::Right
-            && let Some(id) = self.focused()
-            && let Some(node) = anchoring_popup(root, id)
-            && let NodeKind::Popup(state) = &node.kind
-            && state.side
-            && !state.open
-        {
-            self.focus_visible = true;
-            effects.popups.push((node.id, true));
-            return;
-        }
-        if key == VirtualKey::Left
-            && let Some((id, _)) = popup
-            && let Some(NodeKind::Popup(state)) = root.find(id).map(|node| &node.kind)
-            && state.side
-        {
-            self.focus_visible = true;
-            effects.popups.push((id, false));
-            return;
-        }
-
+    /// The arrow keys, Home, and End move through a group with roving focus. A list in the
+    /// group keeps Up, Down, Home, and End.
+    fn rove(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let key = stroke.key;
+        let focused = self.focused().and_then(|id| root.find(id));
         if matches!(
             key,
             VirtualKey::Left
@@ -290,16 +346,6 @@ impl Input {
                 && !matches!(key, VirtualKey::Left | VirtualKey::Right))
             && let Some((group, roving)) = root.roving_group(id)
         {
-            // A menu bar moves along its row; Down opens the focused menu.
-            if roving == Roving::Menus && matches!(key, VirtualKey::Up | VirtualKey::Down) {
-                if key == VirtualKey::Down
-                    && let Some(node) = anchoring_popup(root, id)
-                {
-                    self.focus_visible = true;
-                    effects.popups.push((node.id, true));
-                }
-                return;
-            }
             let items = group.focusables();
             if let Some(index) = items.iter().position(|&item| item == id) {
                 let last = items.len() - 1;
@@ -315,27 +361,16 @@ impl Input {
                     click(root, next, effects);
                 }
             }
-            return;
+            return true;
         }
+        false
+    }
 
-        // In a menu bar's menu, Left and Right move to the previous or next menu.
-        if matches!(key, VirtualKey::Left | VirtualKey::Right)
-            && let Some((top, _)) = popup
-            && let Some((menu, title, group)) = bar_menu(root, top)
-        {
-            let items = group_items(root, group);
-            if let Some(index) = items.iter().position(|&item| item == title) {
-                let next = if key == VirtualKey::Right {
-                    (index + 1) % items.len()
-                } else {
-                    index.checked_sub(1).unwrap_or(items.len() - 1)
-                };
-                self.focus_visible = true;
-                self.switch_menu(root, menu, items[next], effects);
-            }
-            return;
-        }
-
+    /// Tab, Enter, Space, and the navigation keys of the focused element or open popup.
+    fn builtin_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let Stroke { key, shift, .. } = stroke;
+        let focused = self.focused().and_then(|id| root.find(id));
+        let popup = root.top_popup();
         match key {
             VirtualKey::Tab => {
                 // Focus stays within an open popup.
@@ -380,39 +415,6 @@ impl Input {
                 {
                     self.focus_visible = true;
                     self.pressed = Some(Press::Keyboard(node.id));
-                }
-            }
-            // A tree expands and collapses its selected row, or moves between parent and child.
-            VirtualKey::Left | VirtualKey::Right
-                if let Some(Node {
-                    id,
-                    kind: NodeKind::List(list),
-                    ..
-                }) = focused
-                    && list.tree.is_some() =>
-            {
-                self.focus_visible = true;
-                if let Some(index) = list.selected
-                    && let Some(item) = list.tree_item(index)
-                {
-                    let next = match (key, item.expanded) {
-                        (VirtualKey::Right, Some(false)) | (VirtualKey::Left, Some(true)) => {
-                            expand_row(list, index, key == VirtualKey::Right, effects);
-                            None
-                        }
-                        (VirtualKey::Right, Some(true)) => Some(index + 1).filter(|&child| {
-                            list.tree_item(child)
-                                .is_some_and(|child| child.depth > item.depth)
-                        }),
-                        (VirtualKey::Left, _) => list.tree_parent(index),
-                        _ => None,
-                    };
-                    if let Some(next) = next {
-                        select(root, *id, next, effects);
-                        effects
-                            .scroll
-                            .push((*id, Axis::Vertical, Scroll::Reveal(next)));
-                    }
                 }
             }
             // A list wider than its viewport scrolls horizontally.
@@ -473,6 +475,7 @@ impl Input {
             }
             _ => {}
         }
+        true
     }
 
     /// The position of the focused node, or link, in a focus order.
@@ -488,22 +491,6 @@ impl Input {
         {
             self.roving.retain(|(other, _)| *other != group.id);
             self.roving.push((group.id, id));
-        }
-    }
-
-    /// Closes the menu-bar menu `menu` and moves focus to `title`, opening its menu. Focus moves
-    /// first, so the closing menu does not restore it and the opening one returns it to `title`.
-    pub(super) fn switch_menu(
-        &mut self,
-        root: &Node,
-        menu: NodeId,
-        title: NodeId,
-        effects: &mut Effects,
-    ) {
-        self.focus_stop((title, 0));
-        effects.popups.push((menu, false));
-        if let Some(node) = anchoring_popup(root, title) {
-            effects.popups.push((node.id, true));
         }
     }
 

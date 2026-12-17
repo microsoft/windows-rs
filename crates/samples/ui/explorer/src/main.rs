@@ -313,7 +313,7 @@ impl Component for Explorer {
             .list(
                 self.rows.len(),
                 Metric::ControlHeight,
-                move |app: &Self, index, _| {
+                move |app: &Self, index, cx| {
                     let row = app.rows[index];
                     let info = &app.entries[row.id].info;
                     let item = TreeItem {
@@ -325,7 +325,12 @@ impl Component for Explorer {
                         label(kind(info)).ellipsis(),
                         label(info.size.map_or_default(size)),
                     ];
-                    row_columns.tree_row(item, cells).key(row.id as u64).into()
+                    let id = row.id;
+                    let expand = cx.callback(move |open| Message::Expand(id, open));
+                    row_columns
+                        .tree_row(item, expand, cells)
+                        .key(row.id as u64)
+                        .into()
                 },
             )
             .tree(move |index| TreeItem {

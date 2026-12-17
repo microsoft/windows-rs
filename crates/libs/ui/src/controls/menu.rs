@@ -114,7 +114,7 @@ pub fn context_menu(
 ///
 /// The titles are one Tab stop: Left and Right move between them and Down, Enter, or Space opens
 /// a menu. While a menu is open, Left and Right open the previous or next menu, after any submenu
-/// has handled them, and so does moving the pointer over another title. See [`Roving::Menus`].
+/// has declined them, and so does moving the pointer over another title. See [`Roving::Popups`].
 pub struct MenuBar {
     frame: Frame,
     menus: Vec<(MenuItem, Vec<MenuItem>)>,
@@ -164,16 +164,74 @@ impl From<MenuBar> for Element {
                 .role(Role::MenuItem(None))
                 .name(title);
             let anchor = frame.apply(anchor);
-            Self::from(popup_with(anchor, move || content(items)))
+            Self::from(popup_with(anchor, move || content(items)).on_key_press(title_keys))
         });
         let bar = row()
             .padding(4.0)
             .spacing(4.0)
-            .roving(Roving::Menus)
+            .roving(Roving::Popups)
             .role(Role::MenuBar)
-            .children(menus);
+            .children(menus)
+            .on_key_press(bar_keys);
         value.frame.apply(bar)
     }
+}
+
+/// Down on a menu bar's title opens its menu. Up does nothing, rather than moving along the bar.
+fn title_keys(press: &mut KeyPress) -> bool {
+    if press.focused_child() != Some(0) {
+        return false;
+    }
+    match press.key() {
+        VirtualKey::Down => press.set_open(true),
+        VirtualKey::Up => {}
+        _ => return false,
+    }
+    true
+}
+
+/// While focus is in an open menu of the bar or its submenus, Left and Right open the previous or
+/// next menu that can take focus, once any submenu has declined them. Focus moves to its title
+/// first, so the closing menu does not restore focus and the opening one returns it there.
+fn bar_keys(press: &mut KeyPress) -> bool {
+    if press.nested_popups() != 1 {
+        return false;
+    }
+    let step = match press.key() {
+        VirtualKey::Left => press.child_count().saturating_sub(1),
+        VirtualKey::Right => 1,
+        _ => return false,
+    };
+    let count = press.child_count();
+    let Some(open) = (0..count).find(|&menu| press.is_child_open(menu) == Some(true)) else {
+        return false;
+    };
+    let mut next = open;
+    loop {
+        next = (next + step) % count;
+        if next == open || press.child_takes_focus(next) {
+            break;
+        }
+    }
+    press.focus_child(next);
+    press.set_child_open(open, false);
+    press.set_child_open(next, true);
+    true
+}
+
+/// The keys of a popup placed [`beside`](Popup::beside) its anchor, such as a submenu: Right in
+/// the anchor opens it, and Left closes it, from its content or, when the content has nothing to
+/// focus, from its anchor. Keys from a popup nested in it are left alone.
+pub(crate) fn beside_keys(press: &mut KeyPress) -> bool {
+    if press.nested_popups() != 0 {
+        return false;
+    }
+    match (press.key(), press.focused_child()) {
+        (VirtualKey::Right, Some(0)) if press.is_open() == Some(false) => press.set_open(true),
+        (VirtualKey::Left, Some(0 | 1)) if press.is_open() == Some(true) => press.set_open(false),
+        _ => return false,
+    }
+    true
 }
 
 /// The open menu.

@@ -306,11 +306,12 @@ impl Controls {
         let items = std::rc::Rc::new(items);
         let tree_items = items.clone();
         let list = cx
-            .list(items.len(), 20.0, move |_: &Self, index, _| {
+            .list(items.len(), 20.0, move |_: &Self, index, cx| {
                 let (item, tree) = items[index];
                 row_columns
                     .tree_row(
                         tree,
+                        cx.callback(Message::Expand),
                         [label(format!("Item {item}")), label(item.to_string())],
                     )
                     .key(item as u64)

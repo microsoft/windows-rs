@@ -80,9 +80,10 @@ impl TableColumns {
     }
 
     /// Lays out one row of a table whose list is a [`List::tree`], like [`row`](Self::row).
-    /// The first cell is indented by the item's depth and starts with a chevron that expands or
-    /// collapses the row when clicked, or a space of the same width if the item has no
-    /// children.
+    /// The first cell is indented by the item's depth and starts with a chevron, or a space of
+    /// the same width if the item has no children. Clicking the chevron calls `on_expand` with
+    /// whether to expand the item; it does not take focus or select the row, since the list's
+    /// Left and Right keys expand and collapse the selected row.
     ///
     /// # Panics
     ///
@@ -90,6 +91,7 @@ impl TableColumns {
     pub fn tree_row<E: Into<Element>>(
         &self,
         item: TreeItem,
+        on_expand: Callback<bool>,
         cells: impl IntoIterator<Item = E>,
     ) -> Stack {
         let mut cells = cells.into_iter().map(Into::into);
@@ -101,7 +103,8 @@ impl TableColumns {
             .align(Align::Center);
         let toggle = match item.expanded {
             Some(expanded) => toggle
-                .expands_row()
+                .focusable(false)
+                .on_click(Callback::new(move |()| on_expand.call(!expanded)))
                 .style(Style::new().foreground(Color::TextSecondary))
                 .hover(Style::new().foreground(Color::TextHover))
                 .child(
