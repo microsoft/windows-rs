@@ -446,3 +446,163 @@ fn windows_without_area_are_not_laid_out() {
     ui.prepare();
     assert!(height(&ui).unwrap() < laid_out);
 }
+
+/// Content at a fractional origin: a context region, a scroll view one device pixel too short
+/// for its content, a horizontal scroll view whose content is wider than its column, and a list
+/// whose rows and header exactly fill it.
+struct Sweep {
+    origin: f32,
+    scale: f32,
+}
+
+impl Component for Sweep {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let items = ["Open", "Rename", "Delete", "Properties"].map(menu_item);
+        // Rows of whole device pixels whose height in DIPs is inexact as a float.
+        let row_height = 31.0 / self.scale;
+        let rows = cx
+            .list(4, row_height, |_: &Self, index, _| {
+                label(format!("{index}")).into()
+            })
+            .header(
+                row()
+                    .width(Length::Fixed(200.0))
+                    .height(Length::Fixed(row_height))
+                    .child(label("Name")),
+            )
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(5.0 * row_height));
+        let wide = (0..6).fold(row().spacing(8.0), |row, _| row.child(label(ROUNDED)));
+        column()
+            .align(Align::Start)
+            .padding_xy(self.origin, self.origin)
+            .spacing(self.origin)
+            .child(context_menu(
+                column()
+                    .width(Length::Fixed(300.0))
+                    .height(Length::Fixed(100.0)),
+                items,
+            ))
+            .child(
+                scroll_view(column().height(Length::Fixed(40.0 + 1.0 / self.scale)))
+                    .height(Length::Fixed(40.0)),
+            )
+            .child(
+                column()
+                    .width(Length::Fixed(120.0))
+                    .child(scroll_view(wide).horizontal(true)),
+            )
+            .child(label(labels::PARAGRAPH).wrap().width(Length::Fixed(150.3)))
+            // Indented far enough for its snapped width to come out a float step from 200.
+            .child(row().padding_xy(56.0 + 10.0 * self.origin, 0.0).child(rows))
+            .into()
+    }
+}
+
+/// Checks the layout rules for every node: edges on whole device pixels, labels at least as wide
+/// as they measured, and scroll views whose extents cover their content and that scroll exactly
+/// when the content does not fit.
+fn check_layout(node: &Node, scale: f32, case: &str) {
+    let pixels = |value: f32| (value * scale).round();
+    let b = node.bounds;
+    for edge in [b.left, b.top, b.right, b.bottom] {
+        let edge = edge * scale;
+        assert!((edge - edge.round()).abs() < 1e-3, "{case}: edge {edge}");
+    }
+    if matches!(node.kind, NodeKind::Label { .. }) {
+        assert!(b.width() >= node.desired.x - 1e-3, "{case}: label width");
+    }
+    if let NodeKind::Scroll(scroll) = &node.kind {
+        let content = node.children[0].desired;
+        assert!(scroll.extent >= content.y - 1e-3, "{case}: extent");
+        let fits = pixels(content.y) <= pixels(scroll.viewport.height());
+        let range = scroll.max_offset() as f32 * scale;
+        if fits {
+            assert_eq!(range, 0.0, "{case}: content that fits scrolls");
+        } else {
+            assert!(
+                range >= 1.0 - 1e-3,
+                "{case}: content that does not fit scrolls {range}"
+            );
+        }
+        if scroll.horizontal {
+            assert!(scroll.extent_x >= content.x - 1e-3, "{case}: extent_x");
+            let fits = pixels(content.x) <= pixels(scroll.viewport.width());
+            assert_eq!(
+                scroll.max_offset_x() == 0.0,
+                fits,
+                "{case}: horizontal range"
+            );
+        }
+        // A view given the height it asked for shows all of its content.
+        if node.height == Length::Auto && pixels(b.height()) >= pixels(node.desired.y) {
+            assert_eq!(range, 0.0, "{case}: auto height scrolls");
+        }
+    }
+    if let NodeKind::List(list) = &node.kind {
+        let fits =
+            (list.content_height() * scale as f64).round() <= pixels(list.viewport.height()) as f64;
+        let range = list.max_offset() as f32 * scale;
+        if fits {
+            assert_eq!(range, 0.0, "{case}: rows that fit scroll");
+        } else {
+            assert!(
+                range >= 1.0 - 1e-3,
+                "{case}: rows that do not fit scroll {range}"
+            );
+        }
+        // The header is exactly as wide as the list.
+        assert_eq!(list.max_offset_x(), 0.0, "{case}: header that fits scrolls");
+    }
+    for child in &node.children {
+        check_layout(child, scale, case);
+    }
+}
+
+#[test]
+fn layout_rules_hold_at_every_scale_and_origin() {
+    for step in 0..=6 {
+        let scale = 1.0 + step as f32 * 0.25;
+        for origin in [0.0, 0.3, 0.55, 0.8] {
+            let mut ui = new_ui(Sweep { origin, scale });
+            ui.set_scale(MAIN, scale);
+            ui.resize(MAIN, Vector2::new(480.0, 420.0));
+            present(&mut ui);
+            check_layout(ui.root(MAIN), scale, &format!("{scale} {origin}"));
+            assert!(scroll_ranges(ui.root(MAIN), scale).contains(&1.0));
+
+            // Menus opened at positions a tenth of a DIP apart land on fractional pixels.
+            if origin != 0.0 {
+                continue;
+            }
+            for tenth in 0..20 {
+                let point = Vector2::new(20.0, 20.0 + tenth as f32 / 10.0);
+                send(&mut ui, Event::ContextMenu(Some(point)));
+                present(&mut ui);
+                assert_eq!(ui.root(MAIN).open_popups().len(), 1);
+                check_layout(
+                    ui.root(MAIN),
+                    scale,
+                    &format!("{scale} {origin} menu {tenth}"),
+                );
+                key(&mut ui, VirtualKey::Escape, false);
+                present(&mut ui);
+            }
+        }
+    }
+}
+
+/// The vertical scroll range of each scroll view, in device pixels.
+fn scroll_ranges(node: &Node, scale: f32) -> Vec<f32> {
+    let mut ranges = vec![];
+    node.visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            ranges.push((scroll.max_offset() as f32 * scale).round());
+        }
+    });
+    ranges
+}

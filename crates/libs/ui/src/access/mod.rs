@@ -527,7 +527,7 @@ impl AccessTree {
                             vertical: AccessAxis::new(
                                 list.offset,
                                 list.viewport.height(),
-                                list.content_height(),
+                                list.extent(),
                             ),
                         }),
                         NodeKind::Scroll(scroll) => Some(AccessScroll {

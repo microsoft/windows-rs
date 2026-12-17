@@ -58,6 +58,13 @@ impl Fit<'_> {
         )
     }
 
+    /// Whether `content` is larger than `room` by at least half a device pixel. Sizes and
+    /// snapped edges are whole device pixels, so a smaller difference is float error, such as a
+    /// snapped height that comes out a float step below the same size measured.
+    fn exceeds(&self, content: f32, room: f32) -> bool {
+        (content - room) * self.scale >= 0.5
+    }
+
     /// Padding and spacing in whole pixels, so children are measured against the same widths
     /// they are arranged at.
     fn stack(&self, props: &StackProps) -> (f32, Insets) {
@@ -212,10 +219,16 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
         }
         NodeKind::Panel(layout) => measure_panel(&**layout, &mut node.children, available, fit),
         // Content that scrolls horizontally is measured without a width limit, and the view
-        // asks for no more than it has.
+        // asks for no more than it has, plus room for the scrollbar arrange puts under content
+        // wider than that.
         NodeKind::Scroll(scroll) if scroll.horizontal => {
             let content = measure(&mut node.children[0], f32::INFINITY, fit);
-            Vector2::new(content.x.min(available), content.y)
+            let bar = if fit.exceeds(content.x, available) {
+                theme::SCROLLBAR_WIDTH
+            } else {
+                0.0
+            };
+            Vector2::new(content.x.min(available), content.y + bar)
         }
         NodeKind::Scroll(_) => measure(&mut node.children[0], available, fit),
         // The content is measured for placement but takes no space in the layout.
@@ -328,18 +341,20 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
             _ => bounds.width().max(realize.fit.ceil(child.min_width)),
         };
         // A horizontal scrollbar takes space under the content while it is wider than the view.
-        if scroll.horizontal && width > bounds.width() {
+        let wider = scroll.horizontal && realize.fit.exceeds(width, bounds.width());
+        if wider {
             viewport.bottom = (bounds.bottom - theme::SCROLLBAR_WIDTH).max(bounds.top);
         }
         scroll.viewport = viewport;
-        // A view that does not scroll horizontally clips content wider than it.
-        scroll.extent_x = if scroll.horizontal {
-            width
-        } else {
-            viewport.width()
-        };
+        // Content that fits gets the view's extent, so it has no scroll range. A view that does
+        // not scroll horizontally clips content wider than it.
+        scroll.extent_x = if wider { width } else { viewport.width() };
         scroll.offset_x = scroll.offset_x.clamp(0.0, scroll.max_offset_x());
-        scroll.extent = child.desired.y.max(viewport.height());
+        scroll.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
+            child.desired.y
+        } else {
+            viewport.height()
+        };
         scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset());
         let left = bounds.left - scroll.offset_x as f32;
         let top = bounds.top - scroll.offset as f32;
@@ -905,7 +920,13 @@ fn arrange_list(
         }
         None => (bounds.width(), 0.0),
     };
+    let width = if realize.fit.exceeds(width, bounds.width()) {
+        width
+    } else {
+        bounds.width()
+    };
     list.extent_x = width;
+    list.scale = realize.fit.scale;
     let bar = if width > bounds.width() {
         theme::SCROLLBAR_WIDTH
     } else {

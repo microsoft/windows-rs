@@ -241,6 +241,8 @@ pub(crate) struct ListState {
     /// Where rows are shown: the list's bounds below the header and above the horizontal
     /// scrollbar, as last arranged.
     pub viewport: Rect,
+    /// Device pixels per layout unit, as last arranged.
+    pub scale: f32,
     /// Whether the first child is the header rather than a row.
     pub header: bool,
     /// The rows currently built as children, or `None` when they must be rebuilt.
@@ -274,8 +276,20 @@ impl ListState {
         self.count as f64 * self.row_height as f64
     }
 
+    /// The height the rows scroll over: theirs, or the viewport's when they are within half a
+    /// device pixel of it, as a scroll view's extent is.
+    pub fn extent(&self) -> f64 {
+        let content = self.content_height();
+        let viewport = self.viewport.height() as f64;
+        if (content - viewport) * self.scale as f64 >= 0.5 {
+            content
+        } else {
+            viewport
+        }
+    }
+
     pub fn max_offset(&self) -> f64 {
-        (self.content_height() - self.viewport.height() as f64).max(0.0)
+        (self.extent() - self.viewport.height() as f64).max(0.0)
     }
 
     pub fn max_offset_x(&self) -> f64 {
@@ -287,7 +301,7 @@ impl ListState {
         scrollbar(
             vertical_track(self.viewport),
             Axis::Vertical,
-            self.content_height(),
+            self.extent(),
             self.offset,
         )
     }
@@ -603,6 +617,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
                     glide_x: None,
                     extent_x: 0.0,
                     viewport: Rect::default(),
+                    scale: 1.0,
                     header: false,
                     realized: None,
                     selected_key: None,
