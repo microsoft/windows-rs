@@ -192,6 +192,9 @@ pub struct Palette {
     pub surface_stroke: Rgba,
     /// Dims the window behind a modal overlay.
     pub smoke: Rgba,
+    /// The shadows a raised stack casts: a soft one offset below it and a sharp one around it.
+    pub shadow_key: Rgba,
+    pub shadow_ambient: Rgba,
     pub attention: Rgba,
     pub attention_background: Rgba,
     pub success: Rgba,
@@ -243,6 +246,8 @@ const LIGHT: Palette = Palette {
     surface: Rgba::from_rgb8(0xF9, 0xF9, 0xF9),
     surface_stroke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x24),
     smoke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x4D),
+    shadow_key: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x24),
+    shadow_ambient: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x1F),
     attention: Rgba::from_rgb8(0x00, 0x5F, 0xB7),
     attention_background: Rgba::from_rgba8(0xF6, 0xF6, 0xF6, 0x80),
     success: Rgba::from_rgb8(0x0F, 0x7B, 0x0F),
@@ -294,6 +299,8 @@ const DARK: Palette = Palette {
     surface: Rgba::from_rgb8(0x2C, 0x2C, 0x2C),
     surface_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x18),
     smoke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x4D),
+    shadow_key: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x47),
+    shadow_ambient: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x3D),
     attention: Rgba::from_rgb8(0x60, 0xCD, 0xFF),
     attention_background: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x08),
     success: Rgba::from_rgb8(0x6C, 0xCB, 0x5F),
@@ -380,6 +387,9 @@ impl Palette {
             surface_stroke: window_text,
             // The overlay's outline sets it apart; dimming would blend the system colors.
             smoke: Rgba::TRANSPARENT,
+            // Outlines set raised surfaces apart, as in Windows high contrast.
+            shadow_key: Rgba::TRANSPARENT,
+            shadow_ambient: Rgba::TRANSPARENT,
             // Status is told by the glyph and text, as WinUI does in high contrast.
             attention: window_text,
             attention_background: window,

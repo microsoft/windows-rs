@@ -66,6 +66,9 @@ pub enum Color {
     SurfaceStroke,
     /// Dims the window behind a modal overlay.
     Smoke,
+    /// The shadows a raised stack casts: a soft one offset below it and a sharp one around it.
+    ShadowKey,
+    ShadowAmbient,
     /// Status colors for icons and marks, such as the glyph of an info bar, and the backgrounds
     /// behind them. In high contrast they are the window text and window colors.
     Attention,
@@ -181,6 +184,8 @@ impl Palette {
             Color::Surface => self.surface,
             Color::SurfaceStroke => self.surface_stroke,
             Color::Smoke => self.smoke,
+            Color::ShadowKey => self.shadow_key,
+            Color::ShadowAmbient => self.shadow_ambient,
             Color::Attention => self.attention,
             Color::AttentionBackground => self.attention_background,
             Color::Success => self.success,

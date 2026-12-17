@@ -387,6 +387,16 @@ impl Surface for Direct2D<'_> {
         );
     }
 
+    fn shadow(&self, rect: Rect, radius: f32, deviation: f32, color: Rgba) {
+        let color = windows_canvas::ColorF::new(color.r, color.g, color.b, color.a);
+        if let Err(error) =
+            self.session
+                .draw_shadow(&RoundedRect::uniform(rect, radius), deviation, color)
+        {
+            self.fail(error);
+        }
+    }
+
     fn stroke(&self, rect: Rect, radius: f32, width: f32, color: Rgba) {
         let brush = self.brush(color);
         self.session

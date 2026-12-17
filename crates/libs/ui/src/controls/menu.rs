@@ -166,7 +166,7 @@ fn content(items: Vec<MenuItem>) -> Element {
         .iter()
         .any(|item| item.icon.is_some() || item.checked.is_some());
     let items = items.into_iter().map(|item| entry(item, indent));
-    surface(column().min_width(120.0))
+    surface(column().min_width(120.0).elevation(16.0))
         .role(Role::Menu)
         // The padding is inside the scroll view, so it does not clip the items' focus rings.
         .child(

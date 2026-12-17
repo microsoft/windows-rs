@@ -452,3 +452,59 @@ fn application_decides_whether_a_declared_popup_is_open() {
     present(&mut ui);
     assert_eq!(focused(&ui), "Day");
 }
+
+#[test]
+fn raised_popups_cast_shadows_outside_their_bounds_except_in_high_contrast() {
+    fn raised(_: &mut ViewContext<Popper>) -> Element {
+        let content = column()
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(60.0))
+            .style(Style::new().fill(Color::Surface))
+            .elevation(16.0);
+        column()
+            .align(Align::Start)
+            .child(popup(anchor(), content))
+            .into()
+    }
+    fn flat(_: &mut ViewContext<Popper>) -> Element {
+        let content = column()
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(60.0))
+            .style(Style::new().fill(Color::Surface));
+        column()
+            .align(Align::Start)
+            .child(popup(anchor(), content))
+            .into()
+    }
+    // The content opens at 44-104 below the anchor. Below it, the shadow; then the background.
+    let points = [(50, 70), (50, 110), (50, 250)];
+    let surface = [0xF9; 3];
+    let background = [0xF3; 3];
+
+    let mut ui = popper(raised);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    let [inside, below, away] = colors(&mut ui, points);
+    assert_eq!((inside, away), (surface, background));
+    assert!(below[0] < background[0] - 8, "{below:?}");
+
+    let mut ui = popper(flat);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    assert_eq!(colors(&mut ui, points), [surface, background, background]);
+
+    let mut ui = popper(raised);
+    let white = Rgba::from_rgb8(0xFF, 0xFF, 0xFF);
+    let black = Rgba::from_rgb8(0, 0, 0);
+    ui.set_appearance(
+        false,
+        Some(theme::SystemColors {
+            window: white,
+            window_text: black,
+            highlight: black,
+            highlight_text: white,
+            hotlight: black,
+            gray_text: black,
+        }),
+    );
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    assert_eq!(colors(&mut ui, points), [[0xFF; 3]; 3]);
+}

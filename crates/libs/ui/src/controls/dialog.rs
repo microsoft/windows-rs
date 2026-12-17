@@ -97,7 +97,8 @@ impl From<Dialog> for Element {
                 .padding(24.0)
                 .spacing(24.0)
                 .min_width(320.0)
-                .max_width(548.0),
+                .max_width(548.0)
+                .elevation(64.0),
         )
         .child(
             column()

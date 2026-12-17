@@ -184,9 +184,11 @@ fn paint_popups(painter: &Painter, node: &mut Node) {
                 .surface
                 .fill(painter.clip.get(), 0.0, painter.palette.smoke);
         }
+        // The shadow falls outside the popup, which clips its content.
+        paint_shadow(painter, content);
         let bounds = content.bounds;
         let outer = painter.clip.replace(bounds);
-        painter.clipped(bounds, &mut || paint_node(painter, content, ROOT));
+        painter.clipped(bounds, &mut || paint_within(painter, content, ROOT, false));
         painter.clip.set(outer);
         paint_popups(painter, content);
         return;
@@ -197,9 +199,47 @@ fn paint_popups(painter: &Painter, node: &mut Node) {
 }
 
 fn paint_node(painter: &Painter, node: &mut Node, inherited: Inherited) {
-    match node.clip {
-        Some(slot) => painter.clipped(slot, &mut || paint_contents(painter, node, inherited)),
-        None => paint_contents(painter, node, inherited),
+    paint_within(painter, node, inherited, true);
+}
+
+/// Paints a node, and its shadow if `shadow`, within the slot it is clipped to.
+fn paint_within(painter: &Painter, node: &mut Node, inherited: Inherited, shadow: bool) {
+    let clip = node.clip;
+    let mut paint = || {
+        if shadow {
+            paint_shadow(painter, node);
+        }
+        paint_contents(painter, node, inherited);
+    };
+    match clip {
+        Some(slot) => painter.clipped(slot, &mut paint),
+        None => paint(),
+    }
+}
+
+/// Paints the shadow of a raised stack beneath it, with Fluent 2's shadow tokens: a key shadow
+/// offset down by half the elevation and blurred by half of it (a CSS blur of the elevation),
+/// and an ambient shadow around the stack, sharper below an elevation of 28.
+fn paint_shadow(painter: &Painter, node: &Node) {
+    let NodeKind::Stack(props, _) = &node.kind else {
+        return;
+    };
+    let elevation = props.elevation;
+    if elevation <= 0.0 {
+        return;
+    }
+    let Painter {
+        surface, palette, ..
+    } = *painter;
+    let radius = props.styles.corner_radius;
+    let bounds = node.bounds;
+    if palette.shadow_ambient.a > 0.0 {
+        let deviation = if elevation < 28.0 { 1.0 } else { 4.0 };
+        surface.shadow(bounds, radius, deviation, palette.shadow_ambient);
+    }
+    if palette.shadow_key.a > 0.0 {
+        let half = elevation / 2.0;
+        surface.shadow(bounds.offset(0.0, half), radius, half, palette.shadow_key);
     }
 }
 

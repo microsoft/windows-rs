@@ -1695,6 +1695,7 @@ fn tooltip(text: String) -> Element {
     row()
         .padding_xy(8.0, 5.0)
         .corner_radius(4.0)
+        .elevation(16.0)
         .style(
             Style::new()
                 .fill(Color::Surface)

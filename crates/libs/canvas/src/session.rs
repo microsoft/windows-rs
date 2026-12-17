@@ -446,6 +446,48 @@ impl<'a> DrawingSession<'a> {
         }
     }
 
+    /// Draws the soft shadow `rect` casts: the rectangle in `color`, blurred with a Gaussian of
+    /// standard deviation `deviation` in DIPs. Draw it before the shape that casts it.
+    pub fn draw_shadow(&self, rect: &RoundedRect, deviation: f32, color: ColorF) -> Result<()> {
+        let brush = self.create_solid_brush(ColorF::BLACK)?;
+        unsafe {
+            let list = self.context.CreateCommandList()?;
+            let mut target = None;
+            self.context.GetTarget(&mut target);
+            // The list is drawn under the current transform, so it is recorded without one.
+            let mut transform = Matrix3x2::default();
+            self.context.GetTransform(&mut transform);
+            self.context.SetTransform(&Matrix3x2::identity());
+            self.context.SetTarget(&list);
+            self.context
+                .FillRoundedRectangle(&rect.to_abi(), brush.as_raw_brush());
+            self.context.SetTarget(target.as_ref());
+            self.context.SetTransform(&transform);
+            list.Close().ok()?;
+            let effect = self.context.CreateEffect(&CLSID_D2D1Shadow)?;
+            effect.SetInput(0, &list, true);
+            let color = [color.r, color.g, color.b, color.a];
+            effect
+                .SetValue(
+                    D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION as u32,
+                    D2D1_PROPERTY_TYPE_UNKNOWN,
+                    (&deviation as *const f32).cast(),
+                    4,
+                )
+                .ok()?;
+            effect
+                .SetValue(
+                    D2D1_SHADOW_PROP_COLOR as u32,
+                    D2D1_PROPERTY_TYPE_UNKNOWN,
+                    color.as_ptr().cast(),
+                    16,
+                )
+                .ok()?;
+            self.draw_effect(&Effect(effect));
+        }
+        Ok(())
+    }
+
     /// Redirect drawing to a bitmap target for the duration of the closure.
     pub fn with_target(&self, bitmap: &Bitmap, f: impl FnOnce()) {
         unsafe {

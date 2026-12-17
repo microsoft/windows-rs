@@ -240,6 +240,7 @@ pub(crate) struct StackProps {
     pub align: Align,
     pub justify: Align,
     pub styles: Styles,
+    pub elevation: f32,
     pub on_click: Option<Callback<()>>,
     pub on_drag: Option<Callback<Drag>>,
     pub on_hover: Option<Callback<Hover>>,
@@ -263,6 +264,7 @@ impl StackProps {
             align: Align::Stretch,
             justify: Align::Start,
             styles: Styles::default(),
+            elevation: 0.0,
             on_click: None,
             on_drag: None,
             on_hover: None,
@@ -656,6 +658,16 @@ impl Stack {
     /// Sets the radius of the corners of the background and outline.
     pub fn corner_radius(mut self, radius: impl Into<Metric>) -> Self {
         self.data.corner_radius = radius.into();
+        self
+    }
+
+    /// Raises the stack `elevation` DIPs above what is behind it, casting a shadow in the theme's
+    /// shadow colors, as Fluent's elevation ramp does: menus and tooltips are 16, dialogs 64.
+    /// The shadow is painted beneath the stack and shows through a translucent fill. It does not
+    /// change layout or input and is clipped like the stack, except that a popup's shadow falls
+    /// outside the popup.
+    pub fn elevation(mut self, elevation: f32) -> Self {
+        self.data.props.elevation = extent(elevation);
         self
     }
 

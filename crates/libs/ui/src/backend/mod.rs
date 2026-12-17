@@ -140,6 +140,10 @@ pub(crate) trait Surface {
 
     fn ellipse(&self, center: Vector2, radii: Vector2, color: Rgba);
 
+    /// Draws the shadow a rounded rectangle casts: the rectangle in `color`, blurred with a
+    /// Gaussian of standard deviation `deviation`.
+    fn shadow(&self, rect: Rect, radius: f32, deviation: f32, color: Rgba);
+
     /// Strokes a rounded rectangle, centering the line of the given width on its edge.
     fn stroke(&self, rect: Rect, radius: f32, width: f32, color: Rgba);
 

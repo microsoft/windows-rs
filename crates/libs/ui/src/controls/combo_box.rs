@@ -109,7 +109,7 @@ fn options(
                 }
             }))
     });
-    surface(column().width(Length::Fill(1.0)))
+    surface(column().width(Length::Fill(1.0)).elevation(16.0))
         // The padding is inside the scroll view, so it does not clip the items' focus rings.
         .child(
             scroll_view(column().padding(4.0).spacing(2.0).children(items))

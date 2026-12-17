@@ -115,6 +115,8 @@ pub struct D2D1_PIXEL_FORMAT {
     pub alphaMode: D2D1_ALPHA_MODE,
 }
 pub type D2D1_POINT_2U = D2D_POINT_2U;
+pub type D2D1_PROPERTY_TYPE = i32;
+pub const D2D1_PROPERTY_TYPE_UNKNOWN: D2D1_PROPERTY_TYPE = 0;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES {
@@ -132,6 +134,9 @@ pub struct D2D1_ROUNDED_RECT {
     pub radiusX: FLOAT,
     pub radiusY: FLOAT,
 }
+pub type D2D1_SHADOW_PROP = i32;
+pub const D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION: D2D1_SHADOW_PROP = 0;
+pub const D2D1_SHADOW_PROP_COLOR: D2D1_SHADOW_PROP = 1;
 pub type D2D1_SIZE_F = D2D_SIZE_F;
 pub type D2D1_SIZE_U = D2D_SIZE_U;
 #[repr(C)]
@@ -440,6 +445,36 @@ pub struct ID2D1ColorContext_Vtbl {
     GetProfile: usize,
 }
 windows_core::imp::define_interface!(
+    ID2D1CommandList,
+    ID2D1CommandList_Vtbl,
+    0xb4f34a19_2383_4d76_94f6_ec343657c3dc
+);
+impl core::ops::Deref for ID2D1CommandList {
+    type Target = ID2D1Image;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ID2D1CommandList,
+    windows_core::IUnknown,
+    ID2D1Resource,
+    ID2D1Image
+);
+impl ID2D1CommandList {
+    pub(crate) unsafe fn Close(&self) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).Close)(windows_core::Interface::as_raw(self))
+        }
+    }
+}
+#[repr(C)]
+pub struct ID2D1CommandList_Vtbl {
+    pub base__: ID2D1Image_Vtbl,
+    Stream: usize,
+    pub Close: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+windows_core::imp::define_interface!(
     ID2D1Device,
     ID2D1Device_Vtbl,
     0x47dd575d_ac05_4cdd_8049_9b02cd16f44c
@@ -570,6 +605,16 @@ impl ID2D1DeviceContext {
             .and_then(|| windows_core::imp::from_abi(result__))
         }
     }
+    pub(crate) unsafe fn CreateCommandList(&self) -> windows_core::Result<ID2D1CommandList> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateCommandList)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
     pub(crate) unsafe fn SetTarget<P0>(&self, image: P0)
     where
         P0: windows_core::Param<ID2D1Image>,
@@ -668,7 +713,10 @@ pub struct ID2D1DeviceContext_Vtbl {
     CreateGradientStopCollection: usize,
     CreateImageBrush: usize,
     CreateBitmapBrush: usize,
-    CreateCommandList: usize,
+    pub CreateCommandList: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
     IsDxgiFormatSupported: usize,
     IsBufferPrecisionSupported: usize,
     GetImageLocalBounds: usize,
@@ -1149,6 +1197,25 @@ windows_core::imp::define_interface!(
     0x483473d7_cd46_4f9d_9d3a_3112aa80159d
 );
 windows_core::imp::interface_hierarchy!(ID2D1Properties, windows_core::IUnknown);
+impl ID2D1Properties {
+    pub(crate) unsafe fn SetValue(
+        &self,
+        index: UINT32,
+        r#type: D2D1_PROPERTY_TYPE,
+        data: *const BYTE,
+        datasize: UINT32,
+    ) -> windows_core::HRESULT {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetValue)(
+                windows_core::Interface::as_raw(self),
+                index,
+                r#type,
+                data,
+                datasize,
+            )
+        }
+    }
+}
 #[repr(C)]
 pub struct ID2D1Properties_Vtbl {
     pub base__: windows_core::IUnknown_Vtbl,
@@ -1158,7 +1225,13 @@ pub struct ID2D1Properties_Vtbl {
     GetType: usize,
     GetPropertyIndex: usize,
     SetValueByName: usize,
-    SetValue: usize,
+    pub SetValue: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        UINT32,
+        D2D1_PROPERTY_TYPE,
+        *const BYTE,
+        UINT32,
+    ) -> windows_core::HRESULT,
     GetValueByName: usize,
     GetValue: usize,
     GetValueSize: usize,

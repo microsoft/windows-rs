@@ -648,6 +648,15 @@ Design rules:
   to UIA as a pane with `IsDialog`, as browsers expose dialogs. Its buttons are primary,
   secondary, and close, in that order, as in WinUI's ContentDialog. `max_width` caps a node's
   measured and arranged width.
+- Elevation (`Stack::elevation(e)`, in DIPs) draws a Fluent 2 shadow beneath a stack's rounded
+  bounds: a key shadow offset down by e/2 with deviation e/2, and an ambient shadow with deviation
+  1 (4 from elevation 28), in the `ShadowKey` and `ShadowAmbient` roles (transparent in high
+  contrast, where WinUI drops shadows). It paints before the stack's fill, so it shows through
+  translucent fills, is clipped by ancestors as the stack is, and does not affect layout or input.
+  A popup's content shadow paints outside the popup's clip. Stock elevations follow Fluent UI:
+  tooltips, menus, and combo box popups 16; dialog cards 64. The backend's `Surface::shadow` is
+  Canvas `DrawingSession::draw_shadow`, which records the rounded rect into a command list and
+  draws it through the Direct2D shadow effect (about 0.1 ms of CPU per shadow per frame, rough).
 - Windows: a view returns content (one window), `window(content)`, or `windows([..])`; a `window`
   anywhere else panics. Windows are matched by `key`, or by position among unkeyed ones, like
   children; a new one gets a `WindowId` and its declared `size` and `placement` (the first window
@@ -804,6 +813,7 @@ Decisions, each a bet:
 | No `ViewContext` accessor for the metrics; an app reads the theme it owns, as Task Manager does for its chart's `TextFormat` | `ViewContext::metrics()` for values no role expresses | The root component owns the theme, and no derived value has been needed in a view yet | A child component or a control library needs a value derived from the metrics (text drawn in a canvas, a sum of roles) |
 | The table's cell padding and gap stay fixed (12) | `Metric` roles | Column widths include the gap, and dragging it sets the width; the dense Task Manager reads well with them | A dense table needs tighter columns |
 | Theme is about 1.6 KB (two palettes); messages that carry one box it | `Theme` behind an `Rc` | `Component::theme` returns a reference, so only switches clone it | Theme switches show up in a profile |
+| Shadows are a general `Stack::elevation` with two palette roles, drawn by the Direct2D shadow effect over a command list each paint | Shadows only on popups and tooltips; gradient decomposition (linear edges, radial corners); Flood and Crop effects; Direct2D bindings in windows-ui | Apps build the same raised surfaces as stock controls; gradients are wrong when the blur is large relative to the rect, Flood/Crop shows sharp corners at low elevation, and windows-ui keeps Direct2D behind the backend seam | Shadow cost shows up in a profile (cache the effect or a blurred bitmap per size), or a control needs a non-rectangular or colored shadow |
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
@@ -1100,7 +1110,7 @@ Roadmap:
 | Component test harness: `windows_ui::testing` for app tests, clicks checked against covers, virtual time | Done; the controls sample's NumberBox, DatePicker, and Order tests use it, and `tests/harness.rs` covers covers and time |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Done (Acrylic not ported) |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
-| M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
+| M11c remainder: access keys (popup and tooltip shadows done); table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
 | Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, public recipes (`raised`, `subtle`, `surface`), Task Manager `--dense` with screenshots in both styles, live `test-ui` and screenshots of the controls sample and gallery menus after the recipes, an independent review (one fix: invalid body font size). `tests/themes.rs` keeps an open popup's focus, placement, hit targets, and UIA bounds across a switch. Roles cost nothing measurable: a headless stock grid (4900 labels, 10% change per update, release, WARP, quiet machine, 4 interleaved runs of 300 updates) prepares in 3.10-3.19 ms median against 3.02-3.17 before theming, and paints in 8.9-9.0 ms on both. The remaining fixed chrome (scrollbars, focus rings, list indicators) waits for an app that needs it | Done |
@@ -1113,8 +1123,8 @@ popups, tooltips, text field and area, wrapping/spans/links, large documents, ni
 combo box, focus/roving/shortcuts, drag within a window, light/dark/high contrast, DPI rounding,
 IMM32 IME (emoji panel works, so TSF is not needed yet), UIA, timers/tasks/fades, images, custom
 drawing, grid layout, in-window modal dialogs, declared multiple windows, child components, context
-menus, submenus, and menu bar, file dialogs. Missing, roughly in priority order: access keys, owned windows,
-shadows, table and tree controls, drag and drop, touch panning, rich text editing, RTL mirroring,
+menus, submenus, and menu bar, file dialogs, elevation shadows. Missing, roughly in priority order:
+access keys, owned windows, table and tree controls, drag and drop, touch panning, rich text editing, RTL mirroring,
 macOS. Number box, calendar date picker, toggle split button, and info bar are app code in the
 controls sample, not crate controls.
 
@@ -1138,7 +1148,7 @@ getting the pattern do not. The provider's `act` only posts `WM_ACCESS` and the 
 activation API, so whether UIAutomationCore or dispatching `Event::Action` activates it is unknown.
 The window-style test toggles a check box in the main window, so its no-activation check covers the
 topmost `SetWindowPos`, not this path. Compare with a WinUI check box before changing the provider.
-Known gaps: no popup or tooltip shadows, visited links, submenus opening on hover, menu bar access
+Known gaps: no visited links, submenus opening on hover, menu bar access
 keys (Alt, F10, mnemonics), an open-state look on menu bar titles, fades for text field and list row
 states, or clipping of overflow along a stack's own direction; a dialog keeps its 320 minimum width
 in a narrower window (clipped, not shrunk). Touch drag does not pan (pen and touch arrive as

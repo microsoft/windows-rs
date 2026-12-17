@@ -59,6 +59,40 @@ mod tests {
     }
 
     #[test]
+    fn shadows_blur_under_the_transform_and_clip() {
+        let device = GpuDevice::new_warp().unwrap();
+        let target = device.create_render_target(64, 64).unwrap();
+        target
+            .draw(|session| {
+                session.clear(ColorF::WHITE);
+                let red = session.create_solid_brush(ColorF::RED)?;
+                let mut result = Ok(());
+                session.with_transform(&Matrix3x2::translation(8.0, 0.0), || {
+                    session.with_clip(&Rect::from_xywh(0.0, 0.0, 34.0, 64.0), || {
+                        let rect = RoundedRect::uniform(Rect::new(16.0, 16.0, 32.0, 48.0), 4.0);
+                        result = session.draw_shadow(&rect, 2.0, ColorF::BLACK);
+                        // The transform and target are restored.
+                        session.fill_rect(&Rect::from_xywh(0.0, 0.0, 2.0, 2.0), &red);
+                    });
+                });
+                result
+            })
+            .unwrap();
+        let pixels = target.read_pixels().unwrap();
+        let blue = |x: usize, y: usize| pixels[(y * 64 + x) * 4];
+        // The rectangle spans 24..40 in the target.
+        assert_eq!(blue(32, 32), 0);
+        assert_eq!(&pixels[(8) * 4..9 * 4], &[0, 0, 255, 255]);
+        // Partly covered on both sides, so the shadow is not offset by the transform again.
+        for x in [22, 41] {
+            assert!((150..240).contains(&blue(x, 32)), "{x}: {}", blue(x, 32));
+        }
+        // Clipped at 42.
+        assert_eq!(blue(42, 32), 255);
+        assert_eq!(blue(4, 32), 255);
+    }
+
+    #[test]
     fn render_target_bitmap_shares_storage_and_dpi_controls_drawing() {
         let device = GpuDevice::new_warp().unwrap();
         let source = device.create_render_target(16, 16).unwrap();

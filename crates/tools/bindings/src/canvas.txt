@@ -9,6 +9,11 @@
     E_FAIL
     GENERIC_READ
     CLSID_D2D1Shadow
+    D2D1_PROPERTY_TYPE_UNKNOWN
+    D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION
+    D2D1_SHADOW_PROP_COLOR
+    ID2D1CommandList::Close
+    ID2D1Properties::SetValue
     D2D1_ALPHA_MODE_PREMULTIPLIED
     D2D1_ALPHA_MODE_IGNORE
     D2D1_BEZIER_SEGMENT
@@ -55,6 +60,7 @@
         CreateBitmapFromDxgiSurface,
         CreateBitmapFromWicBitmap,
         CreateEffect,
+        CreateCommandList,
         SetTarget,
         GetTarget,
         DrawBitmap,
