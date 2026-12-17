@@ -6,6 +6,7 @@ use windows_canvas::*;
 const MAIN: WindowId = WindowId(0);
 
 mod access;
+mod access_keys;
 mod canvas;
 mod children;
 mod contrast;
@@ -158,6 +159,7 @@ fn key(ui: &mut Ui<impl Component>, key: VirtualKey, shift: bool) {
             key,
             shift,
             ctrl: false,
+            alt: false,
         },
     );
     send(ui, Event::KeyUp { key });

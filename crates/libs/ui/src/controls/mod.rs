@@ -2,9 +2,9 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, Length, List, Metric,
-    Popup, RangeValue, Role, Roving, Stack, Style, TreeItem, VirtualKey, column, icon, label,
-    modal, popup_with, row, scroll_view, span,
+    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, KeyTipPlacement,
+    Length, List, Metric, Popup, RangeValue, Role, Roving, Stack, Style, TreeItem, VirtualKey,
+    column, icon, label, modal, popup_with, row, scroll_view, span,
 };
 
 mod button;

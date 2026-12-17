@@ -15,6 +15,8 @@ pub(crate) struct Node {
     pub enabled: bool,
     pub bindings: Vec<Binding>,
     pub tooltip: Option<String>,
+    pub access_key: Option<char>,
+    pub key_tip: KeyTipPlacement,
     pub access: Option<Box<Access>>,
     pub width: Length,
     pub height: Length,
@@ -513,6 +515,8 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         enabled: _,
         bindings,
         tooltip,
+        access_key,
+        key_tip,
         access,
         width,
         height,
@@ -532,6 +536,8 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
             enabled,
             bindings: Vec::new(),
             tooltip: None,
+            access_key: None,
+            key_tip: KeyTipPlacement::Bottom,
             access: None,
             width,
             height,
@@ -601,6 +607,8 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.enabled = enabled;
     node.bindings = bindings;
     node.tooltip = tooltip;
+    node.access_key = access_key;
+    node.key_tip = key_tip;
     node.access = access;
     node.width = width;
     node.height = height;

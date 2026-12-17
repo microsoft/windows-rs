@@ -107,40 +107,51 @@ impl Component for App {
         let find = |message| cx.message(Message::Find(message));
         let bar = menu_bar()
             .menu(
-                "File",
+                menu_item("File").access_key('F'),
                 [
                     menu_item("New")
+                        .access_key('N')
                         .shortcut("Ctrl+N")
                         .on_click(request(Intent::New)),
                     menu_item("Open...")
+                        .access_key('O')
                         .shortcut("Ctrl+O")
                         .on_click(request(Intent::Open)),
                     menu_item("Save")
+                        .access_key('S')
                         .shortcut("Ctrl+S")
                         .on_click(cx.message(Message::Save)),
                     menu_item("Save As...")
+                        .access_key('A')
                         .shortcut("Ctrl+Shift+S")
                         .on_click(cx.message(Message::SaveAs)),
                     menu_item("Close")
+                        .access_key('C')
                         .shortcut("Ctrl+W")
                         .on_click(request(Intent::Close(id))),
                     menu_separator(),
-                    menu_item("Exit").on_click(request(Intent::Exit)),
+                    menu_item("Exit")
+                        .access_key('X')
+                        .on_click(request(Intent::Exit)),
                 ],
             )
             .menu(
-                "Edit",
+                menu_item("Edit").access_key('E'),
                 [
                     menu_item("Find...")
+                        .access_key('F')
                         .shortcut("Ctrl+F")
                         .on_click(find(FindMessage::Open { replace: false })),
                     menu_item("Find Next")
+                        .access_key('N')
                         .shortcut("F3")
                         .on_click(find(FindMessage::Next)),
                     menu_item("Find Previous")
+                        .access_key('P')
                         .shortcut("Shift+F3")
                         .on_click(find(FindMessage::Previous)),
                     menu_item("Replace...")
+                        .access_key('R')
                         .shortcut("Ctrl+H")
                         .on_click(find(FindMessage::Open { replace: true })),
                 ],

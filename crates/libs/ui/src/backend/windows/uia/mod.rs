@@ -662,6 +662,10 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             }
             UIA_NamePropertyId if !node.name.is_empty() => bstr(&node.name),
             UIA_HelpTextPropertyId if !node.help.is_empty() => bstr(&node.help),
+            UIA_AccessKeyPropertyId => match node.access_key {
+                Some(key) => bstr(&format!("Alt+{key}")),
+                None => VARIANT::default(),
+            },
             UIA_AutomationIdPropertyId => match node.automation_id {
                 Some(id) => bstr(id),
                 None => VARIANT::default(),

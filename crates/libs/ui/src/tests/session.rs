@@ -137,6 +137,7 @@ fn ctrl(ui: &mut Ui<Docs>, key: VirtualKey) {
             key,
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(ui);
@@ -259,6 +260,7 @@ fn focusing_a_text_area_out_of_view_shows_its_caret_and_a_short_one_whole() {
             key: VirtualKey::End,
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(&mut ui);
@@ -311,6 +313,7 @@ fn focusing_a_text_area_hidden_between_nested_views_shows_its_caret() {
             key: VirtualKey::End,
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(&mut ui);
@@ -437,6 +440,7 @@ fn focusing_a_text_area_whose_caret_its_list_header_clips_shows_the_header() {
             key: VirtualKey::End,
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(&mut ui);
@@ -799,6 +803,7 @@ fn a_session_in_a_removed_list_row_returns_to_it() {
             key: VirtualKey::Letter(b'Z'),
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(&mut ui);
@@ -885,6 +890,7 @@ fn a_list_row_keeps_its_session_in_a_window_without_area() {
             key: VirtualKey::Letter(b'Z'),
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(&mut ui);
@@ -963,6 +969,7 @@ fn a_row_scrolled_into_view_takes_the_session_of_a_row_scrolled_out() {
             key: VirtualKey::Letter(b'Z'),
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     present(&mut ui);

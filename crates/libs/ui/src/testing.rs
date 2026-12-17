@@ -270,8 +270,36 @@ impl<C: Component> Harness<C> {
     #[track_caller]
     pub fn key(&mut self, key: impl Into<Shortcut>) {
         let Shortcut { key, ctrl, shift } = key.into();
-        self.dispatch(Event::KeyDown { key, shift, ctrl });
+        let alt = false;
+        self.dispatch(Event::KeyDown {
+            key,
+            shift,
+            ctrl,
+            alt,
+        });
         self.dispatch(Event::KeyUp { key });
+    }
+
+    /// Presses and releases Alt alone, which shows access keys or hides them.
+    #[track_caller]
+    pub fn alt(&mut self) {
+        self.dispatch(Event::Alt(true));
+        self.dispatch(Event::Alt(false));
+    }
+
+    /// Presses and releases a key with Alt held, as for an access key.
+    #[track_caller]
+    pub fn alt_key(&mut self, key: VirtualKey) {
+        self.dispatch(Event::Alt(true));
+        let (shift, ctrl, alt) = (false, false, true);
+        self.dispatch(Event::KeyDown {
+            key,
+            shift,
+            ctrl,
+            alt,
+        });
+        self.dispatch(Event::KeyUp { key });
+        self.dispatch(Event::Alt(false));
     }
 
     /// Types text at the focused element, a key press and character for each character. Use
@@ -295,6 +323,7 @@ impl<C: Component> Harness<C> {
                 key,
                 shift,
                 ctrl: false,
+                alt: false,
             });
             self.dispatch(Event::Char(ch));
             self.dispatch(Event::KeyUp { key });

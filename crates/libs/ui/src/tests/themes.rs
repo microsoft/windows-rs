@@ -302,6 +302,7 @@ fn fields_follow_the_theme_and_keep_their_editing_state() {
             key: VirtualKey::Letter(b'Z'),
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     ui.prepare();

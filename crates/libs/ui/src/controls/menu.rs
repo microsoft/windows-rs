@@ -38,6 +38,18 @@ pub fn menu_separator() -> MenuItem {
     }
 }
 
+impl From<&str> for MenuItem {
+    fn from(text: &str) -> Self {
+        menu_item(text)
+    }
+}
+
+impl From<String> for MenuItem {
+    fn from(text: String) -> Self {
+        menu_item(text)
+    }
+}
+
 impl Framed for MenuItem {
     fn frame(&mut self) -> &mut Frame {
         &mut self.frame
@@ -105,7 +117,7 @@ pub fn context_menu(
 /// has handled them, and so does moving the pointer over another title. See [`Roving::Menus`].
 pub struct MenuBar {
     frame: Frame,
-    menus: Vec<(String, Vec<MenuItem>)>,
+    menus: Vec<(MenuItem, Vec<MenuItem>)>,
 }
 
 /// Creates an empty menu bar.
@@ -123,10 +135,11 @@ impl Framed for MenuBar {
 }
 
 impl MenuBar {
-    /// Adds a menu of `items` opened from a title showing `title`.
+    /// Adds a menu of `items` opened from a title: text, or a [`menu_item`] whose text and
+    /// [`Framed`] settings, such as an [access key](Framed::access_key), the title takes.
     pub fn menu(
         mut self,
-        title: impl Into<String>,
+        title: impl Into<MenuItem>,
         items: impl IntoIterator<Item = MenuItem>,
     ) -> Self {
         self.menus.push((title.into(), items.into_iter().collect()));
@@ -137,6 +150,9 @@ impl MenuBar {
 impl From<MenuBar> for Element {
     fn from(value: MenuBar) -> Self {
         let menus = value.menus.into_iter().map(|(title, items)| {
+            let MenuItem {
+                frame, text: title, ..
+            } = title;
             let anchor = subtle(
                 row()
                     .padding_xy(12.0, 0.0)
@@ -147,6 +163,7 @@ impl From<MenuBar> for Element {
             let anchor = pressable(anchor, None)
                 .role(Role::MenuItem(None))
                 .name(title);
+            let anchor = frame.apply(anchor);
             Self::from(popup_with(anchor, move || content(items)))
         });
         let bar = row()
@@ -222,7 +239,9 @@ fn entry(mut item: MenuItem, indent: bool) -> Element {
     let stack = pressable(stack, item.on_click)
         .role(Role::MenuItem(item.checked))
         // Named by its text alone, not its shortcut.
-        .name(item.text);
+        .name(item.text)
+        // Below the item, a key tip would cover the next one.
+        .key_tip(KeyTipPlacement::Left);
     // A submenu's popup is the menu's child, so it takes the item's key and keeps its open state
     // with it.
     let key = item.submenu.as_ref().and_then(|_| item.frame.take_key());

@@ -2785,6 +2785,7 @@ pub const TextUnit_Word: TextUnit = 2;
 pub type ToggleState = i32;
 pub const ToggleState_Off: ToggleState = 0;
 pub const ToggleState_On: ToggleState = 1;
+pub const UIA_AccessKeyPropertyId: i32 = 30007;
 pub const UIA_AutomationFocusChangedEventId: i32 = 20005;
 pub const UIA_AutomationIdPropertyId: i32 = 30011;
 pub const UIA_ButtonControlTypeId: i32 = 50000;

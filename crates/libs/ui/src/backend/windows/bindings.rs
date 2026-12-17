@@ -400,14 +400,19 @@ pub const WM_MOUSEMOVE: i32 = 512;
 pub const WM_MOUSEWHEEL: i32 = 522;
 pub const WM_NCCREATE: i32 = 129;
 pub const WM_NCDESTROY: i32 = 130;
+pub const WM_NCLBUTTONDOWN: i32 = 161;
+pub const WM_NCMBUTTONDOWN: i32 = 167;
+pub const WM_NCRBUTTONDOWN: i32 = 164;
 pub const WM_PAINT: i32 = 15;
 pub const WM_QUIT: i32 = 18;
 pub const WM_SETCURSOR: i32 = 32;
 pub const WM_SETFOCUS: i32 = 7;
 pub const WM_SETTINGCHANGE: i32 = 26;
 pub const WM_SIZE: i32 = 5;
+pub const WM_SYSCHAR: i32 = 262;
 pub const WM_SYSCOLORCHANGE: i32 = 21;
 pub const WM_SYSKEYDOWN: i32 = 260;
+pub const WM_SYSKEYUP: i32 = 261;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct WNDCLASSW {

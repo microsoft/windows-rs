@@ -31,14 +31,20 @@ pub(crate) enum Event {
         axis: Axis,
         ctrl: bool,
     },
+    /// A key press. `alt` is held without Ctrl, so the key cannot type text.
     KeyDown {
         key: VirtualKey,
         shift: bool,
         ctrl: bool,
+        alt: bool,
     },
     KeyUp {
         key: VirtualKey,
     },
+    /// The Alt key was pressed (`true`) or released, apart from repeats.
+    Alt(bool),
+    /// A press outside the client area, such as on the title bar.
+    FramePress,
     /// A character typed on the keyboard.
     Char(char),
     /// The IME composition changed. An empty string ends it.
@@ -174,9 +180,17 @@ pub(crate) struct Input {
     row_press: Option<(NodeId, Key)>,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
-    /// Whether the key held down ran a binding, so the text it produces, such as the space of
-    /// Ctrl+Space, is not typed.
+    /// Whether the key held down ran a binding or an access key, so the text it produces, such
+    /// as the space of Ctrl+Space, is not typed.
     bound_key: bool,
+    /// Whether access keys are shown and taken without Alt held, after Alt or F10 was pressed
+    /// and released.
+    pub access_mode: bool,
+    /// Whether Alt is held and nothing else was pressed since, so its release toggles
+    /// `access_mode`.
+    alt_alone: bool,
+    /// The key last pressed and not yet released, which repeats while held.
+    held: Option<VirtualKey>,
     /// The stacks with hover handlers last told the pointer is over them, what they were told,
     /// and their latest handlers, which are told when the pointer leaves even if the stack or
     /// its handler is gone by then.
@@ -200,6 +214,7 @@ type VisualState = (
     Option<(NodeId, usize)>,
     Option<Press>,
     (Option<NodeId>, usize),
+    bool,
     bool,
     bool,
 );
@@ -236,18 +251,14 @@ impl Input {
             (self.focused(), self.focused_link()),
             self.focus_visible,
             self.window_focused,
+            self.access_mode,
         )
     }
 
     /// The targets of the topmost popup, or of the whole window when no popup is open. Input
     /// outside these targets does not reach those beneath.
     fn layer(&self) -> &[Target] {
-        let start = self
-            .submitted
-            .iter()
-            .rposition(|target| matches!(target.kind, TargetKind::Layer))
-            .unwrap_or(0);
-        &self.submitted[start..]
+        top_layer(&self.submitted)
     }
 
     /// The popup whose layer is topmost, if one is open, and the target a press at `point`
@@ -668,6 +679,8 @@ impl Input {
             } => {
                 self.pointer = Some(point);
                 self.update_hover();
+                self.access_mode = false;
+                self.alt_alone = false;
                 self.dismiss_outside(point, effects);
                 let target = self.hit(point).cloned();
                 if let Some(Target {
@@ -737,6 +750,7 @@ impl Input {
                         | TargetKind::Layer
                         | TargetKind::Tooltip
                         | TargetKind::Context
+                        | TargetKind::AccessKey { .. }
                         | TargetKind::Hover(_)
                         | TargetKind::Wheel { .. }
                         | TargetKind::Focus => {}
@@ -822,33 +836,59 @@ impl Input {
                 notches,
                 axis,
                 ctrl,
-            } => match self.wheel_target(point, amount, axis, ctrl, root) {
-                Some(WheelTarget::Scroll(id, distance)) => {
-                    effects.scroll.push((id, axis, Scroll::Wheel(distance)));
+            } => {
+                self.alt_alone = false;
+                match self.wheel_target(point, amount, axis, ctrl, root) {
+                    Some(WheelTarget::Scroll(id, distance)) => {
+                        effects.scroll.push((id, axis, Scroll::Wheel(distance)));
+                    }
+                    Some(WheelTarget::Stack(id, frame)) => {
+                        let wheel = Wheel {
+                            x: point.x - frame.left,
+                            y: point.y - frame.top,
+                            width: frame.width(),
+                            height: frame.height(),
+                            notches,
+                            amount,
+                            horizontal: axis == Axis::Horizontal,
+                        };
+                        wheel_stack(root, id, ctrl, wheel, effects);
+                    }
+                    None => {}
                 }
-                Some(WheelTarget::Stack(id, frame)) => {
-                    let wheel = Wheel {
-                        x: point.x - frame.left,
-                        y: point.y - frame.top,
-                        width: frame.width(),
-                        height: frame.height(),
-                        notches,
-                        amount,
-                        horizontal: axis == Axis::Horizontal,
-                    };
-                    wheel_stack(root, id, ctrl, wheel, effects);
+            }
+            Event::KeyDown {
+                key,
+                shift,
+                ctrl,
+                alt,
+            } => {
+                self.alt_alone = false;
+                self.key_down(key, shift, ctrl, alt, root, effects);
+            }
+            Event::Alt(true) => self.alt_alone = true,
+            Event::Alt(false) => {
+                if std::mem::take(&mut self.alt_alone) {
+                    self.toggle_access();
                 }
-                None => {}
-            },
-            Event::KeyDown { key, shift, ctrl } => self.key_down(key, shift, ctrl, root, effects),
+            }
             Event::Char(_) if self.bound_key => {}
             Event::Char(ch) => self.edit(root, effects, Edit::Insert(ch.to_string())),
             Event::Compose { text, cursor } => {
                 self.edit(root, effects, Edit::Compose { text, cursor });
             }
             Event::Commit(text) => self.edit(root, effects, Edit::Commit(text)),
+            Event::FramePress => {
+                self.access_mode = false;
+                self.alt_alone = false;
+            }
             Event::KeyUp { key } => {
                 self.bound_key = false;
+                // A key that sends only its release, such as Print Screen, ends an Alt tap.
+                self.alt_alone = false;
+                if self.held == Some(key) {
+                    self.held = None;
+                }
                 if key == VirtualKey::Space
                     && let Some(Press::Keyboard(id)) = self.pressed
                 {
@@ -863,6 +903,9 @@ impl Input {
             Event::FocusIn => self.window_focused = true,
             Event::FocusOut => {
                 self.window_focused = false;
+                self.access_mode = false;
+                self.alt_alone = false;
+                self.held = None;
                 for id in root.open_popups().into_iter().rev() {
                     effects.popups.push((id, false));
                 }
@@ -1179,6 +1222,15 @@ fn group_items(root: &Node, group: &Node) -> Vec<NodeId> {
             .is_some_and(|(found, _)| found.id == group.id)
     });
     items
+}
+
+/// The targets of the topmost popup or modal overlay, or of the whole window when none is open.
+pub(crate) fn top_layer(targets: &[Target]) -> &[Target] {
+    let start = targets
+        .iter()
+        .rposition(|target| matches!(target.kind, TargetKind::Layer))
+        .unwrap_or(0);
+    &targets[start..]
 }
 
 /// The popup that invoking `id` opens or closes: the innermost popup holding it in its anchor,

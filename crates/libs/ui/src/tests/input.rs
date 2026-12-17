@@ -145,6 +145,7 @@ fn enter_clicks_on_key_down_and_space_on_key_up() {
             key: VirtualKey::Enter,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     assert_eq!(ui.component().clicks, [1]);
@@ -155,6 +156,7 @@ fn enter_clicks_on_key_down_and_space_on_key_up() {
             key: VirtualKey::Space,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     assert_eq!(ui.component().clicks, [1]);
@@ -179,6 +181,7 @@ fn space_press_is_cancelled_by_focus_moving_away() {
             key: VirtualKey::Space,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     send(
@@ -187,6 +190,7 @@ fn space_press_is_cancelled_by_focus_moving_away() {
             key: VirtualKey::Tab,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     send(
@@ -325,6 +329,7 @@ fn disabling_a_pressed_button_cancels_the_click() {
             key: VirtualKey::Space,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     queue(&ui, Message::Disable(vec![2]));
@@ -609,6 +614,7 @@ fn tooltips_show_after_the_pointer_rests() {
             key: VirtualKey::Other,
             shift: false,
             ctrl: false,
+            alt: false,
         },
         Event::Wheel {
             point: alpha,

@@ -191,6 +191,7 @@ fn high_contrast_paints_only_legible_system_color_pairs() {
             key: VirtualKey::Letter(b'A'),
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
     Shot::new(&mut ui).shows(bounds[6], highlight_text, highlight, "selected text");

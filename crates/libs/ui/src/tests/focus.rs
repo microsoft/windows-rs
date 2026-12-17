@@ -428,7 +428,15 @@ impl Component for Keys {
 
 fn shortcut(ui: &mut Ui<Keys>, pressed: (VirtualKey, bool, bool)) -> Vec<&'static str> {
     let (key, shift, ctrl) = pressed;
-    send(ui, Event::KeyDown { key, shift, ctrl });
+    send(
+        ui,
+        Event::KeyDown {
+            key,
+            shift,
+            ctrl,
+            alt: false,
+        },
+    );
     send(ui, Event::KeyUp { key });
     std::mem::take(&mut ui.component_mut().log)
 }
@@ -490,6 +498,7 @@ fn key_bindings_route_from_focus_outward() {
             key: space,
             shift: false,
             ctrl,
+            alt: false,
         },
     );
     send(&mut ui, Event::Char(' '));
@@ -502,6 +511,7 @@ fn key_bindings_route_from_focus_outward() {
             key: space,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     send(&mut ui, Event::Char(' '));

@@ -85,6 +85,23 @@ impl Shortcut {
     }
 }
 
+/// Where an [access key](Framed::access_key) tip is shown, against the element's visible bounds.
+/// A tip is kept within the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum KeyTipPlacement {
+    /// Below the element, centered.
+    #[default]
+    Bottom,
+    /// Above the element, centered.
+    Top,
+    /// Left of the element, centered vertically.
+    Left,
+    /// Right of the element, centered vertically.
+    Right,
+    /// Over the center of the element.
+    Center,
+}
+
 impl From<VirtualKey> for Shortcut {
     fn from(key: VirtualKey) -> Self {
         Self::new(key)
@@ -97,12 +114,49 @@ impl Input {
         key: VirtualKey,
         shift: bool,
         ctrl: bool,
+        alt: bool,
         root: &Node,
         effects: &mut Effects,
     ) {
+        let repeat = self.held.replace(key) == Some(key);
         let focused = self.focused().and_then(|id| root.find(id));
         let popup = root.top_popup();
         self.bound_key = false;
+
+        // Bindings name no Alt modifier, so a key pressed with Alt can only be an access key.
+        if alt {
+            // A held key invokes once: its repeats would reach the popup it opened.
+            if let Some(key) = access_char(key) {
+                self.bound_key = true;
+                if !repeat {
+                    self.invoke_access(key, root, effects);
+                }
+            }
+            return;
+        }
+        if self.access_mode {
+            if !self.has_access_keys() {
+                self.access_mode = false;
+            } else if let Some(key) = access_char(key).filter(|_| !ctrl) {
+                // A key that matches nothing is ignored rather than typed.
+                self.bound_key = true;
+                if !repeat {
+                    self.invoke_access(key, root, effects);
+                }
+                return;
+            } else if key == VirtualKey::Escape {
+                // Escape closes the topmost popup, staying in the mode for the layer beneath,
+                // and leaves the mode once none is open.
+                if popup.is_none() {
+                    self.access_mode = false;
+                    return;
+                }
+            } else if key != VirtualKey::Other && key != VirtualKey::Function(10) {
+                // Other keys, such as Tab, leave the mode and act as usual. Modifiers report
+                // `Other`, so Shift does not end the mode.
+                self.access_mode = false;
+            }
+        }
 
         if key == VirtualKey::Escape
             && let Some((id, _)) = popup
@@ -163,6 +217,14 @@ impl Input {
                 self.focus_visible |= self.focus.is_some();
                 return;
             }
+        }
+
+        // F10, like a released Alt, shows or hides access keys.
+        if key == VirtualKey::Function(10) && !shift && !ctrl {
+            if !repeat {
+                self.toggle_access();
+            }
+            return;
         }
 
         // A popup placed beside its anchor, such as a submenu, opens with Right and closes with
@@ -418,6 +480,60 @@ impl Input {
         }
     }
 
+    /// Whether the topmost layer of the submitted frame has elements with access keys.
+    fn has_access_keys(&self) -> bool {
+        self.layer()
+            .iter()
+            .any(|target| matches!(target.kind, TargetKind::AccessKey { .. }))
+    }
+
+    /// Shows access keys, if the topmost layer has any, or hides them.
+    pub(super) fn toggle_access(&mut self) {
+        self.access_mode = !self.access_mode && self.has_access_keys();
+    }
+
+    /// Invokes the first element in the topmost layer with access key `key`, as Tab and Enter
+    /// would: focus moves to it, or to the first focusable element inside it, and it is clicked
+    /// if it is pressable. A popup's key clicks its anchor, so one on a combo box opens it; a key
+    /// on another container only moves focus. Access keys stay shown when it opens a popup, for the popup's content.
+    fn invoke_access(&mut self, key: char, root: &Node, effects: &mut Effects) {
+        // The declaration can disable or remove an element after its frame was submitted.
+        let node = self.layer().iter().find_map(|target| match target.kind {
+            TargetKind::AccessKey { key: found, .. } if found == key => root
+                .find(target.id)
+                .filter(|node| node.enabled && node.access_key == Some(key)),
+            _ => None,
+        });
+        let Some(node) = node else {
+            return;
+        };
+        let stop = if node.is_focusable() {
+            Some(node.id)
+        } else {
+            node.focusables().first().copied()
+        };
+        if let Some(stop) = stop {
+            self.focus_stop((stop, 0));
+            self.focus_visible = true;
+        }
+        let pressed = if node.is_pressable() {
+            Some(node.id)
+        } else {
+            stop.filter(|&stop| {
+                root.find(stop).is_some_and(Node::is_pressable)
+                    && anchoring_popup(root, stop).is_some_and(|popup| popup.id == node.id)
+            })
+        };
+        let opens = pressed.is_some_and(|id| {
+            anchoring_popup(root, id)
+                .is_some_and(|popup| matches!(&popup.kind, NodeKind::Popup(state) if !state.open))
+        });
+        if let Some(id) = pressed {
+            click(root, id, effects);
+        }
+        self.access_mode = opens;
+    }
+
     /// Moves focus to a node and link, ending the press of a held key if focus moves.
     pub fn focus_stop(&mut self, stop: (NodeId, usize)) {
         if self.focus != Some(stop)
@@ -426,6 +542,15 @@ impl Input {
             self.pressed = None;
         }
         self.set_focus(Some(stop));
+    }
+}
+
+/// The access key a key types: a letter or a digit on the main keyboard.
+fn access_char(key: VirtualKey) -> Option<char> {
+    match key {
+        VirtualKey::Letter(letter) => Some(letter.to_ascii_uppercase() as char),
+        VirtualKey::Digit(digit) => Some(digit as char),
+        _ => None,
     }
 }
 

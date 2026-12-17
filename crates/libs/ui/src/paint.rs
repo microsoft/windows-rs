@@ -174,6 +174,51 @@ impl Painter<'_> {
     }
 }
 
+impl Painter<'_> {
+    /// Paints the tip of each access key among `targets`, the topmost layer of the frame, over
+    /// everything else and within the window.
+    pub fn paint_key_tips(&self, targets: &[Target]) {
+        let window = self.clip.get();
+        let snap = |value: f32| (value * self.scale).round() / self.scale;
+        let shape = Shape::line(self.metrics.font_family, self.metrics.caption_font_size);
+        for target in targets {
+            let TargetKind::AccessKey { key, placement } = target.kind else {
+                continue;
+            };
+            let line = self.text_system.shape(&key.to_string(), &shape, &[]);
+            let text = line.size();
+            let height = text.y + 4.0;
+            let width = (text.x + 10.0).max(height);
+            let bounds = target.bounds;
+            let (center_x, center_y) = (
+                (bounds.left + bounds.right) / 2.0,
+                (bounds.top + bounds.bottom) / 2.0,
+            );
+            let (left, top) = match placement {
+                KeyTipPlacement::Bottom => (center_x - width / 2.0, bounds.bottom),
+                KeyTipPlacement::Top => (center_x - width / 2.0, bounds.top - height),
+                KeyTipPlacement::Left => (bounds.left - width, center_y - height / 2.0),
+                KeyTipPlacement::Right => (bounds.right, center_y - height / 2.0),
+                KeyTipPlacement::Center => (center_x - width / 2.0, center_y - height / 2.0),
+            };
+            let left = snap(left.min(window.right - width).max(window.left));
+            let top = snap(top.min(window.bottom - height).max(window.top));
+            let tip = Rect::from_xywh(left, top, width, height);
+            let palette = self.palette;
+            self.surface.fill(tip, 4.0, palette.resolve(Color::Surface));
+            let outline = inflate(tip, -0.5);
+            let stroke = palette.resolve(Color::SurfaceStroke);
+            self.surface.stroke(outline, 3.5, 1.0, stroke);
+            let origin = Vector2::new(
+                snap(left + (width - text.x) / 2.0),
+                snap(top + (height - text.y) / 2.0),
+            );
+            self.surface
+                .text(origin, &line, palette.resolve(Color::Text), &[]);
+        }
+    }
+}
+
 /// Paints the content of open popups over everything else, in tree order.
 fn paint_popups(painter: &Painter, node: &mut Node) {
     if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {

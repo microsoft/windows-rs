@@ -498,6 +498,7 @@ fn word_and_cluster_moves_cross_paragraphs() {
                 key,
                 shift: false,
                 ctrl: true,
+                alt: false,
             },
         );
         field(ui).caret

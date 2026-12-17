@@ -254,6 +254,8 @@ pub(crate) struct AccessNode {
     pub role: Option<Role>,
     pub name: String,
     pub help: String,
+    /// The access key, a letter or digit, which assistive technology reports with Alt.
+    pub access_key: Option<char>,
     pub automation_id: Option<&'static str>,
     /// The element's bounds in window coordinates, even where they are scrolled out of view.
     pub bounds: Rect,
@@ -360,6 +362,7 @@ impl AccessTree {
             role: None,
             name: String::new(),
             help: String::new(),
+            access_key: None,
             automation_id: None,
             bounds: window,
             visible: window,
@@ -475,6 +478,7 @@ impl AccessTree {
                     role: Some(role),
                     name,
                     help,
+                    access_key: node.access_key,
                     automation_id: node.tag,
                     bounds: node.bounds,
                     visible,
@@ -572,6 +576,7 @@ impl AccessTree {
                             role: Some(Role::Link),
                             name: text.string[range.clone()].to_string(),
                             help: String::new(),
+                            access_key: None,
                             automation_id: None,
                             bounds,
                             visible: intersect(bounds, visible),

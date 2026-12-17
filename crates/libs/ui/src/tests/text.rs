@@ -486,6 +486,7 @@ pub(super) fn ctrl(ui: &mut Ui<Form>, key: VirtualKey) {
             key,
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
 }
@@ -713,6 +714,7 @@ fn composition_is_displayed_until_committed() {
             key: VirtualKey::Tab,
             shift: false,
             ctrl: false,
+            alt: false,
         },
     );
     assert!(effects.cancel_composition);

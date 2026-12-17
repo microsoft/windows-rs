@@ -101,6 +101,7 @@
     UIA_HasKeyboardFocusPropertyId
     UIA_HeaderControlTypeId
     UIA_HeaderItemControlTypeId
+    UIA_AccessKeyPropertyId
     UIA_HelpTextPropertyId
     UIA_HyperlinkControlTypeId
     UIA_ImageControlTypeId

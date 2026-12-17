@@ -162,6 +162,7 @@ fn input_outside_a_dialog_does_nothing() {
                 key,
                 shift: false,
                 ctrl: true,
+                alt: false,
             },
         );
         send(ui, Event::KeyUp { key });

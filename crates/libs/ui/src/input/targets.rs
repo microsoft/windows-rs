@@ -140,6 +140,11 @@ pub(crate) enum TargetKind {
     Hover(Rect),
     /// A focusable stack without a click or drag handler, which a press focuses.
     Focus,
+    /// An element with an access key and where its tip is shown. It takes only the key.
+    AccessKey {
+        key: char,
+        placement: KeyTipPlacement,
+    },
     /// A stack with wheel handlers, with its bounds before clipping and whether it takes the
     /// wheel without and with Ctrl held. It takes only the wheel.
     Wheel {
@@ -158,6 +163,7 @@ impl TargetKind {
                 | Self::Layer
                 | Self::Tooltip
                 | Self::Context
+                | Self::AccessKey { .. }
                 | Self::Hover(_)
                 | Self::Wheel { .. }
         )

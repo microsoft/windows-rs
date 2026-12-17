@@ -1439,6 +1439,10 @@ fn receive<C: Component>(
             (Some(0), input)
         }
         WM_LBUTTONUP => (Some(0), Input::Release(lparam_point(lparam))),
+        // A press on the frame, such as on the title bar, ends an Alt tap and access key mode.
+        WM_NCLBUTTONDOWN | WM_NCRBUTTONDOWN | WM_NCMBUTTONDOWN => {
+            (None, Input::Event(Event::FramePress))
+        }
         // Default processing would send `WM_CONTEXTMENU` for Shift+F10, but it also arms F10's
         // release to enter the system menu, which then takes the keys meant for the context menu.
         WM_SYSKEYDOWN if wparam == VK_F10 as usize && unsafe { GetKeyState(VK_SHIFT) } < 0 => {
@@ -1473,8 +1477,53 @@ fn receive<C: Component>(
             // AltGr reports Ctrl with Alt, and produces characters rather than shortcuts.
             let ctrl = unsafe { GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_MENU) >= 0 };
             let key = virtual_key(wparam);
-            (Some(0), Input::Event(Event::KeyDown { key, shift, ctrl }))
+            let alt = false;
+            (
+                Some(0),
+                Input::Event(Event::KeyDown {
+                    key,
+                    shift,
+                    ctrl,
+                    alt,
+                }),
+            )
         }
+        // Keys pressed with Alt, and F10. Default processing keeps Alt+F4 and the system menu.
+        WM_SYSKEYDOWN => {
+            let event = if wparam == VK_MENU as usize {
+                // A repeat has the previous key state set.
+                if lparam & 1 << 30 != 0 {
+                    return None;
+                }
+                Event::Alt(true)
+            } else {
+                let shift = unsafe { GetKeyState(VK_SHIFT) } < 0;
+                let ctrl = unsafe { GetKeyState(VK_CONTROL) } < 0;
+                let alt = lparam & 1 << 29 != 0;
+                let key = virtual_key(wparam);
+                Event::KeyDown {
+                    key,
+                    shift,
+                    ctrl: ctrl && !alt,
+                    alt,
+                }
+            };
+            (None, Input::Event(event))
+        }
+        // Default processing of a released Alt or F10 enters the system menu, which would take
+        // the keys meant for access keys.
+        WM_SYSKEYUP => {
+            if wparam == VK_MENU as usize {
+                (Some(0), Input::Event(Event::Alt(false)))
+            } else {
+                let key = virtual_key(wparam);
+                let result = (wparam == VK_F10 as usize).then_some(0);
+                (result, Input::Event(Event::KeyUp { key }))
+            }
+        }
+        // Without a menu bar, default processing beeps for a character typed with Alt. Alt+Space
+        // still opens the system menu.
+        WM_SYSCHAR if wparam != ' ' as usize => return Some(0),
         WM_CHAR => (Some(0), Input::Char(wparam as u16)),
         WM_IME_SETCONTEXT => {
             // The field draws the composition inline, so hide the IME's composition window.

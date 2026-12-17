@@ -113,6 +113,7 @@ fn ctrl(ui: &mut Ui<Finder>, letter: u8) {
             key: VirtualKey::Letter(letter),
             shift: false,
             ctrl: true,
+            alt: false,
         },
     );
 }

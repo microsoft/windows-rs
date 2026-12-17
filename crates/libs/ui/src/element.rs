@@ -101,6 +101,8 @@ pub struct Element {
     pub(crate) enabled: bool,
     pub(crate) bindings: Vec<Binding>,
     pub(crate) tooltip: Option<String>,
+    pub(crate) access_key: Option<char>,
+    pub(crate) key_tip: KeyTipPlacement,
     pub(crate) access: Option<Box<Access>>,
     pub(crate) width: Length,
     pub(crate) height: Length,
@@ -386,6 +388,8 @@ pub struct Frame {
     enabled: Option<bool>,
     bindings: Vec<Binding>,
     tooltip: Option<String>,
+    access_key: Option<char>,
+    key_tip: Option<KeyTipPlacement>,
     access: Option<Box<Access>>,
     width: Option<Length>,
     height: Option<Length>,
@@ -405,6 +409,8 @@ impl Frame {
         element.enabled &= self.enabled.unwrap_or(true);
         element.bindings.extend(self.bindings);
         element.tooltip = self.tooltip.or(element.tooltip);
+        element.access_key = self.access_key.or(element.access_key);
+        element.key_tip = self.key_tip.unwrap_or(element.key_tip);
         element.access = Access::merge(element.access, self.access);
         element.width = self.width.unwrap_or(element.width);
         element.height = self.height.unwrap_or(element.height);
@@ -420,6 +426,16 @@ impl Frame {
         self.key.take()
     }
 
+    /// Takes the access key and its tip placement as a frame of their own, for a control whose
+    /// pressable part is not its outermost element. An expander applies them to its header.
+    pub fn take_access_key(&mut self) -> Self {
+        Self {
+            access_key: self.access_key.take(),
+            key_tip: self.key_tip.take(),
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn build(self, kind: Kind) -> Element {
         self.apply(Element {
             key: None,
@@ -428,6 +444,8 @@ impl Frame {
             enabled: true,
             bindings: Vec::new(),
             tooltip: None,
+            access_key: None,
+            key_tip: KeyTipPlacement::Bottom,
             access: None,
             width: Length::Auto,
             height: Length::Auto,
@@ -512,6 +530,25 @@ pub trait Framed: Sized {
     /// scrolling hides it until the pointer leaves. Disabled elements show no tooltip.
     fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.frame().tooltip = Some(text.into());
+        self
+    }
+
+    /// Gives the element an access key: a letter or digit that invokes it while Alt is held, or
+    /// after Alt or F10 is pressed and released, which shows each access key in a key tip.
+    /// Invoking an element moves focus to it, or to the first focusable element inside it, and
+    /// clicks it if it is pressable, as Tab and Enter would. Only enabled elements that are at
+    /// least partly visible in the topmost popup, or in the window when none is open, take their
+    /// keys; the first in tree order takes a key that several share. Letters are matched without
+    /// regard to case. Other characters are ignored.
+    fn access_key(mut self, key: char) -> Self {
+        self.frame().access_key = (key.is_ascii_alphanumeric()).then(|| key.to_ascii_uppercase());
+        self
+    }
+
+    /// Sets where the element's [access key](Framed::access_key) tip is shown. The default is
+    /// below the element.
+    fn key_tip(mut self, placement: KeyTipPlacement) -> Self {
+        self.frame().key_tip = Some(placement);
         self
     }
 

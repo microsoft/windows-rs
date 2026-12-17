@@ -1595,6 +1595,10 @@ impl<C: Component> Ui<C> {
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
         collect_targets(root, clip, &mut window.painted, window.scale, None);
         collect_popups(root, clip, &mut window.painted, window.scale);
+        // Key tips show the access keys input takes: those of the topmost layer.
+        if window.input.access_mode {
+            painter.paint_key_tips(top_layer(&window.painted));
+        }
         if self.windows[w].access.is_some() {
             self.windows[w].painted_access = Some(self.build_access(w));
         }
@@ -1843,6 +1847,12 @@ fn collect_targets(
     };
     if node.enabled && node.tooltip.is_some() {
         push(bounds, TargetKind::Tooltip);
+    }
+    if node.enabled
+        && let Some(key) = node.access_key
+    {
+        let placement = node.key_tip;
+        push(bounds, TargetKind::AccessKey { key, placement });
     }
     if node.enabled
         && let NodeKind::Stack(props, _) = &node.kind
