@@ -10,8 +10,9 @@ use super::*;
 /// state without keeping hidden fields.
 ///
 /// A session is shown by one field at a time. When several fields declare it, the first in
-/// declaration order shows it and the others start with empty state, discarding any composition. An IME composition is not
-/// kept: switching sessions cancels it. Dropping the last clone of a session discards its state.
+/// declaration order shows it and the others start with empty state, discarding any composition. An
+/// IME composition is not kept: switching sessions cancels it. Dropping the last clone of a session
+/// discards its state.
 #[derive(Clone, Default)]
 pub struct TextSession(pub(crate) Rc<RefCell<SessionSlot>>);
 

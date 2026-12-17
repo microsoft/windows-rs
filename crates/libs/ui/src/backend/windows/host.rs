@@ -1006,8 +1006,8 @@ fn placement(hwnd: HWND) -> Placement {
 }
 
 /// Resolves focus and text requests from the application, running effects such as a committed
-/// composition's change handler without the host borrowed. Those handlers can request focus again. Focus moves
-/// within the window that has the requested field; that window is not activated.
+/// composition's change handler without the host borrowed. Those handlers can request focus again.
+/// Focus moves within the window that has the requested field; that window is not activated.
 fn settle<C: Component>(host: &HostCell<C>) {
     loop {
         let Some(requests) = host.borrow_mut().ui.resolve_requests() else {

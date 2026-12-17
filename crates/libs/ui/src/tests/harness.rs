@@ -109,3 +109,38 @@ fn wait_until_waits_for_background_work() {
     harness.click(Query::name("Work"));
     harness.wait_until(Duration::from_secs(10), |counter| counter.count == 42);
 }
+
+struct Rows;
+
+impl Component for Rows {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let row = |name: &str| {
+            row().name(name).child(
+                column()
+                    .child(label(name))
+                    .child(button("Go").enabled(name == "B")),
+            )
+        };
+        column().child(row("A")).child(row("B")).into()
+    }
+}
+
+#[test]
+fn a_query_inside_an_ancestor_matches_only_its_descendants() {
+    let harness = Harness::new(Rows);
+    assert_eq!(harness.find_all(&Query::name("Go")).len(), 2);
+    let go = Query::name("Go").inside(Query::name("B"));
+    assert!(harness.find(go).is_enabled());
+    assert!(
+        !harness
+            .find(Query::name("Go").inside(Query::name("A")))
+            .is_enabled()
+    );
+    // The row named "A" is not inside itself, so only its label matches.
+    let label = Query::name("A").inside(Query::name("A"));
+    assert_eq!(harness.find(label).role(), Some(Role::Text));
+}

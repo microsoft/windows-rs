@@ -843,9 +843,9 @@ impl Stack {
     }
 
     /// Makes the focusable elements inside the stack a single Tab stop: the
-    /// [selected](Self::selected) one, else the one focused last, else the first. The arrow keys move focus to the previous or next of them, wrapping, and
-    /// Home and End to the first and last. A text field inside keeps the keys it uses, and a
-    /// list keeps Up, Down, Home, and End.
+    /// [selected](Self::selected) one, else the one focused last, else the first. The arrow keys
+    /// move focus to the previous or next of them, wrapping, and Home and End to the first and
+    /// last. A text field inside keeps the keys it uses, and a list keeps Up, Down, Home, and End.
     pub fn roving(mut self, roving: Roving) -> Self {
         self.data.props.roving = Some(roving);
         self

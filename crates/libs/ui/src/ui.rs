@@ -1197,8 +1197,8 @@ impl<C: Component> Ui<C> {
         })
     }
 
-    /// Applies a `Context::select_text` or `Context::replace_text` request to the field holding
-    /// its session, or to the first text field in any window that has its id or handle or is inside an
+    /// Applies a `Context::select_text` or `Context::replace_text` request to the field holding its
+    /// session, or to the first text field in any window that has its id or handle or is inside an
     /// element with it.
     fn resolve_text(&mut self, request: TextRequest, effects: &mut Effects) -> Option<usize> {
         let target = match &request {

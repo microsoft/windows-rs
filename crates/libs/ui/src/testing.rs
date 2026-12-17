@@ -162,8 +162,10 @@ impl<C: Component> Harness<C> {
 
     /// The elements the query matches, in tree order.
     pub fn find_all(&self, query: &Query) -> Vec<Found> {
-        self.elements()
-            .filter(|element| (query.test)(element))
+        let tree = &self.tree;
+        (1..tree.nodes.len())
+            .filter(|&index| (query.test)(tree, index))
+            .map(|index| Found::new(&tree.nodes[index], tree.focus))
             .collect()
     }
 
@@ -550,49 +552,73 @@ impl Wake for Signal {
 #[derive(Clone)]
 pub struct Query {
     description: String,
-    test: Rc<dyn Fn(&Found) -> bool>,
+    /// Whether the node at an index in the tree matches.
+    test: Rc<dyn Fn(&AccessTree, usize) -> bool>,
 }
 
 impl Query {
+    fn element(description: String, test: impl Fn(&Found) -> bool + 'static) -> Self {
+        Self {
+            description,
+            test: Rc::new(move |tree, index| test(&Found::new(&tree.nodes[index], tree.focus))),
+        }
+    }
+
     /// The element with an automation id, set with [`Framed::id`].
     pub fn id(id: &str) -> Self {
         let id = id.to_string();
-        Self {
-            description: format!("id {id:?}"),
-            test: Rc::new(move |element| element.automation_id == Some(id.as_str())),
-        }
+        Self::element(format!("id {id:?}"), move |element| {
+            element.automation_id == Some(id.as_str())
+        })
     }
 
     /// Elements with exactly this name: a button's text, a label's text, or a declared name.
     pub fn name(name: &str) -> Self {
         let name = name.to_string();
-        Self {
-            description: format!("name {name:?}"),
-            test: Rc::new(move |element| element.name == name),
-        }
+        Self::element(format!("name {name:?}"), move |element| {
+            element.name == name
+        })
     }
 
     /// Elements with exactly this role and state, such as `Role::CheckBox(true)`.
     pub fn role(role: Role) -> Self {
-        Self {
-            description: format!("role {role:?}"),
-            test: Rc::new(move |element| element.role == Some(role)),
-        }
+        Self::element(format!("role {role:?}"), move |element| {
+            element.role == Some(role)
+        })
     }
 
     /// Elements for which `test` holds, described in failure messages by `description`.
     pub fn matching(description: &str, test: impl Fn(&Found) -> bool + 'static) -> Self {
-        Self {
-            description: description.to_string(),
-            test: Rc::new(test),
-        }
+        Self::element(description.to_string(), test)
     }
 
     /// Elements both queries match.
     pub fn and(self, other: Self) -> Self {
         Self {
             description: format!("{} and {}", self.description, other.description),
-            test: Rc::new(move |element| (self.test)(element) && (other.test)(element)),
+            test: Rc::new(move |tree, index| (self.test)(tree, index) && (other.test)(tree, index)),
+        }
+    }
+
+    /// Elements this query matches inside an element `ancestor` matches, such as the button in
+    /// one list row: `Query::role(Role::Button).inside(Query::name("windows"))`.
+    pub fn inside(self, ancestor: impl Into<Self>) -> Self {
+        let ancestor = ancestor.into();
+        Self {
+            description: format!("{} inside {}", self.description, ancestor.description),
+            test: Rc::new(move |tree, index| {
+                if !(self.test)(tree, index) {
+                    return false;
+                }
+                let mut parent = tree.nodes[index].parent;
+                while let Some(index) = parent.filter(|&index| index != 0) {
+                    if (ancestor.test)(tree, index) {
+                        return true;
+                    }
+                    parent = tree.nodes[index].parent;
+                }
+                false
+            }),
         }
     }
 }
@@ -607,10 +633,7 @@ impl From<&Found> for Query {
     /// The same element in later frames, while the view keeps declaring it.
     fn from(found: &Found) -> Self {
         let id = found.id;
-        Self {
-            description: format!("{found:?}"),
-            test: Rc::new(move |element| element.id == id),
-        }
+        Self::element(format!("{found:?}"), move |element| element.id == id)
     }
 }
 
