@@ -68,7 +68,7 @@ impl Solitaire {
         let mut children: Vec<Element> = Vec::new();
         let mut add = |key: u64, x: f32, y: f32, element: Stack| {
             positions.push((x, y));
-            children.push(element.key(key).into());
+            children.push(element.animate_moves().key(key).into());
         };
 
         if game.stock.is_empty() {

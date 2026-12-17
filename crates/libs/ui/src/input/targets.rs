@@ -43,6 +43,9 @@ pub(crate) struct ListTarget {
     /// The index of the first row built, and the keys of the rows built from it.
     pub first: usize,
     pub keys: Rc<[Key]>,
+    /// The top and bottom each built row is drawn at, while any of them moves away from its place
+    /// ([`Framed::animate_moves`]).
+    pub drawn: Option<Rc<[(f32, f32)]>>,
 }
 
 impl ListTarget {
@@ -55,6 +58,13 @@ impl ListTarget {
         // Rows scrolled under the header are not shown there.
         if self.row_height <= 0.0 || point.y < self.top || point.y >= self.top + self.viewport {
             return None;
+        }
+        // A moving row is drawn away from its place, and later rows are drawn over earlier ones.
+        if let Some(drawn) = &self.drawn {
+            return drawn
+                .iter()
+                .rposition(|&(top, bottom)| point.y >= top && point.y < bottom)
+                .map(|index| self.first + index);
         }
         let y = (point.y - self.top) as f64 + self.offset;
         let index = (y / self.row_height as f64).floor();
@@ -345,6 +355,14 @@ fn collect_list(
         scrollbar_x: list.scrollbar_x(),
         first: list.realized.clone().unwrap_or_default().start,
         keys: rows.iter().map(|row| row.key.unwrap()).collect(),
+        drawn: rows
+            .iter()
+            .any(|row| row.moves.is_some_and(|moves| moves.moving))
+            .then(|| {
+                rows.iter()
+                    .map(|row| (row.bounds.top, row.bounds.bottom))
+                    .collect()
+            }),
     };
     // A disabled list still scrolls, but its rows can't be hovered or selected.
     if node.enabled {

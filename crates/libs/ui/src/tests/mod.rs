@@ -28,6 +28,7 @@ mod labels;
 mod layout;
 mod list;
 mod menu;
+mod moves;
 mod panel;
 mod popup;
 mod responsive;

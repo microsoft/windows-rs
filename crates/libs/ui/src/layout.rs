@@ -310,6 +310,13 @@ pub(crate) struct Realize<'a> {
     pub fit: Fit<'a>,
     /// Whether content was built, whose declarations the window then follows.
     pub built: bool,
+    /// The origin that the node being arranged is placed from: its parent's top left, or the
+    /// scrolled content's, so a move is a change of place within it.
+    pub origin: Vector2,
+    /// Whether moves animate.
+    pub animate: bool,
+    /// Whether an element is moving.
+    pub moving: bool,
 }
 
 /// Places a measured node and its descendants within `bounds`.
@@ -318,10 +325,41 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     if bounds.width() > widest {
         bounds.right = bounds.left + widest;
     }
+    if let Some(moves) = &mut node.moves {
+        let size = Vector2::new(bounds.width(), bounds.height());
+        let at = Vector2::new(bounds.left, bounds.top) - realize.origin;
+        let offset = moves.place(size, at, realize.animate);
+        bounds = Rect::from_xywh(
+            bounds.left + offset.x,
+            bounds.top + offset.y,
+            bounds.width(),
+            bounds.height(),
+        );
+        realize.moving |= moves.moving;
+    }
     let bounds = realize.fit.snap(bounds);
     node.bounds = bounds;
     node.clip = None;
+    let origin = Vector2::new(bounds.left, bounds.top);
+    let origin = std::mem::replace(&mut realize.origin, origin);
+    arrange_kind(node, bounds, realize);
+    realize.origin = origin;
+}
 
+/// A slot of the node, moved with it to where it is drawn, so its clip moves with it.
+fn moved(node: &Node, slot: Rect) -> Rect {
+    let offset = node
+        .moves
+        .map_or_else(Vector2::default, |moves| moves.offset());
+    Rect::from_xywh(
+        slot.left + offset.x,
+        slot.top + offset.y,
+        slot.width(),
+        slot.height(),
+    )
+}
+
+fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
     match &mut node.kind {
         NodeKind::List(list) => {
             arrange_list(list, &mut node.children, bounds, node.enabled, realize);
@@ -381,11 +419,10 @@ fn arrange_scroll(scroll: &mut ScrollState, child: &mut Node, bounds: Rect, real
     scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset());
     let left = bounds.left - scroll.offset_x as f32;
     let top = bounds.top - scroll.offset as f32;
-    arrange(
-        child,
-        Rect::from_xywh(left, top, width, scroll.extent),
-        realize,
-    );
+    let content = Rect::from_xywh(left, top, width, scroll.extent);
+    // The content is placed in its own frame, so scrolling does not move it within its parent.
+    realize.origin = Vector2::new(left, top);
+    arrange(child, content, realize);
 }
 
 /// Places a stack's children along its axis: fixed and auto children at their desired sizes,
@@ -483,11 +520,9 @@ fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realiz
         if cross > available_cross {
             let at = vector(axis, position, 0.0);
             let size = vector(axis, main, available_cross);
-            child.clip = Some(Rect::from_xywh(
-                inner.left + at.x,
-                inner.top + at.y,
-                size.x,
-                size.y,
+            child.clip = Some(moved(
+                child,
+                Rect::from_xywh(inner.left + at.x, inner.top + at.y, size.x, size.y),
             ));
         }
         position += main + spacing;
@@ -791,7 +826,7 @@ fn arrange_grid(grid: &mut GridState, children: &mut [Node], bounds: Rect, reali
             realize,
         );
         if width > slot.width() || height > slot.height() {
-            child.clip = Some(slot);
+            child.clip = Some(moved(child, slot));
         }
     }
 }
@@ -925,11 +960,10 @@ fn arrange_list(
     let left = bounds.left - list.offset_x as f32;
     if let (Some(header), _) = list.split_mut(children) {
         let height = header.desired.y;
-        arrange(
-            header,
-            Rect::from_xywh(left, bounds.top, width, height),
-            realize,
-        );
+        let place = Rect::from_xywh(left, bounds.top, width, height);
+        // The header scrolls horizontally in its own frame, as the rows do.
+        realize.origin = Vector2::new(left, bounds.top);
+        arrange(header, place, realize);
     }
 
     let visible = list.visible();
@@ -974,6 +1008,8 @@ fn arrange_list(
             }
         }
     }
+    // Rows are placed in the scrolled rows' frame, so scrolling does not move them within it.
+    realize.origin = Vector2::new(left, list.viewport.top - list.offset as f32);
     for (index, child) in visible.zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
         let top = list.viewport.top + list.row_top(index);

@@ -216,7 +216,8 @@ impl Component for Calculator {
         for (key, message) in shortcuts {
             content = content.on_key(key, cx.message(message));
         }
-        content.into()
+        // The keypad's buttons and the display fit at this size.
+        window(content).min_width(300.0).min_height(360.0).into()
     }
 }
 

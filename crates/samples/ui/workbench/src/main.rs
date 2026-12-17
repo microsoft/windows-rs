@@ -184,43 +184,40 @@ impl Workbench {
         let selected = self
             .selected
             .and_then(|id| self.projects.iter().position(|project| project.id == id));
+        // A row fits a button and the row's vertical padding.
+        let row_height = self.theme.metrics.resolve(Metric::ControlHeight) + 8.0;
         let list = cx
-            .list(
-                self.projects.len(),
-                Metric::ControlHeight,
-                |app: &Self, index, cx| {
-                    let project = &app.projects[index];
-                    let syncing = project.sync.as_ref().map(|sync| sync.step);
-                    let progress: Element = match syncing {
-                        Some(step) => progress_bar(step as f32 / SYNC_STEPS as f32)
-                            .width(Length::Fixed(120.0))
-                            .into(),
-                        None => row().width(Length::Fixed(120.0)).into(),
-                    };
-                    row()
-                        .key(project.id)
-                        .name(project.name.clone())
-                        .padding_xy(8.0, 4.0)
-                        .spacing(12.0)
-                        .align(Align::Center)
-                        .child(label(project.name.clone()).width(Length::Fill(1.0)))
-                        .child(
-                            label(format!("Revision {}", project.revision))
-                                .width(Length::Fixed(90.0)),
-                        )
-                        .child(progress)
-                        .child(
-                            button(if syncing.is_some() {
-                                "Syncing..."
-                            } else {
-                                "Sync"
-                            })
-                            .enabled(syncing.is_none())
-                            .on_click(cx.message(Message::Sync(project.id))),
-                        )
-                        .into()
-                },
-            )
+            .list(self.projects.len(), row_height, |app: &Self, index, cx| {
+                let project = &app.projects[index];
+                let syncing = project.sync.as_ref().map(|sync| sync.step);
+                let progress: Element = match syncing {
+                    Some(step) => progress_bar(step as f32 / SYNC_STEPS as f32)
+                        .width(Length::Fixed(120.0))
+                        .into(),
+                    None => row().width(Length::Fixed(120.0)).into(),
+                };
+                row()
+                    .key(project.id)
+                    .name(project.name.clone())
+                    .padding_xy(8.0, 4.0)
+                    .spacing(12.0)
+                    .align(Align::Center)
+                    .child(label(project.name.clone()).width(Length::Fill(1.0)))
+                    .child(
+                        label(format!("Revision {}", project.revision)).width(Length::Fixed(90.0)),
+                    )
+                    .child(progress)
+                    .child(
+                        button(if syncing.is_some() {
+                            "Syncing..."
+                        } else {
+                            "Sync"
+                        })
+                        .enabled(syncing.is_none())
+                        .on_click(cx.message(Message::Sync(project.id))),
+                    )
+                    .into()
+            })
             .height(Length::Fill(1.0))
             .selected(selected)
             .on_select(cx.callback(Message::Select));

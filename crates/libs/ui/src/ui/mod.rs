@@ -64,6 +64,8 @@ pub(crate) struct WindowState {
     blink: Blink,
     /// Whether any viewport has a glide.
     gliding: bool,
+    /// Whether an element is moving to a new place.
+    moving: bool,
     /// Whether the last frame painted a style change in progress.
     fading: bool,
     /// Whether a drawing requested another paint.
@@ -101,6 +103,7 @@ impl WindowState {
             scale: 1.0,
             blink: Blink::new(blink),
             gliding: false,
+            moving: false,
             fading: false,
             redraw: false,
             measuring: false,
@@ -206,6 +209,9 @@ impl<C: Component> Ui<C> {
             }
             if self.windows[w].gliding {
                 self.glide(w);
+            }
+            if self.windows[w].moving {
+                self.step_moves(w);
             }
             if self.windows[w].fading || self.windows[w].redraw {
                 self.windows[w].stale_frame = true;
@@ -371,12 +377,38 @@ impl<C: Component> Ui<C> {
             .min()
     }
 
+    /// Moves elements toward their new places for the current time, or to them at once when
+    /// animation is off.
+    fn step_moves(&mut self, w: usize) {
+        fn walk(node: &mut Node, now: Option<Instant>) -> bool {
+            let mut moving = false;
+            if let Some(moves) = node.moves.as_mut().filter(|moves| moves.moving) {
+                moves.step(now);
+                moving = moves.moving;
+            }
+            for child in &mut node.children {
+                moving |= walk(child, now);
+            }
+            moving
+        }
+        let now = self.animate.then(|| self.executor.now());
+        if let Some(root) = self.windows[w].root.as_mut() {
+            // Layout updates this too, but a window without area is not laid out.
+            self.windows[w].moving = walk(root, now);
+            self.windows[w].stale_layout = true;
+            self.layout(w);
+        }
+    }
+
     /// Allows or disables animation, following the system setting.
     pub fn set_animate(&mut self, animate: bool) {
         self.animate = animate;
         for w in 0..self.windows.len() {
             if !animate && self.windows[w].gliding {
                 self.glide(w);
+            }
+            if !animate && self.windows[w].moving {
+                self.step_moves(w);
             }
             if !animate && self.windows[w].fading {
                 self.windows[w].stale_frame = true;
@@ -389,6 +421,7 @@ impl<C: Component> Ui<C> {
     pub fn animating(&self) -> bool {
         (self.windows.iter()).any(|window| {
             window.gliding
+                || window.moving
                 || window.measuring
                 || window.fading
                 || (window.redraw && window.size.x > 0.0 && window.size.y > 0.0)
@@ -677,6 +710,9 @@ impl<C: Component> Ui<C> {
                 metrics: &self.theme.metrics,
                 fit,
                 built: false,
+                origin: Vector2::default(),
+                animate: self.animate,
+                moving: false,
             };
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
@@ -717,6 +753,7 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
+            window.moving = realize.moving;
             window.stale_frame = true;
         }
 

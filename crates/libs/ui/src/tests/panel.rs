@@ -65,6 +65,9 @@ fn relaid(old: Option<Node>, element: impl Into<Element>, measured: f32, arrange
         metrics: &Metrics::STANDARD,
         fit,
         built: false,
+        origin: Vector2::default(),
+        animate: false,
+        moving: false,
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
     node
