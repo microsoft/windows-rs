@@ -172,6 +172,10 @@ impl Component for App {
             .padding_xy(12.0, 4.0)
             .spacing(24.0)
             .child(secondary(status).width(Length::Fill(1.0)).ellipsis())
+            .child(secondary({
+                let (line, column) = document.position();
+                format!("Ln {line}, Col {column}")
+            }))
             .child(secondary(document.format.ending.name().to_string()))
             .child(secondary(document.format.encoding.name().to_string()));
 

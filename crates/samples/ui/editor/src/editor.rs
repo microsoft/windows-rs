@@ -138,6 +138,26 @@ impl Document {
         self.path.as_deref().map_or("Untitled".to_string(), name)
     }
 
+    /// The line and column of the end of the selection, counting from one. Columns count
+    /// characters (Unicode scalar values) after the line's start.
+    pub fn position(&self) -> (usize, usize) {
+        let mut caret = self.selection.end.min(self.text.len());
+        while !self.text.is_char_boundary(caret) {
+            caret -= 1;
+        }
+        let (mut line, mut column) = (1, 1);
+        for chunk in self.text.chunks_in(0..caret) {
+            match chunk.rfind('\n') {
+                Some(last) => {
+                    line += chunk.bytes().filter(|&byte| byte == b'\n').count();
+                    column = chunk[last + 1..].chars().count() + 1;
+                }
+                None => column += chunk.chars().count(),
+            }
+        }
+        (line, column)
+    }
+
     /// An untitled document that was never changed, which opening a file replaces.
     fn pristine(&self) -> bool {
         self.path.is_none() && !self.edited
@@ -788,6 +808,41 @@ mod tests {
         assert_eq!(names(&editor), ["Untitled", "a.txt"]);
     }
 
+    /// Edit, start a save, edit again, ask to close, the save fails, cancel, undo: the document
+    /// stays with its latest text, and a later save does not carry out the close.
+    #[test]
+    fn a_close_requested_during_a_failing_save_keeps_the_latest_edits() {
+        let (mut editor, path) = opened("one");
+        let id = editor.document().id;
+        edit(&mut editor, "two");
+        assert_eq!(write_text(&editor.step(Message::Save)), "two");
+        edit(&mut editor, "three");
+        // The close waits for the save.
+        assert!(editor.step(Message::Request(Intent::Close(id))).is_empty());
+        assert_eq!(editor.prompt, None);
+        let failed = Err(WriteError::Failed("denied".into()));
+        assert!(
+            editor
+                .step(Message::Written(id, path.clone(), "two".into(), failed))
+                .is_empty()
+        );
+        assert!(matches!(editor.prompt, Some(Prompt::Alert(..))));
+        assert!(editor.step(Message::Cancel).is_empty());
+        assert_eq!(editor.prompt, None);
+        assert_eq!(names(&editor), ["a.txt"]);
+        assert_eq!(editor.document().text, "three");
+        assert!(editor.document().dirty);
+        // Undo in the text area reports the text before the last edit.
+        edit(&mut editor, "two");
+        assert!(editor.document().dirty);
+        // A later save does not carry out the dropped close.
+        assert_eq!(write_text(&editor.step(Message::Save)), "two");
+        let effects = editor.step(Message::Written(id, path, "two".into(), Ok(some_stamp())));
+        assert!(effects.is_empty());
+        assert_eq!(names(&editor), ["a.txt"]);
+        assert!(!editor.document().dirty);
+    }
+
     #[test]
     fn cancelling_the_save_dialog_cancels_the_close() {
         let mut editor = Editor::default();
@@ -897,6 +952,26 @@ mod tests {
         edit(&mut editor, "x");
         open(&mut editor, "d.txt", "");
         assert_eq!(names(&editor), ["a.txt", "Untitled", "d.txt", "b.txt"]);
+    }
+
+    #[test]
+    fn the_position_counts_lines_and_characters_before_the_caret() {
+        let (mut editor, _) = opened("one\ncaf\u{E9} \u{1F600}x\n");
+        let id = editor.document().id;
+        let mut at = |offset| {
+            editor.step(Message::Selected(id, offset..offset));
+            editor.document().position()
+        };
+        assert_eq!(at(0), (1, 1));
+        assert_eq!(at(3), (1, 4));
+        assert_eq!(at(4), (2, 1));
+        // Two bytes, then four, are one column each.
+        assert_eq!(at(9), (2, 5));
+        assert_eq!(at(14), (2, 7));
+        assert_eq!(at(16), (3, 1));
+        // A selection reported against longer text keeps to this text and its characters.
+        assert_eq!(at(99), (3, 1));
+        assert_eq!(at(8), (2, 4));
     }
 
     #[test]
