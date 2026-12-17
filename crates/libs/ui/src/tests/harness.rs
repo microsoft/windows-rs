@@ -229,3 +229,71 @@ fn a_harness_drives_the_window_it_is_told_to() {
 fn a_harness_rejects_an_undeclared_window() {
     Harness::new(Pair::default()).window(2usize);
 }
+
+/// Places each child at its rect, so later children overlap earlier ones.
+struct At(Vec<Rect>);
+
+impl Layout for At {
+    fn measure(&self, width: f32, children: &mut Measure) -> Vector2 {
+        for index in 0..children.len() {
+            children.measure(index, width);
+        }
+        Vector2::new(240.0, 100.0)
+    }
+
+    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+        for (index, rect) in self.0.iter().enumerate() {
+            children.place(index, *rect);
+        }
+    }
+}
+
+/// Two buttons where the second covers most of the first, and two where the second covers all
+/// of the first.
+#[derive(Default)]
+struct Overlap {
+    pressed: Vec<&'static str>,
+}
+
+impl Component for Overlap {
+    type Message = &'static str;
+
+    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+        self.pressed.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let at = At(vec![
+            Rect::from_xywh(0.0, 0.0, 100.0, 60.0),
+            Rect::from_xywh(0.0, 24.0, 100.0, 60.0),
+            Rect::from_xywh(120.0, 0.0, 100.0, 60.0),
+            Rect::from_xywh(120.0, 0.0, 100.0, 60.0),
+        ]);
+        panel(at)
+            .children(
+                ["Under", "Over", "Hidden", "Top"]
+                    .map(|name| button(name).on_click(cx.message(name))),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn a_click_reaches_the_part_of_an_element_that_shows() {
+    let mut harness = Harness::new(Overlap::default());
+    assert!(harness.covered_by(Query::name("Under")).is_none());
+    harness.click(Query::name("Under"));
+    harness.click(Query::name("Over"));
+    assert_eq!(harness.component().pressed, ["Under", "Over"]);
+    assert_eq!(
+        harness.covered_by(Query::name("Hidden")).unwrap().name(),
+        "Top"
+    );
+}
+
+#[test]
+#[should_panic(expected = "is covered by")]
+fn a_click_on_an_element_covered_everywhere_panics() {
+    let mut harness = Harness::new(Overlap::default());
+    harness.click(Query::name("Hidden"));
+}

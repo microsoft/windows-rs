@@ -227,12 +227,14 @@ impl<C: Component> Harness<C> {
         self.move_to(point);
     }
 
-    /// Clicks the center of the element's visible part with the primary button.
+    /// Clicks the element with the primary button: the center of its visible part, or, when
+    /// another element is over the center, as for a card partly under the next one, the point
+    /// nearest the center that a press reaches.
     ///
     /// # Panics
     ///
-    /// If the press would not reach the element, as when an open popup, a modal dialog, or
-    /// another element is over it. Use [`covered_by`](Self::covered_by) to check that something
+    /// If no press would reach the element, as when an open popup, a modal dialog, or another
+    /// element is over all of it. Use [`covered_by`](Self::covered_by) to check that something
     /// blocks it.
     #[track_caller]
     pub fn click(&mut self, query: impl Into<Query>) {
@@ -252,14 +254,13 @@ impl<C: Component> Harness<C> {
         self.press(point, 2);
     }
 
-    /// The element that would take a click aimed at the element the query matches: the content
-    /// of an open popup or modal dialog it is outside of, or another element over it. `None` if
-    /// a click reaches it.
+    /// The element that would take a click aimed at the center of the element the query matches,
+    /// when no click reaches it: the content of an open popup or modal dialog it is outside of,
+    /// or another element over it. `None` if a click reaches some part of it.
     #[track_caller]
     pub fn covered_by(&self, query: impl Into<Query>) -> Option<Found> {
         let element = self.find(query);
-        let point = self.center(&element);
-        let chain = self.ui.covering(self.window?, element.id, point)?;
+        let chain = self.reach(&element).err()?;
         let found = chain
             .iter()
             .find_map(|id| self.elements().find(|found| found.id == *id));
@@ -453,10 +454,51 @@ impl<C: Component> Harness<C> {
     #[track_caller]
     fn press_point(&self, query: Query) -> Vector2 {
         let element = self.find(query.clone());
-        if let Some(cover) = self.covered_by(query) {
-            panic!("{element:?} is covered by {cover:?}, so a click would not reach it");
+        if let Ok(point) = self.reach(&element) {
+            point
+        } else {
+            let cover = self.covered_by(query).unwrap();
+            panic!("{element:?} is covered by {cover:?}, so a click would not reach it")
         }
-        self.center(&element)
+    }
+
+    /// The point nearest the center of the element's visible part that a press reaches, tried at
+    /// the center and then at the centers of a grid of at most 32 by 32 cells, or what covers the
+    /// center if none does.
+    #[track_caller]
+    fn reach(&self, element: &Found) -> std::result::Result<Vector2, Vec<NodeId>> {
+        const CELLS: f32 = 32.0;
+        let center = self.center(element);
+        let Some(window) = self.window else {
+            return Ok(center);
+        };
+        let Some(cover) = self.ui.covering(window, element.id, center) else {
+            return Ok(center);
+        };
+        let visible = element.visible;
+        let (columns, rows) = (
+            visible.width().ceil().min(CELLS),
+            visible.height().ceil().min(CELLS),
+        );
+        let (cell_x, cell_y) = (visible.width() / columns, visible.height() / rows);
+        let mut points: Vec<Vector2> = (0..rows as usize)
+            .flat_map(|row| {
+                (0..columns as usize).map(move |column| {
+                    Vector2::new(
+                        visible.left + (column as f32 + 0.5) * cell_x,
+                        visible.top + (row as f32 + 0.5) * cell_y,
+                    )
+                })
+            })
+            .collect();
+        points.sort_by(|a, b| {
+            let distance = |point: &Vector2| (*point - center).length_squared();
+            distance(a).total_cmp(&distance(b))
+        });
+        points
+            .into_iter()
+            .find(|point| self.ui.covering(window, element.id, *point).is_none())
+            .ok_or(cover)
     }
 
     #[track_caller]
