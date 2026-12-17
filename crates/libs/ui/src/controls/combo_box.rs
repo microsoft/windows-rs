@@ -85,10 +85,10 @@ fn options(
         let selected = selected == Some(index);
         let item = row()
             .spacing(8.0)
-            .padding_xy(0.0, 5.0)
+            .padding_xy(0.0, Metric::ControlPaddingY)
             .align(Align::Center)
-            .min_height(32.0)
-            .corner_radius(4.0)
+            .min_height(Metric::ControlHeight)
+            .corner_radius(Metric::CornerRadius)
             .style(Style::new().foreground(Color::Text))
             .hover(Style::new().fill(Color::SubtleFillHover))
             .pressed(
@@ -117,7 +117,7 @@ fn options(
     });
     column()
         .width(Length::Fill(1.0))
-        .corner_radius(8.0)
+        .corner_radius(Metric::OverlayCornerRadius)
         .style(
             Style::new()
                 .fill(Color::Surface)

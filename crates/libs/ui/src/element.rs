@@ -104,8 +104,8 @@ pub struct Element {
     pub(crate) access: Option<Box<Access>>,
     pub(crate) width: Length,
     pub(crate) height: Length,
-    pub(crate) min_width: f32,
-    pub(crate) min_height: f32,
+    pub(crate) min_width: Metric,
+    pub(crate) min_height: Metric,
     pub(crate) max_width: f32,
     pub(crate) kind: Kind,
 }
@@ -259,6 +259,10 @@ impl StackProps {
 
 pub(crate) struct StackData {
     pub props: StackProps,
+    /// The sizes reconciling resolves into `props`.
+    pub spacing: Metric,
+    pub padding: (Metric, Metric),
+    pub corner_radius: Metric,
     pub children: Vec<Element>,
 }
 
@@ -292,7 +296,8 @@ pub(crate) struct GridData {
 
 pub(crate) struct LabelData {
     pub text: String,
-    pub size: f32,
+    /// The theme's font size unless set.
+    pub size: Option<f32>,
     pub color: Option<Color>,
     pub font: Option<String>,
     pub flow: Flow,
@@ -350,8 +355,8 @@ pub struct Frame {
     access: Option<Box<Access>>,
     width: Option<Length>,
     height: Option<Length>,
-    min_width: Option<f32>,
-    min_height: Option<f32>,
+    min_width: Option<Metric>,
+    min_height: Option<Metric>,
     max_width: Option<f32>,
 }
 
@@ -392,8 +397,8 @@ impl Frame {
             access: None,
             width: Length::Auto,
             height: Length::Auto,
-            min_width: 0.0,
-            min_height: 0.0,
+            min_width: Metric::Fixed(0.0),
+            min_height: Metric::Fixed(0.0),
             max_width: f32::INFINITY,
             kind,
         })
@@ -419,14 +424,14 @@ pub trait Framed: Sized {
 
     /// Sets the smallest width the element is given by its content size. Like a fixed size, it is
     /// kept and clipped when the parent has less room across its direction.
-    fn min_width(mut self, width: f32) -> Self {
-        self.frame().min_width = Some(extent(width));
+    fn min_width(mut self, width: impl Into<Metric>) -> Self {
+        self.frame().min_width = Some(width.into());
         self
     }
 
     /// Sets the smallest height the element is given by its content size.
-    fn min_height(mut self, height: f32) -> Self {
-        self.frame().min_height = Some(extent(height));
+    fn min_height(mut self, height: impl Into<Metric>) -> Self {
+        self.frame().min_height = Some(height.into());
         self
     }
 
@@ -575,6 +580,9 @@ fn stack(axis: Axis) -> Stack {
         frame: Frame::default(),
         data: StackData {
             props: StackProps::new(axis),
+            spacing: Metric::Fixed(0.0),
+            padding: (Metric::Fixed(0.0), Metric::Fixed(0.0)),
+            corner_radius: Metric::Fixed(0.0),
             children: Vec::new(),
         },
     }
@@ -582,25 +590,21 @@ fn stack(axis: Axis) -> Stack {
 
 impl Stack {
     /// Sets the gap between adjacent children.
-    pub fn spacing(mut self, spacing: f32) -> Self {
-        self.data.props.spacing = extent(spacing);
+    pub fn spacing(mut self, spacing: impl Into<Metric>) -> Self {
+        self.data.spacing = spacing.into();
         self
     }
 
     /// Sets the space between each of the stack's edges and its children.
-    pub fn padding(self, padding: f32) -> Self {
+    pub fn padding(self, padding: impl Into<Metric>) -> Self {
+        let padding = padding.into();
         self.padding_xy(padding, padding)
     }
 
     /// Sets the space between the stack's left and right edges and its children, and between
     /// its top and bottom edges and its children.
-    pub fn padding_xy(mut self, x: f32, y: f32) -> Self {
-        self.data.props.padding = Insets {
-            left: extent(x),
-            top: extent(y),
-            right: extent(x),
-            bottom: extent(y),
-        };
+    pub fn padding_xy(mut self, x: impl Into<Metric>, y: impl Into<Metric>) -> Self {
+        self.data.padding = (x.into(), y.into());
         self
     }
 
@@ -618,8 +622,8 @@ impl Stack {
     }
 
     /// Sets the radius of the corners of the background and outline.
-    pub fn corner_radius(mut self, radius: f32) -> Self {
-        self.data.props.styles.corner_radius = extent(radius);
+    pub fn corner_radius(mut self, radius: impl Into<Metric>) -> Self {
+        self.data.corner_radius = radius.into();
         self
     }
 
@@ -950,7 +954,7 @@ pub fn label(text: impl Into<String>) -> Label {
         frame: Frame::default(),
         data: LabelData {
             text: text.into(),
-            size: theme::BODY_SIZE,
+            size: None,
             color: None,
             font: None,
             flow: Flow::Line,
@@ -966,11 +970,11 @@ pub fn icon(glyph: char) -> Label {
 }
 
 impl Label {
-    /// Sets the font size in device-independent pixels. A size that is not positive and finite is
-    /// ignored.
+    /// Sets the font size in device-independent pixels, instead of the theme's. A size that is not
+    /// positive and finite is ignored.
     pub fn size(mut self, size: f32) -> Self {
         if size > 0.0 && size.is_finite() {
-            self.data.size = size;
+            self.data.size = Some(size);
         }
         self
     }

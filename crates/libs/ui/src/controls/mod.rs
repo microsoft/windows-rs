@@ -2,9 +2,9 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, Length, List, Popup,
-    RangeValue, Role, Roving, Stack, Style, TreeItem, VirtualKey, column, icon, label, modal,
-    popup_with, row, scroll_view, span,
+    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, Length, List, Metric,
+    Popup, RangeValue, Role, Roving, Stack, Style, TreeItem, VirtualKey, column, icon, label,
+    modal, popup_with, row, scroll_view, span,
 };
 
 mod button;
@@ -40,11 +40,11 @@ const CHEVRON_RIGHT_GLYPH: char = '\u{E76C}';
 /// Padding, size, and colors shared by buttons.
 fn raised(stack: Stack) -> Stack {
     stack
-        .padding_xy(11.0, 5.0)
+        .padding_xy(Metric::ControlPaddingX, Metric::ControlPaddingY)
         .align(Align::Center)
         .min_width(64.0)
-        .min_height(32.0)
-        .corner_radius(4.0)
+        .min_height(Metric::ControlHeight)
+        .corner_radius(Metric::CornerRadius)
         .style(
             Style::new()
                 .fill(Color::ControlFill)
@@ -83,8 +83,8 @@ fn labeled(indicator: Stack, text: String, on_click: Option<Callback<()>>) -> St
     let stack = row()
         .spacing(8.0)
         .align(Align::Center)
-        .min_height(32.0)
-        .corner_radius(4.0)
+        .min_height(Metric::ControlHeight)
+        .corner_radius(Metric::CornerRadius)
         .style(Style::new().foreground(Color::Text))
         .hover(Style::new().foreground(Color::TextHover))
         .disabled(Style::new().foreground(Color::TextDisabled))

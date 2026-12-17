@@ -97,7 +97,7 @@ impl From<Dialog> for Element {
             .spacing(24.0)
             .min_width(320.0)
             .max_width(548.0)
-            .corner_radius(8.0)
+            .corner_radius(Metric::OverlayCornerRadius)
             .style(
                 Style::new()
                     .fill(Color::Surface)

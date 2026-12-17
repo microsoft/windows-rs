@@ -17,6 +17,12 @@ pub trait Component: 'static {
 
     /// Describes the current interface.
     fn view(&self, context: &mut ViewContext<Self>) -> Element;
+
+    /// The colors and sizes the interface's roles resolve to. Only the root component's theme is
+    /// used. It is read with each view, so a message can change it.
+    fn theme(&self) -> &Theme {
+        &Theme::FLUENT
+    }
 }
 
 /// A cheaply cloneable event handler.

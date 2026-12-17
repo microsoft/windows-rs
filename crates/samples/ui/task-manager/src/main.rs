@@ -313,7 +313,7 @@ impl Component for TaskManager {
             column()
                 .padding_xy(12.0, 8.0)
                 .spacing(2.0)
-                .corner_radius(4.0)
+                .corner_radius(windows_ui::Metric::CornerRadius)
                 .selected(selected)
                 .style(if selected {
                     Style::new().fill(Color::SubtleFillPressed)

@@ -1195,7 +1195,7 @@ fn cache(cached: &RefCell<VecDeque<Weak<Shaped>>>, shaped: Shaped) -> Rc<Shaped>
 }
 
 fn shape(wrap: bool, width: f32) -> Shape<'static> {
-    let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let mut shape = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
     shape.wrap = wrap;
     shape.width = width;
     shape

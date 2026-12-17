@@ -131,8 +131,8 @@ impl From<Slider> for Element {
         let stack = row()
             .align(Align::Center)
             .min_width(120.0)
-            .min_height(32.0)
-            .corner_radius(4.0)
+            .min_height(Metric::ControlHeight)
+            .corner_radius(Metric::CornerRadius)
             .child(track(fraction, Color::Accent, Color::AccentDisabled))
             .child(thumb)
             .child(track(

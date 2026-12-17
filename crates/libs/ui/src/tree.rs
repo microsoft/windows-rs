@@ -347,6 +347,8 @@ pub(crate) struct Text {
     pub string: String,
     pub size: f32,
     pub family: Option<String>,
+    /// The font used where `family` and the runs do not set one.
+    pub base_family: &'static str,
     pub flow: Flow,
     pub runs: Vec<Run>,
     line: Option<TextLine>,
@@ -362,6 +364,7 @@ impl Text {
             string,
             size,
             family: None,
+            base_family: Metrics::STANDARD.font_family,
             flow: Flow::Line,
             runs: Vec::new(),
             line: None,
@@ -375,6 +378,7 @@ impl Text {
         string: String,
         size: f32,
         family: Option<String>,
+        base_family: &'static str,
         flow: Flow,
         runs: Vec<Run>,
     ) {
@@ -382,6 +386,7 @@ impl Text {
         if self.string != string
             || self.size != size
             || self.family != family
+            || self.base_family != base_family
             || self.flow != flow
             || self.runs.len() != runs.len()
             || self.runs.iter().zip(&runs).any(|(a, b)| !a.same_shape(b))
@@ -389,6 +394,7 @@ impl Text {
             self.string = string;
             self.size = size;
             self.family = family;
+            self.base_family = base_family;
             self.flow = flow;
             self.line = None;
             self.width = f32::INFINITY;
@@ -398,7 +404,7 @@ impl Text {
 
     pub fn line(&mut self, text_system: &TextSystem) -> &TextLine {
         self.line.get_or_insert_with(|| {
-            let family = self.family.as_deref().unwrap_or(theme::FONT_FAMILY);
+            let family = self.family.as_deref().unwrap_or(self.base_family);
             let mut shape = Shape::line(family, self.size);
             match self.flow {
                 Flow::Line => {}
@@ -476,10 +482,29 @@ impl Ids {
     }
 }
 
+/// What a declaration inherits from its parent while reconciling.
+#[derive(Clone, Copy)]
+pub(crate) struct Scope<'a> {
+    /// Whether the parent is enabled.
+    pub enabled: bool,
+    /// The sizes metric roles resolve to.
+    pub metrics: &'a Metrics,
+}
+
+#[cfg(test)]
+impl Scope<'static> {
+    /// An enabled root with the standard metrics.
+    pub const DEFAULT: Self = Self {
+        enabled: true,
+        metrics: &Metrics::STANDARD,
+    };
+}
+
 /// Builds a retained node from a declaration, reusing `old` when it has the same kind.
-/// `enabled` is whether the parent is enabled.
-pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enabled: bool) -> Node {
-    let enabled = enabled && element.enabled;
+pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scope: Scope) -> Node {
+    let enabled = scope.enabled && element.enabled;
+    let metrics = scope.metrics;
+    let scope = Scope { enabled, metrics };
     let Element {
         key,
         tag,
@@ -509,8 +534,8 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             access: None,
             width,
             height,
-            min_width,
-            min_height,
+            min_width: 0.0,
+            min_height: 0.0,
             max_width,
             kind: match &kind {
                 Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical), Fade::default()),
@@ -578,29 +603,48 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
     node.access = access;
     node.width = width;
     node.height = height;
-    node.min_width = min_width;
-    node.min_height = min_height;
+    node.min_width = metrics.resolve(min_width);
+    node.min_height = metrics.resolve(min_height);
     node.max_width = max_width;
 
     match (kind, &mut node.kind) {
         (Kind::Stack(data), NodeKind::Stack(props, _)) => {
             *props = data.props;
+            props.spacing = metrics.resolve(data.spacing);
+            let (x, y) = (
+                metrics.resolve(data.padding.0),
+                metrics.resolve(data.padding.1),
+            );
+            props.padding = Insets {
+                left: x,
+                top: y,
+                right: x,
+                bottom: y,
+            };
+            props.styles.corner_radius = metrics.resolve(data.corner_radius);
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids, enabled);
+            node.children = reconcile_children(old, data.children, ids, scope);
         }
         (Kind::Grid(data), NodeKind::Grid(grid)) => {
             grid.props = data.props;
             grid.cells = data.cells;
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids, enabled);
+            node.children = reconcile_children(old, data.children, ids, scope);
         }
         (Kind::Panel(data), NodeKind::Panel(layout)) => {
             *layout = data.layout;
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids, enabled);
+            node.children = reconcile_children(old, data.children, ids, scope);
         }
         (Kind::Label(data), NodeKind::Label { text, color, links }) => {
-            text.update(data.text, data.size, data.font, data.flow, data.runs);
+            text.update(
+                data.text,
+                data.size.unwrap_or(metrics.font_size),
+                data.font,
+                metrics.font_family,
+                data.flow,
+                data.runs,
+            );
             *color = data.color;
             *links = data.links;
             node.children.clear();
@@ -620,13 +664,13 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
             let old = list.header.then(|| node.children.remove(0));
             list.header = data.header.is_some();
             if let Some(header) = data.header {
-                let header = reconcile(old, *header, ids, enabled);
+                let header = reconcile(old, *header, ids, scope);
                 node.children.insert(0, header);
             }
         }
         (Kind::Scroll(child), NodeKind::Scroll(scroll)) => {
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, vec![*child], ids, enabled);
+            node.children = reconcile_children(old, vec![*child], ids, scope);
             if let Some(offset) = restored_offset(&mut node.children) {
                 scroll.offset = offset;
                 scroll.glide = None;
@@ -658,7 +702,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, enab
                 elements.push(content());
             }
             let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, elements, ids, enabled);
+            node.children = reconcile_children(old, elements, ids, scope);
         }
         (Kind::TextField(data), NodeKind::TextField(field)) => {
             field.declare(data);
@@ -688,7 +732,7 @@ pub(crate) fn reconcile_children(
     old: Vec<Node>,
     elements: Vec<Element>,
     ids: &mut Ids,
-    enabled: bool,
+    scope: Scope,
 ) -> Vec<Node> {
     let mut keyed = HashMap::new();
     let mut unkeyed = VecDeque::new();
@@ -709,7 +753,7 @@ pub(crate) fn reconcile_children(
                 Some(key) => keyed.remove(&key),
                 None => unkeyed.pop_front(),
             };
-            reconcile(old, element, ids, enabled)
+            reconcile(old, element, ids, scope)
         })
         .collect()
 }

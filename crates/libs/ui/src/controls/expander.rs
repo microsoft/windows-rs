@@ -55,7 +55,7 @@ impl From<Expander> for Element {
             .spacing(8.0)
             .align(Align::Center)
             .min_height(48.0)
-            .corner_radius(4.0)
+            .corner_radius(Metric::CornerRadius)
             .style(
                 Style::new()
                     .fill(Color::ControlFill)
@@ -81,7 +81,7 @@ impl From<Expander> for Element {
             stack.child(
                 column()
                     .padding(16.0)
-                    .corner_radius(4.0)
+                    .corner_radius(Metric::CornerRadius)
                     .style(
                         Style::new()
                             .fill(Color::Surface)

@@ -117,12 +117,12 @@ fn theme_changes_redraw_with_resolved_roles() {
     render(&mut ui, &device, &target).unwrap();
     ui.invalidate(MAIN);
     render(&mut ui, &device, &target).unwrap();
-    ui.set_palette(theme::DARK);
+    ui.set_appearance(true, None);
     render(&mut ui, &device, &target).unwrap();
     let rgba = |color: Rgba| ColorF::new(color.r, color.g, color.b, color.a);
     assert_eq!(
         *log.borrow(),
-        [rgba(theme::LIGHT.text), rgba(theme::DARK.text)]
+        [rgba(Palette::LIGHT.text), rgba(Palette::DARK.text)]
     );
 }
 

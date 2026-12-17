@@ -54,16 +54,20 @@ impl From<ToggleSplitButton> for Element {
         let part = |stack: Stack| {
             stack
                 .align(Align::Center)
-                .corner_radius(4.0)
+                .corner_radius(Metric::CornerRadius)
                 .hover(Style::new().fill(hover))
                 .pressed(Style::new().fill(pressed))
         };
-        let primary = part(row().spacing(8.0).padding_xy(11.0, 5.0))
-            .role(Role::Switch(value.checked))
-            .name(value.text.clone())
-            .on_click(value.on_toggle.unwrap_or_else(|| Callback::new(|()| {})))
-            .child(icon(value.glyph).size(14.0))
-            .child(label(value.text.clone()));
+        let primary = part(
+            row()
+                .spacing(8.0)
+                .padding_xy(Metric::ControlPaddingX, Metric::ControlPaddingY),
+        )
+        .role(Role::Switch(value.checked))
+        .name(value.text.clone())
+        .on_click(value.on_toggle.unwrap_or_else(|| Callback::new(|()| {})))
+        .child(icon(value.glyph).size(14.0))
+        .child(label(value.text.clone()));
         let chevron = part(row().padding_xy(8.0, 5.0))
             .on_click(Callback::new(|()| {}))
             .name("More options")
@@ -76,7 +80,9 @@ impl From<ToggleSplitButton> for Element {
             } else {
                 Color::ControlStroke
             }));
-        let outline = raised(row()).padding_xy(0.0, 0.0).min_height(32.0);
+        let outline = raised(row())
+            .padding_xy(0.0, 0.0)
+            .min_height(Metric::ControlHeight);
         let outline = if value.checked {
             outline.style(
                 Style::new()

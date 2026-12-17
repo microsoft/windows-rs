@@ -57,11 +57,12 @@ fn relaid(old: Option<Node>, element: impl Into<Element>, measured: f32, arrange
         scale: 1.0,
     };
     let mut ids = Ids::default();
-    let mut node = reconcile(old, element.into(), &mut ids, true);
+    let mut node = reconcile(old, element.into(), &mut ids, Scope::DEFAULT);
     crate::layout::measure(&mut node, measured, &fit);
     let mut realize = crate::layout::Realize {
         component: &(),
         ids: &mut ids,
+        metrics: &Metrics::STANDARD,
         fit,
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);

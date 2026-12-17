@@ -36,6 +36,7 @@ mod session;
 mod table;
 mod text;
 mod text_access;
+mod themes;
 mod time;
 mod values;
 mod window;

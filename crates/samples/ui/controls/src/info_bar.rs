@@ -93,7 +93,7 @@ impl From<InfoBar> for Element {
             .padding_xy(16.0, 6.0)
             .min_height(48.0)
             .align(Align::Center)
-            .corner_radius(4.0)
+            .corner_radius(Metric::CornerRadius)
             .style(
                 Style::new()
                     .fill(background)

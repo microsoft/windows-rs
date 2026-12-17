@@ -1,16 +1,116 @@
 use super::*;
 
-pub const FONT_FAMILY: &str = "Segoe UI";
-pub const BODY_SIZE: f32 = 14.0;
 pub const ICON_FONT_FAMILY: &str = "Segoe Fluent Icons";
 
 /// How long the pointer rests over an element before its tooltip shows.
 pub const TOOLTIP_DELAY: Duration = Duration::from_millis(400);
 pub const TOOLTIP_MAX_WIDTH: f32 = 320.0;
 
-/// Approximate Fluent colors, composited over the window background.
+/// The colors and sizes that [`Color`] and [`Metric`] roles resolve to.
+///
+/// The root component's [`theme`](Component::theme) applies to every window. Colors come from
+/// `light` or `dark` to follow the system app mode; to keep one mode, use the same palette for
+/// both. In high contrast every role resolves to the system colors instead, whatever the theme,
+/// while the metrics still apply.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Palette {
+pub struct Theme {
+    pub light: Palette,
+    pub dark: Palette,
+    pub metrics: Metrics,
+}
+
+impl Theme {
+    /// The Fluent colors and standard sizes of WinUI.
+    pub const FLUENT: Self = Self {
+        light: Palette::LIGHT,
+        dark: Palette::DARK,
+        metrics: Metrics::STANDARD,
+    };
+}
+
+impl Default for Theme {
+    fn default() -> Self {
+        Self::FLUENT
+    }
+}
+
+/// Sizes in device-independent pixels that [`Metric`] roles and label text resolve to.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Metrics {
+    /// The font of labels that do not set one.
+    pub font_family: &'static str,
+    /// The font size of labels that do not set one.
+    pub font_size: f32,
+    pub control_height: f32,
+    pub control_padding_x: f32,
+    pub control_padding_y: f32,
+    pub corner_radius: f32,
+    pub overlay_corner_radius: f32,
+}
+
+impl Metrics {
+    /// The sizes of WinUI's standard density.
+    pub const STANDARD: Self = Self {
+        font_family: "Segoe UI",
+        font_size: 14.0,
+        control_height: 32.0,
+        control_padding_x: 11.0,
+        control_padding_y: 5.0,
+        corner_radius: 4.0,
+        overlay_corner_radius: 8.0,
+    };
+
+    /// The sizes of WinUI's compact density: shorter controls with the same text.
+    pub const COMPACT: Self = Self {
+        control_height: 24.0,
+        control_padding_y: 2.0,
+        ..Self::STANDARD
+    };
+
+    /// The size a role stands for. Negative, NaN, and infinite fixed sizes are zero.
+    pub fn resolve(&self, metric: Metric) -> f32 {
+        extent(match metric {
+            Metric::Fixed(size) => size,
+            Metric::ControlHeight => self.control_height,
+            Metric::ControlPaddingX => self.control_padding_x,
+            Metric::ControlPaddingY => self.control_padding_y,
+            Metric::CornerRadius => self.corner_radius,
+            Metric::OverlayCornerRadius => self.overlay_corner_radius,
+        })
+    }
+}
+
+/// A size, either fixed or a role in the current [`Theme`]'s [`Metrics`].
+///
+/// Roles are resolved when the view is reconciled, so a control declared with them follows the
+/// theme the root component declares. Stock controls use them for their heights, padding, and
+/// corners; a control built outside the crate can do the same.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Metric {
+    /// A size in device-independent pixels.
+    Fixed(f32),
+    /// The height of buttons, menu items, and other single-line controls.
+    ControlHeight,
+    /// The space between a control's left and right edges and its content.
+    ControlPaddingX,
+    /// The space between a control's top and bottom edges and its content.
+    ControlPaddingY,
+    /// The corners of controls.
+    CornerRadius,
+    /// The corners of popups, menus, and dialogs.
+    OverlayCornerRadius,
+}
+
+impl From<f32> for Metric {
+    fn from(size: f32) -> Self {
+        Self::Fixed(size)
+    }
+}
+
+/// The color of each [`Color`] role, composited over the window background. Each field is the
+/// role of the same name.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Palette {
     pub background: Rgba,
     pub text: Rgba,
     pub text_secondary: Rgba,
@@ -32,8 +132,8 @@ pub(crate) struct Palette {
     pub control_strong_stroke: Rgba,
     pub control_strong_stroke_disabled: Rgba,
     pub text_on_accent: Rgba,
-    pub focus_outer: Rgba,
-    pub focus_inner: Rgba,
+    pub focus_stroke_outer: Rgba,
+    pub focus_stroke_inner: Rgba,
     pub accent: Rgba,
     pub accent_hover: Rgba,
     pub accent_pressed: Rgba,
@@ -44,9 +144,10 @@ pub(crate) struct Palette {
     /// A selection in a text field without focus, and the text over it.
     pub selection_inactive: Rgba,
     pub selection_inactive_text: Rgba,
-    pub row_fill_hover: Rgba,
-    pub row_fill_selected: Rgba,
-    pub row_fill_selected_hover: Rgba,
+    pub subtle_fill_hover: Rgba,
+    pub subtle_fill_pressed: Rgba,
+    pub subtle_fill_selected: Rgba,
+    pub subtle_fill_selected_hover: Rgba,
     pub scrollbar_thumb: Rgba,
     pub surface: Rgba,
     pub surface_stroke: Rgba,
@@ -62,7 +163,7 @@ pub(crate) struct Palette {
     pub critical_background: Rgba,
 }
 
-pub(crate) const LIGHT: Palette = Palette {
+const LIGHT: Palette = Palette {
     background: Rgba::from_rgb8(0xF3, 0xF3, 0xF3),
     text: Rgba::from_rgb8(0x1A, 0x1A, 0x1A),
     text_secondary: Rgba::from_rgb8(0x5F, 0x5F, 0x5F),
@@ -84,8 +185,8 @@ pub(crate) const LIGHT: Palette = Palette {
     control_strong_stroke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x72),
     control_strong_stroke_disabled: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x37),
     text_on_accent: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
-    focus_outer: Rgba::from_rgb8(0x00, 0x00, 0x00),
-    focus_inner: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
+    focus_stroke_outer: Rgba::from_rgb8(0x00, 0x00, 0x00),
+    focus_stroke_inner: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
     accent: Rgba::from_rgb8(0x00, 0x5F, 0xB8),
     accent_hover: Rgba::from_rgba8(0x00, 0x5F, 0xB8, 0xE6),
     accent_pressed: Rgba::from_rgba8(0x00, 0x5F, 0xB8, 0xCC),
@@ -95,9 +196,10 @@ pub(crate) const LIGHT: Palette = Palette {
     accent_text_pressed: Rgba::from_rgb8(0x00, 0x5F, 0xB8),
     selection_inactive: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x29),
     selection_inactive_text: Rgba::from_rgb8(0x1A, 0x1A, 0x1A),
-    row_fill_hover: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x09),
-    row_fill_selected: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x06),
-    row_fill_selected_hover: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x0F),
+    subtle_fill_hover: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x09),
+    subtle_fill_selected: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x06),
+    subtle_fill_pressed: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x06),
+    subtle_fill_selected_hover: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x0F),
     scrollbar_thumb: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x72),
     surface: Rgba::from_rgb8(0xF9, 0xF9, 0xF9),
     surface_stroke: Rgba::from_rgba8(0x00, 0x00, 0x00, 0x24),
@@ -112,7 +214,7 @@ pub(crate) const LIGHT: Palette = Palette {
     critical_background: Rgba::from_rgb8(0xFD, 0xE7, 0xE9),
 };
 
-pub(crate) const DARK: Palette = Palette {
+const DARK: Palette = Palette {
     background: Rgba::from_rgb8(0x20, 0x20, 0x20),
     text: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
     text_secondary: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0xC5),
@@ -134,8 +236,8 @@ pub(crate) const DARK: Palette = Palette {
     control_strong_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x8B),
     control_strong_stroke_disabled: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x28),
     text_on_accent: Rgba::from_rgb8(0x00, 0x00, 0x00),
-    focus_outer: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
-    focus_inner: Rgba::from_rgba8(0x00, 0x00, 0x00, 0xB3),
+    focus_stroke_outer: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
+    focus_stroke_inner: Rgba::from_rgba8(0x00, 0x00, 0x00, 0xB3),
     accent: Rgba::from_rgb8(0x60, 0xCD, 0xFF),
     accent_hover: Rgba::from_rgba8(0x60, 0xCD, 0xFF, 0xE6),
     accent_pressed: Rgba::from_rgba8(0x60, 0xCD, 0xFF, 0xCC),
@@ -145,9 +247,10 @@ pub(crate) const DARK: Palette = Palette {
     accent_text_pressed: Rgba::from_rgb8(0x60, 0xCD, 0xFF),
     selection_inactive: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x29),
     selection_inactive_text: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
-    row_fill_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0F),
-    row_fill_selected: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0A),
-    row_fill_selected_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x15),
+    subtle_fill_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0F),
+    subtle_fill_selected: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0A),
+    subtle_fill_pressed: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x0A),
+    subtle_fill_selected_hover: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x15),
     scrollbar_thumb: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x8B),
     surface: Rgba::from_rgb8(0x2C, 0x2C, 0x2C),
     surface_stroke: Rgba::from_rgba8(0xFF, 0xFF, 0xFF, 0x18),
@@ -175,10 +278,16 @@ pub(crate) struct SystemColors {
 }
 
 impl Palette {
+    /// Approximate Fluent light colors.
+    pub const LIGHT: Self = LIGHT;
+
+    /// Approximate Fluent dark colors.
+    pub const DARK: Self = DARK;
+
     /// A palette of only the system colors. Fills are the window color, so text and glyphs in the
     /// window text color stay legible in every state; outlines are window text, so every control
     /// shows its bounds; checked indicators and selected text use the highlight colors.
-    pub fn high_contrast(colors: SystemColors) -> Self {
+    pub(crate) fn high_contrast(colors: SystemColors) -> Self {
         let SystemColors {
             window,
             window_text,
@@ -211,8 +320,8 @@ impl Palette {
             control_strong_stroke: window_text,
             control_strong_stroke_disabled: gray_text,
             text_on_accent: highlight_text,
-            focus_outer: window_text,
-            focus_inner: window,
+            focus_stroke_outer: window_text,
+            focus_stroke_inner: window,
             accent: highlight,
             accent_hover: highlight,
             accent_pressed: highlight,
@@ -223,9 +332,10 @@ impl Palette {
             // A muted fill could not keep text legible with only the system colors.
             selection_inactive: highlight,
             selection_inactive_text: highlight_text,
-            row_fill_hover: window,
-            row_fill_selected: window,
-            row_fill_selected_hover: window,
+            subtle_fill_hover: window,
+            subtle_fill_pressed: window,
+            subtle_fill_selected: window,
+            subtle_fill_selected_hover: window,
             scrollbar_thumb: window_text,
             surface: window,
             surface_stroke: window_text,
@@ -244,7 +354,6 @@ impl Palette {
     }
 }
 
-pub const CORNER_RADIUS: f32 = 4.0;
 pub const SCROLLBAR_WIDTH: f32 = 12.0;
 pub const SCROLLBAR_THUMB_WIDTH: f32 = 6.0;
 pub const SCROLLBAR_THUMB_MIN: f32 = 24.0;

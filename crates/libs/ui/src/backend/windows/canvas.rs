@@ -97,7 +97,7 @@ struct Target {
     scale: f32,
     requested: bool,
     /// The palette at the last draw, which [`CanvasContext::color`] resolved roles from.
-    palette: theme::Palette,
+    palette: Palette,
 }
 
 fn draw_canvas(

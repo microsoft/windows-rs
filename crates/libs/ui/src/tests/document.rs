@@ -34,7 +34,7 @@ fn paragraphs_lay_out_like_one_layout() {
         "",
     ] {
         let document = document(None, text, 120.0);
-        let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+        let mut shape = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
         shape.wrap = true;
         shape.width = 120.0;
         let whole = TextSystem.shape(text, &shape, &[]);
@@ -138,7 +138,7 @@ fn large_documents_keep_metrics_and_shape_layouts_on_demand() {
     let document = document(None, &text, 200.0);
     document.lines();
     assert!(document.layouts() <= 256);
-    let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let mut shape = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
     shape.wrap = true;
     shape.width = 200.0;
     let lines = document.lines();
@@ -495,7 +495,7 @@ fn scrolled_text_areas_draw_the_visible_paragraphs() {
     });
 
     // A selection is filled in each visible line, and its text drawn over the fill.
-    let accent = theme::LIGHT.accent;
+    let accent = Palette::LIGHT.accent;
     let accent = [accent.r, accent.g, accent.b].map(|c| (c * 255.0).round() as u8);
     ctrl(&mut ui, VirtualKey::Letter(b'A'));
     check_visible_lines(&mut ui, -10.0, |band| {
@@ -1071,7 +1071,7 @@ fn revealing_text_measures_the_text_it_reaches() {
 }
 
 fn whole(text: &str, width: f32) -> TextLine {
-    let mut shape = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let mut shape = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
     shape.wrap = true;
     shape.width = width;
     TextSystem.shape(text, &shape, &[])
@@ -1224,7 +1224,7 @@ fn long_paragraphs_split_only_where_they_shape_alike() {
     let text = "( bracketed, ".repeat(2_000);
     assert!(!split(&text));
     // Nor is it shaped in pieces there: a line ending in a bracket would show it.
-    let line = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let line = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
     let unit = TextSystem.shape("( bracketed, ", &line, &[]).size().x;
     assert_matches_whole(&document(None, &text, unit * 1.5), &text, unit * 1.5);
     assert!(!split(&"word,".repeat(5_000)));
@@ -1270,7 +1270,7 @@ fn text_added_at_either_end_of_a_long_paragraph_reshapes_the_piece_there() {
     document = self::document(Some(&document), &text, 36.0);
     assert_matches_whole(&document, &text, 36.0);
     // Narrower than "zabc", which breaks within the word rather than after the "z".
-    let line = Shape::line(theme::FONT_FAMILY, theme::BODY_SIZE);
+    let line = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
     let width = |text: &str| TextSystem.shape(text, &line, &[]).size().x;
     let narrow = (width("abc") + width("zabc")) / 2.0;
     document = self::document(Some(&document), &text, narrow);

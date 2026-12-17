@@ -330,7 +330,7 @@ impl FieldState {
             caret: 0,
             upstream: false,
             composition: None,
-            placeholder: Text::new(String::new(), theme::BODY_SIZE),
+            placeholder: Text::new(String::new(), Metrics::STANDARD.font_size),
             on_change: None,
             on_select: None,
             reported: 0..0,
@@ -525,8 +525,14 @@ impl FieldState {
             session,
         } = data;
         self.adopt(session, multiline);
-        self.placeholder
-            .update(placeholder, theme::BODY_SIZE, None, Flow::Line, Vec::new());
+        self.placeholder.update(
+            placeholder,
+            Metrics::STANDARD.font_size,
+            None,
+            Metrics::STANDARD.font_family,
+            Flow::Line,
+            Vec::new(),
+        );
         self.on_change = on_change;
         self.on_select = on_select;
         if self.multiline != multiline {

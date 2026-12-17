@@ -106,7 +106,7 @@ impl Shot {
         let illegible = self.illegible();
         assert!(illegible.len() <= 16, "{what}: {illegible:?}");
         // Inside the corners, which show whatever is behind a control.
-        let inset = theme::CORNER_RADIUS;
+        let inset = Metrics::STANDARD.corner_radius;
         let inner = Rect::new(
             rect.left + inset,
             rect.top + inset,
@@ -124,7 +124,7 @@ impl Shot {
 #[test]
 fn high_contrast_paints_only_legible_system_color_pairs() {
     let mut ui = fixed(controls);
-    ui.set_palette(theme::Palette::high_contrast(COLORS));
+    ui.set_appearance(false, Some(COLORS));
     present(&mut ui);
     let bounds: Vec<_> = ui
         .root(MAIN)

@@ -12,7 +12,8 @@ fn inflate(rect: Rect, amount: f32) -> Rect {
 /// Colors and state shared by every node painted in a frame.
 pub(crate) struct Painter<'a> {
     pub surface: &'a dyn Surface,
-    pub palette: &'a theme::Palette,
+    pub palette: &'a Palette,
+    pub metrics: &'a Metrics,
     pub input: &'a Input,
     pub text_system: &'a TextSystem,
     /// Whether the caret is in the shown half of its blink.
@@ -43,7 +44,7 @@ impl Painter<'_> {
 /// offset it by half its width for a crisp line.
 pub struct Draw<'a> {
     pub(crate) surface: &'a dyn Surface,
-    pub(crate) palette: &'a theme::Palette,
+    pub(crate) palette: &'a Palette,
     pub(crate) bounds: Rect,
     scale: f32,
     /// The resources the backend kept at the drawing's last paint, dropped unless taken.
@@ -403,8 +404,18 @@ fn focus_ring(painter: &Painter, bounds: Rect, radius: f32) {
     let Painter {
         surface, palette, ..
     } = *painter;
-    surface.stroke(inflate(bounds, 2.0), radius + 2.0, 2.0, palette.focus_outer);
-    surface.stroke(inflate(bounds, 0.5), radius + 0.5, 1.0, palette.focus_inner);
+    surface.stroke(
+        inflate(bounds, 2.0),
+        radius + 2.0,
+        2.0,
+        palette.focus_stroke_outer,
+    );
+    surface.stroke(
+        inflate(bounds, 0.5),
+        radius + 0.5,
+        1.0,
+        palette.focus_stroke_inner,
+    );
 }
 
 fn paint_list(
@@ -435,14 +446,14 @@ fn paint_list(
         for (index, row) in realized.clone().zip(rows.iter_mut()) {
             let selected = list.selected == Some(index);
             let fill = match (selected, hovered == Some(index)) {
-                (true, true) => Some(palette.row_fill_selected_hover),
-                (true, false) => Some(palette.row_fill_selected),
-                (false, true) => Some(palette.row_fill_hover),
+                (true, true) => Some(palette.subtle_fill_selected_hover),
+                (true, false) => Some(palette.subtle_fill_selected),
+                (false, true) => Some(palette.subtle_fill_hover),
                 (false, false) => None,
             };
             let area = inflate(row.bounds, -2.0);
             if let Some(fill) = fill {
-                surface.fill(area, theme::CORNER_RADIUS, fill);
+                surface.fill(area, painter.metrics.corner_radius, fill);
             }
             if selected {
                 let middle = (area.top + area.bottom) / 2.0;
@@ -470,7 +481,7 @@ fn paint_list(
     }
 
     if input.shows_focus(id) {
-        focus_ring(painter, bounds, theme::CORNER_RADIUS);
+        focus_ring(painter, bounds, painter.metrics.corner_radius);
     }
 }
 
@@ -514,10 +525,10 @@ fn paint_field(
     } else {
         palette.field_fill
     };
-    surface.fill(bounds, theme::CORNER_RADIUS, fill);
+    surface.fill(bounds, painter.metrics.corner_radius, fill);
     surface.stroke(
         inflate(bounds, -0.5),
-        theme::CORNER_RADIUS - 0.5,
+        painter.metrics.corner_radius - 0.5,
         1.0,
         palette.control_stroke,
     );
@@ -613,7 +624,7 @@ fn paint_field(
         &mut || {
             surface.stroke(
                 inflate(bounds, -thickness / 2.0),
-                theme::CORNER_RADIUS - thickness / 2.0,
+                painter.metrics.corner_radius - thickness / 2.0,
                 thickness,
                 color,
             );

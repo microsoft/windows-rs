@@ -9,11 +9,12 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f
         scale,
     };
     let mut ids = Ids::default();
-    let mut node = reconcile(None, element.into(), &mut ids, true);
+    let mut node = reconcile(None, element.into(), &mut ids, Scope::DEFAULT);
     crate::layout::measure(&mut node, measured, &fit);
     let mut realize = crate::layout::Realize {
         component: &(),
         ids: &mut ids,
+        metrics: &Metrics::STANDARD,
         fit,
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
@@ -216,7 +217,12 @@ fn wrapped(width: f32) -> Vector2 {
         window: width,
         scale: 1.0,
     };
-    let mut node = reconcile(None, label(LONG).wrap().into(), &mut Ids::default(), true);
+    let mut node = reconcile(
+        None,
+        label(LONG).wrap().into(),
+        &mut Ids::default(),
+        Scope::DEFAULT,
+    );
     crate::layout::measure(&mut node, width, &fit)
 }
 

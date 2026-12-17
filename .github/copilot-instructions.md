@@ -751,6 +751,26 @@ settled contract. Record the outcome here when one is confirmed or replaced:
 | A pointer-only stack (`focusable(false)`) has no role unless it declares one; app spin buttons declare `Role::Button` | Inferring Button from `on_click` on pointer-only stacks | The crate's pointer-only stacks (divider grips, tree chevrons) are not buttons to UIA; a role is a claim the app makes | Most app pointer-only stacks turn out to be buttons |
 | Apps copy the crate's private button recipes (`raised`, `subtle`) into their own style module | Making `controls/mod.rs` recipes public now | Their shape is part of the Theming milestone's tokens and appearance hooks; publishing them first would freeze it | Theming lands, or app copies drift from the stock controls |
 
+Theming (in progress). The root component declares one app-wide `Theme` (`Component::theme`, read
+after each view): a light and a dark `Palette` and one `Metrics`. `Color` roles resolve against the
+palette at paint and `Metric` roles (`ControlHeight`, `ControlPaddingX/Y`, `CornerRadius`,
+`OverlayCornerRadius`) against the metrics at reconcile; stack spacing, padding, corners, and frame
+minimum sizes take either a role or a fixed size. Labels without a size or font use the metrics'
+`font_size` and `font_family`. The stock recipes use the same roles an app can, and
+`tests/themes.rs` covers compact metrics, font size changes by message, a branded palette in both
+modes, and high contrast over it. Text field typography and metrics, and painter chrome (focus
+ring, field underline, selection pill, scrollbar), are not themed yet. Decisions, each a bet:
+
+| Decision | Alternatives considered | Why this one | Reopen if |
+| --- | --- | --- | --- |
+| One app-wide theme from `Component::theme` on the root component, read after each view | `Application::theme` (fixed at startup), a `ViewContext` setter, a theme per window, or a subtree scope (`Rc<Theme>` per node) | Acceptance needs only an app-wide theme switched by a message; the root's state already decides everything else | An app needs two themes at once (a branded panel in a Fluent app, a preview pane) |
+| Sizes are `Metric` roles resolved at reconcile, mirroring `Color` roles resolved at paint | Deferred `themed(\|theme\| ..)` closure elements expanded at reconcile, or a thread-local current theme read by builders | Builders and `From<_> for Element` have no context, so they cannot read a theme; closures allocate per control and expand after list rows take their index keys (`layout.rs` realize, `Ui::current_row`), breaking identity; a thread-local hides the dependency | Controls need a value derived from metrics that no role expresses (sums, ratios), or the role set grows without bound. The name collided with the Task Manager's own `Metric` under glob imports; rename if that recurs |
+| `Palette` has one public field per `Color` role, including chrome colors (focus strokes, field fills, scrollbar thumb, smoke) | Fewer semantic tokens with chrome derived from them | App controls can match the stock chrome exactly; WinUI's theme resources are likewise per-role brushes | Brands find the field list too long to fill and want derivation from a few seeds |
+| High contrast replaces the palette with system colors whatever the theme; metrics still apply | Letting a theme opt out, or a high contrast palette in `Theme` | Users choose high contrast for legibility; WinUI also ignores app colors there | An app has a legitimate reason to style high contrast (a brand-approved contrast theme) |
+| Forcing light or dark means using the same palette for both | A `mode` field on `Theme` | One fewer concept; the title bar still follows the system mode | Apps need the title bar to follow a forced mode |
+| No app-defined roles yet: apps use `Color::Rgba` or the existing roles | `Color::Custom(key)` resolved from an app table in the theme | No app has needed a role that varies with mode beyond the stock set | An app repeats the same per-mode `Rgba` choice in several controls |
+| `Metrics::font_family` is `&'static str` | `String` or `Rc<str>` | Labels compare it per reconcile without allocating | Apps load fonts at run time |
+
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
 lines; startup to idle 0.3 vs 1.2-1.4 s; working set 52 vs 258-283 MB; filter CPU under 8 vs about
@@ -1049,7 +1069,7 @@ Roadmap:
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
-| Theming: public theme tokens and appearance hooks for stock controls (text field chrome, list indicators, scrollbars, and focus rings are fixed in the painter today), with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes | After the above |
+| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles. Next: text field typography and metrics, painter chrome tokens, the acceptance sample | In progress |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |

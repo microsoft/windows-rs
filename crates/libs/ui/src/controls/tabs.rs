@@ -60,7 +60,7 @@ impl From<Tabs> for Element {
                 .padding_xy(12.0, 6.0)
                 .spacing(3.0)
                 .align(Align::Center)
-                .corner_radius(4.0)
+                .corner_radius(Metric::CornerRadius)
                 .selected(selected)
                 .style(Style::new().foreground(foreground))
                 .hover(

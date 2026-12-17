@@ -770,9 +770,9 @@ fn menu_button(text: &'static str, cx: &mut ViewContext<Choices>) -> Popup {
     let items = ACTIONS.iter().enumerate().map(|(index, action)| {
         row()
             .padding_xy(12.0, 6.0)
-            .min_height(32.0)
+            .min_height(Metric::ControlHeight)
             .align(Align::Center)
-            .corner_radius(4.0)
+            .corner_radius(Metric::CornerRadius)
             .hover(Style::new().fill(Color::SubtleFillHover))
             .pressed(Style::new().fill(Color::SubtleFillPressed))
             .on_click(cx.message(ChoicesMessage::Action(index)))
@@ -782,7 +782,7 @@ fn menu_button(text: &'static str, cx: &mut ViewContext<Choices>) -> Popup {
         .width(Length::Fill(1.0))
         .padding(4.0)
         .spacing(2.0)
-        .corner_radius(8.0)
+        .corner_radius(Metric::OverlayCornerRadius)
         .style(
             Style::new()
                 .fill(Color::Surface)

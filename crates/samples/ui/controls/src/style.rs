@@ -1,15 +1,16 @@
 //! Style recipes for the sample's controls. These copy the private recipes windows-ui uses for its
-//! own buttons, since it does not export them.
+//! own buttons, since it does not export them. They use the same theme roles, so they follow the
+//! app's theme as the stock controls do.
 
 use windows_ui::*;
 
 /// The padding, size, and colors of a standard button.
 pub fn raised(stack: Stack) -> Stack {
     stack
-        .padding_xy(11.0, 5.0)
+        .padding_xy(Metric::ControlPaddingX, Metric::ControlPaddingY)
         .align(Align::Center)
-        .min_height(32.0)
-        .corner_radius(4.0)
+        .min_height(Metric::ControlHeight)
+        .corner_radius(Metric::CornerRadius)
         .style(
             Style::new()
                 .fill(Color::ControlFill)
@@ -40,7 +41,7 @@ pub fn raised(stack: Stack) -> Stack {
 /// A transparent part that shows its states, such as a spin button or a calendar day.
 pub fn subtle(stack: Stack) -> Stack {
     stack
-        .corner_radius(4.0)
+        .corner_radius(Metric::CornerRadius)
         .align(Align::Center)
         .justify(Align::Center)
         .style(Style::new().foreground(Color::Text))
@@ -55,9 +56,12 @@ pub fn subtle(stack: Stack) -> Stack {
 
 /// The background and outline of a flyout.
 pub fn surface(stack: Stack) -> Stack {
-    stack.corner_radius(8.0).padding(8.0).style(
-        Style::new()
-            .fill(Color::Surface)
-            .stroke(Color::SurfaceStroke),
-    )
+    stack
+        .corner_radius(Metric::OverlayCornerRadius)
+        .padding(8.0)
+        .style(
+            Style::new()
+                .fill(Color::Surface)
+                .stroke(Color::SurfaceStroke),
+        )
 }

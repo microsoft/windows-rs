@@ -7,8 +7,9 @@ fn text_size(flow: Flow, width: f32) -> Vector2 {
     let mut text = Text::new(String::new(), 0.0);
     text.update(
         PARAGRAPH.to_string(),
-        theme::BODY_SIZE,
+        Metrics::STANDARD.font_size,
         None,
+        Metrics::STANDARD.font_family,
         flow,
         Vec::new(),
     );
@@ -23,8 +24,9 @@ fn labels_wrap_trim_and_clamp_within_their_width() {
     let mut text = Text::new(String::new(), 0.0);
     text.update(
         PARAGRAPH.to_string(),
-        theme::BODY_SIZE,
+        Metrics::STANDARD.font_size,
         None,
+        Metrics::STANDARD.font_family,
         Flow::Ellipsis,
         Vec::new(),
     );
@@ -115,8 +117,9 @@ fn shaped(run: impl FnOnce(&mut Run)) -> (Vector2, Text) {
     let mut text = Text::new(String::new(), 0.0);
     text.update(
         "Hello World".to_string(),
-        theme::BODY_SIZE,
+        Metrics::STANDARD.font_size,
         None,
+        Metrics::STANDARD.font_family,
         Flow::Line,
         vec![styled],
     );
@@ -158,8 +161,9 @@ fn spans_shape_their_range_and_colors_do_not_reshape() {
     }];
     text.update(
         "Hello World".to_string(),
-        theme::BODY_SIZE,
+        Metrics::STANDARD.font_size,
         None,
+        Metrics::STANDARD.font_family,
         Flow::Line,
         recolored.clone(),
     );
@@ -169,8 +173,9 @@ fn spans_shape_their_range_and_colors_do_not_reshape() {
     italic[0].italic = true;
     text.update(
         "Hello World".to_string(),
-        theme::BODY_SIZE,
+        Metrics::STANDARD.font_size,
         None,
+        Metrics::STANDARD.font_family,
         Flow::Line,
         italic,
     );
@@ -607,7 +612,7 @@ fn links_show_their_state_in_color_and_focus() {
         let color = [color.r, color.g, color.b].map(|c| (c * 255.0).round() as u8);
         pixels.iter().filter(|pixel| **pixel == color).count()
     };
-    let palette = &theme::LIGHT;
+    let palette = &Palette::LIGHT;
     let rest = frame(&mut ui);
     assert!(count(&rest, palette.accent_text) > 0);
     assert_eq!(count(&rest, palette.accent_text_hover), 0);

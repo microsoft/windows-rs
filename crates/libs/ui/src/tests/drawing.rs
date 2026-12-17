@@ -297,11 +297,11 @@ fn drawings_repaint_from_each_view_and_resolve_colors_when_painting() {
     ui.queue(false);
     ui.update();
     let [light] = colors(&mut ui, [(100, 100)]);
-    ui.set_palette(theme::DARK);
+    ui.set_appearance(true, None);
     let [dark] = colors(&mut ui, [(100, 100)]);
     let rgb = |color: Rgba| [color.r, color.g, color.b].map(|c| (c * 255.0).round() as u8);
-    assert_eq!(light, rgb(theme::LIGHT.resolve(Color::Text)));
-    assert_eq!(dark, rgb(theme::DARK.resolve(Color::Text)));
+    assert_eq!(light, rgb(Palette::LIGHT.resolve(Color::Text)));
+    assert_eq!(dark, rgb(Palette::DARK.resolve(Color::Text)));
 }
 
 #[test]

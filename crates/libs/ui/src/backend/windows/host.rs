@@ -1158,14 +1158,9 @@ fn high_contrast() -> Option<theme::SystemColors> {
 /// Matches the palette and title bars to the system high contrast theme or app mode.
 fn apply_theme<C: Component>(host: &HostCell<C>) {
     let dark = system_dark();
-    let palette = match high_contrast() {
-        Some(colors) => theme::Palette::high_contrast(colors),
-        None if dark => theme::DARK,
-        None => theme::LIGHT,
-    };
     let hwnds: Vec<HWND> = {
         let mut host = host.borrow_mut();
-        host.ui.set_palette(palette);
+        host.ui.set_appearance(dark, high_contrast());
         host.dark = dark;
         host.natives.iter().map(|native| native.hwnd).collect()
     };

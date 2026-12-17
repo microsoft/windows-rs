@@ -15,7 +15,14 @@ pub(crate) struct Ui<C: Component> {
     executor: Executor,
     ids: Ids,
     pub clipboard: Rc<dyn Clipboard>,
-    palette: theme::Palette,
+    /// The root component's theme as of the last view.
+    theme: Theme,
+    /// Whether the system uses the dark app mode, and its high contrast colors if it is on.
+    dark: bool,
+    high_contrast: Option<theme::SystemColors>,
+    /// The palette roles resolve to: the high contrast colors, or the theme's palette for the
+    /// system mode.
+    palette: Palette,
     /// Whether the system allows animation.
     animate: bool,
     /// The caret blink interval, which new windows start with.
@@ -471,7 +478,10 @@ impl<C: Component> Ui<C> {
             executor: Executor::new(now, waker),
             ids: Ids::default(),
             clipboard: Rc::new(RefCell::new(None::<String>)),
-            palette: theme::LIGHT,
+            theme: Theme::FLUENT,
+            dark: false,
+            high_contrast: None,
+            palette: Palette::LIGHT,
             animate: false,
             blink_interval: None,
             focus_request: RefCell::new(None),
@@ -873,8 +883,20 @@ impl<C: Component> Ui<C> {
         self.windows[w].stale_frame = true;
     }
 
-    /// Selects the colors that roles resolve to.
-    pub fn set_palette(&mut self, palette: theme::Palette) {
+    /// Follows the system app mode and high contrast colors.
+    pub fn set_appearance(&mut self, dark: bool, high_contrast: Option<theme::SystemColors>) {
+        self.dark = dark;
+        self.high_contrast = high_contrast;
+        self.sync_palette();
+    }
+
+    /// Selects the colors that roles resolve to, repainting if they changed.
+    fn sync_palette(&mut self) {
+        let palette = match self.high_contrast {
+            Some(colors) => Palette::high_contrast(colors),
+            None if self.dark => self.theme.dark.clone(),
+            None => self.theme.light.clone(),
+        };
         if self.palette != palette {
             self.palette = palette;
             for window in &mut self.windows {
@@ -1357,7 +1379,12 @@ impl<C: Component> Ui<C> {
         if self.stale_view {
             self.stale_view = false;
             let mut context = ViewContext::new(&self.queue);
-            let element = self.component.as_ref().unwrap().view(&mut context);
+            let component = self.component.as_ref().unwrap();
+            let element = component.view(&mut context);
+            if *component.theme() != self.theme {
+                self.theme = component.theme().clone();
+                self.sync_palette();
+            }
             self.reconcile_windows(element);
         }
         for w in 0..self.windows.len() {
@@ -1430,7 +1457,11 @@ impl<C: Component> Ui<C> {
             ..
         } = data;
         (window.title, window.on_close) = (title, on_close);
-        let mut root = reconcile(window.root.take(), element, &mut self.ids, true);
+        let scope = Scope {
+            enabled: true,
+            metrics: &self.theme.metrics,
+        };
+        let mut root = reconcile(window.root.take(), element, &mut self.ids, scope);
         self.windows[w].sync_modals(&mut root);
         let window = &mut self.windows[w];
         let declared = root.declared_popups();
@@ -1480,6 +1511,7 @@ impl<C: Component> Ui<C> {
             let mut realize = layout::Realize {
                 component: self.component.as_ref().unwrap(),
                 ids: &mut self.ids,
+                metrics: &self.theme.metrics,
                 fit,
             };
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
@@ -1490,7 +1522,11 @@ impl<C: Component> Ui<C> {
                 .and_then(|id| root.find(id))
                 .and_then(|node| Some((node.bounds, node.tooltip.clone()?)));
             window.tip.node = text.map(|(anchor, text)| {
-                let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, true);
+                let scope = Scope {
+                    enabled: true,
+                    metrics: realize.metrics,
+                };
+                let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, scope);
                 let width = theme::TOOLTIP_MAX_WIDTH.min(window.size.x);
                 layout::measure(&mut node, width, &fit);
                 let place = layout::place(anchor, &node, bounds, theme::POPUP_GAP);
@@ -1530,6 +1566,7 @@ impl<C: Component> Ui<C> {
         let painter = paint::Painter {
             surface,
             palette: &self.palette,
+            metrics: &self.theme.metrics,
             input: &window.input,
             text_system: &self.text_system,
             caret: window.blink.visible(),

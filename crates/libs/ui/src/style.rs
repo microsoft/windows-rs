@@ -9,6 +9,8 @@ pub enum Color {
     /// A fixed color with red, green, blue, and alpha components. Fixed colors are drawn as given,
     /// even in high contrast, so prefer roles for text and outlines.
     Rgba(u8, u8, u8, u8),
+    /// The window background.
+    Background,
     Text,
     TextSecondary,
     /// The text of a hovered control, distinct from [Color::Text] only in high contrast.
@@ -42,12 +44,28 @@ pub enum Color {
     /// The outline of recessed controls.
     ControlStrongStroke,
     ControlStrongStrokeDisabled,
-    /// The fill of transparent items, such as menu items, while hovered.
+    /// The fill of a text field.
+    FieldFill,
+    FieldFillHover,
+    FieldFillFocused,
+    /// The outer and inner strokes of the keyboard focus ring.
+    FocusStrokeOuter,
+    FocusStrokeInner,
+    /// A selection in a text field without focus, and the text over it.
+    SelectionInactive,
+    SelectionInactiveText,
+    /// The fill of transparent items, such as menu items and list rows, while hovered.
     SubtleFillHover,
     SubtleFillPressed,
+    /// The fill of a selected list row.
+    SubtleFillSelected,
+    SubtleFillSelectedHover,
+    ScrollbarThumb,
     /// The background of popups and menus.
     Surface,
     SurfaceStroke,
+    /// Dims the window behind a modal overlay.
+    Smoke,
     /// Status colors for icons and marks, such as the glyph of an info bar, and the backgrounds
     /// behind them. In high contrast they are the window text and window colors.
     Attention,
@@ -69,7 +87,7 @@ impl Color {
 
 /// A resolved color with components from 0 to 1 and straight alpha.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Rgba {
+pub struct Rgba {
     pub r: f32,
     pub g: f32,
     pub b: f32,
@@ -94,7 +112,7 @@ impl Rgba {
 
     /// Mixes toward `to` by `t` from 0 to 1. Mixing premultiplied components keeps a fade to or
     /// from transparent at one hue rather than passing through black.
-    pub fn mix(self, to: Self, t: f32) -> Self {
+    pub(crate) fn mix(self, to: Self, t: f32) -> Self {
         let a = self.a + (to.a - self.a) * t;
         if a <= 0.0 {
             return Self { a: 0.0, ..to };
@@ -109,9 +127,9 @@ impl Rgba {
     }
 }
 
-impl theme::Palette {
+impl Palette {
     /// Resolves a color partway through a transition, where a missing color is transparent.
-    pub fn blend(&self, from: Option<Color>, to: Option<Color>, t: f32) -> Option<Rgba> {
+    pub(crate) fn blend(&self, from: Option<Color>, to: Option<Color>, t: f32) -> Option<Rgba> {
         if from == to {
             return to.map(|color| self.resolve(color));
         }
@@ -119,9 +137,11 @@ impl theme::Palette {
         Some(resolve(from).mix(resolve(to), t))
     }
 
+    /// The color a role stands for in this palette.
     pub fn resolve(&self, color: Color) -> Rgba {
         match color {
             Color::Rgba(r, g, b, a) => Rgba::from_rgba8(r, g, b, a),
+            Color::Background => self.background,
             Color::Text => self.text,
             Color::TextSecondary => self.text_secondary,
             Color::TextHover => self.text_hover,
@@ -146,10 +166,21 @@ impl theme::Palette {
             Color::ControlStrokeBottom => self.control_stroke_bottom,
             Color::ControlStrongStroke => self.control_strong_stroke,
             Color::ControlStrongStrokeDisabled => self.control_strong_stroke_disabled,
-            Color::SubtleFillHover => self.row_fill_hover,
-            Color::SubtleFillPressed => self.row_fill_selected,
+            Color::FieldFill => self.field_fill,
+            Color::FieldFillHover => self.field_fill_hover,
+            Color::FieldFillFocused => self.field_fill_focused,
+            Color::FocusStrokeOuter => self.focus_stroke_outer,
+            Color::FocusStrokeInner => self.focus_stroke_inner,
+            Color::SelectionInactive => self.selection_inactive,
+            Color::SelectionInactiveText => self.selection_inactive_text,
+            Color::SubtleFillHover => self.subtle_fill_hover,
+            Color::SubtleFillPressed => self.subtle_fill_pressed,
+            Color::SubtleFillSelected => self.subtle_fill_selected,
+            Color::SubtleFillSelectedHover => self.subtle_fill_selected_hover,
+            Color::ScrollbarThumb => self.scrollbar_thumb,
             Color::Surface => self.surface,
             Color::SurfaceStroke => self.surface_stroke,
+            Color::Smoke => self.smoke,
             Color::Attention => self.attention,
             Color::AttentionBackground => self.attention_background,
             Color::Success => self.success,

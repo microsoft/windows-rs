@@ -140,8 +140,8 @@ impl From<MenuBar> for Element {
             let anchor = row()
                 .padding_xy(12.0, 0.0)
                 .align(Align::Center)
-                .min_height(32.0)
-                .corner_radius(4.0)
+                .min_height(Metric::ControlHeight)
+                .corner_radius(Metric::CornerRadius)
                 .style(Style::new().foreground(Color::Text))
                 .hover(Style::new().fill(Color::SubtleFillHover))
                 .pressed(
@@ -175,7 +175,7 @@ fn content(items: Vec<MenuItem>) -> Element {
     let items = items.into_iter().map(|item| entry(item, indent));
     column()
         .min_width(120.0)
-        .corner_radius(8.0)
+        .corner_radius(Metric::OverlayCornerRadius)
         .style(
             Style::new()
                 .fill(Color::Surface)
@@ -206,10 +206,10 @@ fn entry(mut item: MenuItem, indent: bool) -> Element {
     let mut stack = row()
         .width(Length::Fill(1.0))
         .spacing(12.0)
-        .padding_xy(11.0, 0.0)
+        .padding_xy(Metric::ControlPaddingX, 0.0)
         .align(Align::Center)
-        .min_height(32.0)
-        .corner_radius(4.0)
+        .min_height(Metric::ControlHeight)
+        .corner_radius(Metric::CornerRadius)
         .style(Style::new().foreground(Color::Text))
         .hover(Style::new().fill(Color::SubtleFillHover))
         .pressed(

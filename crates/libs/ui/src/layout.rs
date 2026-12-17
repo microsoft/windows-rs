@@ -277,6 +277,7 @@ pub(crate) fn widest_in_group(node: &mut Node, group: usize, fit: &Fit) -> f32 {
 pub(crate) struct Realize<'a> {
     pub component: &'a dyn Any,
     pub ids: &'a mut Ids,
+    pub metrics: &'a Metrics,
     pub fit: Fit<'a>,
 }
 
@@ -908,7 +909,15 @@ fn arrange_list(
         for row in &mut old {
             release_sessions(row, None);
         }
-        children.extend(reconcile_children(old, elements, realize.ids, enabled));
+        children.extend(reconcile_children(
+            old,
+            elements,
+            realize.ids,
+            Scope {
+                enabled,
+                metrics: realize.metrics,
+            },
+        ));
         list.realized = Some(visible.clone());
     }
 

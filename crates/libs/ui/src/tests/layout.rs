@@ -126,8 +126,9 @@ fn layout_rounds_to_device_pixels_without_losing_content() {
     let flow = Flow::Ellipsis;
     natural.update(
         ROUNDED.to_string(),
-        theme::BODY_SIZE,
+        Metrics::STANDARD.font_size,
         None,
+        Metrics::STANDARD.font_family,
         flow,
         Vec::new(),
     );
