@@ -3,8 +3,6 @@ use crate::{Message, TaskManager};
 use std::rc::Rc;
 use windows_ui::*;
 
-const ROW_HEIGHT: f32 = 32.0;
-
 /// The initial width of each column, by `Column`. They are fixed, as in Task Manager, so that
 /// resizing a column moves the columns after it rather than the ones before.
 pub fn widths() -> [Length; Column::ALL.len()] {
@@ -82,7 +80,7 @@ pub fn table_view(
     let invoked = Rc::clone(&model.rows);
     let row_columns = columns.clone();
     let list = cx
-        .list(rows.len(), ROW_HEIGHT, move |_, index, _| {
+        .list(rows.len(), Metric::ControlHeight, move |_, index, _| {
             let row = &rows[index];
             let cells = shown.iter().map(|&column| {
                 let cell = label(text(&row.item, column));

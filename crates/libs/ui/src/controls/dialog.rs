@@ -107,7 +107,12 @@ impl From<Dialog> for Element {
             .child(
                 column()
                     .spacing(12.0)
-                    .child(label("").size(20.0).span(span(&value.title).bold()).wrap())
+                    .child(
+                        label("")
+                            .size(Metric::SubtitleFontSize)
+                            .span(span(&value.title).bold())
+                            .wrap(),
+                    )
                     .child(value.content),
             )
             .child(buttons)

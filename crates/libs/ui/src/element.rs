@@ -163,7 +163,7 @@ pub(crate) type RowBuilder = Rc<dyn Fn(&dyn Any, usize) -> Element>;
 
 pub(crate) struct ListData {
     pub count: usize,
-    pub row_height: f32,
+    pub row_height: Metric,
     pub rows: RowBuilder,
     pub selected: Option<usize>,
     pub on_select: Option<Callback<usize>>,
@@ -297,7 +297,7 @@ pub(crate) struct GridData {
 pub(crate) struct LabelData {
     pub text: String,
     /// The theme's font size unless set.
-    pub size: Option<f32>,
+    pub size: Option<Metric>,
     pub color: Option<Color>,
     pub font: Option<String>,
     pub flow: Flow,
@@ -970,10 +970,12 @@ pub fn icon(glyph: char) -> Label {
 }
 
 impl Label {
-    /// Sets the font size in device-independent pixels, instead of the theme's. A size that is not
-    /// positive and finite is ignored.
-    pub fn size(mut self, size: f32) -> Self {
-        if size > 0.0 && size.is_finite() {
+    /// Sets the font size, a fixed size in device-independent pixels or a font size role, instead
+    /// of the theme's body size. A fixed size that is not positive and finite is ignored, as is a
+    /// role the theme resolves to zero.
+    pub fn size(mut self, size: impl Into<Metric>) -> Self {
+        let size = size.into();
+        if !matches!(size, Metric::Fixed(size) if !(size > 0.0 && size.is_finite())) {
             self.data.size = Some(size);
         }
         self
@@ -1544,12 +1546,13 @@ impl From<List> for Element {
 }
 
 impl<C: Component> ViewContext<C> {
-    /// Creates a list of `count` rows, each `row_height` device-independent pixels tall. A list
-    /// whose rows have no height shows none.
+    /// Creates a list of `count` rows, each `row_height` tall: a fixed size in device-independent
+    /// pixels or a role such as [`Metric::ControlHeight`]. A list whose rows have no height shows
+    /// none.
     ///
     /// `row` is called during layout for each visible row with the component and the row index.
     /// Rows without a key are identified by their index.
-    pub fn list<F>(&self, count: usize, row_height: f32, row: F) -> List
+    pub fn list<F>(&self, count: usize, row_height: impl Into<Metric>, row: F) -> List
     where
         F: Fn(&C, usize, &Self) -> Element + 'static,
     {
@@ -1558,7 +1561,7 @@ impl<C: Component> ViewContext<C> {
             frame: Frame::default(),
             data: ListData {
                 count,
-                row_height: extent(row_height),
+                row_height: row_height.into(),
                 rows,
                 selected: None,
                 on_select: None,

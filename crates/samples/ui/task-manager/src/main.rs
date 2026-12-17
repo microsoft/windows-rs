@@ -43,6 +43,8 @@ pub struct Options {
     pub cpu_view: CpuView,
     /// Starts on the Processes page.
     pub processes: bool,
+    /// Uses a dense branded theme instead of Fluent.
+    pub dense: bool,
 }
 
 impl Options {
@@ -61,6 +63,7 @@ impl Options {
             exit: false,
             cpu_view: CpuView::default(),
             processes: false,
+            dense: false,
         };
         let mut demo = false;
         let mut processors = 8;
@@ -86,6 +89,7 @@ impl Options {
                 "--exit" => options.exit = true,
                 "--logical" => options.cpu_view = CpuView::Logical,
                 "--processes" => options.processes = true,
+                "--dense" => options.dense = true,
                 other => return Err(format!("Unknown option {other}")),
             }
         }
@@ -160,6 +164,7 @@ struct TaskManager {
     /// Processes that could not be ended.
     failures: Option<String>,
     format: Rc<TextFormat>,
+    theme: Theme,
 }
 
 impl TaskManager {
@@ -191,6 +196,10 @@ impl TaskManager {
 
 impl Component for TaskManager {
     type Message = Message;
+
+    fn theme(&self) -> &Theme {
+        &self.theme
+    }
 
     fn start(&mut self, cx: &mut Context<Self>) {
         self.acquire(Duration::ZERO, cx);
@@ -325,8 +334,12 @@ impl Component for TaskManager {
                 .role(Role::Tab(selected))
                 .name(title)
                 .value(summary.clone())
-                .child(label(title).size(16.0))
-                .child(label(summary).size(12.0).color(Color::TextSecondary))
+                .child(label(title).size(windows_ui::Metric::BodyLargeFontSize))
+                .child(
+                    label(summary)
+                        .size(windows_ui::Metric::CaptionFontSize)
+                        .color(Color::TextSecondary),
+                )
         });
         let status = match (&self.error, self.finished, self.paused) {
             (Some(error), ..) => error.clone(),
@@ -385,7 +398,7 @@ impl Component for TaskManager {
             Page::Processes => column()
                 .width(Length::Fill(1.0))
                 .spacing(8.0)
-                .child(label("Processes").size(28.0))
+                .child(label("Processes").size(windows_ui::Metric::TitleFontSize))
                 .child(toolbar)
                 .child(processes::table_view(
                     &self.model,
@@ -396,7 +409,7 @@ impl Component for TaskManager {
             Page::Details => column()
                 .width(Length::Fill(1.0))
                 .spacing(8.0)
-                .child(label("Details").size(28.0))
+                .child(label("Details").size(windows_ui::Metric::TitleFontSize))
                 .child(toolbar)
                 .child(details::page(
                     self.details.as_ref(),
@@ -485,7 +498,11 @@ fn end(model: &Model, targets: &[ProcessId]) -> Option<String> {
 impl TaskManager {
     fn performance(&self, metric: Metric, toolbar: Stack, cx: &ViewContext<Self>) -> Stack {
         let history = &self.model.history;
-        let caption = |text: &str| label(text).size(12.0).color(Color::TextSecondary);
+        let caption = |text: &str| {
+            label(text)
+                .size(windows_ui::Metric::CaptionFontSize)
+                .color(Color::TextSecondary)
+        };
         let span = self.span.round();
         let overall = metric == Metric::Memory || self.cpu_view == CpuView::Overall;
         let hover = self.hover.filter(|_| overall);
@@ -526,8 +543,12 @@ impl TaskManager {
             .spacing(8.0)
             .child(
                 row()
-                    .child(label(metric.label()).size(28.0).width(Length::Fill(1.0)))
-                    .child(label(metric.summary(history)).size(28.0)),
+                    .child(
+                        label(metric.label())
+                            .size(windows_ui::Metric::TitleFontSize)
+                            .width(Length::Fill(1.0)),
+                    )
+                    .child(label(metric.summary(history)).size(windows_ui::Metric::TitleFontSize)),
             )
             .child(toolbar)
             .child(
@@ -559,7 +580,13 @@ fn main() -> Result<()> {
     };
     let source = Source::open(&options).unwrap_or_else(|error| fail(&error));
     let failed = Rc::new(Cell::new(false));
-    let format = TextFormat::new("Segoe UI", 12.0)
+    let theme = if options.dense {
+        dense_theme()
+    } else {
+        Theme::FLUENT
+    };
+    // The chart's labels are drawn on a canvas, so they take the theme's caption font directly.
+    let format = TextFormat::new(theme.metrics.font_family, theme.metrics.caption_font_size)
         .with_word_wrapping(WordWrapping::NoWrap)
         .with_trimming(Trimming::Character);
     Application::new("Task Manager")
@@ -589,11 +616,43 @@ fn main() -> Result<()> {
             pending: None,
             failures: None,
             format: Rc::new(format),
+            theme,
         })?;
     if failed.get() {
         std::process::exit(1);
     }
     Ok(())
+}
+
+/// A dense style in another brand: compact controls, smaller text, square corners, and a teal
+/// accent in both modes.
+fn dense_theme() -> Theme {
+    let teal = |palette: Palette, text: Rgba| Palette {
+        accent: Rgba::from_rgb8(0x00, 0x80, 0x80),
+        accent_hover: Rgba::from_rgb8(0x00, 0x73, 0x73),
+        accent_pressed: Rgba::from_rgb8(0x00, 0x66, 0x66),
+        accent_text: text,
+        accent_text_hover: text,
+        accent_text_pressed: text,
+        text_on_accent: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
+        ..palette
+    };
+    Theme {
+        light: teal(Palette::LIGHT, Rgba::from_rgb8(0x00, 0x66, 0x66)),
+        dark: teal(Palette::DARK, Rgba::from_rgb8(0x4D, 0xD0, 0xD0)),
+        metrics: Metrics {
+            font_size: 12.0,
+            caption_font_size: 11.0,
+            body_large_font_size: 14.0,
+            subtitle_font_size: 16.0,
+            title_font_size: 20.0,
+            corner_radius: 0.0,
+            overlay_corner_radius: 2.0,
+            control_padding_x: 8.0,
+            field_padding_x: 6.0,
+            ..Metrics::COMPACT
+        },
+    }
 }
 
 fn fail(error: &str) -> ! {

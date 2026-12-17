@@ -41,6 +41,10 @@ pub struct Metrics {
     pub font_family: &'static str,
     /// The font size of labels that do not set one.
     pub font_size: f32,
+    pub caption_font_size: f32,
+    pub body_large_font_size: f32,
+    pub subtitle_font_size: f32,
+    pub title_font_size: f32,
     pub control_height: f32,
     pub control_padding_x: f32,
     pub control_padding_y: f32,
@@ -58,6 +62,10 @@ impl Metrics {
     pub const STANDARD: Self = Self {
         font_family: "Segoe UI",
         font_size: 14.0,
+        caption_font_size: 12.0,
+        body_large_font_size: 18.0,
+        subtitle_font_size: 20.0,
+        title_font_size: 28.0,
         control_height: 32.0,
         control_padding_x: 11.0,
         control_padding_y: 5.0,
@@ -84,6 +92,10 @@ impl Metrics {
             Metric::ControlPaddingY => self.control_padding_y,
             Metric::CornerRadius => self.corner_radius,
             Metric::OverlayCornerRadius => self.overlay_corner_radius,
+            Metric::CaptionFontSize => self.caption_font_size,
+            Metric::BodyLargeFontSize => self.body_large_font_size,
+            Metric::SubtitleFontSize => self.subtitle_font_size,
+            Metric::TitleFontSize => self.title_font_size,
         })
     }
 }
@@ -91,8 +103,9 @@ impl Metrics {
 /// A size, either fixed or a role in the current [`Theme`]'s [`Metrics`].
 ///
 /// Roles are resolved when the view is reconciled, so a control declared with them follows the
-/// theme the root component declares. Stock controls use them for their heights, padding, and
-/// corners; a control built outside the crate can do the same.
+/// theme the root component declares. Stock controls use them for their heights, padding,
+/// corners, and text sizes; a control built outside the crate can do the same. The font sizes
+/// are steps of WinUI's type ramp.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Metric {
     /// A size in device-independent pixels.
@@ -107,6 +120,14 @@ pub enum Metric {
     CornerRadius,
     /// The corners of popups, menus, and dialogs.
     OverlayCornerRadius,
+    /// Text smaller than the body, such as table headers and secondary details.
+    CaptionFontSize,
+    /// Text larger than the body, such as the titles of items in a navigation pane.
+    BodyLargeFontSize,
+    /// The titles of dialogs and sections.
+    SubtitleFontSize,
+    /// The titles of pages.
+    TitleFontSize,
 }
 
 impl From<f32> for Metric {

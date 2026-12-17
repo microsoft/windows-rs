@@ -9,7 +9,6 @@ const PADDING: f32 = 12.0;
 const GAP: f32 = 12.0;
 /// The narrowest width a column can be resized to.
 const MIN_WIDTH: f32 = 24.0;
-const HEADER_HEIGHT: f32 = 32.0;
 /// How far each level of a tree is indented, and the width of the chevron that expands a row.
 const INDENT: f32 = 20.0;
 
@@ -146,7 +145,7 @@ impl TableColumns {
                 row.child(header_cell(column, index, order, on_sort, on_resize))
             })
             .width(Length::Fill(1.0))
-            .height(Length::Fixed(HEADER_HEIGHT))
+            .min_height(Metric::ControlHeight)
             .role(Role::Header)
     }
 }
@@ -180,7 +179,9 @@ fn header_cell(
     on_sort: Option<&Callback<usize>>,
     on_resize: Option<&Callback<(usize, Length)>>,
 ) -> Stack {
-    let text = label(column.header.clone()).size(12.0).ellipsis();
+    let text = label(column.header.clone())
+        .size(Metric::CaptionFontSize)
+        .ellipsis();
     let chevron = order.map(|order| {
         icon(match order {
             SortOrder::Ascending => CHEVRON_UP_GLYPH,

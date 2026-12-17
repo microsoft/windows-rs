@@ -203,7 +203,7 @@ pub fn page(details: Option<&Details>, process: Option<&Process>, live: bool) ->
         (Some(details), Some(process)) => {
             let mut header = column()
                 .spacing(4.0)
-                .child(label(&process.name).size(20.0))
+                .child(label(&process.name).size(Metric::SubtitleFontSize))
                 .child(
                     label(format!(
                         "PID {}  Parent PID {}",

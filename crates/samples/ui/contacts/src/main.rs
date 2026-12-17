@@ -129,7 +129,7 @@ impl Component for Contacts {
             Some(index) => {
                 let contact = &self.contacts[index];
                 detail
-                    .child(label(contact.name.clone()).size(20.0))
+                    .child(label(contact.name.clone()).size(Metric::SubtitleFontSize))
                     .child(label(contact.email.clone()))
                     .child(label(contact.city))
                     .child(
@@ -174,16 +174,20 @@ impl Component for Contacts {
                     .spacing(16.0)
                     .height(Length::Fill(1.0))
                     .child(
-                        cx.list(self.visible.len(), 32.0, |app: &Self, index, _| {
-                            let contact = &app.contacts[app.visible[index]];
-                            row()
-                                .key(contact.id)
-                                .padding(6.0)
-                                .spacing(12.0)
-                                .child(label(contact.name.clone()).width(Length::Fill(1.0)))
-                                .child(label(contact.city).width(Length::Fixed(100.0)))
-                                .into()
-                        })
+                        cx.list(
+                            self.visible.len(),
+                            Metric::ControlHeight,
+                            |app: &Self, index, _| {
+                                let contact = &app.contacts[app.visible[index]];
+                                row()
+                                    .key(contact.id)
+                                    .padding(6.0)
+                                    .spacing(12.0)
+                                    .child(label(contact.name.clone()).width(Length::Fill(1.0)))
+                                    .child(label(contact.city).width(Length::Fixed(100.0)))
+                                    .into()
+                            },
+                        )
                         .width(Length::Fill(1.0))
                         .selected(selected_row)
                         .on_select(cx.callback(Message::Select)),

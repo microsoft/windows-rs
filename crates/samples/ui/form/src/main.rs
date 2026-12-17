@@ -45,7 +45,7 @@ impl Component for Form {
             .padding(24.0)
             .spacing(12.0)
             .align(Align::Center)
-            .cell_span(0, 0, 1, 2, label(greeting).size(28.0))
+            .cell_span(0, 0, 1, 2, label(greeting).size(Metric::TitleFontSize))
             .cell(1, 0, label("Name"))
             .cell(
                 1,

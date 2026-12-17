@@ -75,7 +75,7 @@ impl Component for Circles {
                         column().align(Align::Center).child(
                             label("")
                                 .span(span(format!("{count} circles")).bold())
-                                .size(20.0),
+                                .size(Metric::SubtitleFontSize),
                         ),
                     ),
             )

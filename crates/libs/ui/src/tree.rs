@@ -640,7 +640,10 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         (Kind::Label(data), NodeKind::Label { text, color, links }) => {
             text.update(
                 data.text,
-                data.size.unwrap_or(metrics.font_size),
+                data.size
+                    .map(|size| metrics.resolve(size))
+                    .filter(|size| *size > 0.0)
+                    .unwrap_or(metrics.font_size),
                 data.font,
                 metrics.font_family,
                 data.flow,
@@ -652,7 +655,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         }
         (Kind::List(data), NodeKind::List(list)) => {
             list.count = data.count;
-            list.row_height = data.row_height;
+            list.row_height = metrics.resolve(data.row_height);
             list.rows = data.rows;
             list.selected = data.selected;
             list.on_select = data.on_select;

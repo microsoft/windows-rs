@@ -42,7 +42,7 @@ impl Component for Rows {
                     .child(button("Clear").on_click(cx.message(Message::Clear))),
             )
             .child(
-                cx.list(COUNT, 32.0, |_: &Self, index, _| {
+                cx.list(COUNT, Metric::ControlHeight, |_: &Self, index, _| {
                     row()
                         .padding(6.0)
                         .spacing(12.0)

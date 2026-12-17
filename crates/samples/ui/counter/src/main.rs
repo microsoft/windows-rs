@@ -29,7 +29,7 @@ impl Component for Counter {
         column()
             .padding(24.0)
             .spacing(12.0)
-            .child(label(format!("Count: {}", self.count)).size(28.0))
+            .child(label(format!("Count: {}", self.count)).size(Metric::TitleFontSize))
             .child(
                 row()
                     .spacing(8.0)

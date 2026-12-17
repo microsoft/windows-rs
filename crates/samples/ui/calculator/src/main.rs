@@ -193,7 +193,7 @@ impl Component for Calculator {
         let mut content = grid()
             .columns([Length::Fill(1.0)])
             .rows([Length::Auto, Length::Auto, Length::Fill(1.0)])
-            .cell(0, 0, label("Calculator").size(20.0))
+            .cell(0, 0, label("Calculator").size(Metric::SubtitleFontSize))
             .cell(
                 1,
                 0,

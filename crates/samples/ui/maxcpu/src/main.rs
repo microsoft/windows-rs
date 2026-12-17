@@ -107,7 +107,7 @@ impl Component for MaxCpu {
             .spacing(16.0)
             .child(
                 label("")
-                    .size(20.0)
+                    .size(Metric::SubtitleFontSize)
                     .span(
                         span(format!(
                             "Stressing processors: {} of {}",
@@ -129,7 +129,7 @@ impl Component for MaxCpu {
             )
             .child(
                 label("")
-                    .size(20.0)
+                    .size(Metric::SubtitleFontSize)
                     .span(
                         span(format!(
                             "Memory: {} / {} MB",

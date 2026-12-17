@@ -150,6 +150,10 @@ fn dense_theme() -> Theme {
         dark: teal(Palette::DARK, Rgba::from_rgb8(0x4D, 0xD0, 0xD0)),
         metrics: Metrics {
             font_size: 12.0,
+            caption_font_size: 11.0,
+            body_large_font_size: 14.0,
+            subtitle_font_size: 16.0,
+            title_font_size: 20.0,
             corner_radius: 0.0,
             overlay_corner_radius: 2.0,
             control_padding_x: 8.0,
@@ -160,7 +164,7 @@ fn dense_theme() -> Theme {
 }
 
 fn heading(text: &'static str) -> Label {
-    label(text).size(20.0)
+    label(text).size(Metric::SubtitleFontSize)
 }
 
 /// A section's parts, spaced and aligned as the gallery lays out its sections.

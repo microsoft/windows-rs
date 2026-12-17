@@ -16,11 +16,23 @@ impl Component for Themed {
         &self.theme
     }
 
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let columns = TableColumns::new([table_column("Name", Length::Fill(1.0))]);
+        let row_columns = columns.clone();
+        let list = cx.list(2, Metric::ControlHeight, move |_: &Self, index, _| {
+            row_columns.row([label(format!("Row {index}"))]).into()
+        });
         column()
             .align(Align::Start)
             .child(button("OK").id("button"))
             .child(label("Text").id("label"))
+            .child(label("Title").size(Metric::TitleFontSize).id("title"))
+            .child(
+                table(&columns, list)
+                    .id("table")
+                    .width(Length::Fixed(200.0))
+                    .height(Length::Fixed(100.0)),
+            )
             .child(
                 button("OK")
                     .accent()
@@ -58,6 +70,20 @@ fn bounds(ui: &Ui<Themed>, tag: &str) -> Rect {
 
 fn height(ui: &Ui<Themed>, tag: &str) -> f32 {
     bounds(ui, tag).height()
+}
+
+/// The heights of the table's header line, above its divider, and of its first row.
+fn table_heights(ui: &Ui<Themed>) -> (f32, f32) {
+    let mut found = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if node.tag == Some("table") {
+            found = Some((
+                node.children[0].children[0].bounds.height(),
+                node.children[1].bounds.height(),
+            ));
+        }
+    });
+    found.unwrap()
 }
 
 /// Presents a frame and returns the color at the center of the tagged node, left of any text.
@@ -313,4 +339,36 @@ fn a_session_shaped_in_another_theme_is_shaped_again() {
     ui.queue(FieldsMessage::Area(true));
     ui.update();
     assert_eq!(field_metrics(&mut ui, "area").1, line);
+}
+
+#[test]
+fn font_size_and_row_height_roles_follow_the_theme() {
+    let mut ui = themed(Theme::FLUENT);
+    let title = height(&ui, "title");
+    assert!(title > height(&ui, "label") * 1.5);
+    assert_eq!(table_heights(&ui), (32.0, 32.0));
+
+    ui.queue(Theme {
+        metrics: Metrics {
+            title_font_size: 14.0,
+            caption_font_size: 30.0,
+            ..Metrics::COMPACT
+        },
+        ..Theme::FLUENT
+    });
+    ui.update();
+    present(&mut ui);
+    assert_eq!(height(&ui, "title"), height(&ui, "label"));
+    let (header, row) = table_heights(&ui);
+    // The header's caption text is taller than the compact control height it is at least.
+    assert!(header > 30.0);
+    assert_eq!(row, 24.0);
+
+    ui.queue(Theme {
+        metrics: Metrics::COMPACT,
+        ..Theme::FLUENT
+    });
+    ui.update();
+    present(&mut ui);
+    assert_eq!(table_heights(&ui), (24.0, 24.0));
 }

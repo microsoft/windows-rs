@@ -769,7 +769,11 @@ by a field under another is not shown in the old font. The gallery's "Dense bran
 is the acceptance app: compact metrics, 12 px text, square corners, and a teal accent in both
 modes. Its screenshots showed one missed token (the check box ignored `CornerRadius`, now fixed);
 the remaining fixed sizes are shapes (pills, round thumbs, radio dots) or Fluent chrome.
-Decisions, each a bet:
+Task Manager `--dense` is the second acceptance app. It showed that every sample hard-coded
+WinUI's type ramp (12, 18, 20, 28) and its list row heights, as did the stock dialog title and
+table header, so labels take font size roles (`Label::size(impl Into<Metric>)`), lists take a
+row height role, and the table header is at least `ControlHeight`. Its chart builds its canvas
+`TextFormat` from the theme the app owns. Decisions, each a bet:
 
 | Decision | Alternatives considered | Why this one | Reopen if |
 | --- | --- | --- | --- |
@@ -782,6 +786,10 @@ Decisions, each a bet:
 | `Metrics::font_family` is `&'static str` | `String` or `Rc<str>` | Labels compare it per reconcile without allocating | Apps load fonts at run time |
 | Field padding is `Metrics::field_padding_x/y` fields, not `Metric` roles | Roles, or reusing `ControlPaddingX/Y` | WinUI pads text controls differently from buttons (10,6 vs 11,5); only the crate's field reads them | An app builds its own text-like control and needs to match the field's padding |
 | Painter chrome geometry stays fixed: focus ring (2 + 1 px), field underline (1, focused 2), list selection pill (3x16), scrollbar (12 track, 6 thumb, 24 minimum) | Tokens in `Metrics`, or appearance hooks that replace the painting | The dense branded gallery needed none of them; colors already come from the palette; scrollbar width feeds layout and hit testing in several places | A style needs a different indicator or scrollbar (a thin overlay bar, no pill); then prefer a hook over more tokens |
+| Font sizes are four `Metric` roles (`CaptionFontSize`, `BodyLargeFontSize`, `SubtitleFontSize`, `TitleFontSize`), the WinUI type ramp steps the samples and stock controls use; weight stays per span | Text style roles carrying size and weight, sizes derived from `font_size` by ratio, or a `ViewContext` accessor for the metrics | Stock controls (dialog title, table header) need them and are builders without context; WinUI's ramp steps are not ratios of the body size; samples mix bold and regular titles | A style needs a weight per step, an app needs the other steps (`TitleLarge`, `Display`), or the role set passes the ramp's eight steps |
+| List row heights take a `Metric`; samples use `ControlHeight` | A `RowHeight` role, or a list default | Single-line Fluent rows match the control height (32, compact 24); no app has needed rows and controls to differ | A style needs rows taller or shorter than its controls, as WinUI's 40 px `ListViewItem` is |
+| No `ViewContext` accessor for the metrics; an app reads the theme it owns, as Task Manager does for its chart's `TextFormat` | `ViewContext::metrics()` for values no role expresses | The root component owns the theme, and no derived value has been needed in a view yet | A child component or a control library needs a value derived from the metrics (text drawn in a canvas, a sum of roles) |
+| The table's cell padding and gap stay fixed (12) | `Metric` roles | Column widths include the gap, and dragging it sets the width; the dense Task Manager reads well with them | A dense table needs tighter columns |
 | Theme is about 1.6 KB (two palettes); messages that carry one box it | `Theme` behind an `Rc` | `Component::theme` returns a reference, so only switches clone it | Theme switches show up in a profile |
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
@@ -1082,7 +1090,7 @@ Roadmap:
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
-| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch. Next: an independent review, a second acceptance app (Task Manager in a dense style), and measuring reconcile cost on the stock grid | In progress |
+| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, Task Manager `--dense`. Next: screenshots of Task Manager in both styles, an independent review, and measuring reconcile cost on the stock grid | In progress |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |
