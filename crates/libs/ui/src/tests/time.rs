@@ -368,20 +368,22 @@ fn wheel_glides_with_ease_out_and_accumulates() {
     assert_eq!(list(&ui).offset, 0.0);
     assert!(ui.animating());
 
-    // The glide starts at the next tick, so an idle gap before the wheel is not skipped.
+    // The glide starts at the next tick, so an idle gap before the wheel is not skipped, and its
+    // first step is one frame in, so that frame already moves.
     ui.tick(at(1000));
-    assert_eq!(list(&ui).offset, 0.0);
+    let first = list(&ui).offset;
+    assert!(first > 0.0 && first < 90.0);
     assert_eq!(ui.deadline(), Some(at(1016)));
-    ui.tick(at(1075));
+    ui.tick(at(1059));
     assert_eq!(list(&ui).offset, 78.75);
     assert!(ui.needs_frame(MAIN));
 
     // Another notch extends the target from where the content is.
     wheel(&mut ui, WheelAmount::Lines(-3.0));
-    ui.tick(at(1075));
-    ui.tick(at(1149));
+    ui.tick(at(1059));
+    ui.tick(at(1133));
     assert!(list(&ui).offset > 160.0 && list(&ui).offset < 180.0);
-    ui.tick(at(1225));
+    ui.tick(at(1209));
     assert_eq!(list(&ui).offset, 180.0);
     assert!(!ui.animating());
     assert_eq!(ui.deadline(), None);

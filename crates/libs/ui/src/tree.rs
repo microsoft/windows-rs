@@ -150,9 +150,10 @@ impl Glide {
     pub const FRAME: Duration = Duration::from_millis(16);
 
     /// The offset at `now`, and whether the glide has finished. Ease-out cubic: fast at first,
-    /// so the content responds to the wheel at once.
+    /// so the content responds to the wheel at once. The first step is one frame in, since the
+    /// frame it draws is the first the wheel can change.
     pub fn step(&mut self, now: Instant) -> (f64, bool) {
-        let start = *self.start.get_or_insert(now);
+        let start = *(self.start).get_or_insert(now.checked_sub(Self::FRAME).unwrap_or(now));
         let t = (now - start).as_secs_f64() / Self::DURATION.as_secs_f64();
         if t >= 1.0 {
             return (self.to, true);

@@ -416,8 +416,10 @@ Design rules:
   glides (150 ms ease-out toward a target; chaining uses targets; keyboard, scrollbar, and reveal
   moves are immediate and cancel it), and 83 ms state-style fades on stacks. Animations start at
   the next tick, not the event, and fades store only the from-state, so both ends follow live
-  theme changes. The host follows the system animation setting and keeps presenting while
-  `Ui::animating`; with animation off, everything is immediate.
+  theme changes. A glide's first step is one frame in, so the frame after a notch already moves
+  (an unmoved first frame doubled wheel input-to-pixels latency). The host follows the system
+  animation setting and keeps presenting while `Ui::animating`; with animation off, everything
+  is immediate.
 - The platform contract is `src/backend/mod.rs`: `run`, `spawn_background`, a `TextSystem`,
   `TextLine`, and a `Surface` (fill, stroke, clip, text). Only `src/backend/windows` names
   Canvas, windows-text, windows-threading, or Win32; they are `cfg(windows)` dependencies. The
