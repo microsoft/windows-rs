@@ -2,7 +2,6 @@
 //! a menu of related choices, sharing one outline. Assistive technology sees a group holding a
 //! toggle button and a menu button.
 
-use crate::style::*;
 use windows_ui::*;
 
 pub struct ToggleSplitButton {

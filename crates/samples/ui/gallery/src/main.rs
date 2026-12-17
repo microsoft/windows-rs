@@ -814,27 +814,16 @@ impl Component for Text {
 /// A button that opens a menu, built from `popup` outside the library.
 fn menu_button(text: &'static str, cx: &mut ViewContext<Choices>) -> Popup {
     let items = ACTIONS.iter().enumerate().map(|(index, action)| {
-        row()
-            .padding_xy(12.0, 6.0)
-            .min_height(Metric::ControlHeight)
-            .align(Align::Center)
-            .corner_radius(Metric::CornerRadius)
-            .hover(Style::new().fill(Color::SubtleFillHover))
-            .pressed(Style::new().fill(Color::SubtleFillPressed))
-            .on_click(cx.message(ChoicesMessage::Action(index)))
-            .child(label(*action))
-    });
-    let menu = column()
-        .width(Length::Fill(1.0))
-        .padding(4.0)
-        .spacing(2.0)
-        .corner_radius(Metric::OverlayCornerRadius)
-        .style(
-            Style::new()
-                .fill(Color::Surface)
-                .stroke(Color::SurfaceStroke),
+        subtle(
+            row()
+                .padding_xy(12.0, 6.0)
+                .min_height(Metric::ControlHeight)
+                .align(Align::Center),
         )
-        .children(items);
+        .on_click(cx.message(ChoicesMessage::Action(index)))
+        .child(label(*action))
+    });
+    let menu = surface(column().width(Length::Fill(1.0)).padding(4.0).spacing(2.0)).children(items);
     popup(button(text), menu)
 }
 

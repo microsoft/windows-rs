@@ -2,7 +2,6 @@
 //! close button. It is shown while declared, so closing it means removing it. Assistive technology
 //! reads it when it appears, at once for an error.
 
-use crate::style::*;
 use windows_ui::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,6 +110,8 @@ impl From<InfoBar> for Element {
         if let Some(callback) = value.on_close {
             bar = bar.child(
                 subtle(row())
+                    .align(Align::Center)
+                    .justify(Align::Center)
                     .width(Length::Fixed(32.0))
                     .height(Length::Fixed(32.0))
                     .name("Close")

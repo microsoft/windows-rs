@@ -83,21 +83,15 @@ fn options(
 ) -> Element {
     let items = items.into_iter().enumerate().map(|(index, text)| {
         let selected = selected == Some(index);
-        let item = row()
-            .spacing(8.0)
-            .padding_xy(0.0, Metric::ControlPaddingY)
-            .align(Align::Center)
-            .min_height(Metric::ControlHeight)
-            .corner_radius(Metric::CornerRadius)
-            .style(Style::new().foreground(Color::Text))
-            .hover(Style::new().fill(Color::SubtleFillHover))
-            .pressed(
-                Style::new()
-                    .fill(Color::SubtleFillPressed)
-                    .foreground(Color::TextSecondary),
-            )
-            .child(pill(selected))
-            .child(label(text));
+        let item = subtle(
+            row()
+                .spacing(8.0)
+                .padding_xy(0.0, Metric::ControlPaddingY)
+                .align(Align::Center)
+                .min_height(Metric::ControlHeight),
+        )
+        .child(pill(selected))
+        .child(label(text));
         let item = if selected {
             item.style(
                 Style::new()
@@ -115,14 +109,7 @@ fn options(
                 }
             }))
     });
-    column()
-        .width(Length::Fill(1.0))
-        .corner_radius(Metric::OverlayCornerRadius)
-        .style(
-            Style::new()
-                .fill(Color::Surface)
-                .stroke(Color::SurfaceStroke),
-        )
+    surface(column().width(Length::Fill(1.0)))
         // The padding is inside the scroll view, so it does not clip the items' focus rings.
         .child(
             scroll_view(column().padding(4.0).spacing(2.0).children(items))

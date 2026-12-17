@@ -8,7 +8,6 @@ mod date_picker;
 mod info_bar;
 mod number_box;
 mod split_button;
-mod style;
 
 use date::Date;
 use date_picker::*;

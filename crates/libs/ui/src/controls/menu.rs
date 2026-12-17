@@ -137,20 +137,13 @@ impl MenuBar {
 impl From<MenuBar> for Element {
     fn from(value: MenuBar) -> Self {
         let menus = value.menus.into_iter().map(|(title, items)| {
-            let anchor = row()
-                .padding_xy(12.0, 0.0)
-                .align(Align::Center)
-                .min_height(Metric::ControlHeight)
-                .corner_radius(Metric::CornerRadius)
-                .style(Style::new().foreground(Color::Text))
-                .hover(Style::new().fill(Color::SubtleFillHover))
-                .pressed(
-                    Style::new()
-                        .fill(Color::SubtleFillPressed)
-                        .foreground(Color::TextSecondary),
-                )
-                .disabled(Style::new().foreground(Color::TextDisabled))
-                .child(label(title.clone()));
+            let anchor = subtle(
+                row()
+                    .padding_xy(12.0, 0.0)
+                    .align(Align::Center)
+                    .min_height(Metric::ControlHeight),
+            )
+            .child(label(title.clone()));
             let anchor = pressable(anchor, None)
                 .role(Role::MenuItem(None))
                 .name(title);
@@ -173,14 +166,7 @@ fn content(items: Vec<MenuItem>) -> Element {
         .iter()
         .any(|item| item.icon.is_some() || item.checked.is_some());
     let items = items.into_iter().map(|item| entry(item, indent));
-    column()
-        .min_width(120.0)
-        .corner_radius(Metric::OverlayCornerRadius)
-        .style(
-            Style::new()
-                .fill(Color::Surface)
-                .stroke(Color::SurfaceStroke),
-        )
+    surface(column().min_width(120.0))
         .role(Role::Menu)
         // The padding is inside the scroll view, so it does not clip the items' focus rings.
         .child(
@@ -203,21 +189,14 @@ fn entry(mut item: MenuItem, indent: bool) -> Element {
             .child(line);
         return item.frame.apply(separator);
     }
-    let mut stack = row()
-        .width(Length::Fill(1.0))
-        .spacing(12.0)
-        .padding_xy(Metric::ControlPaddingX, 0.0)
-        .align(Align::Center)
-        .min_height(Metric::ControlHeight)
-        .corner_radius(Metric::CornerRadius)
-        .style(Style::new().foreground(Color::Text))
-        .hover(Style::new().fill(Color::SubtleFillHover))
-        .pressed(
-            Style::new()
-                .fill(Color::SubtleFillPressed)
-                .foreground(Color::TextSecondary),
-        )
-        .disabled(Style::new().foreground(Color::TextDisabled));
+    let mut stack = subtle(
+        row()
+            .width(Length::Fill(1.0))
+            .spacing(12.0)
+            .padding_xy(Metric::ControlPaddingX, 0.0)
+            .align(Align::Center)
+            .min_height(Metric::ControlHeight),
+    );
     if indent {
         let glyph = match item.checked {
             Some(true) => Some(CHECK_GLYPH),

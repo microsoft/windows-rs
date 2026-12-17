@@ -92,32 +92,27 @@ impl From<Dialog> for Element {
             .width(Length::Fill(1.0))
             .child(label(value.close));
         buttons = buttons.child(pressable(close, value.on_close.clone()));
-        let card = column()
-            .padding(24.0)
-            .spacing(24.0)
-            .min_width(320.0)
-            .max_width(548.0)
-            .corner_radius(Metric::OverlayCornerRadius)
-            .style(
-                Style::new()
-                    .fill(Color::Surface)
-                    .stroke(Color::SurfaceStroke)
-                    .foreground(Color::Text),
-            )
-            .child(
-                column()
-                    .spacing(12.0)
-                    .child(
-                        label("")
-                            .size(Metric::SubtitleFontSize)
-                            .span(span(&value.title).bold())
-                            .wrap(),
-                    )
-                    .child(value.content),
-            )
-            .child(buttons)
-            .role(Role::Dialog)
-            .name(value.title);
+        let card = surface(
+            column()
+                .padding(24.0)
+                .spacing(24.0)
+                .min_width(320.0)
+                .max_width(548.0),
+        )
+        .child(
+            column()
+                .spacing(12.0)
+                .child(
+                    label("")
+                        .size(Metric::SubtitleFontSize)
+                        .span(span(&value.title).bold())
+                        .wrap(),
+                )
+                .child(value.content),
+        )
+        .child(buttons)
+        .role(Role::Dialog)
+        .name(value.title);
         let mut modal = modal(card);
         if let Some(callback) = value.on_close {
             modal = modal.on_dismiss(callback);

@@ -4,7 +4,6 @@
 //! and Page Up and Page Down move that day and focus with it.
 
 use crate::date::*;
-use crate::style::*;
 use windows_ui::*;
 
 pub struct DatePicker {
@@ -121,6 +120,8 @@ impl Calendar {
         let month = |months: i32, glyph: char, name: &str| {
             let callback = self.month.clone();
             subtle(row())
+                .align(Align::Center)
+                .justify(Align::Center)
                 .width(Length::Fixed(32.0))
                 .height(Length::Fixed(32.0))
                 .name(name.to_string())
@@ -175,7 +176,7 @@ impl Calendar {
             .on_key(VirtualKey::Down, by(7))
             .on_key(VirtualKey::PageUp, page(-1))
             .on_key(VirtualKey::PageDown, page(1));
-        surface(column().spacing(4.0))
+        surface(column().spacing(4.0).padding(8.0))
             .child(header)
             .child(days)
             .into()
@@ -184,6 +185,8 @@ impl Calendar {
     fn day(&self, date: Date) -> Stack {
         let focused = date == self.focus;
         let mut day = subtle(row())
+            .align(Align::Center)
+            .justify(Align::Center)
             .width(Length::Fill(1.0))
             .height(Length::Fill(1.0))
             .corner_radius(20.0)

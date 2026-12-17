@@ -61,7 +61,8 @@ pub use controls::{
     Button, CheckBox, ComboBox, Dialog, Expander, MenuBar, MenuItem, ProgressBar, RadioButton,
     Slider, SortOrder, Table, TableColumn, TableColumns, Tabs, ToggleSwitch, button, check_box,
     combo_box, context_menu, dialog, expander, menu, menu_bar, menu_item, menu_separator,
-    progress_bar, radio_button, slider, table, table_column, tabs, toggle_switch,
+    progress_bar, radio_button, raised, slider, subtle, surface, table, table_column, tabs,
+    toggle_switch,
 };
 pub use element::{
     Align, Drawing, Element, Frame, Framed, Grid, Image, Key, Label, Length, List, Modal, Popup,

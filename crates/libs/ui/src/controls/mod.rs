@@ -37,8 +37,10 @@ const CHEVRON_DOWN_GLYPH: char = '\u{E70D}';
 const CHEVRON_UP_GLYPH: char = '\u{E70E}';
 const CHEVRON_RIGHT_GLYPH: char = '\u{E76C}';
 
-/// Padding, size, and colors shared by buttons.
-fn raised(stack: Stack) -> Stack {
+/// The padding, size, and colors of a standard button. Recipes such as this one set a stack's
+/// state styles and corners from theme roles, so controls built from them follow the app's
+/// theme; builders called afterwards override what they set.
+pub fn raised(stack: Stack) -> Stack {
     stack
         .padding_xy(Metric::ControlPaddingX, Metric::ControlPaddingY)
         .align(Align::Center)
@@ -70,6 +72,30 @@ fn raised(stack: Stack) -> Stack {
                 .bottom_stroke(Color::ControlStroke)
                 .foreground(Color::TextDisabled),
         )
+}
+
+/// Transparent until hovered or pressed, such as a menu item or a spin button.
+pub fn subtle(stack: Stack) -> Stack {
+    stack
+        .corner_radius(Metric::CornerRadius)
+        .style(Style::new().foreground(Color::Text))
+        .hover(Style::new().fill(Color::SubtleFillHover))
+        .pressed(
+            Style::new()
+                .fill(Color::SubtleFillPressed)
+                .foreground(Color::TextSecondary),
+        )
+        .disabled(Style::new().foreground(Color::TextDisabled))
+}
+
+/// The background, outline, corners, and text color of a popup, menu, or dialog.
+pub fn surface(stack: Stack) -> Stack {
+    stack.corner_radius(Metric::OverlayCornerRadius).style(
+        Style::new()
+            .fill(Color::Surface)
+            .stroke(Color::SurfaceStroke)
+            .foreground(Color::Text),
+    )
 }
 
 /// Makes `stack` respond to input. Without a handler it still takes focus and shows its states,

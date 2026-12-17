@@ -2,7 +2,6 @@
 //! in WinUI. The text being typed is a draft; it is committed on Enter, on a step, and when focus
 //! leaves, and a draft that is not a number is replaced by the last value.
 
-use crate::style::*;
 use windows_ui::*;
 
 pub struct NumberBox {
@@ -85,6 +84,8 @@ impl Component for NumberBox {
             // Spin buttons take the pointer but not focus, so the field keeps it. Without focus
             // they have no role of their own, so they declare one.
             subtle(row())
+                .align(Align::Center)
+                .justify(Align::Center)
                 .width(Length::Fixed(28.0))
                 .height(Length::Fixed(24.0))
                 .focusable(false)
