@@ -210,8 +210,8 @@ pub(crate) struct Input {
 enum WheelTarget {
     /// A list or scroll view, scrolled by a distance.
     Scroll(NodeId, f64),
-    /// A stack with a wheel handler, with its submitted bounds before clipping.
-    Stack(NodeId, Rect),
+    /// An element whose wheel handler used it, with the handler's requests.
+    Handled(Vec<Request>),
 }
 
 type VisualState = (
@@ -319,27 +319,32 @@ impl Input {
 
     /// The innermost viewport under the point that can scroll in the wheel's direction, so the
     /// wheel passes to an outer viewport once an inner one reaches its end, or the innermost
-    /// stack whose wheel handlers take it. The submitted frame decides what is under the
+    /// element whose wheel handler uses it. The submitted frame decides what is under the
     /// pointer; the current offsets decide whether a viewport can move, since wheel events can
     /// arrive faster than frames.
     fn wheel_target(
         &self,
         point: Vector2,
-        amount: WheelAmount,
+        (amount, notches): (WheelAmount, f32),
         axis: Axis,
         ctrl: bool,
         root: &Node,
     ) -> Option<WheelTarget> {
         self.layer().iter().rev().find_map(|target| {
-            if let TargetKind::Wheel {
-                frame,
-                plain,
-                ctrl: takes_ctrl,
-            } = target.kind
-            {
-                let takes = if ctrl { takes_ctrl } else { plain };
-                return (takes && contains(&target.bounds, point))
-                    .then_some(WheelTarget::Stack(target.id, frame));
+            if !contains(&target.bounds, point) {
+                return None;
+            }
+            if let TargetKind::Wheel(frame) = target.kind {
+                let wheel = Wheel {
+                    x: point.x - frame.left,
+                    y: point.y - frame.top,
+                    width: frame.width(),
+                    height: frame.height(),
+                    notches,
+                    amount,
+                    horizontal: axis == Axis::Horizontal,
+                };
+                return wheel_element(root.find(target.id)?, wheel, ctrl).map(WheelTarget::Handled);
             }
             let scroll = match (&target.kind, axis) {
                 (TargetKind::List(list), _) => list.scroll(axis),
@@ -352,9 +357,6 @@ impl Input {
                 },
                 _ => return None,
             };
-            if !contains(&target.bounds, point) {
-                return None;
-            }
             let distance = -match amount {
                 WheelAmount::Lines(lines) => lines as f64 * scroll.line,
                 WheelAmount::Pages(pages) => pages as f64 * scroll.viewport as f64,
@@ -622,22 +624,11 @@ impl Input {
                 ctrl,
             } => {
                 self.alt_alone = false;
-                match self.wheel_target(point, amount, axis, ctrl, root) {
+                match self.wheel_target(point, (amount, notches), axis, ctrl, root) {
                     Some(WheelTarget::Scroll(id, distance)) => {
                         effects.scroll.push((id, axis, Scroll::Wheel(distance)));
                     }
-                    Some(WheelTarget::Stack(id, frame)) => {
-                        let wheel = Wheel {
-                            x: point.x - frame.left,
-                            y: point.y - frame.top,
-                            width: frame.width(),
-                            height: frame.height(),
-                            notches,
-                            amount,
-                            horizontal: axis == Axis::Horizontal,
-                        };
-                        wheel_stack(root, id, ctrl, wheel, effects);
-                    }
+                    Some(WheelTarget::Handled(requests)) => self.apply(requests, root, effects),
                     None => {}
                 }
             }

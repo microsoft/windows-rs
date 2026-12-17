@@ -279,6 +279,7 @@ impl Input {
                         }
                         self.apply(press.into_requests(), root, effects);
                     }
+                    Binding::Wheel(_) => continue,
                 }
                 self.bound_key = true;
                 // The user is using the keyboard, so focus the binding moves, as in a calendar's

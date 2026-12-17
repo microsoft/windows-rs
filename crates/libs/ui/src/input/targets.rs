@@ -145,13 +145,8 @@ pub(crate) enum TargetKind {
         key: char,
         placement: KeyTipPlacement,
     },
-    /// A stack with wheel handlers, with its bounds before clipping and whether it takes the
-    /// wheel without and with Ctrl held. It takes only the wheel.
-    Wheel {
-        frame: Rect,
-        plain: bool,
-        ctrl: bool,
-    },
+    /// An element with wheel handlers, with its bounds before clipping. It takes only the wheel.
+    Wheel(Rect),
 }
 
 impl TargetKind {
@@ -165,7 +160,7 @@ impl TargetKind {
                 | Self::Context
                 | Self::AccessKey { .. }
                 | Self::Hover(_)
-                | Self::Wheel { .. }
+                | Self::Wheel(_)
         )
     }
 }

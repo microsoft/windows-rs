@@ -73,7 +73,9 @@ rather than a history. Rules for working on the crate and its tests are in
   title switch menus: focus moves to the title before the old menu closes, so the new menu
   restores to its own title. Hover switching applies to any `Roving::Popups` group; it takes the
   topmost target at the point, the open popup or a popup layer above it there hides the group,
-  and a press in progress does not switch.
+  and a press in progress does not switch. It stays in core input rather than a hook: it is
+  generic to popup groups, and as a hook it would need pointer moves delivered across popup
+  layers and a request object for them, for one behavior no other control needs.
 - Controls take keys with `Framed::on_key_press(handler)`: the handler gets a `KeyPress` (key,
   modifiers, which child holds focus, popup and list state) and returns whether it used the key.
   Requests it makes (focus a child, open or close a popup, select a row, call a callback) apply
@@ -319,14 +321,17 @@ rather than a history. Rules for working on the crate and its tests are in
   after input and frames, since `WM_SETCURSOR` precedes the move it belongs to and stops during
   capture. A stack with `focusable(false)` takes the pointer but not focus or a UIA role; pressing
   it leaves focus where it is.
-- `Stack::on_hover` and `on_wheel`/`on_ctrl_wheel` let apps observe the pointer without making a
-  stack focusable or pressable. Hover reaches every enabled hover stack under the pointer in the
+- `Stack::on_hover` and `Framed::on_wheel` let apps observe the pointer without making an
+  element focusable or pressable. Hover reaches every enabled hover stack under the pointer in the
   topmost layer, ignoring presses and capture, with positions relative to the stack as last
   presented; it reports Move when the pointer or the stack moves and Leave when it no longer
   contains the pointer. Reports after a submitted frame run under the host borrow, so they queue
-  in `Ui::hovers` and `busy` takes another turn. A wheel stack takes the wheel its Ctrl state
-  declares ahead of the scroll views around it; inner views that can still move take it first,
-  and without a matching handler the wheel passes the stack. `Wheel::notches` is fractional for
+  in `Ui::hovers` and `busy` takes another turn. The wheel goes innermost-first to the enabled
+  elements with wheel handlers and the views that can still move under the pointer. A handler
+  gets a `WheelInput` (the `Wheel` relative to its element, Ctrl) and returns whether it used
+  the wheel; its calls apply only if it did, as with key handlers, so a chart takes Ctrl+wheel
+  and leaves the plain wheel to the scroll view around it. A list or scroll view offers the wheel
+  to its own handlers before scrolling, except over a list's scrollbars. `Wheel::notches` is fractional for
   touchpads, and `Wheel::amount` is the user's lines or pages setting. A stack that is removed,
   disabled, or loses its handler gets Leave through its last handler, so app state kept from
   hover does not go stale. `focusable(true)` makes any stack a Tab stop that a press focuses,
@@ -532,7 +537,7 @@ settled contract. Record the outcome here when one is confirmed or replaced:
 
 | Decision | Alternatives considered | Why this one | Reopen if |
 | --- | --- | --- | --- |
-| Apps build controls from public stacks, labels, styles, and handlers (`Framed` plus `From<_> for Element`), as `controls/` does; no element trait | An element trait with layout, paint, hit testing, and input (GPUI `Element`, iced `Widget`) | The Task Manager chart's hover readout and zoom and the gallery's chips needed only `on_hover`, `on_wheel`, `on_ctrl_wheel`, `focusable(true)`, and `panel`; a trait would expose the retained tree and input internals | A control needs paint or hit testing that a `drawing` inside stacks cannot give, or app controls start repeating the same workaround |
+| Apps build controls from public stacks, labels, styles, and handlers (`Framed` plus `From<_> for Element`), as `controls/` does; no element trait | An element trait with layout, paint, hit testing, and input (GPUI `Element`, iced `Widget`) | The Task Manager chart's hover readout and zoom and the gallery's chips needed only `on_hover`, `on_wheel`, `focusable(true)`, and `panel`; a trait would expose the retained tree and input internals | A control needs paint or hit testing that a `drawing` inside stacks cannot give, or app controls start repeating the same workaround |
 | Custom layout is a narrow `Layout` trait (`panel`): measure and place ordinary children, which keep their own paint, input, focus, and UIA | Leaving layout closed (wrap panel built in), or a full element trait | A wrap panel cannot be built from `view`, which runs before layout; SwiftUI's `Layout` and WinUI's `Panel` overrides are the same split | A layout needs retained state across frames, child-driven invalidation, or focus order other than declaration order |
 | Accessibility comes from a closed `Role` enum plus public hooks (`role`, `name`, `value`, `expanded`, `on_set_value`, `on_click`); patterns derive from the role | App-defined automation providers or pattern traits (WinUI `AutomationPeer`) | UIA control types are a fixed platform set, and every UIA action already reaches an app through the same handlers as input (`tests/access.rs`) | A control needs a pattern behavior the hooks cannot express (a three-state toggle, a settable text value outside text fields), or the roles needed grow without bound |
 | Requests from repeated components target a `FocusHandle` kept in the component's state; string ids stay window-wide for single-instance apps, automation ids, and tests | Ids scoped by an element path (`Context::within(id)` plus wrapping the child's view in that id) | Prior art is per-instance handles (GPUI `FocusHandle`, SwiftUI `FocusState`, Flutter `FocusNode`, React refs, iced `Id::unique`); a path scope repeats the scope string in `view` and `update`, drops a mismatched request silently, and cannot scope list rows; handles generalize `TextSession` targeting | Two ways to address an element (id and handle) confuse apps, or handles kept in models become a burden for large row sets |
@@ -875,13 +880,13 @@ the working tree, on a quiet machine, medians of 3 runs:
 | `Input::key_down` and `Input::event` | 359 and 354 lines | 30 and 106 |
 | Lines in `input/` naming menus, popups, trees, tables, or columns | 125 | 124 |
 | Of those, naming menus, trees, tables, or columns | 50 | 21 |
-| Control-specific `StackProps` fields | 4 (`on_ctrl_wheel`, `expands_row`, `fit_group`, `selected`) | 3 |
-| `size_of::<StackProps>()`, `size_of::<Element>()` | 232, 432 bytes | 232, 432 |
+| Control-specific `StackProps` fields | 4 (`on_ctrl_wheel`, `expands_row`, `fit_group`, `selected`) | 2 |
+| `size_of::<StackProps>()`, `size_of::<Element>()` | 232, 432 bytes | 200, 400 |
 
 The remaining mentions are the OS context-menu request, UIA expand and collapse of tree rows, and
-`KeyPress::tree_item`. The three remaining fields are generic rather than control-specific: a
-measurement group (`fit_group`), Ctrl+wheel input (`on_ctrl_wheel`), and the roving group's
-selected entry (`selected`).
+`KeyPress::tree_item`. The two remaining fields are generic rather than control-specific: a
+measurement group (`fit_group`) and the roving group's selected entry (`selected`). Wheel
+handlers are element bindings beside key bindings, so they add no field.
 
 ## Roadmap
 
@@ -944,7 +949,7 @@ Roadmap:
 | M1-M11b: window, layout, controls, focus, virtualized list, text fields and large documents, IME, time, accessibility (UIA), high contrast, windows and lifecycle, modal dialogs, live posted and `SendInput` fixtures | Done (owned windows later; IME not verified live) |
 | Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
-| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility done: patterns follow the role and public hooks (`role`, `expanded`, `value`, `on_set_value`, `on_click`), and `tests/access.rs` drives an app-built rating, switch, and disclosure through UIA actions. No element trait is needed so far; the remaining limits are the closed role set, listed in the review table for Q3 |
+| Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility done: patterns follow the role and public hooks (`role`, `expanded`, `value`, `on_set_value`, `on_click`), and `tests/access.rs` drives an app-built rating, switch, and disclosure through UIA actions. No element trait is needed so far; the remaining limits are the closed role set, listed in the review table for Q3 |
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. The Task Manager inspector panels use them |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Controls built in `crates/samples/ui/controls`, needing `Stack::on_focus`, `Popup::open`, status roles, `Role::Spinner`, and `Framed::live` (see the extensibility decisions). None used the control-specific options in the review table, and Theming did not need them, so those stay until a second user. Gaps left: per-corner radii and clipping to a rounded outline (split button parts round all corners), a label weight builder (bold needs a span), spin buttons inside a text field's chrome (the number box puts them beside it, since a field cannot hold adornments; a composition gap that Theming did not address). Testing without a window is the `testing` harness (next row) |
 | Component test harness: `windows_ui::testing` for app tests, clicks checked against covers, virtual time | Done; the controls sample's NumberBox, DatePicker, and Order tests use it, and `tests/harness.rs` covers covers and time |

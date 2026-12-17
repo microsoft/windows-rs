@@ -92,8 +92,8 @@ pub enum WheelAmount {
     Pages(f32),
 }
 
-/// Wheel input over a stack, reported to [`Stack::on_wheel`] and [`Stack::on_ctrl_wheel`], with
-/// the pointer's position relative to the stack as last presented.
+/// Wheel input over an element, offered to its [`Framed::on_wheel`] handlers, with the pointer's
+/// position relative to the element as last presented.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wheel {
     pub x: f32,
@@ -108,6 +108,53 @@ pub struct Wheel {
     pub amount: WheelAmount,
     /// Whether the wheel was tilted or rotated with Shift held, which scrolls horizontally.
     pub horizontal: bool,
+}
+
+/// Handles wheel input offered to an element with [`Framed::on_wheel`], returning whether it
+/// used it.
+pub(crate) type WheelHandler = Rc<dyn Fn(&mut WheelInput) -> bool>;
+
+/// Wheel input offered to an element's [wheel handler](Framed::on_wheel), and the calls the
+/// handler makes, which run once it returns `true` and are dropped if it returns `false`.
+pub struct WheelInput {
+    wheel: Wheel,
+    ctrl: bool,
+    requests: Vec<Request>,
+}
+
+impl WheelInput {
+    /// The wheel's movement and the pointer's position over the element.
+    pub fn wheel(&self) -> Wheel {
+        self.wheel
+    }
+
+    /// Whether Ctrl is held.
+    pub fn ctrl(&self) -> bool {
+        self.ctrl
+    }
+
+    /// Calls `callback` with `value` once input handling is done, as the toolkit calls handlers.
+    pub fn call<T: 'static>(&mut self, callback: &Callback<T>, value: T) {
+        let callback = callback.clone();
+        self.requests
+            .push(Request::Call(Box::new(move || callback.call(value))));
+    }
+}
+
+/// Offers the wheel to an element's handlers, last declared first, and returns the requests of
+/// the one that used it.
+pub(super) fn wheel_element(node: &Node, wheel: Wheel, ctrl: bool) -> Option<Vec<Request>> {
+    node.bindings.iter().rev().find_map(|binding| {
+        let Binding::Wheel(handler) = binding else {
+            return None;
+        };
+        let mut input = WheelInput {
+            wheel,
+            ctrl,
+            requests: Vec::new(),
+        };
+        handler(&mut input).then_some(input.requests)
+    })
 }
 
 /// Where a drag started: the press position, the stack's bounds then, and the press count.
@@ -216,26 +263,6 @@ pub(super) fn drag(
 pub(super) fn set_width(node: &Node, width: f32, effects: &mut Effects) {
     if let Some(callback) = node.access.as_ref().and_then(|a| a.on_set_width.clone()) {
         effects.calls.push(Box::new(move || callback.call(width)));
-    }
-}
-
-/// Reports wheel input to a stack's handler for it, without or with Ctrl held.
-pub(super) fn wheel_stack(
-    root: &Node,
-    id: NodeId,
-    ctrl: bool,
-    wheel: Wheel,
-    effects: &mut Effects,
-) {
-    if let Some(NodeKind::Stack(props, _)) = root.find(id).map(|node| &node.kind)
-        && let Some(callback) = if ctrl {
-            &props.on_ctrl_wheel
-        } else {
-            &props.on_wheel
-        }
-    {
-        let callback = callback.clone();
-        effects.calls.push(Box::new(move || callback.call(wheel)));
     }
 }
 
@@ -504,7 +531,7 @@ impl Input {
                 | TargetKind::Context
                 | TargetKind::AccessKey { .. }
                 | TargetKind::Hover(_)
-                | TargetKind::Wheel { .. }
+                | TargetKind::Wheel(_)
                 | TargetKind::Focus => {}
                 TargetKind::TextField { layout, origin } => {
                     let unit = Unit::from_clicks(clicks);

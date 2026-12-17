@@ -240,32 +240,54 @@ fn hover_reports_leaving_when_the_handler_or_its_stack_goes() {
     assert_eq!(change(&mut ui, RemovedMessage::Shown(true)), [at(Move)]);
 }
 
-/// A scroll view around a stack that takes Ctrl+wheel and one that takes the wheel without Ctrl.
+/// A column, which takes the horizontal wheel, around a scroll view of a row that zooms with
+/// Ctrl+wheel and a row that takes the wheel without Ctrl.
 struct Wheels {
-    wheels: Vec<(bool, Wheel)>,
+    wheels: Vec<(&'static str, Wheel)>,
+    // Whether the scroll view itself zooms with Ctrl+wheel.
+    zooms: bool,
 }
 
 impl Component for Wheels {
-    type Message = (bool, Wheel);
+    type Message = (&'static str, Wheel);
 
-    fn update(&mut self, message: (bool, Wheel), _: &mut Context<Self>) {
+    fn update(&mut self, message: (&'static str, Wheel), _: &mut Context<Self>) {
         self.wheels.push(message);
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let report = cx.callback(|message| message);
+        let handler = move |name, takes: fn(&WheelInput) -> bool| {
+            let report = report.clone();
+            move |input: &mut WheelInput| {
+                // Calls made by a handler that then declines the wheel are dropped.
+                input.call(&report, (name, input.wheel()));
+                takes(input)
+            }
+        };
         let content = column()
             .child(
                 row()
                     .height(Length::Fixed(100.0))
-                    .on_ctrl_wheel(cx.callback(|wheel| (true, wheel))),
+                    .on_wheel(handler("zoom", |input| input.ctrl())),
             )
             .child(
                 row()
                     .height(Length::Fixed(100.0))
-                    .on_wheel(cx.callback(|wheel| (false, wheel))),
+                    .on_wheel(handler("plain", |input| !input.ctrl()))
+                    .on_wheel(handler("tilt", |input| {
+                        !input.ctrl() && input.wheel().horizontal
+                    })),
             )
             .child(row().height(Length::Fixed(400.0)));
-        scroll_view(content).height(Length::Fixed(200.0)).into()
+        let mut view = scroll_view(content).height(Length::Fixed(200.0));
+        if self.zooms {
+            view = view.on_wheel(handler("view", |input| input.ctrl()));
+        }
+        column()
+            .child(view)
+            .on_wheel(handler("outer", |input| input.wheel().horizontal))
+            .into()
     }
 }
 
@@ -291,7 +313,10 @@ fn scroll_offset(ui: &Ui<Wheels>) -> f64 {
 
 #[test]
 fn wheel_handlers_take_the_wheel_they_declare_ahead_of_scroll_views() {
-    let mut ui = new_ui(Wheels { wheels: Vec::new() });
+    let mut ui = new_ui(Wheels {
+        wheels: Vec::new(),
+        zooms: false,
+    });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     let zoom = Vector2::new(50.0, 50.0);
@@ -307,30 +332,61 @@ fn wheel_handlers_take_the_wheel_they_declare_ahead_of_scroll_views() {
     assert_eq!(scroll_offset(&ui), 0.0);
 
     send(&mut ui, wheel_event(zoom, 1.0, Axis::Vertical, true));
+    // The handler declared last on an element is tried first.
     send(&mut ui, wheel_event(plain, -0.5, Axis::Horizontal, false));
-    let expected = |ctrl, y, notches, horizontal| {
+    send(&mut ui, wheel_event(plain, -1.0, Axis::Vertical, false));
+    // A wheel that the zoom row and the scroll view decline reaches the column around them.
+    send(&mut ui, wheel_event(zoom, 0.5, Axis::Horizontal, false));
+    let expected = |name, y, height, notches, horizontal| {
         let wheel = Wheel {
             x: 50.0,
             y,
             width: 300.0,
-            height: 100.0,
+            height,
             notches,
             amount: WheelAmount::Lines(notches * 3.0),
             horizontal,
         };
-        (ctrl, wheel)
+        (name, wheel)
     };
     assert_eq!(
         ui.component().wheels,
         [
-            expected(true, 50.0, 1.0, false),
-            expected(false, 50.0, -0.5, true)
+            expected("zoom", 50.0, 100.0, 1.0, false),
+            expected("tilt", 50.0, 100.0, -0.5, true),
+            expected("plain", 50.0, 100.0, -1.0, false),
+            expected("outer", 50.0, 300.0, 0.5, true),
         ]
     );
     assert_eq!(scroll_offset(&ui), 0.0);
 
-    // With Ctrl, the wheel passes the stack that takes it without.
+    // With Ctrl, both rows decline the vertical wheel and the view scrolls.
     send(&mut ui, wheel_event(plain, -1.0, Axis::Vertical, true));
-    assert_eq!(ui.component().wheels.len(), 2);
+    assert_eq!(ui.component().wheels.len(), 4);
     assert_eq!(scroll_offset(&ui), scrolled);
+}
+
+#[test]
+fn a_scroll_views_wheel_handler_comes_before_its_scrolling() {
+    let mut ui = new_ui(Wheels {
+        wheels: Vec::new(),
+        zooms: true,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let plain = Vector2::new(50.0, 150.0);
+
+    // The view could scroll, but its handler takes Ctrl+wheel first, after the rows inside it.
+    send(&mut ui, wheel_event(plain, -1.0, Axis::Vertical, true));
+    let names: Vec<_> = ui
+        .component()
+        .wheels
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    assert_eq!(names, ["view"]);
+    assert_eq!(scroll_offset(&ui), 0.0);
+    send(&mut ui, wheel_event(plain, -1.0, Axis::Vertical, false));
+    assert_eq!(ui.component().wheels.len(), 2);
+    assert_eq!(ui.component().wheels[1].0, "plain");
 }

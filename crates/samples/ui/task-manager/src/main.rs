@@ -619,8 +619,14 @@ impl TaskManager {
             hover,
             &self.format,
         )
-        .on_ctrl_wheel(cx.callback(|wheel: Wheel| Message::Zoom(wheel.notches)))
         .focusable(true);
+        let zoom = cx.callback(Message::Zoom);
+        chart = chart.on_wheel(move |input| {
+            input.ctrl() && {
+                input.call(&zoom, input.wheel().notches);
+                true
+            }
+        });
         for (key, notches) in [
             (VirtualKey::Plus, 1.0),
             (VirtualKey::Add, 1.0),

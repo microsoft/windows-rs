@@ -86,11 +86,13 @@ impl From<u32> for Key {
     }
 }
 
-/// A key binding declared with [`Framed::on_key`] or [`Framed::on_key_press`].
+/// A binding declared with [`Framed::on_key`], [`Framed::on_key_press`], or
+/// [`Framed::on_wheel`].
 #[derive(Clone)]
 pub(crate) enum Binding {
     Shortcut(Shortcut, Callback<()>),
     Handler(KeyHandler),
+    Wheel(WheelHandler),
 }
 
 /// A description of part of the interface, returned from [`Component::view`].
@@ -257,8 +259,6 @@ pub(crate) struct StackProps {
     pub on_drag: Option<Callback<Drag>>,
     pub on_hover: Option<Callback<Hover>>,
     pub on_focus: Option<Callback<bool>>,
-    pub on_wheel: Option<Callback<Wheel>>,
-    pub on_ctrl_wheel: Option<Callback<Wheel>>,
     pub fit_group: Option<usize>,
     pub roving: Option<Roving>,
     pub selected: bool,
@@ -280,8 +280,6 @@ impl StackProps {
             on_drag: None,
             on_hover: None,
             on_focus: None,
-            on_wheel: None,
-            on_ctrl_wheel: None,
             fit_group: None,
             roving: None,
             selected: false,
@@ -548,6 +546,19 @@ pub trait Framed: Sized {
         self
     }
 
+    /// Offers wheel rotation and tilt over the element to `handler`, after the lists, scroll
+    /// views, and handlers inside it and before those around it. On a list or scroll view, the
+    /// handler comes before the element's own scrolling, except over a list's scrollbars. The handler returns `true` if
+    /// it used the wheel, which then goes no further, and `false` to pass it on, so a chart that
+    /// zooms with Ctrl+wheel inside a scroll view leaves the plain wheel to scroll. Like a
+    /// [key handler](Self::on_key_press), it runs as the wheel is handled and calls application
+    /// handlers through [`WheelInput::call`]. On one element, the handler declared last is tried
+    /// first.
+    fn on_wheel(mut self, handler: impl Fn(&mut WheelInput) -> bool + 'static) -> Self {
+        self.frame().bindings.push(Binding::Wheel(Rc::new(handler)));
+        self
+    }
+
     /// Shows `text` in a tooltip after the pointer rests over the element. Pressing, typing, or
     /// scrolling hides it until the pointer leaves. Disabled elements show no tooltip.
     fn tooltip(mut self, text: impl Into<String>) -> Self {
@@ -804,24 +815,6 @@ impl Stack {
     /// Focus that stays while the window is deactivated has not left.
     pub fn on_focus(mut self, callback: Callback<bool>) -> Self {
         self.data.props.on_focus = Some(callback);
-        self
-    }
-
-    /// Sets the handler for wheel rotation and tilt over the stack without Ctrl held. The stack
-    /// takes the wheel ahead of the lists and scroll views around it; those inside it that can
-    /// still scroll take it first. With Ctrl held, the wheel goes to
-    /// [`on_ctrl_wheel`](Self::on_ctrl_wheel) instead, or past the stack if it has none.
-    pub fn on_wheel(mut self, callback: Callback<Wheel>) -> Self {
-        self.data.props.on_wheel = Some(callback);
-        self
-    }
-
-    /// Sets the handler for wheel rotation and tilt over the stack with Ctrl held, as for zoom,
-    /// taking the wheel as [`on_wheel`](Self::on_wheel) does. Without Ctrl, the wheel goes to
-    /// `on_wheel`, or past the stack if it has none, so a zoomable chart in a scroll view still
-    /// lets the wheel scroll.
-    pub fn on_ctrl_wheel(mut self, callback: Callback<Wheel>) -> Self {
-        self.data.props.on_ctrl_wheel = Some(callback);
         self
     }
 

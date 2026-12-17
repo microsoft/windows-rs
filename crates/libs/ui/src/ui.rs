@@ -1928,15 +1928,19 @@ fn collect_targets(
     }
     if node.enabled
         && let NodeKind::Stack(props, _) = &node.kind
+        && props.on_hover.is_some()
     {
-        if props.on_hover.is_some() {
-            push(bounds, TargetKind::Hover(node.bounds));
-        }
-        let (plain, ctrl) = (props.on_wheel.is_some(), props.on_ctrl_wheel.is_some());
-        if plain || ctrl {
-            let frame = node.bounds;
-            push(bounds, TargetKind::Wheel { frame, plain, ctrl });
-        }
+        push(bounds, TargetKind::Hover(node.bounds));
+    }
+    let wheel = node.enabled
+        && node
+            .bindings
+            .iter()
+            .any(|binding| matches!(binding, Binding::Wheel(_)));
+    // A list or scroll view offers the wheel to its handlers before it scrolls, so their targets
+    // follow its own.
+    if wheel && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) {
+        push(bounds, TargetKind::Wheel(node.bounds));
     }
     match &node.kind {
         _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
@@ -1979,6 +1983,9 @@ fn collect_targets(
             } else {
                 push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
             }
+            if wheel {
+                push(bounds, TargetKind::Wheel(node.bounds));
+            }
             if let Some(header) = header {
                 let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
                 collect_targets(header, intersect(band, bounds), targets, scale, row);
@@ -2011,6 +2018,9 @@ fn collect_targets(
                 scrollbar: scroll.scrollbar(),
             };
             push(bounds, TargetKind::Viewport(target));
+            if wheel {
+                push(bounds, TargetKind::Wheel(node.bounds));
+            }
             // The horizontal scrollbar's target covers the content under the viewport.
             collect_targets(&node.children[0], bounds, targets, scale, row);
             let target_x = ScrollTarget {
