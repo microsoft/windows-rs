@@ -173,6 +173,7 @@ pub struct Context<'a, C: Component + ?Sized> {
     focus: &'a RefCell<Option<Mark>>,
     text: &'a RefCell<Vec<TextRequest>>,
     exit: &'a Cell<bool>,
+    activate: &'a Cell<Option<Key>>,
     files: &'a FileRequests,
 }
 
@@ -183,6 +184,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         focus: &'a RefCell<Option<Mark>>,
         text: &'a RefCell<Vec<TextRequest>>,
         exit: &'a Cell<bool>,
+        activate: &'a Cell<Option<Key>>,
         files: &'a FileRequests,
     ) -> Self {
         Self {
@@ -191,6 +193,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             focus,
             text,
             exit,
+            activate,
             files,
         }
     }
@@ -213,6 +216,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             focus: self.focus,
             text: self.text,
             exit: self.exit,
+            activate: self.activate,
             files: self.files,
         }
     }
@@ -221,6 +225,15 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// tasks are dropped, and the window closes without another frame.
     pub fn exit(&self) {
         self.exit.set(true);
+    }
+
+    /// Brings the window declared with [`key`](Window::key) to the foreground once the view is
+    /// up to date, restoring it if it is minimized, so the window may be one this update
+    /// declares. A later request replaces an earlier one, and a request for a key the view does
+    /// not declare is dropped. Windows lets an application take the foreground only while it
+    /// has it, as when handling the user's input; otherwise the window's taskbar button flashes.
+    pub fn activate(&self, key: impl Into<Key>) {
+        self.activate.set(Some(key.into()));
     }
 
     /// Moves keyboard focus to the element with this [id](Framed::id) or

@@ -151,20 +151,23 @@ struct Pair {
     closed: [bool; 2],
 }
 
+#[derive(Clone)]
 enum Pairs {
     Click(usize),
     Close(usize),
     Open(usize),
+    Activate(usize),
 }
 
 impl Component for Pair {
     type Message = Pairs;
 
-    fn update(&mut self, message: Pairs, _: &mut Context<Self>) {
+    fn update(&mut self, message: Pairs, cx: &mut Context<Self>) {
         match message {
             Pairs::Click(index) => self.clicks[index] += 1,
             Pairs::Close(index) => self.closed[index] = true,
             Pairs::Open(index) => self.closed[index] = false,
+            Pairs::Activate(index) => cx.activate(index),
         }
     }
 
@@ -174,7 +177,8 @@ impl Component for Pair {
             window(
                 column()
                     .child(button("Click").on_click(cx.callback(move |()| Pairs::Click(index))))
-                    .child(combo_box(["One", "Two"], Some(0))),
+                    .child(combo_box(["One", "Two"], Some(0)))
+                    .child(button("Other").on_click(cx.message(Pairs::Activate(1 - index)))),
             )
             .key(index)
         }))
@@ -213,6 +217,11 @@ fn a_harness_drives_the_window_it_is_told_to() {
     harness.send(Pairs::Open(1));
     harness.click(Query::name("Click"));
     assert_eq!(harness.component().clicks, [3, 1]);
+
+    // The application activating a window drives it, as on the desktop.
+    harness.click(Query::name("Other"));
+    harness.click(Query::name("Click"));
+    assert_eq!(harness.component().clicks, [3, 2]);
 }
 
 #[test]

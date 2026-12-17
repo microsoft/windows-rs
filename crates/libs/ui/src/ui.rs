@@ -34,6 +34,8 @@ pub(crate) struct Ui<C: Component> {
     selections: Vec<(usize, NodeId)>,
     /// Set by `Context::exit`. No messages, input, or tasks are handled afterward.
     exit: Cell<bool>,
+    /// The key passed to the last `Context::activate` call not yet taken.
+    activation: Cell<Option<Key>>,
     /// File dialogs requested through `Context::choose_file` that the host has not yet taken.
     files: FileRequests,
     windows: Vec<WindowState>,
@@ -512,6 +514,7 @@ impl<C: Component> Ui<C> {
             text_requests: RefCell::default(),
             selections: Vec::new(),
             exit: Cell::new(false),
+            activation: Cell::new(None),
             files: RefCell::default(),
             windows: Vec::new(),
             next_window: 0,
@@ -524,6 +527,7 @@ impl<C: Component> Ui<C> {
             &ui.focus_request,
             &ui.text_requests,
             &ui.exit,
+            &ui.activation,
             &ui.files,
         );
         ui.component.as_mut().unwrap().start(&mut context);
@@ -587,15 +591,6 @@ impl<C: Component> Ui<C> {
         self.windows.iter().map(|window| window.id)
     }
 
-    /// The declared window with a key.
-    #[cfg(feature = "testing")]
-    pub fn keyed(&self, key: Key) -> Option<WindowId> {
-        self.windows
-            .iter()
-            .find(|window| window.key == Some(key))
-            .map(|window| window.id)
-    }
-
     /// Whether the current view declares a window.
     pub fn declares(&mut self, id: WindowId) -> bool {
         self.prepare();
@@ -639,6 +634,17 @@ impl<C: Component> Ui<C> {
             .iter()
             .find(|window| window.key == Some(key))
             .map(|window| window.id)
+    }
+
+    /// Takes the window a `Context::activate` request asks for, once the view is up to date, if
+    /// the view declares it.
+    pub fn take_activation(&mut self) -> Option<WindowId> {
+        let key = self.activation.take()?;
+        if self.exit.get() {
+            return None;
+        }
+        self.prepare();
+        self.window_with_key(key)
     }
 
     /// Ends the app as [`Context::exit`] does, for a close request the view does not handle.
@@ -685,6 +691,7 @@ impl<C: Component> Ui<C> {
                 &self.focus_request,
                 &self.text_requests,
                 &self.exit,
+                &self.activation,
                 &self.files,
             );
             component.update(message, &mut context);
@@ -1404,6 +1411,7 @@ impl<C: Component> Ui<C> {
                 &self.focus_request,
                 &self.text_requests,
                 &self.exit,
+                &self.activation,
                 &self.files,
             );
             self.component
@@ -1414,10 +1422,14 @@ impl<C: Component> Ui<C> {
         }
     }
 
-    /// Whether messages or tasks are waiting for another [`update`](Self::update).
+    /// Whether messages, tasks, or an activation request are waiting for another
+    /// [`update`](Self::update) or frame.
     pub fn busy(&self) -> bool {
         !self.exit.get()
-            && (!self.queue.borrow().is_empty() || self.executor.busy() || !self.reports.is_empty())
+            && (!self.queue.borrow().is_empty()
+                || self.executor.busy()
+                || !self.reports.is_empty()
+                || self.activation.get().is_some())
     }
 
     /// Brings the retained trees and layouts up to date.

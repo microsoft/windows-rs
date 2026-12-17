@@ -121,6 +121,7 @@ impl Component for Workspaces {
         match message {
             Message::Open(index) => {
                 self.workspaces[index].get_or_insert_default();
+                cx.activate(index);
             }
             Message::Close(index) => self.workspaces[index] = None,
             Message::ToggleTheme => {
@@ -218,8 +219,6 @@ mod tests {
         let mut harness = Harness::new(Workspaces::new());
         harness.click(Query::name("Increment"));
         harness.click(Query::name("Open other workspace"));
-
-        harness.window(1usize);
         harness.find(Query::name("Local count: 0"));
         harness.click(Query::name("Increment"));
         harness.click(Query::name("Increment"));
@@ -230,12 +229,14 @@ mod tests {
         harness.window(0usize);
         harness.find(Query::name("Local count: 1"));
         harness.find(Query::name("Use light theme"));
+
+        // Opening a workspace that is already open activates its window.
+        harness.click(Query::name("Open other workspace"));
+        harness.find(Query::name("Local count: 2"));
         harness.send(Message::Close(0));
         assert!(harness.component().workspaces[0].is_none());
 
-        harness.window(1usize);
         harness.click(Query::name("Open other workspace"));
-        harness.window(0usize);
         harness.find(Query::name("Local count: 0"));
     }
 }

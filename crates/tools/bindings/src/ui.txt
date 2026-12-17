@@ -36,6 +36,7 @@
     GCS_CURSORPOS
     GCS_RESULTSTR
     GetActiveWindow
+    IsIconic
     GetCaretBlinkTime
     GetClientRect
     GetClipboardData
@@ -107,11 +108,13 @@
     SM_CXDOUBLECLK
     SM_CYDOUBLECLK
     ShowWindow
+    SetForegroundWindow
     SPI_GETCLIENTAREAANIMATION
     SPI_GETHIGHCONTRAST
     SPI_GETWHEELSCROLLCHARS
     SPI_GETWHEELSCROLLLINES
     SW_HIDE
+    SW_RESTORE
     SWP_FRAMECHANGED
     SWP_NOSIZE
     SYNCHRONIZE

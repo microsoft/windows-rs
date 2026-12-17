@@ -65,6 +65,7 @@ fn frame<C: Component>(host: &Rc<HostCell<C>>, fired: bool) -> Result<window::Ne
     host.borrow_mut().tick();
     settle(host);
     sync_windows(host)?;
+    activate(host);
     show_dialogs(host);
     host.borrow_mut().sync_blink();
     let mut more = false;
@@ -116,6 +117,28 @@ fn sync_windows<C: Component>(host: &Rc<HostCell<C>>) -> Result<()> {
             Some(id) => open(host, id)?,
             None => return Ok(()),
         }
+    }
+}
+
+/// Brings the window a `Context::activate` request asks for to the foreground, restoring it if it
+/// is minimized. Called after the windows are created and without the host borrowed, since
+/// activation sends messages to the windows involved.
+fn activate<C: Component>(host: &HostCell<C>) {
+    let hwnd = {
+        let mut host = host.borrow_mut();
+        let Some(id) = host.ui.take_activation() else {
+            return;
+        };
+        let Some(native) = host.native(id) else {
+            return;
+        };
+        native.hwnd
+    };
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+        _ = SetForegroundWindow(hwnd);
     }
 }
 

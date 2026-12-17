@@ -18,6 +18,8 @@ enum Step {
     Focus(&'static str),
     Main(bool),
     Order(Vec<u64>),
+    /// Opens a document, if any, then asks to activate each window in turn.
+    Activate(Option<u64>, Vec<u64>),
 }
 
 impl Component for App {
@@ -37,6 +39,12 @@ impl Component for App {
             Step::Focus(tag) => cx.focus(tag),
             Step::Main(main) => self.main = main,
             Step::Order(documents) => self.documents = documents,
+            Step::Activate(open, keys) => {
+                self.documents.extend(open);
+                for key in keys {
+                    cx.activate(key);
+                }
+            }
         }
     }
 
@@ -303,4 +311,36 @@ fn session_end_delivers_every_request_after_one_exits() {
     let mut ui = app(&[1, 2]);
     ui.component_mut().exit_on_close = true;
     assert_eq!(ui.end_session(|_| Some(PLACEMENT)).unwrap().closes, [1, 2]);
+}
+
+#[test]
+fn activation_requests_find_the_declared_window_once() {
+    let mut ui = app(&[1]);
+    let one = ui.window_with_key(Key(1)).unwrap();
+    step(&mut ui, Step::Activate(None, vec![1]));
+    // A pending request keeps the host running frames until one applies it.
+    assert!(ui.busy());
+    assert_eq!(ui.take_activation(), Some(one));
+    assert!(!ui.busy());
+    assert_eq!(ui.take_activation(), None);
+
+    // A window the same update declares can be activated, and a later request replaces an
+    // earlier one.
+    ui.queue(Step::Activate(Some(2), vec![1, 2]));
+    ui.update();
+    let two = ui.take_activation();
+    assert_eq!(two, ui.window_with_key(Key(2)));
+    assert!(two.is_some());
+
+    // A key the view does not declare, or no longer declares, is dropped.
+    step(&mut ui, Step::Activate(None, vec![9]));
+    assert_eq!(ui.take_activation(), None);
+    step(&mut ui, Step::Activate(None, vec![2]));
+    step(&mut ui, Step::Close(2));
+    assert_eq!(ui.take_activation(), None);
+
+    // Nothing is activated once the app exits.
+    step(&mut ui, Step::Activate(None, vec![1]));
+    ui.exit();
+    assert_eq!(ui.take_activation(), None);
 }

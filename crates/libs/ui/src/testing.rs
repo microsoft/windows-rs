@@ -35,8 +35,8 @@
 //! ```
 //!
 //! One window is driven at a time: the first declared, or the one chosen with
-//! [`window`](Harness::window). Clipboard contents stay inside the harness, and file dialogs are
-//! not shown.
+//! [`window`](Harness::window) or activated with [`Context::activate`] until it closes. Clipboard
+//! contents stay inside the harness, and file dialogs are not shown.
 
 use super::*;
 use std::fmt;
@@ -57,7 +57,7 @@ pub struct Harness<C: Component> {
     /// The window being driven, once the view declares one.
     window: Option<WindowId>,
     /// The key of the window to drive, or `None` for the first.
-    target: Option<Key>,
+    target: Option<WindowId>,
     size: Vector2,
     scale: f32,
     now: Instant,
@@ -112,8 +112,9 @@ impl<C: Component> Harness<C> {
 
     /// Drives the window declared with `key` from now on, as if the user activated it: the
     /// window driven before loses focus and the pointer, and this one gets focus. Queries and
-    /// input then apply to it until the view stops declaring it; the harness then drives the
-    /// first declared window again.
+    /// input then apply to it until the application activates another window, which the harness
+    /// then drives, or the view stops declaring it, when the harness drives the first declared
+    /// window. A window declared again with the same key is a new window.
     ///
     /// # Panics
     ///
@@ -121,11 +122,9 @@ impl<C: Component> Harness<C> {
     #[track_caller]
     pub fn window(&mut self, key: impl Into<Key>) {
         let key = key.into();
-        assert!(
-            self.ui.keyed(key).is_some(),
-            "the view declares no window with {key:?}"
-        );
-        self.target = Some(key);
+        let id = self.ui.window_with_key(key);
+        assert!(id.is_some(), "the view declares no window with {key:?}");
+        self.target = id;
         self.settle();
     }
 
@@ -524,7 +523,10 @@ impl<C: Component> Harness<C> {
     /// asking for its snapshots. The window driven before, if still declared, loses focus and
     /// the pointer.
     fn follow_window(&mut self) {
-        let mut next = self.target.and_then(|key| self.ui.keyed(key));
+        if let Some(id) = self.ui.take_activation() {
+            self.target = Some(id);
+        }
+        let mut next = self.target.filter(|&id| self.ui.declares(id));
         if next.is_none() {
             self.target = None;
             next = self.ui.windows().next();
