@@ -408,3 +408,103 @@ fn an_invalid_body_font_size_is_the_standard_size() {
         assert_eq!(field_metrics(&mut ui, "field"), field);
     }
 }
+
+#[derive(Clone)]
+enum MenuMessage {
+    Theme(Box<Theme>),
+    Click(u32),
+}
+
+struct Menu {
+    theme: Theme,
+    clicks: Vec<u32>,
+}
+
+impl Component for Menu {
+    type Message = MenuMessage;
+
+    fn update(&mut self, message: MenuMessage, _: &mut Context<Self>) {
+        match message {
+            MenuMessage::Theme(theme) => self.theme = *theme,
+            MenuMessage::Click(click) => self.clicks.push(click),
+        }
+    }
+
+    fn theme(&self) -> &Theme {
+        &self.theme
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let item = |text: &'static str, click, cx: &mut ViewContext<Self>| {
+            button(text)
+                .id(text)
+                .on_click(cx.message(MenuMessage::Click(click)))
+        };
+        column()
+            .align(Align::Start)
+            .child(button("Before").id("before"))
+            .child(popup(
+                button("Open").id("open"),
+                column().child(item("a", 1, cx)).child(item("b", 2, cx)),
+            ))
+            .into()
+    }
+}
+
+fn menu_bounds(ui: &Ui<Menu>, tag: &str) -> Rect {
+    let mut found = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if node.tag == Some(tag) {
+            found = Some(node.bounds);
+        }
+    });
+    found.unwrap()
+}
+
+fn middle(r: Rect) -> Vector2 {
+    Vector2::new((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0)
+}
+
+#[test]
+fn an_open_popup_follows_a_theme_switch() {
+    let mut ui = new_ui(Menu {
+        theme: Theme::FLUENT,
+        clicks: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let open = menu_bounds(&ui, "open");
+    click_at(&mut ui, middle(open));
+    present(&mut ui);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
+    let focused = ui.window(MAIN).input.focused();
+    let (open, a) = (menu_bounds(&ui, "open"), menu_bounds(&ui, "a"));
+    let gap = a.top - open.bottom;
+    ui.access(MAIN).unwrap();
+
+    ui.queue(MenuMessage::Theme(Box::new(Theme {
+        metrics: Metrics::COMPACT,
+        ..Theme::FLUENT
+    })));
+    ui.update();
+    let (tree, _) = present(&mut ui).unwrap();
+
+    // The popup stays open with focus where it was, below its smaller anchor.
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
+    assert_eq!(ui.window(MAIN).input.focused(), focused);
+    let (open, b) = (menu_bounds(&ui, "open"), menu_bounds(&ui, "b"));
+    assert!(open.height() < 32.0, "{open:?}");
+    assert_eq!(b.height(), open.height());
+    assert_eq!(menu_bounds(&ui, "a").top - open.bottom, gap);
+
+    // UIA and the pointer see the new geometry.
+    let node = tree
+        .nodes
+        .iter()
+        .find(|node| node.automation_id == Some("b"))
+        .unwrap();
+    assert_eq!(node.bounds, b);
+    assert_eq!(tree.hit(middle(b)), Some(node.id));
+    click_at(&mut ui, middle(b));
+    assert_eq!(ui.component().clicks, [2]);
+}
