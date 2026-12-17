@@ -124,6 +124,7 @@ pub(crate) enum Kind {
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
     Drawing(Box<dyn Fn(&Draw)>),
+    Responsive(SizeBuilder),
     Window(Box<WindowData>),
     Windows(Vec<WindowData>),
 }
@@ -195,8 +196,14 @@ pub(crate) struct TextFieldData {
     pub session: Option<TextSession>,
 }
 
-/// Builds the row at an index from the component that declared the list.
-pub(crate) type RowBuilder = Rc<dyn Fn(&dyn Any, usize) -> Element>;
+/// Builds content from the component that declared it and an argument known only during layout.
+pub(crate) type Builder<T> = Rc<dyn Fn(&dyn Any, T) -> Element>;
+
+/// Builds the row at an index.
+pub(crate) type RowBuilder = Builder<usize>;
+
+/// Builds content for a size.
+pub(crate) type SizeBuilder = Builder<Vector2>;
 
 pub(crate) struct ListData {
     pub count: usize,
@@ -1709,7 +1716,7 @@ impl<C: Component> ViewContext<C> {
     where
         F: Fn(&C, usize, &Self) -> Element + 'static,
     {
-        let rows = self.rows(row);
+        let rows = self.builder(row);
         List {
             frame: Frame::default(),
             data: ListData {

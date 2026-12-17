@@ -145,14 +145,15 @@ impl<C: Component> ViewContext<C> {
         }
     }
 
-    pub(crate) fn rows<F>(&self, row: F) -> RowBuilder
+    /// Wraps `build` to find this component from the root component during layout.
+    pub(crate) fn builder<T: 'static, F>(&self, build: F) -> Builder<T>
     where
-        F: Fn(&C, usize, &Self) -> Element + 'static,
+        F: Fn(&C, T, &Self) -> Element + 'static,
     {
         let context = self.share();
-        Rc::new(move |root, index| {
+        Rc::new(move |root, argument| {
             let component = (context.state)(root).downcast_ref().unwrap();
-            row(component, index, &context)
+            build(component, argument, &context)
         })
     }
 }

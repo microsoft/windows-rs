@@ -225,8 +225,9 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             }
             measure(&mut node.children[0], available, fit)
         }
-        // Rows are measured when they are realized during arrange.
-        NodeKind::List(_) => Vector2::zero(),
+        // Rows are measured when they are realized during arrange, and responsive content when
+        // it is built for the size it is given.
+        NodeKind::List(_) | NodeKind::Responsive(_) => Vector2::zero(),
         NodeKind::TextField(field) if field.multiline => {
             let width = if available.is_finite() {
                 available
@@ -294,6 +295,8 @@ pub(crate) struct Realize<'a> {
     pub ids: &'a mut Ids,
     pub metrics: &'a Metrics,
     pub fit: Fit<'a>,
+    /// Whether content was built, whose declarations the window then follows.
+    pub built: bool,
 }
 
 /// Places a measured node and its descendants within `bounds`.
@@ -308,6 +311,11 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
 
     if let NodeKind::List(list) = &mut node.kind {
         arrange_list(list, &mut node.children, bounds, node.enabled, realize);
+        return;
+    }
+
+    if let NodeKind::Responsive(state) = &mut node.kind {
+        arrange_responsive(state, &mut node.children, bounds, node.enabled, realize);
         return;
     }
 
@@ -949,6 +957,7 @@ fn arrange_list(
             },
         ));
         list.realized = Some(visible.clone());
+        realize.built = true;
     }
 
     let (_, rows) = list.split_mut(children);

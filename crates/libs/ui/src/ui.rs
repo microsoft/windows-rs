@@ -250,6 +250,29 @@ impl WindowState {
         true
     }
 
+    /// Follows what the tree declares: modal overlays shown or removed, popups declared open or
+    /// closed, and focus moving into popups opened since. Called after each view and after
+    /// layout builds content, such as list rows, whose declarations the view did not have.
+    fn sync_declarations(&mut self) {
+        let mut root = self.root.take().unwrap();
+        self.sync_modals(&mut root);
+        let declared = root.declared_popups();
+        self.root = Some(root);
+        self.sync_declared_popups(&declared);
+        let root = self.root.take().unwrap();
+        for id in std::mem::take(&mut self.opened) {
+            let first = root
+                .find(id)
+                .and_then(Node::popup_content)
+                .and_then(|content| content.focusables().first().copied());
+            if let Some(first) = first {
+                self.input.set_focus(Some((first, 0)));
+            }
+        }
+        self.input.remember(&root);
+        self.root = Some(root);
+    }
+
     /// Follows the modal overlays a new view declares. Focus moves into one that appears, and
     /// returns to where it was when one is removed while focus was inside it. Showing a modal
     /// overlay closes the popups outside it.
@@ -1524,24 +1547,10 @@ impl<C: Component> Ui<C> {
             enabled: true,
             metrics: &self.theme.metrics,
         };
-        let mut root = reconcile(window.root.take(), element, &mut self.ids, scope);
-        self.windows[w].sync_modals(&mut root);
+        let root = reconcile(window.root.take(), element, &mut self.ids, scope);
         let window = &mut self.windows[w];
-        let declared = root.declared_popups();
         window.root = Some(root);
-        window.sync_declared_popups(&declared);
-        let root = window.root.take().unwrap();
-        for id in std::mem::take(&mut window.opened) {
-            let first = root
-                .find(id)
-                .and_then(Node::popup_content)
-                .and_then(|content| content.focusables().first().copied());
-            if let Some(first) = first {
-                window.input.set_focus(Some((first, 0)));
-            }
-        }
-        window.input.remember(&root);
-        window.root = Some(root);
+        window.sync_declarations();
         window.stale_layout = true;
     }
 
@@ -1576,10 +1585,22 @@ impl<C: Component> Ui<C> {
                 ids: &mut self.ids,
                 metrics: &self.theme.metrics,
                 fit,
+                built: false,
             };
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
-            layout::arrange_popups(root, bounds, &mut realize);
+            // Content built during layout declares popups and modal overlays too. Opening one can
+            // build more, such as the rows of a list in it, until nothing new is built.
+            loop {
+                if std::mem::take(&mut realize.built) {
+                    window.sync_declarations();
+                }
+                layout::arrange_popups(window.root.as_mut().unwrap(), bounds, &mut realize);
+                if !realize.built {
+                    break;
+                }
+            }
+            let root = window.root.as_mut().unwrap();
             let text = (window.tip.id)
                 .filter(|_| window.tip.shown)
                 .and_then(|id| root.find(id))

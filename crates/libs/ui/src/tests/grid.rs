@@ -16,6 +16,7 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f
         ids: &mut ids,
         metrics: &Metrics::STANDARD,
         fit,
+        built: false,
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
     node

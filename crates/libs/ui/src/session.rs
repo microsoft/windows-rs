@@ -214,8 +214,9 @@ pub(crate) fn reclaim_sessions(node: &mut Node) {
 }
 
 /// Takes the scroll offset a field adopting another session restores, from the fields whose
-/// nearest enclosing scroll view is the one holding `children`, outside popup content. Every
-/// such request is cleared; the first is returned.
+/// nearest enclosing scroll view is the one holding `children`, outside popup content and content
+/// built during layout (list rows, responsive content), whose fields this scroll view does not
+/// reconcile with. Every such request is cleared; the first is returned.
 pub(crate) fn restored_offset(children: &mut [Node]) -> Option<ScrollOffset> {
     let mut first = None;
     for child in children {
@@ -223,7 +224,7 @@ pub(crate) fn restored_offset(children: &mut [Node]) -> Option<ScrollOffset> {
             NodeKind::TextField(field) => field.restore.take(),
             NodeKind::Scroll(_) => None,
             NodeKind::List(list) if list.header => restored_offset(&mut child.children[..1]),
-            NodeKind::List(_) => None,
+            NodeKind::List(_) | NodeKind::Responsive(_) => None,
             NodeKind::Popup(_) => restored_offset(&mut child.children[..1]),
             _ => restored_offset(&mut child.children),
         };

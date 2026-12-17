@@ -508,3 +508,88 @@ fn raised_popups_cast_shadows_outside_their_bounds_except_in_high_contrast() {
     click_at(&mut ui, Vector2::new(50.0, 20.0));
     assert_eq!(colors(&mut ui, points), [[0xFF; 3]; 3]);
 }
+
+/// A list whose row declares a popup and, optionally, a modal overlay.
+struct RowPopup {
+    open: bool,
+    modal: bool,
+}
+
+impl Component for RowPopup {
+    type Message = bool;
+
+    fn update(&mut self, open: bool, _: &mut Context<Self>) {
+        self.open = open;
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(1, 40.0, |this: &Self, _, cx| {
+            let mut row = column()
+                .child(popup(anchor(), button("Inside")).open(this.open, cx.callback(|open| open)));
+            if this.modal {
+                row = row.child(modal(button("Modal")));
+            }
+            row.into()
+        })
+        .height(Length::Fill(1.0))
+        .width(Length::Fill(1.0))
+        .into()
+    }
+}
+
+#[test]
+fn rows_built_during_layout_open_the_popups_and_modals_they_declare() {
+    let mut ui = new_ui(RowPopup {
+        open: false,
+        modal: false,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let opened = |ui: &Ui<RowPopup>| {
+        let mut open = Vec::new();
+        ui.root(MAIN).visit(&mut |node| {
+            if let NodeKind::Popup(state) = &node.kind {
+                open.push(state.open);
+            }
+        });
+        open
+    };
+    let focused = |ui: &Ui<RowPopup>| {
+        let id = ui.window(MAIN).input.focused()?;
+        Some(label_of(ui.root(MAIN).find(id).unwrap()))
+    };
+
+    key(&mut ui, VirtualKey::Tab, false);
+    present(&mut ui);
+    assert_eq!(focused(&ui).as_deref(), Some("Open"));
+
+    // The row is built after the view, in the same frame, and its popup opens with focus.
+    ui.queue(true);
+    ui.update();
+    present(&mut ui);
+    assert_eq!(opened(&ui), [true]);
+    assert_eq!(focused(&ui).as_deref(), Some("Inside"));
+
+    // Declaring it closed returns focus to the anchor.
+    ui.queue(false);
+    ui.update();
+    present(&mut ui);
+    assert_eq!(opened(&ui), [false]);
+    assert_eq!(focused(&ui).as_deref(), Some("Open"));
+
+    // A modal overlay a row declares takes focus, and the popup outside it stays closed.
+    ui.component_mut().modal = true;
+    ui.queue(true);
+    ui.update();
+    present(&mut ui);
+    assert_eq!(opened(&ui), [false, true]);
+    assert_eq!(focused(&ui).as_deref(), Some("Modal"));
+
+    // Removing it returns focus to where it was.
+    ui.component_mut().modal = false;
+    ui.queue(false);
+    ui.update();
+    present(&mut ui);
+    assert_eq!(opened(&ui), [false]);
+    assert_eq!(focused(&ui).as_deref(), Some("Open"));
+}

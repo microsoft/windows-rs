@@ -55,6 +55,8 @@ pub(crate) enum NodeKind {
     },
     /// The callback that paints a drawing.
     Drawing(DrawingState),
+    /// Content built during layout for the size given, as its only child once built.
+    Responsive(ResponsiveState),
 }
 
 pub(crate) struct DrawingState {
@@ -355,6 +357,7 @@ impl NodeKind {
                 | (Self::Popup(_), Kind::Popup(_))
                 | (Self::Image { .. }, Kind::Image(..))
                 | (Self::Drawing(_), Kind::Drawing(_))
+                | (Self::Responsive(_), Kind::Responsive(_))
         )
     }
 }
@@ -617,6 +620,10 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
                     draw: Box::new(|_| {}),
                     retained: Retained::default(),
                 }),
+                Kind::Responsive(build) => NodeKind::Responsive(ResponsiveState {
+                    build: Rc::clone(build),
+                    built: None,
+                }),
                 Kind::Window(_) | Kind::Windows(_) => {
                     panic!("a window must be the root of a view")
                 }
@@ -761,6 +768,12 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
             state.draw = new_draw;
             state.retained.declared.set(true);
         }
+        // The content is built during layout, when the size is known. The existing content is
+        // kept so the new content can reuse it.
+        (Kind::Responsive(build), NodeKind::Responsive(state)) => {
+            state.build = build;
+            state.built = None;
+        }
         _ => unreachable!(),
     }
 
@@ -821,7 +834,8 @@ impl Node {
                 | NodeKind::Scroll(_)
                 | NodeKind::Popup(_)
                 | NodeKind::Image { .. }
-                | NodeKind::Drawing(_) => false,
+                | NodeKind::Drawing(_)
+                | NodeKind::Responsive(_) => false,
             }
     }
 

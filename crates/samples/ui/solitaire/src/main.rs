@@ -16,9 +16,10 @@ const THEME: Theme = Theme {
     metrics: Metrics::STANDARD,
 };
 
-/// Places each child of the board at its position on the felt, at its own size. Later children
-/// are drawn over earlier ones and take the press where they overlap.
+/// Places each child of the board at its design position times `scale`, at its own size. Later
+/// children are drawn over earlier ones and take the press where they overlap.
 struct Board {
+    scale: f32,
     positions: Vec<(f32, f32)>,
 }
 
@@ -27,15 +28,21 @@ impl Layout for Board {
         for index in 0..children.len() {
             children.measure(index, f32::INFINITY);
         }
-        Vector2::new(BOARD_W, BOARD_H)
+        Vector2::new(BOARD_W, BOARD_H) * self.scale
     }
 
     fn arrange(&self, _: Vector2, children: &mut Arrange) {
         for (index, &(x, y)) in self.positions.iter().enumerate() {
             let size = children.desired(index);
+            let (x, y) = (x * self.scale, y * self.scale);
             children.place(index, Rect::from_xywh(x, y, size.x, size.y));
         }
     }
+}
+
+/// The scale that fits the whole board in `size`, as a viewbox would.
+fn fit(size: Vector2) -> f32 {
+    (size.x / BOARD_W).min(size.y / BOARD_H)
 }
 
 #[derive(Clone)]
@@ -55,7 +62,7 @@ impl Solitaire {
         }
     }
 
-    fn board(&self, cx: &ViewContext<Self>) -> Element {
+    fn board(&self, scale: f32, cx: &ViewContext<Self>) -> Element {
         let game = &self.game;
         let click = |click| cx.message(Message::Click(click));
         let mut positions = Vec::new();
@@ -75,7 +82,7 @@ impl Solitaire {
                 100,
                 pile_x(0),
                 TOP_ROW_Y,
-                card::slot(glyph, SLOT_TEXT, name, click(Click::Stock)),
+                card::slot(scale, glyph, SLOT_TEXT, name, click(Click::Stock)),
             );
         }
         if game.waste.is_empty() {
@@ -83,7 +90,13 @@ impl Solitaire {
                 101,
                 pile_x(1),
                 TOP_ROW_Y,
-                card::slot("\u{B7}", SLOT_TEXT, "Empty waste", click(Click::Waste)),
+                card::slot(
+                    scale,
+                    "\u{B7}",
+                    SLOT_TEXT,
+                    "Empty waste",
+                    click(Click::Waste),
+                ),
             );
         }
         for (f, foundation) in game.foundations.iter().enumerate() {
@@ -99,7 +112,13 @@ impl Solitaire {
                     110 + f as u64,
                     foundation_x(f),
                     TOP_ROW_Y,
-                    card::slot(suit.symbol(), color, &name, click(Click::Foundation(f))),
+                    card::slot(
+                        scale,
+                        suit.symbol(),
+                        color,
+                        &name,
+                        click(Click::Foundation(f)),
+                    ),
                 );
             }
         }
@@ -111,6 +130,7 @@ impl Solitaire {
                     pile_x(p),
                     TABLEAU_Y,
                     card::slot(
+                        scale,
                         "K",
                         Color::rgb(180, 200, 180),
                         &name,
@@ -123,7 +143,7 @@ impl Solitaire {
         for placement in board_cards(game) {
             let on_click = (!placement.covered).then(|| click(placement.click));
             let element = if !placement.face_up {
-                let back = card::back(on_click);
+                let back = card::back(scale, on_click);
                 if placement.click == Click::Stock && !placement.covered {
                     back.name("Stock")
                 } else {
@@ -137,12 +157,12 @@ impl Solitaire {
                 } else {
                     Mark::None
                 };
-                card::face(placement.card, mark, on_click)
+                card::face(scale, placement.card, mark, on_click)
             };
             add(card_key(placement.card), placement.x, placement.y, element);
         }
 
-        panel(Board { positions }).children(children).into()
+        panel(Board { scale, positions }).children(children).into()
     }
 }
 
@@ -172,10 +192,14 @@ impl Component for Solitaire {
             .style(Style::new().fill(FELT))
             .child(header)
             .child(
-                column()
-                    .width(Length::Fill(1.0))
-                    .align(Align::Center)
-                    .child(self.board(cx)),
+                cx.responsive(|this: &Self, size, cx| {
+                    column()
+                        .align(Align::Center)
+                        .child(this.board(fit(size), cx))
+                        .into()
+                })
+                .width(Length::Fill(1.0))
+                .height(Length::Fill(1.0)),
             )
             .into()
     }
@@ -228,6 +252,25 @@ mod tests {
         harness.find(Query::name(&top.name()));
         assert!(harness.try_find(Query::name("Empty waste")).is_none());
         harness.find(Query::name("Moves: 1    Stock: 23    Waste: 1"));
+    }
+
+    #[test]
+    fn the_board_scales_to_fit_the_window() {
+        let harness = Harness::new(Solitaire::new(42));
+        let header = harness.find(Query::name("New Game")).bounds().bottom;
+        let stock = harness.find(Query::name("Stock")).bounds();
+        let scale = fit(Vector2::new(800.0, 600.0 - header - 8.0));
+        assert!((stock.width() - CARD_W * scale).abs() < 1.0);
+
+        // A window twice as tall and wide fits a board twice the size of the room below the
+        // header, and a press still reaches the scaled card.
+        let mut harness = harness.size(1600.0, 1200.0);
+        let larger = harness.find(Query::name("Stock")).bounds();
+        let scale = fit(Vector2::new(1600.0, 1200.0 - header - 8.0));
+        assert!((larger.width() - CARD_W * scale).abs() < 1.0);
+        assert!(larger.width() > stock.width() * 1.9);
+        harness.click(Query::name("Stock"));
+        assert_eq!(harness.component().game.waste.len(), 1);
     }
 
     #[test]

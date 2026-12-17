@@ -338,7 +338,7 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             let (old, new) = inherited.foreground;
             inherited.foreground = (from.foreground.unwrap_or(old), to.foreground.unwrap_or(new));
         }
-        NodeKind::Grid(_) | NodeKind::Panel(_) => {
+        NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {
             if !node.enabled && inherited.interaction != Interaction::Disabled {
                 inherited.interaction = Interaction::Disabled;
                 inherited.from = Interaction::Disabled;

@@ -734,6 +734,47 @@ fn a_field_in_a_popup_leaves_the_scroll_view_beneath_it() {
     }
 }
 
+/// A field with a session in responsive content, inside a scroll view.
+struct Fitted {
+    session: TextSession,
+}
+
+impl Component for Fitted {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let content = cx
+            .responsive(|this: &Self, _, _| text_field("").session(&this.session).into())
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(40.0));
+        let scrolled = column()
+            .child(row().height(Length::Fixed(300.0)))
+            .child(content)
+            .child(row().height(Length::Fixed(300.0)));
+        scroll_view(scrolled).height(Length::Fixed(100.0)).into()
+    }
+}
+
+#[test]
+fn a_field_built_during_layout_leaves_the_scroll_view_where_it_is() {
+    let mut ui = new_ui(Fitted {
+        session: TextSession::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    wheel_at(&mut ui, Vector2::new(10.0, 10.0), -3.0);
+    let scrolled = scroll_offset(&ui);
+    assert!(scrolled > 0.0);
+
+    // A view that changes nothing on the page keeps the scroll offset.
+    ui.queue(());
+    ui.update();
+    present(&mut ui);
+    assert_eq!(scroll_offset(&ui), scrolled);
+}
+
 /// Rows of fields, each with its own session, reconciled during layout.
 struct Rows {
     texts: Vec<Rope>,
