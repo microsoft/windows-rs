@@ -9,13 +9,15 @@ struct Finder {
     /// Keeps the value when the text area reports a change.
     reject: bool,
     selections: Vec<Range<usize>>,
+    /// The last selection reported, with its direction.
+    last: Option<TextSelection>,
     changes: usize,
 }
 
 #[derive(Clone)]
 enum FinderMessage {
     Changed(Rope),
-    Selected(Range<usize>),
+    Selected(TextSelection),
     Select(&'static str, Range<usize>),
     Replace(Vec<Range<usize>>, &'static str),
     Set(&'static str),
@@ -32,7 +34,10 @@ impl Component for Finder {
                     self.value = value;
                 }
             }
-            FinderMessage::Selected(range) => self.selections.push(range),
+            FinderMessage::Selected(selection) => {
+                self.selections.push(selection.range());
+                self.last = Some(selection);
+            }
             FinderMessage::Select(id, range) => cx.select_text(id, range),
             FinderMessage::Replace(ranges, text) => cx.replace_text("editor", ranges, text),
             FinderMessage::Set(value) => self.value = value.into(),
@@ -56,6 +61,7 @@ fn finder(value: &str) -> Ui<Finder> {
         value: value.into(),
         reject: false,
         selections: Vec::new(),
+        last: None,
         changes: 0,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
@@ -289,6 +295,38 @@ fn on_select_reports_input_once_per_change_and_not_declarations() {
     request(&mut ui, FinderMessage::Set(""));
     assert_eq!(editor(&mut ui).selection(), 0..0);
     assert_eq!(ui.component().selections, [0..3, 1..1]);
+}
+
+#[test]
+fn on_select_reports_the_caret_of_a_backward_selection() {
+    let mut ui = finder("abc");
+    focus_editor(&mut ui);
+    key(&mut ui, VirtualKey::End, false);
+    key(&mut ui, VirtualKey::Left, true);
+    key(&mut ui, VirtualKey::Left, true);
+    let last = ui.component().last.unwrap();
+    assert_eq!((last.anchor, last.caret), (3, 1));
+    assert_eq!(last.range(), 1..3);
+
+    // Reversing direction through the anchor keeps it.
+    key(&mut ui, VirtualKey::Right, true);
+    key(&mut ui, VirtualKey::Right, true);
+    key(&mut ui, VirtualKey::Right, true);
+    assert_eq!(
+        ui.component().last,
+        Some(TextSelection {
+            anchor: 3,
+            caret: 3
+        })
+    );
+    key(&mut ui, VirtualKey::Home, true);
+    assert_eq!(
+        ui.component().last,
+        Some(TextSelection {
+            anchor: 3,
+            caret: 0
+        })
+    );
 }
 
 #[test]

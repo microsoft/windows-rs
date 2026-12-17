@@ -603,6 +603,11 @@ impl Document {
         self.font
     }
 
+    /// Whether the lines wrap at the document's width.
+    pub fn wraps(&self) -> bool {
+        self.wrap
+    }
+
     /// Whether part of the text is not measured yet, so its height is estimated.
     pub fn pending(&self) -> bool {
         self.measured.borrow().end < self.text.len()

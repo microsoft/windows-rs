@@ -223,11 +223,13 @@ pub(crate) struct FieldState {
     /// The theme's font and spacing for fields.
     style: FieldStyle,
     pub on_change: Option<Callback<Rope>>,
-    pub on_select: Option<Callback<Range<usize>>>,
+    pub on_select: Option<Callback<TextSelection>>,
     /// The selection last reported to `on_select`.
-    reported: Range<usize>,
-    /// Whether the field wraps, grows with its lines, and accepts newlines.
+    reported: TextSelection,
+    /// Whether the field grows with its lines and accepts newlines.
     pub multiline: bool,
+    /// Whether a multi-line field wraps its lines at `wrap`.
+    pub wraps: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
     pub scroll: f32,
     /// The layout drawn by the last paint, for hit testing once the frame is submitted.
@@ -258,7 +260,7 @@ pub(crate) struct FieldState {
     /// earlier field takes it.
     resumes: bool,
     /// The offset for the enclosing scroll view, after adopting another session.
-    pub restore: Option<f64>,
+    pub restore: Option<ScrollOffset>,
     /// Changes when the field switches sessions, so the IME discards a composition.
     pub generation: u64,
 }
@@ -269,7 +271,7 @@ pub(crate) struct Editing {
     anchor: usize,
     caret: usize,
     upstream: bool,
-    reported: Range<usize>,
+    reported: TextSelection,
     scroll: f32,
     wrap: f32,
     column: Option<f32>,
@@ -281,7 +283,7 @@ pub(crate) struct Editing {
     display: Option<Rc<Document>>,
     stale: bool,
     /// The offset of the enclosing scroll view when the state was released.
-    outer: Option<f64>,
+    outer: Option<ScrollOffset>,
     /// Whether `display` was laid out for a multi-line field.
     multiline: bool,
 }
@@ -293,7 +295,7 @@ impl Default for Editing {
             anchor: 0,
             caret: 0,
             upstream: false,
-            reported: 0..0,
+            reported: TextSelection::default(),
             scroll: 0.0,
             wrap: f32::INFINITY,
             column: None,
@@ -356,8 +358,9 @@ impl FieldState {
             style: FieldStyle::of(&Metrics::STANDARD),
             on_change: None,
             on_select: None,
-            reported: 0..0,
+            reported: TextSelection::default(),
             multiline: false,
+            wraps: true,
             scroll: 0.0,
             painted: None,
             access: RefCell::default(),
@@ -392,6 +395,7 @@ impl FieldState {
             on_select: _,
             reported,
             multiline: _,
+            wraps: _,
             scroll,
             painted: _,
             access: _,
@@ -453,7 +457,7 @@ impl FieldState {
 
     /// Returns the state to the session the field holds, with the offset of the enclosing
     /// scroll view, leaving the field with an empty state.
-    pub fn release(&mut self, outer: Option<f64>) {
+    pub fn release(&mut self, outer: Option<ScrollOffset>) {
         if !self.holds {
             return;
         }
@@ -532,7 +536,7 @@ impl FieldState {
             editing.stale = true;
             editing.scroll = 0.0;
         }
-        self.restore = Some(editing.outer.unwrap_or(0.0));
+        self.restore = Some(editing.outer.unwrap_or_default());
         self.replace_editing(editing);
         // The state is laid out for the declared mode.
         self.multiline = multiline;
@@ -546,6 +550,7 @@ impl FieldState {
             on_change,
             on_select,
             multiline,
+            wrap,
             session,
         } = data;
         self.adopt(session, multiline);
@@ -566,6 +571,7 @@ impl FieldState {
             self.scroll = 0.0;
             self.stale = true;
         }
+        self.wraps = wrap;
 
         if value != self.text {
             let mut rejected = None;
@@ -619,11 +625,12 @@ impl FieldState {
     }
 
     /// The text as displayed: the composition replaces the selection until it is committed. A
-    /// document from a session shaped in another theme is shaped again.
+    /// document shaped in another theme or wrapping mode, as from a session, is shaped again.
     pub fn display(&mut self, text_system: &TextSystem) -> Rc<Document> {
         if !self.stale
             && let Some(document) = &self.display
             && document.font() == self.style.font
+            && document.wraps() == (self.multiline && self.wraps)
         {
             return Rc::clone(document);
         }
@@ -636,7 +643,7 @@ impl FieldState {
             }
             None => (self.text.clone(), None),
         };
-        let (wrap, width) = if self.multiline {
+        let (wrap, width) = if self.multiline && self.wraps {
             (true, self.wrap)
         } else {
             (false, f32::INFINITY)
@@ -681,14 +688,11 @@ impl FieldState {
         (self.caret_bounds(text_system), measuring)
     }
 
-    /// The extent from the top of the first to the bottom of the last line holding `range` of
-    /// the displayed text, relative to that text, and whether it was still being measured:
-    /// finding the lines can measure more of it, which changes the field's height.
-    pub fn range_lines(
-        &mut self,
-        range: Range<usize>,
-        text_system: &TextSystem,
-    ) -> (Range<f32>, bool) {
+    /// The rectangle from the top of the first to the bottom of the last line holding `range` of
+    /// the displayed text, and horizontally between the carets at its ends, relative to that
+    /// text, and whether it was still being measured: finding the lines can measure more of it,
+    /// which changes the field's height.
+    pub fn range_lines(&mut self, range: Range<usize>, text_system: &TextSystem) -> (Rect, bool) {
         let document = self.display(text_system);
         let measuring = document.pending();
         let clamp = |offset: usize| floor_boundary(document.text(), offset);
@@ -699,28 +703,33 @@ impl FieldState {
             Some(last) => document.caret(clamp(last), true),
             None => first,
         };
-        let lines = first.top.min(last.top)..first.bottom.max(last.bottom);
+        let lines = Rect::new(
+            first.left.min(last.left),
+            first.top.min(last.top),
+            first.right.max(last.right),
+            first.bottom.max(last.bottom),
+        );
         (lines, measuring)
     }
 
-    /// The window rectangle across a field placed at `bounds` that covers `lines` of its
-    /// displayed text, as found by [`range_lines`](Self::range_lines). As for the caret, the
-    /// padding shows the margins of the first and last lines.
-    pub fn lines_rect(
-        &mut self,
-        bounds: Rect,
-        lines: Range<f32>,
-        text_system: &TextSystem,
-    ) -> Rect {
-        let rect = self.window_rect(
-            bounds,
-            Rect::new(0.0, lines.start, 0.0, lines.end),
-            text_system,
-        );
+    /// The window rectangle in a field placed at `bounds` that covers `lines` of its displayed
+    /// text, as found by [`range_lines`](Self::range_lines). As for the caret, the padding shows
+    /// the margins of the lines. The rectangle spans the field unless its lines do not wrap, so
+    /// that only a field wider than its view scrolls horizontally to the range.
+    pub fn lines_rect(&mut self, bounds: Rect, lines: Rect, text_system: &TextSystem) -> Rect {
+        let rect = self.window_rect(bounds, lines, text_system);
+        let (left, right) = if self.multiline && !self.wraps {
+            (
+                rect.left - self.style.padding_x,
+                rect.right + self.style.padding_x,
+            )
+        } else {
+            (bounds.left, bounds.right)
+        };
         Rect::new(
-            bounds.left,
+            left,
             rect.top - self.style.padding_y,
-            bounds.right,
+            right,
             rect.bottom + self.style.padding_y,
         )
     }
@@ -736,11 +745,14 @@ impl FieldState {
     /// The selection to report to `on_select` if it changed since it was last reported, which
     /// it then is, as a call to make outside the tree.
     pub fn report_selection(&mut self) -> Option<impl FnOnce() + 'static> {
-        let selection = self.selection();
+        let selection = TextSelection {
+            anchor: self.anchor,
+            caret: self.caret,
+        };
         if self.reported == selection {
             return None;
         }
-        self.reported = selection.clone();
+        self.reported = selection;
         let callback = self.on_select.clone()?;
         Some(move || callback.call(selection))
     }
@@ -776,17 +788,22 @@ impl FieldState {
         content.max(first * theme::AREA_LINES as f32) + padding
     }
 
+    /// The width of the displayed text's widest measured line.
+    pub fn content_width(&mut self, text_system: &TextSystem) -> f32 {
+        self.display(text_system).size().x
+    }
+
     /// The space between the field's edges and its text, horizontally and vertically.
     pub fn padding(&self) -> Vector2 {
         Vector2::new(self.style.padding_x, self.style.padding_y)
     }
 
-    /// Sets the width a multi-line field wraps at.
+    /// Sets the width a multi-line field wraps at, if it wraps.
     pub fn set_wrap(&mut self, width: f32) {
         let width = width.max(0.0);
         if self.wrap != width {
             self.wrap = width;
-            if self.multiline {
+            if self.multiline && self.wraps {
                 self.stale = true;
             }
         }

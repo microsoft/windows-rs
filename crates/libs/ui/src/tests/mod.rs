@@ -42,6 +42,7 @@ mod time;
 mod values;
 mod window;
 mod windows;
+mod wrap;
 
 use list::*;
 use popup::*;

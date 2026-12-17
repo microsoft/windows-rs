@@ -332,12 +332,15 @@ Design rules:
 - Input hit-tests the last submitted geometry. A list press records the drawn row's key and selects
   that key's current index (`Ui::current_row`), since the model can change first. Scroll views clip
   paint and hit targets, take the wheel innermost-first until a view reaches its end, and reveal
-  keyboard focus. Scroll views are vertical; a list also scrolls horizontally when its pinned
-  header (`List::header`, children[0], tab stops before the rows) is wider than the list. Header
-  and rows share `offset_x`; a horizontal bar under the rows takes space, the vertical bar spans
-  only the rows. Shift+wheel and `WM_MOUSEHWHEEL` (sign flipped, `SPI_GETWHEELSCROLLCHARS`) and
-  Left/Right on a focused list scroll horizontally; revealing a rect that spans the viewport (a
-  row) keeps `offset_x`. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
+  keyboard focus. Scroll views are vertical unless `ScrollView::horizontal`, which measures the
+  child with unbounded width and arranges it at least as wide as the view; otherwise wider content
+  is clipped. A list also scrolls horizontally when its pinned header (`List::header`,
+  children[0], tab stops before the rows) is wider than the list. Header and rows share
+  `offset_x`; a horizontal bar under the rows or a scroll view's content takes space (its target
+  covers the content there, and paint and UIA visible bounds stop at the viewport), the vertical
+  bar spans only the rows or viewport. Shift+wheel and `WM_MOUSEHWHEEL` (sign flipped,
+  `SPI_GETWHEELSCROLLCHARS`) and Left/Right on a focused list scroll horizontally; revealing a
+  rect that spans the viewport (a row, a wrapped text range) keeps `offset_x`. A popup's anchor toggles it; an invoked item, Escape, an outside press, or
   deactivation closes it; its content draws over everything and only the topmost popup takes input
   and Tab/arrow focus. Content is built only while open (`popup_with`; `popup` takes it built), so a
   closed ComboBox does not declare its options.
@@ -375,8 +378,10 @@ Design rules:
   one undo step for every range (changes built from the end, so their offsets hold both ways),
   reported by `on_change` and rejected by the declaration like typing. Ranges out of order or
   overlapping are skipped and ranges already holding the text are left alone. Select reveals the
-  whole range (`reveal_text`) without moving focus. `TextField::on_select` reports the selection
-  once per batch for each field an edit touched, if it changed (`FieldState::reported`); a
+  whole range (`reveal_text`) without moving focus; in a text area that does not wrap, the range
+  spans the carets at its ends, so the view scrolls horizontally to it. `TextField::on_select`
+  reports a `TextSelection` (anchor and caret, so a backward selection's caret comes first, as
+  Notepad's Ln/Col follows the active end; `range()` sorts it) once per batch for each field an edit touched, if it changed (`FieldState::reported`); a
   declaration that moves it is not reported, since the app caused it. An unfocused field paints a
   non-empty selection in `selection_inactive` roles, so a find bar's match stays visible.
 - A field holds its text as a `Rope` (`rope.rs`): an `Arc` list of `Arc<str>` pieces of about 4 KB,
@@ -462,14 +467,19 @@ Design rules:
   and decorations are set when shaping; span colors are theme roles resolved at paint and drawn
   as per-frame DirectWrite drawing effects (`TextLayout::set_drawing_effect` with a Canvas
   brush), cleared after drawing. Color-only changes do not reshape.
-- `text_area(value)` shares the text field's state and editing. It wraps to its width and grows
-  with its lines (at least three); put it in a `scroll_view` to bound its height. Enter inserts
-  `\n`; paste and UIA SetValue turn CRLF and CR into `\n` (a single-line field takes the first
-  line). Up/Down keep a sticky column, Home/End are per visual line, and PageUp/PageDown move by
-  the enclosing scroll view's height and scroll it by the caret's move. The caret is downstream
-  unless End or a pointer hit puts it at the end of a wrapped line (upstream). Edits reveal the
-  caret through enclosing scroll views after layout. Trailing spaces hang past the wrap width, as
-  DirectWrite lays them out.
+- `text_area(value)` shares the text field's state and editing. It wraps to its width and grows with
+  its lines (at least three); put it in a `scroll_view` to bound its height.
+  `TextField::wrap(false)` lays every paragraph out as one line (`Document` with unbounded width)
+  and measures the area as wide as its widest measured line, at least its offered width; put it in a
+  horizontal `scroll_view`. Caret moves and edits reveal the caret with the field's padding, so the
+  view scrolls horizontally. The width covers only measured text, so it can grow as a large document
+  finishes measuring. A session keeps both offsets of the enclosing view (`ScrollOffset`). Enter
+  inserts `\n`; paste and UIA SetValue turn CRLF and CR into `\n` (a single-line field takes the
+  first line). Up/Down keep a sticky column, Home/End are per visual line, and PageUp/PageDown move
+  by the enclosing scroll view's visible height (above a horizontal bar) and scroll it by the
+  caret's move. The caret is downstream unless End or a pointer hit puts it at the end of a wrapped
+  line (upstream). Edits reveal the caret through enclosing scroll views after layout. Trailing
+  spaces hang past the wrap width, as DirectWrite lays them out.
 - Text areas lay out a `Document` (`document.rs`): one DirectWrite layout per paragraph (split after
   each newline; CRLF is one break; the trailing empty line DirectWrite adds after a break is
   dropped). An edit reshapes only the paragraphs between the unchanged head and tail; paint, hit
@@ -1125,12 +1135,12 @@ no private knowledge, not feature counts or parity with Reactor:
   `Context::listen` was tried and reverted: it added no guarantee `spawn` and `Task` lack.
 
 Frozen-toolkit run (editor stage 2, Task Manager stage 2, both intent sequences; app code only, no
-toolkit edits). Two toolkit changes are needed, both for the editor:
+toolkit edits). Two toolkit changes were needed, both for the editor, and are now made:
 
 | Request | Result | Toolkit change needed |
 | --- | --- | --- |
-| Editor line and column status | Built (`Document::position`, O(caret) per message; 10 MB cost unmeasured) | `TextField::on_select` reports a sorted range, so after a backward selection the status shows the far end rather than the caret, where Notepad shows the active end. It needs to report the anchor and caret |
-| Editor wrap off | Not built | `text_area` always wraps and scroll views are vertical; it needs a wrap option and horizontal scrolling of a text area |
+| Editor line and column status | Built (`Document::position`, O(caret) per message; 10 MB cost unmeasured) | `TextField::on_select` reported a sorted range, so after a backward selection the status showed the far end rather than the caret, where Notepad shows the active end. Made: it reports a `TextSelection` with anchor and caret |
+| Editor wrap off | Built after the toolkit change: Format > Word Wrap toggles `text_area(..).wrap` and `scroll_view(..).horizontal` together | `text_area` always wrapped and scroll views were vertical. Made: `TextField::wrap` and `ScrollView::horizontal`, with caret, find, and session offsets followed horizontally |
 | Two reusable inspector panels | Built: `details::Inspector` is a child component used twice on the Details page (Open, then Compare from the context menu), with its own tasks, focus through a `FocusHandle`, and messages routed by process id. `inspector_panels_keep_their_own_focus_and_layout` | None |
 | Editor intent sequence | `a_close_requested_during_a_failing_save_keeps_the_latest_edits`: the close waits for the save and is dropped when it fails. Undo is the field's own and is modeled as the edit it reports | None |
 | Task Manager intent sequence | `a_menu_command_targets_the_process_selected_before_a_snapshot`: the menu's Details opens the process selected before a re-sort and a snapshot that moves its row | None |
@@ -1162,7 +1172,7 @@ Roadmap:
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Done (Acrylic not ported) |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
 | M11c remainder: table keyboard and UIA column resize, shadows, access keys | Done (keyboard fit-to-content not built) |
-| Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | Line and column done; wrap off and the caret's column after a backward selection need toolkit changes (frozen-toolkit run); stage 4 measurements pending a quiet machine |
+| Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | Line and column and wrap on and off done, after the two toolkit changes the frozen-toolkit run found; stage 4 measurements pending a quiet machine |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Done without toolkit edits (frozen-toolkit run) |
 | Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, public recipes (`raised`, `subtle`, `surface`), Task Manager `--dense` with screenshots in both styles, live `test-ui` and screenshots of the controls sample and gallery menus after the recipes, an independent review (one fix: invalid body font size). `tests/themes.rs` keeps an open popup's focus, placement, hit targets, and UIA bounds across a switch. Roles cost nothing measurable: a headless stock grid (4900 labels, 10% change per update, release, WARP, quiet machine, 4 interleaved runs of 300 updates) prepares in 3.10-3.19 ms median against 3.02-3.17 before theming, and paints in 8.9-9.0 ms on both. The remaining fixed chrome (scrollbars, focus rings, list indicators) waits for an app that needs it | Done |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |

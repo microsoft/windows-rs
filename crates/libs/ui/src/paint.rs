@@ -363,8 +363,18 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
         }
         NodeKind::Scroll(scroll) => {
             painter.clipped(bounds, &mut || {
-                paint_node(painter, &mut node.children[0], inherited);
-                if let Some(scrollbar) = scroll.scrollbar(bounds) {
+                // Content under a horizontal scrollbar is not drawn.
+                if scroll.viewport == bounds {
+                    paint_node(painter, &mut node.children[0], inherited);
+                } else {
+                    painter.clipped(scroll.viewport, &mut || {
+                        paint_node(painter, &mut node.children[0], inherited);
+                    });
+                }
+                for scrollbar in [scroll.scrollbar(), scroll.scrollbar_x()]
+                    .into_iter()
+                    .flatten()
+                {
                     paint_scrollbar(painter, &scrollbar);
                 }
             });

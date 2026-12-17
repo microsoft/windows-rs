@@ -211,6 +211,12 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             )
         }
         NodeKind::Panel(layout) => measure_panel(&**layout, &mut node.children, available, fit),
+        // Content that scrolls horizontally is measured without a width limit, and the view
+        // asks for no more than it has.
+        NodeKind::Scroll(scroll) if scroll.horizontal => {
+            let content = measure(&mut node.children[0], f32::INFINITY, fit);
+            Vector2::new(content.x.min(available), content.y)
+        }
         NodeKind::Scroll(_) => measure(&mut node.children[0], available, fit),
         // The content is measured for placement but takes no space in the layout.
         NodeKind::Popup(_) => {
@@ -227,8 +233,15 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             } else {
                 theme::FIELD_WIDTH
             };
-            let inner = width - 2.0 * field.padding().x;
-            Vector2::new(width, field.height(inner, text_system))
+            let padding = 2.0 * field.padding().x;
+            let height = field.height(width - padding, text_system);
+            // A field that does not wrap is as wide as its longest line.
+            let width = if field.wraps {
+                width
+            } else {
+                width.max(fit.ceil(field.content_width(text_system) + padding))
+            };
+            Vector2::new(width, height)
         }
         NodeKind::TextField(field) => {
             Vector2::new(theme::FIELD_WIDTH, field.height(0.0, text_system))
@@ -300,16 +313,31 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
 
     if let NodeKind::Scroll(scroll) = &mut node.kind {
         let child = &mut node.children[0];
+        let mut viewport = bounds;
         let width = match child.width {
             Length::Fixed(_) => child.desired.x,
+            _ if scroll.horizontal => bounds.width().max(child.desired.x),
             _ => bounds.width().max(realize.fit.ceil(child.min_width)),
         };
-        scroll.extent = child.desired.y.max(bounds.height());
-        scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset(bounds.height()));
+        // A horizontal scrollbar takes space under the content while it is wider than the view.
+        if scroll.horizontal && width > bounds.width() {
+            viewport.bottom = (bounds.bottom - theme::SCROLLBAR_WIDTH).max(bounds.top);
+        }
+        scroll.viewport = viewport;
+        // A view that does not scroll horizontally clips content wider than it.
+        scroll.extent_x = if scroll.horizontal {
+            width
+        } else {
+            viewport.width()
+        };
+        scroll.offset_x = scroll.offset_x.clamp(0.0, scroll.max_offset_x());
+        scroll.extent = child.desired.y.max(viewport.height());
+        scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset());
+        let left = bounds.left - scroll.offset_x as f32;
         let top = bounds.top - scroll.offset as f32;
         arrange(
             child,
-            Rect::from_xywh(bounds.left, top, width, scroll.extent),
+            Rect::from_xywh(left, top, width, scroll.extent),
             realize,
         );
         return;

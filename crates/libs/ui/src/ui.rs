@@ -368,13 +368,35 @@ impl WindowState {
                 rect = Rect::new(rect.left, top, rect.right, top + rect.height());
                 continue;
             }
-            let viewport = node.bounds;
             let NodeKind::Scroll(scroll) = &mut node.kind else {
                 continue;
             };
+            let viewport = scroll.viewport;
+            let content = node.children[0].bounds;
+            if scroll.horizontal {
+                // As for a list, a rect that spans the viewport, such as the lines of a wrapped
+                // text area, is already shown.
+                let current = (viewport.left - content.left) as f64;
+                let offset = if rect.left <= viewport.left && rect.right >= viewport.right {
+                    current
+                } else if rect.left < viewport.left || rect.width() > viewport.width() {
+                    current + (rect.left - viewport.left) as f64
+                } else if rect.right > viewport.right {
+                    current + (rect.right - viewport.right) as f64
+                } else {
+                    current
+                };
+                let offset = offset.clamp(0.0, scroll.max_offset_x());
+                if offset != current {
+                    scroll.glide_x = None;
+                    scroll.offset_x = offset;
+                    rect = rect.offset(-(offset - current) as f32, 0.0);
+                    self.stale_layout = true;
+                }
+            }
             // The content's arranged position, rounded to pixels, rather than the stored offset,
             // so `rect` and the offset agree.
-            let current = (viewport.top - node.children[0].bounds.top) as f64;
+            let current = (viewport.top - content.top) as f64;
             let offset = if rect.top < viewport.top || rect.height() > viewport.height() {
                 current + (rect.top - viewport.top) as f64
             } else if rect.bottom > viewport.bottom {
@@ -382,7 +404,7 @@ impl WindowState {
             } else {
                 continue;
             };
-            let offset = offset.clamp(0.0, scroll.max_offset(viewport.height()));
+            let offset = offset.clamp(0.0, scroll.max_offset());
             let delta = (offset - current) as f32;
             if offset != scroll.offset {
                 scroll.glide = None;
@@ -1083,9 +1105,7 @@ impl<C: Component> Ui<C> {
             w,
             id,
             |field, text_system| field.range_lines(range, text_system),
-            |field, bounds, lines, text_system| {
-                field.lines_rect(bounds, lines.clone(), text_system)
-            },
+            |field, bounds, lines, text_system| field.lines_rect(bounds, *lines, text_system),
         );
         if let Some(rect) = rect {
             self.windows[w].reveal_rect(id, rect);
@@ -1233,11 +1253,12 @@ impl<C: Component> Ui<C> {
         let Some(root) = window.root.as_mut() else {
             return;
         };
-        // A page is the height of the innermost scroll view containing the field.
+        // A page is the visible height of the innermost scroll view containing the field, above
+        // any horizontal scrollbar.
         let view = scroll_ancestor(root, id);
         let page = view
             .and_then(|view| root.find(view))
-            .map_or(window.size.y, |view| view.bounds.height());
+            .map_or(window.size.y, |view| view.viewport_length(Axis::Vertical));
         let Some(Node {
             kind: NodeKind::TextField(field),
             ..
@@ -1553,13 +1574,14 @@ impl<C: Component> Ui<C> {
             && let Some(caret) = self.field_caret(w, id)
             && let Some((field, _)) = text_field(self.windows[w].root.as_mut().unwrap(), id)
         {
-            // Include the field's padding so the first and last lines show their margins.
-            let padding = field.padding().y;
+            // Include the field's padding so the first and last lines, and the ends of lines in
+            // a field that scrolls horizontally, show their margins.
+            let padding = field.padding();
             let rect = Rect::new(
-                caret.left,
-                caret.top - padding,
-                caret.right,
-                caret.bottom + padding,
+                caret.left - padding.x,
+                caret.top - padding.y,
+                caret.right + padding.x,
+                caret.bottom + padding.y,
             );
             self.windows[w].reveal_rect(id, rect);
             self.layout(w);
@@ -1934,19 +1956,27 @@ fn collect_targets(
         }
         NodeKind::Scroll(scroll) => {
             let target = ScrollTarget {
-                viewport: node.bounds.height(),
+                viewport: scroll.viewport.height(),
                 line: theme::SCROLL_LINE as f64,
-                scrollbar: scroll.scrollbar(node.bounds),
+                scrollbar: scroll.scrollbar(),
             };
             push(bounds, TargetKind::Viewport(target));
+            // The horizontal scrollbar's target covers the content under the viewport.
             collect_targets(&node.children[0], bounds, targets, scale, row);
-            if let Some(scrollbar) = target.scrollbar {
-                targets.push(Target {
-                    id: node.id,
-                    bounds: intersect(scrollbar.track, bounds),
-                    kind: TargetKind::Scrollbar(target),
-                    row,
-                });
+            let target_x = ScrollTarget {
+                viewport: scroll.viewport.width(),
+                line: theme::SCROLL_LINE as f64,
+                scrollbar: scroll.scrollbar_x(),
+            };
+            for target in [target, target_x] {
+                if let Some(scrollbar) = target.scrollbar {
+                    targets.push(Target {
+                        id: node.id,
+                        bounds: intersect(scrollbar.track, bounds),
+                        kind: TargetKind::Scrollbar(target),
+                        row,
+                    });
+                }
             }
             return;
         }
@@ -2025,7 +2055,7 @@ fn shown_tall(root: &Node, id: NodeId, rect: Rect) -> Option<bool> {
                     (viewport, true)
                 }
             }
-            NodeKind::Scroll(_) => (node.bounds, true),
+            NodeKind::Scroll(scroll) => (scroll.viewport, true),
             _ => continue,
         };
         let (view, scrolls) = view;

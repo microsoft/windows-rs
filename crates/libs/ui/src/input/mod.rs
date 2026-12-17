@@ -338,7 +338,7 @@ impl Input {
             let scroll = match (&target.kind, axis) {
                 (TargetKind::List(list), _) => list.scroll(axis),
                 (TargetKind::Viewport(scroll), Axis::Vertical) => *scroll,
-                // A disabled list, the only viewport other than a list that scrolls horizontally.
+                // A scroll view, or a disabled list.
                 (TargetKind::Viewport(_), Axis::Horizontal) => ScrollTarget {
                     viewport: root.find(target.id)?.viewport_length(axis),
                     line: theme::SCROLL_LINE as f64,

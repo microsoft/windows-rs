@@ -8,6 +8,8 @@ struct Docs {
     moved: bool,
     /// Declares a second text area with the shown document's session before the editor.
     twin: bool,
+    /// Turns off wrapping, in a view that scrolls horizontally.
+    wide: bool,
 }
 
 #[derive(Clone)]
@@ -17,6 +19,7 @@ enum DocsMessage {
     Set(usize, &'static str),
     Move,
     Twin(bool),
+    Wide,
     Forget(usize),
     /// Replaces the first three bytes of a document through its session.
     Replace(usize),
@@ -37,6 +40,7 @@ impl Component for Docs {
             DocsMessage::Set(index, text) => self.docs[index].0 = text.into(),
             DocsMessage::Move => self.moved = !self.moved,
             DocsMessage::Twin(twin) => self.twin = twin,
+            DocsMessage::Wide => self.wide = true,
             DocsMessage::Forget(index) => self.docs[index].1 = TextSession::new(),
         }
     }
@@ -53,8 +57,10 @@ impl Component for Docs {
                 text_area(text.clone())
                     .session(session)
                     .id("editor")
+                    .wrap(!self.wide)
                     .on_change(cx.callback(DocsMessage::Edit)),
             )
+            .horizontal(self.wide)
             .height(Length::Fixed(80.0));
             root = if self.moved {
                 root.child(column().child(editor))
@@ -75,6 +81,7 @@ fn docs(texts: &[&str]) -> Ui<Docs> {
         shown: Some(0),
         moved: false,
         twin: false,
+        wide: false,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -113,6 +120,16 @@ fn field<'a>(ui: &'a Ui<Docs>, tag: &str) -> &'a FieldState {
         NodeKind::TextField(field) => field,
         _ => panic!(),
     }
+}
+
+fn offset_x(ui: &Ui<Docs>) -> f64 {
+    let mut offset = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offset = Some(scroll.offset_x);
+        }
+    });
+    offset.unwrap()
 }
 
 fn offset(ui: &Ui<Docs>) -> f64 {
@@ -198,6 +215,25 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     assert_eq!(offset(&ui), scrolled);
     message(&mut ui, DocsMessage::Focus);
     assert_eq!(offset(&ui), scrolled);
+}
+
+#[test]
+fn switching_sessions_keeps_each_documents_horizontal_scroll() {
+    let long = format!("{}end\n", "word ".repeat(60)).repeat(20);
+    let mut ui = docs(&[&long, "short"]);
+    message(&mut ui, DocsMessage::Wide);
+    focus(&mut ui, "editor");
+    ctrl(&mut ui, VirtualKey::End);
+    key(&mut ui, VirtualKey::Up, false);
+    key(&mut ui, VirtualKey::End, false);
+    present(&mut ui);
+    let (x, y) = (offset_x(&ui), offset(&ui));
+    assert!(x > 0.0 && y > 0.0);
+
+    message(&mut ui, DocsMessage::Show(Some(1)));
+    assert_eq!((offset_x(&ui), offset(&ui)), (0.0, 0.0));
+    message(&mut ui, DocsMessage::Show(Some(0)));
+    assert_eq!((offset_x(&ui), offset(&ui)), (x, y));
 }
 
 #[test]

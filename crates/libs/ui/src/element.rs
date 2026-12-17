@@ -119,7 +119,8 @@ pub(crate) enum Kind {
     Label(LabelData),
     List(ListData),
     TextField(TextFieldData),
-    Scroll(Box<Element>),
+    /// The content, and whether it scrolls horizontally too.
+    Scroll(Box<Element>, bool),
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
     Drawing(Box<dyn Fn(&Draw)>),
@@ -187,8 +188,10 @@ pub(crate) struct TextFieldData {
     pub value: Rope,
     pub placeholder: String,
     pub on_change: Option<Callback<Rope>>,
-    pub on_select: Option<Callback<Range<usize>>>,
+    pub on_select: Option<Callback<TextSelection>>,
     pub multiline: bool,
+    /// Whether a multi-line field wraps its lines to its width.
+    pub wrap: bool,
     pub session: Option<TextSession>,
 }
 
@@ -1293,13 +1296,14 @@ impl From<Drawing> for Element {
     }
 }
 
-/// Scrolls its content vertically. Created with [`scroll_view`].
+/// Scrolls its content vertically, and horizontally if asked. Created with [`scroll_view`].
 ///
 /// The content is as tall as it asks to be and as wide as the view. Moving keyboard focus to an
 /// element that is out of view scrolls it into view.
 pub struct ScrollView {
     frame: Frame,
     child: Element,
+    horizontal: bool,
 }
 
 framed!(ScrollView);
@@ -1309,12 +1313,26 @@ pub fn scroll_view(child: impl Into<Element>) -> ScrollView {
     ScrollView {
         frame: Frame::default(),
         child: child.into(),
+        horizontal: false,
+    }
+}
+
+impl ScrollView {
+    /// Whether the content can be wider than the view and scroll horizontally. The content is
+    /// then measured without a width limit and is at least as wide as the view. While it is
+    /// wider, a horizontal scrollbar takes space under it, and Shift+wheel and horizontal wheels
+    /// scroll it. A text area that does not [wrap](TextField::wrap) belongs in such a view.
+    pub fn horizontal(mut self, horizontal: bool) -> Self {
+        self.horizontal = horizontal;
+        self
     }
 }
 
 impl From<ScrollView> for Element {
     fn from(value: ScrollView) -> Self {
-        value.frame.build(Kind::Scroll(Box::new(value.child)))
+        value
+            .frame
+            .build(Kind::Scroll(Box::new(value.child), value.horizontal))
     }
 }
 
@@ -1733,13 +1751,15 @@ pub fn text_field(value: impl Into<Rope>) -> TextField {
             on_change: None,
             on_select: None,
             multiline: false,
+            wrap: true,
             session: None,
         },
     }
 }
 
-/// Creates a multi-line text field displaying `value`. Its text wraps to its width, Enter inserts
-/// a newline, and it grows with its lines; place it in a [`scroll_view`] to limit its height.
+/// Creates a multi-line text field displaying `value`. Its text wraps to its width unless
+/// [`wrap`](TextField::wrap) turns that off, Enter inserts a newline, and it grows with its
+/// lines; place it in a [`scroll_view`] to limit its height.
 pub fn text_area(value: impl Into<Rope>) -> TextField {
     let mut field = text_field(value);
     field.data.multiline = true;
@@ -1766,12 +1786,22 @@ impl TextField {
         self
     }
 
-    /// Sets the handler that receives the selection, as UTF-8 byte offsets in the field's text,
-    /// when input or a [`Context::select_text`] or [`Context::replace_text`] request changes
-    /// it. An empty range is the caret. A declaration that changes the text, such as one that
-    /// rejects an edit or shortens the text, does not report the selection it moves.
-    pub fn on_select(mut self, callback: Callback<Range<usize>>) -> Self {
+    /// Sets the handler that receives the selection when input or a [`Context::select_text`] or
+    /// [`Context::replace_text`] request changes it, including its direction: the caret of a
+    /// selection made backward comes before its anchor. A declaration that changes the text,
+    /// such as one that rejects an edit or shortens the text, does not report the selection it
+    /// moves.
+    pub fn on_select(mut self, callback: Callback<TextSelection>) -> Self {
         self.data.on_select = Some(callback);
+        self
+    }
+
+    /// Whether a [`text_area`] wraps its lines to its width, which it does by default. Without
+    /// wrapping it is as wide as its longest line, and at least as wide as it is arranged; place
+    /// it in a [`scroll_view`] that scrolls [horizontally](ScrollView::horizontal) to keep its
+    /// caret in view. A single-line field does not wrap either way.
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        self.data.wrap = wrap;
         self
     }
 

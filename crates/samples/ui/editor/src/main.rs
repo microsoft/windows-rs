@@ -155,6 +155,13 @@ impl Component for App {
                         .shortcut("Ctrl+H")
                         .on_click(find(FindMessage::Open { replace: true })),
                 ],
+            )
+            .menu(
+                menu_item("Format").access_key('O'),
+                [menu_item("Word Wrap")
+                    .access_key('W')
+                    .checked(self.editor.wrap)
+                    .on_click(cx.message(Message::Wrap))],
             );
 
         let status = if self.editor.busy() {
@@ -180,13 +187,16 @@ impl Component for App {
             .child(secondary(document.format.encoding.name().to_string()));
 
         // The session gives each document its own undo history, selection, and scroll position.
+        // Without word wrap, long lines scroll horizontally.
         let area = scroll_view(
             text_area(document.text.clone())
                 .id(EDITOR)
                 .session(&document.session)
+                .wrap(self.editor.wrap)
                 .on_change(cx.callback(move |text| Message::Edit(id, text)))
-                .on_select(cx.callback(move |range| Message::Selected(id, range))),
+                .on_select(cx.callback(move |selection| Message::Selected(id, selection))),
         )
+        .horizontal(!self.editor.wrap)
         .height(Length::Fill(1.0));
 
         let dirty = |document: &Document| if document.dirty { "*" } else { "" };

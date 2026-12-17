@@ -79,7 +79,7 @@ pub use input::{
 pub use paint::Draw;
 pub use panel::{Arrange, Layout, Measure, Panel, panel};
 pub use rope::Rope;
-pub use session::{FocusHandle, FocusTarget, TextSession, TextTarget};
+pub use session::{FocusHandle, FocusTarget, TextSelection, TextSession, TextTarget};
 pub use style::{Color, Rgba, Style};
 pub use task::{Background, Task, Timer, background};
 pub use theme::{Metric, Metrics, Palette, Theme};

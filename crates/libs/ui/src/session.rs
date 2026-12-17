@@ -66,6 +66,22 @@ impl From<&FocusHandle> for TextTarget {
     }
 }
 
+/// A text field's selection, as UTF-8 byte offsets in its text. The anchor is where the
+/// selection started and the caret where it ends, so a selection made backward has its caret
+/// before its anchor. They are equal for a caret with nothing selected.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub struct TextSelection {
+    pub anchor: usize,
+    pub caret: usize,
+}
+
+impl TextSelection {
+    /// The selected text's range, from the earlier offset to the later.
+    pub fn range(&self) -> Range<usize> {
+        self.anchor.min(self.caret)..self.anchor.max(self.caret)
+    }
+}
+
 /// Identifies an element for requests, such as [`Context::focus`], from the component that
 /// declares it rather than by an [id](Framed::id) shared with every other component.
 ///
@@ -134,13 +150,20 @@ impl std::fmt::Debug for TextSession {
     }
 }
 
+/// A scroll view's offset from the left and top of its content.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct ScrollOffset {
+    pub x: f64,
+    pub y: f64,
+}
+
 /// Returns the state of every field holding a session in `node` to its session, recording the
 /// offset of each field's nearest enclosing scroll view. Called before a view is reconciled, so
 /// fields adopt sessions in declaration order whatever order the old tree had. A list's rows are
 /// released too: reconciling the list makes the next layout declare every visible row again,
 /// after the header and the rest of the view, so a row reclaims its state only if nothing
 /// declared before it took the session.
-pub(crate) fn release_sessions(node: &mut Node, outer: Option<f64>) {
+pub(crate) fn release_sessions(node: &mut Node, outer: Option<ScrollOffset>) {
     let outer = match &mut node.kind {
         NodeKind::TextField(field) => {
             field.release(outer);
@@ -154,7 +177,13 @@ pub(crate) fn release_sessions(node: &mut Node, outer: Option<f64>) {
             }
             return;
         }
-        NodeKind::Scroll(scroll) => Some(scroll.glide.as_ref().map_or(scroll.offset, |g| g.to)),
+        NodeKind::Scroll(scroll) => {
+            let target = |offset: f64, glide: &Option<Glide>| glide.map_or(offset, |g| g.to);
+            Some(ScrollOffset {
+                x: target(scroll.offset_x, &scroll.glide_x),
+                y: target(scroll.offset, &scroll.glide),
+            })
+        }
         // Popup content is placed over the window, so scroll views around the popup do not
         // move it.
         NodeKind::Popup(_) => {
@@ -186,7 +215,7 @@ pub(crate) fn reclaim_sessions(node: &mut Node) {
 /// Takes the scroll offset a field adopting another session restores, from the fields whose
 /// nearest enclosing scroll view is the one holding `children`, outside popup content. Every
 /// such request is cleared; the first is returned.
-pub(crate) fn restored_offset(children: &mut [Node]) -> Option<f64> {
+pub(crate) fn restored_offset(children: &mut [Node]) -> Option<ScrollOffset> {
     let mut first = None;
     for child in children {
         let found = match &mut child.kind {

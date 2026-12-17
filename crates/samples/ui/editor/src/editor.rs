@@ -7,7 +7,7 @@ use super::find::{Find, FindMessage};
 use super::text::{Decoded, Format};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use windows_ui::{Rope, TextSession};
+use windows_ui::{Rope, TextSelection, TextSession};
 
 /// The id of the active document's text area.
 pub const EDITOR: &str = "editor";
@@ -34,11 +34,13 @@ pub enum Purpose {
 pub enum Message {
     /// The text area changed the text of the document with this id.
     Edit(u64, Rope),
-    Selected(u64, Range<usize>),
+    Selected(u64, TextSelection),
     /// Shows the document with this id.
     Activate(u64),
     /// Shows the next document, or the previous one, wrapping around.
     Cycle(bool),
+    /// Turns word wrap on or off for every document.
+    Wrap,
     Find(FindMessage),
     Request(Intent),
     Save,
@@ -111,7 +113,7 @@ pub struct Document {
     /// The file mixed line endings, which saving makes consistent.
     pub mixed: bool,
     /// The selection as the text area last reported it.
-    selection: Range<usize>,
+    selection: TextSelection,
     /// The text last read or written, to tell whether edits are saved.
     saved: Rope,
     expect: Expect,
@@ -129,7 +131,7 @@ impl Document {
             dirty: false,
             edited: false,
             mixed: decoded.mixed,
-            selection: 0..0,
+            selection: TextSelection::default(),
             expect,
         }
     }
@@ -138,10 +140,10 @@ impl Document {
         self.path.as_deref().map_or("Untitled".to_string(), name)
     }
 
-    /// The line and column of the end of the selection, counting from one. Columns count
+    /// The line and column of the caret, counting from one. Columns count
     /// characters (Unicode scalar values) after the line's start.
     pub fn position(&self) -> (usize, usize) {
-        let mut caret = self.selection.end.min(self.text.len());
+        let mut caret = self.selection.caret.min(self.text.len());
         while !self.text.is_char_boundary(caret) {
             caret -= 1;
         }
@@ -185,6 +187,9 @@ pub struct Editor {
     pub active: usize,
     pub prompt: Option<Prompt>,
     pub find: Find,
+    /// Whether lines wrap to the window, as Notepad's word wrap; otherwise they scroll
+    /// horizontally.
+    pub wrap: bool,
     /// The document a save, prompt, or close is about.
     target: u64,
     busy: Busy,
@@ -200,6 +205,7 @@ impl Default for Editor {
             active: 0,
             prompt: None,
             find: Find::default(),
+            wrap: true,
             target: 0,
             busy: Busy::Idle,
             next: None,
@@ -280,10 +286,14 @@ impl Editor {
                 self.activate(index);
                 Vec::new()
             }
+            Message::Wrap => {
+                self.wrap = !self.wrap;
+                Vec::new()
+            }
             Message::Find(message) => {
                 let document = &self.documents[self.active];
                 self.find
-                    .step(message, &document.text, document.selection.clone())
+                    .step(message, &document.text, document.selection.range())
             }
             Message::Request(intent) => self.request(intent),
             Message::Save => {
@@ -959,7 +969,11 @@ mod tests {
         let (mut editor, _) = opened("one\ncaf\u{E9} \u{1F600}x\n");
         let id = editor.document().id;
         let mut at = |offset| {
-            editor.step(Message::Selected(id, offset..offset));
+            let caret = TextSelection {
+                anchor: offset,
+                caret: offset,
+            };
+            editor.step(Message::Selected(id, caret));
             editor.document().position()
         };
         assert_eq!(at(0), (1, 1));
@@ -972,15 +986,29 @@ mod tests {
         // A selection reported against longer text keeps to this text and its characters.
         assert_eq!(at(99), (3, 1));
         assert_eq!(at(8), (2, 4));
+
+        // A selection made backward is at its caret, before the anchor.
+        let backward = TextSelection {
+            anchor: 9,
+            caret: 4,
+        };
+        editor.step(Message::Selected(id, backward));
+        assert_eq!(editor.document().position(), (2, 1));
     }
 
     #[test]
     fn switching_documents_keeps_each_selection_and_search() {
         let (mut editor, _) = opened("abc abc");
         let a = editor.document().id;
-        editor.step(Message::Selected(a, 4..7));
+        editor.step(Message::Selected(
+            a,
+            TextSelection {
+                anchor: 4,
+                caret: 7,
+            },
+        ));
         let b = open(&mut editor, "b.txt", "abc");
-        assert_eq!(editor.document().selection, 0..0);
+        assert_eq!(editor.document().selection, TextSelection::default());
 
         editor.step(Message::Find(FindMessage::Query("abc".into())));
         assert_eq!(
@@ -989,7 +1017,7 @@ mod tests {
         );
         editor.step(Message::Cycle(true));
         assert_eq!(editor.document().id, a);
-        assert_eq!(editor.document().selection, 4..7);
+        assert_eq!(editor.document().selection.range(), 4..7);
         // The search continues from this document's selection.
         assert_eq!(
             editor.step(Message::Find(FindMessage::Next)),
@@ -998,7 +1026,7 @@ mod tests {
         editor.step(Message::Cycle(false));
         assert_eq!(editor.document().id, b);
         // The match is selected once the field reports it, not when it is requested.
-        assert_eq!(editor.document().selection, 0..0);
+        assert_eq!(editor.document().selection, TextSelection::default());
         assert_eq!(editor.step(Message::Activate(a)), [Effect::Focus(EDITOR)]);
         assert_eq!(editor.document().id, a);
     }

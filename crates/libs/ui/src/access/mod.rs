@@ -229,12 +229,6 @@ pub(crate) struct AccessAxis {
 }
 
 impl AccessAxis {
-    /// Content that fits.
-    const FITS: Self = Self {
-        percent: None,
-        view: 100.0,
-    };
-
     fn new(offset: f64, viewport: f32, content: f64) -> Self {
         let max = content - viewport as f64;
         Self {
@@ -537,10 +531,14 @@ impl AccessTree {
                             ),
                         }),
                         NodeKind::Scroll(scroll) => Some(AccessScroll {
-                            horizontal: AccessAxis::FITS,
+                            horizontal: AccessAxis::new(
+                                scroll.offset_x,
+                                scroll.viewport.width(),
+                                scroll.extent_x as f64,
+                            ),
                             vertical: AccessAxis::new(
                                 scroll.offset,
-                                node.bounds.height(),
+                                scroll.viewport.height(),
                                 scroll.extent as f64,
                             ),
                         }),
@@ -656,7 +654,8 @@ impl AccessTree {
                     self.walk(child, parent, visible, window, layer, hint);
                 }
             }
-            NodeKind::Scroll(_) => {
+            NodeKind::Scroll(scroll) => {
+                let visible = intersect(scroll.viewport, visible);
                 for child in &node.children {
                     self.walk(child, parent, visible, window, layer, inherited);
                 }

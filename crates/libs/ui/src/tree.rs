@@ -103,27 +103,54 @@ pub(crate) struct PopupState {
     pub restore: Option<(NodeId, usize)>,
 }
 
-/// A vertically scrolling viewport over a single child.
+/// A scrolling viewport over a single child, vertically and optionally horizontally.
 #[derive(Default)]
 pub(crate) struct ScrollState {
     pub offset: f64,
     pub glide: Option<Glide>,
     /// The height of the child as last arranged.
     pub extent: f32,
+    /// Whether the child can be wider than the view and scroll horizontally.
+    pub horizontal: bool,
+    /// Distance from the left edge of the child to the left edge of the view.
+    pub offset_x: f64,
+    pub glide_x: Option<Glide>,
+    /// The width of the child as last arranged.
+    pub extent_x: f32,
+    /// Where the child is shown: the view's bounds above the horizontal scrollbar, as last
+    /// arranged.
+    pub viewport: Rect,
 }
 
 impl ScrollState {
-    pub fn max_offset(&self, viewport: f32) -> f64 {
-        (self.extent as f64 - viewport as f64).max(0.0)
+    pub fn max_offset(&self) -> f64 {
+        (self.extent as f64 - self.viewport.height() as f64).max(0.0)
     }
 
-    pub fn scrollbar(&self, bounds: Rect) -> Option<Scrollbar> {
+    pub fn max_offset_x(&self) -> f64 {
+        (self.extent_x as f64 - self.viewport.width() as f64).max(0.0)
+    }
+
+    /// The vertical scrollbar, over the right edge of the viewport.
+    pub fn scrollbar(&self) -> Option<Scrollbar> {
         scrollbar(
-            vertical_track(bounds),
+            vertical_track(self.viewport),
             Axis::Vertical,
             self.extent as f64,
             self.offset,
         )
+    }
+
+    /// The horizontal scrollbar, under the viewport.
+    pub fn scrollbar_x(&self) -> Option<Scrollbar> {
+        let viewport = self.viewport;
+        let track = Rect::new(
+            viewport.left,
+            viewport.bottom,
+            viewport.right,
+            viewport.bottom + theme::SCROLLBAR_WIDTH,
+        );
+        scrollbar(track, Axis::Horizontal, self.extent_x as f64, self.offset_x)
     }
 }
 
@@ -324,7 +351,7 @@ impl NodeKind {
                 | (Self::Label { .. }, Kind::Label(_))
                 | (Self::List(_), Kind::List(_))
                 | (Self::TextField(_), Kind::TextField(_))
-                | (Self::Scroll(_), Kind::Scroll(_))
+                | (Self::Scroll(_), Kind::Scroll(..))
                 | (Self::Popup(_), Kind::Popup(_))
                 | (Self::Image { .. }, Kind::Image(..))
                 | (Self::Drawing(_), Kind::Drawing(_))
@@ -578,7 +605,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
                     selected_key: None,
                 }),
                 Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
-                Kind::Scroll(_) => NodeKind::Scroll(ScrollState::default()),
+                Kind::Scroll(..) => NodeKind::Scroll(ScrollState::default()),
                 Kind::Popup(_) => NodeKind::Popup(PopupState::default()),
                 Kind::Image(source, stretch) => NodeKind::Image {
                     source: source.clone(),
@@ -680,12 +707,15 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
                 node.children.insert(0, header);
             }
         }
-        (Kind::Scroll(child), NodeKind::Scroll(scroll)) => {
+        (Kind::Scroll(child, horizontal), NodeKind::Scroll(scroll)) => {
+            scroll.horizontal = horizontal;
             let old = std::mem::take(&mut node.children);
             node.children = reconcile_children(old, vec![*child], ids, scope);
             if let Some(offset) = restored_offset(&mut node.children) {
-                scroll.offset = offset;
+                scroll.offset = offset.y;
                 scroll.glide = None;
+                scroll.offset_x = offset.x;
+                scroll.glide_x = None;
             }
         }
         (Kind::Popup(data), NodeKind::Popup(state)) => {
@@ -813,17 +843,18 @@ impl Node {
             .find_map(|child| child.find_mut(id))
     }
 
-    /// The offset a viewport is at or gliding to along `axis`, and its maximum. Scroll views
-    /// scroll only vertically.
+    /// The offset a viewport is at or gliding to along `axis`, and its maximum.
     pub fn scroll_range(&self, axis: Axis) -> Option<(f64, f64)> {
-        let viewport = self.bounds.height();
         let (offset, glide, max) = match (&self.kind, axis) {
             (NodeKind::List(list), Axis::Vertical) => (list.offset, list.glide, list.max_offset()),
             (NodeKind::List(list), Axis::Horizontal) => {
                 (list.offset_x, list.glide_x, list.max_offset_x())
             }
             (NodeKind::Scroll(scroll), Axis::Vertical) => {
-                (scroll.offset, scroll.glide, scroll.max_offset(viewport))
+                (scroll.offset, scroll.glide, scroll.max_offset())
+            }
+            (NodeKind::Scroll(scroll), Axis::Horizontal) => {
+                (scroll.offset_x, scroll.glide_x, scroll.max_offset_x())
             }
             _ => return None,
         };
@@ -832,7 +863,6 @@ impl Node {
 
     /// A viewport's offset, glide, and maximum offset along `axis`.
     pub fn scroller_mut(&mut self, axis: Axis) -> Option<(&mut f64, &mut Option<Glide>, f64)> {
-        let viewport = self.bounds.height();
         match (&mut self.kind, axis) {
             (NodeKind::List(list), Axis::Vertical) => {
                 let max = list.max_offset();
@@ -843,8 +873,12 @@ impl Node {
                 Some((&mut list.offset_x, &mut list.glide_x, max))
             }
             (NodeKind::Scroll(scroll), Axis::Vertical) => {
-                let max = scroll.max_offset(viewport);
+                let max = scroll.max_offset();
                 Some((&mut scroll.offset, &mut scroll.glide, max))
+            }
+            (NodeKind::Scroll(scroll), Axis::Horizontal) => {
+                let max = scroll.max_offset_x();
+                Some((&mut scroll.offset_x, &mut scroll.glide_x, max))
             }
             _ => None,
         }
@@ -854,6 +888,7 @@ impl Node {
     pub fn viewport_length(&self, axis: Axis) -> f32 {
         let viewport = match &self.kind {
             NodeKind::List(list) => list.viewport,
+            NodeKind::Scroll(scroll) => scroll.viewport,
             _ => self.bounds,
         };
         match axis {
