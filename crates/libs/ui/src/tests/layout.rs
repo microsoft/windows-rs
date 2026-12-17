@@ -448,8 +448,8 @@ fn windows_without_area_are_not_laid_out() {
 }
 
 /// Content at a fractional origin: a context region, a scroll view one device pixel too short
-/// for its content, a horizontal scroll view whose content is wider than its column, and a list
-/// whose rows and header exactly fill it.
+/// for its content, horizontal scroll views whose content is wider than their column or whose
+/// minimum width is, and a list whose rows and header exactly fill it.
 struct Sweep {
     origin: f32,
     scale: f32,
@@ -494,7 +494,17 @@ impl Component for Sweep {
             .child(
                 column()
                     .width(Length::Fixed(120.0))
-                    .child(scroll_view(wide).horizontal(true)),
+                    .child(scroll_view(wide).horizontal(true))
+                    // Wider than its column by its minimum, which its content fits.
+                    .child(
+                        scroll_view(
+                            row()
+                                .width(Length::Fixed(200.0))
+                                .height(Length::Fixed(20.0)),
+                        )
+                        .horizontal(true)
+                        .min_width(240.0),
+                    ),
             )
             .child(label(labels::PARAGRAPH).wrap().width(Length::Fixed(150.3)))
             // Indented far enough for its snapped width to come out a float step from 200.
@@ -537,6 +547,14 @@ fn check_layout(node: &Node, scale: f32, case: &str) {
                 fits,
                 "{case}: horizontal range"
             );
+            // A view with no horizontal range asks for no scrollbar room.
+            if fits && node.height == Length::Auto {
+                assert_eq!(
+                    pixels(node.desired.y),
+                    pixels(content.y),
+                    "{case}: horizontal scrollbar room"
+                );
+            }
         }
         // A view given the height it asked for shows all of its content.
         if node.height == Length::Auto && pixels(b.height()) >= pixels(node.desired.y) {

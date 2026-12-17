@@ -593,3 +593,31 @@ fn rows_built_during_layout_open_the_popups_and_modals_they_declare() {
     assert_eq!(opened(&ui), [false]);
     assert_eq!(focused(&ui).as_deref(), Some("Open"));
 }
+
+#[test]
+fn popups_opened_by_the_user_in_rows_take_focus() {
+    fn rows(cx: &mut ViewContext<Popper>) -> Element {
+        cx.list(1, 40.0, |_: &Popper, _, _| {
+            popup(anchor(), button("Inside")).into()
+        })
+        .height(Length::Fill(1.0))
+        .width(Length::Fill(1.0))
+        .into()
+    }
+
+    let mut ui = popper(rows);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Inside");
+
+    key(&mut ui, VirtualKey::Escape, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert_eq!(focused_label(&ui), "Open");
+
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Inside");
+}

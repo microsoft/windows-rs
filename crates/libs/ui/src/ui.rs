@@ -252,15 +252,23 @@ impl WindowState {
         self.root = Some(root);
         self.sync_declared_popups(&declared);
         let root = self.root.take().unwrap();
-        for id in std::mem::take(&mut self.opened) {
-            let first = root
-                .find(id)
-                .and_then(Node::popup_content)
-                .and_then(|content| content.focusables().first().copied());
-            if let Some(first) = first {
+        // A popup opened in content built during layout, such as a list row, has no content
+        // until layout builds it again, so it waits for the next sync while it stays open.
+        self.opened.retain(|&id| {
+            let Some(node) = root.find(id) else {
+                return false;
+            };
+            if !matches!(&node.kind, NodeKind::Popup(state) if state.open) {
+                return false;
+            }
+            let Some(content) = node.popup_content() else {
+                return true;
+            };
+            if let Some(&first) = content.focusables().first() {
                 self.input.set_focus(Some((first, 0)));
             }
-        }
+            false
+        });
         self.input.remember(&root);
         self.root = Some(root);
     }
@@ -1554,12 +1562,18 @@ impl<C: Component> Ui<C> {
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
             // Content built during layout declares popups and modal overlays too. Opening one can
-            // build more, such as the rows of a list in it, until nothing new is built.
+            // build more, such as the rows of a list in it, until nothing new is built. This ends:
+            // sizes are fixed here, so arranging content again at the same bounds builds nothing,
+            // and a later pass builds only in popups the previous sync opened. Each popup opens
+            // at most once, so there is at most one pass more than there are open popups.
+            let mut passes = 0;
             loop {
                 if std::mem::take(&mut realize.built) {
                     window.sync_declarations();
                 }
                 layout::arrange_popups(window.root.as_mut().unwrap(), bounds, &mut realize);
+                passes += 1;
+                debug_assert!(passes <= window.root.as_ref().unwrap().open_popups().len() + 1);
                 if !realize.built {
                     break;
                 }

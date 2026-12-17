@@ -199,7 +199,10 @@ rather than a history. Rules for working on the crate and its tests are in
 - Content built during layout (list rows, responsive content) declares popups and modals like
   the view: after arrange, `Ui::layout` follows their declarations (`sync_declarations`: modals,
   declared popups, focus into opened popups) and arranges popups again, until nothing new is
-  built, so they open and take focus in the same frame.
+  built, so they open and take focus in the same frame. A popup the user opens there has no
+  content until layout builds it again, so it stays queued for focus while it is open and
+  contentless. Each pass builds only in popups the previous one opened, so there is at most one
+  pass more than there are open popups (a debug assertion).
 - `Label::span` appends styled text (bold, italic, underline, strikethrough, font, color). Fonts
   and decorations are set when shaping; span colors are theme roles resolved at paint and drawn
   as per-frame DirectWrite drawing effects (`TextLayout::set_drawing_effect` with a Canvas

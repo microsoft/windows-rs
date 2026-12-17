@@ -96,3 +96,19 @@ fn responsive_content_opens_the_popups_it_declares() {
     assert_eq!(ui.root(MAIN).open_popups().len(), 1);
     assert_eq!(focused(&ui).unwrap().1, "Inside");
 }
+
+#[test]
+fn responsive_content_focuses_a_popup_the_user_opens() {
+    fn view(cx: &mut ViewContext<Popper>) -> Element {
+        cx.responsive(|_: &Popper, _, _| popup(anchor(), button("Inside")).into())
+            .width(Length::Fill(1.0))
+            .height(Length::Fill(1.0))
+            .into()
+    }
+
+    let mut ui = popper(view);
+    click_at(&mut ui, Vector2::new(50.0, 20.0));
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    assert_eq!(focused_label(&ui), "Inside");
+}
