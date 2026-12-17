@@ -221,6 +221,19 @@ impl Fixture {
         Self::attach(child, serial)
     }
 
+    /// Starts the fixture with command-line arguments and its standard input piped.
+    fn start_args(args: &[&str]) -> Self {
+        let serial = Self::prepare();
+        let child = Process(
+            Command::new(env!("CARGO_BIN_EXE_test-ui"))
+                .args(args)
+                .stdin(std::process::Stdio::piped())
+                .spawn()
+                .unwrap(),
+        );
+        Self::attach(child, serial)
+    }
+
     /// Serializes fixtures and prepares this process to be their client.
     fn prepare() -> MutexGuard<'static, ()> {
         let serial = SERIAL.lock().unwrap_or_else(|error| error.into_inner());

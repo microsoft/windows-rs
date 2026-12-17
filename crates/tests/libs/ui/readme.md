@@ -10,9 +10,9 @@ The tests are grouped by what they drive:
 | Module | Drives the fixture with | Needs |
 | --- | --- | --- |
 | `access` | UI Automation patterns, properties, and events | An unlocked desktop |
-| `posted` | Mouse, wheel, keyboard, context menu, and DPI messages posted to its window | An unlocked desktop |
+| `posted` | Mouse, wheel, keyboard (including Alt and F10), context menu, and DPI messages posted to its window | An unlocked desktop |
 | `system` | `SendInput`: the pointer, Ctrl and Shift shortcuts, the clipboard, and a click as the window appears | The foreground and hands off the keyboard and mouse |
-| `lifecycle` | Window close, session end, file dialogs, and nested modal loops | An unlocked desktop |
+| `lifecycle` | Window close, saved placement, session end, background work, file dialogs, and nested modal loops | An unlocked desktop |
 
 Posted messages do not move the system pointer or need the foreground, so those cases run with the
 window in the background. `system` cases refuse to inject unless the fixture has the foreground,

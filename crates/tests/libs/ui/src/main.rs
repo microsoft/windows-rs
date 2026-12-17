@@ -26,6 +26,11 @@ struct Controls {
     id_width: Option<Length>,
     // A file dialog the inspector window owns, closed by dropping the task.
     file: Option<Task>,
+    /// The placement the last close request reported.
+    closed: Option<Placement>,
+    /// Background work, and its result once delivered.
+    work: Option<Task>,
+    worked: Option<u32>,
 }
 
 #[derive(Clone)]
@@ -40,8 +45,10 @@ enum Message {
     Notes(String),
     Confirm(bool),
     Discard,
-    Close,
+    Close(Placement),
     Inspect(bool),
+    Work,
+    Worked(u32),
     Pin(bool),
     Row(usize),
     Tab(usize),
@@ -83,12 +90,31 @@ impl Component for Controls {
                 }
             }
             // Edited notes are confirmed before closing.
-            Message::Close if self.edited => {
+            Message::Close(placement) if self.edited => {
+                self.closed = Some(placement);
                 self.confirming = true;
                 self.closing = true;
             }
-            Message::Close => cx.exit(),
+            Message::Close(_) => cx.exit(),
             Message::Inspect(inspecting) => self.inspecting = inspecting,
+            // The work waits for a line on standard input, so the test decides when it ends, and
+            // its result arrives from another thread.
+            Message::Work => {
+                self.work = Some(cx.spawn(async {
+                    Message::Worked(
+                        background(|| {
+                            let mut line = String::new();
+                            std::io::stdin().read_line(&mut line).unwrap();
+                            line.trim().parse().unwrap()
+                        })
+                        .await,
+                    )
+                }));
+            }
+            Message::Worked(result) => {
+                self.work = None;
+                self.worked = Some(result);
+            }
             Message::Pin(pinned) => self.pinned = pinned,
             Message::Row(row) => self.row = Some(row),
             Message::Tab(tab) => self.tab = tab,
@@ -120,9 +146,7 @@ impl Component for Controls {
                     .close_button("Keep")
                     .on_close(cx.message(Message::Confirm(false)))
             }));
-        let mut main = window(root)
-            .key(0u32)
-            .on_close(cx.callback(|_| Message::Close));
+        let mut main = window(root).key(0u32).on_close(cx.callback(Message::Close));
         if self.edited {
             main = main.title("windows-ui test fixture (edited)");
         }
@@ -160,6 +184,7 @@ impl Controls {
             .child(
                 check_box(self.checked, "Remember me")
                     .id("check")
+                    .access_key('R')
                     .on_change(cx.callback(Message::Check)),
             )
             .child(button("Add").id("add").on_click(cx.message(Message::Add)))
@@ -213,7 +238,8 @@ impl Controls {
             .into()
     }
 
-    /// The right column: tabs, a list, a table, notes, and the file and discard actions.
+    /// The right column: tabs, a list, a table, notes, the file, discard, and work actions, and
+    /// the last close request's placement.
     fn collections(&self, cx: &mut ViewContext<Self>) -> Element {
         column()
             .width(Length::Fill(1.0))
@@ -262,10 +288,27 @@ impl Controls {
                     ),
             )
             .child(
-                button("Discard notes")
-                    .id("discard")
-                    .on_click(cx.message(Message::Confirm(true))),
+                row()
+                    .spacing(12.0)
+                    .child(
+                        button("Discard notes")
+                            .id("discard")
+                            .on_click(cx.message(Message::Confirm(true))),
+                    )
+                    .child(
+                        button("Work")
+                            .id("work")
+                            .on_click(cx.message(Message::Work)),
+                    )
+                    .child(
+                        label(match (&self.work, self.worked) {
+                            (Some(_), _) => "Working".to_string(),
+                            (None, worked) => format!("Worked {worked:?}"),
+                        })
+                        .id("worked"),
+                    ),
             )
+            .child(label(format!("Closed {:?}", self.closed)).id("closed"))
             .into()
     }
 
@@ -346,13 +389,38 @@ impl Controls {
 }
 
 fn main() -> Result<()> {
-    Application::new("windows-ui test fixture")
-        .size(720.0, 620.0)
-        .run(Controls {
-            notes: (1..=20)
-                .map(|line| format!("line {line}\n"))
-                .collect::<String>()
-                + "last",
-            ..Default::default()
-        })
+    let application = Application::new("windows-ui test fixture").size(720.0, 620.0);
+    let application = match placement() {
+        Some(placement) => application.placement(placement),
+        None => application,
+    };
+    application.run(Controls {
+        notes: (1..=20)
+            .map(|line| format!("line {line}\n"))
+            .collect::<String>()
+            + "last",
+        ..Default::default()
+    })
+}
+
+/// The placement given as `--placement x,y,w,h,maximized`.
+fn placement() -> Option<Placement> {
+    let mut args = std::env::args()
+        .skip_while(|arg| arg != "--placement")
+        .skip(1);
+    let values: Vec<i32> = args
+        .next()?
+        .split(',')
+        .map(|value| value.parse().unwrap())
+        .collect();
+    let [x, y, width, height, maximized] = values[..] else {
+        panic!("--placement x,y,w,h,maximized");
+    };
+    Some(Placement {
+        x,
+        y,
+        width,
+        height,
+        maximized: maximized != 0,
+    })
 }

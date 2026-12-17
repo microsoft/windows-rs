@@ -192,6 +192,58 @@ fn space_toggles_the_focused_check_box() {
 }
 
 #[test]
+fn alt_and_f10_reach_access_keys_instead_of_the_system_menu() {
+    let fixture = Fixture::start();
+    let toggled = |state: i32| {
+        Observed::Property(
+            "check".into(),
+            UIA_ToggleToggleStatePropertyId,
+            state.to_string(),
+        )
+    };
+    // The context code (bit 29) marks a key pressed with Alt.
+    let alt = 1 << 29;
+    // Tapping Alt enters access key mode. Default processing of its release would enter the
+    // system menu's loop instead, which would take the letter.
+    fixture.post(WM_SYSKEYDOWN, VK_MENU as usize, alt);
+    fixture.post(WM_SYSKEYUP, VK_MENU as usize, alt);
+    fixture.key('R' as i32, None);
+    fixture.log.wait(&toggled(ToggleState_On));
+
+    fixture.log.clear();
+    // Alt+key invokes directly. The system sends the character as `WM_SYSCHAR`, which is not
+    // typed.
+    fixture.post(WM_SYSKEYDOWN, VK_MENU as usize, alt);
+    fixture.post(WM_SYSKEYDOWN, 'R' as usize, alt);
+    fixture.post(WM_SYSCHAR, 'r' as usize, alt);
+    fixture.post(WM_SYSKEYUP, 'R' as usize, alt);
+    fixture.post(WM_SYSKEYUP, VK_MENU as usize, 0);
+    fixture.log.wait(&toggled(ToggleState_Off));
+
+    fixture.log.clear();
+    // F10 arrives as a system key without Alt and toggles the mode as Alt does.
+    fixture.post(WM_SYSKEYDOWN, VK_F10 as usize, 0);
+    fixture.post(WM_SYSKEYUP, VK_F10 as usize, 0);
+    fixture.key('R' as i32, None);
+    fixture.log.wait(&toggled(ToggleState_On));
+
+    // Each invocation ended the mode: a plain letter now does nothing.
+    fixture.key('R' as i32, None);
+    fixture.sync();
+    let toggle: IUIAutomationTogglePattern = unsafe {
+        fixture
+            .find("check")
+            .GetCurrentPatternAs(UIA_TogglePatternId)
+            .unwrap()
+    };
+    assert_eq!(
+        unsafe { toggle.CurrentToggleState().unwrap() },
+        ToggleState_On
+    );
+    fixture.close();
+}
+
+#[test]
 fn navigation_keys_move_focus_and_selection() {
     let fixture = Fixture::start();
     let selected =

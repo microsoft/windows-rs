@@ -73,6 +73,87 @@ fn closing_is_a_request_the_application_can_defer() {
 }
 
 #[test]
+fn a_saved_placement_is_restored_and_reported_when_closing() {
+    let fixture = Fixture::start_args(&["--placement", "120,140,900,700,0"]);
+    let expected = "Closed Some(Placement { x: 120, y: 140, width: 900, height: 700, \
+                    maximized: false })";
+    unsafe {
+        let mut placement = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        GetWindowPlacement(fixture.hwnd(), &mut placement)
+            .ok()
+            .unwrap();
+        let normal = placement.rcNormalPosition;
+        assert_eq!(
+            (normal.left, normal.top, normal.right, normal.bottom),
+            (120, 140, 1020, 840)
+        );
+        assert_ne!(placement.showCmd, SW_SHOWMAXIMIZED as u32);
+
+        // Edits defer the close, so the request's placement can be shown.
+        let value: IUIAutomationValuePattern = fixture
+            .find("notes")
+            .GetCurrentPatternAs(UIA_ValuePatternId)
+            .unwrap();
+        value.SetValue(&BSTR::from("draft")).ok().unwrap();
+        fixture.request_close();
+        fixture.log.wait(&Observed::Property(
+            "closed".into(),
+            UIA_NamePropertyId,
+            expected.into(),
+        ));
+        invoke_element(&fixture.search(UIA_NamePropertyId, "Discard").unwrap());
+        fixture.client.RemoveAllEventHandlers().ok().unwrap();
+    }
+    let mut fixture = fixture;
+    fixture.exited();
+}
+
+#[test]
+fn a_maximized_placement_shows_maximized_and_restores_to_its_frame() {
+    let fixture = Fixture::start_args(&["--placement", "100,110,800,600,1"]);
+    unsafe {
+        let mut placement = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        GetWindowPlacement(fixture.hwnd(), &mut placement)
+            .ok()
+            .unwrap();
+        assert_eq!(placement.showCmd, SW_SHOWMAXIMIZED as u32);
+        let normal = placement.rcNormalPosition;
+        assert_eq!(
+            (normal.left, normal.top, normal.right, normal.bottom),
+            (100, 110, 900, 710)
+        );
+    }
+    fixture.close();
+}
+
+#[test]
+fn background_work_delivers_its_result_to_the_ui_thread() {
+    let mut fixture = Fixture::start_args(&[]);
+    fixture.click(&fixture.find("work"));
+    fixture.log.wait(&Observed::Property(
+        "worked".into(),
+        UIA_NamePropertyId,
+        "Working".into(),
+    ));
+    // The work ends after the frame showing it is published. Any later message also runs the
+    // task, so that its wake posts to the loop is checked by the host's unit test.
+    let mut input = fixture.child.stdin.take().unwrap();
+    std::io::Write::write_all(&mut input, b"42\n").unwrap();
+    fixture.log.wait(&Observed::Property(
+        "worked".into(),
+        UIA_NamePropertyId,
+        "Worked Some(42)".into(),
+    ));
+    fixture.close();
+}
+
+#[test]
 fn session_end_ends_the_app_even_with_a_deferred_close() {
     let mut fixture = Fixture::start();
     unsafe {

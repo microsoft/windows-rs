@@ -1769,3 +1769,39 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wake_from_another_thread_posts_to_the_message_window() {
+        let hwnd = window::create_message_only().unwrap();
+        let wake = Arc::new(WakeWindow(AtomicUsize::new(hwnd as usize)));
+        let posted = || {
+            let mut message = MSG::default();
+            let range = WM_WAKE as u32;
+            unsafe { PeekMessageW(&mut message, hwnd, range, range, PM_REMOVE as u32).as_bool() }
+        };
+        let waker = Waker::from(wake.clone());
+        std::thread::spawn(move || waker.wake()).join().unwrap();
+        assert!(posted());
+        assert!(!posted());
+
+        // Once the window is gone, a wake posts nothing: not to the window, and not as a thread
+        // message to the waking thread, which posting to a null window would do.
+        wake.0.store(0, Ordering::Release);
+        let waker = Waker::from(wake);
+        let queued = std::thread::spawn(move || {
+            waker.wake();
+            let mut message = MSG::default();
+            let range = WM_WAKE as u32;
+            // -1 peeks only the thread's own messages, those posted without a window.
+            let thread = -1isize as HWND;
+            unsafe { PeekMessageW(&mut message, thread, range, range, PM_REMOVE as u32).as_bool() }
+        });
+        assert!(!queued.join().unwrap());
+        assert!(!posted());
+        unsafe { DestroyWindow(hwnd).ok().unwrap() };
+    }
+}

@@ -829,11 +829,14 @@ and about 95% of hand-written code (excluding generated bindings). Core modules 
 `backend/windows/host.rs` is 82%: posted messages cover clicks, capture loss, double presses,
 wheel and tilt, characters and surrogates, navigation keys, context requests, and `WM_DPICHANGED`;
 `SendInput` covers the cursor (moves and frames under a stationary pointer), Ctrl shortcuts with
-the clipboard, Shift+F10, and a click as the window appears. Without live coverage: IME
-composition, Alt and F10 releases (`WM_SYSKEYDOWN`), theme, setting, and system color changes,
-high contrast, activation, the file dialog owner choice and queued or ownerless dialogs, restoring
-a saved placement, the close placement, cross-thread wakes, destruction by other code, and device
-loss. Measure with
+the clipboard, Shift+F10, and a click as the window appears. Since then, posted Alt and F10 taps
+and Alt+key (`WM_SYSKEYDOWN`, `WM_SYSKEYUP`, `WM_SYSCHAR`) reach access keys instead of the system
+menu; a saved placement, normal and maximized, is restored and the close request reports it; and
+background work started from a click delivers its result. Any message runs ready tasks, so a host
+unit test checks that a wake from another thread posts to the message-only window. Without live
+coverage: IME composition, theme, setting, and system color changes, high contrast, activation,
+the file dialog owner choice and queued or ownerless dialogs, a placement saved at another DPI,
+destruction by other code, and device loss. Measure with
 `cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then
 `cargo llvm-cov report -p windows-ui -p test-ui --summary-only`.
 
@@ -842,7 +845,7 @@ Test reliability. `test-reactor` first attempts failed in 15 of about 200 recent
 the wheel delta test, 2 WebView fixture timeouts, 1 each in list move, UIA live regions, and cursor.
 Most wait on a native completion with no signal, such as WinUI's first-input readiness, scroll
 animation, or WebView startup. `test-ui` with UIA cases only passed 30 of 30 runs and 10 of 10 with
-every core busy; with its posted and `SendInput` cases (34 cases) it passed every full
+every core busy; with its posted and `SendInput` cases (38 cases) it passed every full
 run on an idle, unlocked desktop. A `SendInput` case fails, refusing to inject, if someone uses the
 keyboard or mouse during it. `test.yml` runs it on x64 and i686, where all 33 cases pass on hosted
 runners. It is excluded on Arm64 because that image's first sign-in window covers the desktop and
