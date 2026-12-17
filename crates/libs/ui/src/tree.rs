@@ -643,7 +643,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
                 data.size
                     .map(|size| metrics.resolve(size))
                     .filter(|size| *size > 0.0)
-                    .unwrap_or(metrics.font_size),
+                    .unwrap_or(metrics.body_font_size()),
                 data.font,
                 metrics.font_family,
                 data.flow,

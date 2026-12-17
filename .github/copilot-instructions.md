@@ -773,7 +773,10 @@ Task Manager `--dense` is the second acceptance app. It showed that every sample
 WinUI's type ramp (12, 18, 20, 28) and its list row heights, as did the stock dialog title and
 table header, so labels take font size roles (`Label::size(impl Into<Metric>)`), lists take a
 row height role, and the table header is at least `ControlHeight`. Its chart builds its canvas
-`TextFormat` from the theme the app owns. Decisions, each a bet:
+`TextFormat` from the theme the app owns. A theme's `font_size` is data like a builder number: a
+zero, negative, NaN, or infinite size is the standard 14 (`Metrics::body_font_size`, used by labels
+and fields), since DirectWrite asserts on it and a NaN size breaks the font equality caches.
+Decisions, each a bet:
 
 | Decision | Alternatives considered | Why this one | Reopen if |
 | --- | --- | --- | --- |
@@ -1090,7 +1093,7 @@ Roadmap:
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
-| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, Task Manager `--dense`. Next: screenshots of Task Manager in both styles, an independent review, and measuring reconcile cost on the stock grid | In progress |
+| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, Task Manager `--dense` with screenshots in both styles, an independent review (one fix: invalid body font size). Next: headless hit and UIA bounds and an open popup across a theme switch, and measuring reconcile cost on the stock grid | In progress |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |

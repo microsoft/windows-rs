@@ -1222,7 +1222,7 @@ impl Font {
     pub const fn of(metrics: &Metrics) -> Self {
         Self {
             family: metrics.font_family,
-            size: metrics.font_size,
+            size: metrics.body_font_size(),
         }
     }
 

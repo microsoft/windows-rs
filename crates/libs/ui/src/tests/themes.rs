@@ -372,3 +372,39 @@ fn font_size_and_row_height_roles_follow_the_theme() {
     present(&mut ui);
     assert_eq!(table_heights(&ui), (24.0, 24.0));
 }
+
+#[test]
+fn an_invalid_body_font_size_is_the_standard_size() {
+    let mut ui = fields();
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let field = field_metrics(&mut ui, "field");
+    let mut labels = themed(Theme::FLUENT);
+    let label = height(&labels, "label");
+    for font_size in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        labels.queue(Theme {
+            metrics: Metrics {
+                font_size,
+                ..Metrics::STANDARD
+            },
+            ..Theme::FLUENT
+        });
+        labels.update();
+        present(&mut labels);
+        assert_eq!(height(&labels, "label"), label);
+
+        set_theme(
+            &mut ui,
+            Theme {
+                metrics: Metrics {
+                    font_size,
+                    font_family: "",
+                    ..Metrics::STANDARD
+                },
+                ..Theme::FLUENT
+            },
+        );
+        present(&mut ui);
+        assert_eq!(field_metrics(&mut ui, "field"), field);
+    }
+}

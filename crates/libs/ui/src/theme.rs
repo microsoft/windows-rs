@@ -39,7 +39,8 @@ impl Default for Theme {
 pub struct Metrics {
     /// The font of labels that do not set one.
     pub font_family: &'static str,
-    /// The font size of labels that do not set one.
+    /// The font size of labels that do not set one. A size that is not positive and finite is the
+    /// standard size.
     pub font_size: f32,
     pub caption_font_size: f32,
     pub body_large_font_size: f32,
@@ -82,6 +83,15 @@ impl Metrics {
         field_padding_y: 2.0,
         ..Self::STANDARD
     };
+
+    /// The body font size, or the standard one if it is not positive and finite.
+    pub(crate) const fn body_font_size(&self) -> f32 {
+        if self.font_size > 0.0 && self.font_size.is_finite() {
+            self.font_size
+        } else {
+            Self::STANDARD.font_size
+        }
+    }
 
     /// The size a role stands for. Negative, NaN, and infinite fixed sizes are zero.
     pub fn resolve(&self, metric: Metric) -> f32 {
