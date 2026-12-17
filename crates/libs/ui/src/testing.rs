@@ -34,8 +34,9 @@
 //! assert_eq!(harness.find(Query::id("count")).name(), "Count: 1");
 //! ```
 //!
-//! Only the first declared window is driven. Clipboard contents stay inside the harness, and
-//! file dialogs are not shown.
+//! One window is driven at a time: the first declared, or the one chosen with
+//! [`window`](Harness::window). Clipboard contents stay inside the harness, and file dialogs are
+//! not shown.
 
 use super::*;
 use std::fmt;
@@ -55,6 +56,8 @@ pub struct Harness<C: Component> {
     offscreen: Offscreen,
     /// The window being driven, once the view declares one.
     window: Option<WindowId>,
+    /// The key of the window to drive, or `None` for the first.
+    target: Option<Key>,
     size: Vector2,
     scale: f32,
     now: Instant,
@@ -75,6 +78,7 @@ impl<C: Component> Harness<C> {
             ui,
             offscreen: Offscreen::new().unwrap(),
             window: None,
+            target: None,
             size: SIZE,
             scale: 1.0,
             now,
@@ -104,6 +108,25 @@ impl<C: Component> Harness<C> {
         }
         self.settle();
         self
+    }
+
+    /// Drives the window declared with `key` from now on, as if the user activated it: the
+    /// window driven before loses focus and the pointer, and this one gets focus. Queries and
+    /// input then apply to it until the view stops declaring it; the harness then drives the
+    /// first declared window again.
+    ///
+    /// # Panics
+    ///
+    /// If the view declares no window with `key`.
+    #[track_caller]
+    pub fn window(&mut self, key: impl Into<Key>) {
+        let key = key.into();
+        assert!(
+            self.ui.keyed(key).is_some(),
+            "the view declares no window with {key:?}"
+        );
+        self.target = Some(key);
+        self.settle();
     }
 
     /// The component's state.
@@ -497,13 +520,29 @@ impl<C: Component> Harness<C> {
         panic!("the component kept sending messages after {TURNS} turns");
     }
 
-    /// Follows the first declared window, giving a new one the harness's size, scale, and
-    /// focus, and asking for its snapshots.
+    /// Follows the window to drive, giving a new one the harness's size, scale, and focus, and
+    /// asking for its snapshots. The window driven before, if still declared, loses focus and
+    /// the pointer.
     fn follow_window(&mut self) {
-        let first = self.ui.windows().next();
-        if first == self.window {
+        let mut next = self.target.and_then(|key| self.ui.keyed(key));
+        if next.is_none() {
+            self.target = None;
+            next = self.ui.windows().next();
+        }
+        if next == self.window {
             return;
         }
+        if let Some(previous) = self.window
+            && self.ui.declares(previous)
+        {
+            for event in [Event::PointerLeave, Event::FocusOut] {
+                for call in self.ui.event(previous, event).calls {
+                    call();
+                }
+            }
+            self.ui.update();
+        }
+        let first = next;
         self.window = first;
         self.pointer = None;
         self.tree = Arc::default();

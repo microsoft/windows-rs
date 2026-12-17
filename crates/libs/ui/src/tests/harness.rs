@@ -144,3 +144,79 @@ fn a_query_inside_an_ancestor_matches_only_its_descendants() {
     let label = Query::name("A").inside(Query::name("A"));
     assert_eq!(harness.find(label).role(), Some(Role::Text));
 }
+
+#[derive(Default)]
+struct Pair {
+    clicks: [u32; 2],
+    closed: [bool; 2],
+}
+
+enum Pairs {
+    Click(usize),
+    Close(usize),
+    Open(usize),
+}
+
+impl Component for Pair {
+    type Message = Pairs;
+
+    fn update(&mut self, message: Pairs, _: &mut Context<Self>) {
+        match message {
+            Pairs::Click(index) => self.clicks[index] += 1,
+            Pairs::Close(index) => self.closed[index] = true,
+            Pairs::Open(index) => self.closed[index] = false,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let open = (0..2usize).filter(|&index| !self.closed[index]);
+        windows(open.map(|index| {
+            window(
+                column()
+                    .child(button("Click").on_click(cx.callback(move |()| Pairs::Click(index))))
+                    .child(combo_box(["One", "Two"], Some(0))),
+            )
+            .key(index)
+        }))
+    }
+}
+
+#[test]
+fn a_harness_drives_the_window_it_is_told_to() {
+    let mut harness = Harness::new(Pair::default());
+    harness.click(Query::name("Click"));
+    assert_eq!(harness.component().clicks, [1, 0]);
+
+    // Opening a popup, then driving the other window, closes it as deactivation does.
+    harness.click(Query::role(Role::ComboBox));
+    assert!(
+        harness
+            .try_find(Query::role(Role::ListItem(false)))
+            .is_some()
+    );
+    harness.window(1usize);
+    harness.click(Query::name("Click"));
+    assert_eq!(harness.component().clicks, [1, 1]);
+    harness.window(0usize);
+    assert!(
+        harness
+            .try_find(Query::role(Role::ListItem(false)))
+            .is_none()
+    );
+
+    // Closing the driven window drives the first one left, as Windows activates another window,
+    // and reopening it does not drive it again until chosen.
+    harness.window(1usize);
+    harness.send(Pairs::Close(1));
+    harness.click(Query::name("Click"));
+    assert_eq!(harness.component().clicks, [2, 1]);
+    harness.send(Pairs::Open(1));
+    harness.click(Query::name("Click"));
+    assert_eq!(harness.component().clicks, [3, 1]);
+}
+
+#[test]
+#[should_panic(expected = "the view declares no window with")]
+fn a_harness_rejects_an_undeclared_window() {
+    Harness::new(Pair::default()).window(2usize);
+}

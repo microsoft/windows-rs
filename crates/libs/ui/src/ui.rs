@@ -587,6 +587,15 @@ impl<C: Component> Ui<C> {
         self.windows.iter().map(|window| window.id)
     }
 
+    /// The declared window with a key.
+    #[cfg(feature = "testing")]
+    pub fn keyed(&self, key: Key) -> Option<WindowId> {
+        self.windows
+            .iter()
+            .find(|window| window.key == Some(key))
+            .map(|window| window.id)
+    }
+
     /// Whether the current view declares a window.
     pub fn declares(&mut self, id: WindowId) -> bool {
         self.prepare();
