@@ -180,6 +180,10 @@ pub(crate) struct Input {
     row_press: Option<(NodeId, Key)>,
     /// Hit-test geometry from the last frame that was submitted to the swap chain.
     submitted: Vec<Target>,
+    /// The access keys of the topmost layer of the current layout, set by `Ui::event` for the
+    /// events that show or invoke them and cleared after. Keys typed before a frame is drawn act
+    /// on the layout the earlier keys produced, such as the menu an access key opened.
+    pub(crate) access_keys: Vec<Target>,
     /// Whether the key held down ran a binding or an access key, so the text it produces, such
     /// as the space of Ctrl+Space, is not typed.
     bound_key: bool,

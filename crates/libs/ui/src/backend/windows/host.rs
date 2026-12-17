@@ -779,6 +779,8 @@ pub(crate) fn virtual_key(wparam: usize) -> VirtualKey {
         0xbd => VirtualKey::Minus,
         // VK_F1 through VK_F24.
         key @ 0x70..=0x87 => VirtualKey::Function((key - 0x6f) as u8),
+        // VK_LWIN, VK_RWIN, and VK_LSHIFT through VK_RMENU.
+        VK_SHIFT | VK_CONTROL | VK_MENU | 0x5b | 0x5c | 0xa0..=0xa5 => VirtualKey::Modifier,
         _ => VirtualKey::Other,
     }
 }

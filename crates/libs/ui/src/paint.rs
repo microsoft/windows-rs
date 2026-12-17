@@ -180,7 +180,8 @@ impl Painter<'_> {
     pub fn paint_key_tips(&self, targets: &[Target]) {
         let window = self.clip.get();
         let snap = |value: f32| (value * self.scale).round() / self.scale;
-        let shape = Shape::line(self.metrics.font_family, self.metrics.caption_font_size);
+        let size = self.metrics.font_size(Metric::CaptionFontSize);
+        let shape = Shape::line(self.metrics.font_family, size);
         for target in targets {
             let TargetKind::AccessKey { key, placement } = target.kind else {
                 continue;

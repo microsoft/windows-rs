@@ -167,6 +167,50 @@ fn letters_invoke_access_keys_without_typing() {
 }
 
 #[test]
+fn modifiers_keep_the_mode_and_other_keys_end_it() {
+    // The host reports Shift, Ctrl, and the Windows keys as modifiers, and punctuation as other.
+    use crate::backend::windows::virtual_key;
+    for key in [0x10, 0x11, 0x5b, 0x5c, 0xa0, 0xa3] {
+        assert_eq!(virtual_key(key), VirtualKey::Modifier, "{key:#x}");
+    }
+    // VK_OEM_PERIOD.
+    assert_eq!(virtual_key(0xbe), VirtualKey::Other);
+
+    let mut ui = popper(buttons);
+    focus_field(&mut ui);
+    alt_tap(&mut ui);
+    let (shift, ctrl, alt) = (true, false, false);
+    let key = VirtualKey::Modifier;
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key,
+            shift,
+            ctrl,
+            alt,
+        },
+    );
+    send(&mut ui, Event::KeyUp { key });
+    assert!(mode(&mut ui));
+
+    // Punctuation ends the mode and is typed into the field.
+    let (shift, key) = (false, VirtualKey::Other);
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key,
+            shift,
+            ctrl,
+            alt,
+        },
+    );
+    send(&mut ui, Event::Char('.'));
+    send(&mut ui, Event::KeyUp { key });
+    assert!(!mode(&mut ui));
+    assert_eq!(ui.component().clicks, [99]);
+}
+
+#[test]
 fn escape_a_press_and_focus_loss_end_the_mode() {
     let mut ui = popper(buttons);
     focus_field(&mut ui);
@@ -287,6 +331,28 @@ fn access_keys_open_menus_and_choose_their_items() {
     // The window's N belongs to Other.
     alt_letter(&mut ui, b'N');
     assert_eq!(ui.component().clicks, [1, 2, 9]);
+}
+
+#[test]
+fn keys_typed_before_a_frame_act_on_the_menu_they_opened() {
+    // The host handles every queued message before drawing, so a fast typist's keys arrive with
+    // no frame between them.
+    let mut ui = popper(bar);
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    alt_letter(&mut ui, b'F');
+    letter(&mut ui, b'N');
+    assert_eq!(ui.component().clicks, [1]);
+
+    present(&mut ui);
+    alt_tap(&mut ui);
+    letter(&mut ui, b'F');
+    letter(&mut ui, b'R');
+    key(&mut ui, VirtualKey::Digit(b'1'), false);
+    assert_eq!(ui.component().clicks, [1, 2]);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 0);
+    assert!(!mode(&mut ui));
 }
 
 #[test]
@@ -516,4 +582,52 @@ fn held_keys_act_once() {
     );
     press(&mut ui, b'N', false);
     assert_eq!(ui.component().clicks, [9, 1]);
+}
+
+/// A button with access key S, in a theme with the given caption size.
+struct Captioned {
+    theme: Theme,
+}
+
+impl Component for Captioned {
+    type Message = ();
+
+    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+
+    fn theme(&self) -> &Theme {
+        &self.theme
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        button("Save").access_key('S').into()
+    }
+}
+
+/// The frame with access keys shown, with the caption font size `caption_font_size`.
+fn tips_with_caption(caption_font_size: f32) -> Vec<[u8; 3]> {
+    let mut ui = new_ui(Captioned {
+        theme: Theme {
+            metrics: Metrics {
+                caption_font_size,
+                ..Metrics::STANDARD
+            },
+            ..Theme::FLUENT
+        },
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    send(&mut ui, Event::FocusIn);
+    present(&mut ui);
+    send(&mut ui, Event::Alt(true));
+    send(&mut ui, Event::Alt(false));
+    assert!(ui.window_mut(MAIN).input.access_mode);
+    frame(&mut ui)
+}
+
+#[test]
+fn tips_with_an_invalid_caption_size_use_the_body_size() {
+    let body = tips_with_caption(Metrics::STANDARD.font_size);
+    assert!(body != tips_with_caption(Metrics::STANDARD.caption_font_size));
+    for size in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        assert!(tips_with_caption(size) == body, "{size}");
+    }
 }

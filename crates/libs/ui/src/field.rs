@@ -1219,7 +1219,7 @@ impl FieldState {
             // Ctrl+Enter is left for bindings, such as submitting a multi-line field.
             VirtualKey::Enter => self.multiline && !ctrl,
             VirtualKey::Letter(letter) if ctrl => b"ACVXYZ".contains(&letter),
-            VirtualKey::Function(_) | VirtualKey::Other => false,
+            VirtualKey::Function(_) | VirtualKey::Modifier | VirtualKey::Other => false,
             _ => !ctrl,
         }
     }

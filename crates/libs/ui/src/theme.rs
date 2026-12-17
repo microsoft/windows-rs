@@ -93,6 +93,13 @@ impl Metrics {
         }
     }
 
+    /// The font size a role stands for, or the body size if that is not positive.
+    pub(crate) fn font_size(&self, metric: Metric) -> f32 {
+        Some(self.resolve(metric))
+            .filter(|size| *size > 0.0)
+            .unwrap_or(self.body_font_size())
+    }
+
     /// The size a role stands for. Negative, NaN, and infinite fixed sizes are zero.
     pub fn resolve(&self, metric: Metric) -> f32 {
         extent(match metric {

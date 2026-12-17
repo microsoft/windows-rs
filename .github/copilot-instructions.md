@@ -677,11 +677,16 @@ Design rules:
   (`Frame::take_access_key`, as the expander does). If invoking opens a popup the mode continues in
   it, so Alt, F, N picks File > New; otherwise it ends. A held key acts once, so a repeat cannot
   reach the popup it opened. Escape closes the top popup and keeps the mode, then ends it; a press
-  (title bar included), focus loss, or any other key ends it. Only a tap toggles: a key release
-  (Alt+PrtScn), wheel, or press during it cancels. Scope is the top layer of the submitted geometry,
-  so a modal or open menu hides the window's keys, and duplicates resolve to the first in tree
-  order. Keys match virtual keys, not characters, since Alt suppresses `WM_CHAR`. An app's F10
-  binding wins; Alt+key never reaches bindings. The host consumes Alt and F10 releases
+  (title bar included), focus loss, or any key other than a modifier ends it (the host reports
+  Shift, Ctrl, Alt, and the Windows keys as `VirtualKey::Modifier`, so punctuation, reported as
+  `Other`, ends it and is typed). Only a tap toggles: a key release (Alt+PrtScn), wheel, or press
+  during it cancels. Scope is the top layer of the current layout (`Ui::access_keys`, collected for
+  the events that show or invoke keys), not the submitted frame: the host handles every queued
+  message before drawing, so Alt, F, N typed ahead must find New in the menu F opened. A modal or
+  open menu hides the window's keys, and duplicates resolve to the first in tree order. Tips paint
+  from the same targets. An invalid caption size falls back to the body size (`Metrics::font_size`),
+  as labels do. Keys match virtual keys, not characters, since Alt suppresses `WM_CHAR`. An app's
+  F10 binding wins; Alt+key never reaches bindings. The host consumes Alt and F10 releases
   (`WM_SYSKEYUP`) and `WM_SYSCHAR`, so a tap does not open the system menu, while Alt+Space and
   Alt+F4 still get default processing. AltGr arrives as Ctrl+Alt and is not an access key. UIA
   reports `AccessKey` ("Alt+F") on elements with a role.

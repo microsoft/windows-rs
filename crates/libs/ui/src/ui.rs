@@ -961,12 +961,23 @@ impl<C: Component> Ui<C> {
             self.windows[w].blink.restart();
         }
         let mut effects = Effects::default();
+        let access = match event {
+            Event::KeyDown { key, alt, .. } => {
+                alt || key == VirtualKey::Function(10) || self.windows[w].input.access_mode
+            }
+            Event::Alt(false) => true,
+            _ => false,
+        };
+        if access {
+            self.windows[w].input.access_keys = self.access_keys(w);
+        }
         let window = &mut self.windows[w];
         let root = window.root.as_ref().unwrap();
         let focused = window.input.focused();
         if window.input.event(event, root, &mut effects) {
             window.stale_frame = true;
         }
+        window.input.access_keys.clear();
         if focused != self.windows[w].input.focused() {
             if let Some(id) = focused {
                 self.edit(w, id, None, &mut effects);
@@ -1624,6 +1635,25 @@ impl<C: Component> Ui<C> {
         if self.windows[w].access.is_some() {
             self.windows[w].painted_access = Some(self.build_access(w));
         }
+    }
+
+    /// The access-key targets of the topmost layer of the current layout, which the next frame
+    /// shows. Pointer input uses the submitted frame, since the pointer aims at what was drawn;
+    /// keys typed ahead of a frame act on the state the earlier keys produced, as Tab does.
+    fn access_keys(&self, w: usize) -> Vec<Target> {
+        let window = &self.windows[w];
+        let Some(root) = window.root.as_ref() else {
+            return Vec::new();
+        };
+        let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        let mut targets = Vec::new();
+        collect_targets(root, clip, &mut targets, window.scale, None);
+        collect_popups(root, clip, &mut targets, window.scale);
+        top_layer(&targets)
+            .iter()
+            .filter(|target| matches!(target.kind, TargetKind::AccessKey { .. }))
+            .cloned()
+            .collect()
     }
 
     /// Publishes the geometry of the last painted frame once it has been submitted. Once

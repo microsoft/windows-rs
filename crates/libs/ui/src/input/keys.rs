@@ -43,6 +43,8 @@ pub enum VirtualKey {
     Minus,
     /// A function key, numbered from 1.
     Function(u8),
+    /// Shift, Ctrl, Alt, or a Windows key. Bindings to it never match.
+    Modifier,
     /// Any other key. Bindings to it never match.
     Other,
 }
@@ -84,7 +86,8 @@ impl Shortcut {
     }
 
     fn matches(&self, key: VirtualKey, shift: bool, ctrl: bool) -> bool {
-        key != VirtualKey::Other && (self.key, self.shift, self.ctrl) == (key, shift, ctrl)
+        !matches!(key, VirtualKey::Other | VirtualKey::Modifier)
+            && (self.key, self.shift, self.ctrl) == (key, shift, ctrl)
     }
 }
 
@@ -154,9 +157,9 @@ impl Input {
                     self.access_mode = false;
                     return;
                 }
-            } else if key != VirtualKey::Other && key != VirtualKey::Function(10) {
-                // Other keys, such as Tab, leave the mode and act as usual. Modifiers report
-                // `Other`, so Shift does not end the mode.
+            } else if key != VirtualKey::Modifier && key != VirtualKey::Function(10) {
+                // Other keys, such as Tab or punctuation, leave the mode and act as usual. A
+                // modifier alone does not, so Shift can be held for the next key.
                 self.access_mode = false;
             }
         }
@@ -504,11 +507,9 @@ impl Input {
         }
     }
 
-    /// Whether the topmost layer of the submitted frame has elements with access keys.
+    /// Whether the topmost layer of the current layout has elements with access keys.
     fn has_access_keys(&self) -> bool {
-        self.layer()
-            .iter()
-            .any(|target| matches!(target.kind, TargetKind::AccessKey { .. }))
+        !self.access_keys.is_empty()
     }
 
     /// Shows access keys, if the topmost layer has any, or hides them.
@@ -516,18 +517,21 @@ impl Input {
         self.access_mode = !self.access_mode && self.has_access_keys();
     }
 
-    /// Invokes the first element in the topmost layer with access key `key`, as Tab and Enter
+    /// Invokes the first element in the topmost layer of the current layout with access key
+    /// `key`, as Tab and Enter
     /// would: focus moves to it, or to the first focusable element inside it, and it is clicked
     /// if it is pressable. A popup's key clicks its anchor, so one on a combo box opens it; a key
     /// on another container only moves focus. Access keys stay shown when it opens a popup, for the popup's content.
     fn invoke_access(&mut self, key: char, root: &Node, effects: &mut Effects) {
-        // The declaration can disable or remove an element after its frame was submitted.
-        let node = self.layer().iter().find_map(|target| match target.kind {
-            TargetKind::AccessKey { key: found, .. } if found == key => root
-                .find(target.id)
-                .filter(|node| node.enabled && node.access_key == Some(key)),
-            _ => None,
-        });
+        let node = self
+            .access_keys
+            .iter()
+            .find_map(|target| match target.kind {
+                TargetKind::AccessKey { key: found, .. } if found == key => root
+                    .find(target.id)
+                    .filter(|node| node.enabled && node.access_key == Some(key)),
+                _ => None,
+            });
         let Some(node) = node else {
             return;
         };
