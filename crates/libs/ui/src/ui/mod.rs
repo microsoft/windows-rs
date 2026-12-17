@@ -1,0 +1,901 @@
+mod effects;
+mod popups;
+mod scroll;
+mod text;
+
+use super::*;
+use scroll::*;
+use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
+use text::*;
+
+/// Identifies a declared window for as long as it is declared.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct WindowId(pub u32);
+
+/// The window-independent part of a running component: view, retained trees, layout, and input.
+pub(crate) struct Ui<C: Component> {
+    /// `None` once [`end`](Self::end) has taken it.
+    component: Option<C>,
+    text_system: TextSystem,
+    queue: Queue<C::Message>,
+    executor: Executor,
+    ids: Ids,
+    pub clipboard: Rc<dyn Clipboard>,
+    /// The root component's theme as of the last view.
+    theme: Theme,
+    /// Whether the system uses the dark app mode, and its high contrast colors if it is on.
+    system_dark: bool,
+    high_contrast: Option<theme::SystemColors>,
+    /// The palette roles resolve to: the high contrast colors, or the theme's palette for the
+    /// system mode.
+    palette: Palette,
+    /// Whether the system allows animation.
+    animate: bool,
+    /// The caret blink interval, which new windows start with.
+    blink_interval: Option<Duration>,
+    requests: Requests,
+    /// Text fields whose selection may have changed since it was last reported.
+    selections: Vec<(usize, NodeId)>,
+    windows: Vec<WindowState>,
+    next_window: u32,
+    stale_view: bool,
+    /// Hover and focus handlers to call for changes found when a frame is submitted, such as
+    /// geometry that moved under a still pointer or a focused element the view removed, called
+    /// with the requests.
+    reports: Vec<Box<dyn FnOnce()>>,
+}
+
+/// A declared window: its retained tree, layout, and input.
+pub(crate) struct WindowState {
+    id: WindowId,
+    key: Option<Key>,
+    /// The client size and placement declared for creating the window.
+    pub created: (Option<Vector2>, Option<Placement>),
+    root: Option<Node>,
+    size: Vector2,
+    pub input: Input,
+    painted: Vec<Target>,
+    /// Popups opened since the last view, which take focus once their content exists.
+    opened: Vec<NodeId>,
+    /// The modal overlays shown, in tree order, each with the focus to restore when it is removed.
+    modals: Vec<(NodeId, Option<(NodeId, usize)>)>,
+    scale: f32,
+    blink: Blink,
+    /// Whether any viewport has a glide.
+    gliding: bool,
+    /// Whether the last frame painted a style change in progress.
+    fading: bool,
+    /// Whether a drawing requested another paint.
+    redraw: bool,
+    /// Whether a text field has text not measured yet, which each tick measures more of.
+    measuring: bool,
+    /// A text field whose caret is scrolled into view after the next layout.
+    caret_reveal: Option<NodeId>,
+    tip: Tip,
+    /// The window title declared by the view, if any.
+    title: Option<String>,
+    /// The close request handler declared by the view, if any.
+    on_close: Option<Callback<Placement>>,
+    style: WindowStyle,
+    /// The accessibility snapshot last published, once assistive technology has asked for one.
+    access: Option<Arc<AccessTree>>,
+    /// The snapshot of the last painted frame, published when the frame is submitted.
+    painted_access: Option<AccessTree>,
+    stale_layout: bool,
+    stale_frame: bool,
+}
+
+impl WindowState {
+    fn new(id: WindowId, blink: Option<Duration>) -> Self {
+        Self {
+            id,
+            key: None,
+            created: (None, None),
+            root: None,
+            size: Vector2::zero(),
+            input: Input::default(),
+            painted: Vec::new(),
+            opened: Vec::new(),
+            modals: Vec::new(),
+            scale: 1.0,
+            blink: Blink::new(blink),
+            gliding: false,
+            fading: false,
+            redraw: false,
+            measuring: false,
+            caret_reveal: None,
+            tip: Tip::default(),
+            title: None,
+            on_close: None,
+            style: WindowStyle::default(),
+            access: None,
+            painted_access: None,
+            stale_layout: true,
+            stale_frame: true,
+        }
+    }
+
+    /// Follows the element whose tooltip should show. A shown tooltip hides when the pointer
+    /// leaves; moving straight to another element with a tooltip shows its tooltip at once.
+    fn sync_tip(&mut self) {
+        let id = self.input.tooltip();
+        if id == self.tip.id {
+            return;
+        }
+        let shown = self.tip.shown;
+        self.tip = Tip {
+            id,
+            shown: shown && id.is_some(),
+            ..Tip::default()
+        };
+        if shown {
+            self.stale_layout = true;
+        }
+    }
+}
+
+impl<C: Component> Ui<C> {
+    fn index(&self, id: WindowId) -> usize {
+        self.find(id).unwrap()
+    }
+
+    /// The position of a window, or `None` once the view no longer declares it. The host's native
+    /// window outlives it until the next frame, so per-window calls ignore such a window.
+    fn find(&self, id: WindowId) -> Option<usize> {
+        self.windows.iter().position(|window| window.id == id)
+    }
+
+    /// Creates the core for a window whose clock reads `now`. Tasks call `waker`, from any
+    /// thread, when the host should call [`tick`](Self::tick).
+    pub fn new(text_system: TextSystem, component: C, now: Instant, waker: Waker) -> Self {
+        let mut ui = Self {
+            component: Some(component),
+            text_system,
+            queue: Rc::default(),
+            executor: Executor::new(now, waker),
+            ids: Ids::default(),
+            clipboard: Rc::new(RefCell::new(None::<String>)),
+            theme: Theme::FLUENT,
+            system_dark: false,
+            high_contrast: None,
+            palette: Palette::LIGHT,
+            animate: false,
+            blink_interval: None,
+            requests: Requests::default(),
+            selections: Vec::new(),
+            windows: Vec::new(),
+            next_window: 0,
+            stale_view: true,
+            reports: Vec::new(),
+        };
+        let mut context = Context::new(&ui.executor, &ui.queue, &ui.requests);
+        ui.component.as_mut().unwrap().start(&mut context);
+        ui.update();
+        ui.prepare();
+        ui
+    }
+
+    /// Advances the window's clock, runs tasks that are ready, delivers their messages, and
+    /// brings the tree and caret blink up to date.
+    pub fn tick(&mut self, now: Instant) {
+        if self.requests.exit.get() {
+            return;
+        }
+        self.turn(now);
+        self.prepare();
+        // One batch of measurement per tick, however many fields and windows are measuring.
+        let mut batch = true;
+        for w in 0..self.windows.len() {
+            self.windows[w].sync_tip();
+            if self.windows[w].tip.id.is_some() && !self.windows[w].tip.shown {
+                let now = self.executor.now();
+                if now
+                    >= *self.windows[w]
+                        .tip
+                        .due
+                        .get_or_insert(now + theme::TOOLTIP_DELAY)
+                {
+                    self.windows[w].tip.shown = true;
+                    self.windows[w].stale_layout = true;
+                    self.layout(w);
+                }
+            }
+            if self.windows[w].measuring {
+                self.measure(w, &mut batch);
+            }
+            if self.windows[w].gliding {
+                self.glide(w);
+            }
+            if self.windows[w].fading || self.windows[w].redraw {
+                self.windows[w].stale_frame = true;
+            }
+        }
+        self.sync_blink();
+    }
+
+    /// Brings each window's caret blink up to date with its focus and the clock, without running
+    /// tasks. Requests settled after a tick can move the caret, so the host calls this before
+    /// waiting, to wait for the blink's next deadline.
+    pub fn sync_blink(&mut self) {
+        for w in 0..self.windows.len() {
+            let caret = self.blinking_caret(w);
+            if self.windows[w].blink.tick(caret, self.executor.now()) {
+                self.windows[w].stale_frame = true;
+            }
+        }
+    }
+
+    /// The declared windows, in declaration order.
+    pub fn windows(&self) -> impl Iterator<Item = WindowId> + '_ {
+        self.windows.iter().map(|window| window.id)
+    }
+
+    /// Whether the current view declares a window.
+    pub fn declares(&mut self, id: WindowId) -> bool {
+        self.prepare();
+        self.find(id).is_some()
+    }
+
+    /// The state of a declared window.
+    pub fn window(&self, id: WindowId) -> &WindowState {
+        &self.windows[self.index(id)]
+    }
+
+    /// The state of a declared window.
+    #[cfg(test)]
+    pub fn window_mut(&mut self, id: WindowId) -> &mut WindowState {
+        let w = self.index(id);
+        &mut self.windows[w]
+    }
+
+    /// Whether the component called [`Context::exit`]. The host closes the window without
+    /// drawing another frame.
+    pub fn exiting(&self) -> bool {
+        self.requests.exit.get()
+    }
+
+    /// Takes the file dialogs requested since the last call, except those whose futures were
+    /// dropped. Returns none once the application is exiting.
+    pub fn take_file_requests(&mut self) -> Vec<FileRequest> {
+        let requests = std::mem::take(&mut *self.requests.files.borrow_mut());
+        if self.requests.exit.get() {
+            return Vec::new();
+        }
+        requests
+            .into_iter()
+            .filter(|request| !request.state.lock().unwrap().cancelled)
+            .collect()
+    }
+
+    /// The declared window with this key.
+    pub fn window_with_key(&self, key: Key) -> Option<WindowId> {
+        self.windows
+            .iter()
+            .find(|window| window.key == Some(key))
+            .map(|window| window.id)
+    }
+
+    /// Takes the window a `Context::activate` request asks for, once the view is up to date, if
+    /// the view declares it.
+    pub fn take_activation(&mut self) -> Option<WindowId> {
+        let key = self.requests.activate.take()?;
+        if self.requests.exit.get() {
+            return None;
+        }
+        self.prepare();
+        self.window_with_key(key)
+    }
+
+    /// Ends the app as [`Context::exit`] does, for a close request the view does not handle.
+    pub fn exit(&mut self) {
+        self.requests.exit.set(true);
+    }
+
+    /// Ends the app now, as [`Context::exit`] does, and returns the component so the caller can
+    /// drop it without the host borrowed. Later calls return `None`.
+    pub fn end(&mut self) -> Option<C> {
+        self.requests.exit.set(true);
+        self.component.take()
+    }
+
+    /// Ends the app for the end of the session: delivers a close request to every declared window
+    /// that handles them and has a placement (a window not yet created has none), and the
+    /// messages they raise, even after one asks to exit, since each window's state is saved only
+    /// now. Returns the component as [`end`](Self::end) does.
+    pub fn end_session(&mut self, placement: impl Fn(WindowId) -> Option<Placement>) -> Option<C> {
+        self.component.as_ref()?;
+        self.prepare();
+        let component = self.component.as_mut()?;
+        let requests: Vec<_> = self
+            .windows
+            .iter()
+            .filter_map(|window| Some((window.id, window.on_close.clone()?)))
+            .collect();
+        for (id, callback) in requests {
+            if let Some(placement) = placement(id) {
+                callback.call(placement);
+            }
+        }
+        loop {
+            let queued = self.queue.borrow_mut().pop_front();
+            let Some(queued) = queued else {
+                break;
+            };
+            let Some(message) = queued.wanted() else {
+                continue;
+            };
+            let mut context = Context::new(&self.executor, &self.queue, &self.requests);
+            component.update(message, &mut context);
+        }
+        self.end()
+    }
+
+    /// The window title the view declares, if any.
+    pub fn title(&self, id: WindowId) -> Option<&str> {
+        let w = self.find(id)?;
+        self.windows[w].title.as_deref()
+    }
+
+    /// The size limits and frame the view declares for a window.
+    pub fn window_style(&self, id: WindowId) -> Option<WindowStyle> {
+        let w = self.find(id)?;
+        Some(self.windows[w].style)
+    }
+
+    /// The handler for a request to close the window, if the current view declares one and the
+    /// application is not exiting.
+    pub fn on_close(&mut self, id: WindowId) -> Option<Callback<Placement>> {
+        self.prepare();
+        let w = self.find(id)?;
+        self.windows[w]
+            .on_close
+            .clone()
+            .filter(|_| !self.requests.exit.get())
+    }
+
+    /// When the host should next call [`tick`](Self::tick) if nothing else wakes it.
+    pub fn deadline(&self) -> Option<Instant> {
+        let now = self.executor.now();
+        // Animations normally advance with each presented frame; this keeps them going when a
+        // frame is not presented.
+        let frame = self.animating().then(|| now + Glide::FRAME);
+        let windows = self.windows.iter().flat_map(|window| {
+            let tip = window.tip.due.filter(|_| !window.tip.shown);
+            [window.blink.next(now), tip]
+        });
+        [self.executor.deadline(), frame]
+            .into_iter()
+            .chain(windows)
+            .flatten()
+            .min()
+    }
+
+    /// Allows or disables animation, following the system setting.
+    pub fn set_animate(&mut self, animate: bool) {
+        self.animate = animate;
+        for w in 0..self.windows.len() {
+            if !animate && self.windows[w].gliding {
+                self.glide(w);
+            }
+            if !animate && self.windows[w].fading {
+                self.windows[w].stale_frame = true;
+            }
+        }
+    }
+
+    /// Whether an animation needs another frame as soon as the display can show it, or text is
+    /// still being measured, a batch each tick across all windows.
+    pub fn animating(&self) -> bool {
+        (self.windows.iter()).any(|window| {
+            window.gliding
+                || window.measuring
+                || window.fading
+                || (window.redraw && window.size.x > 0.0 && window.size.y > 0.0)
+        })
+    }
+
+    /// What would take a press at `point` instead of `element`, with its ancestors, innermost
+    /// first: the content of the topmost popup or modal overlay when the element is outside it,
+    /// or another target over the element. A press reaches the element when the target is the
+    /// element, contains it, or is inside it.
+    #[cfg(feature = "testing")]
+    pub fn covering(&self, id: WindowId, element: NodeId, point: Vector2) -> Option<Vec<NodeId>> {
+        let window = &self.windows[self.find(id)?];
+        let root = window.root.as_ref()?;
+        let ancestors = root.ancestors(element)?;
+        let (layer, target) = window.input.press_target(point);
+        let cover = match layer.filter(|layer| *layer != element && !ancestors.contains(layer)) {
+            Some(layer) => root.find(layer)?.popup_content()?.id,
+            None => target.filter(|target| {
+                *target != element
+                    && !ancestors.contains(target)
+                    && root
+                        .ancestors(*target)
+                        .is_none_or(|inner| !inner.contains(&element))
+            })?,
+        };
+        let mut chain = root.ancestors(cover)?;
+        chain.push(cover);
+        chain.reverse();
+        Some(chain)
+    }
+
+    /// Whether a window's text is still being measured, a batch each tick.
+    #[cfg(feature = "testing")]
+    pub fn measuring(&self) -> bool {
+        self.windows.iter().any(|window| window.measuring)
+    }
+
+    /// Sets the client size in device-independent pixels.
+    pub fn resize(&mut self, id: WindowId, size: Vector2) {
+        let Some(w) = self.find(id) else {
+            return;
+        };
+        if self.windows[w].size != size {
+            self.windows[w].size = size;
+            self.windows[w].stale_layout = true;
+        }
+    }
+
+    /// Sets the device pixels per device-independent pixel, which layout rounds bounds to.
+    pub fn set_scale(&mut self, id: WindowId, scale: f32) {
+        let Some(w) = self.find(id) else {
+            return;
+        };
+        if self.windows[w].scale != scale {
+            self.windows[w].scale = scale;
+            self.windows[w].stale_layout = true;
+        }
+    }
+
+    /// Requests a frame without changing the view or layout, for example after `WM_PAINT`.
+    pub fn invalidate(&mut self, id: WindowId) {
+        let Some(w) = self.find(id) else {
+            return;
+        };
+        self.windows[w].stale_frame = true;
+    }
+
+    /// Follows the system app mode and high contrast colors.
+    pub fn set_appearance(&mut self, dark: bool, high_contrast: Option<theme::SystemColors>) {
+        self.system_dark = dark;
+        self.high_contrast = high_contrast;
+        self.sync_palette();
+    }
+
+    /// Whether the theme's appearance, or the system app mode it follows, is dark. Title bars
+    /// follow it.
+    pub fn dark(&self) -> bool {
+        match self.theme.appearance {
+            Appearance::System => self.system_dark,
+            Appearance::Light => false,
+            Appearance::Dark => true,
+        }
+    }
+
+    /// Selects the colors that roles resolve to, repainting if they changed.
+    fn sync_palette(&mut self) {
+        let palette = match self.high_contrast {
+            Some(colors) => Palette::high_contrast(colors),
+            None if self.dark() => self.theme.dark.clone(),
+            None => self.theme.light.clone(),
+        };
+        if self.palette != palette {
+            self.palette = palette;
+            for window in &mut self.windows {
+                window.stale_frame = true;
+            }
+        }
+    }
+
+    pub fn needs_frame(&self, id: WindowId) -> bool {
+        let Some(w) = self.find(id) else {
+            return false;
+        };
+        self.stale_view || self.windows[w].stale_layout || self.windows[w].stale_frame
+    }
+
+    /// The pointer's shape, or `None` when the pointer is outside the window.
+    pub fn cursor(&self, id: WindowId) -> Option<Cursor> {
+        let w = self.find(id)?;
+        let window = &self.windows[w];
+        window.input.cursor(window.root.as_ref())
+    }
+
+    /// Delivers the queued messages, polls the tasks that are ready once, and delivers the
+    /// messages they complete with. Work this raises waits for the next call, so a chain of
+    /// messages or a task that keeps waking does not starve input and drawing;
+    /// [`busy`](Self::busy) tells the host to call again after handling them.
+    pub fn update(&mut self) {
+        self.turn(self.executor.now());
+    }
+
+    fn turn(&mut self, now: Instant) {
+        self.deliver();
+        self.executor.run(now);
+        self.deliver();
+    }
+
+    fn deliver(&mut self) {
+        let messages = std::mem::take(&mut *self.queue.borrow_mut());
+        for queued in messages {
+            if self.requests.exit.get() {
+                return;
+            }
+            // Checked here, not when taken: an earlier message in the batch may drop the task.
+            let Some(message) = queued.wanted() else {
+                continue;
+            };
+            let mut context = Context::new(&self.executor, &self.queue, &self.requests);
+            self.component
+                .as_mut()
+                .unwrap()
+                .update(message, &mut context);
+            self.stale_view = true;
+        }
+    }
+
+    /// Whether messages, tasks, or an activation request are waiting for another
+    /// [`update`](Self::update) or frame.
+    pub fn busy(&self) -> bool {
+        !self.requests.exit.get()
+            && (!self.queue.borrow().is_empty()
+                || self.executor.busy()
+                || !self.reports.is_empty()
+                || self.requests.activate.get().is_some())
+    }
+
+    /// Brings the retained trees and layouts up to date.
+    pub fn prepare(&mut self) {
+        if self.component.is_none() {
+            return;
+        }
+        if self.stale_view {
+            self.stale_view = false;
+            let mut context = ViewContext::new(&self.queue);
+            let component = self.component.as_ref().unwrap();
+            let element = component.view(&mut context);
+            if *component.theme() != self.theme {
+                self.theme = component.theme().clone();
+                self.sync_palette();
+            }
+            self.reconcile_windows(element);
+        }
+        for w in 0..self.windows.len() {
+            self.layout(w);
+        }
+    }
+
+    /// Matches the declared windows with the existing ones by key, or by position among those
+    /// without one, creating and dropping windows to follow the declaration.
+    fn reconcile_windows(&mut self, element: Element) {
+        let declared = match element.kind {
+            Kind::Windows(windows) => windows,
+            Kind::Window(window) => vec![*window],
+            _ => vec![WindowData {
+                content: element,
+                key: None,
+                title: None,
+                on_close: None,
+                size: None,
+                placement: None,
+                style: WindowStyle::default(),
+            }],
+        };
+        for root in self
+            .windows
+            .iter_mut()
+            .filter_map(|window| window.root.as_mut())
+        {
+            release_sessions(root, None);
+        }
+        let mut keyed = HashMap::new();
+        let mut unkeyed = VecDeque::new();
+        for window in std::mem::take(&mut self.windows) {
+            match window.key {
+                Some(key) => {
+                    keyed.insert(key, window);
+                }
+                None => unkeyed.push_back(window),
+            }
+        }
+        for data in &declared {
+            let old = match data.key {
+                Some(key) => keyed.remove(&key),
+                None => unkeyed.pop_front(),
+            };
+            let window = old.unwrap_or_else(|| {
+                let id = WindowId(self.next_window);
+                self.next_window += 1;
+                let mut window = WindowState::new(id, self.blink_interval);
+                window.created = (data.size, data.placement);
+                window
+            });
+            self.windows.push(window);
+        }
+        for (w, data) in declared.into_iter().enumerate() {
+            self.windows[w].key = data.key;
+            self.reconcile_window(w, data);
+        }
+        if self.windows.is_empty() {
+            self.requests.exit.set(true);
+        }
+    }
+
+    /// Reconciles a window's tree with its declaration.
+    fn reconcile_window(&mut self, w: usize, data: WindowData) {
+        let window = &mut self.windows[w];
+        let WindowData {
+            content: element,
+            title,
+            on_close,
+            style,
+            ..
+        } = data;
+        (window.title, window.on_close, window.style) = (title, on_close, style);
+        let scope = Scope {
+            enabled: true,
+            metrics: &self.theme.metrics,
+        };
+        let root = reconcile(window.root.take(), element, &mut self.ids, scope);
+        let window = &mut self.windows[w];
+        window.root = Some(root);
+        window.sync_declarations();
+        window.stale_layout = true;
+    }
+
+    /// Brings a window's layout up to date.
+    fn layout(&mut self, w: usize) {
+        if self.component.is_none() {
+            return;
+        }
+        let window = &mut self.windows[w];
+        // A window without area, such as a minimized one, shows nothing, and laying text out at
+        // zero width would wrap every word. It is laid out once it has a size again. Its list
+        // rows are not declared again meanwhile, so they take back their sessions until then.
+        if window.size.x <= 0.0 || window.size.y <= 0.0 {
+            if window.stale_layout
+                && let Some(root) = window.root.as_mut()
+            {
+                reclaim_sessions(root);
+            }
+            return;
+        }
+        if window.stale_layout {
+            window.stale_layout = false;
+            let root = window.root.as_mut().unwrap();
+            let fit = layout::Fit {
+                text_system: &self.text_system,
+                window: window.size.x,
+                scale: window.scale,
+            };
+            layout::measure(root, window.size.x, &fit);
+            let mut realize = layout::Realize {
+                component: self.component.as_ref().unwrap(),
+                ids: &mut self.ids,
+                metrics: &self.theme.metrics,
+                fit,
+                built: false,
+            };
+            let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+            layout::arrange(root, bounds, &mut realize);
+            // Content built during layout declares popups and modal overlays too. Opening one can
+            // build more, such as the rows of a list in it, until nothing new is built. This ends:
+            // sizes are fixed here, so arranging content again at the same bounds builds nothing,
+            // and a later pass builds only in popups the previous sync opened. Each popup opens
+            // at most once, so there is at most one pass more than there are open popups.
+            let mut passes = 0;
+            loop {
+                if std::mem::take(&mut realize.built) {
+                    window.sync_declarations();
+                }
+                layout::arrange_popups(window.root.as_mut().unwrap(), bounds, &mut realize);
+                passes += 1;
+                debug_assert!(passes <= window.root.as_ref().unwrap().open_popups().len() + 1);
+                if !realize.built {
+                    break;
+                }
+            }
+            let root = window.root.as_mut().unwrap();
+            let text = (window.tip.id)
+                .filter(|_| window.tip.shown)
+                .and_then(|id| root.find(id))
+                .and_then(|node| Some((node.bounds, node.tooltip.clone()?)));
+            window.tip.node = text.map(|(anchor, text)| {
+                let scope = Scope {
+                    enabled: true,
+                    metrics: realize.metrics,
+                };
+                let mut node = reconcile(window.tip.node.take(), tooltip(text), realize.ids, scope);
+                let width = theme::TOOLTIP_MAX_WIDTH.min(window.size.x);
+                layout::measure(&mut node, width, &fit);
+                let place = layout::place(anchor, &node, bounds, theme::POPUP_GAP);
+                layout::arrange(&mut node, place, &mut realize);
+                node
+            });
+            // Realizing list rows can retire nodes, so input is checked after layout.
+            window.input.retain(root);
+            window.measuring = measuring(root);
+            window.stale_frame = true;
+        }
+
+        if let Some(id) = self.windows[w].caret_reveal.take()
+            && let Some(caret) = self.field_caret(w, id)
+            && let Some((field, _)) = field_at(self.windows[w].root.as_mut().unwrap(), id)
+        {
+            // Include the field's padding so the first and last lines, and the ends of lines in
+            // a field that scrolls horizontally, show their margins.
+            let padding = field.padding();
+            let rect = Rect::new(
+                caret.left - padding.x,
+                caret.top - padding.y,
+                caret.right + padding.x,
+                caret.bottom + padding.y,
+            );
+            self.windows[w].reveal_rect(id, rect);
+            self.layout(w);
+        }
+    }
+
+    /// Draws the current tree and records its hit-test geometry for [`submitted`](Self::submitted).
+    pub fn paint(&mut self, id: WindowId, surface: &dyn Surface) {
+        self.prepare();
+        let Some(w) = self.find(id) else {
+            return;
+        };
+        let window = &mut self.windows[w];
+        window.stale_frame = false;
+        let root = window.root.as_mut().unwrap();
+        let painter = paint::Painter {
+            surface,
+            palette: &self.palette,
+            metrics: &self.theme.metrics,
+            input: &window.input,
+            text_system: &self.text_system,
+            caret: window.blink.visible(),
+            now: self.executor.now(),
+            scale: window.scale,
+            animate: self.animate,
+            fading: Cell::new(false),
+            redraw: Cell::new(false),
+            clip: Cell::new(Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y)),
+        };
+        window.fading = painter.paint(root, window.tip.node.as_mut());
+        window.redraw = painter.redraw.get();
+        window.painted.clear();
+        let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        collect_targets(root, clip, &mut window.painted, window.scale, None);
+        collect_popups(root, clip, &mut window.painted, window.scale);
+        // Key tips show the access keys input takes: those of the topmost layer.
+        if window.input.access_mode {
+            painter.paint_key_tips(top_layer(&window.painted));
+        }
+        if self.windows[w].access.is_some() {
+            self.windows[w].painted_access = Some(self.build_access(w));
+        }
+    }
+
+    /// The access-key targets of the topmost layer of the current layout, which the next frame
+    /// shows. Pointer input uses the submitted frame, since the pointer aims at what was drawn;
+    /// keys typed ahead of a frame act on the state the earlier keys produced, as Tab does.
+    fn access_keys(&self, w: usize) -> Vec<Target> {
+        let window = &self.windows[w];
+        let Some(root) = window.root.as_ref() else {
+            return Vec::new();
+        };
+        let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
+        let mut targets = Vec::new();
+        collect_targets(root, clip, &mut targets, window.scale, None);
+        collect_popups(root, clip, &mut targets, window.scale);
+        top_layer(&targets)
+            .iter()
+            .filter(|target| matches!(target.kind, TargetKind::AccessKey { .. }))
+            .cloned()
+            .collect()
+    }
+
+    /// Publishes the geometry of the last painted frame once it has been submitted. Once
+    /// assistive technology has asked for a snapshot, also returns the frame's snapshot and what
+    /// changed since the last one.
+    pub fn submitted(&mut self, id: WindowId) -> Option<(Arc<AccessTree>, Vec<AccessEvent>)> {
+        let w = self.find(id)?;
+        let window = &mut self.windows[w];
+        let root = window.root.as_ref().unwrap();
+        let targets = std::mem::take(&mut window.painted);
+        if window.input.submitted(targets, root, &mut self.reports) {
+            window.stale_frame = true;
+        }
+        let tree = self.windows[w].painted_access.take()?;
+        let events = tree.changes(self.windows[w].access.as_ref().unwrap());
+        let tree = Arc::new(tree);
+        self.windows[w].access = Some(Arc::clone(&tree));
+        Some((tree, events))
+    }
+
+    /// Discards the last painted frame after drawing or presentation failed.
+    pub fn discard(&mut self, id: WindowId) {
+        let Some(w) = self.find(id) else {
+            return;
+        };
+        self.windows[w].painted.clear();
+        self.windows[w].painted_access = None;
+        self.windows[w].stale_frame = true;
+    }
+
+    /// The last published accessibility snapshot. The first call builds one from the current
+    /// layout; from then on, each painted frame builds one, published when it is submitted.
+    pub fn access(&mut self, id: WindowId) -> Option<Arc<AccessTree>> {
+        self.prepare();
+        let w = self.find(id)?;
+        if self.windows[w].access.is_none() {
+            self.windows[w].access = Some(Arc::new(self.build_access(w)));
+        }
+        self.windows[w].access.clone()
+    }
+
+    fn build_access(&self, w: usize) -> AccessTree {
+        let input = &self.windows[w].input;
+        let focused = input.focus().filter(|_| input.window_focused);
+        let window = Rect::from_xywh(0.0, 0.0, self.windows[w].size.x, self.windows[w].size.y);
+        AccessTree::build(self.windows[w].root.as_ref().unwrap(), window, focused)
+    }
+
+    #[cfg(test)]
+    pub fn root(&self, id: WindowId) -> &Node {
+        let w = self.index(id);
+        self.windows[w].root.as_ref().unwrap()
+    }
+
+    /// The text of the shown tooltip and where it was placed.
+    #[cfg(test)]
+    pub fn shown_tooltip(&self, id: WindowId) -> Option<(String, Rect)> {
+        let w = self.index(id);
+        let node = self.windows[w].tip.node.as_ref()?;
+        let NodeKind::Label { text, .. } = &node.children[0].kind else {
+            unreachable!();
+        };
+        Some((text.string.clone(), node.bounds))
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    pub fn component(&self) -> &C {
+        self.component.as_ref().unwrap()
+    }
+
+    #[cfg(test)]
+    pub fn component_mut(&mut self) -> &mut C {
+        self.stale_view = true;
+        self.component.as_mut().unwrap()
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    pub fn queue(&self, message: C::Message) {
+        self.queue.borrow_mut().push_back(Queued::new(message));
+    }
+}
+
+/// The tooltip that is pending or shown.
+#[derive(Default)]
+struct Tip {
+    id: Option<NodeId>,
+    /// When the tooltip shows, set at the first tick after the pointer arrives.
+    due: Option<Instant>,
+    shown: bool,
+    /// The laid out tooltip while it shows.
+    node: Option<Node>,
+}
+
+fn tooltip(text: String) -> Element {
+    row()
+        .padding_xy(8.0, 5.0)
+        .corner_radius(4.0)
+        .elevation(16.0)
+        .style(
+            Style::new()
+                .fill(Color::Surface)
+                .stroke(Color::SurfaceStroke),
+        )
+        .child(label(text).wrap())
+        .into()
+}

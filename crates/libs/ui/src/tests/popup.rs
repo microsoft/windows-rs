@@ -332,9 +332,11 @@ fn popup_is_sized_in_the_layout_as_its_anchor() {
 
 /// A popup the application opens and closes, as a calendar flyout: Next changes the month
 /// without closing it, and a day closes it. Requests are recorded and applied unless `deaf`.
+/// With `context`, it opens on context requests rather than its anchor.
 struct Flyout {
     open: bool,
     deaf: bool,
+    context: bool,
     month: u32,
     requests: Vec<bool>,
 }
@@ -380,9 +382,13 @@ impl Component for Flyout {
         let content = column()
             .child(button("Next", FlyoutMessage::Next))
             .child(button("Day", FlyoutMessage::Day).id("day"));
+        let mut flyout = popup(anchor(), content);
+        if self.context {
+            flyout = flyout.context();
+        }
         column()
             .align(Align::Start)
-            .child(popup(anchor(), content).open(self.open, cx.callback(FlyoutMessage::Request)))
+            .child(flyout.open(self.open, cx.callback(FlyoutMessage::Request)))
             .into()
     }
 }
@@ -392,6 +398,7 @@ fn application_decides_whether_a_declared_popup_is_open() {
     let mut ui = new_ui(Flyout {
         open: false,
         deaf: true,
+        context: false,
         month: 0,
         requests: Vec::new(),
     });
@@ -451,6 +458,50 @@ fn application_decides_whether_a_declared_popup_is_open() {
     }
     present(&mut ui);
     assert_eq!(focused(&ui), "Day");
+}
+
+#[test]
+fn a_declined_context_request_does_not_place_a_later_opening() {
+    let mut ui = new_ui(Flyout {
+        open: false,
+        deaf: true,
+        context: true,
+        month: 0,
+        requests: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let content = |ui: &Ui<Flyout>| {
+        let id = *ui.root(MAIN).open_popups().last().unwrap();
+        ui.root(MAIN)
+            .find(id)
+            .unwrap()
+            .popup_content()
+            .unwrap()
+            .bounds
+    };
+
+    // The application declines a request at the pointer, then opens the popup itself, which
+    // places it against its anchor.
+    send(&mut ui, Event::ContextMenu(Some(Vector2::new(60.0, 30.0))));
+    present(&mut ui);
+    assert_eq!(ui.component().requests, [true]);
+    assert!(ui.root(MAIN).open_popups().is_empty());
+    ui.queue(FlyoutMessage::Show);
+    ui.update();
+    present(&mut ui);
+    let bounds = content(&ui);
+    assert_eq!((bounds.left, bounds.top), (0.0, 40.0 + theme::POPUP_GAP));
+
+    // An answered request opens at the pointer.
+    ui.queue(FlyoutMessage::Day);
+    ui.update();
+    present(&mut ui);
+    ui.component_mut().deaf = false;
+    send(&mut ui, Event::ContextMenu(Some(Vector2::new(60.0, 30.0))));
+    present(&mut ui);
+    let bounds = content(&ui);
+    assert_eq!((bounds.left, bounds.top), (60.0, 30.0));
 }
 
 #[test]

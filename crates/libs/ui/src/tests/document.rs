@@ -999,6 +999,82 @@ fn edits_while_measuring_match_shaping_from_scratch() {
     assert_matches_fresh(&after, &text, 150.0);
 }
 
+fn unwrapped(old: Option<&Document>, text: &str) -> Document {
+    Document::new(
+        old,
+        Rope::from(text.to_string()),
+        None,
+        false,
+        f32::INFINITY,
+        Font::STANDARD,
+        &TextSystem,
+    )
+}
+
+/// The cost of the text a document has measured, as [`FIRST`] and [`BATCH`] count it.
+fn measured_cost(document: &Document) -> usize {
+    let (count, end) = document.measured();
+    end + count * PARAGRAPH_COST
+}
+
+fn assert_matches_unwrapped(edited: &Document, text: &str) {
+    let fresh = unwrapped(None, text);
+    let (lines, expected) = (edited.lines(), fresh.lines());
+    assert_eq!(lines.len(), expected.len());
+    for (line, expected) in lines.iter().zip(&expected) {
+        assert_eq!(line.range, expected.range);
+        assert_close(line.top, expected.top);
+    }
+    assert_near(edited.size().x, fresh.size().x);
+    assert_close(edited.size().y, fresh.size().y);
+}
+
+#[test]
+fn unwrapped_documents_measure_from_the_top() {
+    let text = large_text();
+    let fresh = unwrapped(None, &text);
+    assert!(fresh.pending());
+    assert!(measured_cost(&fresh) < FIRST + 1000);
+
+    // Turning wrapping off or on shapes the text again, from the top.
+    let wrapped = document(None, &text, 200.0);
+    wrapped.lines();
+    let off = unwrapped(Some(&wrapped), &text);
+    assert!(off.pending());
+    assert!(measured_cost(&off) < FIRST + 1000);
+    let on = document(Some(&off), &text, 200.0);
+    assert!(on.pending());
+    assert!(measured_cost(&on) < FIRST + 1000);
+    assert_matches_fresh(&on, &text, 200.0);
+
+    // The width covers the measured lines and grows as the rest is measured.
+    let mut wide = text.clone();
+    let end = fresh.measured().1;
+    wide.insert_str(end + 1000, &"wide ".repeat(200));
+    let document = unwrapped(None, &wide);
+    let narrow = document.size().x;
+    document.lines();
+    assert!(document.size().x > narrow + 100.0);
+    assert_matches_unwrapped(&document, &wide);
+
+    // Edits before, at, and past the measured text match shaping from scratch.
+    let at = |text: &str, line: usize| text.match_indices('\n').nth(line).unwrap().0 + 1;
+    let edits: [&dyn Fn(&mut String, usize); 4] = [
+        &|t, _| t.insert_str(at(t, 3), "inserted\n"),
+        &|t, end| t.insert(end + 5000, 'y'),
+        &|t, end| t.replace_range(end - 100..end + 100, ""),
+        &|t, _| *t = t.replace("log", "LOG"),
+    ];
+    for edit in edits {
+        let mut text = text.clone();
+        let before = unwrapped(None, &text);
+        edit(&mut text, before.measured().1);
+        let after = unwrapped(Some(&before), &text);
+        assert!(after.pending());
+        assert_matches_unwrapped(&after, &text);
+    }
+}
+
 #[test]
 fn text_areas_measure_large_texts_over_ticks() {
     let text = large_text();

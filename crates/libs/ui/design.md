@@ -259,24 +259,24 @@ rather than a history. Rules for working on the crate and its tests are in
   keystroke. Paragraphs with a tab, vertical tab, form feed, bidi control, right-to-left or Arabic
   number character, no such split point (CJK, minified text), or a piece that cannot rewrap (taller
   fallback lines, emergency breaks), and unwrapped fields, are shaped whole. A resize splits a whole
-  long paragraph again where its new lines allow it. A large changed text is measured from the top:
-  `Document::new` shapes about `FIRST` (64 KB, counting each paragraph as 80 bytes, since a
-  paragraph costs about 2 us apart from its text) and estimates the rest from the measured height
-  per byte; `Measured::end` is where the unmeasured text starts. While a field is pending, each
-  `Ui::tick` measures one `BATCH` (256 KB by the same count, 7-8.5 ms on 8 workers for prose and
-  logs alike) for the first pending field across all windows, so more fields or windows do not add
-  work per frame, and lays out that window again; `Ui::animating` stays true. Measured paragraphs
-  never move; only the estimate changes. Queries that reach unmeasured text (hit testing, paint,
-  line moves, `lines`) measure up to it, so caret and text reveals lay out again when their field
-  was pending. An edit on a pending document first measures past the change, so the unmeasured text
-  is unchanged. A large change before a larger measured tail is shaped fully and keeps the tail, as
-  before; otherwise the tail is measured again later. Dragging the scrollbar into the estimate
-  measures up to it at once, and the thumb can jump; a UIA client and Ctrl+End measure everything. A
-  batch of more than 256 paragraphs keeps only line metrics, and `Document::layout` shapes a
-  released paragraph again on demand, keeping at most 256 layouts (oldest released first); a layout
-  costs about 22 KB. Paragraphs are grouped in chunks of about 256 with chunk-relative offsets, so
-  an edit rebuilds only the chunks it touches and shares the rest with the old document. Paragraph
-  breaks are found by a byte scan of the rope's pieces, not per character.
+  long paragraph again where its new lines allow it. A large changed text, wrapped or not, is
+  measured from the top: `Document::new` shapes about `FIRST` (64 KB, counting each paragraph as 80
+  bytes, since a paragraph costs about 2 us apart from its text) and estimates the rest from the
+  measured height per byte; `Measured::end` is where the unmeasured text starts. While a field is
+  pending, each `Ui::tick` measures one `BATCH` (256 KB by the same count, 7-8.5 ms on 8 workers for
+  prose and logs alike) for the first pending field across all windows, so more fields or windows do
+  not add work per frame, and lays out that window again; `Ui::animating` stays true. Measured
+  paragraphs never move; only the estimate changes. Queries that reach unmeasured text (hit testing,
+  paint, line moves, `lines`) measure up to it, so caret and text reveals lay out again when their
+  field was pending. An edit on a pending document first measures past the change, so the unmeasured
+  text is unchanged. A large change before a larger measured tail is shaped fully and keeps the
+  tail, as before; otherwise the tail is measured again later. Dragging the scrollbar into the
+  estimate measures up to it at once, and the thumb can jump; a UIA client and Ctrl+End measure
+  everything. A batch of more than 256 paragraphs keeps only line metrics, and `Document::layout`
+  shapes a released paragraph again on demand, keeping at most 256 layouts (oldest released first);
+  a layout costs about 22 KB. Paragraphs are grouped in chunks of about 256 with chunk-relative
+  offsets, so an edit rebuilds only the chunks it touches and shares the rest with the old document.
+  Paragraph breaks are found by a byte scan of the rope's pieces, not per character.
 - Undo steps record their replacements (coalesced typing extends the last insertion) and the
   selection to restore, not copies of the text. Replacing many ranges (`Context::replace_text`)
   and undoing or redoing it edit the rope in one pass (`Rope::edit`), sharing the pieces between
@@ -904,6 +904,24 @@ The remaining mentions are the OS context-menu request, UIA expand and collapse 
 measurement group (`fit_group`) and the roving group's selected entry (`selected`). Wheel
 handlers are element bindings beside key bindings, so they add no field.
 
+The structural review after `3d70899fbc` split the functions that mixed concerns: `ui.rs` became
+`ui/` (effects, popups, scrolling, and text beside the lifecycle in `mod.rs`), and `access::walk`,
+`tree::reconcile`, `layout::arrange`, `paint_contents`, and `Document::new` keep their dispatch and
+hand the cases to named functions. Code was changed only under tests that fail when it breaks;
+where a branch had none, a test was added first.
+
+| Structural measure | At `3d70899fbc` | After the structural review |
+| --- | --- | --- |
+| Library lines, excluding tests and bindings | 24,906 (23,115 non-blank) | 25,031 (23,230) |
+| Functions over 100 lines, and the longest | 18, 274 (`access::walk`) | 16, 241 (`host::receive`) |
+| Largest file | 2,167 (`ui.rs`) | 1,856 (`element.rs`) |
+
+The functions still over 100 lines are flat dispatchers with one short arm per message, kind, or
+key (`host::receive`, `Node::declare`, `field::key`, `builtin_key`, `Input::act`), the text paths
+(`Document::new`, `Document::at_width`, `paint_field`), and `uia::raise`. Budget: the library stays
+under about 26,000 lines until the Mac backend lands, so later features delete about as much as
+they add, and a function past 100 lines that mixes concerns is split when it next changes.
+
 ## Roadmap
 
 Roadmap criteria. Progress is whether an ordinary application change needs no toolkit change and
@@ -1048,7 +1066,6 @@ Public API review (open; propose before changing public or UIA contracts):
 | `Role` is a closed enum and patterns derive from it: an app cannot expose a control type the crate lacks (ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as controls need them; Q3 added Spinner, and the info bar added Status (split buttons are composites, calendar days are buttons named by their date) |
 | Roving focus is a `Stack` option, so an app container gets it only inside a roving stack (the gallery wraps its chip panel in one) | Keep unless a second app container needs it; then move roving to `Frame` |
 | Roving arrows move in declaration order, so Up and Down in wrapped chips do not move between lines | Spatial navigation from submitted bounds, if a wrap or grid of items needs it |
-| `ui.rs` holds target and popup collection and scrolling and reveal | Move them to their own modules when a feature next changes `ui.rs` |
 
 `drawing` and `canvas` both stay: `drawing` is portable with a small `Draw` set, `canvas` is the
 full Windows Canvas session. `popup` and `popup_with` both stay (built and lazy content).

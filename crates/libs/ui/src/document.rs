@@ -10,7 +10,7 @@ use std::rc::Weak;
 /// document made from an edit shares the chunks the edit leaves unchanged with the old one, and
 /// its cost follows the size of the edit rather than the number of paragraphs.
 ///
-/// A large wrapped text is measured from the top: a document shapes the paragraphs costing about
+/// A large text is measured from the top: a document shapes the paragraphs costing about
 /// [`FIRST`] when it is made and estimates the height of the rest from them. Queries that reach
 /// past the measured paragraphs measure up to what they need, and [`measure`](Self::measure)
 /// measures the next [`BATCH`], so the first frame does not wait for the whole text. Measured
@@ -39,7 +39,7 @@ const CACHED: usize = 256;
 /// 80 bytes of text.
 pub(crate) const PARAGRAPH_COST: usize = 80;
 
-/// How much text a new wrapped document measures before the rest is estimated, in bytes plus
+/// How much text a new document measures before the rest is estimated, in bytes plus
 /// [`PARAGRAPH_COST`] for each paragraph.
 pub(crate) const FIRST: usize = 64 * 1024;
 
@@ -338,7 +338,7 @@ impl Document {
         }
         // A large changed text is measured from its start and the rest is estimated. The
         // paragraphs after it are measured again later unless they hold more text than it.
-        if wrap && !unmeasured && end - middle_end < middle_end - start {
+        if !unmeasured && end - middle_end < middle_end - start {
             let cut = cut(&text, start, middle_end, FIRST);
             if cut < middle_end {
                 (tail, removed) = (0, old_count);
@@ -352,38 +352,7 @@ impl Document {
             middle.pop();
         }
 
-        // The old chunks holding changed paragraphs are rebuilt, with a neighbor if they would
-        // be small.
-        let rebuilt = match measured {
-            None => 0..0,
-            Some(old) => {
-                let first = old.chunk_of(head);
-                let last = if removed > head {
-                    old.chunk_of(removed - 1)
-                } else {
-                    first
-                };
-                let mut rebuilt = first..last + 1;
-                let held = |range: &Range<usize>| {
-                    let held = old.chunks[range.clone()].iter();
-                    held.map(|placed| placed.chunk.paragraphs.len())
-                        .sum::<usize>()
-                };
-                // A long paragraph counts as one here, however many soft paragraphs it has.
-                while (held(&rebuilt) + middle.len()).saturating_sub(removed - head)
-                    < PARAGRAPHS / 2
-                {
-                    if rebuilt.end < old.chunks.len() {
-                        rebuilt.end += 1;
-                    } else if rebuilt.start > 0 {
-                        rebuilt.start -= 1;
-                    } else {
-                        break;
-                    }
-                }
-                rebuilt
-            }
-        };
+        let rebuilt = measured.map_or(0..0, |old| old.rebuilt(head, removed, middle.len()));
         let (from, to) = match measured {
             Some(old) => (
                 old.chunks
@@ -1121,6 +1090,35 @@ impl Measured {
             self.size.y + placed.chunk.height,
         );
         self.chunks.push(placed);
+    }
+
+    /// The chunks holding the paragraphs from `head` to `removed`, which an edit replaces with
+    /// `added` paragraphs, extended by neighbors while they would hold fewer than half a chunk's
+    /// paragraphs. A long paragraph counts as one here, however many soft paragraphs it has.
+    fn rebuilt(&self, head: usize, removed: usize, added: usize) -> Range<usize> {
+        let first = self.chunk_of(head);
+        let last = if removed > head {
+            self.chunk_of(removed - 1)
+        } else {
+            first
+        };
+        let mut rebuilt = first..last + 1;
+        let held = |range: &Range<usize>| {
+            self.chunks[range.clone()]
+                .iter()
+                .map(|placed| placed.chunk.paragraphs.len())
+                .sum::<usize>()
+        };
+        while (held(&rebuilt) + added).saturating_sub(removed - head) < PARAGRAPHS / 2 {
+            if rebuilt.end < self.chunks.len() {
+                rebuilt.end += 1;
+            } else if rebuilt.start > 0 {
+                rebuilt.start -= 1;
+            } else {
+                break;
+            }
+        }
+        rebuilt
     }
 
     /// The index of the chunk holding a paragraph.

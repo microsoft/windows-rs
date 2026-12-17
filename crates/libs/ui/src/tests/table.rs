@@ -824,6 +824,15 @@ fn the_keyboard_scrolls_columns_and_reveals_a_focused_header() {
     let cell = header_cell(&ui, 2).bounds;
     assert!(cell.right <= 300.0 && cell.left >= 0.0, "{cell:?}");
     assert!(table_list(&ui).offset_x > 0.0);
+
+    // A header out of view to the left scrolls back into it.
+    let offset = table_list(&ui).offset_x;
+    key(&mut ui, VirtualKey::Tab, true);
+    key(&mut ui, VirtualKey::Tab, true);
+    present(&mut ui);
+    let cell = header_cell(&ui, 0).bounds;
+    assert!(cell.left >= 0.0 && cell.right <= 300.0, "{cell:?}");
+    assert!(table_list(&ui).offset_x < offset);
 }
 
 #[test]

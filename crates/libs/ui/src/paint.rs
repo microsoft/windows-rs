@@ -167,6 +167,18 @@ struct Inherited {
     foreground: (Color, Color),
 }
 
+impl Inherited {
+    /// Enters a disabled subtree, whose text is dimmed unless a disabled style says otherwise.
+    fn disable(&mut self) {
+        if self.interaction != Interaction::Disabled {
+            self.interaction = Interaction::Disabled;
+            self.from = Interaction::Disabled;
+            self.progress = 1.0;
+            self.foreground = (Color::TextDisabled, Color::TextDisabled);
+        }
+    }
+}
+
 const ROOT: Inherited = Inherited {
     interaction: Interaction::Rest,
     from: Interaction::Rest,
@@ -303,60 +315,14 @@ fn paint_shadow(painter: &Painter, node: &Node) {
 }
 
 fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
-    let Painter {
-        surface,
-        palette,
-        input,
-        text_system,
-        ..
-    } = *painter;
+    let Painter { surface, input, .. } = *painter;
     let bounds = node.bounds;
     let mut ring = None;
     match &mut node.kind {
-        NodeKind::Stack(props, fade) => {
-            if input.shows_focus(node.id) {
-                ring = Some(props.styles.corner_radius);
-            }
-            if props.is_interactive() {
-                let interaction = if !node.enabled {
-                    Interaction::Disabled
-                } else if input.is_pressed(node.id) {
-                    Interaction::Pressed
-                } else if input.hovered == Some(node.id) {
-                    Interaction::Hover
-                } else {
-                    Interaction::Rest
-                };
-                let (from, progress) = fade.step(interaction, painter.now, painter.animate);
-                painter.fading.set(painter.fading.get() || progress < 1.0);
-                inherited.interaction = interaction;
-                inherited.from = from;
-                inherited.progress = progress;
-            } else if !node.enabled && inherited.interaction != Interaction::Disabled {
-                inherited.interaction = Interaction::Disabled;
-                inherited.from = Interaction::Disabled;
-                inherited.progress = 1.0;
-            }
-            // Text in a disabled subtree is dimmed unless a disabled style says otherwise.
-            if inherited.from == Interaction::Disabled {
-                inherited.foreground.0 = Color::TextDisabled;
-            }
-            if inherited.interaction == Interaction::Disabled {
-                inherited.foreground.1 = Color::TextDisabled;
-            }
-            let from = props.styles.resolve(inherited.from);
-            let to = props.styles.resolve(inherited.interaction);
-            let radius = props.styles.corner_radius;
-            paint_box(painter, &from, &to, inherited.progress, bounds, radius);
-            let (old, new) = inherited.foreground;
-            inherited.foreground = (from.foreground.unwrap_or(old), to.foreground.unwrap_or(new));
-        }
+        NodeKind::Stack(..) => ring = paint_stack(painter, node, &mut inherited),
         NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {
-            if !node.enabled && inherited.interaction != Interaction::Disabled {
-                inherited.interaction = Interaction::Disabled;
-                inherited.from = Interaction::Disabled;
-                inherited.progress = 1.0;
-                inherited.foreground = (Color::TextDisabled, Color::TextDisabled);
+            if !node.enabled {
+                inherited.disable();
             }
         }
         NodeKind::TextField(field) => {
@@ -410,72 +376,8 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
                 surface.clip(bounds, &mut || surface.image(source, drawn));
             }
         }
-        NodeKind::Drawing(state) => {
-            let mut kept = state.retained.resources.take();
-            let visible = intersect(bounds, painter.clip.get());
-            if visible.width() > 0.0 && visible.height() > 0.0 {
-                let shown = *state.retained.shown.get().get_or_insert(painter.now);
-                state.retained.shown.set(Some(shown));
-                painter.clipped(bounds, &mut || {
-                    (state.draw)(&Draw {
-                        surface,
-                        palette,
-                        bounds,
-                        scale: painter.scale,
-                        kept: Cell::new(kept.take()),
-                        retained: &state.retained,
-                        now: painter.now,
-                        shown,
-                        animate: painter.animate,
-                        redraw: &painter.redraw,
-                    });
-                });
-            }
-        }
-        NodeKind::Label { text, color, links } => {
-            let (from, to) = inherited.foreground;
-            let color = match color {
-                Some(color) => palette.resolve(*color),
-                None => palette
-                    .blend(Some(from), Some(to), inherited.progress)
-                    .unwrap(),
-            };
-            let mut ranges: Vec<_> = text
-                .runs
-                .iter()
-                .filter_map(|run| Some((run.range.clone(), palette.resolve(run.color?))))
-                .collect();
-            for (index, link) in links.iter().enumerate().filter(|(_, link)| !link.colored) {
-                let role = if !node.enabled {
-                    Color::TextDisabled
-                } else if input.is_link_pressed(node.id, index) {
-                    Color::AccentTextPressed
-                } else if input.hovered_link == Some((node.id, index)) {
-                    Color::AccentTextHover
-                } else {
-                    Color::AccentText
-                };
-                ranges.push((link.range.clone(), palette.resolve(role)));
-            }
-            let line = text.line(text_system);
-            let origin = Text::origin(bounds, line);
-            // As in WinUI, text is clipped only when its layout overflows the label, so glyph
-            // ink that overhangs a layout that fits is drawn.
-            let size = line.size();
-            if size.x > bounds.width() || size.y > bounds.height() {
-                surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
-            } else {
-                surface.text(origin, line, color, &ranges);
-            }
-            if let Some(link) = links
-                .get(input.focused_link())
-                .filter(|_| input.shows_link_focus(node.id))
-            {
-                for rect in line.range_bounds(link.range.clone()) {
-                    focus_ring(painter, rect.offset(origin.x, origin.y), 2.0);
-                }
-            }
-        }
+        NodeKind::Drawing(state) => paint_drawing(painter, state, bounds),
+        NodeKind::Label { .. } => paint_label(painter, node, inherited),
     }
 
     for child in &mut node.children {
@@ -484,6 +386,132 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
 
     if let Some(radius) = ring {
         focus_ring(painter, bounds, radius);
+    }
+}
+
+/// Paints a stack's box for its interaction state and passes the state and text color to its
+/// subtree. Returns the corner radius of its focus ring when it shows focus.
+fn paint_stack(painter: &Painter, node: &mut Node, inherited: &mut Inherited) -> Option<f32> {
+    let (id, enabled, bounds) = (node.id, node.enabled, node.bounds);
+    let NodeKind::Stack(props, fade) = &mut node.kind else {
+        return None;
+    };
+    let input = painter.input;
+    if props.is_interactive() {
+        let interaction = if !enabled {
+            Interaction::Disabled
+        } else if input.is_pressed(id) {
+            Interaction::Pressed
+        } else if input.hovered == Some(id) {
+            Interaction::Hover
+        } else {
+            Interaction::Rest
+        };
+        let (from, progress) = fade.step(interaction, painter.now, painter.animate);
+        painter.fading.set(painter.fading.get() || progress < 1.0);
+        inherited.interaction = interaction;
+        inherited.from = from;
+        inherited.progress = progress;
+    } else if !enabled {
+        inherited.disable();
+    }
+    // Text in a disabled subtree is dimmed unless a disabled style says otherwise.
+    if inherited.from == Interaction::Disabled {
+        inherited.foreground.0 = Color::TextDisabled;
+    }
+    if inherited.interaction == Interaction::Disabled {
+        inherited.foreground.1 = Color::TextDisabled;
+    }
+    let from = props.styles.resolve(inherited.from);
+    let to = props.styles.resolve(inherited.interaction);
+    let radius = props.styles.corner_radius;
+    paint_box(painter, &from, &to, inherited.progress, bounds, radius);
+    let (old, new) = inherited.foreground;
+    inherited.foreground = (from.foreground.unwrap_or(old), to.foreground.unwrap_or(new));
+    input.shows_focus(id).then_some(props.styles.corner_radius)
+}
+
+/// Calls a drawing's callback while any of it is visible, handing it the resources it kept.
+fn paint_drawing(painter: &Painter, state: &mut DrawingState, bounds: Rect) {
+    let Painter {
+        surface, palette, ..
+    } = *painter;
+    let mut kept = state.retained.resources.take();
+    let visible = intersect(bounds, painter.clip.get());
+    if visible.width() > 0.0 && visible.height() > 0.0 {
+        let shown = *state.retained.shown.get().get_or_insert(painter.now);
+        state.retained.shown.set(Some(shown));
+        painter.clipped(bounds, &mut || {
+            (state.draw)(&Draw {
+                surface,
+                palette,
+                bounds,
+                scale: painter.scale,
+                kept: Cell::new(kept.take()),
+                retained: &state.retained,
+                now: painter.now,
+                shown,
+                animate: painter.animate,
+                redraw: &painter.redraw,
+            });
+        });
+    }
+}
+
+/// Paints a label's text in its color, with link colors and the focused link's ring.
+fn paint_label(painter: &Painter, node: &mut Node, inherited: Inherited) {
+    let (id, enabled, bounds) = (node.id, node.enabled, node.bounds);
+    let NodeKind::Label { text, color, links } = &mut node.kind else {
+        return;
+    };
+    let Painter {
+        surface,
+        palette,
+        input,
+        text_system,
+        ..
+    } = *painter;
+    let (from, to) = inherited.foreground;
+    let color = match color {
+        Some(color) => palette.resolve(*color),
+        None => palette
+            .blend(Some(from), Some(to), inherited.progress)
+            .unwrap(),
+    };
+    let mut ranges: Vec<_> = text
+        .runs
+        .iter()
+        .filter_map(|run| Some((run.range.clone(), palette.resolve(run.color?))))
+        .collect();
+    for (index, link) in links.iter().enumerate().filter(|(_, link)| !link.colored) {
+        let role = if !enabled {
+            Color::TextDisabled
+        } else if input.is_link_pressed(id, index) {
+            Color::AccentTextPressed
+        } else if input.hovered_link == Some((id, index)) {
+            Color::AccentTextHover
+        } else {
+            Color::AccentText
+        };
+        ranges.push((link.range.clone(), palette.resolve(role)));
+    }
+    let line = text.line(text_system);
+    let origin = Text::origin(bounds, line);
+    // As in WinUI, text is clipped only when its layout overflows the label, so glyph
+    // ink that overhangs a layout that fits is drawn.
+    let size = line.size();
+    if size.x > bounds.width() || size.y > bounds.height() {
+        surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
+    } else {
+        surface.text(origin, line, color, &ranges);
+    }
+    if let Some(link) = links
+        .get(input.focused_link())
+        .filter(|_| input.shows_link_focus(id))
+    {
+        for rect in line.range_bounds(link.range.clone()) {
+            focus_ring(painter, rect.offset(origin.x, origin.y), 2.0);
+        }
     }
 }
 

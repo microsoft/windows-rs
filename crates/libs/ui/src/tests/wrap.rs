@@ -157,6 +157,17 @@ fn caret_moves_scroll_an_unwrapped_area_horizontally() {
     key(&mut ui, VirtualKey::Home, false);
     ui.prepare();
     assert_eq!(scroll_state(&ui).offset_x, 0.0);
+
+    // Focusing the area, which spans the view, keeps the columns the reader scrolled to.
+    key(&mut ui, VirtualKey::Up, false);
+    key(&mut ui, VirtualKey::End, false);
+    present(&mut ui);
+    let offset = scroll_state(&ui).offset_x;
+    assert!(offset > 0.0);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, true);
+    present(&mut ui);
+    assert_eq!(scroll_state(&ui).offset_x, offset);
 }
 
 #[test]

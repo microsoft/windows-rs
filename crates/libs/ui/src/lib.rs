@@ -38,6 +38,7 @@ use field::*;
 use file::*;
 use image::*;
 use input::*;
+use layout::intersect;
 use panel::*;
 use responsive::*;
 use session::*;
@@ -52,6 +53,7 @@ use std::time::{Duration, Instant};
 use style::*;
 use task::*;
 use tree::*;
+#[cfg(windows)]
 use ui::*;
 
 pub use access::{Politeness, RangeValue, Role};

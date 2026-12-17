@@ -322,94 +322,75 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     node.bounds = bounds;
     node.clip = None;
 
-    if let NodeKind::List(list) = &mut node.kind {
-        arrange_list(list, &mut node.children, bounds, node.enabled, realize);
-        return;
-    }
-
-    if let NodeKind::Responsive(state) = &mut node.kind {
-        arrange_responsive(state, &mut node.children, bounds, node.enabled, realize);
-        return;
-    }
-
-    if let NodeKind::Scroll(scroll) = &mut node.kind {
-        let child = &mut node.children[0];
-        let mut viewport = bounds;
-        let width = match child.width {
-            Length::Fixed(_) => child.desired.x,
-            _ if scroll.horizontal => bounds.width().max(child.desired.x),
-            _ => bounds.width().max(realize.fit.ceil(child.min_width)),
-        };
-        // A horizontal scrollbar takes space under the content while it is wider than the view.
-        let wider = scroll.horizontal && realize.fit.exceeds(width, bounds.width());
-        if wider {
-            viewport.bottom = (bounds.bottom - theme::SCROLLBAR_WIDTH).max(bounds.top);
+    match &mut node.kind {
+        NodeKind::List(list) => {
+            arrange_list(list, &mut node.children, bounds, node.enabled, realize);
         }
-        scroll.viewport = viewport;
-        // Content that fits gets the view's extent, so it has no scroll range. A view that does
-        // not scroll horizontally clips content wider than it.
-        scroll.extent_x = if wider { width } else { viewport.width() };
-        scroll.offset_x = scroll.offset_x.clamp(0.0, scroll.max_offset_x());
-        scroll.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
-            child.desired.y
-        } else {
-            viewport.height()
-        };
-        scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset());
-        let left = bounds.left - scroll.offset_x as f32;
-        let top = bounds.top - scroll.offset as f32;
-        arrange(
-            child,
-            Rect::from_xywh(left, top, width, scroll.extent),
-            realize,
-        );
-        return;
-    }
-
-    if let NodeKind::Popup(_) = &node.kind {
-        arrange(&mut node.children[0], bounds, realize);
-        return;
-    }
-
-    if let NodeKind::TextField(field) = &mut node.kind {
-        let inner = bounds.width() - 2.0 * field.padding().x;
-        if field.multiline {
-            field.set_wrap(inner);
-        } else {
-            field.reveal(inner, realize.fit.text_system);
+        NodeKind::Responsive(state) => {
+            arrange_responsive(state, &mut node.children, bounds, node.enabled, realize);
         }
-        return;
+        NodeKind::Scroll(scroll) => arrange_scroll(scroll, &mut node.children[0], bounds, realize),
+        NodeKind::Popup(_) => arrange(&mut node.children[0], bounds, realize),
+        NodeKind::TextField(field) => {
+            let inner = bounds.width() - 2.0 * field.padding().x;
+            if field.multiline {
+                field.set_wrap(inner);
+            } else {
+                field.reveal(inner, realize.fit.text_system);
+            }
+        }
+        NodeKind::Label { text, .. } => text.fit(realize.fit.text_system, bounds.width()),
+        NodeKind::Image {
+            source,
+            stretch,
+            drawn,
+        } => *drawn = realize.fit.snap(stretch.place(bounds, source.size())),
+        NodeKind::Grid(grid) => arrange_grid(grid, &mut node.children, bounds, realize),
+        NodeKind::Panel(layout) => {
+            let layout = Rc::clone(layout);
+            arrange_panel(&*layout, &mut node.children, bounds, realize);
+        }
+        NodeKind::Stack(props, _) => arrange_stack(props, &mut node.children, bounds, realize),
+        NodeKind::Drawing(_) => {}
     }
+}
 
-    if let NodeKind::Label { text, .. } = &mut node.kind {
-        text.fit(realize.fit.text_system, bounds.width());
-        return;
-    }
-
-    if let NodeKind::Image {
-        source,
-        stretch,
-        drawn,
-    } = &mut node.kind
-    {
-        *drawn = realize.fit.snap(stretch.place(bounds, source.size()));
-        return;
-    }
-
-    if let NodeKind::Grid(grid) = &mut node.kind {
-        arrange_grid(grid, &mut node.children, bounds, realize);
-        return;
-    }
-
-    if let NodeKind::Panel(layout) = &node.kind {
-        let layout = Rc::clone(layout);
-        arrange_panel(&*layout, &mut node.children, bounds, realize);
-        return;
-    }
-
-    let NodeKind::Stack(props, _) = &node.kind else {
-        return;
+/// Places a scroll view's content at its offsets, sized to the view or wider.
+fn arrange_scroll(scroll: &mut ScrollState, child: &mut Node, bounds: Rect, realize: &mut Realize) {
+    let mut viewport = bounds;
+    let width = match child.width {
+        Length::Fixed(_) => child.desired.x,
+        _ if scroll.horizontal => bounds.width().max(child.desired.x),
+        _ => bounds.width().max(realize.fit.ceil(child.min_width)),
     };
+    // A horizontal scrollbar takes space under the content while it is wider than the view.
+    let wider = scroll.horizontal && realize.fit.exceeds(width, bounds.width());
+    if wider {
+        viewport.bottom = (bounds.bottom - theme::SCROLLBAR_WIDTH).max(bounds.top);
+    }
+    scroll.viewport = viewport;
+    // Content that fits gets the view's extent, so it has no scroll range. A view that does
+    // not scroll horizontally clips content wider than it.
+    scroll.extent_x = if wider { width } else { viewport.width() };
+    scroll.offset_x = scroll.offset_x.clamp(0.0, scroll.max_offset_x());
+    scroll.extent = if realize.fit.exceeds(child.desired.y, viewport.height()) {
+        child.desired.y
+    } else {
+        viewport.height()
+    };
+    scroll.offset = scroll.offset.clamp(0.0, scroll.max_offset());
+    let left = bounds.left - scroll.offset_x as f32;
+    let top = bounds.top - scroll.offset as f32;
+    arrange(
+        child,
+        Rect::from_xywh(left, top, width, scroll.extent),
+        realize,
+    );
+}
+
+/// Places a stack's children along its axis: fixed and auto children at their desired sizes,
+/// `Fill` children sharing the rest, and each aligned across.
+fn arrange_stack(props: &StackProps, children: &mut [Node], bounds: Rect, realize: &mut Realize) {
     let axis = props.axis;
     let (spacing, padding) = realize.fit.stack(props);
     let (align, justify) = (props.align, props.justify);
@@ -426,10 +407,10 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     let available_main = main_of(axis, inner_size);
     let available_cross = cross_of(axis, inner_size);
 
-    let gaps = flowing(&node.children).saturating_sub(1) as f32 * spacing;
+    let gaps = flowing(children).saturating_sub(1) as f32 * spacing;
     let mut fixed = 0.0;
     let mut weights = 0.0;
-    for child in node.children.iter().filter(|child| child.in_flow()) {
+    for child in children.iter().filter(|child| child.in_flow()) {
         match length(axis, child) {
             Length::Fill(weight) => weights += weight.max(0.0),
             _ => fixed += main_of(axis, child.desired),
@@ -448,9 +429,9 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     };
     let fit = realize.fit;
     let mut shares = fit
-        .fill_shares(remaining, &fills(axis, &node.children, &fit))
+        .fill_shares(remaining, &fills(axis, children, &fit))
         .into_iter();
-    for child in &mut node.children {
+    for child in children {
         if !child.in_flow() {
             arrange(
                 child,
@@ -1002,4 +983,15 @@ fn arrange_list(
             realize,
         );
     }
+}
+
+pub(crate) fn intersect(a: Rect, b: Rect) -> Rect {
+    let left = a.left.max(b.left);
+    let top = a.top.max(b.top);
+    Rect::new(
+        left,
+        top,
+        a.right.min(b.right).max(left),
+        a.bottom.min(b.bottom).max(top),
+    )
 }

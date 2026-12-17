@@ -390,3 +390,47 @@ fn a_scroll_views_wheel_handler_comes_before_its_scrolling() {
     assert_eq!(ui.component().wheels.len(), 2);
     assert_eq!(ui.component().wheels[1].0, "plain");
 }
+
+/// A list that zooms with Ctrl+wheel.
+struct ListWheels {
+    wheels: Vec<Wheel>,
+}
+
+impl Component for ListWheels {
+    type Message = Wheel;
+
+    fn update(&mut self, message: Wheel, _: &mut Context<Self>) {
+        self.wheels.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let report = cx.callback(|wheel| wheel);
+        cx.list(20, 30.0, |_: &Self, index, _| {
+            label(index.to_string()).into()
+        })
+        .on_wheel(move |input: &mut WheelInput| {
+            input.call(&report, input.wheel());
+            input.ctrl()
+        })
+        .into()
+    }
+}
+
+#[test]
+fn a_lists_wheel_handler_comes_before_its_scrolling() {
+    let mut ui = new_ui(ListWheels { wheels: Vec::new() });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let offset = |ui: &Ui<ListWheels>| match &ui.root(MAIN).kind {
+        NodeKind::List(list) => list.offset,
+        _ => panic!(),
+    };
+    let point = Vector2::new(50.0, 50.0);
+    send(&mut ui, wheel_event(point, -1.0, Axis::Vertical, true));
+    assert_eq!(ui.component().wheels.len(), 1);
+    assert_eq!(offset(&ui), 0.0);
+    send(&mut ui, wheel_event(point, -1.0, Axis::Vertical, false));
+    // The declined wheel's call is dropped, and the list scrolls.
+    assert_eq!(ui.component().wheels.len(), 1);
+    assert!(offset(&ui) > 0.0);
+}

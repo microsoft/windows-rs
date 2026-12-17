@@ -195,3 +195,235 @@ pub(crate) struct Target {
 pub(crate) fn contains(rect: &Rect, point: Vector2) -> bool {
     point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom
 }
+
+/// Records hit-test targets in paint order, clipped to their ancestors' visible regions. `row`
+/// is the list row holding `node`, if any.
+pub(crate) fn collect_targets(
+    node: &Node,
+    clip: Rect,
+    targets: &mut Vec<Target>,
+    scale: f32,
+    row: Option<(NodeId, usize)>,
+) {
+    let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
+    let bounds = intersect(node.bounds, clip);
+    let mut push = |bounds: Rect, kind| {
+        if bounds.width() > 0.0 && bounds.height() > 0.0 {
+            targets.push(Target {
+                id: node.id,
+                bounds,
+                kind,
+                row,
+            });
+        }
+    };
+    if node.enabled && node.tooltip.is_some() {
+        push(bounds, TargetKind::Tooltip);
+    }
+    if node.enabled
+        && let Some(key) = node.access_key
+    {
+        let placement = node.key_tip;
+        push(bounds, TargetKind::AccessKey { key, placement });
+    }
+    if node.enabled
+        && let NodeKind::Stack(props, _) = &node.kind
+        && props.on_hover.is_some()
+    {
+        push(bounds, TargetKind::Hover(node.bounds));
+    }
+    let wheel = node.enabled
+        && node
+            .bindings
+            .iter()
+            .any(|binding| matches!(binding, Binding::Wheel(_)));
+    // A list or scroll view offers the wheel to its handlers before it scrolls, so their targets
+    // follow its own.
+    if wheel && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) {
+        push(bounds, TargetKind::Wheel(node.bounds));
+    }
+    match &node.kind {
+        _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
+        NodeKind::Stack(..) if node.is_focusable() => push(bounds, TargetKind::Focus),
+        // A disabled field or link takes no pointer input, so the pointer reaches what is beneath.
+        _ if !node.enabled && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) => {}
+        NodeKind::TextField(field) => {
+            let layout = field.painted.clone().unwrap();
+            let origin = field.origin(node.bounds, &layout);
+            let password = field.password.then(|| field.text.clone());
+            push(
+                bounds,
+                TargetKind::TextField {
+                    layout,
+                    origin,
+                    password,
+                },
+            );
+        }
+        NodeKind::Label { text, links, .. } if !links.is_empty() => {
+            let line = text.built().unwrap();
+            let origin = Text::origin(node.bounds, line);
+            for (index, link) in links.iter().enumerate() {
+                for rect in line.range_bounds(link.range.clone()) {
+                    let rect = intersect(rect.offset(origin.x, origin.y), bounds);
+                    push(rect, TargetKind::Link(index));
+                }
+            }
+        }
+        NodeKind::List(list) => {
+            return collect_list(node, list, bounds, wheel, targets, scale, row);
+        }
+        NodeKind::Scroll(scroll) => {
+            return collect_scroll(node, scroll, bounds, wheel, targets, scale, row);
+        }
+        NodeKind::Popup(state) => {
+            if node.enabled && state.context {
+                push(bounds, TargetKind::Context);
+            }
+            collect_targets(&node.children[0], clip, targets, scale, row);
+            return;
+        }
+        _ => {}
+    }
+    for child in &node.children {
+        collect_targets(child, clip, targets, scale, row);
+    }
+}
+
+/// Records the targets of open popups after all others, each starting a layer.
+pub(crate) fn collect_popups(node: &Node, window: Rect, targets: &mut Vec<Target>, scale: f32) {
+    if let (NodeKind::Popup(_), [anchor, content]) = (&node.kind, &node.children[..]) {
+        collect_popups(anchor, window, targets, scale);
+        let bounds = intersect(content.bounds, window);
+        // A modal overlay's layer covers the window, so presses outside its content stay in it.
+        let layer = if node.is_modal() { window } else { bounds };
+        targets.push(Target {
+            id: node.id,
+            bounds: layer,
+            kind: TargetKind::Layer,
+            row: None,
+        });
+        collect_targets(content, bounds, targets, scale, None);
+        collect_popups(content, window, targets, scale);
+        return;
+    }
+    for child in &node.children {
+        collect_popups(child, window, targets, scale);
+    }
+}
+
+/// Records a list's targets: the list, its pinned header and rows, then its scrollbars.
+fn collect_list(
+    node: &Node,
+    list: &ListState,
+    bounds: Rect,
+    wheel: bool,
+    targets: &mut Vec<Target>,
+    scale: f32,
+    row: Option<(NodeId, usize)>,
+) {
+    let mut push = |bounds: Rect, kind| {
+        if bounds.width() > 0.0 && bounds.height() > 0.0 {
+            targets.push(Target {
+                id: node.id,
+                bounds,
+                kind,
+                row,
+            });
+        }
+    };
+    let (header, rows) = list.split(&node.children);
+    let target = ListTarget {
+        top: list.viewport.top,
+        offset: list.offset,
+        row_height: list.row_height,
+        scale,
+        count: list.count,
+        viewport: list.viewport.height(),
+        width: list.viewport.width(),
+        scrollbar: list.scrollbar(),
+        scrollbar_x: list.scrollbar_x(),
+        first: list.realized.clone().unwrap_or_default().start,
+        keys: rows.iter().map(|row| row.key.unwrap()).collect(),
+    };
+    // A disabled list still scrolls, but its rows can't be hovered or selected.
+    if node.enabled {
+        push(bounds, TargetKind::List(target.clone()));
+    } else {
+        push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
+    }
+    if wheel {
+        push(bounds, TargetKind::Wheel(node.bounds));
+    }
+    if let Some(header) = header {
+        let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
+        collect_targets(header, intersect(band, bounds), targets, scale, row);
+    }
+    let shown = intersect(list.viewport, bounds);
+    for (index, child) in (target.first..).zip(rows) {
+        collect_targets(child, shown, targets, scale, Some((node.id, index)));
+    }
+    // The scrollbars overlay the rows, so they are hit tested ahead of them.
+    for axis in [Axis::Vertical, Axis::Horizontal] {
+        if let Some(scrollbar) = target.scroll(axis).scrollbar {
+            targets.push(Target {
+                id: node.id,
+                bounds: intersect(scrollbar.track, bounds),
+                kind: if node.enabled {
+                    TargetKind::List(target.clone())
+                } else {
+                    TargetKind::Scrollbar(target.scroll(axis))
+                },
+                row,
+            });
+        }
+    }
+}
+
+/// Records a scroll view's targets: the view, its content, then its scrollbars.
+fn collect_scroll(
+    node: &Node,
+    scroll: &ScrollState,
+    bounds: Rect,
+    wheel: bool,
+    targets: &mut Vec<Target>,
+    scale: f32,
+    row: Option<(NodeId, usize)>,
+) {
+    let mut push = |bounds: Rect, kind| {
+        if bounds.width() > 0.0 && bounds.height() > 0.0 {
+            targets.push(Target {
+                id: node.id,
+                bounds,
+                kind,
+                row,
+            });
+        }
+    };
+    let target = ScrollTarget {
+        viewport: scroll.viewport.height(),
+        line: theme::SCROLL_LINE as f64,
+        scrollbar: scroll.scrollbar(),
+    };
+    push(bounds, TargetKind::Viewport(target));
+    if wheel {
+        push(bounds, TargetKind::Wheel(node.bounds));
+    }
+    // The horizontal scrollbar's target covers the content under the viewport.
+    collect_targets(&node.children[0], bounds, targets, scale, row);
+    let target_x = ScrollTarget {
+        viewport: scroll.viewport.width(),
+        line: theme::SCROLL_LINE as f64,
+        scrollbar: scroll.scrollbar_x(),
+    };
+    for target in [target, target_x] {
+        if let Some(scrollbar) = target.scrollbar {
+            targets.push(Target {
+                id: node.id,
+                bounds: intersect(scrollbar.track, bounds),
+                kind: TargetKind::Scrollbar(target),
+                row,
+            });
+        }
+    }
+}

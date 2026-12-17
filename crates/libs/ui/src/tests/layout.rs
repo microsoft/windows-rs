@@ -65,6 +65,12 @@ fn stacks_justify_pad_and_keep_min_sizes() {
                     .padding_xy(10.0, 5.0)
                     .child(label("x").min_width(50.0).min_height(20.0)),
             )
+            .child(
+                row()
+                    .spacing(8.0)
+                    .child(column().width(Length::Fixed(30.0)))
+                    .child(column().width(Length::Fixed(30.0))),
+            )
             .into()
     });
 
@@ -78,6 +84,12 @@ fn stacks_justify_pad_and_keep_min_sizes() {
         (75.0, 75.0, 50.0, 20.0)
     );
     assert_eq!(root.children[1].desired, Vector2::new(70.0, 30.0));
+    let spaced = &root.children[2];
+    assert_eq!(spaced.desired.x, 68.0);
+    assert_eq!(
+        spaced.children[1].bounds.left - spaced.children[0].bounds.right,
+        8.0
+    );
 
     // Justification only places children that do not fill the stack.
     ui.queue(true);
@@ -85,6 +97,22 @@ fn stacks_justify_pad_and_keep_min_sizes() {
     ui.prepare();
     let child = ui.root(MAIN).children[0].children[0].bounds;
     assert_eq!(child.left, 10.0);
+}
+
+#[test]
+fn a_stretched_child_keeps_its_maximum_width_unless_its_minimum_is_wider() {
+    let mut ui = fixed(|wider_minimum| {
+        let minimum = if wider_minimum { 150.0 } else { 0.0 };
+        column()
+            .child(column().max_width(100.0).min_width(minimum))
+            .into()
+    });
+    for (wider_minimum, width) in [(false, 100.0), (true, 150.0)] {
+        ui.queue(wider_minimum);
+        ui.update();
+        ui.prepare();
+        assert_eq!(ui.root(MAIN).children[0].bounds.width(), width);
+    }
 }
 
 struct Rounding {

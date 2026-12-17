@@ -562,82 +562,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
 
     let mut node = match old {
         Some(node) if node.kind.same_kind(&kind) => node,
-        _ => Node {
-            id: ids.next(),
-            key,
-            tag,
-            handle: None,
-            enabled,
-            bindings: Vec::new(),
-            tooltip: None,
-            access_key: None,
-            key_tip: KeyTipPlacement::Bottom,
-            access: None,
-            width,
-            height,
-            min_width: 0.0,
-            min_height: 0.0,
-            max_width,
-            kind: match &kind {
-                Kind::Stack(_) => NodeKind::Stack(StackProps::new(Axis::Vertical), Fade::default()),
-                Kind::Grid(data) => NodeKind::Grid(Box::new(GridState {
-                    props: data.props.clone(),
-                    cells: Vec::new(),
-                    widths: Vec::new(),
-                    inner: f32::NAN,
-                })),
-                Kind::Panel(data) => NodeKind::Panel(Rc::clone(&data.layout)),
-                Kind::Label(_) => NodeKind::Label {
-                    text: Text::new(String::new(), 0.0),
-                    color: None,
-                    links: Vec::new(),
-                },
-                Kind::List(data) => NodeKind::List(ListState {
-                    count: 0,
-                    row_height: 0.0,
-                    rows: Rc::clone(&data.rows),
-                    selected: None,
-                    on_select: None,
-                    on_invoke: None,
-                    tree: None,
-                    on_expand: None,
-                    offset: 0.0,
-                    glide: None,
-                    offset_x: 0.0,
-                    glide_x: None,
-                    extent_x: 0.0,
-                    viewport: Rect::default(),
-                    scale: 1.0,
-                    header: false,
-                    realized: None,
-                    selected_key: None,
-                }),
-                Kind::TextField(_) => NodeKind::TextField(Box::new(FieldState::new())),
-                Kind::Scroll(..) => NodeKind::Scroll(ScrollState::default()),
-                Kind::Popup(_) => NodeKind::Popup(PopupState::default()),
-                Kind::Image(source, stretch) => NodeKind::Image {
-                    source: source.clone(),
-                    stretch: *stretch,
-                    drawn: Rect::default(),
-                },
-                // The callback is set below.
-                Kind::Drawing(_) => NodeKind::Drawing(DrawingState {
-                    draw: Box::new(|_| {}),
-                    retained: Retained::default(),
-                }),
-                Kind::Responsive(build) => NodeKind::Responsive(ResponsiveState {
-                    build: Rc::clone(build),
-                    built: None,
-                }),
-                Kind::Window(_) | Kind::Windows(_) => {
-                    panic!("a window must be the root of a view")
-                }
-            },
-            children: Vec::new(),
-            desired: Vector2::zero(),
-            bounds: Rect::default(),
-            clip: None,
-        },
+        _ => Node::new(ids.next(), NodeKind::empty(&kind)),
     };
 
     node.key = key;
@@ -655,134 +580,227 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.min_height = metrics.resolve(min_height);
     node.max_width = max_width;
 
-    match (kind, &mut node.kind) {
-        (Kind::Stack(data), NodeKind::Stack(props, _)) => {
-            *props = data.props;
-            props.spacing = metrics.resolve(data.spacing);
-            let (x, y) = (
-                metrics.resolve(data.padding.0),
-                metrics.resolve(data.padding.1),
-            );
-            props.padding = Insets {
-                left: x,
-                top: y,
-                right: x,
-                bottom: y,
-            };
-            props.styles.corner_radius = metrics.resolve(data.corner_radius);
-            let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids, scope);
+    node.declare(kind, ids, scope);
+    node
+}
+
+impl Node {
+    fn new(id: NodeId, kind: NodeKind) -> Self {
+        Self {
+            id,
+            key: None,
+            tag: None,
+            handle: None,
+            enabled: true,
+            bindings: Vec::new(),
+            tooltip: None,
+            access_key: None,
+            key_tip: KeyTipPlacement::Bottom,
+            access: None,
+            width: Length::Auto,
+            height: Length::Auto,
+            min_width: 0.0,
+            min_height: 0.0,
+            max_width: f32::INFINITY,
+            kind,
+            children: Vec::new(),
+            desired: Vector2::zero(),
+            bounds: Rect::default(),
+            clip: None,
         }
-        (Kind::Grid(data), NodeKind::Grid(grid)) => {
-            grid.props = data.props;
-            grid.cells = data.cells;
-            let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids, scope);
-        }
-        (Kind::Panel(data), NodeKind::Panel(layout)) => {
-            *layout = data.layout;
-            let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, data.children, ids, scope);
-        }
-        (Kind::Label(data), NodeKind::Label { text, color, links }) => {
-            text.update(
-                data.text,
-                data.size
-                    .map_or(metrics.body_font_size(), |size| metrics.font_size(size)),
-                data.font,
-                metrics.font_family,
-                data.flow,
-                data.runs,
-            );
-            *color = data.color;
-            *links = data.links;
-            node.children.clear();
-        }
-        (Kind::List(data), NodeKind::List(list)) => {
-            list.count = data.count;
-            list.row_height = metrics.resolve(data.row_height);
-            list.rows = data.rows;
-            list.selected = data.selected;
-            list.on_select = data.on_select;
-            list.on_invoke = data.on_invoke;
-            list.tree = data.tree;
-            list.on_expand = data.on_expand;
-            // Rows are rebuilt during layout, when the viewport is known. Existing rows are kept
-            // so the rebuilt rows can reuse them.
-            list.realized = None;
-            let old = list.header.then(|| node.children.remove(0));
-            list.header = data.header.is_some();
-            if let Some(header) = data.header {
-                let header = reconcile(old, *header, ids, scope);
-                node.children.insert(0, header);
-            }
-        }
-        (Kind::Scroll(child, horizontal), NodeKind::Scroll(scroll)) => {
-            scroll.horizontal = horizontal;
-            let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, vec![*child], ids, scope);
-            if let Some(offset) = restored_offset(&mut node.children) {
-                scroll.offset = offset.y;
-                scroll.glide = None;
-                scroll.offset_x = offset.x;
-                scroll.glide_x = None;
-            }
-        }
-        (Kind::Popup(data), NodeKind::Popup(state)) => {
-            let PopupData {
-                anchor,
-                content,
-                modal,
-                context,
-                side,
-                on_dismiss,
-                open,
-            } = *data;
-            state.modal = modal;
-            state.context = context;
-            state.side = side;
-            state.on_dismiss = on_dismiss;
-            state.open |= modal;
-            (state.declared, state.on_open) = open.unzip();
-            // A context request's point is kept only until the application answers it.
-            if state.declared == Some(false) && !state.open {
-                state.at = None;
-            }
-            let mut elements = vec![anchor];
-            // A popup declared open has its content built now; the window then opens it.
-            if state.open || state.declared == Some(true) {
-                elements.push(content());
-            }
-            let old = std::mem::take(&mut node.children);
-            node.children = reconcile_children(old, elements, ids, scope);
-        }
-        (Kind::TextField(data), NodeKind::TextField(field)) => {
-            field.declare(data, scope.metrics);
-            node.children.clear();
-        }
-        (
-            Kind::Image(new_source, new_stretch),
-            NodeKind::Image {
-                source, stretch, ..
-            },
-        ) => {
-            *source = new_source;
-            *stretch = new_stretch;
-        }
-        (Kind::Drawing(new_draw), NodeKind::Drawing(state)) => {
-            state.draw = new_draw;
-            state.retained.declared.set(true);
-        }
-        // The content is built during layout, when the size is known. The existing content is
-        // kept so the new content can reuse it.
-        (Kind::Responsive(build), NodeKind::Responsive(state)) => {
-            state.build = build;
-            state.built = None;
-        }
-        _ => unreachable!(),
     }
 
-    node
+    /// Applies a declaration's kind-specific data to a node of the same kind.
+    fn declare(&mut self, kind: Kind, ids: &mut Ids, scope: Scope) {
+        let metrics = scope.metrics;
+        match (kind, &mut self.kind) {
+            (Kind::Stack(data), NodeKind::Stack(props, _)) => {
+                *props = data.props;
+                props.spacing = metrics.resolve(data.spacing);
+                let (x, y) = (
+                    metrics.resolve(data.padding.0),
+                    metrics.resolve(data.padding.1),
+                );
+                props.padding = Insets {
+                    left: x,
+                    top: y,
+                    right: x,
+                    bottom: y,
+                };
+                props.styles.corner_radius = metrics.resolve(data.corner_radius);
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, data.children, ids, scope);
+            }
+            (Kind::Grid(data), NodeKind::Grid(grid)) => {
+                grid.props = data.props;
+                grid.cells = data.cells;
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, data.children, ids, scope);
+            }
+            (Kind::Panel(data), NodeKind::Panel(layout)) => {
+                *layout = data.layout;
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, data.children, ids, scope);
+            }
+            (Kind::Label(data), NodeKind::Label { text, color, links }) => {
+                text.update(
+                    data.text,
+                    data.size
+                        .map_or(metrics.body_font_size(), |size| metrics.font_size(size)),
+                    data.font,
+                    metrics.font_family,
+                    data.flow,
+                    data.runs,
+                );
+                *color = data.color;
+                *links = data.links;
+                self.children.clear();
+            }
+            (Kind::List(data), NodeKind::List(list)) => {
+                list.count = data.count;
+                list.row_height = metrics.resolve(data.row_height);
+                list.rows = data.rows;
+                list.selected = data.selected;
+                list.on_select = data.on_select;
+                list.on_invoke = data.on_invoke;
+                list.tree = data.tree;
+                list.on_expand = data.on_expand;
+                // Rows are rebuilt during layout, when the viewport is known. Existing rows are kept
+                // so the rebuilt rows can reuse them.
+                list.realized = None;
+                let old = list.header.then(|| self.children.remove(0));
+                list.header = data.header.is_some();
+                if let Some(header) = data.header {
+                    let header = reconcile(old, *header, ids, scope);
+                    self.children.insert(0, header);
+                }
+            }
+            (Kind::Scroll(child, horizontal), NodeKind::Scroll(scroll)) => {
+                scroll.horizontal = horizontal;
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, vec![*child], ids, scope);
+                if let Some(offset) = restored_offset(&mut self.children) {
+                    scroll.offset = offset.y;
+                    scroll.glide = None;
+                    scroll.offset_x = offset.x;
+                    scroll.glide_x = None;
+                }
+            }
+            (Kind::Popup(data), NodeKind::Popup(state)) => {
+                let PopupData {
+                    anchor,
+                    content,
+                    modal,
+                    context,
+                    side,
+                    on_dismiss,
+                    open,
+                } = *data;
+                state.modal = modal;
+                state.context = context;
+                state.side = side;
+                state.on_dismiss = on_dismiss;
+                state.open |= modal;
+                (state.declared, state.on_open) = open.unzip();
+                // A context request's point is kept only until the application answers it.
+                if state.declared == Some(false) && !state.open {
+                    state.at = None;
+                }
+                let mut elements = vec![anchor];
+                // A popup declared open has its content built now; the window then opens it.
+                if state.open || state.declared == Some(true) {
+                    elements.push(content());
+                }
+                let old = std::mem::take(&mut self.children);
+                self.children = reconcile_children(old, elements, ids, scope);
+            }
+            (Kind::TextField(data), NodeKind::TextField(field)) => {
+                field.declare(data, scope.metrics);
+                self.children.clear();
+            }
+            (
+                Kind::Image(new_source, new_stretch),
+                NodeKind::Image {
+                    source, stretch, ..
+                },
+            ) => {
+                *source = new_source;
+                *stretch = new_stretch;
+            }
+            (Kind::Drawing(new_draw), NodeKind::Drawing(state)) => {
+                state.draw = new_draw;
+                state.retained.declared.set(true);
+            }
+            // The content is built during layout, when the size is known. The existing content is
+            // kept so the new content can reuse it.
+            (Kind::Responsive(build), NodeKind::Responsive(state)) => {
+                state.build = build;
+                state.built = None;
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl NodeKind {
+    /// The state of a new node of `kind`, before its declaration is applied.
+    fn empty(kind: &Kind) -> Self {
+        match kind {
+            Kind::Stack(_) => Self::Stack(StackProps::new(Axis::Vertical), Fade::default()),
+            Kind::Grid(data) => Self::Grid(Box::new(GridState {
+                props: data.props.clone(),
+                cells: Vec::new(),
+                widths: Vec::new(),
+                inner: f32::NAN,
+            })),
+            Kind::Panel(data) => Self::Panel(Rc::clone(&data.layout)),
+            Kind::Label(_) => Self::Label {
+                text: Text::new(String::new(), 0.0),
+                color: None,
+                links: Vec::new(),
+            },
+            Kind::List(data) => Self::List(ListState {
+                count: 0,
+                row_height: 0.0,
+                rows: Rc::clone(&data.rows),
+                selected: None,
+                on_select: None,
+                on_invoke: None,
+                tree: None,
+                on_expand: None,
+                offset: 0.0,
+                glide: None,
+                offset_x: 0.0,
+                glide_x: None,
+                extent_x: 0.0,
+                viewport: Rect::default(),
+                scale: 1.0,
+                header: false,
+                realized: None,
+                selected_key: None,
+            }),
+            Kind::TextField(_) => Self::TextField(Box::new(FieldState::new())),
+            Kind::Scroll(..) => Self::Scroll(ScrollState::default()),
+            Kind::Popup(_) => Self::Popup(PopupState::default()),
+            Kind::Image(source, stretch) => Self::Image {
+                source: source.clone(),
+                stretch: *stretch,
+                drawn: Rect::default(),
+            },
+            // The callback is set below.
+            Kind::Drawing(_) => Self::Drawing(DrawingState {
+                draw: Box::new(|_| {}),
+                retained: Retained::default(),
+            }),
+            Kind::Responsive(build) => Self::Responsive(ResponsiveState {
+                build: Rc::clone(build),
+                built: None,
+            }),
+            Kind::Window(_) | Kind::Windows(_) => {
+                panic!("a window must be the root of a view")
+            }
+        }
+    }
 }
 
 /// Matches keyed children by key and unkeyed children by their order among unkeyed siblings.

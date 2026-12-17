@@ -294,6 +294,45 @@ pub(crate) struct AccessNode {
 }
 
 impl AccessNode {
+    /// An enabled element with nothing else set.
+    fn new(
+        id: NodeId,
+        parent: Option<usize>,
+        role: Option<Role>,
+        bounds: Rect,
+        visible: Rect,
+        layer: u32,
+    ) -> Self {
+        Self {
+            id,
+            parent,
+            children: Vec::new(),
+            role,
+            name: String::new(),
+            help: String::new(),
+            access_key: None,
+            automation_id: None,
+            bounds,
+            visible,
+            layer,
+            enabled: true,
+            focusable: false,
+            settable: false,
+            resizable: false,
+            text: None,
+            expanded: None,
+            value: None,
+            scroll: None,
+            position: None,
+            invokable: false,
+            grid: None,
+            selected_key: None,
+            cell: None,
+            level: None,
+            live: None,
+        }
+    }
+
     pub fn offscreen(&self) -> bool {
         self.visible.width() <= 0.0 || self.visible.height() <= 0.0
     }
@@ -359,34 +398,7 @@ impl AccessTree {
 
     pub fn build(root: &Node, window: Rect, focused: Option<(NodeId, usize)>) -> Self {
         let mut tree = Self::default();
-        tree.push(AccessNode {
-            id: Self::WINDOW,
-            parent: None,
-            children: Vec::new(),
-            role: None,
-            name: String::new(),
-            help: String::new(),
-            access_key: None,
-            automation_id: None,
-            bounds: window,
-            visible: window,
-            layer: 0,
-            enabled: true,
-            focusable: false,
-            settable: false,
-            resizable: false,
-            text: None,
-            expanded: None,
-            value: None,
-            scroll: None,
-            position: None,
-            invokable: false,
-            grid: None,
-            selected_key: None,
-            cell: None,
-            level: None,
-            live: None,
-        });
+        tree.push(AccessNode::new(Self::WINDOW, None, None, window, window, 0));
         tree.walk(root, 0, window, window, 0, Hint::None);
         // A focused element inside an atomic one is reported as the atomic one, and a focused
         // label as its focused link.
@@ -428,190 +440,10 @@ impl AccessTree {
     ) {
         let clip = node.clip.map_or(clip, |slot| intersect(slot, clip));
         let visible = intersect(node.bounds, clip);
-        let mut role = role(node, hint);
-        // Items are children of their container, as in WinUI, so a scroll view holding them is
-        // part of the container.
-        if let NodeKind::Scroll(_) = node.kind
-            && role == Some(Role::ScrollView)
-            && matches!(
-                self.nodes[parent].role,
-                Some(Role::List | Role::TabList | Role::ComboBox | Role::Menu)
-            )
-        {
-            role = None;
-        }
-        let parent_role = self.nodes[parent].role;
-        if let (Some(Role::ListItem(selected)), Some(Role::Table)) = (role, parent_role) {
-            role = Some(Role::TableRow(selected));
-        }
-        // A cell's column is its position among the cells of its row.
-        let cell = match (role, parent_role) {
-            (Some(Role::Cell), Some(Role::TableRow(_))) => {
-                let row = &self.nodes[parent];
-                let column = row
-                    .children
-                    .iter()
-                    .filter(|&&index| self.nodes[index].role == Some(Role::Cell))
-                    .count();
-                row.position.map(|(position, _)| (position - 1, column))
-            }
-            _ => None,
-        };
-        let combo = match (&node.kind, role) {
-            (NodeKind::Popup(state), Some(Role::ComboBox)) => Some(state.open),
-            _ => None,
-        };
+        let role = self.exposed_role(node, parent, hint);
         let parent = match role {
             Some(role) => {
-                let declared = node.access.as_ref().and_then(|access| access.name.clone());
-                let name = declared
-                    .or_else(|| role.named_by_content().then(|| content_name(node)))
-                    .or_else(|| match &node.kind {
-                        NodeKind::Label { text, .. } => Some(text.string.clone()),
-                        NodeKind::TextField(field) => Some(field.placeholder.string.clone()),
-                        _ => None,
-                    })
-                    .filter(|name| !name.is_empty());
-                let (name, help) = match (name, node.tooltip.clone()) {
-                    (Some(name), tip) => (name, tip.unwrap_or_default()),
-                    (None, tip) => (tip.unwrap_or_default(), String::new()),
-                };
-                let index = self.push(AccessNode {
-                    id: node.id,
-                    parent: Some(parent),
-                    children: Vec::new(),
-                    role: Some(role),
-                    name,
-                    help,
-                    access_key: node.access_key,
-                    automation_id: node.tag,
-                    bounds: node.bounds,
-                    visible,
-                    layer,
-                    enabled: node.enabled,
-                    focusable: focus_target(node).is_focusable(),
-                    settable: node
-                        .access
-                        .as_ref()
-                        .is_some_and(|access| access.on_set_value.is_some()),
-                    resizable: node
-                        .access
-                        .as_ref()
-                        .is_some_and(|access| access.on_set_width.is_some()),
-                    text: match &node.kind {
-                        NodeKind::TextField(field) => Some(Box::new(AccessText::new(
-                            field,
-                            node.bounds,
-                            visible,
-                            node.enabled,
-                        ))),
-                        _ => None,
-                    },
-                    expanded: node
-                        .access
-                        .as_ref()
-                        .and_then(|access| access.expanded)
-                        .or(combo)
-                        .or(match hint {
-                            Hint::Anchor(open) => Some(open),
-                            Hint::Row {
-                                tree: Some(item), ..
-                            } => item.expanded,
-                            _ => None,
-                        }),
-                    value: node.access.as_ref().and_then(|access| access.value.clone()),
-                    live: node.access.as_ref().and_then(|access| access.live),
-                    scroll: match &node.kind {
-                        NodeKind::List(list) => Some(AccessScroll {
-                            horizontal: AccessAxis::new(
-                                list.offset_x,
-                                list.viewport.width(),
-                                list.extent_x as f64,
-                            ),
-                            vertical: AccessAxis::new(
-                                list.offset,
-                                list.viewport.height(),
-                                list.extent(),
-                            ),
-                        }),
-                        NodeKind::Scroll(scroll) => Some(AccessScroll {
-                            horizontal: AccessAxis::new(
-                                scroll.offset_x,
-                                scroll.viewport.width(),
-                                scroll.extent_x as f64,
-                            ),
-                            vertical: AccessAxis::new(
-                                scroll.offset,
-                                scroll.viewport.height(),
-                                scroll.extent as f64,
-                            ),
-                        }),
-                        _ => None,
-                    },
-                    position: match hint {
-                        Hint::Row { index, count, .. } => Some((index + 1, count)),
-                        _ => None,
-                    },
-                    invokable: matches!(
-                        hint,
-                        Hint::Row {
-                            invokable: true,
-                            ..
-                        }
-                    ) || role == Role::ColumnHeader && node.is_pressable(),
-                    grid: None,
-                    selected_key: None,
-                    cell,
-                    level: match hint {
-                        Hint::Row {
-                            tree: Some(item), ..
-                        } => Some(item.depth + 1),
-                        _ => None,
-                    },
-                });
-                if let NodeKind::Label { text, links, .. } = &node.kind
-                    && let Some(line) = text.built()
-                {
-                    // Focus goes to the links rather than the label.
-                    self.nodes[index].focusable = false;
-                    let origin = Text::origin(node.bounds, line);
-                    for (link, range) in links.iter().map(|link| &link.range).enumerate() {
-                        let bounds = line
-                            .range_bounds(range.clone())
-                            .into_iter()
-                            .map(|rect| rect.offset(origin.x, origin.y))
-                            .reduce(union)
-                            .unwrap_or(Rect::from_xywh(origin.x, origin.y, 0.0, 0.0));
-                        self.push(AccessNode {
-                            id: link_id(node.id, link),
-                            parent: Some(index),
-                            children: Vec::new(),
-                            role: Some(Role::Link),
-                            name: text.string[range.clone()].to_string(),
-                            help: String::new(),
-                            access_key: None,
-                            automation_id: None,
-                            bounds,
-                            visible: intersect(bounds, visible),
-                            layer,
-                            enabled: node.enabled,
-                            focusable: node.enabled,
-                            settable: false,
-                            resizable: false,
-                            text: None,
-                            expanded: None,
-                            value: None,
-                            scroll: None,
-                            position: None,
-                            invokable: false,
-                            grid: None,
-                            selected_key: None,
-                            cell: None,
-                            level: None,
-                            live: None,
-                        });
-                    }
-                }
+                let index = self.expose(node, parent, role, hint, visible, layer);
                 // A cell of text is read by its name, as a button is, rather than also exposing
                 // the labels that name it.
                 if role.atomic() || role == Role::Cell && only_text(node) {
@@ -669,19 +501,18 @@ impl AccessTree {
             // Popup content is placed over the window, outside any scroll view around the popup.
             // A combo box is its anchor, so only its content is inside it.
             NodeKind::Popup(state) => {
-                if let [anchor, rest @ ..] = &node.children[..] {
-                    if combo.is_none() {
-                        // A context popup's anchor is not a button that opens it.
-                        let hint = if state.context {
-                            inherited
-                        } else {
-                            Hint::Anchor(state.open)
-                        };
-                        self.walk(anchor, parent, clip, window, layer, hint);
-                    }
-                    for content in rest {
-                        self.walk(content, parent, window, window, layer + 1, Hint::None);
-                    }
+                let (anchor, content) = node.children.split_first().unwrap();
+                if role != Some(Role::ComboBox) {
+                    // A context popup's anchor is not a button that opens it.
+                    let hint = if state.context {
+                        inherited
+                    } else {
+                        Hint::Anchor(state.open)
+                    };
+                    self.walk(anchor, parent, clip, window, layer, hint);
+                }
+                for content in content {
+                    self.walk(content, parent, window, window, layer + 1, Hint::None);
                 }
             }
             _ => {
@@ -690,6 +521,141 @@ impl AccessTree {
                 }
             }
         }
+    }
+
+    /// The role `node` is exposed with under `parent`, if any. Items are children of their
+    /// container, as in WinUI, so a scroll view holding them is part of the container, and the
+    /// rows of a table are table rows.
+    fn exposed_role(&self, node: &Node, parent: usize, hint: Hint) -> Option<Role> {
+        let parent_role = self.nodes[parent].role;
+        match role(node, hint) {
+            Some(Role::ScrollView)
+                if matches!(node.kind, NodeKind::Scroll(_))
+                    && matches!(
+                        parent_role,
+                        Some(Role::List | Role::TabList | Role::ComboBox | Role::Menu)
+                    ) =>
+            {
+                None
+            }
+            Some(Role::ListItem(selected)) if parent_role == Some(Role::Table) => {
+                Some(Role::TableRow(selected))
+            }
+            role => role,
+        }
+    }
+
+    /// Adds `node` under `parent` as an element with `role`, with its links, and returns its
+    /// index.
+    fn expose(
+        &mut self,
+        node: &Node,
+        parent: usize,
+        role: Role,
+        hint: Hint,
+        visible: Rect,
+        layer: u32,
+    ) -> usize {
+        // A cell's column is its position among the cells of its row.
+        let cell = match (role, self.nodes[parent].role) {
+            (Role::Cell, Some(Role::TableRow(_))) => {
+                let row = &self.nodes[parent];
+                let column = row
+                    .children
+                    .iter()
+                    .filter(|&&index| self.nodes[index].role == Some(Role::Cell))
+                    .count();
+                row.position.map(|(position, _)| (position - 1, column))
+            }
+            _ => None,
+        };
+        let combo = match (&node.kind, role) {
+            (NodeKind::Popup(state), Role::ComboBox) => Some(state.open),
+            _ => None,
+        };
+        let access = node.access.as_ref();
+        let (name, help) = name_and_help(node, role);
+        let tree = match hint {
+            Hint::Row { tree, .. } => tree,
+            _ => None,
+        };
+        let element = AccessNode::new(
+            node.id,
+            Some(parent),
+            Some(role),
+            node.bounds,
+            visible,
+            layer,
+        );
+        let index = self.push(AccessNode {
+            name,
+            help,
+            access_key: node.access_key,
+            automation_id: node.tag,
+            enabled: node.enabled,
+            focusable: focus_target(node).is_focusable(),
+            settable: access.is_some_and(|access| access.on_set_value.is_some()),
+            resizable: access.is_some_and(|access| access.on_set_width.is_some()),
+            text: match &node.kind {
+                NodeKind::TextField(field) => Some(Box::new(AccessText::new(
+                    field,
+                    node.bounds,
+                    visible,
+                    node.enabled,
+                ))),
+                _ => None,
+            },
+            expanded: access
+                .and_then(|access| access.expanded)
+                .or(combo)
+                .or(match hint {
+                    Hint::Anchor(open) => Some(open),
+                    _ => tree.and_then(|item| item.expanded),
+                }),
+            value: access.and_then(|access| access.value.clone()),
+            live: access.and_then(|access| access.live),
+            scroll: scroll(node),
+            position: match hint {
+                Hint::Row { index, count, .. } => Some((index + 1, count)),
+                _ => None,
+            },
+            invokable: matches!(
+                hint,
+                Hint::Row {
+                    invokable: true,
+                    ..
+                }
+            ) || role == Role::ColumnHeader && node.is_pressable(),
+            cell,
+            level: tree.map(|item| item.depth + 1),
+            ..element
+        });
+        if let NodeKind::Label { text, links, .. } = &node.kind
+            && let Some(line) = text.built()
+        {
+            // Focus goes to the links rather than the label.
+            self.nodes[index].focusable = false;
+            let origin = Text::origin(node.bounds, line);
+            for (link, range) in links.iter().map(|link| &link.range).enumerate() {
+                let bounds = line
+                    .range_bounds(range.clone())
+                    .into_iter()
+                    .map(|rect| rect.offset(origin.x, origin.y))
+                    .reduce(union)
+                    .unwrap_or(Rect::from_xywh(origin.x, origin.y, 0.0, 0.0));
+                let id = link_id(node.id, link);
+                let visible = intersect(bounds, visible);
+                let element =
+                    AccessNode::new(id, Some(index), Some(Role::Link), bounds, visible, layer);
+                self.push(AccessNode {
+                    name: text.string[range.clone()].to_string(),
+                    enabled: node.enabled,
+                    focusable: node.enabled,
+                    ..element
+                });
+            }
+        }
+        index
     }
 
     pub fn get(&self, id: NodeId) -> Option<&AccessNode> {
@@ -947,6 +913,50 @@ pub(crate) fn focus_target(node: &Node) -> &Node {
 }
 
 /// The text of the labels inside a node, separated by spaces.
+/// The name and help text of an element: its declared name, else its content for roles named
+/// by content, else a label's text or a field's placeholder. A tooltip is help when the element
+/// has a name and the name when it does not.
+fn name_and_help(node: &Node, role: Role) -> (String, String) {
+    let name = node
+        .access
+        .as_ref()
+        .and_then(|access| access.name.clone())
+        .or_else(|| role.named_by_content().then(|| content_name(node)))
+        .or_else(|| match &node.kind {
+            NodeKind::Label { text, .. } => Some(text.string.clone()),
+            NodeKind::TextField(field) => Some(field.placeholder.string.clone()),
+            _ => None,
+        })
+        .filter(|name| !name.is_empty());
+    match (name, node.tooltip.clone()) {
+        (Some(name), tip) => (name, tip.unwrap_or_default()),
+        (None, tip) => (tip.unwrap_or_default(), String::new()),
+    }
+}
+
+/// How far a list or scroll view is scrolled.
+fn scroll(node: &Node) -> Option<AccessScroll> {
+    match &node.kind {
+        NodeKind::List(list) => Some(AccessScroll {
+            horizontal: AccessAxis::new(list.offset_x, list.viewport.width(), list.extent_x as f64),
+            vertical: AccessAxis::new(list.offset, list.viewport.height(), list.extent()),
+        }),
+        NodeKind::Scroll(scroll) => Some(AccessScroll {
+            horizontal: AccessAxis::new(
+                scroll.offset_x,
+                scroll.viewport.width(),
+                scroll.extent_x as f64,
+            ),
+            vertical: AccessAxis::new(
+                scroll.offset,
+                scroll.viewport.height(),
+                scroll.extent as f64,
+            ),
+        }),
+        _ => None,
+    }
+}
+
 fn content_name(node: &Node) -> String {
     let mut name = String::new();
     node.visit(&mut |node| {
