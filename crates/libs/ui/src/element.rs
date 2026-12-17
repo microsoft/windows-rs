@@ -132,6 +132,38 @@ pub(crate) struct WindowData {
     pub on_close: Option<Callback<Placement>>,
     pub size: Option<Vector2>,
     pub placement: Option<Placement>,
+    pub style: WindowStyle,
+}
+
+/// The size limits and frame of a window, which follow the declaration while it is open.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct WindowStyle {
+    /// The smallest client size in device-independent pixels.
+    pub min: Vector2,
+    /// The largest client size, infinite where there is no limit. A minimum wins over it.
+    pub max: Vector2,
+    pub minimizable: bool,
+    pub always_on_top: bool,
+}
+
+impl Default for WindowStyle {
+    fn default() -> Self {
+        Self {
+            min: Vector2::zero(),
+            max: Vector2::new(f32::INFINITY, f32::INFINITY),
+            minimizable: true,
+            always_on_top: false,
+        }
+    }
+}
+
+/// A maximum size, where NaN is no limit.
+fn limit(value: f32) -> f32 {
+    if value.is_nan() {
+        f32::INFINITY
+    } else {
+        value.max(0.0)
+    }
 }
 
 pub(crate) struct PopupData {
@@ -1409,6 +1441,7 @@ pub fn window(content: impl Into<Element>) -> Window {
             on_close: None,
             size: None,
             placement: None,
+            style: WindowStyle::default(),
         },
     }
 }
@@ -1442,6 +1475,48 @@ impl Window {
     /// declares none. Later changes have no effect.
     pub fn placement(mut self, placement: Placement) -> Self {
         self.data.placement = Some(placement);
+        self
+    }
+
+    /// Sets the smallest client width in device-independent pixels the user can size the window
+    /// to. Unlike the [size](Self::size), changes apply to the open window, which grows if it is
+    /// smaller. Negative, NaN, and infinite values are treated as zero.
+    pub fn min_width(mut self, width: f32) -> Self {
+        self.data.style.min.x = extent(width);
+        self
+    }
+
+    /// Sets the smallest client height, as [`min_width`](Self::min_width) does.
+    pub fn min_height(mut self, height: f32) -> Self {
+        self.data.style.min.y = extent(height);
+        self
+    }
+
+    /// Sets the largest client width in device-independent pixels the user can size or maximize
+    /// the window to. Changes apply to the open window, which shrinks if it is larger. A minimum
+    /// width wins over it. NaN is treated as no limit.
+    pub fn max_width(mut self, width: f32) -> Self {
+        self.data.style.max.x = limit(width);
+        self
+    }
+
+    /// Sets the largest client height, as [`max_width`](Self::max_width) does. Equal minimum and
+    /// maximum heights fix the height.
+    pub fn max_height(mut self, height: f32) -> Self {
+        self.data.style.max.y = limit(height);
+        self
+    }
+
+    /// Sets whether the title bar has a minimize button. It has one by default.
+    pub fn minimizable(mut self, minimizable: bool) -> Self {
+        self.data.style.minimizable = minimizable;
+        self
+    }
+
+    /// Keeps the window above windows that are not always on top, even while another window is
+    /// active. Changing it does not activate the window.
+    pub fn always_on_top(mut self, always_on_top: bool) -> Self {
+        self.data.style.always_on_top = always_on_top;
         self
     }
 

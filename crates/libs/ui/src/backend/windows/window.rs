@@ -18,8 +18,14 @@ struct State {
     attached: Cell<bool>,
 }
 
-/// Creates a hidden top-level window whose messages, from `WM_NCCREATE` on, go to `handler`.
-pub(super) fn create(title: &str, handler: Rc<dyn Handler>) -> Result<HWND> {
+/// Creates a hidden top-level window with the given styles, whose messages, from `WM_NCCREATE`
+/// on, go to `handler`.
+pub(super) fn create(
+    title: &str,
+    style: u32,
+    ex_style: u32,
+    handler: Rc<dyn Handler>,
+) -> Result<HWND> {
     let state = Rc::new(State {
         handler,
         attached: Cell::new(false),
@@ -31,10 +37,10 @@ pub(super) fn create(title: &str, handler: Rc<dyn Handler>) -> Result<HWND> {
         let class = class();
         let raw = Rc::into_raw(Rc::clone(&state));
         let hwnd = CreateWindowExW(
-            0,
+            ex_style,
             class,
             PCWSTR(title.as_ptr()),
-            WS_OVERLAPPEDWINDOW as u32,
+            style,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

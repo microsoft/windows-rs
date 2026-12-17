@@ -1,3 +1,4 @@
+windows_core::link!("user32.dll" "system" fn AdjustWindowRectExForDpi(lprect : LPRECT, dwstyle : DWORD, bmenu : windows_core::BOOL, dwexstyle : DWORD, dpi : UINT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CancelWaitableTimer(htimer : HANDLE) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn CloseClipboard() -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
@@ -135,6 +136,8 @@ pub const GCS_CURSORPOS: i32 = 128;
 pub const GCS_RESULTSTR: i32 = 2048;
 pub const GMEM_MOVEABLE: i32 = 2;
 pub const GWLP_USERDATA: i32 = -21;
+pub const GWL_EXSTYLE: i32 = -20;
+pub const GWL_STYLE: i32 = -16;
 pub type HANDLE = *mut core::ffi::c_void;
 pub type HBRUSH = *mut HBRUSH__;
 #[repr(C)]
@@ -186,6 +189,8 @@ pub struct HMENU__ {
 pub const HTCLIENT: i32 = 1;
 pub type HWND = *mut HWND__;
 pub const HWND_MESSAGE: HWND = -3 as _;
+pub const HWND_NOTOPMOST: HWND = -2 as _;
+pub const HWND_TOPMOST: HWND = -1 as _;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct HWND__ {
@@ -238,6 +243,15 @@ pub type LPTRACKMOUSEEVENT = *mut TRACKMOUSEEVENT;
 pub type LPVOID = *mut core::ffi::c_void;
 pub type LRESULT = isize;
 pub type LSTATUS = i32;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct MINMAXINFO {
+    pub ptReserved: POINT,
+    pub ptMaxSize: POINT,
+    pub ptMaxPosition: POINT,
+    pub ptMinTrackSize: POINT,
+    pub ptMaxTrackSize: POINT,
+}
 pub const MK_CONTROL: i32 = 8;
 pub const MK_SHIFT: i32 = 4;
 #[repr(C)]
@@ -302,8 +316,10 @@ pub const SPI_GETCLIENTAREAANIMATION: i32 = 4162;
 pub const SPI_GETHIGHCONTRAST: i32 = 66;
 pub const SPI_GETWHEELSCROLLCHARS: i32 = 108;
 pub const SPI_GETWHEELSCROLLLINES: i32 = 104;
+pub const SWP_FRAMECHANGED: i32 = 32;
 pub const SWP_NOACTIVATE: i32 = 16;
 pub const SWP_NOMOVE: i32 = 2;
+pub const SWP_NOSIZE: i32 = 1;
 pub const SWP_NOZORDER: i32 = 4;
 pub const SW_HIDE: i32 = 0;
 pub const SW_SHOWMAXIMIZED: i32 = 3;
@@ -367,6 +383,7 @@ pub const WM_DESTROY: i32 = 2;
 pub const WM_DPICHANGED: i32 = 736;
 pub const WM_ENDSESSION: i32 = 22;
 pub const WM_ERASEBKGND: i32 = 20;
+pub const WM_GETMINMAXINFO: i32 = 36;
 pub const WM_GETOBJECT: i32 = 61;
 pub const WM_IME_COMPOSITION: i32 = 271;
 pub const WM_IME_ENDCOMPOSITION: i32 = 270;
@@ -420,4 +437,6 @@ pub type WNDPROC = Option<
 >;
 pub type WPARAM = usize;
 pub const WPF_RESTORETOMAXIMIZED: i32 = 2;
+pub const WS_EX_TOPMOST: i32 = 8;
+pub const WS_MINIMIZEBOX: i32 = 131072;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;

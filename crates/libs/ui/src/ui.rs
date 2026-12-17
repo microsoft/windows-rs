@@ -84,6 +84,7 @@ pub(crate) struct WindowState {
     title: Option<String>,
     /// The close request handler declared by the view, if any.
     on_close: Option<Callback<Placement>>,
+    style: WindowStyle,
     /// The accessibility snapshot last published, once assistive technology has asked for one.
     access: Option<Arc<AccessTree>>,
     /// The snapshot of the last painted frame, published when the frame is submitted.
@@ -117,6 +118,7 @@ impl WindowState {
             tip: Tip::default(),
             title: None,
             on_close: None,
+            style: WindowStyle::default(),
             access: None,
             painted_access: None,
             stale_layout: true,
@@ -663,6 +665,12 @@ impl<C: Component> Ui<C> {
     pub fn title(&self, id: WindowId) -> Option<&str> {
         let w = self.find(id)?;
         self.windows[w].title.as_deref()
+    }
+
+    /// The size limits and frame the view declares for a window.
+    pub fn window_style(&self, id: WindowId) -> Option<WindowStyle> {
+        let w = self.find(id)?;
+        Some(self.windows[w].style)
     }
 
     /// The handler for a request to close the window, if the current view declares one and the
@@ -1405,6 +1413,7 @@ impl<C: Component> Ui<C> {
                 on_close: None,
                 size: None,
                 placement: None,
+                style: WindowStyle::default(),
             }],
         };
         for root in self
@@ -1454,9 +1463,10 @@ impl<C: Component> Ui<C> {
             content: element,
             title,
             on_close,
+            style,
             ..
         } = data;
-        (window.title, window.on_close) = (title, on_close);
+        (window.title, window.on_close, window.style) = (title, on_close, style);
         let scope = Scope {
             enabled: true,
             metrics: &self.theme.metrics,

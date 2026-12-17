@@ -6,8 +6,7 @@
 //! next wait starts in `update`, so a worker that reports faster than the window draws costs one
 //! update per turn. Dropping the component drops the workers, which join their threads.
 //!
-//! Not yet ported: the window's minimum size, fixed height, disabled minimize, always on top,
-//! and Acrylic backdrop, which windows-ui cannot declare.
+//! Not yet ported: the Acrylic backdrop, which windows-ui cannot declare.
 
 mod bindings {
     #![allow(
@@ -43,6 +42,7 @@ struct MaxCpu {
     memory_target: usize,
     memory_allocated: usize,
     memory_error: Option<String>,
+    always_on_top: bool,
 }
 
 enum Message {
@@ -50,6 +50,7 @@ enum Message {
     Memory(usize),
     /// The worker's latest report, or `None` once it has ended.
     Status(Option<Status>),
+    AlwaysOnTop(bool),
 }
 
 impl MaxCpu {
@@ -64,6 +65,7 @@ impl MaxCpu {
             memory_target: 0,
             memory_allocated: 0,
             memory_error: None,
+            always_on_top: false,
         }
     }
 
@@ -94,6 +96,7 @@ impl Component for MaxCpu {
                 self.listen(cx);
             }
             Message::Status(None) => self.listening = None,
+            Message::AlwaysOnTop(value) => self.always_on_top = value,
         }
     }
 
@@ -102,7 +105,7 @@ impl Component for MaxCpu {
             .memory_error
             .as_deref()
             .unwrap_or("0-16 GB in 256 MB steps. Lower to release memory.");
-        column()
+        let content = column()
             .padding(24.0)
             .spacing(16.0)
             .child(
@@ -158,6 +161,17 @@ impl Component for MaxCpu {
                     .tooltip(detail)
                     .id("memory-detail"),
             )
+            .child(
+                check_box(self.always_on_top, "Always on top")
+                    .on_change(cx.callback(Message::AlwaysOnTop))
+                    .id("always-on-top"),
+            );
+        window(content)
+            .min_width(440.0)
+            .min_height(340.0)
+            .max_height(340.0)
+            .minimizable(false)
+            .always_on_top(self.always_on_top)
             .into()
     }
 }

@@ -125,6 +125,58 @@ fn windows_declare_their_title_and_close_requests() {
     assert!(ui.on_close(MAIN).is_none());
 }
 
+/// A window whose declaration the messages replace.
+struct Styled(fn(Window) -> Window);
+
+impl Component for Styled {
+    type Message = fn(Window) -> Window;
+
+    fn update(&mut self, style: Self::Message, _: &mut Context<Self>) {
+        self.0 = style;
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        (self.0)(window(label("content"))).into()
+    }
+}
+
+#[test]
+fn windows_declare_their_size_limits_and_frame() {
+    let mut ui = new_ui(Styled(|window| window));
+    ui.prepare();
+    assert_eq!(ui.window_style(MAIN), Some(WindowStyle::default()));
+
+    ui.queue(|window| {
+        window
+            .min_width(440.0)
+            .min_height(340.0)
+            .max_height(340.0)
+            .minimizable(false)
+            .always_on_top(true)
+    });
+    ui.update();
+    ui.prepare();
+    let style = ui.window_style(MAIN).unwrap();
+    assert_eq!(style.min, Vector2::new(440.0, 340.0));
+    assert_eq!(style.max, Vector2::new(f32::INFINITY, 340.0));
+    assert!(!style.minimizable && style.always_on_top);
+
+    // Invalid numbers are data: no minimum, and no limit for a NaN maximum.
+    ui.queue(|window| {
+        window
+            .min_width(f32::NAN)
+            .min_height(-5.0)
+            .max_width(f32::NAN)
+            .max_height(-5.0)
+    });
+    ui.update();
+    ui.prepare();
+    let style = ui.window_style(MAIN).unwrap();
+    assert_eq!(style.min, Vector2::zero());
+    assert_eq!(style.max, Vector2::new(f32::INFINITY, 0.0));
+    assert!(style.minimizable && !style.always_on_top);
+}
+
 #[test]
 fn exiting_drops_later_messages_input_and_tasks() {
     let mut ui = app(App {

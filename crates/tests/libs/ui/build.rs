@@ -202,6 +202,12 @@ fn main() {
             "WindowFromPoint",
             "EnumWindows",
             "IsWindowVisible",
+            "GetClientRect",
+            "GetWindowLongW",
+            "GWL_EXSTYLE",
+            "GWL_STYLE",
+            "WS_EX_TOPMOST",
+            "WS_MINIMIZEBOX",
         ])
         .write();
 

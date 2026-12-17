@@ -186,6 +186,110 @@ fn declared_windows_open_close_and_share_the_model() {
     fixture.close();
 }
 
+/// The window's style bits, client size in physical pixels, and scale.
+fn frame(hwnd: HWND) -> (u32, u32, (i32, i32), f32) {
+    unsafe {
+        let mut client = RECT::default();
+        GetClientRect(hwnd, &mut client).ok().unwrap();
+        (
+            GetWindowLongW(hwnd, GWL_STYLE) as u32,
+            GetWindowLongW(hwnd, GWL_EXSTYLE) as u32,
+            (client.right, client.bottom),
+            GetDpiForWindow(hwnd) as f32 / 96.0,
+        )
+    }
+}
+
+#[test]
+fn windows_keep_their_declared_size_limits_and_frame() {
+    let fixture = Fixture::start();
+    let inspector = |fixture: &Fixture| -> HWND {
+        let window = wait_for_windows(fixture, 2)
+            .into_iter()
+            .find(|window| unsafe { window.CurrentName().unwrap() } == "Inspector")
+            .unwrap();
+        unsafe { window.CurrentNativeWindowHandle().unwrap().cast() }
+    };
+    let resize = |hwnd: HWND, width: i32, height: i32| unsafe {
+        let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+        // Sizing another process's window waits for its window procedure.
+        SetWindowPos(
+            hwnd,
+            core::ptr::null_mut(),
+            0,
+            0,
+            width,
+            height,
+            flags as u32,
+        )
+        .ok()
+        .unwrap();
+    };
+    let pixels = |dips: f32, scale: f32| (dips * scale).round() as i32;
+    let pin = || unsafe {
+        let pattern: IUIAutomationTogglePattern = fixture
+            .find("pin")
+            .GetCurrentPatternAs(UIA_TogglePatternId)
+            .unwrap();
+        pattern.Toggle().ok().unwrap();
+    };
+    let invoke = |id: &str| unsafe {
+        let pattern: IUIAutomationInvokePattern = fixture
+            .find(id)
+            .GetCurrentPatternAs(UIA_InvokePatternId)
+            .unwrap();
+        pattern.Invoke().ok().unwrap();
+    };
+
+    invoke("inspect");
+    let hwnd = inspector(&fixture);
+    let (style, ex_style, _, scale) = frame(hwnd);
+    assert_ne!(style & WS_MINIMIZEBOX as u32, 0);
+    assert_eq!(ex_style & WS_EX_TOPMOST as u32, 0);
+
+    // The user cannot size the window past its limits.
+    resize(hwnd, 10, 10);
+    assert_eq!(frame(hwnd).2.0, pixels(200.0, scale));
+    resize(hwnd, 600, 2000);
+    assert_eq!(frame(hwnd).2.1, pixels(240.0, scale));
+
+    // Pinning changes the frame and limits of the open window without activating it; the
+    // window shrinks to its new maximum height, which is applied last.
+    // The main window, which holds the check box, takes the foreground first, since the
+    // inspector is active once shown. UI Automation activates it; the test process has no right
+    // to.
+    let main = fixture.hwnd();
+    unsafe { fixture.window.SetFocus().unwrap() };
+    wait_until("the main window is active", &|| unsafe {
+        GetForegroundWindow() == main
+    });
+    pin();
+    wait_until("the pinned window fits its new maximum height", &|| {
+        frame(hwnd).2.1 == pixels(200.0, scale)
+    });
+    let (style, ex_style, ..) = frame(hwnd);
+    assert_eq!(style & WS_MINIMIZEBOX as u32, 0);
+    assert_ne!(ex_style & WS_EX_TOPMOST as u32, 0);
+    assert_eq!(unsafe { GetForegroundWindow() }, main);
+
+    // A window opened with the style has it before it is shown.
+    assert!(unsafe { PostMessageW(hwnd, WM_CLOSE as u32, 0, 0) }.as_bool());
+    wait_for_windows(&fixture, 1);
+    invoke("inspect");
+    let hwnd = inspector(&fixture);
+    let (style, ex_style, ..) = frame(hwnd);
+    assert_eq!(style & WS_MINIMIZEBOX as u32, 0);
+    assert_ne!(ex_style & WS_EX_TOPMOST as u32, 0);
+
+    // Unpinning restores the minimize button and the z-order.
+    pin();
+    wait_until("the unpinned window is not topmost", &|| {
+        frame(hwnd).1 & WS_EX_TOPMOST as u32 == 0
+    });
+    assert_ne!(frame(hwnd).0 & WS_MINIMIZEBOX as u32, 0);
+    fixture.close();
+}
+
 #[test]
 fn file_dialogs_are_owned_and_close_with_their_task_or_owner() {
     let fixture = Fixture::start();

@@ -16,6 +16,7 @@ struct Controls {
     edited: bool,
     closing: bool,
     inspecting: bool,
+    pinned: bool,
     row: Option<usize>,
     tab: usize,
     sorted: Option<usize>,
@@ -39,6 +40,7 @@ enum Message {
     Discard,
     Close,
     Inspect(bool),
+    Pin(bool),
     Row(usize),
     Tab(usize),
     Sort(usize),
@@ -84,6 +86,7 @@ impl Component for Controls {
             }
             Message::Close => cx.exit(),
             Message::Inspect(inspecting) => self.inspecting = inspecting,
+            Message::Pin(pinned) => self.pinned = pinned,
             Message::Row(row) => self.row = Some(row),
             Message::Tab(tab) => self.tab = tab,
             Message::Sort(column) => self.sorted = Some(column),
@@ -134,6 +137,10 @@ impl Component for Controls {
             .key(1u32)
             .title("Inspector")
             .size(240.0, 160.0)
+            .min_width(200.0)
+            .max_height(if self.pinned { 200.0 } else { 240.0 })
+            .minimizable(!self.pinned)
+            .always_on_top(self.pinned)
             .on_close(cx.callback(|_| Message::Inspect(false)))
         });
         windows(std::iter::once(main).chain(inspector))
@@ -156,6 +163,12 @@ impl Controls {
                 button("Inspect")
                     .id("inspect")
                     .on_click(cx.message(Message::Inspect(true))),
+            )
+            // In the main window, so pinning the inspector acts on a window that is not active.
+            .child(
+                check_box(self.pinned, "Pin inspector")
+                    .id("pin")
+                    .on_change(cx.callback(Message::Pin)),
             )
             .child(button("Disabled").id("disabled").enabled(false))
             .child(

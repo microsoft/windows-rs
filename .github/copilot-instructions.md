@@ -661,6 +661,15 @@ Design rules:
   in the frame loop to follow `Ui::windows` (first frame before `ShowWindow`), and routes each
   window procedure with its id. Declaring no windows ends the app. A focus request moves focus in
   the window with the tag without activating it.
+- Window style: `min_width`, `min_height`, `max_width`, `max_height` (client DIPs; a minimum wins,
+  NaN maximum is no limit), `minimizable`, and `always_on_top` are declared state, unlike `size`
+  and `placement`: the window is created with them and the frame loop applies changes before
+  drawing (`sync_style`), with no host borrow. Topmost changes do not activate. The port answers
+  `WM_GETMINMAXINFO` from a `Cell` shared with its `Native`, before the busy and reentrancy
+  checks, so sizing during `WM_DPICHANGED` or a nested modal loop keeps to the limits. New limits
+  resize a normal window; a maximized or minimized one fits them when restored. Maximizing keeps
+  a maximum height and fills the width, as the system clamps to the maximum track size.
+  `test-ui` covers clamping, live changes without activation, and the style before show.
 - File dialogs: `Context::choose_file(FileDialog)` returns a future of `Result<Option<PathBuf>>`
   (cancel is `None`); the backend uses windows-pickers. Each dialog runs on its own STA thread,
   owned by an app window (`owner(key)`, else the active, else the first window), so the frame
@@ -751,6 +760,7 @@ settled contract. Record the outcome here when one is confirmed or replaced:
 | Announcements are declarative live regions (`Framed::live`), not an imperative notification call | `Context::announce(text)` raising a UIA Notification event (WinUI's InfoBar uses `RaiseNotificationEvent`) | A live region follows the declaration and its removal like every other UIA state; an imperative call could announce text that is not on screen | A message must be read without showing text, such as completion of background work |
 | App tests run the component in `Harness` against the accessibility snapshot, through the same `Ui::event` and UIA action paths as the host | Testing `update` and `view` as plain functions (an element-tree assertion API), or only live UIA fixtures | Plain-function tests miss focus, popups, commit on blur, and hit testing, which is where the controls sample's bugs were; live fixtures are slow and need a desktop. Queries by name and role keep tests honest about accessibility (the spin buttons showed as `Group` until given `Role::Button`) | Tests need state the snapshot does not expose, or apps need several windows, IME, or the clipboard in tests |
 | A pointer-only stack (`focusable(false)`) has no role unless it declares one; app spin buttons declare `Role::Button` | Inferring Button from `on_click` on pointer-only stacks | The crate's pointer-only stacks (divider grips, tree chevrons) are not buttons to UIA; a role is a claim the app makes | Most app pointer-only stacks turn out to be buttons |
+| Window limits and frame are `Window` builders (`min_width` .. `max_height`, `minimizable`, `always_on_top`), live like titles; `size` and `placement` stay creation-only | Reactor's `WindowVisuals` with a `WindowConstraints` struct, a `min_size(w, h)` pair, or native handle access (#5401) | They mirror the `Stack` size builders and normalize numbers the same way; an always-on-top check box is model state, so it must follow the declaration; MaxCPU needed exactly these | Apps need other frame options (no maximize, no resize, owner, tool window) often enough that a `Window` grows a long builder list; group them then |
 | Style recipes are public functions from `Stack` to `Stack`: `raised` (a standard button's padding, sizes, and colors), `subtle` (transparent until hovered or pressed), and `surface` (a popup's fill, outline, corners, and text color). Stock controls, the controls sample, and the gallery use them instead of inline copies | `Stack` methods (`row().raised()`), apps keeping copies, or a named style type | `tests/controls.rs` compiles the stock controls outside the crate, where inherent `Stack` methods cannot be defined, so methods would give the stock controls something apps cannot have; the sample's copy of `raised` had drifted (no 64 DIP minimum width, so the info bar action was narrower than a button); recipes are role compositions, so publishing them freezes no theme shape | Apps need the indicator recipes (`accent`, `recessed`), or `raised`'s sizes get in the way of non-button uses (the split button outline resets its padding) |
 
 Theming (in progress). The root component declares one app-wide `Theme` (`Component::theme`, read
@@ -977,7 +987,7 @@ remains and must be designed in, not patched later:
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
 | Dialog vs window destruction crash (#5440) | In-window modal dialogs need no second native window. Declared windows: the tree drops with the declaration, the native window is destroyed later by the loop with no borrow held, and nothing targets a removed id | Designed in; live test opens, closes, and reopens a second window |
 | Final placement and closing callback (#5569) | Each window's `on_close` receives close and session-end requests with its final placement; `Context::exit` ends the loop; placement applies before show, and the first frame is drawn before show | Designed in |
-| Window native access before show (#5401, #5402) | No HWND, icon, style, or owner API | Open |
+| Window native access before show (#5401, #5402) | Size limits, minimize button, and always on top are declared and applied before show; no HWND, icon, or owner API | Partial |
 | Keyed selection (#5568), live theme overrides (#5567) | Controls take model values; palette roles resolve at paint | Mostly designed in; no per-control style overrides |
 | Grid placement (#5178) | `grid()` with fixed, auto, and fill tracks and spans | Designed in |
 | Menus, accelerators, access keys (#5403) | Context menus, menu buttons, submenus, and menu bar designed in; no access keys | M11 |
@@ -1088,7 +1098,7 @@ Roadmap:
 | Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. No sample uses handles yet |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Controls built in `crates/samples/ui/controls`, needing `Stack::on_focus`, `Popup::open`, status roles, `Role::Spinner`, and `Framed::live` (see the extensibility decisions). None used the control-specific options in the review table, and Theming did not need them, so those stay until a second user. Gaps left: per-corner radii and clipping to a rounded outline (split button parts round all corners), a label weight builder (bold needs a span), spin buttons inside a text field's chrome (the number box puts them beside it, since a field cannot hold adornments; a composition gap that Theming did not address). Testing without a window is the `testing` harness (next row) |
 | Component test harness: `windows_ui::testing` for app tests, clicks checked against covers, virtual time | Done; the controls sample's NumberBox, DatePicker, and Order tests use it, and `tests/harness.rs` covers covers and time |
-| Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Planned |
+| Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Done (Acrylic not ported) |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
@@ -1122,6 +1132,12 @@ cause is unconfirmed. Also once, in a full `test-ui` run,
 `access::bounds_are_on_screen_and_points_find_elements` found that `ElementFromPoint` at the check
 box's center did not return it. Fixtures are serialized, so another window covered the point; which
 one was not captured. The assertion now reports the element found and its window.
+A UIA Toggle on a check box in `test-ui`'s inspector window, sent from the test process, makes the
+inspector the foreground window even when the toggle changes no style; finding the element and
+getting the pattern do not. The provider's `act` only posts `WM_ACCESS` and the backend calls no
+activation API, so whether UIAutomationCore or dispatching `Event::Action` activates it is unknown.
+The window-style test toggles a check box in the main window, so its no-activation check covers the
+topmost `SetWindowPos`, not this path. Compare with a WinUI check box before changing the provider.
 Known gaps: no popup or tooltip shadows, visited links, submenus opening on hover, menu bar access
 keys (Alt, F10, mnemonics), an open-state look on menu bar titles, fades for text field and list row
 states, or clipping of overflow along a stack's own direction; a dialog keeps its 320 minimum width

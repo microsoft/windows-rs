@@ -70,6 +70,7 @@ fn frame<C: Component>(host: &Rc<HostCell<C>>, fired: bool) -> Result<window::Ne
     let mut more = false;
     let ids = host.borrow().ids();
     for id in ids {
+        sync_style(host, id);
         more |= host.borrow_mut().render(id, true)?;
         // Before the frame's accessibility events, so clients that see them see the title.
         sync_title(host, id);
@@ -166,21 +167,26 @@ fn show_dialogs<C: Component>(host: &HostCell<C>) {
 /// Creates a window, sizes and places it as declared, and shows it after drawing its first frame.
 /// The first window takes the application's size and placement unless it declares its own.
 fn open<C: Component>(host: &Rc<HostCell<C>>, id: WindowId) -> Result<()> {
-    let (title, size, placement) = {
+    let (title, size, placement, style) = {
         let mut host = host.borrow_mut();
         let first = !std::mem::replace(&mut host.started, true);
         let (size, placement) = host.ui.window(id).created;
+        let style = host.ui.window_style(id).unwrap();
         let title = host.ui.title(id).unwrap_or(&host.app.title).to_string();
         let size = size.unwrap_or(Vector2::new(host.app.width, host.app.height));
         let placement = placement.or(host.app.placement.filter(|_| first));
-        (title, size, placement)
+        (title, size, placement, style)
     };
+    let style = Rc::new(Cell::new(style));
     let port = Rc::new(Port {
         host: Rc::clone(host),
         id,
         handling: Cell::new(false),
+        style: Rc::clone(&style),
     });
-    let hwnd = window::create(&title, port)?;
+    let (styles, ex_styles) = window_styles(style.get());
+    // Sizing the window below sends `WM_GETMINMAXINFO`, so it keeps to the declared limits.
+    let hwnd = window::create(&title, styles, ex_styles, port)?;
     let dpi = unsafe { GetDpiForWindow(hwnd) };
     host.borrow_mut().natives.push(Native {
         id,
@@ -193,6 +199,7 @@ fn open<C: Component>(host: &Rc<HostCell<C>>, id: WindowId) -> Result<()> {
         clicks: Clicks::default(),
         cursor: None,
         title,
+        style,
         access: uia::Access::default(),
         dialog: None,
     });
@@ -294,10 +301,19 @@ struct Port<C: Component> {
     id: WindowId,
     /// The window is handling a message while the host is not busy.
     handling: Cell<bool>,
+    /// The style last applied to the window, shared with its `Native`.
+    style: Rc<Cell<WindowStyle>>,
 }
 
 impl<C: Component> window::Handler for Port<C> {
     fn message(&self, hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+        if message == WM_GETMINMAXINFO as u32 {
+            // Answered from the style alone, since sizing the window while the host is busy or
+            // handling another message, such as `WM_DPICHANGED`, must keep to the limits too.
+            let info = unsafe { &mut *(lparam as *mut MINMAXINFO) };
+            limit_tracking(hwnd, self.style.get(), info);
+            return Some(0);
+        }
         let host = &*self.host;
         if host.busy() {
             // A nested modal loop in application code: the input waits for the host.
@@ -458,6 +474,8 @@ struct Native {
     cursor: Option<Cursor>,
     /// The title last given to the window.
     title: String,
+    /// The style last applied to the window, shared with its window procedure.
+    style: Rc<Cell<WindowStyle>>,
     /// The connection to assistive technology.
     access: uia::Access,
     /// The file dialog the window owns while one is open.
@@ -833,6 +851,121 @@ fn sync_title<C: Component>(host: &HostCell<C>, id: WindowId) {
     let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
     // Sends `WM_SETTEXT`, so the host is not borrowed.
     unsafe { SetWindowTextW(hwnd, PCWSTR(title.as_ptr())).ok().unwrap() };
+}
+
+/// The window and extended window styles for a declared window style.
+fn window_styles(style: WindowStyle) -> (u32, u32) {
+    let mut styles = WS_OVERLAPPEDWINDOW as u32;
+    if !style.minimizable {
+        styles &= !(WS_MINIMIZEBOX as u32);
+    }
+    let ex_styles = if style.always_on_top {
+        WS_EX_TOPMOST as u32
+    } else {
+        0
+    };
+    (styles, ex_styles)
+}
+
+/// Keeps the sizes the user can track a window to, and its maximized size, within the declared
+/// client limits, converted to window sizes at the window's DPI. Limits the system sets, such as
+/// the smallest size that fits the title bar, still apply.
+fn limit_tracking(hwnd: HWND, style: WindowStyle, info: &mut MINMAXINFO) {
+    let mut frame = RECT::default();
+    unsafe {
+        let dpi = GetDpiForWindow(hwnd);
+        AdjustWindowRectExForDpi(
+            &mut frame,
+            GetWindowLongPtrW(hwnd, GWL_STYLE) as u32,
+            false.into(),
+            GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32,
+            dpi,
+        )
+        .ok()
+        .unwrap();
+        let scale = dpi as f32 / 96.0;
+        // Client pixels plus the frame, saturating for large limits.
+        let outer =
+            |client: f32, frame: i32| ((client * scale).round() as i32).saturating_add(frame);
+        let frame = (frame.right - frame.left, frame.bottom - frame.top);
+        let min = &mut info.ptMinTrackSize;
+        min.x = min.x.max(outer(style.min.x, frame.0));
+        min.y = min.y.max(outer(style.min.y, frame.1));
+        let max = &mut info.ptMaxTrackSize;
+        if style.max.x.is_finite() {
+            max.x = max.x.min(outer(style.max.x, frame.0));
+        }
+        if style.max.y.is_finite() {
+            max.y = max.y.min(outer(style.max.y, frame.1));
+        }
+        max.x = max.x.max(info.ptMinTrackSize.x);
+        max.y = max.y.max(info.ptMinTrackSize.y);
+    }
+}
+
+/// Applies a change to a window's declared style: its title bar buttons, whether it is always
+/// on top, and its size limits. A window in its normal state is sized again to fit new limits;
+/// a maximized or minimized one fits them when it is restored.
+fn sync_style<C: Component>(host: &HostCell<C>, id: WindowId) {
+    let (hwnd, old, new) = {
+        let host = host.borrow();
+        let (Some(new), Some(native)) = (host.ui.window_style(id), host.native(id)) else {
+            return;
+        };
+        let old = native.style.replace(new);
+        if old == new {
+            return;
+        }
+        (native.hwnd, old, new)
+    };
+    // Each call sends messages the window procedure handles, so the host is not borrowed.
+    unsafe {
+        if old.minimizable != new.minimizable {
+            let (styles, _) = window_styles(new);
+            let kept = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_OVERLAPPEDWINDOW as u32);
+            SetWindowLongPtrW(hwnd, GWL_STYLE, (kept | styles) as _);
+            let flags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
+            SetWindowPos(hwnd, core::ptr::null_mut(), 0, 0, 0, 0, flags as u32)
+                .ok()
+                .unwrap();
+        }
+        if old.always_on_top != new.always_on_top {
+            let after = if new.always_on_top {
+                HWND_TOPMOST
+            } else {
+                HWND_NOTOPMOST
+            };
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            SetWindowPos(hwnd, after, 0, 0, 0, 0, flags as u32)
+                .ok()
+                .unwrap();
+        }
+        if (old.min, old.max) != (new.min, new.max) {
+            let mut placement = WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                ..Default::default()
+            };
+            GetWindowPlacement(hwnd, &mut placement).ok().unwrap();
+            if placement.showCmd == SW_SHOWNORMAL as u32 {
+                let mut rect = RECT::default();
+                GetWindowRect(hwnd, &mut rect).ok().unwrap();
+                // Sizing sends `WM_GETMINMAXINFO`, which keeps the size within the new limits.
+                let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+                let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+                SetWindowPos(
+                    hwnd,
+                    core::ptr::null_mut(),
+                    0,
+                    0,
+                    width,
+                    height,
+                    flags as u32,
+                )
+                .ok()
+                .unwrap();
+            }
+        }
+    }
 }
 
 /// Delivers a request to close a window to the application, if it handles them, with the
