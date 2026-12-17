@@ -2626,6 +2626,163 @@ impl IToggleProvider_Vtbl {
 }
 impl windows_core::RuntimeName for IToggleProvider {}
 windows_core::imp::define_interface!(
+    ITransformProvider,
+    ITransformProvider_Vtbl,
+    0x6829ddc4_4f91_4ffa_b86f_bd3e2987cb4c
+);
+windows_core::imp::interface_hierarchy!(ITransformProvider, windows_core::IUnknown);
+#[repr(C)]
+pub struct ITransformProvider_Vtbl {
+    pub base__: windows_core::IUnknown_Vtbl,
+    pub Move: unsafe extern "system" fn(*mut core::ffi::c_void, f64, f64) -> windows_core::HRESULT,
+    pub Resize:
+        unsafe extern "system" fn(*mut core::ffi::c_void, f64, f64) -> windows_core::HRESULT,
+    pub Rotate: unsafe extern "system" fn(*mut core::ffi::c_void, f64) -> windows_core::HRESULT,
+    pub CanMove: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub CanResize: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+    pub CanRotate: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut windows_core::BOOL,
+    ) -> windows_core::HRESULT,
+}
+pub trait ITransformProvider_Impl: windows_core::IUnknownImpl {
+    fn Move(&self, x: f64, y: f64) -> windows_core::HRESULT;
+    fn Resize(&self, width: f64, height: f64) -> windows_core::HRESULT;
+    fn Rotate(&self, degrees: f64) -> windows_core::HRESULT;
+    fn CanMove(&self) -> windows_core::Result<windows_core::BOOL>;
+    fn CanResize(&self) -> windows_core::Result<windows_core::BOOL>;
+    fn CanRotate(&self) -> windows_core::Result<windows_core::BOOL>;
+}
+impl ITransformProvider_Vtbl {
+    pub(crate) const fn new<Identity: ITransformProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn Move<Identity: ITransformProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            x: f64,
+            y: f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ITransformProvider_Impl::Move(
+                    this,
+                    core::mem::transmute_copy(&x),
+                    core::mem::transmute_copy(&y),
+                )
+            }
+        }
+        unsafe extern "system" fn Resize<Identity: ITransformProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            width: f64,
+            height: f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ITransformProvider_Impl::Resize(
+                    this,
+                    core::mem::transmute_copy(&width),
+                    core::mem::transmute_copy(&height),
+                )
+            }
+        }
+        unsafe extern "system" fn Rotate<Identity: ITransformProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            degrees: f64,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                ITransformProvider_Impl::Rotate(this, core::mem::transmute_copy(&degrees))
+            }
+        }
+        unsafe extern "system" fn CanMove<
+            Identity: ITransformProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITransformProvider_Impl::CanMove(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn CanResize<
+            Identity: ITransformProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITransformProvider_Impl::CanResize(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn CanRotate<
+            Identity: ITransformProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            pretval: *mut windows_core::BOOL,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity =
+                    &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match ITransformProvider_Impl::CanRotate(this) {
+                    Ok(ok__) => {
+                        pretval.write(ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        pretval.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        Self {
+            base__: windows_core::IUnknown_Vtbl::new::<Identity, OFFSET>(),
+            Move: Move::<Identity, OFFSET>,
+            Resize: Resize::<Identity, OFFSET>,
+            Rotate: Rotate::<Identity, OFFSET>,
+            CanMove: CanMove::<Identity, OFFSET>,
+            CanResize: CanResize::<Identity, OFFSET>,
+            CanRotate: CanRotate::<Identity, OFFSET>,
+        }
+    }
+    pub(crate) fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<ITransformProvider as windows_core::Interface>::IID
+    }
+}
+impl windows_core::RuntimeName for ITransformProvider {}
+windows_core::imp::define_interface!(
     IValueProvider,
     IValueProvider_Vtbl,
     0xc7935180_6fb3_4201_b174_7df73adbf64a
@@ -2859,6 +3016,7 @@ pub const UIA_Text_TextChangedEventId: i32 = 20015;
 pub const UIA_Text_TextSelectionChangedEventId: i32 = 20014;
 pub const UIA_TogglePatternId: i32 = 10015;
 pub const UIA_ToggleToggleStatePropertyId: i32 = 30086;
+pub const UIA_TransformPatternId: i32 = 10016;
 pub const UIA_ValuePatternId: i32 = 10002;
 pub const UIA_ValueValuePropertyId: i32 = 30045;
 pub type UINT = u32;

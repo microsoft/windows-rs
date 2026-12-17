@@ -219,6 +219,18 @@ fn header_cell(
         }
         None => cell,
     };
+    // The header resizes its column from the keyboard and assistive technology, so it takes
+    // focus even when it does not sort.
+    let cell = match on_resize {
+        Some(on_resize) => {
+            let on_resize = on_resize.clone();
+            cell.focusable(true)
+                .on_set_width(Callback::new(move |width: f32| {
+                    on_resize.call((index, Length::Fixed(width.max(MIN_WIDTH))));
+                }))
+        }
+        None => cell,
+    };
     let divider = row()
         .width(Length::Fixed(1.0))
         .height(Length::Fixed(16.0))
@@ -321,8 +333,11 @@ impl Table {
     }
 
     /// Sets the handler invoked with a column's index and new width as the pointer drags the
-    /// divider after its header. The application stores the width and declares it in the
-    /// columns; without a handler, the columns cannot be resized.
+    /// divider after its header, or as Ctrl+Left and Ctrl+Right (with Shift, in smaller steps)
+    /// are pressed while the header has focus. The application stores the width and declares
+    /// it in the columns; without a handler, the columns cannot be resized. With one, headers
+    /// are Tab stops and assistive technology can resize them, as with
+    /// [`on_set_width`](Framed::on_set_width).
     ///
     /// The width is `Fixed`, at least 24, and grows the column by the distance dragged. Columns
     /// with `Fill` widths take up the difference, so the column's edge follows the pointer when

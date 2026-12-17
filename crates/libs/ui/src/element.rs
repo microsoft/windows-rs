@@ -613,6 +613,17 @@ pub trait Framed: Sized {
         self.frame().access.get_or_insert_default().on_set_value = Some(callback);
         self
     }
+
+    /// Makes the element resizable, as a column header is: `callback` is invoked with the width,
+    /// in DIPs, that the user or assistive technology asks it to take. The application stores
+    /// the width and declares it. While the element has focus, Ctrl+Left and Ctrl+Right ask for
+    /// 20 DIPs less or more than its laid-out width, and with Shift held 5. Assistive technology
+    /// resizes it through the Transform pattern. The width is not limited; the application
+    /// applies its own minimum.
+    fn on_set_width(mut self, callback: Callback<f32>) -> Self {
+        self.frame().access.get_or_insert_default().on_set_width = Some(callback);
+        self
+    }
 }
 
 macro_rules! framed {

@@ -1042,6 +1042,7 @@ impl Input {
                     effects.calls.push(Box::new(move || callback.call(value)));
                 }
             }
+            Action::SetWidth(width) => set_width(node, width, effects),
             Action::SetText(text) => {
                 // As with typing, the declaration decides the text, so read-only fields keep it.
                 if let NodeKind::TextField(_) = &node.kind {

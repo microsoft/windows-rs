@@ -1,5 +1,8 @@
 use super::*;
 
+/// How far Ctrl+Left and Ctrl+Right resize an element, in DIPs.
+const RESIZE_STEP: f32 = 20.0;
+
 /// A key on the keyboard, for [`Framed::on_key`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VirtualKey {
@@ -224,6 +227,27 @@ impl Input {
             if !repeat {
                 self.toggle_access();
             }
+            return;
+        }
+
+        // Ctrl+Left and Ctrl+Right resize a resizable element, by a quarter step with Shift, as
+        // Fluent's tables do.
+        if ctrl
+            && matches!(key, VirtualKey::Left | VirtualKey::Right)
+            && let Some(node) = focused.filter(|node| {
+                node.access
+                    .as_ref()
+                    .is_some_and(|access| access.on_set_width.is_some())
+            })
+        {
+            let step = if shift {
+                RESIZE_STEP / 4.0
+            } else {
+                RESIZE_STEP
+            };
+            let step = if key == VirtualKey::Left { -step } else { step };
+            self.focus_visible = true;
+            set_width(node, node.bounds.width() + step, effects);
             return;
         }
 

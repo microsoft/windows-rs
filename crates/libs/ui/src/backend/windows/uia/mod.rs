@@ -606,18 +606,25 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
     }
 
     fn GetPatternProvider(&self, pattern: PATTERNID) -> Result<IUnknown> {
-        let (role, text, value, expanded, scroll, invokable, cell) = self.with(|_, node| {
-            let text = node.text.is_some();
-            (
-                node.role,
-                text,
-                text || node.value.is_some(),
-                node.expanded.is_some(),
-                node.scroll.is_some(),
-                node.invokable,
-                node.cell.is_some(),
-            )
-        })?;
+        let (role, text, value, expanded, scroll, invokable, cell, resizable) =
+            self.with(|_, node| {
+                let text = node.text.is_some();
+                (
+                    node.role,
+                    text,
+                    text || node.value.is_some(),
+                    node.expanded.is_some(),
+                    node.scroll.is_some(),
+                    node.invokable,
+                    node.cell.is_some(),
+                    node.resizable,
+                )
+            })?;
+        if resizable && pattern == UIA_TransformPatternId {
+            let transform: ITransformProvider =
+                Transform(Element::new(&self.shared, self.id)).into();
+            return Ok(transform.into());
+        }
         let supported = pattern == UIA_ScrollItemPatternId
             || invokable && pattern == UIA_InvokePatternId
             || cell && (pattern == UIA_GridItemPatternId || pattern == UIA_TableItemPatternId)
@@ -853,6 +860,47 @@ impl IRangeValueProvider_Impl for Element_Impl {
 
     fn SmallChange(&self) -> Result<f64> {
         Ok(self.range()?.small_change)
+    }
+}
+
+/// The Transform pattern of a resizable element, such as a column header, which can be resized
+/// but not moved or rotated. It is its own object, since an element implements the most
+/// interfaces `implement_decl!` allows.
+struct Transform(Element);
+
+implement_decl! {
+    impl Transform as Transform_Impl: [ITransformProvider]
+}
+
+impl ITransformProvider_Impl for Transform_Impl {
+    fn Move(&self, _: f64, _: f64) -> HRESULT {
+        E_INVALIDOPERATION
+    }
+
+    fn Resize(&self, width: f64, _: f64) -> HRESULT {
+        if !width.is_finite() || width < 0.0 {
+            return E_INVALIDARG;
+        }
+        // UI Automation sizes are in physical pixels.
+        let width = (width / self.0.shared.scale()) as f32;
+        result(self.0.shared.act(self.0.id, Action::SetWidth(width)))
+    }
+
+    fn Rotate(&self, _: f64) -> HRESULT {
+        E_INVALIDOPERATION
+    }
+
+    fn CanMove(&self) -> Result<BOOL> {
+        Ok(false.into())
+    }
+
+    fn CanResize(&self) -> Result<BOOL> {
+        self.0
+            .with(|_, node| (node.resizable && node.enabled).into())
+    }
+
+    fn CanRotate(&self) -> Result<BOOL> {
+        Ok(false.into())
     }
 }
 

@@ -636,6 +636,8 @@ fn tables_find_cells_by_row_and_column_under_their_headers() {
     let fixture = Fixture::start();
     let state =
         || unsafe { String::from_utf16_lossy(&fixture.find("table-state").CurrentName().unwrap()) };
+    let width =
+        || unsafe { String::from_utf16_lossy(&fixture.find("table-width").CurrentName().unwrap()) };
     unsafe {
         let table = fixture.find("table");
         assert_eq!(
@@ -680,6 +682,22 @@ fn tables_find_cells_by_row_and_column_under_their_headers() {
             header.CurrentControlType().unwrap(),
             UIA_HeaderItemControlTypeId
         );
+
+        // Headers resize in DIPs from physical pixels, but do not move.
+        let transform: IUIAutomationTransformPattern =
+            header.GetCurrentPatternAs(UIA_TransformPatternId).unwrap();
+        assert!(transform.CurrentCanResize().unwrap().as_bool());
+        assert!(!transform.CurrentCanMove().unwrap().as_bool());
+        assert!(transform.Move(0.0, 0.0).is_err());
+        assert_eq!(
+            transform.Resize(-1.0, 0.0).ok().unwrap_err().code(),
+            E_INVALIDARG
+        );
+        let scale = GetDpiForWindow(fixture.hwnd()) as f64 / 96.0;
+        transform.Resize(80.0 * scale, 0.0).ok().unwrap();
+        wait_until("column resized", &|| {
+            width() == "Id width Some(Fixed(80.0))"
+        });
 
         // Only built rows have cells; asking outside the grid is an error of the caller.
         assert_eq!(

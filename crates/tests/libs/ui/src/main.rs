@@ -22,6 +22,8 @@ struct Controls {
     sorted: Option<usize>,
     opened: Option<usize>,
     collapsed: bool,
+    /// The Id column's width, once resized.
+    id_width: Option<Length>,
     // A file dialog the inspector window owns, closed by dropping the task.
     file: Option<Task>,
 }
@@ -46,6 +48,7 @@ enum Message {
     Sort(usize),
     Open(usize),
     Expand(bool),
+    Resize(Length),
     Choose,
     Chosen,
     Forget,
@@ -92,6 +95,7 @@ impl Component for Controls {
             Message::Sort(column) => self.sorted = Some(column),
             Message::Open(row) => self.opened = Some(row),
             Message::Expand(open) => self.collapsed = !open,
+            Message::Resize(width) => self.id_width = Some(width),
             Message::Choose => {
                 let choice = cx.choose_file(FileDialog::open().title("Fixture file").owner(1u32));
                 self.file = Some(cx.spawn(async move {
@@ -267,11 +271,12 @@ impl Controls {
 
     /// A table of 30 items whose headers sort and whose rows open, with a label showing both.
     /// Item 0 is a tree row whose children are items 1 and 2. Rows are keyed by item, and
-    /// sorting reverses the items, keeping children under their parent.
+    /// sorting reverses the items, keeping children under their parent. Resizing any column sets
+    /// the Id column's width.
     fn table(&self, cx: &mut ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
             table_column("Name", Length::Fill(1.0)),
-            table_column("Id", Length::Fixed(40.0)).align(Align::End),
+            table_column("Id", self.id_width.unwrap_or(Length::Fixed(40.0))).align(Align::End),
         ]);
         let row_columns = columns.clone();
         let (collapsed, sorted) = (self.collapsed, self.sorted.is_some());
@@ -318,7 +323,8 @@ impl Controls {
             .id("table")
             .name("Items")
             .height(Length::Fixed(160.0))
-            .on_sort(cx.callback(Message::Sort));
+            .on_sort(cx.callback(Message::Sort))
+            .on_resize(cx.callback(|(_, width): (usize, Length)| Message::Resize(width)));
         let table = match self.sorted {
             Some(column) => table.sorted(column, SortOrder::Descending),
             None => table,
@@ -333,6 +339,7 @@ impl Controls {
                 ))
                 .id("table-state"),
             )
+            .child(label(format!("Id width {:?}", self.id_width)).id("table-width"))
             .into()
     }
 }

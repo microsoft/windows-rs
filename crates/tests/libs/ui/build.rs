@@ -32,6 +32,8 @@ fn main() {
             "IUIAutomationTablePattern::{GetCurrentRowHeaders,GetCurrentColumnHeaders,CurrentRowOrColumnMajor}",
             "IUIAutomationGridItemPattern::{CurrentRow,CurrentColumn,CurrentContainingGrid}",
             "IUIAutomationTableItemPattern::GetCurrentColumnHeaderItems",
+            "IUIAutomationTransformPattern::{Move,Resize,CurrentCanMove,CurrentCanResize}",
+            "UIA_TransformPatternId",
             "RowOrColumnMajor_RowMajor",
             "UIA_DataGridControlTypeId",
             "UIA_DataItemControlTypeId",

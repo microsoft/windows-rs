@@ -835,6 +835,7 @@ Decisions, each a bet:
 | The host keeps Alt and F10 releases from the system menu | Letting a tap open the system menu when no access keys exist | A tap's behavior would depend on whether the view declares keys; WinUI windows behave this way too | Users miss Alt, Space or Alt, Down from a window without keys |
 | Menu bar titles take `impl Into<MenuItem>` to carry an access key | A separate `menu_with_key`, or a key argument | The title reuses the item builder's frame, as WinUI's `MenuBarItem.AccessKey` | A title needs more than its text and frame |
 | Shadows are a general `Stack::elevation` with two palette roles, drawn by the Direct2D shadow effect over a command list each paint | Shadows only on popups and tooltips; gradient decomposition (linear edges, radial corners); Flood and Crop effects; Direct2D bindings in windows-ui | Apps build the same raised surfaces as stock controls; gradients are wrong when the blur is large relative to the rect, Flood/Crop shows sharp corners at low elevation, and windows-ui keeps Direct2D behind the backend seam | Shadow cost shows up in a profile (cache the effect or a blurred bitmap per size), or a control needs a non-rectangular or colored shadow |
+| Column resize from the keyboard and UIA is a general `Framed::on_set_width(Callback<f32>)`, beside `on_set_value`; the core maps Ctrl+Left/Right on any focused element with it, and UIA Transform `Resize` | A table-only key handler; a resize mode entered from a header menu, as Fluent v9's `useKeyboardResizingBase`; plain Left/Right inside that mode | App-built splitters and panes resize the same way the table does; WPF and WinUI expose resizable headers through Transform; Ctrl+arrows need no mode or menu and do not collide with list scrolling, which uses plain Left/Right | Screen reader users or a second app find Ctrl+arrows undiscoverable or conflicting (word navigation in a header is not a use today), or an element needs a height as well |
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
@@ -969,7 +970,12 @@ among the group's stacks in the nearest enclosing list (else the window root), i
 scope node, which holds the header and the built rows; off-screen rows are not measured.
 `Drag::clicks` is the same in every phase, so the release that ends a double press does not undo
 the fit. The header is the list's pinned header, and a `Fill` slot keeps `MIN_WIDTH + GAP`, so
-columns wider than the table scroll horizontally instead of shrinking.
+columns wider than the table scroll horizontally instead of shrinking. With `on_resize`, headers are
+Tab stops and carry `Framed::on_set_width`: Ctrl+Left/Right on a focused one resizes it by 20 DIPs
+(5 with Shift) from its laid-out width, so a `Fill` column becomes `Fixed`, and UIA sees the
+Transform pattern (`CanResize`; `Resize` takes physical pixels and divides by the scale; no move or
+rotate). Transform is a separate `implement_decl!` object, since an element already implements the
+16 interfaces the macro allows. Fitting from the keyboard is not built.
 `List::on_invoke` opens a row on Enter, UIA Invoke, or a double press whose two presses hit the same
 row by key (`Input::row_press`; any other list press clears it), not by position, so a row that
 moved or scrolled between presses does not open. UIA sees a DataGrid (`Role::Table`) with a Header
@@ -1131,7 +1137,7 @@ Roadmap:
 | Component test harness: `windows_ui::testing` for app tests, clicks checked against covers, virtual time | Done; the controls sample's NumberBox, DatePicker, and Order tests use it, and `tests/harness.rs` covers covers and time |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Done (Acrylic not ported) |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
-| M11c remainder: table keyboard and UIA column resize (shadows and access keys done) | In progress |
+| M11c remainder: table keyboard and UIA column resize, shadows, access keys | Done (keyboard fit-to-content not built) |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
 | Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, public recipes (`raised`, `subtle`, `surface`), Task Manager `--dense` with screenshots in both styles, live `test-ui` and screenshots of the controls sample and gallery menus after the recipes, an independent review (one fix: invalid body font size). `tests/themes.rs` keeps an open popup's focus, placement, hit targets, and UIA bounds across a switch. Roles cost nothing measurable: a headless stock grid (4900 labels, 10% change per update, release, WARP, quiet machine, 4 interleaved runs of 300 updates) prepares in 3.10-3.19 ms median against 3.02-3.17 before theming, and paints in 8.9-9.0 ms on both. The remaining fixed chrome (scrollbars, focus rings, list indicators) waits for an app that needs it | Done |

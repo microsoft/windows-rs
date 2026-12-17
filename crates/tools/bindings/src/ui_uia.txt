@@ -18,6 +18,7 @@
     Windows.Win32.ITableItemProvider
     Windows.Win32.ITableProvider
     Windows.Win32.IToggleProvider
+    Windows.Win32.ITransformProvider
     Windows.Win32.IValueProvider
 
 --filter
@@ -38,6 +39,7 @@
     Windows.Win32.ITableItemProvider::{}
     Windows.Win32.ITableProvider::{}
     Windows.Win32.IToggleProvider::{}
+    Windows.Win32.ITransformProvider::{}
     Windows.Win32.IValueProvider::{}
     ClientToScreen
     ExpandCollapseState_Collapsed
@@ -143,6 +145,7 @@
     UIA_TextPatternId
     UIA_TogglePatternId
     UIA_ToggleToggleStatePropertyId
+    UIA_TransformPatternId
     UIA_ValuePatternId
     UIA_ValueValuePropertyId
     UiaAppendRuntimeId

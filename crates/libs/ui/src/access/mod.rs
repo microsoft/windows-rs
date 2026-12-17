@@ -147,6 +147,7 @@ pub(crate) struct Access {
     pub role: Option<Role>,
     pub name: Option<String>,
     pub on_set_value: Option<Callback<f64>>,
+    pub on_set_width: Option<Callback<f32>>,
     pub expanded: Option<bool>,
     pub value: Option<String>,
     pub live: Option<Politeness>,
@@ -160,6 +161,7 @@ impl Access {
                 role: over.role.or(under.role),
                 name: over.name.or(under.name),
                 on_set_value: over.on_set_value.or(under.on_set_value),
+                on_set_width: over.on_set_width.or(under.on_set_width),
                 expanded: over.expanded.or(under.expanded),
                 value: over.value.or(under.value),
                 live: over.live.or(under.live),
@@ -177,6 +179,8 @@ pub(crate) enum Action {
     /// Selects a list item, or clicks anything else.
     Select,
     SetValue(f64),
+    /// Resizes an element to a width in DIPs, as for a column header.
+    SetWidth(f32),
     Focus,
     /// Replaces the text of a text field.
     SetText(String),
@@ -266,6 +270,8 @@ pub(crate) struct AccessNode {
     pub enabled: bool,
     pub focusable: bool,
     pub settable: bool,
+    /// Whether assistive technology can set the element's width.
+    pub resizable: bool,
     /// The content of a text field.
     pub text: Option<Box<AccessText>>,
     /// Whether what the element shows or hides is shown, for elements that expand.
@@ -370,6 +376,7 @@ impl AccessTree {
             enabled: true,
             focusable: false,
             settable: false,
+            resizable: false,
             text: None,
             expanded: None,
             value: None,
@@ -489,6 +496,10 @@ impl AccessTree {
                         .access
                         .as_ref()
                         .is_some_and(|access| access.on_set_value.is_some()),
+                    resizable: node
+                        .access
+                        .as_ref()
+                        .is_some_and(|access| access.on_set_width.is_some()),
                     text: match &node.kind {
                         NodeKind::TextField(field) => Some(Box::new(AccessText::new(
                             field,
@@ -584,6 +595,7 @@ impl AccessTree {
                             enabled: node.enabled,
                             focusable: node.enabled,
                             settable: false,
+                            resizable: false,
                             text: None,
                             expanded: None,
                             value: None,

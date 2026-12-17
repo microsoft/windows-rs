@@ -10,6 +10,9 @@ struct Items {
     resized: Vec<(usize, Length)>,
     /// Every item opened, in order.
     opened: Vec<u64>,
+    /// Whether the table declares `on_sort` and `on_resize`.
+    sortable: bool,
+    resizable: bool,
 }
 
 enum ItemsMessage {
@@ -74,10 +77,14 @@ impl Component for Items {
             )
             .on_select(cx.callback(ItemsMessage::Select))
             .on_invoke(cx.callback(ItemsMessage::Open));
-        let table = table(&columns, list)
-            .height(Length::Fill(1.0))
-            .on_sort(cx.callback(ItemsMessage::Sort))
-            .on_resize(cx.callback(|(column, width)| ItemsMessage::Resize(column, width)));
+        let mut table = table(&columns, list).height(Length::Fill(1.0));
+        if self.sortable {
+            table = table.on_sort(cx.callback(ItemsMessage::Sort));
+        }
+        if self.resizable {
+            table =
+                table.on_resize(cx.callback(|(column, width)| ItemsMessage::Resize(column, width)));
+        }
         match self.sort {
             Some((column, order)) => table.sorted(column, order).into(),
             None => table.into(),
@@ -93,6 +100,8 @@ fn items(items: Vec<u64>) -> Ui<Items> {
         widths: WIDTHS,
         resized: Vec::new(),
         opened: Vec::new(),
+        sortable: true,
+        resizable: true,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui
@@ -543,6 +552,120 @@ fn the_resize_gap_shows_its_cursor_and_leaves_focus_and_tab_stops_alone() {
     send(&mut ui, Event::PointerUp(center(row)));
     assert_eq!(ui.window(MAIN).input.focused(), focused);
     assert_eq!(ui.cursor(MAIN), Some(Cursor::Arrow));
+}
+
+fn ctrl_key(ui: &mut Ui<Items>, key: VirtualKey, shift: bool) {
+    send(
+        ui,
+        Event::KeyDown {
+            key,
+            shift,
+            ctrl: true,
+            alt: false,
+        },
+    );
+    send(ui, Event::KeyUp { key });
+}
+
+#[test]
+fn ctrl_arrows_resize_a_focused_header_from_its_laid_out_width() {
+    let mut ui = items((0..20).collect());
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    present(&mut ui);
+    // The first column fills; resizing it starts from its laid-out width and makes it fixed.
+    let name = header_cell(&ui, 0).bounds.width();
+    ctrl_key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    ctrl_key(&mut ui, VirtualKey::Left, true);
+    present(&mut ui);
+    key(&mut ui, VirtualKey::Tab, false);
+    present(&mut ui);
+    ctrl_key(&mut ui, VirtualKey::Left, false);
+    present(&mut ui);
+    let id = header_cell(&ui, 1).bounds.width();
+    ctrl_key(&mut ui, VirtualKey::Right, true);
+    assert_eq!(
+        ui.component().resized,
+        [
+            (0, Length::Fixed(name + 20.0)),
+            (0, Length::Fixed(name + 15.0)),
+            (1, Length::Fixed(41.0)),
+            (1, Length::Fixed(id + 5.0)),
+        ]
+    );
+
+    // The width keeps its minimum.
+    for _ in 0..4 {
+        ctrl_key(&mut ui, VirtualKey::Left, false);
+        present(&mut ui);
+    }
+    assert_eq!(ui.component().widths[1], Length::Fixed(24.0));
+
+    // On the rows, Ctrl+Left and Ctrl+Right leave the columns alone.
+    let count = ui.component().resized.len();
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    ctrl_key(&mut ui, VirtualKey::Right, false);
+    present(&mut ui);
+    assert_eq!(ui.component().resized.len(), count);
+}
+
+#[test]
+fn headers_resize_only_with_a_handler_and_are_tab_stops_with_one() {
+    // Without sorting, resizing alone makes the headers Tab stops.
+    let mut ui = items((0..20).collect());
+    ui.component_mut().sortable = false;
+    ui.update();
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(
+        ui.window(MAIN).input.focused(),
+        Some(header_cell(&ui, 0).id)
+    );
+
+    // Without resizing either, the first Tab stop is the list, and nothing resizes.
+    let mut ui = items((0..20).collect());
+    ui.component_mut().sortable = false;
+    ui.component_mut().resizable = false;
+    ui.update();
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.window(MAIN).input.focused(), Some(list_node(&ui).id));
+    let tree = ui.access(MAIN).unwrap();
+    assert!(tree.nodes.iter().all(|node| !node.resizable));
+}
+
+#[test]
+fn assistive_technology_resizes_columns() {
+    let mut ui = items((0..20).collect());
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let headers: Vec<_> = tree
+        .nodes
+        .iter()
+        .filter(|node| node.role == Some(Role::ColumnHeader))
+        .collect();
+    assert_eq!(headers.len(), 3);
+    assert!(headers.iter().all(|node| node.resizable));
+    assert!(
+        tree.nodes
+            .iter()
+            .filter(|node| node.role != Some(Role::ColumnHeader))
+            .all(|node| !node.resizable)
+    );
+    let id = headers[2].id;
+    let action = Action::SetWidth(100.0);
+    send(&mut ui, Event::Action { id, action });
+    let action = Action::SetWidth(3.0);
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(
+        ui.component().resized,
+        [(2, Length::Fixed(100.0)), (2, Length::Fixed(24.0))]
+    );
 }
 
 /// The width of the columns of [`wide`]: the padding, then each column and its gap.

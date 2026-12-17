@@ -212,6 +212,13 @@ pub(super) fn drag(
     }
 }
 
+/// Asks the application to resize an element, if it is resizable.
+pub(super) fn set_width(node: &Node, width: f32, effects: &mut Effects) {
+    if let Some(callback) = node.access.as_ref().and_then(|a| a.on_set_width.clone()) {
+        effects.calls.push(Box::new(move || callback.call(width)));
+    }
+}
+
 /// Reports wheel input to a stack's handler for it, without or with Ctrl held.
 pub(super) fn wheel_stack(
     root: &Node,
