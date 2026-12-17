@@ -94,7 +94,7 @@ fn labeled(indicator: Stack, text: String, on_click: Option<Callback<()>>) -> St
 }
 
 /// The square or round box of a check box or radio button.
-fn indicator(checked: bool, corner_radius: f32) -> Stack {
+fn indicator(checked: bool, corner_radius: impl Into<Metric>) -> Stack {
     let stack = if checked {
         accent(row())
     } else {

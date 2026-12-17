@@ -46,6 +46,11 @@ pub struct Metrics {
     pub control_padding_y: f32,
     pub corner_radius: f32,
     pub overlay_corner_radius: f32,
+    /// The space between a text field's left and right edges and its text.
+    pub field_padding_x: f32,
+    /// The space above and below the text of a multi-line field, and at least that around a
+    /// single line.
+    pub field_padding_y: f32,
 }
 
 impl Metrics {
@@ -58,12 +63,15 @@ impl Metrics {
         control_padding_y: 5.0,
         corner_radius: 4.0,
         overlay_corner_radius: 8.0,
+        field_padding_x: 10.0,
+        field_padding_y: 6.0,
     };
 
     /// The sizes of WinUI's compact density: shorter controls with the same text.
     pub const COMPACT: Self = Self {
         control_height: 24.0,
         control_padding_y: 2.0,
+        field_padding_y: 2.0,
         ..Self::STANDARD
     };
 
@@ -359,12 +367,8 @@ pub const SCROLLBAR_THUMB_WIDTH: f32 = 6.0;
 pub const SCROLLBAR_THUMB_MIN: f32 = 24.0;
 pub const SELECTION_PILL_WIDTH: f32 = 3.0;
 pub const SELECTION_PILL_HEIGHT: f32 = 16.0;
-pub const FIELD_HEIGHT: f32 = 32.0;
 /// The distance a scroll view moves for one wheel line, as in WinUI.
 pub const SCROLL_LINE: f32 = 16.0;
-pub const FIELD_PADDING_X: f32 = 10.0;
-/// The space above and below the text of a multi-line field.
-pub const FIELD_PADDING_Y: f32 = 6.0;
 /// The lines a multi-line field shows at least.
 pub const AREA_LINES: usize = 3;
 /// The space between a popup and its anchor.

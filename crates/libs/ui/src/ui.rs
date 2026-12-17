@@ -1541,13 +1541,15 @@ impl<C: Component> Ui<C> {
 
         if let Some(id) = self.windows[w].caret_reveal.take()
             && let Some(caret) = self.field_caret(w, id)
+            && let Some((field, _)) = text_field(self.windows[w].root.as_mut().unwrap(), id)
         {
             // Include the field's padding so the first and last lines show their margins.
+            let padding = field.padding().y;
             let rect = Rect::new(
                 caret.left,
-                caret.top - theme::FIELD_PADDING_Y,
+                caret.top - padding,
                 caret.right,
-                caret.bottom + theme::FIELD_PADDING_Y,
+                caret.bottom + padding,
             );
             self.windows[w].reveal_rect(id, rect);
             self.layout(w);

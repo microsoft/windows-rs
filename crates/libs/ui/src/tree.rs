@@ -706,7 +706,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
             node.children = reconcile_children(old, elements, ids, scope);
         }
         (Kind::TextField(data), NodeKind::TextField(field)) => {
-            field.declare(data);
+            field.declare(data, scope.metrics);
             node.children.clear();
         }
         (

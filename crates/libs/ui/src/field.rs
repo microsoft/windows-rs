@@ -181,6 +181,26 @@ impl Step {
     }
 }
 
+/// What a field takes from the theme's [`Metrics`].
+#[derive(Clone, Copy, PartialEq)]
+struct FieldStyle {
+    font: Font,
+    padding_x: f32,
+    padding_y: f32,
+    min_height: f32,
+}
+
+impl FieldStyle {
+    fn of(metrics: &Metrics) -> Self {
+        Self {
+            font: Font::of(metrics),
+            padding_x: extent(metrics.field_padding_x),
+            padding_y: extent(metrics.field_padding_y),
+            min_height: extent(metrics.control_height),
+        }
+    }
+}
+
 pub(crate) struct Composition {
     pub text: String,
     /// Caret position within `text`.
@@ -200,6 +220,8 @@ pub(crate) struct FieldState {
     pub upstream: bool,
     pub composition: Option<Composition>,
     pub placeholder: Text,
+    /// The theme's font and spacing for fields.
+    style: FieldStyle,
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<Range<usize>>>,
     /// The selection last reported to `on_select`.
@@ -331,6 +353,7 @@ impl FieldState {
             upstream: false,
             composition: None,
             placeholder: Text::new(String::new(), Metrics::STANDARD.font_size),
+            style: FieldStyle::of(&Metrics::STANDARD),
             on_change: None,
             on_select: None,
             reported: 0..0,
@@ -364,6 +387,7 @@ impl FieldState {
             upstream,
             composition: _,
             placeholder: _,
+            style: _,
             on_change: _,
             on_select: _,
             reported,
@@ -514,8 +538,8 @@ impl FieldState {
         self.multiline = multiline;
     }
 
-    /// Applies a declaration.
-    pub fn declare(&mut self, data: TextFieldData) {
+    /// Applies a declaration in a theme with `metrics`.
+    pub fn declare(&mut self, data: TextFieldData, metrics: &Metrics) {
         let TextFieldData {
             value,
             placeholder,
@@ -525,11 +549,13 @@ impl FieldState {
             session,
         } = data;
         self.adopt(session, multiline);
+        // A document in another font is shaped again when it is displayed.
+        self.style = FieldStyle::of(metrics);
         self.placeholder.update(
             placeholder,
-            Metrics::STANDARD.font_size,
+            self.style.font.size,
             None,
-            Metrics::STANDARD.font_family,
+            self.style.font.family,
             Flow::Line,
             Vec::new(),
         );
@@ -592,10 +618,12 @@ impl FieldState {
         self.anchor.min(self.caret)..self.anchor.max(self.caret)
     }
 
-    /// The text as displayed: the composition replaces the selection until it is committed.
+    /// The text as displayed: the composition replaces the selection until it is committed. A
+    /// document from a session shaped in another theme is shaped again.
     pub fn display(&mut self, text_system: &TextSystem) -> Rc<Document> {
         if !self.stale
             && let Some(document) = &self.display
+            && document.font() == self.style.font
         {
             return Rc::clone(document);
         }
@@ -619,6 +647,7 @@ impl FieldState {
             underline,
             wrap,
             width,
+            self.style.font,
             text_system,
         ));
         self.display = Some(Rc::clone(&document));
@@ -690,9 +719,9 @@ impl FieldState {
         );
         Rect::new(
             bounds.left,
-            rect.top - theme::FIELD_PADDING_Y,
+            rect.top - self.style.padding_y,
             bounds.right,
-            rect.bottom + theme::FIELD_PADDING_Y,
+            rect.bottom + self.style.padding_y,
         )
     }
 
@@ -721,24 +750,35 @@ impl FieldState {
     pub fn origin(&self, bounds: Rect, layout: &Document) -> Vector2 {
         if self.multiline {
             return Vector2::new(
-                bounds.left + theme::FIELD_PADDING_X,
-                bounds.top + theme::FIELD_PADDING_Y,
+                bounds.left + self.style.padding_x,
+                bounds.top + self.style.padding_y,
             );
         }
         Vector2::new(
-            bounds.left + theme::FIELD_PADDING_X - self.scroll,
+            bounds.left + self.style.padding_x - self.scroll,
             bounds.top + (bounds.height() - layout.size().y) / 2.0,
         )
     }
 
     /// The height of a multi-line field whose text wraps at `width`: its lines, but at least
-    /// [`theme::AREA_LINES`], and its padding.
+    /// [`theme::AREA_LINES`], and its padding. A single-line field is the theme's control
+    /// height, or its line and padding if taller.
     pub fn height(&mut self, width: f32, text_system: &TextSystem) -> f32 {
+        let padding = 2.0 * self.style.padding_y;
+        if !self.multiline {
+            let line = self.display(text_system).first_line_height();
+            return self.style.min_height.max(line + padding);
+        }
         self.set_wrap(width);
         let document = self.display(text_system);
         let first = document.first_line_height();
         let content = document.size().y;
-        content.max(first * theme::AREA_LINES as f32) + 2.0 * theme::FIELD_PADDING_Y
+        content.max(first * theme::AREA_LINES as f32) + padding
+    }
+
+    /// The space between the field's edges and its text, horizontally and vertically.
+    pub fn padding(&self) -> Vector2 {
+        Vector2::new(self.style.padding_x, self.style.padding_y)
     }
 
     /// Sets the width a multi-line field wraps at.

@@ -760,8 +760,16 @@ palette at paint and `Metric` roles (`ControlHeight`, `ControlPaddingX/Y`, `Corn
 minimum sizes take either a role or a fixed size. Labels without a size or font use the metrics'
 `font_size` and `font_family`. The stock recipes use the same roles an app can, and
 `tests/themes.rs` covers compact metrics, font size changes by message, a branded palette in both
-modes, and high contrast over it. Text field typography and metrics, and painter chrome (focus
-ring, field underline, selection pill, scrollbar), are not themed yet. Decisions, each a bet:
+modes, high contrast over it, and fields switching theme with focus, selection, and undo kept.
+Fields take their font and padding from the metrics (`FieldState::declare`); a single-line field
+is the control height or its line and padding if taller. A field's `Document` records its `Font`
+and reuses nothing from a document in another font. `FieldState::display` shapes again when its
+cached document's font is not the field's, so a `TextSession` released under one theme and adopted
+by a field under another is not shown in the old font. The gallery's "Dense branded style" switch
+is the acceptance app: compact metrics, 12 px text, square corners, and a teal accent in both
+modes. Its screenshots showed one missed token (the check box ignored `CornerRadius`, now fixed);
+the remaining fixed sizes are shapes (pills, round thumbs, radio dots) or Fluent chrome.
+Decisions, each a bet:
 
 | Decision | Alternatives considered | Why this one | Reopen if |
 | --- | --- | --- | --- |
@@ -772,6 +780,9 @@ ring, field underline, selection pill, scrollbar), are not themed yet. Decisions
 | Forcing light or dark means using the same palette for both | A `mode` field on `Theme` | One fewer concept; the title bar still follows the system mode | Apps need the title bar to follow a forced mode |
 | No app-defined roles yet: apps use `Color::Rgba` or the existing roles | `Color::Custom(key)` resolved from an app table in the theme | No app has needed a role that varies with mode beyond the stock set | An app repeats the same per-mode `Rgba` choice in several controls |
 | `Metrics::font_family` is `&'static str` | `String` or `Rc<str>` | Labels compare it per reconcile without allocating | Apps load fonts at run time |
+| Field padding is `Metrics::field_padding_x/y` fields, not `Metric` roles | Roles, or reusing `ControlPaddingX/Y` | WinUI pads text controls differently from buttons (10,6 vs 11,5); only the crate's field reads them | An app builds its own text-like control and needs to match the field's padding |
+| Painter chrome geometry stays fixed: focus ring (2 + 1 px), field underline (1, focused 2), list selection pill (3x16), scrollbar (12 track, 6 thumb, 24 minimum) | Tokens in `Metrics`, or appearance hooks that replace the painting | The dense branded gallery needed none of them; colors already come from the palette; scrollbar width feeds layout and hit testing in several places | A style needs a different indicator or scrollbar (a thin overlay bar, no pill); then prefer a hook over more tokens |
+| Theme is about 1.6 KB (two palettes); messages that carry one box it | `Theme` behind an `Rc` | `Component::theme` returns a reference, so only switches clone it | Theme switches show up in a profile |
 
 Evidence: the same 10k-row Contacts app (`crates/samples/ui/contacts` vs
 `crates/samples/reactor/contacts`, release, 144 DPI, quiet machine, 3 runs): app code 180 vs 192
@@ -1071,7 +1082,7 @@ Roadmap:
 | M11c remainder: access keys, popup and tooltip shadows; table keyboard and UIA column resize | In progress |
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
-| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles. Next: text field typography and metrics, painter chrome tokens, the acceptance sample | In progress |
+| Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch. Next: an independent review, a second acceptance app (Task Manager in a dense style), and measuring reconcile cost on the stock grid | In progress |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
 | Drag and drop, touch panning and inertia, RTL mirroring | Later |

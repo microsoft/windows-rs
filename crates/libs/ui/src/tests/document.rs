@@ -8,6 +8,7 @@ fn document(old: Option<&Document>, text: &str, width: f32) -> Document {
         None,
         true,
         width,
+        Font::STANDARD,
         &TextSystem,
     )
 }
@@ -182,6 +183,7 @@ fn large_documents_keep_metrics_and_shape_layouts_on_demand() {
         None,
         true,
         150.0,
+        Font::STANDARD,
         &TextSystem,
     );
     let pairs = document.paragraphs().into_iter().zip(resized.paragraphs());
@@ -194,7 +196,15 @@ fn large_documents_keep_metrics_and_shape_layouts_on_demand() {
         2001
     );
     assert!(reused.iter().filter(|&&r| r).count() < 1000);
-    let fresh = Document::new(None, Rope::from(text), None, true, 150.0, &TextSystem);
+    let fresh = Document::new(
+        None,
+        Rope::from(text),
+        None,
+        true,
+        150.0,
+        Font::STANDARD,
+        &TextSystem,
+    );
     let (lines, expected) = (resized.lines(), fresh.lines());
     assert_eq!(lines.len(), expected.len());
     for (line, expected) in lines.iter().zip(&expected) {
@@ -276,13 +286,22 @@ fn edits_reshape_only_the_paragraphs_they_change() {
 fn underline_and_width_changes_reshape_what_they_affect() {
     let text = "one\ntwo\nthree";
     let system = TextSystem;
-    let plain = Document::new(None, Rope::from(text), None, true, 200.0, &system);
+    let plain = Document::new(
+        None,
+        Rope::from(text),
+        None,
+        true,
+        200.0,
+        Font::STANDARD,
+        &system,
+    );
     let underlined = Document::new(
         Some(&plain),
         Rope::from(text),
         Some(5..7),
         true,
         200.0,
+        Font::STANDARD,
         &system,
     );
     let reused = |a: &Document, b: &Document| {
@@ -298,6 +317,7 @@ fn underline_and_width_changes_reshape_what_they_affect() {
         None,
         true,
         200.0,
+        Font::STANDARD,
         &system,
     );
     assert_eq!(reused(&underlined, &committed), [true, false, true]);
@@ -308,6 +328,7 @@ fn underline_and_width_changes_reshape_what_they_affect() {
         None,
         true,
         20.0,
+        Font::STANDARD,
         &system,
     );
     assert_eq!(reused(&committed, &narrow), [false, false, false]);
@@ -316,8 +337,24 @@ fn underline_and_width_changes_reshape_what_they_affect() {
     // A paragraph keeps its layout at a new width only if it is one line that fits.
     let text = "one\nsome words that wrap at a narrow width\nthree";
     let resized = |old: &Document, width: f32, wrap: bool| {
-        let document = Document::new(Some(old), Rope::from(text), None, wrap, width, &system);
-        let fresh = Document::new(None, Rope::from(text), None, wrap, width, &system);
+        let document = Document::new(
+            Some(old),
+            Rope::from(text),
+            None,
+            wrap,
+            width,
+            Font::STANDARD,
+            &system,
+        );
+        let fresh = Document::new(
+            None,
+            Rope::from(text),
+            None,
+            wrap,
+            width,
+            Font::STANDARD,
+            &system,
+        );
         let (lines, expected) = (document.lines(), fresh.lines());
         assert_eq!(lines.len(), expected.len());
         for (line, expected) in lines.iter().zip(&expected) {
@@ -327,7 +364,15 @@ fn underline_and_width_changes_reshape_what_they_affect() {
         assert_near(document.size().x, fresh.size().x);
         document
     };
-    let wide = Document::new(None, Rope::from(text), None, true, 400.0, &system);
+    let wide = Document::new(
+        None,
+        Rope::from(text),
+        None,
+        true,
+        400.0,
+        Font::STANDARD,
+        &system,
+    );
     let narrow = resized(&wide, 100.0, true);
     assert_eq!(reused(&wide, &narrow), [true, false, true]);
     assert!(narrow.lines().len() > 3);
@@ -339,7 +384,15 @@ fn underline_and_width_changes_reshape_what_they_affect() {
     let narrower = resized(&narrow, (width(0) + width(2)) / 2.0, true);
     assert_eq!(reused(&narrow, &narrower), [true, false, false]);
 
-    let unwrapped = Document::new(None, Rope::from(text), None, false, 400.0, &system);
+    let unwrapped = Document::new(
+        None,
+        Rope::from(text),
+        None,
+        false,
+        400.0,
+        Font::STANDARD,
+        &system,
+    );
     let resized = resized(&unwrapped, 20.0, false);
     assert_eq!(reused(&unwrapped, &resized), [true, true, true]);
 }
@@ -371,7 +424,15 @@ fn width_changes_wrap_without_shaping_like_directwrite() {
     text += "https://example.com/a/very/long/url/without/any/spaces/that/must/break/somewhere";
 
     let system = TextSystem;
-    let base = Document::new(None, Rope::from(text.clone()), None, true, 2000.0, &system);
+    let base = Document::new(
+        None,
+        Rope::from(text.clone()),
+        None,
+        true,
+        2000.0,
+        Font::STANDARD,
+        &system,
+    );
     let (mut rewrapped, mut width) = (0, 20.0f32);
     while width < 900.0 {
         let resized = Document::new(
@@ -380,9 +441,18 @@ fn width_changes_wrap_without_shaping_like_directwrite() {
             None,
             true,
             width,
+            Font::STANDARD,
             &system,
         );
-        let fresh = Document::new(None, Rope::from(text.clone()), None, true, width, &system);
+        let fresh = Document::new(
+            None,
+            Rope::from(text.clone()),
+            None,
+            true,
+            width,
+            Font::STANDARD,
+            &system,
+        );
         let (lines, expected) = (resized.lines(), fresh.lines());
         assert_eq!(lines.len(), expected.len(), "{width}");
         for (line, expected) in lines.iter().zip(&expected) {
@@ -405,6 +475,7 @@ fn width_changes_wrap_without_shaping_like_directwrite() {
         None,
         true,
         40.0,
+        Font::STANDARD,
         &system,
     );
     assert!(!narrow.rewrapped(narrow.paragraphs().len() - 1));
@@ -460,8 +531,8 @@ fn check_visible_lines(ui: &mut Ui<Form>, lines: f32, check: impl Fn(&[[u8; 3]])
 
     let view = viewport(ui);
     let bounds = field_node(ui).bounds;
-    let left = (bounds.left + theme::FIELD_PADDING_X) as u32;
-    let text = bounds.top + theme::FIELD_PADDING_Y;
+    let left = (bounds.left + Metrics::STANDARD.field_padding_x) as u32;
+    let text = bounds.top + Metrics::STANDARD.field_padding_y;
     let mut shown = 0;
     for line in field_lines(ui) {
         let top = (text + line.top).max(view.top) as u32;
@@ -913,7 +984,15 @@ fn edits_while_measuring_match_shaping_from_scratch() {
     assert_eq!(measured(&after), measured(&before));
     let underline = Some(10..20);
     let rope = Rope::from(text.as_str());
-    let underlined = Document::new(Some(&after), rope, underline, true, 150.0, &TextSystem);
+    let underlined = Document::new(
+        Some(&after),
+        rope,
+        underline,
+        true,
+        150.0,
+        Font::STANDARD,
+        &TextSystem,
+    );
     assert!(underlined.pending());
     assert_eq!(measured(&underlined), measured(&before));
     assert_matches_fresh(&after, &text, 150.0);
@@ -937,7 +1016,7 @@ fn text_areas_measure_large_texts_over_ticks() {
         present(&mut ui);
     }
     assert!(!field(&mut ui).measuring());
-    let height = field_node(&ui).bounds.height() - 2.0 * theme::FIELD_PADDING_Y;
+    let height = field_node(&ui).bounds.height() - 2.0 * Metrics::STANDARD.field_padding_y;
     let expected = field(&mut ui).painted.as_ref().unwrap().size().y;
     // Layout rounds the height up to a whole pixel.
     assert!((height - expected).abs() <= 1.0, "{height} != {expected}");
@@ -1022,7 +1101,7 @@ fn caret_reveals_measure_the_text_they_reach() {
         caret.top >= view.top && caret.bottom <= view.bottom,
         "{caret:?} {view:?}"
     );
-    let height = field_node(&ui).bounds.height() - 2.0 * theme::FIELD_PADDING_Y;
+    let height = field_node(&ui).bounds.height() - 2.0 * Metrics::STANDARD.field_padding_y;
     let expected = field(&mut ui).painted.as_ref().unwrap().size().y;
     assert!((height - expected).abs() <= 1.0, "{height} != {expected}");
 }
@@ -1060,7 +1139,7 @@ fn revealing_text_measures_the_text_it_reaches() {
     );
     present(&mut ui);
     let bounds = field_node(&ui).bounds;
-    let top = bounds.top + theme::FIELD_PADDING_Y;
+    let top = bounds.top + Metrics::STANDARD.field_padding_y;
     let document = field(&mut ui).painted.clone().unwrap();
     let caret = document.caret(len - 10, false).offset(0.0, top);
     let view = viewport(&ui);

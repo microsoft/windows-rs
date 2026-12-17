@@ -287,7 +287,7 @@ pub(super) fn blinking() -> Ui<Form> {
 /// Whether a frame draws the caret at the start of the empty field.
 pub(super) fn caret_drawn(ui: &mut Ui<Form>) -> bool {
     let bounds = ui.root(MAIN).children[0].bounds;
-    let x = (bounds.left + theme::FIELD_PADDING_X) as u32;
+    let x = (bounds.left + Metrics::STANDARD.field_padding_x) as u32;
     let y = ((bounds.top + bounds.bottom) / 2.0) as u32;
     let [a, b, c, d, fill] = colors(
         ui,

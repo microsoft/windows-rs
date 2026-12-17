@@ -227,10 +227,12 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
             } else {
                 theme::FIELD_WIDTH
             };
-            let inner = width - 2.0 * theme::FIELD_PADDING_X;
+            let inner = width - 2.0 * field.padding().x;
             Vector2::new(width, field.height(inner, text_system))
         }
-        NodeKind::TextField(_) => Vector2::new(theme::FIELD_WIDTH, theme::FIELD_HEIGHT),
+        NodeKind::TextField(field) => {
+            Vector2::new(theme::FIELD_WIDTH, field.height(0.0, text_system))
+        }
         NodeKind::Image { source, .. } => {
             measure_image(node.width, node.height, source.size(), available)
         }
@@ -319,7 +321,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     }
 
     if let NodeKind::TextField(field) = &mut node.kind {
-        let inner = bounds.width() - 2.0 * theme::FIELD_PADDING_X;
+        let inner = bounds.width() - 2.0 * field.padding().x;
         if field.multiline {
             field.set_wrap(inner);
         } else {

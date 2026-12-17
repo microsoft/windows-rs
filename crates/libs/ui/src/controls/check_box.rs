@@ -37,7 +37,7 @@ impl CheckBox {
 
 impl From<CheckBox> for Element {
     fn from(value: CheckBox) -> Self {
-        let indicator = indicator(value.checked, 4.0);
+        let indicator = indicator(value.checked, Metric::CornerRadius);
         let indicator = if value.checked {
             indicator.child(icon(CHECK_GLYPH).size(12.0))
         } else {

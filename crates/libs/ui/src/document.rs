@@ -22,6 +22,7 @@ pub(crate) struct Document {
     underline: Option<Range<usize>>,
     wrap: bool,
     width: f32,
+    font: Font,
     /// The height of a line in the font, without fallback fonts.
     line_height: f32,
     text_system: TextSystem,
@@ -282,18 +283,21 @@ impl Chunk {
 }
 
 impl Document {
-    /// Shapes `text`, underlining `underline`, and reusing the paragraphs of `old` whose text and
-    /// underline are unchanged and that lay out the same way at `width`.
+    /// Shapes `text` in `font`, underlining `underline`, and reusing the paragraphs of `old`
+    /// whose text and underline are unchanged and that lay out the same way at `width`. Nothing
+    /// is reused from a document in another font.
     pub fn new(
         old: Option<&Self>,
         text: Rope,
         underline: Option<Range<usize>>,
         wrap: bool,
         width: f32,
+        font: Font,
         text_system: &TextSystem,
     ) -> Self {
+        let old = old.filter(|old| old.font == font);
         let line_height = old.map_or_else(
-            || text_system.shape("", &shape(false, 0.0), &[]).lines()[0].height,
+            || text_system.shape("", &font.shape(false, 0.0), &[]).lines()[0].height,
             |old| old.line_height,
         );
         let old = old.filter(|old| old.wrap == wrap);
@@ -422,6 +426,7 @@ impl Document {
             underline: underline.as_ref(),
             wrap,
             width,
+            font,
             line_height,
             text_system,
             cached: &cached,
@@ -456,6 +461,7 @@ impl Document {
             underline,
             wrap,
             width,
+            font,
             line_height,
             text_system: text_system.clone(),
             cached,
@@ -586,10 +592,15 @@ impl Document {
             underline: self.underline.clone(),
             wrap: true,
             width,
+            font: self.font,
             line_height: self.line_height,
             text_system: self.text_system.clone(),
             cached: self.cached.clone(),
         }
+    }
+
+    pub fn font(&self) -> Font {
+        self.font
     }
 
     /// Whether part of the text is not measured yet, so its height is estimated.
@@ -696,7 +707,7 @@ impl Document {
         let (start, end) = (self.start(index), self.end(index));
         let layout = Rc::new(self.text_system.shape(
             &self.text.slice(start..end),
-            &shape(self.wrap, self.width),
+            &self.font.shape(self.wrap, self.width),
             &runs(self.underline.as_ref(), start, end),
         ));
         debug_assert!(
@@ -824,6 +835,7 @@ impl Document {
             underline: self.underline.as_ref(),
             wrap: self.wrap,
             width: self.width,
+            font: self.font,
             line_height: self.line_height,
             text_system: &self.text_system,
             cached: &self.cached,
@@ -1156,6 +1168,7 @@ fn cut(text: &Rope, from: usize, limit: usize, budget: usize) -> usize {
 fn shape_all<S: std::ops::Deref<Target = str>>(
     text_system: &TextSystem,
     slices: &[(S, Vec<Run>)],
+    font: Font,
     wrap: bool,
     width: f32,
     rewrap: Option<f32>,
@@ -1165,7 +1178,7 @@ fn shape_all<S: std::ops::Deref<Target = str>>(
         .iter()
         .map(|(text, runs)| (&**text, runs.clone()))
         .collect();
-    let shape = shape(wrap, width);
+    let shape = font.shape(wrap, width);
     if keep && texts.len() <= CACHED {
         let lines = text_system.shape_all(&texts, &shape, |line| line);
         let shaped = lines.into_iter().map(|line| Shaped::new(line, rewrap));
@@ -1194,11 +1207,31 @@ fn cache(cached: &RefCell<VecDeque<Weak<Shaped>>>, shaped: Shaped) -> Rc<Shaped>
     shaped
 }
 
-fn shape(wrap: bool, width: f32) -> Shape<'static> {
-    let mut shape = Shape::line(Metrics::STANDARD.font_family, Metrics::STANDARD.font_size);
-    shape.wrap = wrap;
-    shape.width = width;
-    shape
+/// The font of a text field's document.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Font {
+    pub family: &'static str,
+    pub size: f32,
+}
+
+impl Font {
+    #[cfg(test)]
+    pub const STANDARD: Self = Self::of(&Metrics::STANDARD);
+
+    /// The theme's text font.
+    pub const fn of(metrics: &Metrics) -> Self {
+        Self {
+            family: metrics.font_family,
+            size: metrics.font_size,
+        }
+    }
+
+    pub fn shape(self, wrap: bool, width: f32) -> Shape<'static> {
+        let mut shape = Shape::line(self.family, self.size);
+        shape.wrap = wrap;
+        shape.width = width;
+        shape
+    }
 }
 
 /// The underline of the paragraph between `start` and `end`, relative to it.
@@ -1457,6 +1490,7 @@ struct Shaper<'a> {
     underline: Option<&'a Range<usize>>,
     wrap: bool,
     width: f32,
+    font: Font,
     line_height: f32,
     text_system: &'a TextSystem,
     cached: &'a RefCell<VecDeque<Weak<Shaped>>>,
@@ -1563,6 +1597,7 @@ impl Shaper<'_> {
         shape_all(
             self.text_system,
             &slices,
+            self.font,
             self.wrap,
             self.width,
             rewrap,

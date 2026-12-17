@@ -134,3 +134,183 @@ fn the_theme_palette_follows_the_system_mode_until_high_contrast() {
     // The metrics still apply.
     assert_eq!(height(&ui, "button"), 24.0);
 }
+
+struct Fields {
+    theme: Theme,
+    value: Rope,
+    session: TextSession,
+    /// Whether the area holding the session is declared.
+    area: bool,
+}
+
+#[derive(Clone)]
+enum FieldsMessage {
+    Theme(Box<Theme>),
+    Changed(Rope),
+    Area(bool),
+}
+
+impl Component for Fields {
+    type Message = FieldsMessage;
+
+    fn update(&mut self, message: FieldsMessage, _: &mut Context<Self>) {
+        match message {
+            FieldsMessage::Theme(theme) => self.theme = *theme,
+            FieldsMessage::Changed(value) => self.value = value,
+            FieldsMessage::Area(area) => self.area = area,
+        }
+    }
+
+    fn theme(&self) -> &Theme {
+        &self.theme
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        column()
+            .align(Align::Start)
+            .child(
+                text_field(self.value.clone())
+                    .on_change(cx.callback(FieldsMessage::Changed))
+                    .id("field"),
+            )
+            .children(self.area.then(|| {
+                text_area(self.value.clone())
+                    .session(&self.session)
+                    .id("area")
+            }))
+            .into()
+    }
+}
+
+fn field_of<'a>(ui: &'a Ui<Fields>, tag: &str) -> (&'a Node, &'a FieldState) {
+    let mut found = None;
+    fn find<'a>(node: &'a Node, tag: &str, found: &mut Option<&'a Node>) {
+        if node.tag == Some(tag) {
+            *found = Some(node);
+        }
+        for child in &node.children {
+            find(child, tag, found);
+        }
+    }
+    find(ui.root(MAIN), tag, &mut found);
+    let node = found.unwrap();
+    match &node.kind {
+        NodeKind::TextField(field) => (node, field),
+        _ => panic!(),
+    }
+}
+
+fn fields() -> Ui<Fields> {
+    new_ui(Fields {
+        theme: Theme::FLUENT,
+        value: Rope::new(),
+        session: TextSession::new(),
+        area: true,
+    })
+}
+
+fn set_theme(ui: &mut Ui<Fields>, theme: Theme) {
+    ui.queue(FieldsMessage::Theme(Box::new(theme)));
+    ui.update();
+}
+
+fn large() -> Theme {
+    Theme {
+        metrics: Metrics {
+            font_size: 28.0,
+            ..Metrics::STANDARD
+        },
+        ..Theme::FLUENT
+    }
+}
+
+/// The height of the field's node and of the first line it painted.
+fn field_metrics(ui: &mut Ui<Fields>, tag: &str) -> (f32, f32) {
+    present(ui);
+    let (node, field) = field_of(ui, tag);
+    let line = field.painted.as_ref().unwrap().lines()[0].height;
+    (node.bounds.height(), line)
+}
+
+#[test]
+fn fields_follow_the_theme_and_keep_their_editing_state() {
+    let mut ui = fields();
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let bounds = field_of(&ui, "field").0.bounds;
+    click_at(&mut ui, Vector2::new(bounds.left + 2.0, bounds.top + 2.0));
+    for ch in "hello world".chars() {
+        send(&mut ui, Event::Char(ch));
+    }
+    for _ in 0..5 {
+        key(&mut ui, VirtualKey::Left, true);
+    }
+    let focused = ui.window(MAIN).input.focused();
+    let (field, line) = field_metrics(&mut ui, "field");
+    let (area, area_line) = field_metrics(&mut ui, "area");
+    assert_eq!(field, 32.0);
+    assert_eq!(line, area_line);
+
+    ui.queue(FieldsMessage::Theme(Box::new(Theme {
+        metrics: Metrics {
+            font_size: 28.0,
+            ..Metrics::STANDARD
+        },
+        ..Theme::FLUENT
+    })));
+    ui.update();
+    let (large, large_line) = field_metrics(&mut ui, "field");
+    assert!(large_line > line * 1.5);
+    assert!((large - (large_line + 2.0 * Metrics::STANDARD.field_padding_y)).abs() < 1.0);
+    let (large_area, large_area_line) = field_metrics(&mut ui, "area");
+    assert_eq!(large_area_line, large_line);
+    assert!(large_area > area * 1.5);
+    let (_, state) = field_of(&ui, "field");
+    assert_eq!(state.selection(), 6..11);
+    assert_eq!(ui.window(MAIN).input.focused(), focused);
+
+    // The edit made in the old theme can still be undone.
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Letter(b'Z'),
+            shift: false,
+            ctrl: true,
+        },
+    );
+    ui.prepare();
+    assert_ne!(ui.component().value.to_string(), "hello world");
+
+    ui.queue(FieldsMessage::Theme(Box::new(Theme {
+        metrics: Metrics::COMPACT,
+        ..Theme::FLUENT
+    })));
+    ui.update();
+    let (compact, compact_line) = field_metrics(&mut ui, "field");
+    assert_eq!(compact, Metrics::COMPACT.control_height);
+    assert_eq!(compact_line, line);
+    let (compact_area, _) = field_metrics(&mut ui, "area");
+    let padding = Metrics::STANDARD.field_padding_y - Metrics::COMPACT.field_padding_y;
+    assert!((area - compact_area - 2.0 * padding).abs() < 0.5);
+}
+
+#[test]
+fn a_session_shaped_in_another_theme_is_shaped_again() {
+    let mut ui = fields();
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let (_, line) = field_metrics(&mut ui, "area");
+
+    // The session keeps a document shaped in the large font while no field shows it.
+    set_theme(&mut ui, large());
+    let (_, large_line) = field_metrics(&mut ui, "area");
+    assert!(large_line > line * 1.5);
+    ui.queue(FieldsMessage::Area(false));
+    ui.update();
+    present(&mut ui);
+
+    // A new field in the standard theme adopts it.
+    set_theme(&mut ui, Theme::FLUENT);
+    ui.queue(FieldsMessage::Area(true));
+    ui.update();
+    assert_eq!(field_metrics(&mut ui, "area").1, line);
+}

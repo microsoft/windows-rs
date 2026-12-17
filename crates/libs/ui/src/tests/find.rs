@@ -296,8 +296,8 @@ fn an_unfocused_field_paints_its_selection() {
     let id = editor_id(&ui);
     let bounds = ui.root(MAIN).find(id).unwrap().bounds;
     // Between the padding and the glyphs, below the text's top.
-    let x = (bounds.left + theme::FIELD_PADDING_X + 1.0) as u32;
-    let y = (bounds.top + theme::FIELD_PADDING_Y + 1.0) as u32;
+    let x = (bounds.left + Metrics::STANDARD.field_padding_x + 1.0) as u32;
+    let y = (bounds.top + Metrics::STANDARD.field_padding_y + 1.0) as u32;
     let [before] = colors(&mut ui, [(x, y)]);
     request(&mut ui, FinderMessage::Select("editor", 0..8));
     let [after] = colors(&mut ui, [(x, y)]);

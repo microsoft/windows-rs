@@ -125,8 +125,8 @@ pub(super) fn caret_in_text(ui: &mut Ui<Form>) -> Rect {
     let (_, caret) = ui.text_input(MAIN).unwrap();
     let bounds = field_node(ui).bounds;
     caret.offset(
-        -(bounds.left + theme::FIELD_PADDING_X),
-        -(bounds.top + theme::FIELD_PADDING_Y),
+        -(bounds.left + Metrics::STANDARD.field_padding_x),
+        -(bounds.top + Metrics::STANDARD.field_padding_y),
     )
 }
 
@@ -149,7 +149,10 @@ fn text_area_wraps_and_grows_with_its_lines() {
     let mut ui = notes(40.0);
     let empty = field_node(&ui).bounds.height();
     let line = field_lines(&mut ui)[0].height;
-    assert!((empty - (line * theme::AREA_LINES as f32 + 2.0 * theme::FIELD_PADDING_Y)).abs() < 0.5);
+    assert!(
+        (empty - (line * theme::AREA_LINES as f32 + 2.0 * Metrics::STANDARD.field_padding_y)).abs()
+            < 0.5
+    );
 
     type_text(&mut ui, &"word ".repeat(60));
     let lines = field_lines(&mut ui);
@@ -157,9 +160,11 @@ fn text_area_wraps_and_grows_with_its_lines() {
     let bounds = field_node(&ui).bounds;
     let last = lines.last().unwrap();
     assert!(
-        (bounds.height() - (last.top + last.height + 2.0 * theme::FIELD_PADDING_Y)).abs() < 0.5
+        (bounds.height() - (last.top + last.height + 2.0 * Metrics::STANDARD.field_padding_y))
+            .abs()
+            < 0.5
     );
-    let wrap = bounds.width() - 2.0 * theme::FIELD_PADDING_X;
+    let wrap = bounds.width() - 2.0 * Metrics::STANDARD.field_padding_x;
     let layout = field(&mut ui).painted.clone().unwrap();
     // Trailing spaces hang past the wrap width, as in other editors.
     let text = layout.text();
@@ -233,7 +238,7 @@ fn clicking_past_a_line_end_places_the_caret_on_that_line() {
     type_text(&mut ui, "xy");
     let lines = field_lines(&mut ui);
     let bounds = field_node(&ui).bounds;
-    let text = bounds.top + theme::FIELD_PADDING_Y;
+    let text = bounds.top + Metrics::STANDARD.field_padding_y;
     let right = bounds.right - 2.0;
 
     // A wrapped line ends upstream of its break.
@@ -750,8 +755,8 @@ fn long_text_scrolls_to_keep_the_caret_visible() {
     let (_, caret) = ui.text_input(MAIN).unwrap();
     let bounds = ui.root(MAIN).children[0].bounds;
     assert!(field(&mut ui).scroll > 0.0);
-    assert!(caret.left > bounds.left + theme::FIELD_PADDING_X);
-    assert!(caret.left <= bounds.right - theme::FIELD_PADDING_X);
+    assert!(caret.left > bounds.left + Metrics::STANDARD.field_padding_x);
+    assert!(caret.left <= bounds.right - Metrics::STANDARD.field_padding_x);
 
     key(&mut ui, VirtualKey::Home, false);
     ui.prepare();

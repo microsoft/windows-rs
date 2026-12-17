@@ -28,6 +28,8 @@ const PARAGRAPH: &str = "Labels wrap at word boundaries to fit the width they ar
 /// The gallery owns one child component per panel and routes each panel's messages to it.
 #[derive(Default)]
 struct Gallery {
+    theme: Theme,
+    dense: bool,
     buttons: Buttons,
     choices: Choices,
     tasks: Tasks,
@@ -55,6 +57,7 @@ impl Default for Sunset {
 }
 
 enum Message {
+    Dense(bool),
     Buttons(ButtonsMessage),
     Choices(ChoicesMessage),
     Tasks(TasksMessage),
@@ -75,6 +78,10 @@ impl Component for Gallery {
 
     fn update(&mut self, message: Message, cx: &mut Context<Self>) {
         match message {
+            Message::Dense(dense) => {
+                self.dense = dense;
+                self.theme = if dense { dense_theme() } else { Theme::FLUENT };
+            }
             Message::Buttons(message) => self
                 .buttons
                 .update(message, &mut cx.child(Message::Buttons)),
@@ -87,11 +94,19 @@ impl Component for Gallery {
         }
     }
 
+    fn theme(&self) -> &Theme {
+        &self.theme
+    }
+
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let content = column()
             .padding(24.0)
             .spacing(12.0)
             .align(Align::Start)
+            .child(
+                toggle_switch(self.dense, "Dense branded style")
+                    .on_change(cx.callback(Message::Dense)),
+            )
             .child(
                 self.buttons
                     .view(&mut cx.child(|g: &Self| &g.buttons, Message::Buttons)),
@@ -114,6 +129,33 @@ impl Component for Gallery {
                     .view(&mut cx.child(|g: &Self| &g.text, text_message)),
             );
         scroll_view(content).into()
+    }
+}
+
+/// A dense style in another brand: compact controls, smaller text, square corners, and a teal
+/// accent in both modes.
+fn dense_theme() -> Theme {
+    let teal = |palette: Palette, text: Rgba| Palette {
+        accent: Rgba::from_rgb8(0x00, 0x80, 0x80),
+        accent_hover: Rgba::from_rgb8(0x00, 0x73, 0x73),
+        accent_pressed: Rgba::from_rgb8(0x00, 0x66, 0x66),
+        accent_text: text,
+        accent_text_hover: text,
+        accent_text_pressed: text,
+        text_on_accent: Rgba::from_rgb8(0xFF, 0xFF, 0xFF),
+        ..palette
+    };
+    Theme {
+        light: teal(Palette::LIGHT, Rgba::from_rgb8(0x00, 0x66, 0x66)),
+        dark: teal(Palette::DARK, Rgba::from_rgb8(0x4D, 0xD0, 0xD0)),
+        metrics: Metrics {
+            font_size: 12.0,
+            corner_radius: 0.0,
+            overlay_corner_radius: 2.0,
+            control_padding_x: 8.0,
+            field_padding_x: 6.0,
+            ..Metrics::COMPACT
+        },
     }
 }
 
