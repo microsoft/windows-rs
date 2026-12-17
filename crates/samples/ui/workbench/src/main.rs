@@ -133,15 +133,10 @@ impl Component for Workbench {
             }
             Message::Theme(mode) => {
                 self.mode = mode;
-                let palette = |palette: Palette| Theme {
-                    light: palette.clone(),
-                    dark: palette,
-                    metrics: Metrics::STANDARD,
-                };
-                self.theme = match mode {
-                    1 => palette(Palette::LIGHT),
-                    2 => palette(Palette::DARK),
-                    _ => Theme::FLUENT,
+                self.theme.appearance = match mode {
+                    1 => Appearance::Light,
+                    2 => Appearance::Dark,
+                    _ => Appearance::System,
                 };
             }
         }

@@ -71,6 +71,8 @@ pub(crate) struct Retained {
     pub resources: Cell<Option<Box<dyn Any>>>,
     /// Whether the drawing was declared again since it was last painted.
     pub declared: Cell<bool>,
+    /// When the drawing was first painted.
+    pub shown: Cell<Option<Instant>>,
 }
 
 /// A grid's declaration and the column widths last computed for it.

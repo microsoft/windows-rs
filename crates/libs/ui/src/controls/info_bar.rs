@@ -1,17 +1,16 @@
-//! An info bar, as in WinUI: an inline message with a severity, a title, an optional action, and a
-//! close button. It is shown while declared, so closing it means removing it. Assistive technology
-//! reads it when it appears, at once for an error.
+use super::*;
 
-use windows_ui::*;
-
+/// How serious an [`info_bar`]'s message is, which sets its icon and colors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Severity {
     Informational,
     Success,
     Warning,
+    /// Read by assistive technology at once rather than after what it is reading.
     Error,
 }
 
+/// An inline message about the state of the application. Created with [`info_bar`].
 pub struct InfoBar {
     frame: Frame,
     severity: Severity,
@@ -21,6 +20,9 @@ pub struct InfoBar {
     on_close: Option<Callback<()>>,
 }
 
+/// Creates an info bar, as in WinUI: an inline message with a severity, a title, and an optional
+/// action and close button. It is shown while declared, so closing it means removing it.
+/// Assistive technology reads it when it appears, at once for an error.
 pub fn info_bar(
     severity: Severity,
     title: impl Into<String>,
@@ -37,11 +39,13 @@ pub fn info_bar(
 }
 
 impl InfoBar {
+    /// Adds a button that runs `callback`, after the message.
     pub fn action(mut self, text: impl Into<String>, callback: Callback<()>) -> Self {
         self.action = Some((text.into(), callback));
         self
     }
 
+    /// Adds a close button that runs `callback`, which should remove the info bar.
     pub fn on_close(mut self, callback: Callback<()>) -> Self {
         self.on_close = Some(callback);
         self
@@ -99,7 +103,7 @@ impl From<InfoBar> for Element {
                     .stroke(Color::SurfaceStroke)
                     .foreground(Color::Text),
             )
-            .role(Role::Group)
+            .role(Role::Status)
             .name(format!("{}. {}", value.title, value.message))
             .live(live)
             .child(icon(glyph).size(16.0).color(mark))

@@ -230,6 +230,8 @@ pub(crate) struct FieldState {
     pub multiline: bool,
     /// Whether a multi-line field wraps its lines at `wrap`.
     pub wraps: bool,
+    /// Whether the field displays a mask character for each character.
+    pub password: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
     pub scroll: f32,
     /// The layout drawn by the last paint, for hit testing once the frame is submitted.
@@ -286,6 +288,8 @@ pub(crate) struct Editing {
     outer: Option<ScrollOffset>,
     /// Whether `display` was laid out for a multi-line field.
     multiline: bool,
+    /// Whether `display` was laid out masked.
+    password: bool,
 }
 
 impl Default for Editing {
@@ -308,6 +312,7 @@ impl Default for Editing {
             stale: true,
             outer: None,
             multiline: false,
+            password: false,
         }
     }
 }
@@ -316,6 +321,17 @@ impl Drop for FieldState {
     fn drop(&mut self) {
         self.release(None);
     }
+}
+
+/// The character a password field displays for each character of its text.
+const MASK: char = '\u{25CF}';
+
+/// The offset in `text` of `offset` in its masked display.
+pub(crate) fn unmask(text: &Rope, offset: usize) -> usize {
+    (text.chars(0..text.len()))
+        .take(offset / MASK.len_utf8())
+        .map(char::len_utf8)
+        .sum()
 }
 
 pub(crate) fn floor_boundary(text: &Rope, offset: usize) -> usize {
@@ -361,6 +377,7 @@ impl FieldState {
             reported: TextSelection::default(),
             multiline: false,
             wraps: true,
+            password: false,
             scroll: 0.0,
             painted: None,
             access: RefCell::default(),
@@ -396,6 +413,7 @@ impl FieldState {
             reported,
             multiline: _,
             wraps: _,
+            password: _,
             scroll,
             painted: _,
             access: _,
@@ -432,6 +450,7 @@ impl FieldState {
             stale: other_stale,
             outer: _,
             multiline: _,
+            password: _,
         } = &mut editing;
         std::mem::swap(text, other_text);
         std::mem::swap(anchor, other_anchor);
@@ -467,6 +486,7 @@ impl FieldState {
         let mut editing = self.swap_editing(Editing::default());
         editing.outer = outer;
         editing.multiline = self.multiline;
+        editing.password = self.password;
         // The layout shows the composition, which stays with the field.
         editing.stale |= self.composition.is_some();
         let mut slot = session.0.borrow_mut();
@@ -478,7 +498,7 @@ impl FieldState {
     /// as [`adopt`](Self::adopt) does when it is.
     pub fn reclaim(&mut self) {
         if self.resumes {
-            self.adopt(self.session.clone(), self.multiline);
+            self.adopt(self.session.clone(), self.multiline, self.password);
         }
     }
 
@@ -495,7 +515,7 @@ impl FieldState {
     /// was. One taking the state from elsewhere, by switching sessions or because the field
     /// that held it is gone, asks the enclosing scroll view for the offset it had; a field whose
     /// session another field holds starts empty, discarding its composition.
-    fn adopt(&mut self, session: Option<TextSession>, multiline: bool) {
+    fn adopt(&mut self, session: Option<TextSession>, multiline: bool, password: bool) {
         let resumes = std::mem::take(&mut self.resumes);
         let switched = !TextSession::same(self.session.as_ref(), session.as_ref());
         if switched {
@@ -532,7 +552,7 @@ impl FieldState {
             self.swap_editing(editing);
             return;
         }
-        if editing.multiline != multiline {
+        if editing.multiline != multiline || editing.password != password {
             editing.stale = true;
             editing.scroll = 0.0;
         }
@@ -540,6 +560,7 @@ impl FieldState {
         self.replace_editing(editing);
         // The state is laid out for the declared mode.
         self.multiline = multiline;
+        self.password = password;
     }
 
     /// Applies a declaration in a theme with `metrics`.
@@ -550,10 +571,11 @@ impl FieldState {
             on_change,
             on_select,
             multiline,
+            password,
             wrap,
             session,
         } = data;
-        self.adopt(session, multiline);
+        self.adopt(session, multiline, password);
         // A document in another font is shaped again when it is displayed.
         self.style = FieldStyle::of(metrics);
         self.placeholder.update(
@@ -566,10 +588,15 @@ impl FieldState {
         );
         self.on_change = on_change;
         self.on_select = on_select;
-        if self.multiline != multiline {
+        if self.multiline != multiline || self.password != password {
             self.multiline = multiline;
+            self.password = password;
             self.scroll = 0.0;
             self.stale = true;
+            // A password field has no IME.
+            if password {
+                self.composition = None;
+            }
         }
         self.wraps = wrap;
 
@@ -624,6 +651,16 @@ impl FieldState {
         self.anchor.min(self.caret)..self.anchor.max(self.caret)
     }
 
+    /// The text outside a composition as displayed, which masks each character of a password.
+    pub fn display_text(&self) -> Rope {
+        if self.password {
+            let count = self.text.chars(0..self.text.len()).count();
+            Rope::from(MASK.to_string().repeat(count))
+        } else {
+            self.text.clone()
+        }
+    }
+
     /// The text as displayed: the composition replaces the selection until it is committed. A
     /// document shaped in another theme or wrapping mode, as from a session, is shaped again.
     pub fn display(&mut self, text_system: &TextSystem) -> Rc<Document> {
@@ -641,7 +678,7 @@ impl FieldState {
                 let underline = selection.start..selection.start + composition.text.len();
                 (text, Some(underline))
             }
-            None => (self.text.clone(), None),
+            None => (self.display_text(), None),
         };
         let (wrap, width) = if self.multiline && self.wraps {
             (true, self.wrap)
@@ -678,7 +715,7 @@ impl FieldState {
     pub fn caret_bounds(&mut self, text_system: &TextSystem) -> Rect {
         let line = self.display(text_system);
         let upstream = self.upstream && self.composition.is_none();
-        caret_rect(&line, self.display_caret(), upstream)
+        caret_rect(&line, self.display_offset(self.display_caret()), upstream)
     }
 
     /// The caret rectangle relative to the displayed text, and whether that text was still being
@@ -693,6 +730,7 @@ impl FieldState {
     /// text, and whether it was still being measured: finding the lines can measure more of it,
     /// which changes the field's height.
     pub fn range_lines(&mut self, range: Range<usize>, text_system: &TextSystem) -> (Rect, bool) {
+        let range = self.display_offset(range.start)..self.display_offset(range.end);
         let document = self.display(text_system);
         let measuring = document.pending();
         let clamp = |offset: usize| floor_boundary(document.text(), offset);
@@ -822,7 +860,28 @@ impl FieldState {
         }
     }
 
-    /// The caret offset within the displayed text.
+    /// The offset in the displayed text of `offset` in the text, which differ in a password
+    /// field: it displays one mask character for each character.
+    /// Offsets past the end or inside a character round down, as text requests do.
+    pub fn display_offset(&self, offset: usize) -> usize {
+        if self.password {
+            let offset = floor_boundary(&self.text, offset);
+            self.text.chars(0..offset).count() * MASK.len_utf8()
+        } else {
+            offset
+        }
+    }
+
+    /// The offset in the text of `offset` in the displayed text, outside a composition.
+    pub fn text_offset(&self, offset: usize) -> usize {
+        if self.password {
+            unmask(&self.text, offset)
+        } else {
+            offset
+        }
+    }
+
+    /// The caret offset within the displayed text, before masking.
     pub fn display_caret(&self) -> usize {
         match &self.composition {
             Some(composition) => self.selection().start + composition.cursor,
@@ -883,6 +942,8 @@ impl FieldState {
                     self.unit_origin = Some(origin);
                 }
             }
+            // A password field has no IME; see `Ui::text_input`.
+            Edit::Compose { .. } if self.password => {}
             Edit::Compose { text, cursor } => {
                 self.composition = (!text.is_empty()).then(|| Composition {
                     cursor: floor_str_boundary(&text, cursor),
@@ -1060,35 +1121,37 @@ impl FieldState {
     /// skipping whitespace.
     fn previous(&mut self, word: bool, text_system: &TextSystem) -> usize {
         let document = self.display(text_system);
-        let mut clusters = document.clusters_before(self.caret).peekable();
-        if word {
+        let mut clusters = document
+            .clusters_before(self.display_offset(self.caret))
+            .peekable();
+        let offset = if word {
             while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
-            let Some(mut cluster) = clusters.next() else {
-                return 0;
-            };
+            let mut start = clusters.next().map(|cluster| cluster.range.start);
             while let Some(previous) = clusters.next_if(|cluster| !cluster.whitespace) {
-                cluster = previous;
+                start = Some(previous.range.start);
             }
-            return cluster.range.start;
-        }
-        clusters.next().map_or(0, |cluster| cluster.range.start)
+            start
+        } else {
+            clusters.next().map(|cluster| cluster.range.start)
+        };
+        offset.map_or(0, |offset| self.text_offset(offset))
     }
 
     /// The end of the cluster after the caret, or with `word`, the start of the word after the
     /// one holding it.
     fn next(&mut self, word: bool, text_system: &TextSystem) -> usize {
         let document = self.display(text_system);
-        let mut clusters = document.clusters_after(self.caret).peekable();
-        if word {
+        let mut clusters = document
+            .clusters_after(self.display_offset(self.caret))
+            .peekable();
+        let offset = if word {
             while clusters.next_if(|cluster| !cluster.whitespace).is_some() {}
             while clusters.next_if(|cluster| cluster.whitespace).is_some() {}
-            return clusters
-                .peek()
-                .map_or(self.text.len(), |cluster| cluster.range.start);
-        }
-        clusters
-            .next()
-            .map_or(self.text.len(), |cluster| cluster.range.end)
+            clusters.peek().map(|cluster| cluster.range.start)
+        } else {
+            clusters.next().map(|cluster| cluster.range.end)
+        };
+        offset.map_or(self.text.len(), |offset| self.text_offset(offset))
     }
 
     fn move_to(&mut self, offset: usize, extend: bool) {
@@ -1116,6 +1179,10 @@ impl FieldState {
         unit: Unit,
         text_system: &TextSystem,
     ) -> Range<usize> {
+        // A password field is one word, so its words are not revealed.
+        if self.password {
+            return 0..self.text.len();
+        }
         let text = &self.text;
         if unit == Unit::Line {
             let start = text.rfind(offset, is_newline).map_or(0, |index| {
@@ -1172,13 +1239,13 @@ impl FieldState {
         let (document, index) = self.caret_line(text_system);
         let line = document.line(index);
         if !end {
-            (line.range.start, false)
+            (self.text_offset(line.range.start), false)
         } else if line.newline > 0 {
-            (line.range.end - line.newline, false)
+            (self.text_offset(line.range.end - line.newline), false)
         } else if document.next_line(index).is_none() {
             (self.text.len(), false)
         } else {
-            (line.range.end, true)
+            (self.text_offset(line.range.end), true)
         }
     }
 
@@ -1304,7 +1371,7 @@ impl FieldState {
                     self.move_to(0, false);
                     self.move_to(self.text.len(), true);
                 }
-                b'C' | b'X' if !selection.is_empty() => {
+                b'C' | b'X' if !selection.is_empty() && !self.password => {
                     // Cut keeps the text if it could not be placed on the clipboard.
                     if clipboard.set(&self.text.slice(selection)) && letter == b'X' {
                         self.replace("", None);

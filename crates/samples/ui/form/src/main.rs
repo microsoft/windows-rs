@@ -7,6 +7,7 @@ struct Form {
     name: String,
     code: String,
     quantity: String,
+    pin: String,
 }
 
 #[derive(Clone)]
@@ -14,6 +15,7 @@ enum Message {
     Name(String),
     Code(String),
     Quantity(String),
+    Pin(String),
     Clear,
 }
 
@@ -29,6 +31,7 @@ impl Component for Form {
                     self.quantity = quantity;
                 }
             }
+            Message::Pin(pin) => self.pin = pin,
             Message::Clear => *self = Self::default(),
         }
     }
@@ -72,8 +75,17 @@ impl Component for Form {
                     .placeholder("Digits")
                     .on_change(cx.callback(Message::Quantity)),
             )
+            .cell(4, 0, label("PIN"))
             .cell(
                 4,
+                1,
+                text_field(self.pin.clone())
+                    .name("PIN")
+                    .password()
+                    .on_change(cx.callback(Message::Pin)),
+            )
+            .cell(
+                5,
                 1,
                 row().child(button("Clear").on_click(cx.message(Message::Clear))),
             )
@@ -83,6 +95,6 @@ impl Component for Form {
 
 fn main() -> Result<()> {
     Application::new("Form")
-        .size(400.0, 320.0)
+        .size(400.0, 360.0)
         .run(Form::default())
 }

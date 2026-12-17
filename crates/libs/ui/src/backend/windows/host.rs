@@ -65,6 +65,7 @@ fn frame<C: Component>(host: &Rc<HostCell<C>>, fired: bool) -> Result<window::Ne
     host.borrow_mut().tick();
     settle(host);
     sync_windows(host)?;
+    sync_dark(host);
     activate(host);
     show_dialogs(host);
     host.borrow_mut().sync_blink();
@@ -276,7 +277,7 @@ fn open<C: Component>(host: &Rc<HostCell<C>>, id: WindowId) -> Result<()> {
         }
         host.resize(id, client_size(hwnd));
     }
-    let dark = host.borrow().dark;
+    let dark = host.borrow().ui.dark();
     set_dark(hwnd, dark);
     settle(host);
     // Present the first frame before showing the window, so DWM never shows the unpainted
@@ -476,7 +477,7 @@ struct Host<C: Component> {
     waiting: Vec<(WindowId, FileRequest)>,
     /// Whether a window was created, which takes the application's placement.
     started: bool,
-    /// Whether title bars are dark.
+    /// Whether the title bars of the existing windows are dark.
     dark: bool,
 }
 
@@ -1315,12 +1316,25 @@ fn high_contrast() -> Option<theme::SystemColors> {
 
 /// Matches the palette and title bars to the system high contrast theme or app mode.
 fn apply_theme<C: Component>(host: &HostCell<C>) {
-    let dark = system_dark();
-    let hwnds: Vec<HWND> = {
+    host.borrow_mut()
+        .ui
+        .set_appearance(system_dark(), high_contrast());
+    sync_dark(host);
+}
+
+/// Matches the title bars to the theme's appearance after it or the system app mode changes.
+fn sync_dark<C: Component>(host: &HostCell<C>) {
+    let (dark, hwnds): (bool, Vec<HWND>) = {
         let mut host = host.borrow_mut();
-        host.ui.set_appearance(dark, high_contrast());
+        let dark = host.ui.dark();
+        if host.dark == dark {
+            return;
+        }
         host.dark = dark;
-        host.natives.iter().map(|native| native.hwnd).collect()
+        (
+            dark,
+            host.natives.iter().map(|native| native.hwnd).collect(),
+        )
     };
     for hwnd in hwnds {
         set_dark(hwnd, dark);

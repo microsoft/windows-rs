@@ -800,7 +800,8 @@ impl Input {
         match action {
             // Revealing text is reading, so it applies to disabled fields too.
             Action::RevealText(range) => {
-                if let NodeKind::TextField(_) = &node.kind {
+                if let NodeKind::TextField(field) = &node.kind {
+                    let range = field.text_offset(range.start)..field.text_offset(range.end);
                     effects.reveals.push((id, range));
                 }
             }
@@ -831,7 +832,8 @@ impl Input {
                 }
             }
             Action::SelectText(range) => {
-                if let NodeKind::TextField(_) = &node.kind {
+                if let NodeKind::TextField(field) = &node.kind {
+                    let range = field.text_offset(range.start)..field.text_offset(range.end);
                     for (offset, extend) in [(range.start, false), (range.end, true)] {
                         let unit = Unit::Char;
                         let upstream = false;

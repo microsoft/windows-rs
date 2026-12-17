@@ -148,6 +148,7 @@ fn dense_theme() -> Theme {
     Theme {
         light: teal(Palette::LIGHT, Rgba::from_rgb8(0x00, 0x66, 0x66)),
         dark: teal(Palette::DARK, Rgba::from_rgb8(0x4D, 0xD0, 0xD0)),
+        appearance: Appearance::System,
         metrics: Metrics {
             font_size: 12.0,
             caption_font_size: 11.0,
@@ -553,6 +554,12 @@ impl Component for Tasks {
                         (None, None) => String::new(),
                     })),
             )
+            .children(self.counting.is_some().then(|| {
+                progress_bar(0.0)
+                    .indeterminate()
+                    .name("Counting primes")
+                    .width(Length::Fixed(240.0))
+            }))
             .into()
     }
 }

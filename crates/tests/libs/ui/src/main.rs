@@ -350,10 +350,10 @@ impl Controls {
         let tree_items = items.clone();
         let list = cx
             .list(items.len(), 20.0, move |_: &Self, index, cx| {
-                let (item, tree) = items[index];
+                let (item, _) = items[index];
                 row_columns
                     .tree_row(
-                        tree,
+                        cx,
                         cx.callback(Message::Expand),
                         [label(format!("Item {item}")), label(item.to_string())],
                     )

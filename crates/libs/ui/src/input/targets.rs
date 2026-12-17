@@ -127,6 +127,8 @@ pub(crate) enum TargetKind {
     TextField {
         layout: Rc<Document>,
         origin: Vector2,
+        /// The text a password field masked in `layout`.
+        password: Option<Rope>,
     },
     /// The text of a label's link on one line, with the link's index in the label.
     Link(usize),
@@ -165,9 +167,19 @@ impl TargetKind {
     }
 }
 
-/// The caret offset in a submitted text layout nearest a point.
-pub(super) fn text_hit(layout: &Document, origin: Vector2, point: Vector2) -> (usize, bool) {
-    layout.hit(Vector2::new(point.x - origin.x, point.y - origin.y))
+/// The caret offset in a submitted text layout nearest a point, in the text of a password field
+/// rather than its masked layout.
+pub(super) fn text_hit(
+    layout: &Document,
+    origin: Vector2,
+    password: Option<&Rope>,
+    point: Vector2,
+) -> (usize, bool) {
+    let (offset, upstream) = layout.hit(Vector2::new(point.x - origin.x, point.y - origin.y));
+    match password {
+        Some(text) => (unmask(text, offset), upstream),
+        None => (offset, upstream),
+    }
 }
 
 /// An interactive region from the last submitted frame, clipped by its ancestors.

@@ -18,7 +18,7 @@ pub(crate) struct Ui<C: Component> {
     /// The root component's theme as of the last view.
     theme: Theme,
     /// Whether the system uses the dark app mode, and its high contrast colors if it is on.
-    dark: bool,
+    system_dark: bool,
     high_contrast: Option<theme::SystemColors>,
     /// The palette roles resolve to: the high contrast colors, or the theme's palette for the
     /// system mode.
@@ -528,7 +528,7 @@ impl<C: Component> Ui<C> {
             ids: Ids::default(),
             clipboard: Rc::new(RefCell::new(None::<String>)),
             theme: Theme::FLUENT,
-            dark: false,
+            system_dark: false,
             high_contrast: None,
             palette: Palette::LIGHT,
             animate: false,
@@ -934,16 +934,26 @@ impl<C: Component> Ui<C> {
 
     /// Follows the system app mode and high contrast colors.
     pub fn set_appearance(&mut self, dark: bool, high_contrast: Option<theme::SystemColors>) {
-        self.dark = dark;
+        self.system_dark = dark;
         self.high_contrast = high_contrast;
         self.sync_palette();
+    }
+
+    /// Whether the theme's appearance, or the system app mode it follows, is dark. Title bars
+    /// follow it.
+    pub fn dark(&self) -> bool {
+        match self.theme.appearance {
+            Appearance::System => self.system_dark,
+            Appearance::Light => false,
+            Appearance::Dark => true,
+        }
     }
 
     /// Selects the colors that roles resolve to, repainting if they changed.
     fn sync_palette(&mut self) {
         let palette = match self.high_contrast {
             Some(colors) => Palette::high_contrast(colors),
-            None if self.dark => self.theme.dark.clone(),
+            None if self.dark() => self.theme.dark.clone(),
             None => self.theme.light.clone(),
         };
         if self.palette != palette {
@@ -1118,7 +1128,7 @@ impl<C: Component> Ui<C> {
         };
         if index < state.count {
             let component: &dyn Any = self.component.as_ref()?;
-            let row = (state.rows)(component, index);
+            let row = (state.rows)(component, (index, state.tree_item(index)));
             if row.key.unwrap_or(Key(index as u64)) == key {
                 return Some(index);
             }
@@ -1353,6 +1363,10 @@ impl<C: Component> Ui<C> {
         let w = self.find(id)?;
         let id = self.windows[w].input.focused()?;
         let (field, bounds) = text_field(self.windows[w].root.as_mut()?, id)?;
+        // Password fields turn the IME off, as WinUI's does.
+        if field.password {
+            return None;
+        }
         let generation = field.generation;
         let caret = field.caret_bounds(&self.text_system);
         let caret = field.window_rect(bounds, caret, &self.text_system);
@@ -1950,7 +1964,15 @@ fn collect_targets(
         NodeKind::TextField(field) => {
             let layout = field.painted.clone().unwrap();
             let origin = field.origin(node.bounds, &layout);
-            push(bounds, TargetKind::TextField { layout, origin });
+            let password = field.password.then(|| field.text.clone());
+            push(
+                bounds,
+                TargetKind::TextField {
+                    layout,
+                    origin,
+                    password,
+                },
+            );
         }
         NodeKind::Label { text, links, .. } if !links.is_empty() => {
             let line = text.built().unwrap();

@@ -107,6 +107,7 @@ fn branded() -> Theme {
         light: palette.clone(),
         dark: palette,
         metrics: Metrics::COMPACT,
+        appearance: Appearance::System,
     }
 }
 
@@ -159,6 +160,45 @@ fn the_theme_palette_follows_the_system_mode_until_high_contrast() {
     assert_eq!(color(&mut ui, "reference"), [0, 255, 255]);
     // The metrics still apply.
     assert_eq!(height(&ui, "button"), 24.0);
+}
+
+#[test]
+fn a_fixed_appearance_ignores_the_system_mode_until_high_contrast() {
+    let mut ui = themed(Theme::FLUENT);
+    let light = color(&mut ui, "reference");
+    assert!(!ui.dark());
+    ui.set_appearance(true, None);
+    let dark = color(&mut ui, "reference");
+    assert_ne!(dark, light);
+    assert!(ui.dark());
+
+    ui.queue(Theme {
+        appearance: Appearance::Light,
+        ..Theme::FLUENT
+    });
+    ui.update();
+    assert_eq!(color(&mut ui, "reference"), light);
+    assert!(!ui.dark());
+
+    ui.queue(Theme {
+        appearance: Appearance::Dark,
+        ..Theme::FLUENT
+    });
+    ui.update();
+    ui.set_appearance(false, None);
+    assert_eq!(color(&mut ui, "reference"), dark);
+    assert!(ui.dark());
+
+    let colors_hc = SystemColors {
+        window: Rgba::from_rgb8(0, 0, 0),
+        window_text: Rgba::from_rgb8(255, 255, 255),
+        highlight: Rgba::from_rgb8(0, 255, 255),
+        highlight_text: Rgba::from_rgb8(0, 0, 0),
+        hotlight: Rgba::from_rgb8(255, 255, 0),
+        gray_text: Rgba::from_rgb8(0, 255, 0),
+    };
+    ui.set_appearance(false, Some(colors_hc));
+    assert_eq!(color(&mut ui, "reference"), [0, 255, 255]);
 }
 
 struct Fields {

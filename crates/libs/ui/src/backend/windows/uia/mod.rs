@@ -287,7 +287,9 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                             (UIA_SelectionItemIsSelectedPropertyId, boolean(on))
                         }
                         Some(
-                            Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(range),
+                            Role::Slider(range)
+                            | Role::Spinner(range)
+                            | Role::ProgressBar(Some(range)),
                         ) => (UIA_RangeValueValuePropertyId, double(range.value)),
                         _ => continue,
                     };
@@ -571,7 +573,7 @@ impl Element {
 
     fn range(&self) -> Result<RangeValue> {
         match self.role()? {
-            Some(Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(range)) => {
+            Some(Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(Some(range))) => {
                 Ok(range)
             }
             _ => Err(Error::empty()),
@@ -641,7 +643,7 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
                     Some(Role::CheckBox(_) | Role::Switch(_) | Role::MenuItem(Some(_))),
                     UIA_TogglePatternId
                 ) | (
-                    Some(Role::Slider(_) | Role::Spinner(_) | Role::ProgressBar(_)),
+                    Some(Role::Slider(_) | Role::Spinner(_) | Role::ProgressBar(Some(_))),
                     UIA_RangeValuePatternId
                 ) | (
                     Some(
@@ -682,6 +684,9 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             UIA_IsKeyboardFocusablePropertyId => boolean(node.focusable),
             UIA_HasKeyboardFocusPropertyId => boolean(focus == Some(node.id)),
             UIA_IsOffscreenPropertyId => boolean(node.offscreen()),
+            UIA_IsPasswordPropertyId => {
+                boolean(node.text.as_ref().is_some_and(|text| text.password))
+            }
             UIA_IsControlElementPropertyId | UIA_IsContentElementPropertyId => boolean(true),
             UIA_IsDialogPropertyId => boolean(node.role == Some(Role::Dialog)),
             UIA_LiveSettingPropertyId if let Some(live) = node.live => int(match live {
@@ -716,6 +721,8 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Text) => UIA_TextControlTypeId,
         Some(Role::Edit) => UIA_EditControlTypeId,
         Some(Role::Group) => UIA_GroupControlTypeId,
+        // As WinUI exposes an InfoBar.
+        Some(Role::Status) => UIA_StatusBarControlTypeId,
         Some(Role::ComboBox) => UIA_ComboBoxControlTypeId,
         Some(Role::Link) => UIA_HyperlinkControlTypeId,
         Some(Role::Image) => UIA_ImageControlTypeId,

@@ -808,7 +808,9 @@ impl Found {
     /// The value of a slider, spinner, or progress bar.
     pub fn range(&self) -> Option<RangeValue> {
         match self.role? {
-            Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(range) => Some(range),
+            Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(Some(range)) => {
+                Some(range)
+            }
             _ => None,
         }
     }

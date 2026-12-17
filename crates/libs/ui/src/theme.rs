@@ -9,23 +9,35 @@ pub const TOOLTIP_MAX_WIDTH: f32 = 320.0;
 /// The colors and sizes that [`Color`] and [`Metric`] roles resolve to.
 ///
 /// The root component's [`theme`](Component::theme) applies to every window. Colors come from
-/// `light` or `dark` to follow the system app mode; to keep one mode, use the same palette for
-/// both. In high contrast every role resolves to the system colors instead, whatever the theme,
-/// while the metrics still apply.
+/// `light` or `dark`, as `appearance` chooses, and title bars follow the same choice. In high
+/// contrast every role resolves to the system colors instead, whatever the theme, while the
+/// metrics still apply.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     pub light: Palette,
     pub dark: Palette,
     pub metrics: Metrics,
+    pub appearance: Appearance,
 }
 
 impl Theme {
-    /// The Fluent colors and standard sizes of WinUI.
+    /// The Fluent colors and standard sizes of WinUI, following the system app mode.
     pub const FLUENT: Self = Self {
         light: Palette::LIGHT,
         dark: Palette::DARK,
         metrics: Metrics::STANDARD,
+        appearance: Appearance::System,
     };
+}
+
+/// Whether a [`Theme`] uses its light or dark palette.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Appearance {
+    /// Follows the system app mode and its changes.
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 impl Default for Theme {

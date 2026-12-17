@@ -957,7 +957,7 @@ fn arrange_list(
         let elements = visible
             .clone()
             .map(|index| {
-                let mut element = rows(realize.component, index);
+                let mut element = rows(realize.component, (index, list.tree_item(index)));
                 element.key.get_or_insert(Key(index as u64));
                 element
             })

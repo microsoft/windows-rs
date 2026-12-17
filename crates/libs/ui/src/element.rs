@@ -193,6 +193,8 @@ pub(crate) struct TextFieldData {
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<TextSelection>>,
     pub multiline: bool,
+    /// Whether the field shows a mask character for each character of its text.
+    pub password: bool,
     /// Whether a multi-line field wraps its lines to its width.
     pub wrap: bool,
     pub session: Option<TextSession>,
@@ -201,8 +203,8 @@ pub(crate) struct TextFieldData {
 /// Builds content from the component that declared it and an argument known only during layout.
 pub(crate) type Builder<T> = Rc<dyn Fn(&dyn Any, T) -> Element>;
 
-/// Builds the row at an index.
-pub(crate) type RowBuilder = Builder<usize>;
+/// Builds the row at an index, given its item if the list is a tree.
+pub(crate) type RowBuilder = Builder<(usize, Option<TreeItem>)>;
 
 /// Builds content for a size.
 pub(crate) type SizeBuilder = Builder<Vector2>;
@@ -1723,12 +1725,15 @@ impl<C: Component> ViewContext<C> {
     /// none.
     ///
     /// `row` is called during layout for each visible row with the component and the row index.
-    /// Rows without a key are identified by their index.
+    /// Rows without a key are identified by their index. In a [`List::tree`], the context passed
+    /// to `row` has the row's [`tree_item`](Self::tree_item).
     pub fn list<F>(&self, count: usize, row_height: impl Into<Metric>, row: F) -> List
     where
         F: Fn(&C, usize, &Self) -> Element + 'static,
     {
-        let rows = self.builder(row);
+        let rows = self.builder(move |component, (index, tree_item), cx: &Self| {
+            row(component, index, &cx.with_tree_item(tree_item))
+        });
         List {
             frame: Frame::default(),
             data: ListData {
@@ -1770,6 +1775,7 @@ pub fn text_field(value: impl Into<Rope>) -> TextField {
             on_change: None,
             on_select: None,
             multiline: false,
+            password: false,
             wrap: true,
             session: None,
         },
@@ -1821,6 +1827,16 @@ impl TextField {
     /// caret in view. A single-line field does not wrap either way.
     pub fn wrap(mut self, wrap: bool) -> Self {
         self.data.wrap = wrap;
+        self
+    }
+
+    /// Makes the field a single-line password box, as WinUI's `PasswordBox`: it shows a bullet
+    /// for each character, word moves go to the start or end, copy and cut do nothing, the IME
+    /// is off, and assistive technology reads the masks and is told the field holds a password.
+    /// Paste and typing still edit it as usual.
+    pub fn password(mut self) -> Self {
+        self.data.password = true;
+        self.data.multiline = false;
         self
     }
 

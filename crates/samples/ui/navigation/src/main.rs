@@ -126,15 +126,10 @@ impl Component for Workspaces {
             Message::Close(index) => self.workspaces[index] = None,
             Message::ToggleTheme => {
                 self.dark = !self.dark;
-                let palette = if self.dark {
-                    Palette::DARK
+                self.theme.appearance = if self.dark {
+                    Appearance::Dark
                 } else {
-                    Palette::LIGHT
-                };
-                self.theme = Theme {
-                    light: palette.clone(),
-                    dark: palette,
-                    metrics: Metrics::STANDARD,
+                    Appearance::Light
                 };
             }
             Message::Workspace(index, message) => {

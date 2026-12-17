@@ -11,9 +11,8 @@ const FELT: Color = Color::rgb(20, 100, 60);
 const SLOT_TEXT: Color = Color::rgb(220, 230, 220);
 
 const THEME: Theme = Theme {
-    light: Palette::DARK,
-    dark: Palette::DARK,
-    metrics: Metrics::STANDARD,
+    appearance: Appearance::Dark,
+    ..Theme::FLUENT
 };
 
 /// Places each child of the board at its design position times `scale`, at its own size. Later

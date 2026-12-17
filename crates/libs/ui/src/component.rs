@@ -93,6 +93,8 @@ pub(crate) fn sink<M: 'static>(queue: &Queue<M>) -> Sink<M> {
 pub struct ViewContext<C: Component + ?Sized> {
     sink: Sink<C::Message>,
     state: Lens,
+    /// The item of the [`List::tree`] row being built, if any.
+    tree_item: Option<TreeItem>,
 }
 
 impl<C: Component + ?Sized> ViewContext<C> {
@@ -100,6 +102,7 @@ impl<C: Component + ?Sized> ViewContext<C> {
         Self {
             sink: sink(queue),
             state: Rc::new(|root| root),
+            tree_item: None,
         }
     }
 
@@ -107,7 +110,14 @@ impl<C: Component + ?Sized> ViewContext<C> {
         Self {
             sink: Rc::clone(&self.sink),
             state: Rc::clone(&self.state),
+            tree_item: None,
         }
+    }
+
+    /// While a row of a [`List::tree`] is built, where that row sits in the tree, as the list's
+    /// [`tree`](List::tree) function describes it. `None` elsewhere.
+    pub fn tree_item(&self) -> Option<TreeItem> {
+        self.tree_item
     }
 
     /// Returns a callback that raises `message` each time it is invoked.
@@ -142,6 +152,14 @@ impl<C: Component> ViewContext<C> {
         ViewContext {
             sink: Rc::new(move |message, live| sink(map(message), live)),
             state: Rc::new(move |root| state(parent(root).downcast_ref().unwrap())),
+            tree_item: None,
+        }
+    }
+
+    pub(crate) fn with_tree_item(&self, tree_item: Option<TreeItem>) -> Self {
+        Self {
+            tree_item,
+            ..self.share()
         }
     }
 

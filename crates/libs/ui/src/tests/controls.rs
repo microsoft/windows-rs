@@ -386,3 +386,231 @@ fn accent_buttons_fill_with_the_accent_color() {
     assert_eq!(accented, reference);
     assert_ne!(plain, reference);
 }
+
+#[test]
+fn indeterminate_progress_sweeps_while_animation_is_on_and_holds_still_otherwise() {
+    // A 200 wide bar at (50, 50) whose 80 wide segment starts off its left edge, crosses it
+    // in two seconds, or stands in the middle, from 110 to 190.
+    let view = |_| {
+        column()
+            .align(Align::Start)
+            .padding(50.0)
+            .child(
+                progress_bar(0.5)
+                    .indeterminate()
+                    .width(Length::Fixed(200.0)),
+            )
+            .into()
+    };
+    let start = Instant::now();
+    let at = |ui: &mut Ui<Static>, ms| {
+        ui.tick(start + Duration::from_millis(ms));
+        let [left, middle] = colors(ui, [(60, 52), (150, 52)]);
+        middle != left
+    };
+
+    let mut ui = fixed(view);
+    ui.set_animate(true);
+    assert!(!at(&mut ui, 0));
+    assert!(ui.animating());
+    assert!(at(&mut ui, 1000));
+    assert!(!at(&mut ui, 2000));
+
+    let mut ui = fixed(view);
+    ui.set_animate(false);
+    assert!(at(&mut ui, 0));
+    assert!(!ui.animating());
+    assert!(at(&mut ui, 2000));
+
+    let tree = ui.access(MAIN).unwrap();
+    let bars: Vec<_> = (tree.nodes.iter())
+        .filter_map(|node| match node.role {
+            Some(Role::ProgressBar(range)) => Some(range),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bars, [None]);
+}
+
+#[test]
+fn info_bars_are_live_status_messages_with_an_action_and_a_close_button() {
+    #[derive(Default)]
+    struct Bars {
+        log: Vec<&'static str>,
+    }
+
+    impl Component for Bars {
+        type Message = &'static str;
+
+        fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+            self.log.push(message);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(info_bar(Severity::Error, "Failed", "Try again."))
+                .child(
+                    info_bar(Severity::Success, "Saved", "All changes are saved.")
+                        .action("Open", cx.message("open"))
+                        .on_close(cx.message("close")),
+                )
+                .into()
+        }
+    }
+
+    let mut ui = new_ui(Bars::default());
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let bars: Vec<_> = (tree.nodes.iter())
+        .filter(|node| node.role == Some(Role::Status))
+        .collect();
+    let [error, success] = bars[..] else { panic!() };
+    assert_eq!(error.name, "Failed. Try again.");
+    assert_eq!(error.live, Some(Politeness::Assertive));
+    assert_eq!(success.live, Some(Politeness::Polite));
+    let buttons = |bar: &AccessNode| -> Vec<String> {
+        (bar.children.iter())
+            .map(|&child| &tree.nodes[child])
+            .filter(|node| node.role == Some(Role::Button))
+            .map(|node| node.name.clone())
+            .collect()
+    };
+    assert!(buttons(error).is_empty());
+    assert_eq!(buttons(success), ["Open", "Close"]);
+
+    let center = |name: &str| {
+        let node = tree.nodes.iter().find(|node| node.name == name).unwrap();
+        let bounds = node.bounds;
+        Vector2::new(
+            (bounds.left + bounds.right) / 2.0,
+            (bounds.top + bounds.bottom) / 2.0,
+        )
+    };
+    let (open, close) = (center("Open"), center("Close"));
+    click_at(&mut ui, open);
+    click_at(&mut ui, close);
+    ui.update();
+    assert_eq!(ui.component().log, ["open", "close"]);
+}
+
+#[test]
+fn split_buttons_run_their_primary_part_and_open_their_menu_from_the_chevron() {
+    #[derive(Default)]
+    struct Split {
+        log: Vec<String>,
+    }
+
+    impl Component for Split {
+        type Message = String;
+
+        fn update(&mut self, message: String, _: &mut Context<Self>) {
+            self.log.push(message);
+        }
+
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            column()
+                .child(
+                    split_button(
+                        "Save",
+                        [menu_item("Save as").on_click(cx.message("as".into()))],
+                    )
+                    .on_click(cx.message("save".into())),
+                )
+                .child(
+                    toggle_split_button(true, "Notify", [menu_item("Mute")])
+                        .on_change(cx.callback(|on: bool| format!("notify {on}"))),
+                )
+                .into()
+        }
+    }
+
+    let mut ui = new_ui(Split::default());
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let parts = |name: &str| -> Vec<(Option<Role>, String)> {
+        let group = (tree.nodes.iter())
+            .find(|node| node.role == Some(Role::Group) && node.name == name)
+            .unwrap();
+        (group.children.iter())
+            .map(|&child| &tree.nodes[child])
+            .map(|node| (node.role, node.name.clone()))
+            .collect()
+    };
+    let chevron = (Some(Role::Button), "More options".to_string());
+    assert_eq!(
+        parts("Save"),
+        [(Some(Role::Button), "Save".to_string()), chevron.clone()]
+    );
+    assert_eq!(
+        parts("Notify"),
+        [(Some(Role::Switch(true)), "Notify".to_string()), chevron]
+    );
+
+    let center = |node: &AccessNode| {
+        let bounds = node.bounds;
+        Vector2::new(
+            (bounds.left + bounds.right) / 2.0,
+            (bounds.top + bounds.bottom) / 2.0,
+        )
+    };
+    let named = |name: &str| {
+        (tree.nodes.iter())
+            .find(|node| node.name == name && node.role != Some(Role::Group))
+            .map(center)
+            .unwrap()
+    };
+    let (save, notify) = (named("Save"), named("Notify"));
+    let first_chevron = (tree.nodes.iter())
+        .find(|node| node.name == "More options")
+        .map(center)
+        .unwrap();
+    click_at(&mut ui, save);
+    click_at(&mut ui, notify);
+    click_at(&mut ui, first_chevron);
+    ui.update();
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let item = (tree.nodes.iter())
+        .find(|node| node.name == "Save as")
+        .map(center)
+        .unwrap();
+    click_at(&mut ui, item);
+    ui.update();
+    assert_eq!(ui.component().log, ["save", "notify false", "as"]);
+}
+
+#[test]
+fn wrap_panels_start_a_line_when_the_next_child_does_not_fit() {
+    fn chips(spacing: f32) -> Element {
+        column()
+            .padding(0.0)
+            .child(
+                wrap_panel(spacing)
+                    .width(Length::Fixed(250.0))
+                    .children(["a", "b", "c"].map(|name| {
+                        button(name)
+                            .width(Length::Fixed(100.0))
+                            .height(Length::Fixed(40.0))
+                    })),
+            )
+            .into()
+    }
+    let corners = |view: fn(bool) -> Element| {
+        let mut ui = fixed(view);
+        let tree = ui.access(MAIN).unwrap();
+        (tree.nodes.iter())
+            .filter(|node| node.role == Some(Role::Button))
+            .map(|node| (node.bounds.left, node.bounds.top))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        corners(|_| chips(10.0)),
+        [(0.0, 0.0), (110.0, 0.0), (0.0, 50.0)]
+    );
+    assert_eq!(
+        corners(|_| chips(f32::NAN)),
+        [(0.0, 0.0), (100.0, 0.0), (0.0, 40.0)]
+    );
+}

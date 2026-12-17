@@ -371,11 +371,16 @@ impl Input {
         self.switch_group_popup(point, root, effects);
         if let Some(Press::Select { id, unit }) = self.pressed
             && let Some(Target {
-                kind: TargetKind::TextField { layout, origin },
+                kind:
+                    TargetKind::TextField {
+                        layout,
+                        origin,
+                        password,
+                    },
                 ..
             }) = self.submitted.iter().find(|target| target.id == id)
         {
-            let (offset, upstream) = text_hit(layout, *origin, point);
+            let (offset, upstream) = text_hit(layout, *origin, password.as_ref(), point);
             effects.edits.push((
                 id,
                 Edit::Point {
@@ -533,14 +538,18 @@ impl Input {
                 | TargetKind::Hover(_)
                 | TargetKind::Wheel(_)
                 | TargetKind::Focus => {}
-                TargetKind::TextField { layout, origin } => {
+                TargetKind::TextField {
+                    layout,
+                    origin,
+                    password,
+                } => {
                     let unit = Unit::from_clicks(clicks);
                     self.pressed = Some(Press::Select {
                         id: target.id,
                         unit,
                     });
                     effects.capture = Some(true);
-                    let (offset, upstream) = text_hit(&layout, origin, point);
+                    let (offset, upstream) = text_hit(&layout, origin, password.as_ref(), point);
                     effects.edits.push((
                         target.id,
                         Edit::Point {

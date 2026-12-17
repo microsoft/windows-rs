@@ -320,10 +320,6 @@ impl Component for Explorer {
                 move |app: &Self, index, cx| {
                     let row = app.rows[index];
                     let info = &app.entries[row.id].info;
-                    let item = TreeItem {
-                        depth: row.depth,
-                        expanded: row.expanded,
-                    };
                     let cells = [
                         label(info.name.clone()).ellipsis(),
                         label(kind(info)).ellipsis(),
@@ -332,7 +328,7 @@ impl Component for Explorer {
                     let id = row.id;
                     let expand = cx.callback(move |open| Message::Expand(id, open));
                     row_columns
-                        .tree_row(item, expand, cells)
+                        .tree_row(cx, expand, cells)
                         .key(row.id as u64)
                         .into()
                 },
@@ -438,12 +434,8 @@ mod tests {
             .collect()
     }
 
-    fn cell(name: &str) -> Query {
-        Query::role(Role::Cell).and(Query::name(name))
-    }
-
     fn open(harness: &mut Harness<Explorer>, name: &str) {
-        harness.click(cell(name));
+        harness.click(Query::name(name));
         harness.key(VirtualKey::Right);
         harness.wait_until(TIMEOUT, |explorer| explorer.loads.is_empty());
     }
@@ -471,7 +463,7 @@ mod tests {
         harness.wait_until(TIMEOUT, |explorer| explorer.roots.is_some());
         open(&mut harness, "alpha");
         open(&mut harness, "deep");
-        harness.click(cell("alpha"));
+        harness.click(Query::name("alpha"));
         harness.key(VirtualKey::Left);
         harness.click(Query::role(Role::Edit));
         harness.type_text("needle");

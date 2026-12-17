@@ -2,9 +2,10 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Callback, Color, Cursor, Drag, DragPhase, Element, Frame, Framed, KeyPress,
-    KeyTipPlacement, Length, List, Metric, Popup, RangeValue, Role, Roving, Stack, Style, TreeItem,
-    VirtualKey, column, icon, label, modal, popup_with, row, scroll_view, span,
+    Align, Arrange, Callback, Color, Component, Cursor, Drag, DragPhase, Draw, Element, Frame,
+    Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel, Politeness,
+    Popup, RangeValue, Rect, Role, Roving, Stack, Style, Vector2, ViewContext, VirtualKey, column,
+    drawing, icon, label, modal, panel, popup_with, row, scroll_view, span,
 };
 
 mod button;
@@ -12,28 +13,34 @@ mod check_box;
 mod combo_box;
 mod dialog;
 mod expander;
+mod info_bar;
 mod menu;
 mod progress_bar;
 mod radio_button;
 mod slider;
+mod split_button;
 mod table;
 mod tabs;
 mod toggle_switch;
 mod tree;
+mod wrap_panel;
 
 pub use button::*;
 pub use check_box::*;
 pub use combo_box::*;
 pub use dialog::*;
 pub use expander::*;
+pub use info_bar::*;
 pub use menu::*;
 pub use progress_bar::*;
 pub use radio_button::*;
 pub use slider::*;
+pub use split_button::*;
 pub use table::*;
 pub use tabs::*;
 pub use toggle_switch::*;
 pub(crate) use tree::*;
+pub use wrap_panel::*;
 
 const CHEVRON_DOWN_GLYPH: char = '\u{E70D}';
 const CHEVRON_UP_GLYPH: char = '\u{E70E}';

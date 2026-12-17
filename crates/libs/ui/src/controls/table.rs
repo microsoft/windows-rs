@@ -79,21 +79,25 @@ impl TableColumns {
         row
     }
 
-    /// Lays out one row of a table whose list is a [`List::tree`], like [`row`](Self::row).
-    /// The first cell is indented by the item's depth and starts with a chevron, or a space of
-    /// the same width if the item has no children. Clicking the chevron calls `on_expand` with
-    /// whether to expand the item; it does not take focus or select the row, since the list's
-    /// Left and Right keys expand and collapse the selected row.
+    /// Lays out one row of a table whose list is a [`List::tree`], like [`row`](Self::row),
+    /// with the context the list passes to the row. The first cell is indented by the row's
+    /// depth and starts with a chevron, or a space of the same width if the row has no
+    /// children. Clicking the chevron calls `on_expand` with whether to expand the row; it does
+    /// not take focus or select the row, since the list's Left and Right keys expand and
+    /// collapse the selected row. Identify the row's item in `on_expand` by an id rather than
+    /// its index, since rows can move before the click arrives.
     ///
     /// # Panics
     ///
-    /// Panics if the number of cells is not the number of columns.
-    pub fn tree_row<E: Into<Element>>(
+    /// Panics if `cx` is not building a row of a [`List::tree`], or if the number of cells is
+    /// not the number of columns.
+    pub fn tree_row<C: Component, E: Into<Element>>(
         &self,
-        item: TreeItem,
+        cx: &ViewContext<C>,
         on_expand: Callback<bool>,
         cells: impl IntoIterator<Item = E>,
     ) -> Stack {
+        let item = cx.tree_item().unwrap();
         let mut cells = cells.into_iter().map(Into::into);
         let first = cells.next().unwrap();
         let toggle = row()

@@ -16,19 +16,21 @@ pub(super) struct Form {
     /// A text area in a scroll view of this height instead of a single-line field.
     area: Option<f32>,
     enabled: bool,
+    password: bool,
 }
 
 #[derive(Clone)]
 pub(super) enum FormMessage {
     Changed(Rope),
     Set(String),
+    Select(Range<usize>),
     Disable,
 }
 
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, _: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
         match message {
             FormMessage::Changed(value) => {
                 self.changes += 1;
@@ -50,6 +52,7 @@ impl Component for Form {
                 }
             }
             FormMessage::Set(value) => self.value = value.into(),
+            FormMessage::Select(range) => cx.select_text("field", range),
             FormMessage::Disable => self.enabled = false,
         }
     }
@@ -59,6 +62,11 @@ impl Component for Form {
         let editor: Element = match self.area {
             Some(height) => scroll_view(text_area(self.value.clone()).on_change(on_change))
                 .height(Length::Fixed(height))
+                .into(),
+            None if self.password => text_field(self.value.clone())
+                .id("field")
+                .password()
+                .on_change(on_change)
                 .into(),
             None => text_field(self.value.clone()).on_change(on_change).into(),
         };
@@ -80,13 +88,30 @@ pub(super) fn notes(height: f32) -> Ui<Form> {
 }
 
 pub(super) fn form_with(policy: Policy, area: Option<f32>) -> Ui<Form> {
-    let mut ui = new_ui(Form {
+    start(Form {
         value: Rope::new(),
         policy,
         changes: 0,
         area,
         enabled: true,
-    });
+        password: false,
+    })
+}
+
+/// A focused password field.
+fn password_form() -> Ui<Form> {
+    start(Form {
+        value: Rope::new(),
+        policy: Policy::Accept,
+        changes: 0,
+        area: None,
+        enabled: true,
+        password: true,
+    })
+}
+
+fn start(form: Form) -> Ui<Form> {
+    let mut ui = new_ui(form);
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     let bounds = ui.root(MAIN).children[0].bounds;
@@ -763,4 +788,114 @@ fn long_text_scrolls_to_keep_the_caret_visible() {
     key(&mut ui, VirtualKey::Home, false);
     ui.prepare();
     assert_eq!(field(&mut ui).scroll, 0.0);
+}
+
+#[test]
+fn password_fields_mask_each_character_and_move_over_the_whole_text_by_word() {
+    let mut ui = password_form();
+    type_text(&mut ui, "a\u{e9} b");
+    assert_eq!(ui.component().value, "a\u{e9} b");
+    present(&mut ui);
+    let painted = field(&mut ui).painted.as_ref().unwrap().text().to_string();
+    assert_eq!(painted, "\u{25cf}".repeat(4));
+
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(field(&mut ui).caret, 4);
+    ctrl(&mut ui, VirtualKey::Left);
+    assert_eq!(field(&mut ui).caret, 0);
+    ctrl(&mut ui, VirtualKey::Right);
+    assert_eq!(field(&mut ui).caret, 5);
+    ctrl(&mut ui, VirtualKey::Backspace);
+    assert_eq!(ui.component().value, "");
+}
+
+#[test]
+fn password_fields_do_not_copy_or_cut_but_paste() {
+    let mut ui = password_form();
+    type_text(&mut ui, "secret");
+    ui.clipboard.set("kept");
+    ctrl(&mut ui, VirtualKey::Letter(b'A'));
+    ctrl(&mut ui, VirtualKey::Letter(b'C'));
+    ctrl(&mut ui, VirtualKey::Letter(b'X'));
+    assert_eq!(ui.clipboard.get().as_deref(), Some("kept"));
+    assert_eq!(ui.component().value, "secret");
+    ctrl(&mut ui, VirtualKey::Letter(b'V'));
+    assert_eq!(ui.component().value, "kept");
+}
+
+#[test]
+fn password_fields_turn_the_ime_off() {
+    let mut ui = password_form();
+    type_text(&mut ui, "a");
+    assert!(ui.text_input(MAIN).is_none());
+    send(
+        &mut ui,
+        Event::Compose {
+            text: "\u{304b}".to_string(),
+            cursor: 3,
+        },
+    );
+    assert!(field(&mut ui).composition.is_none());
+    present(&mut ui);
+    let painted = field(&mut ui).painted.as_ref().unwrap().text().to_string();
+    assert_eq!(painted, "\u{25cf}");
+}
+
+#[test]
+fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
+    let mut ui = password_form();
+    type_text(&mut ui, &"\u{e9}".repeat(4));
+    present(&mut ui);
+    let bounds = field_node(&ui).bounds;
+    let field_state = field(&mut ui);
+    let layout = field_state.painted.clone().unwrap();
+    let origin = field_state.origin(bounds, &layout);
+    // Between the second and third masks.
+    click_at(
+        &mut ui,
+        Vector2::new(origin.x + layout.size().x / 2.0, origin.y + 2.0),
+    );
+    assert_eq!(field(&mut ui).caret, 4);
+
+    // A double press selects the whole text rather than revealing a word.
+    set_value(&mut ui, "ab cd");
+    present(&mut ui);
+    let point = Vector2::new(origin.x + 2.0, origin.y + 2.0);
+    press(&mut ui, point, 1, false);
+    press(&mut ui, point, 2, false);
+    assert_eq!(field(&mut ui).selection(), 0..5);
+    set_value(&mut ui, &"\u{e9}".repeat(4));
+    present(&mut ui);
+    click_at(
+        &mut ui,
+        Vector2::new(origin.x + layout.size().x / 2.0, origin.y + 2.0),
+    );
+
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let node = tree.nodes.iter().find(|node| node.text.is_some()).unwrap();
+    let text = node.text.as_ref().unwrap();
+    assert!(text.password);
+    assert_eq!(text.text.to_string(), "\u{25cf}".repeat(4));
+    assert_eq!(text.selection, 6..6);
+    let id = node.id;
+    let action = Action::SelectText(3..9);
+    send(&mut ui, Event::Action { id, action });
+    assert_eq!(field(&mut ui).selection(), 2..6);
+}
+
+#[test]
+fn password_fields_round_select_requests_as_other_fields_do() {
+    let mut ui = password_form();
+    type_text(&mut ui, "\u{e9}b");
+    present(&mut ui);
+    ui.queue(FormMessage::Select(1..100));
+    ui.update();
+    while let Some(effects) = ui.resolve_requests() {
+        for call in effects.calls {
+            call();
+        }
+        ui.update();
+    }
+    assert_eq!(field(&mut ui).selection(), 0..3);
 }

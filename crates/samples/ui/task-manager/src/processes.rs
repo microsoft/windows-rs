@@ -93,7 +93,7 @@ pub fn table_view(
             });
             row_columns
                 .tree_row(
-                    tree_item(row),
+                    cx,
                     {
                         let selection = row.item.selection();
                         cx.callback(move |open| Message::Expand(selection.clone(), open))

@@ -53,6 +53,8 @@ pub struct Draw<'a> {
     #[cfg_attr(not(windows), expect(dead_code))]
     pub(crate) retained: &'a Retained,
     now: Instant,
+    shown: Instant,
+    animate: bool,
     redraw: &'a Cell<bool>,
 }
 
@@ -60,6 +62,17 @@ impl Draw<'_> {
     /// The host's time for this frame.
     pub fn now(&self) -> Instant {
         self.now
+    }
+
+    /// The time since this drawing was first painted, for animations that start when it appears.
+    pub fn elapsed(&self) -> Duration {
+        self.now.saturating_duration_since(self.shown)
+    }
+
+    /// Whether the system allows animation. With animation off, draw a still image instead of
+    /// moving content that only decorates; [`Draw::request_frame`] does not check this.
+    pub fn animate(&self) -> bool {
+        self.animate
     }
 
     /// The number of device pixels per device-independent pixel.
@@ -401,6 +414,8 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             let mut kept = state.retained.resources.take();
             let visible = intersect(bounds, painter.clip.get());
             if visible.width() > 0.0 && visible.height() > 0.0 {
+                let shown = *state.retained.shown.get().get_or_insert(painter.now);
+                state.retained.shown.set(Some(shown));
                 painter.clipped(bounds, &mut || {
                     (state.draw)(&Draw {
                         surface,
@@ -410,6 +425,8 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
                         kept: Cell::new(kept.take()),
                         retained: &state.retained,
                         now: painter.now,
+                        shown,
+                        animate: painter.animate,
                         redraw: &painter.redraw,
                     });
                 });
@@ -666,6 +683,7 @@ fn paint_field(
         }
 
         let selection = field.selection();
+        let selection = field.display_offset(selection.start)..field.display_offset(selection.end);
         // Without focus the selection stays visible in a muted color, as it does while another
         // element searches the field.
         let (fill, text) = if active {

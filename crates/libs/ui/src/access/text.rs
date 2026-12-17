@@ -112,6 +112,8 @@ pub(crate) struct AccessText {
     /// The selection, or the caret when it is empty.
     pub selection: Range<usize>,
     pub read_only: bool,
+    /// Whether the text is a password's mask, which assistive technology reports.
+    pub password: bool,
     /// Whether this is a text area rather than a single-line field.
     pub multiline: bool,
     /// The measured lines. Before the field is painted there are none, and lines are paragraphs,
@@ -128,14 +130,17 @@ pub(crate) struct AccessText {
 impl AccessText {
     /// Snapshots a text field placed at `bounds`, of which `visible` can be seen.
     pub fn new(field: &FieldState, bounds: Rect, visible: Rect, enabled: bool) -> Self {
-        let selection = match field.composition {
-            Some(_) => field.display_caret()..field.display_caret(),
-            None => field.selection(),
+        let selection = if field.composition.is_some() {
+            field.display_caret()..field.display_caret()
+        } else {
+            let selection = field.selection();
+            field.display_offset(selection.start)..field.display_offset(selection.end)
         };
         let read_only = !enabled || field.on_change.is_none();
         let Some(document) = &field.painted else {
             return Self {
-                text: field.text.clone(),
+                text: field.display_text(),
+                password: field.password,
                 selection,
                 read_only,
                 multiline: field.multiline,
@@ -161,6 +166,7 @@ impl AccessText {
             .collect();
         Self {
             text: document.text().clone(),
+            password: field.password,
             selection,
             read_only,
             multiline: field.multiline,

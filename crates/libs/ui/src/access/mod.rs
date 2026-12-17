@@ -43,7 +43,8 @@ pub enum Role {
     /// buttons. Assistive technology sets the value with [`Framed::on_set_value`]. Its
     /// elements stay exposed, so the field it is edited with is its child.
     Spinner(RangeValue),
-    ProgressBar(RangeValue),
+    /// A progress bar, with no value while it shows work underway without how much is done.
+    ProgressBar(Option<RangeValue>),
     /// A tab, and whether it is selected.
     Tab(bool),
     /// A set of tabs.
@@ -55,6 +56,8 @@ pub enum Role {
     Edit,
     /// A named group of elements.
     Group,
+    /// A message about the state of the application, such as an [`info_bar`](crate::info_bar).
+    Status,
     /// A button that opens a list to choose from, exposing the chosen item as its value.
     ComboBox,
     /// A link, such as a clickable span of a label.
@@ -117,6 +120,7 @@ impl Role {
                 | Self::List
                 | Self::ListItem(_)
                 | Self::Group
+                | Self::Status
                 | Self::ComboBox
                 | Self::Dialog
                 | Self::ScrollView
@@ -608,7 +612,9 @@ impl AccessTree {
                         });
                     }
                 }
-                if role.atomic() {
+                // A cell of text is read by its name, as a button is, rather than also exposing
+                // the labels that name it.
+                if role.atomic() || role == Role::Cell && only_text(node) {
                     return;
                 }
                 index
@@ -911,6 +917,20 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
         _ if access.is_some_and(|access| access.name.is_some()) => Some(Role::Group),
         _ => None,
     }
+}
+
+/// Whether nothing inside a node would be exposed but labels without links.
+fn only_text(node: &Node) -> bool {
+    node.children.iter().all(|child| {
+        let text = match role(child, Hint::None) {
+            None => true,
+            Some(Role::Text) => {
+                matches!(&child.kind, NodeKind::Label { links, .. } if links.is_empty())
+            }
+            Some(_) => false,
+        };
+        text && only_text(child)
+    })
 }
 
 /// Glyphs from the icon font have no text for a screen reader to read.

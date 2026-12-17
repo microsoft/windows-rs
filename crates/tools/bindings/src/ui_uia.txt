@@ -118,6 +118,7 @@
     Polite
     UIA_IsKeyboardFocusablePropertyId
     UIA_IsOffscreenPropertyId
+    UIA_IsPasswordPropertyId
     UIA_ListControlTypeId
     UIA_ListItemControlTypeId
     UIA_LocalizedControlTypePropertyId
@@ -135,6 +136,7 @@
     UIA_SelectionItemPatternId
     UIA_SliderControlTypeId
     UIA_SpinnerControlTypeId
+    UIA_StatusBarControlTypeId
     UIA_TabControlTypeId
     UIA_TableItemPatternId
     UIA_TablePatternId

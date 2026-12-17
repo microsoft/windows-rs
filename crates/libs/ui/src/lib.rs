@@ -60,11 +60,12 @@ pub use application::{Application, Placement};
 pub use backend::windows::canvas;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
-    Button, CheckBox, ComboBox, Dialog, Expander, MenuBar, MenuItem, ProgressBar, RadioButton,
-    Slider, SortOrder, Table, TableColumn, TableColumns, Tabs, ToggleSwitch, button, check_box,
-    combo_box, context_menu, dialog, expander, menu, menu_bar, menu_item, menu_separator,
-    progress_bar, radio_button, raised, slider, subtle, surface, table, table_column, tabs,
-    toggle_switch,
+    Button, CheckBox, ComboBox, Dialog, Expander, InfoBar, MenuBar, MenuItem, ProgressBar,
+    RadioButton, Severity, Slider, SortOrder, SplitButton, Table, TableColumn, TableColumns, Tabs,
+    ToggleSplitButton, ToggleSwitch, button, check_box, combo_box, context_menu, dialog, expander,
+    info_bar, menu, menu_bar, menu_item, menu_separator, progress_bar, radio_button, raised,
+    slider, split_button, subtle, surface, table, table_column, tabs, toggle_split_button,
+    toggle_switch, wrap_panel,
 };
 pub use element::{
     Align, Drawing, Element, Frame, Framed, Grid, Image, Key, Label, Length, List, Modal, Popup,
@@ -85,6 +86,6 @@ pub use rope::Rope;
 pub use session::{FocusHandle, FocusTarget, TextSelection, TextSession, TextTarget};
 pub use style::{Color, Rgba, Style};
 pub use task::{Background, Task, Timer, background};
-pub use theme::{Metric, Metrics, Palette, Theme};
+pub use theme::{Appearance, Metric, Metrics, Palette, Theme};
 pub use windows_core::Result;
 pub use windows_numerics::{Rect, Vector2};

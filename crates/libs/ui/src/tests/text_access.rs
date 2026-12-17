@@ -6,6 +6,7 @@ fn plain(text: &str) -> AccessText {
         text: text.into(),
         selection: 0..0,
         read_only: false,
+        password: false,
         multiline: false,
         lines: AccessLines::default(),
         stops: Vec::new(),

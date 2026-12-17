@@ -380,6 +380,8 @@ fn assistive_technology_finds_cells_by_row_and_column() {
             assert_eq!(cell.cell, Some((index, column)));
             assert_eq!(tree.table_cell(table.id, index, column), Some(cell.id));
             assert_eq!(tree.table_of(cell.id), Some(table.id));
+            // The labels that name a cell are not exposed again inside it.
+            assert!(cell.children.is_empty());
         }
         assert_eq!(cells[0].name, format!("Item {index}"));
         assert_eq!(cells[1].name, index.to_string());
@@ -1040,7 +1042,7 @@ impl Component for Groups {
                 let row = &built[index];
                 row_columns
                     .tree_row(
-                        row.item,
+                        cx,
                         cx.callback(move |open| GroupsMessage::Expand(index, open)),
                         [
                             label(row.name.clone()),
@@ -1284,4 +1286,47 @@ fn fitting_a_tree_column_includes_the_indent_and_chevron() {
         furthest = furthest.max(name.bounds.right - cell.right);
     }
     assert_eq!(furthest, 0.0);
+}
+
+struct Mixed;
+
+impl Component for Mixed {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let columns = TableColumns::new([
+            table_column("Name", Length::Fill(1.0)),
+            table_column("Action", Length::Fixed(100.0)),
+        ]);
+        let row_columns = columns.clone();
+        let list = cx.list(1, 32.0, move |_, _, _| {
+            row_columns
+                .row([label("Report").into(), Element::from(button("Open"))])
+                .into()
+        });
+        table(&columns, list).into()
+    }
+}
+
+#[test]
+fn cells_of_text_are_read_by_name_and_cells_with_controls_keep_them() {
+    let mut ui = new_ui(Mixed);
+    ui.resize(MAIN, Vector2::new(300.0, 200.0));
+    present(&mut ui);
+    let tree = ui.access(MAIN).unwrap();
+    let cells: Vec<_> = tree
+        .nodes
+        .iter()
+        .filter(|node| node.role == Some(Role::Cell))
+        .collect();
+    assert_eq!(cells.len(), 2);
+    assert_eq!(cells[0].name, "Report");
+    assert!(cells[0].children.is_empty());
+    let [button] = cells[1].children[..] else {
+        panic!()
+    };
+    assert_eq!(tree.nodes[button].role, Some(Role::Button));
+    assert_eq!(tree.nodes[button].name, "Open");
 }

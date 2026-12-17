@@ -5,15 +5,11 @@
 
 mod date;
 mod date_picker;
-mod info_bar;
 mod number_box;
-mod split_button;
 
 use date::Date;
 use date_picker::*;
-use info_bar::*;
 use number_box::*;
-use split_button::*;
 use windows_ui::*;
 
 const MUTE: [&str; 3] = ["For 1 hour", "Until tomorrow", "Until I turn it back on"];
@@ -31,7 +27,7 @@ struct Order {
 enum Message {
     Quantity(NumberBoxMessage),
     Delivery(DatePickerMessage),
-    Notify,
+    Notify(bool),
     Mute(&'static str),
     Place,
     Placed(bool),
@@ -53,8 +49,8 @@ impl Component for Order {
                     .update(message, &mut cx.child(Message::Delivery));
                 self.placed = false;
             }
-            Message::Notify => {
-                self.notify = !self.notify;
+            Message::Notify(notify) => {
+                self.notify = notify;
                 self.muted = None;
             }
             Message::Mute(until) => {
@@ -94,7 +90,7 @@ impl Component for Order {
                     "Notifications muted",
                     until.to_lowercase(),
                 )
-                .action("Unmute", cx.message(Message::Notify)),
+                .action("Unmute", cx.message(Message::Notify(true))),
             );
         }
         if self.placed {
@@ -109,12 +105,12 @@ impl Component for Order {
         }
         let ready = self.delivery.date.is_some() && !past;
         let notify = toggle_split_button(
-            '\u{EA8F}',
-            "Notify me",
             self.notify,
+            "Notify me",
             MUTE.map(|until| menu_item(until).on_click(cx.message(Message::Mute(until)))),
         )
-        .on_toggle(cx.message(Message::Notify));
+        .icon('\u{EA8F}')
+        .on_change(cx.callback(Message::Notify));
         column()
             .padding(24.0)
             .spacing(20.0)
