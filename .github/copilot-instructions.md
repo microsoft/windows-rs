@@ -1124,6 +1124,30 @@ no private knowledge, not feature counts or parity with Reactor:
   discards a queued value, and the worker stops through its own flag. A library channel plus
   `Context::listen` was tried and reverted: it added no guarantee `spawn` and `Task` lack.
 
+Frozen-toolkit run (editor stage 2, Task Manager stage 2, both intent sequences; app code only, no
+toolkit edits). Two toolkit changes are needed, both for the editor:
+
+| Request | Result | Toolkit change needed |
+| --- | --- | --- |
+| Editor line and column status | Built (`Document::position`, O(caret) per message; 10 MB cost unmeasured) | `TextField::on_select` reports a sorted range, so after a backward selection the status shows the far end rather than the caret, where Notepad shows the active end. It needs to report the anchor and caret |
+| Editor wrap off | Not built | `text_area` always wraps and scroll views are vertical; it needs a wrap option and horizontal scrolling of a text area |
+| Two reusable inspector panels | Built: `details::Inspector` is a child component used twice on the Details page (Open, then Compare from the context menu), with its own tasks, focus through a `FocusHandle`, and messages routed by process id. `inspector_panels_keep_their_own_focus_and_layout` | None |
+| Editor intent sequence | `a_close_requested_during_a_failing_save_keeps_the_latest_edits`: the close waits for the save and is dropped when it fails. Undo is the field's own and is modeled as the edit it reports | None |
+| Task Manager intent sequence | `a_menu_command_targets_the_process_selected_before_a_snapshot`: the menu's Details opens the process selected before a re-sort and a snapshot that moves its row | None |
+
+Obligations the panels added (application rules; forgetting one gives no error):
+
+- `Component::view` takes no inputs, so a child that shows parent data copies it into its state:
+  the page pushes each snapshot's process into every panel (`Inspector::snapshot`) and sets its
+  layout (`wide`). Forgetting shows stale data.
+- A child cannot remove itself. Its Close message is routed to the parent by the `Context::child`
+  map, and the child's `update` keeps an arm it never receives.
+- Repeated children need a `key` on their wrapper, or closing the first panel gives the second the
+  first's retained state (scroll offset). Not covered by a test.
+- `ViewContext::child`'s state closure must be written in the call: bound to a `let` first, Rust
+  does not infer that the returned borrow comes from the argument (a compile error).
+- Automation ids repeat across panels, so each panel's Close button is named after its process.
+
 Roadmap:
 
 | Milestone | Status |
@@ -1132,14 +1156,14 @@ Roadmap:
 | Samples: Contacts comparison, gallery, Task Manager Performance and Processes pages (parity with Reactor, under review), editor stages 1 and 3 (one reliable file; tabs over app-owned `TextSession`s) | Done; editor live check pending |
 | Producers (MaxCPU): latest-value delivery from workers, one message per turn, shutdown that stops the worker | Done app-side; no library API |
 | Q1, custom elements: can apps build controls with the crate's freedom from a closed set of building blocks, or do they need an element seam (layout, paint, hit testing, input, accessibility)? Study GPUI `Element`, iced widgets, and egui | Pointer and keys done: the Task Manager chart's hover readout and zoom (Ctrl+wheel, +/-) are app code over `on_hover`, `on_ctrl_wheel`, and a focusable stack. Layout done: `panel` with an app `Layout` (the gallery's wrapping chips). Accessibility done: patterns follow the role and public hooks (`role`, `expanded`, `value`, `on_set_value`, `on_click`), and `tests/access.rs` drives an app-built rating, switch, and disclosure through UIA actions. No element trait is needed so far; the remaining limits are the closed role set, listed in the review table for Q3 |
-| Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. No sample uses handles yet |
+| Q2, scoped ids: element ids scoped by child path so instances of one child component get distinct ids, tested with two inspector panels | Done as `FocusHandle` instead of path scopes (see the extensibility decisions); `tests/focus.rs` declares one search box twice and each refocuses and edits its own field. The Task Manager inspector panels use them |
 | Q3, control options audit: build NumberBox, DatePicker, ToggleSplitButton, and InfoBar outside the crate; keep, generalize, or move each control-specific option on the building blocks | Controls built in `crates/samples/ui/controls`, needing `Stack::on_focus`, `Popup::open`, status roles, `Role::Spinner`, and `Framed::live` (see the extensibility decisions). None used the control-specific options in the review table, and Theming did not need them, so those stay until a second user. Gaps left: per-corner radii and clipping to a rounded outline (split button parts round all corners), a label weight builder (bold needs a span), spin buttons inside a text field's chrome (the number box puts them beside it, since a field cannot hold adornments; a composition gap that Theming did not address). Testing without a window is the `testing` harness (next row) |
 | Component test harness: `windows_ui::testing` for app tests, clicks checked against covers, virtual time | Done; the controls sample's NumberBox, DatePicker, and Order tests use it, and `tests/harness.rs` covers covers and time |
 | Window constraints and top-most (MaxCPU): minimum client size, fixed height, no minimize, top-most changes without activation, declared and applied before show | Done (Acrylic not ported) |
 | Accessibility evaluation: offscreen line navigation, `TextChanged` without Value events, scalar vs cluster character units, virtualized rows | Planned |
 | M11c remainder: table keyboard and UIA column resize, shadows, access keys | Done (keyboard fit-to-content not built) |
-| Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | In progress |
-| Task Manager stage 2: two reusable inspector panels (Q2) | Planned (chart hover and zoom done) |
+| Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | Line and column done; wrap off and the caret's column after a backward selection need toolkit changes (frozen-toolkit run); stage 4 measurements pending a quiet machine |
+| Task Manager stage 2: two reusable inspector panels (Q2) | Done without toolkit edits (frozen-toolkit run) |
 | Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, public recipes (`raised`, `subtle`, `surface`), Task Manager `--dense` with screenshots in both styles, live `test-ui` and screenshots of the controls sample and gallery menus after the recipes, an independent review (one fix: invalid body font size). `tests/themes.rs` keeps an open popup's focus, placement, hit targets, and UIA bounds across a switch. Roles cost nothing measurable: a headless stock grid (4900 labels, 10% change per update, release, WARP, quiet machine, 4 interleaved runs of 300 updates) prepares in 3.10-3.19 ms median against 3.02-3.17 before theming, and paints in 8.9-9.0 ms on both. The remaining fixed chrome (scrollbars, focus rings, list indicators) waits for an app that needs it | Done |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |
@@ -1202,7 +1226,7 @@ Public API review (open; propose before changing public or UIA contracts):
 | Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, and `TableRow` (`controls/tabs.rs`, the Task Manager page list) | Derive one from the other; decide in Q3 |
 | Control-specific options on building blocks: `Stack::fit_group`, `expands_row`, `Drag::fit`, `List::tree`, `List::header`, `Roving::Menus`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3 |
 | `on_set_value` is on every frame but only range roles use it | Keep on frames: Slider and Spinner both use it, and a settable text value outside text fields would too |
-| Multiple windows and modal dialogs are used only by `test-ui` fixtures, not by a sample | Task Manager inspector panels (Q2) exercise them |
+| Multiple windows are used only by `test-ui` fixtures, not by a sample (modal dialogs are used by the editor and Task Manager) | Keep; the inspector panels share one window, so a sample with a second window is still needed |
 | `Role` is a closed enum and patterns derive from it: an app cannot expose a control type the crate lacks (ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as controls need them; Q3 added only Spinner (split buttons are composites, calendar days are buttons named by their date) |
 | Roving focus is a `Stack` option, so an app container gets it only inside a roving stack (the gallery wraps its chip panel in one) | Keep unless a second app container needs it; then move roving to `Frame` |
 | Roving arrows move in declaration order, so Up and Down in wrapped chips do not move between lines | Spatial navigation from submitted bounds, if a wrap or grid of items needs it |

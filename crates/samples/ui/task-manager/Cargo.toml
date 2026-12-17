@@ -12,6 +12,9 @@ windows-core = { workspace = true }
 windows-text = { workspace = true }
 windows-ui = { workspace = true, features = ["accessibility"] }
 
+[dev-dependencies]
+windows-ui = { workspace = true, features = ["testing"] }
+
 [build-dependencies]
 windows-bindgen = { workspace = true }
 

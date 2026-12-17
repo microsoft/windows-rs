@@ -19,7 +19,7 @@ mod bindings {
     include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 }
 
-use details::Details;
+use details::Inspector;
 use model::{Arrangement, Column, Model, ProcessId, Selection, Snapshot};
 use performance::{CpuView, Metric};
 use source::Source;
@@ -119,8 +119,12 @@ enum Message {
     Zoom(f32),
     /// Shows the selected process on the Details page.
     Open,
-    Identity(ProcessId, std::result::Result<inspect::Identity, String>),
-    Counters(ProcessId, std::result::Result<inspect::Counters, String>),
+    /// Shows the selected process beside the one on the Details page.
+    Compare,
+    /// A message for the panel inspecting a process.
+    Inspector(ProcessId, details::Message),
+    /// Closes the panel inspecting a process.
+    Close(ProcessId),
     /// Asks to end the selected process, or with its descendants.
     End(bool),
     Confirm,
@@ -159,7 +163,8 @@ struct TaskManager {
     widths: [Length; Column::ALL.len()],
     /// Whether processes are read from this machine.
     live: bool,
-    details: Option<Details>,
+    /// The panels on the Details page, at most two.
+    inspectors: Vec<Inspector>,
     pending: Option<Pending>,
     /// Processes that could not be ended.
     failures: Option<String>,
@@ -214,12 +219,10 @@ impl Component for TaskManager {
                     None => Ok(false),
                 }) {
                     Ok(true) => {
-                        if self.page == Page::Details
-                            && self.live
-                            && let Some(details) = &mut self.details
-                            && self.model.processes.contains_key(&details.id)
-                        {
-                            details.refresh(cx);
+                        let refresh = self.page == Page::Details;
+                        for inspector in &mut self.inspectors {
+                            let process = self.model.processes.get(&inspector.id);
+                            inspector.snapshot(process, refresh, &cx.child(route(inspector.id)));
                         }
                         if !self.paused {
                             self.acquire(self.interval, cx);
@@ -249,22 +252,34 @@ impl Component for TaskManager {
             Message::ShowColumn(column, shown) => self.model.show_column(column, shown),
             Message::Arrange(index) => self.model.arrange(Arrangement::ALL[index]),
             Message::Filter(text) => self.model.set_filter(text),
-            Message::Open => {
-                if let Some(process) = self.model.selected_process() {
-                    if self.details.as_ref().map(|details| details.id) != Some(process.id) {
-                        self.details = Some(Details::new(process, self.live, cx));
+            message @ (Message::Open | Message::Compare) => {
+                let Some(process) = self.model.selected_process() else {
+                    return;
+                };
+                let id = process.id;
+                if !self.inspectors.iter().any(|inspector| inspector.id == id) {
+                    let inspector = Inspector::new(process, self.live, &cx.child(route(id)));
+                    if matches!(message, Message::Compare) {
+                        self.inspectors.truncate(1);
+                        self.inspectors.push(inspector);
+                    } else {
+                        self.inspectors = vec![inspector];
                     }
-                    self.page = Page::Details;
+                }
+                self.arrange_inspectors();
+                self.page = Page::Details;
+                self.focus_inspector(id, cx);
+            }
+            Message::Inspector(id, message) => {
+                if let Some(inspector) = self.inspectors.iter_mut().find(|i| i.id == id) {
+                    inspector.update(message, &mut cx.child(route(id)));
                 }
             }
-            Message::Identity(id, result) => {
-                if let Some(details) = &mut self.details {
-                    details.identity(id, result);
-                }
-            }
-            Message::Counters(id, result) => {
-                if let Some(details) = &mut self.details {
-                    details.counters(id, result);
+            Message::Close(id) => {
+                self.inspectors.retain(|inspector| inspector.id != id);
+                self.arrange_inspectors();
+                if let Some(remaining) = self.inspectors.first() {
+                    self.focus_inspector(remaining.id, cx);
                 }
             }
             Message::End(tree) => {
@@ -313,9 +328,15 @@ impl Component for TaskManager {
                 Page::Processes => ("Processes", format!("{}", self.model.processes.len())),
                 Page::Details => (
                     "Details",
-                    self.details
-                        .as_ref()
-                        .map_or_else(|| "--".into(), |details| details.name.clone()),
+                    if self.inspectors.is_empty() {
+                        "--".into()
+                    } else {
+                        self.inspectors
+                            .iter()
+                            .map(|inspector| inspector.name.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    },
                 ),
                 Page::Performance(metric) => (metric.label(), metric.summary(history)),
             };
@@ -404,6 +425,11 @@ impl Component for TaskManager {
                     &self.model,
                     &self.widths,
                     self.live,
+                    &self
+                        .inspectors
+                        .iter()
+                        .map(|inspector| inspector.id)
+                        .collect::<Vec<_>>(),
                     cx,
                 )),
             Page::Details => column()
@@ -411,14 +437,27 @@ impl Component for TaskManager {
                 .spacing(8.0)
                 .child(label("Details").size(windows_ui::Metric::TitleFontSize))
                 .child(toolbar)
-                .child(details::page(
-                    self.details.as_ref(),
-                    self.details
-                        .as_ref()
-                        .and_then(|details| self.model.processes.get(&details.id))
-                        .map(|process| &**process),
-                    self.live,
-                )),
+                .child(if self.inspectors.is_empty() {
+                    details::empty()
+                } else {
+                    row()
+                        .spacing(32.0)
+                        .width(Length::Fill(1.0))
+                        .height(Length::Fill(1.0))
+                        .children(self.inspectors.iter().map(|inspector| {
+                            let id = inspector.id;
+                            let mut cx = cx.child(
+                                move |tm: &Self| tm.inspectors.iter().find(|i| i.id == id).unwrap(),
+                                route(id),
+                            );
+                            column()
+                                .key(inspector.key)
+                                .width(Length::Fill(1.0))
+                                .height(Length::Fill(1.0))
+                                .child(inspector.view(&mut cx))
+                        }))
+                        .into()
+                }),
             Page::Performance(metric) => self.performance(metric, toolbar, cx),
         };
         let content = content
@@ -495,7 +534,64 @@ fn end(model: &Model, targets: &[ProcessId]) -> Option<String> {
     (!failures.is_empty()).then(|| failures.join("\n"))
 }
 
+/// Routes a panel's messages to the page, by process rather than position, since the panels
+/// can change while its tasks run.
+fn route(id: ProcessId) -> impl Fn(details::Message) -> Message {
+    move |message| match message {
+        details::Message::Close => Message::Close(id),
+        message => Message::Inspector(id, message),
+    }
+}
+
 impl TaskManager {
+    fn new(options: &Options, source: Source, theme: Theme) -> Self {
+        // The chart's labels are drawn on a canvas, so they take the theme's caption font directly.
+        let format = TextFormat::new(theme.metrics.font_family, theme.metrics.caption_font_size)
+            .with_word_wrapping(WordWrapping::NoWrap)
+            .with_trimming(Trimming::Character);
+        Self {
+            model: Model::default(),
+            source: Arc::new(Mutex::new(source)),
+            sampling: None,
+            reading: Rc::default(),
+            interval: options.interval,
+            exit: options.exit,
+            paused: false,
+            finished: false,
+            error: None,
+            failed: Rc::default(),
+            page: if options.processes {
+                Page::Processes
+            } else {
+                Page::Performance(Metric::Cpu)
+            },
+            cpu_view: options.cpu_view,
+            span: model::HISTORY_SECONDS as f64,
+            hover: None,
+            widths: processes::widths(),
+            live: options.live(),
+            inspectors: Vec::new(),
+            pending: None,
+            failures: None,
+            format: Rc::new(format),
+            theme,
+        }
+    }
+
+    /// Two panels side by side each lay out their sections in one column.
+    fn arrange_inspectors(&mut self) {
+        let wide = self.inspectors.len() == 1;
+        for inspector in &mut self.inspectors {
+            inspector.wide = wide;
+        }
+    }
+
+    fn focus_inspector(&self, id: ProcessId, cx: &Context<Self>) {
+        if let Some(inspector) = self.inspectors.iter().find(|i| i.id == id) {
+            inspector.focus(&cx.child(route(id)));
+        }
+    }
+
     fn performance(&self, metric: Metric, toolbar: Stack, cx: &ViewContext<Self>) -> Stack {
         let history = &self.model.history;
         let caption = |text: &str| {
@@ -579,45 +675,16 @@ fn main() -> Result<()> {
         Err(error) => fail(&error),
     };
     let source = Source::open(&options).unwrap_or_else(|error| fail(&error));
-    let failed = Rc::new(Cell::new(false));
     let theme = if options.dense {
         dense_theme()
     } else {
         Theme::FLUENT
     };
-    // The chart's labels are drawn on a canvas, so they take the theme's caption font directly.
-    let format = TextFormat::new(theme.metrics.font_family, theme.metrics.caption_font_size)
-        .with_word_wrapping(WordWrapping::NoWrap)
-        .with_trimming(Trimming::Character);
+    let task_manager = TaskManager::new(&options, source, theme);
+    let failed = Rc::clone(&task_manager.failed);
     Application::new("Task Manager")
         .size(960.0, 640.0)
-        .run(TaskManager {
-            model: Model::default(),
-            source: Arc::new(Mutex::new(source)),
-            sampling: None,
-            reading: Rc::default(),
-            interval: options.interval,
-            exit: options.exit,
-            paused: false,
-            finished: false,
-            error: None,
-            failed: Rc::clone(&failed),
-            page: if options.processes {
-                Page::Processes
-            } else {
-                Page::Performance(Metric::Cpu)
-            },
-            cpu_view: options.cpu_view,
-            span: model::HISTORY_SECONDS as f64,
-            hover: None,
-            widths: processes::widths(),
-            live: options.live(),
-            details: None,
-            pending: None,
-            failures: None,
-            format: Rc::new(format),
-            theme,
-        })?;
+        .run(task_manager)?;
     if failed.get() {
         std::process::exit(1);
     }
@@ -658,4 +725,109 @@ fn dense_theme() -> Theme {
 fn fail(error: &str) -> ! {
     eprintln!("{error}");
     std::process::exit(2);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use model::{Column, Item};
+    use windows_ui::testing::*;
+
+    fn demo() -> Harness<TaskManager> {
+        let options =
+            Options::parse(["--demo", "--processes"].map(String::from).into_iter()).unwrap();
+        let source = Source::open(&options).unwrap();
+        let mut harness =
+            Harness::new(TaskManager::new(&options, source, Theme::FLUENT)).size(1200.0, 800.0);
+        harness.wait_until(Duration::from_secs(10), |tm| !tm.model.processes.is_empty());
+        harness
+    }
+
+    /// Selects the `nth` process row and returns its name.
+    fn select(harness: &mut Harness<TaskManager>, nth: usize) -> String {
+        let (selection, name) = harness
+            .component()
+            .model
+            .rows
+            .iter()
+            .filter_map(|row| match &row.item {
+                Item::Process(process) => Some((row.item.selection(), process.name.clone())),
+                Item::Group(_) => None,
+            })
+            .nth(nth)
+            .unwrap();
+        harness.send(Message::Select(selection));
+        name
+    }
+
+    fn focused(harness: &Harness<TaskManager>) -> String {
+        harness.focused().unwrap().name().to_string()
+    }
+
+    #[test]
+    fn inspector_panels_keep_their_own_focus_and_layout() {
+        let mut harness = demo();
+        let first = select(&mut harness, 0);
+        harness.send(Message::Open);
+        assert_eq!(focused(&harness), format!("Close {first}"));
+        assert!(harness.component().inspectors[0].wide);
+
+        let second = select(&mut harness, 1);
+        assert_ne!(first, second);
+        harness.send(Message::Compare);
+        let names: Vec<_> = harness
+            .component()
+            .inspectors
+            .iter()
+            .map(|i| &i.name)
+            .collect();
+        assert_eq!(names, [&first, &second]);
+        assert!(harness.component().inspectors.iter().all(|i| !i.wide));
+        assert_eq!(focused(&harness), format!("Close {second}"));
+
+        harness.click(Query::name(&format!("Close {first}")));
+        let names: Vec<_> = harness
+            .component()
+            .inspectors
+            .iter()
+            .map(|i| &i.name)
+            .collect();
+        assert_eq!(names, [&second]);
+        assert!(harness.component().inspectors[0].wide);
+        assert_eq!(focused(&harness), format!("Close {second}"));
+    }
+
+    /// Select, re-sort, open the context menu, take a snapshot that reorders the rows, then
+    /// invoke: the command acts on the process that was selected.
+    #[test]
+    fn a_menu_command_targets_the_process_selected_before_a_snapshot() {
+        let mut harness = demo();
+        let rows = &harness.component().model.rows;
+        let named = |name: &str| {
+            rows.iter()
+                .filter(|row| matches!(&row.item, Item::Process(p) if p.name == name))
+                .count()
+        };
+        let (selection, target, name) = rows
+            .iter()
+            .find_map(|row| match &row.item {
+                Item::Process(process) if named(&process.name) == 1 => {
+                    Some((row.item.selection(), process.id, process.name.clone()))
+                }
+                _ => None,
+            })
+            .unwrap();
+        harness.send(Message::Select(selection));
+        harness.send(Message::Sort(Column::Cpu));
+        let before = harness.component().model.selected_row();
+        harness.right_click(Query::role(Role::Cell).and(Query::name(&name)));
+        let points = harness.component().model.history.points.len();
+        harness.advance(Duration::from_secs(1));
+        harness.wait_until(Duration::from_secs(10), |tm| {
+            tm.model.history.points.len() > points
+        });
+        assert_ne!(harness.component().model.selected_row(), before);
+        harness.click(Query::name("Details").and(Query::role(Role::MenuItem(None))));
+        assert_eq!(harness.component().inspectors[0].id, target);
+    }
 }

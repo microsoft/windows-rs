@@ -1,67 +1,87 @@
 use crate::inspect::{self, Counters, Identity};
 use crate::model::{Process, ProcessId};
-use crate::{Message, TaskManager};
+use std::rc::Rc;
 use std::result::Result;
 use windows_ui::*;
 
-/// The process shown on the Details page and what has been read about it. Identity is read
-/// once; counters are read again after each snapshot while the page is shown, so pausing also
-/// pauses them. Nothing is read during demo or replay.
-pub struct Details {
+/// A panel showing one process and what has been read about it. The Details page shows one, or
+/// two side by side to compare. Identity is read once; counters are read again after each
+/// snapshot while the page is shown, so pausing also pauses them. Nothing is read during demo or
+/// replay.
+pub struct Inspector {
     pub id: ProcessId,
+    /// The process's row key, which also identifies its panel.
+    pub key: u64,
     pub name: String,
+    live: bool,
+    /// The process in the latest snapshot, or `None` once it has exited.
+    process: Option<Rc<Process>>,
+    /// Lays the sections out in two columns rather than one.
+    pub wide: bool,
     identity: Option<Result<Identity, String>>,
     counters: Option<Result<Counters, String>>,
     previous: Option<Counters>,
     identity_task: Option<Task>,
     counters_task: Option<Task>,
+    /// Finds this panel for focus requests; every panel has the same element ids.
+    handle: FocusHandle,
 }
 
-impl Details {
-    pub fn new(process: &Process, live: bool, cx: &Context<TaskManager>) -> Self {
+pub enum Message {
+    Identity(Result<Identity, String>),
+    Counters(Result<Counters, String>),
+    /// Asks the page to close the panel. The page routes it to itself; a panel cannot remove
+    /// itself.
+    Close,
+}
+
+impl Inspector {
+    pub fn new(process: &Rc<Process>, live: bool, cx: &Context<Self>) -> Self {
         let id = process.id;
-        let mut details = Self {
+        let mut inspector = Self {
             id,
+            key: process.key,
             name: process.name.clone(),
+            live,
+            process: Some(Rc::clone(process)),
+            wide: true,
             identity: None,
             counters: None,
             previous: None,
             identity_task: None,
             counters_task: None,
+            handle: FocusHandle::new(),
         };
         if live {
-            details.identity_task = Some(cx.spawn(async move {
-                Message::Identity(id, background(move || inspect::identity(id)).await)
+            inspector.identity_task = Some(cx.spawn(async move {
+                Message::Identity(background(move || inspect::identity(id)).await)
             }));
-            details.refresh(cx);
+            inspector.refresh(cx);
         }
-        details
+        inspector
+    }
+
+    /// Moves focus into this panel.
+    pub fn focus(&self, cx: &Context<Self>) {
+        cx.focus(&self.handle);
+    }
+
+    /// Takes the process from a new snapshot, `None` if it has exited, and reads the counters
+    /// again if `refresh` and it is still running.
+    pub fn snapshot(&mut self, process: Option<&Rc<Process>>, refresh: bool, cx: &Context<Self>) {
+        self.process = process.cloned();
+        if refresh && self.live && self.process.is_some() {
+            self.refresh(cx);
+        }
     }
 
     /// Reads the counters again unless a read is in progress.
-    pub fn refresh(&mut self, cx: &Context<TaskManager>) {
+    fn refresh(&mut self, cx: &Context<Self>) {
         if self.counters_task.is_none() {
             let id = self.id;
             self.counters_task = Some(cx.spawn(async move {
-                Message::Counters(id, background(move || inspect::counters(id)).await)
+                Message::Counters(background(move || inspect::counters(id)).await)
             }));
-        }
-    }
-
-    pub fn identity(&mut self, id: ProcessId, result: Result<Identity, String>) {
-        if id == self.id {
-            self.identity_task = None;
-            self.identity = Some(result);
-        }
-    }
-
-    pub fn counters(&mut self, id: ProcessId, result: Result<Counters, String>) {
-        if id == self.id {
-            self.counters_task = None;
-            if let Some(Ok(previous)) = self.counters.take() {
-                self.previous = Some(previous);
-            }
-            self.counters = Some(result);
         }
     }
 
@@ -187,68 +207,93 @@ impl Details {
     }
 }
 
-/// The Details page: the inspected process, or how to choose one. `process` is the inspected
-/// process in the latest snapshot, if it is still running.
-pub fn page(details: Option<&Details>, process: Option<&Process>, live: bool) -> Element {
-    let body: Element = match (details, process) {
-        (None, _) => label("Open a process on the Processes page to see its details.")
-            .wrap()
-            .into(),
-        (Some(details), None) => label(format!(
-            "{} (PID {}) has exited.",
-            details.name, details.id.pid
-        ))
-        .wrap()
-        .into(),
-        (Some(details), Some(process)) => {
-            let mut header = column()
-                .spacing(4.0)
-                .child(label(&process.name).size(Metric::SubtitleFontSize))
-                .child(
-                    label(format!(
-                        "PID {}  Parent PID {}",
-                        process.id.pid, process.parent_pid
-                    ))
-                    .color(Color::TextSecondary),
-                );
-            if let Some(reason) = &process.unavailable {
-                header = header.child(label(reason).wrap());
+impl Component for Inspector {
+    type Message = Message;
+
+    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+        match message {
+            Message::Identity(result) => {
+                self.identity_task = None;
+                self.identity = Some(result);
             }
-            let unavailable = if !live {
-                Some("Live details are not queried during demo or replay.".to_string())
-            } else {
-                None
-            };
-            let (left, right) = if let Some(status) = unavailable {
-                (
-                    vec![section(
-                        "Snapshot",
-                        vec![
-                            ("Status", status),
-                            ("CPU usage", cpu(process)),
-                            (
-                                "Working set",
-                                process.working_set.map_or_else(|| "--".into(), bytes),
-                            ),
-                            (
-                                "Private bytes",
-                                process.private_bytes.map_or_else(|| "--".into(), bytes),
-                            ),
-                            ("Threads", count(u64::from(process.threads))),
-                        ],
-                    )],
-                    vec![],
-                )
-            } else {
-                let mut counters = details.counter_sections(process).into_iter();
-                let mut left = vec![details.identity_section()];
-                left.extend(counters.next());
-                (left, counters.collect())
-            };
-            column()
-                .spacing(24.0)
-                .child(header)
-                .child(
+            Message::Counters(result) => {
+                self.counters_task = None;
+                if let Some(Ok(previous)) = self.counters.take() {
+                    self.previous = Some(previous);
+                }
+                self.counters = Some(result);
+            }
+            Message::Close => {}
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let close = button("Close")
+            .name(format!("Close {}", self.name))
+            .on_click(cx.callback(|()| Message::Close));
+        let body: Element = match &self.process {
+            None => column()
+                .spacing(12.0)
+                .child(label(format!("{} (PID {}) has exited.", self.name, self.id.pid)).wrap())
+                .child(close)
+                .into(),
+            Some(process) => {
+                let mut header = column()
+                    .spacing(4.0)
+                    .child(
+                        row()
+                            .spacing(8.0)
+                            .align(Align::Center)
+                            .child(
+                                label(&process.name)
+                                    .size(Metric::SubtitleFontSize)
+                                    .ellipsis()
+                                    .width(Length::Fill(1.0)),
+                            )
+                            .child(close),
+                    )
+                    .child(
+                        label(format!(
+                            "PID {}  Parent PID {}",
+                            process.id.pid, process.parent_pid
+                        ))
+                        .color(Color::TextSecondary),
+                    );
+                if let Some(reason) = &process.unavailable {
+                    header = header.child(label(reason).wrap());
+                }
+                let unavailable = if !self.live {
+                    Some("Live details are not queried during demo or replay.".to_string())
+                } else {
+                    None
+                };
+                let (left, right) = if let Some(status) = unavailable {
+                    (
+                        vec![section(
+                            "Snapshot",
+                            vec![
+                                ("Status", status),
+                                ("CPU usage", cpu(process)),
+                                (
+                                    "Working set",
+                                    process.working_set.map_or_else(|| "--".into(), bytes),
+                                ),
+                                (
+                                    "Private bytes",
+                                    process.private_bytes.map_or_else(|| "--".into(), bytes),
+                                ),
+                                ("Threads", count(u64::from(process.threads))),
+                            ],
+                        )],
+                        vec![],
+                    )
+                } else {
+                    let mut counters = self.counter_sections(process).into_iter();
+                    let mut left = vec![self.identity_section()];
+                    left.extend(counters.next());
+                    (left, counters.collect())
+                };
+                let sections: Element = if self.wide {
                     row()
                         .spacing(32.0)
                         .child(
@@ -262,14 +307,26 @@ pub fn page(details: Option<&Details>, process: Option<&Process>, live: bool) ->
                                 .width(Length::Fill(1.0))
                                 .spacing(24.0)
                                 .children(right),
-                        ),
-                )
-                .into()
-        }
-    };
-    scroll_view(body)
-        .width(Length::Fill(1.0))
-        .height(Length::Fill(1.0))
+                        )
+                        .into()
+                } else {
+                    column().spacing(24.0).children(left).children(right).into()
+                };
+                column().spacing(24.0).child(header).child(sections).into()
+            }
+        };
+        scroll_view(body)
+            .focus_handle(&self.handle)
+            .width(Length::Fill(1.0))
+            .height(Length::Fill(1.0))
+            .into()
+    }
+}
+
+/// Shown on the Details page when no process is inspected.
+pub fn empty() -> Element {
+    label("Open a process on the Processes page to see its details.")
+        .wrap()
         .into()
 }
 

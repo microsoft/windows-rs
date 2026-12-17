@@ -1,4 +1,4 @@
-use crate::model::{Column, Item, Model, Row};
+use crate::model::{Column, Item, Model, ProcessId, Row};
 use crate::{Message, TaskManager};
 use std::rc::Rc;
 use windows_ui::*;
@@ -69,6 +69,7 @@ pub fn table_view(
     model: &Model,
     widths: &[Length; Column::ALL.len()],
     live: bool,
+    inspected: &[ProcessId],
     cx: &ViewContext<TaskManager>,
 ) -> Element {
     let columns = columns(model, widths);
@@ -131,8 +132,10 @@ pub fn table_view(
     if let Some(sorted) = sorted {
         table = table.sorted(sorted, order);
     }
-    let process = model.selected_process().is_some();
+    let selected = model.selected_process().map(|process| process.id);
+    let process = selected.is_some();
     let end = process && live;
+    let compare = selected.is_some_and(|id| !inspected.is_empty() && !inspected.contains(&id));
     context_menu(
         table,
         [
@@ -140,6 +143,9 @@ pub fn table_view(
                 .shortcut("Enter")
                 .enabled(process)
                 .on_click(cx.callback(move |()| Message::Open)),
+            menu_item("Compare with details")
+                .enabled(compare)
+                .on_click(cx.callback(move |()| Message::Compare)),
             menu_separator(),
             menu_item("End task")
                 .shortcut("Delete")
