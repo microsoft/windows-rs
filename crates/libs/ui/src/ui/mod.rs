@@ -458,6 +458,12 @@ impl<C: Component> Ui<C> {
         }
     }
 
+    /// A declared window's client size in device-independent pixels and its scale.
+    pub fn metrics(&self, id: WindowId) -> Option<(Vector2, f32)> {
+        let window = &self.windows[self.find(id)?];
+        Some((window.size, window.scale))
+    }
+
     /// Sets the device pixels per device-independent pixel, which layout rounds bounds to.
     pub fn set_scale(&mut self, id: WindowId, scale: f32) {
         let Some(w) = self.find(id) else {

@@ -28,13 +28,13 @@ pub(crate) use host::run;
 pub(crate) use host::{Clicks, virtual_key};
 
 /// Paints frames into an offscreen target on a WARP device, for [`testing`](crate::testing).
-#[cfg(feature = "testing")]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) struct Offscreen {
     device: GpuDevice,
     images: Images,
 }
 
-#[cfg(feature = "testing")]
+#[cfg(any(test, feature = "testing"))]
 impl Offscreen {
     pub fn new() -> Result<Self> {
         Ok(Self {

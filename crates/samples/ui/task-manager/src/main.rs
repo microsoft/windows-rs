@@ -786,9 +786,9 @@ mod tests {
             .component()
             .inspectors
             .iter()
-            .map(|i| &i.name)
+            .map(|i| i.name.clone())
             .collect();
-        assert_eq!(names, [&first, &second]);
+        assert_eq!(names, [first.as_str(), second.as_str()]);
         assert!(harness.component().inspectors.iter().all(|i| !i.wide));
         assert_eq!(focused(&harness), format!("Close {second}"));
 
@@ -797,9 +797,9 @@ mod tests {
             .component()
             .inspectors
             .iter()
-            .map(|i| &i.name)
+            .map(|i| i.name.clone())
             .collect();
-        assert_eq!(names, [&second]);
+        assert_eq!(names, [second.as_str()]);
         assert!(harness.component().inspectors[0].wide);
         assert_eq!(focused(&harness), format!("Close {second}"));
     }
@@ -809,21 +809,22 @@ mod tests {
     #[test]
     fn a_menu_command_targets_the_process_selected_before_a_snapshot() {
         let mut harness = demo();
-        let rows = &harness.component().model.rows;
-        let named = |name: &str| {
+        let (selection, target, name) = {
+            let rows = &harness.component().model.rows;
+            let named = |name: &str| {
+                rows.iter()
+                    .filter(|row| matches!(&row.item, Item::Process(p) if p.name == name))
+                    .count()
+            };
             rows.iter()
-                .filter(|row| matches!(&row.item, Item::Process(p) if p.name == name))
-                .count()
+                .find_map(|row| match &row.item {
+                    Item::Process(process) if named(&process.name) == 1 => {
+                        Some((row.item.selection(), process.id, process.name.clone()))
+                    }
+                    _ => None,
+                })
+                .unwrap()
         };
-        let (selection, target, name) = rows
-            .iter()
-            .find_map(|row| match &row.item {
-                Item::Process(process) if named(&process.name) == 1 => {
-                    Some((row.item.selection(), process.id, process.name.clone()))
-                }
-                _ => None,
-            })
-            .unwrap();
         harness.send(Message::Select(selection));
         harness.send(Message::Sort(Column::Cpu));
         let before = harness.component().model.selected_row();

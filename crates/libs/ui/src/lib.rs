@@ -8,6 +8,7 @@ mod backend;
 mod component;
 mod controls;
 mod document;
+mod driver;
 mod element;
 mod field;
 mod file;
@@ -33,6 +34,8 @@ use access::*;
 use backend::*;
 use component::*;
 use document::*;
+#[cfg(windows)]
+use driver::{Drawn, Driver, Next, Platform, Shell, WindowSpec};
 use element::*;
 use field::*;
 use file::*;
@@ -53,7 +56,6 @@ use std::time::{Duration, Instant};
 use style::*;
 use task::*;
 use tree::*;
-#[cfg(windows)]
 use ui::*;
 
 pub use access::{Politeness, RangeValue, Role};

@@ -514,9 +514,11 @@ mod tests {
         );
         assert!(harness.component().game.tableau[4].is_empty());
         harness.drag(Query::name(&two.name()), Query::name(&ace.name()));
-        let game = &harness.component().game;
-        assert_eq!(game.foundations[1], vec![ace, two]);
-        assert!(game.waste.is_empty());
+        {
+            let game = &harness.component().game;
+            assert_eq!(game.foundations[1], vec![ace, two]);
+            assert!(game.waste.is_empty());
+        }
 
         harness.drag(Query::name(&two.name()), Query::name(&three.name()));
         let game = &harness.component().game;
@@ -929,16 +931,18 @@ mod tests {
 
         // Most of the eight is under the seven, so the press lands on the strip that shows.
         harness.click(Query::name("8 of clubs"));
-        let game = &harness.component().game;
-        assert_eq!(game.tableau[0], vec![card(9, Suit::Diamonds)]);
-        assert_eq!(
-            game.tableau[1],
-            vec![
-                card(9, Suit::Hearts),
-                card(8, Suit::Clubs),
-                card(7, Suit::Hearts)
-            ]
-        );
+        {
+            let game = &harness.component().game;
+            assert_eq!(game.tableau[0], vec![card(9, Suit::Diamonds)]);
+            assert_eq!(
+                game.tableau[1],
+                vec![
+                    card(9, Suit::Hearts),
+                    card(8, Suit::Clubs),
+                    card(7, Suit::Hearts)
+                ]
+            );
+        }
 
         // The seven is drawn over the eight, so a press on it moves the seven alone.
         harness.click(Query::name("7 of hearts"));

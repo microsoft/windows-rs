@@ -874,9 +874,9 @@ Window rules that keep #5440-class failures out (implemented in M11a; keep them)
   independent top-level window. System file dialogs are the exception: the OS owns them, on their
   own thread.
 - Nested modal loops in application code (a message box, a native dialog, a nested
-  `Application::run`) do not reenter it. While application code runs (`HostCell::busy` in
-  `backend/windows/host.rs`), `receive` answers what each message needs now (default processing
-  for messages that need the host, such as `WM_GETOBJECT`; DPI rectangles) and queues its input.
+  `Application::run`) do not reenter it. Application code runs with the turn driver borrowed
+  (`Shell` in `driver.rs`), so `receive` answers what each message needs now (default processing
+  for messages that need the driver, such as `WM_GETOBJECT`; DPI rectangles) and queues its input.
   Once the code returns, the queue is applied in order before newer input, so a close request
   during the loop is honored afterwards. A destroyed window's queued input is dropped. During the
   loop the application's state, frames, and UIA snapshot do not change, and `WM_ENDSESSION`
@@ -982,6 +982,19 @@ the two host-only fixes, which have no headless test:
 | UIA used an English "toggle switch" literal and mapped unknown roles to Button | The literal is gone and `control_type` is exhaustive |
 | `table_column` asserted on `Length::Auto` | Columns take `ColumnWidth` (`Fixed` or `Fill`) |
 
+Step 1 moved turn and frame order into `driver.rs`. `Shell::step` runs one borrowed section of the
+`Driver` (the `Ui`, the platform, the created windows, waiting file dialogs), then performs the
+native calls it queued with the driver free, so input those calls cause is applied as nested
+steps, as before. A `Platform` does only quiet work under the borrow (drawing, presenting,
+`SetCursor`, publishing the snapshot) and queues anything that can send messages (create, show,
+destroy, activation, style, title, IME, capture, UIA raises). Input that arrives while the driver
+is borrowed waits in the shell's inbox and is applied in order before newer input. The Windows
+host is a `Platform` plus the window procedure, which turns messages into portable `Input` at
+arrival (sizes, DIPs, click counts, surrogates); `Harness` is a `Platform` with a virtual clock and
+an offscreen surface. No behavior change is intended: `test-ui` passed 39 of 39 in each of 5 runs,
+and the driver's ordering, reentrancy, close, teardown, and dialog rules have fake-platform tests
+in `tests/driver.rs`. `Surface::native` still exposes Direct2D to the canvas under `cfg(windows)`.
+
 ## Quality baseline
 
 The quality plan (behavior hooks, explicit key routing, live input fixtures) is measured against
@@ -999,6 +1012,11 @@ At `011886c3d3` (same machine, quiet, medians): grid 2.14 s over 5 runs (2.08-2.
 commit measured 1.94-2.27 in the same session), graphs 0.95 s, table content 229 ms and wheel
 19 ms, editor content 257 ms, key 18 ms, startup CPU 5.7 s, private memory 188 MB over 5 runs.
 All are within noise of the baseline.
+
+Step 1 against `44333535b7`, back to back in one quiet session, medians of 5 runs (before ->
+after): table content 246 -> 239 ms, wheel 18.5 -> 18.4 ms; editor content 267 -> 275 ms (ranges
+264-292 and 264-286), key 18.4 ms both, startup CPU 6.1 -> 6.0 s. Grid 2.09 s and graphs 0.95 s
+over 3 runs. Both sides started about 20 ms later than the same workloads the day before.
 
 | Structural measure | Baseline | At `011886c3d3` |
 | --- | --- | --- |

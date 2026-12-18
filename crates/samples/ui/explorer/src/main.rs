@@ -446,14 +446,14 @@ mod tests {
         let root = folder("expand");
         let mut harness = Harness::new(Explorer::new(root.clone()));
         harness.wait_until(TIMEOUT, |explorer| explorer.roots.is_some());
-        assert_eq!(names(harness.component()), ["alpha", "zeta", "beta.txt"]);
+        assert_eq!(names(&harness.component()), ["alpha", "zeta", "beta.txt"]);
         open(&mut harness, "alpha");
         assert_eq!(
-            names(harness.component()),
+            names(&harness.component()),
             ["alpha", "deep", "inner.txt", "zeta", "beta.txt"]
         );
         harness.key(VirtualKey::Left);
-        assert_eq!(names(harness.component()), ["alpha", "zeta", "beta.txt"]);
+        assert_eq!(names(&harness.component()), ["alpha", "zeta", "beta.txt"]);
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -468,9 +468,9 @@ mod tests {
         harness.key(VirtualKey::Left);
         harness.click(Query::role(Role::Edit));
         harness.type_text("needle");
-        assert_eq!(names(harness.component()), ["alpha", "deep", "needle.rs"]);
+        assert_eq!(names(&harness.component()), ["alpha", "deep", "needle.rs"]);
         harness.type_text("x");
-        assert!(names(harness.component()).is_empty());
+        assert!(names(&harness.component()).is_empty());
         std::fs::remove_dir_all(root).unwrap();
     }
 

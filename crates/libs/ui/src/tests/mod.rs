@@ -14,6 +14,7 @@ mod controls;
 mod dialog;
 mod document;
 mod drawing;
+mod driver;
 mod expand_access;
 mod files;
 mod find;

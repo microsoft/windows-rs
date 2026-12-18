@@ -98,6 +98,11 @@ impl Connection {
 pub(super) struct Pending(Option<(Arc<Shared>, Vec<AccessEvent>)>);
 
 impl Pending {
+    /// Whether there are no events to raise.
+    pub fn is_empty(&self) -> bool {
+        self.0.as_ref().is_none_or(|(_, events)| events.is_empty())
+    }
+
     pub fn raise(self) {
         if let Some((shared, events)) = self.0 {
             raise(&shared, events);

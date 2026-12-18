@@ -288,10 +288,10 @@ mod tests {
         assert_eq!(harness.find(sync("windows-core")).name(), "Sync");
 
         harness.advance(SYNC_STEP * 5);
-        assert_eq!(revision(harness.component(), "windows"), 0);
+        assert_eq!(revision(&harness.component(), "windows"), 0);
         harness.advance(SYNC_STEP);
-        assert_eq!(revision(harness.component(), "windows"), 1);
-        assert_eq!(revision(harness.component(), "windows-core"), 0);
+        assert_eq!(revision(&harness.component(), "windows"), 1);
+        assert_eq!(revision(&harness.component(), "windows-core"), 0);
         assert_eq!(harness.find(sync("windows")).name(), "Sync");
         assert!(harness.find(sync("windows")).is_enabled());
     }
@@ -304,7 +304,7 @@ mod tests {
         harness.click(Query::name("Settings"));
         harness.advance(SYNC_STEP * 20);
         harness.click(Query::name("Projects"));
-        assert_eq!(revision(harness.component(), "windows"), 0);
+        assert_eq!(revision(&harness.component(), "windows"), 0);
         assert_eq!(harness.find(sync("windows")).name(), "Sync");
     }
 

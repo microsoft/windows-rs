@@ -51,6 +51,10 @@ impl Connection {
 pub(super) struct Pending;
 
 impl Pending {
+    pub fn is_empty(&self) -> bool {
+        true
+    }
+
     pub fn raise(self) {}
 }
 

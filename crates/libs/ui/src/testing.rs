@@ -40,6 +40,9 @@
 //! cancelled it.
 
 use super::*;
+use crate::driver::Input;
+use std::cell::Ref;
+use std::convert::Infallible;
 use std::fmt;
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex};
@@ -53,17 +56,12 @@ const TURNS: usize = 1000;
 
 /// Runs a component headlessly for tests. See the [module](self) documentation.
 pub struct Harness<C: Component> {
-    ui: Ui<C>,
-    offscreen: Offscreen,
-    /// The window being driven, once the view declares one.
-    window: Option<WindowId>,
+    shell: Rc<Shell<C, Headless>>,
     /// The key of the window to drive, or `None` for the first.
     target: Option<WindowId>,
     size: Vector2,
     scale: f32,
-    now: Instant,
     wake: Arc<Signal>,
-    tree: Arc<AccessTree>,
     /// Where the pointer was last moved, so a move is sent only when it changes.
     pointer: Option<Vector2>,
 }
@@ -75,16 +73,25 @@ impl<C: Component> Harness<C> {
         let wake = Arc::new(Signal::default());
         let now = Instant::now();
         let ui = Ui::new(TextSystem, component, now, Waker::from(Arc::clone(&wake)));
-        let mut harness = Self {
-            ui,
+        let platform = Headless {
+            now,
             offscreen: Offscreen::new().unwrap(),
-            window: None,
+            driven: None,
+            tree: Arc::default(),
+            activated: None,
+        };
+        let app = Application {
+            title: String::new(),
+            width: SIZE.x,
+            height: SIZE.y,
+            placement: None,
+        };
+        let mut harness = Self {
+            shell: Rc::new(Shell::new(ui, platform, app)),
             target: None,
             size: SIZE,
             scale: 1.0,
-            now,
             wake,
-            tree: Arc::default(),
             pointer: None,
         };
         harness.settle();
@@ -94,9 +101,12 @@ impl<C: Component> Harness<C> {
     /// Resizes the window, in device-independent pixels.
     pub fn size(mut self, width: f32, height: f32) -> Self {
         self.size = Vector2::new(width, height);
-        if let Some(id) = self.window {
-            self.ui.resize(id, self.size);
-        }
+        let size = self.size;
+        self.step(|driver| {
+            if let Some(id) = driver.platform.driven {
+                driver.ui.resize(id, size);
+            }
+        });
         self.settle();
         self
     }
@@ -105,16 +115,18 @@ impl<C: Component> Harness<C> {
     /// follow the clock that [`advance`](Self::advance) moves; they are off by default, so
     /// everything is placed at once.
     pub fn set_animate(&mut self, on: bool) {
-        self.ui.set_animate(on);
+        self.step(|driver| driver.ui.set_animate(on));
         self.settle();
     }
 
     /// Sets the device pixels per device-independent pixel, such as 1.5 for 144 DPI.
     pub fn scale(mut self, scale: f32) -> Self {
         self.scale = scale;
-        if let Some(id) = self.window {
-            self.ui.set_scale(id, scale);
-        }
+        self.step(|driver| {
+            if let Some(id) = driver.platform.driven {
+                driver.ui.set_scale(id, scale);
+            }
+        });
         self.settle();
         self
     }
@@ -131,21 +143,21 @@ impl<C: Component> Harness<C> {
     #[track_caller]
     pub fn window(&mut self, key: impl Into<Key>) {
         let key = key.into();
-        let id = self.ui.window_with_key(key);
+        let id = self.step(|driver| driver.ui.window_with_key(key));
         assert!(id.is_some(), "the view declares no window with {key:?}");
         self.target = id;
         self.settle();
     }
 
     /// The component's state.
-    pub fn component(&self) -> &C {
-        self.ui.component()
+    pub fn component(&self) -> Ref<'_, C> {
+        Ref::map(self.shell.driver.borrow(), |driver| driver.ui.component())
     }
 
     /// Delivers a message to the component, as a task or callback would.
     #[track_caller]
     pub fn send(&mut self, message: C::Message) {
-        self.ui.queue(message);
+        self.step(|driver| driver.ui.queue(message));
         self.settle();
     }
 
@@ -193,9 +205,9 @@ impl<C: Component> Harness<C> {
 
     /// The elements the query matches, in tree order.
     pub fn find_all(&self, query: &Query) -> Vec<Found> {
-        let tree = &self.tree;
+        let tree = self.tree();
         (1..tree.nodes.len())
-            .filter(|&index| (query.test)(tree, index))
+            .filter(|&index| (query.test)(&tree, index))
             .map(|index| Found::new(&tree.nodes[index], tree.focus))
             .collect()
     }
@@ -205,17 +217,21 @@ impl<C: Component> Harness<C> {
         self.elements().find(|element| element.focused)
     }
 
-    fn elements(&self) -> impl Iterator<Item = Found> + '_ {
-        let focus = self.tree.focus;
-        self.tree.nodes[1..]
-            .iter()
-            .map(move |node| Found::new(node, focus))
+    fn elements(&self) -> impl Iterator<Item = Found> {
+        let tree = self.tree();
+        (1..tree.nodes.len()).map(move |index| Found::new(&tree.nodes[index], tree.focus))
+    }
+
+    /// The accessibility snapshot of the driven window's last frame.
+    fn tree(&self) -> Arc<AccessTree> {
+        Arc::clone(&self.shell.driver.borrow().platform.tree)
     }
 
     /// The window's elements, one per line, indented by depth.
     fn dump(&self) -> String {
         let mut text = String::new();
-        let nodes = &self.tree.nodes;
+        let tree = self.tree();
+        let nodes = &tree.nodes;
         for (index, node) in nodes.iter().enumerate().skip(1) {
             let mut depth = 0;
             let mut parent = node.parent;
@@ -223,7 +239,7 @@ impl<C: Component> Harness<C> {
                 depth += 1;
                 parent = nodes[p].parent;
             }
-            let element = Found::new(&nodes[index], self.tree.focus);
+            let element = Found::new(&nodes[index], tree.focus);
             text += &format!("{}{element:?}\n", "  ".repeat(depth));
         }
         text
@@ -410,26 +426,26 @@ impl<C: Component> Harness<C> {
     /// time, as the host presents frames.
     #[track_caller]
     pub fn advance(&mut self, duration: Duration) {
-        let end = self.now + duration;
+        let end = self.now() + duration;
         // Turns in a row that found work due without moving the clock.
         let mut stalled = 0;
         loop {
-            match self.ui.deadline() {
+            match self.deadline() {
                 Some(deadline) if deadline <= end => {
-                    if deadline > self.now {
-                        self.now = deadline;
+                    if deadline > self.now() {
+                        self.set_now(deadline);
                         stalled = 0;
                     } else {
                         stalled += 1;
                     }
                     self.settle();
                     assert!(
-                        stalled < TURNS && self.ui.deadline() != Some(deadline),
+                        stalled < TURNS && self.deadline() != Some(deadline),
                         "timers kept coming due without the clock moving"
                     );
                 }
                 _ => {
-                    self.now = end;
+                    self.set_now(end);
                     self.settle();
                     return;
                 }
@@ -449,7 +465,7 @@ impl<C: Component> Harness<C> {
         let end = Instant::now() + timeout;
         loop {
             self.settle();
-            if done(self.ui.component()) {
+            if done(&self.component()) {
                 return;
             }
             let woken = self.wake.woken.lock().unwrap();
@@ -502,10 +518,11 @@ impl<C: Component> Harness<C> {
     fn reach(&self, element: &Found) -> std::result::Result<Vector2, Vec<NodeId>> {
         const CELLS: f32 = 32.0;
         let center = self.center(element);
-        let Some(window) = self.window else {
+        let driver = self.shell.driver.borrow();
+        let Some(window) = driver.platform.driven else {
             return Ok(center);
         };
-        let Some(cover) = self.ui.covering(window, element.id, center) else {
+        let Some(cover) = driver.ui.covering(window, element.id, center) else {
             return Ok(center);
         };
         let visible = element.visible;
@@ -530,7 +547,7 @@ impl<C: Component> Harness<C> {
         });
         points
             .into_iter()
-            .find(|point| self.ui.covering(window, element.id, *point).is_none())
+            .find(|point| driver.ui.covering(window, element.id, *point).is_none())
             .ok_or(cover)
     }
 
@@ -563,41 +580,31 @@ impl<C: Component> Harness<C> {
     /// settles.
     #[track_caller]
     fn dispatch(&mut self, event: Event) {
-        let Some(id) = self.window else {
+        let Some(id) = self.shell.driver.borrow().platform.driven else {
             panic!("the view declares no window");
         };
-        for call in self.ui.event(id, event).calls {
-            call();
-        }
-        self.ui.update();
+        self.shell.deliver(id, Input::Event(event));
         self.settle();
     }
 
     /// Runs turns until no messages, tasks, or text measurement remain, settling focus and text
     /// requests and painting a frame whenever one is needed.
+    #[track_caller]
     fn settle(&mut self) {
         for _ in 0..TURNS {
-            if self.ui.exiting() {
+            if self.shell.driver.borrow().ui.exiting() {
                 return;
             }
-            self.ui.tick(self.now);
-            while let Some(requests) = self.ui.resolve_requests() {
-                for call in requests.calls {
-                    call();
-                }
-                self.ui.update();
-            }
-            // File dialogs are not shown; each ends as if the user cancelled it.
-            for request in self.ui.take_file_requests() {
-                FileState::complete(&request.state, Ok(None));
+            if let Err(error) = self.shell.frame() {
+                panic!("painting failed: {error}");
             }
             self.follow_window();
-            if let Some(id) = self.window
-                && self.ui.needs_frame(id)
+            let driver = self.shell.driver.borrow();
+            let ui = &driver.ui;
+            let frame = driver.platform.driven.is_some_and(|id| ui.needs_frame(id));
+            if ui.exiting()
+                || !ui.busy() && !ui.measuring() && !frame && self.shell.inbox.borrow().is_empty()
             {
-                self.present(id);
-            }
-            if !self.ui.busy() && !self.ui.measuring() {
                 return;
             }
         }
@@ -608,51 +615,184 @@ impl<C: Component> Harness<C> {
     /// asking for its snapshots. The window driven before, if still declared, loses focus and
     /// the pointer.
     fn follow_window(&mut self) {
-        if let Some(id) = self.ui.take_activation() {
-            self.target = Some(id);
-        }
-        let mut next = self.target.filter(|&id| self.ui.declares(id));
-        if next.is_none() {
-            self.target = None;
-            next = self.ui.windows().next();
-        }
-        if next == self.window {
-            return;
-        }
-        if let Some(previous) = self.window
-            && self.ui.declares(previous)
-        {
-            for event in [Event::PointerLeave, Event::FocusOut] {
-                for call in self.ui.event(previous, event).calls {
+        let (target, size, scale) = (self.target, self.size, self.scale);
+        let (target, changed) = self.step(|driver| {
+            let Driver { ui, platform, .. } = driver;
+            let mut target = platform.activated.take().or(target);
+            let mut next = target.filter(|&id| ui.declares(id));
+            if next.is_none() {
+                target = None;
+                next = ui.windows().next();
+            }
+            if next == platform.driven {
+                return (target, false);
+            }
+            if let Some(previous) = platform.driven
+                && ui.declares(previous)
+            {
+                for event in [Event::PointerLeave, Event::FocusOut] {
+                    for call in ui.event(previous, event).calls {
+                        call();
+                    }
+                }
+                ui.update();
+            }
+            platform.driven = next;
+            platform.tree = Arc::default();
+            if let Some(id) = next {
+                ui.resize(id, size);
+                ui.set_scale(id, scale);
+                ui.access(id);
+                for call in ui.event(id, Event::FocusIn).calls {
                     call();
                 }
+                ui.update();
             }
-            self.ui.update();
-        }
-        let first = next;
-        self.window = first;
-        self.pointer = None;
-        self.tree = Arc::default();
-        if let Some(id) = first {
-            self.ui.resize(id, self.size);
-            self.ui.set_scale(id, self.scale);
-            self.ui.access(id);
-            for call in self.ui.event(id, Event::FocusIn).calls {
-                call();
-            }
-            self.ui.update();
+            (target, true)
+        });
+        self.target = target;
+        if changed {
+            self.pointer = None;
         }
     }
 
-    fn present(&mut self, id: WindowId) {
-        let Self { ui, offscreen, .. } = self;
-        if let Err(error) = offscreen.draw(self.size, self.scale, |surface| ui.paint(id, surface)) {
-            ui.discard(id);
-            panic!("painting failed: {error}");
+    fn now(&self) -> Instant {
+        self.shell.driver.borrow().platform.now
+    }
+
+    fn set_now(&mut self, now: Instant) {
+        self.shell.driver.borrow_mut().platform.now = now;
+    }
+
+    fn deadline(&self) -> Option<Instant> {
+        self.shell.driver.borrow().ui.deadline()
+    }
+
+    /// Runs `f` with the driver. The headless platform makes no calls.
+    fn step<R>(&self, f: impl FnOnce(&mut Driver<C, Headless>) -> R) -> R {
+        self.shell.step(f).unwrap()
+    }
+}
+
+/// The platform of a harness: one window painted offscreen, on a virtual clock.
+struct Headless {
+    now: Instant,
+    offscreen: Offscreen,
+    /// The window being driven, once the view declares one.
+    driven: Option<WindowId>,
+    /// The accessibility snapshot of the driven window's last frame.
+    tree: Arc<AccessTree>,
+    /// The window the application last activated, which the harness then drives.
+    activated: Option<WindowId>,
+}
+
+impl Platform for Headless {
+    type Call = Infallible;
+
+    fn perform<C: Component>(_: &Rc<Shell<C, Self>>, call: Infallible) -> Result<()> {
+        match call {}
+    }
+
+    fn take_calls(&mut self) -> Vec<Infallible> {
+        Vec::new()
+    }
+
+    fn now(&self) -> Instant {
+        self.now
+    }
+
+    fn set_deadline(&mut self, _: Option<Instant>) {}
+
+    fn appearance(&self) -> (bool, Option<theme::SystemColors>) {
+        (false, None)
+    }
+
+    fn motion(&self) -> (Option<Duration>, bool) {
+        (None, false)
+    }
+
+    fn create(&mut self, _: WindowId, _: WindowSpec) {}
+
+    /// Windows have no area until the harness drives them.
+    fn refresh(&mut self, _: WindowId) -> (Vector2, f32) {
+        (Vector2::new(0.0, 0.0), 1.0)
+    }
+
+    fn show(&mut self, _: WindowId, _: bool) {}
+
+    fn destroy(&mut self, _: WindowId) {}
+
+    fn forget(&mut self, _: WindowId) {}
+
+    fn set_title(&mut self, _: WindowId, _: &str) {}
+
+    fn set_style(&mut self, _: WindowId, _: WindowStyle) {}
+
+    fn set_dark(&mut self, _: WindowId, _: bool) {}
+
+    fn activate(&mut self, id: WindowId) {
+        self.activated = Some(id);
+    }
+
+    fn active(&self) -> Option<WindowId> {
+        None
+    }
+
+    fn capture(&mut self, _: WindowId, _: Option<bool>, _: bool) {}
+
+    fn text_input(&mut self, _: WindowId, _: Option<((NodeId, u64), Rect, f32)>, _: bool) {}
+
+    fn cursor(&mut self, _: WindowId, _: Option<Cursor>) {}
+
+    fn placement(&self, _: WindowId) -> Option<Placement> {
+        Some(Placement::default())
+    }
+
+    fn dialog_open(&mut self, _: WindowId) -> bool {
+        false
+    }
+
+    /// File dialogs are not shown; each ends as if the user cancelled it.
+    fn show_dialog(&mut self, _: WindowId, request: FileRequest) {
+        FileState::complete(&request.state, Ok(None));
+    }
+
+    fn has_surface(&self, _: WindowId) -> bool {
+        true
+    }
+
+    fn draw(
+        &mut self,
+        id: WindowId,
+        size: Vector2,
+        scale: f32,
+        _: bool,
+        paint: &mut dyn FnMut(&dyn Surface),
+    ) -> Result<Drawn> {
+        if self.driven != Some(id) {
+            return Ok(Drawn::Skipped);
         }
-        if let Some((tree, _)) = self.ui.submitted(id) {
+        self.offscreen.draw(size, scale, |surface| paint(surface))?;
+        Ok(Drawn::Presented)
+    }
+
+    fn publish(
+        &mut self,
+        id: WindowId,
+        submitted: Option<(Arc<AccessTree>, Vec<AccessEvent>)>,
+        _: f32,
+    ) {
+        if self.driven == Some(id)
+            && let Some((tree, _)) = submitted
+        {
             self.tree = tree;
         }
+    }
+
+    fn raise(&mut self, _: WindowId) {}
+
+    fn action(&mut self, _: WindowId) -> Option<(NodeId, Action)> {
+        None
     }
 }
 
