@@ -486,44 +486,6 @@ fn links_are_clicked_where_their_text_is() {
 }
 
 #[test]
-fn each_link_is_a_tab_stop_and_enter_invokes_it() {
-    let mut ui = links();
-    let label = links_label(&ui).id;
-    let (a, b) = (ui.root(MAIN).children[0].id, ui.root(MAIN).children[2].id);
-    let mut stops = Vec::new();
-    for _ in 0..4 {
-        key(&mut ui, VirtualKey::Tab, false);
-        stops.push((
-            ui.window(MAIN).input.focused().unwrap(),
-            ui.window(MAIN).input.focused_link(),
-        ));
-    }
-    assert_eq!(stops, [(a, 0), (label, 0), (label, 1), (b, 0)]);
-    key(&mut ui, VirtualKey::Tab, true);
-    key(&mut ui, VirtualKey::Space, false);
-    key(&mut ui, VirtualKey::Enter, false);
-    key(&mut ui, VirtualKey::Tab, true);
-    key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(ui.component().clicks, [1, 0]);
-
-    // Clicking another control starts its own stop, not the link the label had focused.
-    let (help, b) = (
-        center(link_rects(&ui, 1)[0]),
-        center(ui.root(MAIN).children[2].bounds),
-    );
-    click_at(&mut ui, help);
-    click_at(&mut ui, b);
-    key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(
-        (
-            ui.window(MAIN).input.focused(),
-            ui.window(MAIN).input.focused_link()
-        ),
-        (Some(label), 1)
-    );
-}
-
-#[test]
 fn links_with_their_own_color_keep_it() {
     let mut ui = fixed(|_| {
         column()
@@ -538,49 +500,6 @@ fn links_with_their_own_color_keep_it() {
             .into()
     });
     assert!(!columns_of(&frame(&mut ui), BLUE).is_empty());
-}
-
-fn link_pair(first: &str, second: &str, message: u32, cx: &mut ViewContext<Popper>) -> Label {
-    label("")
-        .span(span(first.to_string()).on_click(cx.message(message)))
-        .span(" ")
-        .span(span(second.to_string()).on_click(cx.message(message + 1)))
-}
-
-#[test]
-fn links_open_popups_and_focus_returns_to_the_same_link() {
-    let mut ui = popper(|cx| {
-        column()
-            .align(Align::Start)
-            .child(popup(
-                link_pair("one", "two", 0, cx),
-                link_pair("three", "four", 2, cx),
-            ))
-            .into()
-    });
-    let focus = |ui: &mut Ui<Popper>| {
-        ui.prepare();
-        (
-            focused_label(ui),
-            ui.window(MAIN).input.focused_link(),
-            open_popups(ui),
-        )
-    };
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Enter, false);
-    // Focus moves to the first link in the content, not the anchor's link index.
-    assert_eq!(focus(&mut ui), ("three four".to_string(), 0, 1));
-    key(&mut ui, VirtualKey::Escape, false);
-    assert_eq!(focus(&mut ui), ("one two".to_string(), 1, 0));
-
-    // Invoking a link in the content closes the popup.
-    key(&mut ui, VirtualKey::Enter, false);
-    ui.prepare();
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(focus(&mut ui), ("one two".to_string(), 1, 0));
-    assert_eq!(ui.component().clicks, [1, 1, 3]);
 }
 
 #[test]
@@ -606,56 +525,6 @@ fn removing_links_drops_their_focus_hover_and_press() {
     ui.prepare();
     assert_ne!(ui.window(MAIN).input.focused(), Some(label));
     assert!(ui.component().clicks.is_empty());
-}
-
-/// Two labels with two links each; the first loses its links when `linked` is cleared.
-struct LinkedPair {
-    linked: bool,
-}
-
-impl Component for LinkedPair {
-    type Message = ();
-
-    fn update(&mut self, (): (), _: &mut Context<Self>) {
-        self.linked = false;
-    }
-
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
-        let pair = |linked: bool| {
-            let link = |text: &str| {
-                let text = span(text.to_string());
-                if linked {
-                    text.on_click(Callback::new(|()| {}))
-                } else {
-                    text
-                }
-            };
-            label("").span(link("one")).span(" ").span(link("two"))
-        };
-        column()
-            .align(Align::Start)
-            .child(pair(self.linked))
-            .child(pair(true))
-            .into()
-    }
-}
-
-#[test]
-fn focus_moving_to_a_nearby_label_starts_at_its_first_link() {
-    let mut ui = new_ui(LinkedPair { linked: true });
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    let first = ui.root(MAIN).children[0].id;
-    assert_eq!(ui.window(MAIN).input.focus(), Some((first, 1)));
-    // The focused label stops being focusable, and focus moves to the next label's first link,
-    // not to the link index the first label had.
-    ui.queue(());
-    ui.update();
-    ui.prepare();
-    let second = ui.root(MAIN).children[1].id;
-    assert_eq!(ui.window(MAIN).input.focus(), Some((second, 0)));
 }
 
 #[test]

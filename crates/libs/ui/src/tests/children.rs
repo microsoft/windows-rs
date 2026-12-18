@@ -140,11 +140,6 @@ fn board() -> Ui<Board> {
     ui
 }
 
-fn names(ui: &mut Ui<Board>) -> Vec<String> {
-    let (tree, _) = present(ui).unwrap();
-    tree.nodes.iter().map(|node| node.name.clone()).collect()
-}
-
 fn invoke(ui: &mut Ui<Board>, name: &str) {
     let (tree, _) = present(ui).unwrap();
     let id = tree.nodes.iter().find(|node| node.name == name).unwrap().id;
@@ -157,33 +152,10 @@ fn invoke(ui: &mut Ui<Board>, name: &str) {
     );
 }
 
+/// The harness cannot read the next deadline, and a removed child's messages are dropped by the
+/// parent anyway, so only the deadline shows that removing a child cancels its tasks.
 #[test]
-fn children_deliver_mapped_messages_and_build_rows_from_their_own_state() {
-    let mut ui = board();
-    // Each child's task delivers to that child.
-    ui.tick(at(10));
-    ui.tick(at(20));
-    let laps = |ui: &Ui<Board>| -> Vec<Vec<u64>> {
-        ui.component()
-            .panels
-            .iter()
-            .map(|p| p.laps.clone())
-            .collect()
-    };
-    assert_eq!(laps(&ui), [vec![10], vec![20]]);
-
-    // A list in a child builds its rows from that child.
-    let shown = names(&mut ui);
-    assert!(shown.iter().any(|name| name == "A lap 10"), "{shown:?}");
-    assert!(shown.iter().any(|name| name == "B lap 20"), "{shown:?}");
-
-    invoke(&mut ui, "Click B");
-    let clicks: Vec<_> = ui.component().panels.iter().map(|p| p.clicks).collect();
-    assert_eq!(clicks, [0, 1]);
-}
-
-#[test]
-fn a_parent_acts_on_child_messages_and_removing_a_child_cancels_its_tasks() {
+fn removing_a_child_cancels_its_tasks() {
     let mut ui = board();
     ui.tick(at(20));
     ui.queue(BoardMessage::Panel(1, PanelMessage::Start(30)));
@@ -192,34 +164,5 @@ fn a_parent_acts_on_child_messages_and_removing_a_child_cancels_its_tasks() {
 
     invoke(&mut ui, "Close A");
     assert_eq!(ui.component().removed, ["A"]);
-    // The remaining child has moved to index 0, and its messages still reach it.
     assert_eq!(ui.deadline(), None);
-    invoke(&mut ui, "Click B");
-    assert_eq!(ui.component().panels[0].clicks, 1);
-    let shown = names(&mut ui);
-    assert!(
-        !shown.iter().any(|name| name.starts_with("A ")),
-        "{shown:?}"
-    );
-    assert!(shown.iter().any(|name| name == "B lap 20"), "{shown:?}");
-}
-
-#[test]
-fn a_task_pending_across_a_sibling_removal_reaches_its_child() {
-    let mut ui = board();
-    // Both panels' first tasks are pending when A is removed.
-    invoke(&mut ui, "Close A");
-    assert_eq!(ui.component().removed, ["A"]);
-    ui.tick(at(20));
-    let panels = &ui.component().panels;
-    assert_eq!(panels.len(), 1);
-    assert_eq!(panels[0].laps, [20]);
-    // Messages for the removed panel, as a detached task or an earlier queued event could
-    // deliver, are dropped.
-    ui.queue(BoardMessage::Panel(1, PanelMessage::Click));
-    ui.queue(BoardMessage::Remove(1));
-    ui.update();
-    let panels = &ui.component().panels;
-    assert_eq!((panels.len(), panels[0].clicks), (1, 0));
-    assert_eq!(ui.component().removed, ["A"]);
 }

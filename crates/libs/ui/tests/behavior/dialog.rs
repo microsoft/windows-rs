@@ -1,0 +1,273 @@
+use super::*;
+
+/// A page with a combo box and a shortcut, and a dialog shown while `open`.
+#[derive(Default)]
+struct Page {
+    open: bool,
+    /// Whether the dialog has a close handler.
+    fixed: bool,
+    long: bool,
+    secondary: bool,
+    log: Vec<Step>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Step {
+    Open,
+    Close,
+    Primary,
+    Secondary,
+    Save,
+    Before,
+    /// Configure the dialog; not logged.
+    Fixed(bool),
+    Long,
+    WithSecondary,
+}
+
+impl Component for Page {
+    type Message = Step;
+
+    fn update(&mut self, step: Step, _: &mut Context<Self>) {
+        match step {
+            Step::Open => self.open = true,
+            Step::Close => self.open = false,
+            Step::Fixed(fixed) => self.fixed = fixed,
+            Step::Long => self.long = true,
+            Step::WithSecondary => self.secondary = true,
+            _ => {}
+        }
+        if !matches!(step, Step::Fixed(_) | Step::Long | Step::WithSecondary) {
+            self.log.push(step);
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let mut page = column()
+            .align(Align::Start)
+            .on_key(
+                Shortcut::new(VirtualKey::Letter(b'S')).ctrl(),
+                cx.message(Step::Save),
+            )
+            .child(
+                button("Before")
+                    .id("before")
+                    .width(Length::Fixed(100.0))
+                    .height(Length::Fixed(40.0))
+                    .on_click(cx.message(Step::Before)),
+            )
+            .child(combo_box(["Red", "Green"], Some(0)).id("page combo"));
+        if self.open {
+            let body = if self.long {
+                "A long body that wraps across several lines, since the dialog is no wider than \
+                 its maximum width even in a wide window, so the reader does not have to follow \
+                 one very long line of text from one side of the screen to the other."
+            } else {
+                "Body"
+            };
+            let content = column()
+                .spacing(8.0)
+                .child(label(body).wrap().id("body"))
+                .child(combo_box(["One", "Two"], Some(0)).id("dialog combo"));
+            let mut dialog = dialog("Title", content)
+                .id("dialog")
+                .primary_button("OK", cx.message(Step::Primary));
+            if self.secondary {
+                dialog = dialog.secondary_button("Other", cx.message(Step::Secondary));
+            }
+            if !self.fixed {
+                dialog = dialog.on_close(cx.message(Step::Close));
+            }
+            page = page.child(dialog);
+        }
+        page.child(button("After").id("after").width(Length::Fixed(100.0)))
+            .into()
+    }
+}
+
+/// An 800 by 600 page with the dialog closed and focus on Before.
+fn page() -> Harness<Page> {
+    let harness = Harness::new(Page::default());
+    assert_eq!(focus(&harness), "before");
+    harness
+}
+
+/// The focused element's automation id, or its name if it has none.
+#[track_caller]
+fn focus(harness: &Harness<Page>) -> String {
+    let focused = harness.focused().expect("nothing is focused");
+    focused
+        .automation_id()
+        .unwrap_or(focused.name())
+        .to_string()
+}
+
+fn dialogs(harness: &Harness<Page>) -> usize {
+    harness.find_all(&Query::role(Role::Dialog)).len()
+}
+
+fn ctrl_s() -> Shortcut {
+    Shortcut::new(VirtualKey::Letter(b'S')).ctrl()
+}
+
+#[test]
+fn focus_moves_into_a_dialog_stays_there_and_returns() {
+    let mut harness = page();
+    harness.send(Step::Open);
+    assert_eq!(focus(&harness), "dialog combo");
+
+    let mut order = Vec::new();
+    for _ in 0..4 {
+        harness.key(VirtualKey::Tab);
+        order.push(focus(&harness));
+    }
+    assert_eq!(order, ["OK", "Close", "dialog combo", "OK"]);
+    // So do the arrow keys.
+    harness.key(VirtualKey::Down);
+    assert_eq!(focus(&harness), "Close");
+    harness.key(VirtualKey::Up);
+    assert_eq!(focus(&harness), "OK");
+
+    harness.send(Step::Close);
+    assert_eq!(dialogs(&harness), 0);
+    assert_eq!(focus(&harness), "before");
+}
+
+#[test]
+fn input_outside_a_dialog_does_nothing() {
+    let mut harness = page();
+    harness.send(Step::Open);
+
+    // Over Before, which the scrim covers.
+    harness.click_over(Query::id("before"));
+    assert_eq!(dialogs(&harness), 1);
+
+    // The page's shortcut is hidden while the dialog is shown.
+    harness.key(ctrl_s());
+    assert_eq!(harness.component().log, [Step::Open]);
+
+    harness.send(Step::Close);
+    harness.key(ctrl_s());
+    assert_eq!(
+        harness.component().log,
+        [Step::Open, Step::Close, Step::Save]
+    );
+}
+
+#[test]
+fn escape_asks_the_view_to_close_a_dialog() {
+    let mut harness = page();
+    harness.send(Step::Fixed(true));
+    harness.send(Step::Open);
+
+    // Without a handler the dialog stays.
+    harness.key(VirtualKey::Escape);
+    assert_eq!(dialogs(&harness), 1);
+
+    harness.send(Step::Fixed(false));
+    harness.send(Step::Primary);
+    harness.key(VirtualKey::Escape);
+    assert_eq!(dialogs(&harness), 0);
+    let log = [Step::Open, Step::Primary, Step::Close];
+    assert_eq!(harness.component().log, log);
+}
+
+#[test]
+fn buttons_invoke_their_handlers() {
+    let mut harness = page();
+    harness.send(Step::Open);
+    harness.key(VirtualKey::Tab);
+    harness.key(VirtualKey::Enter);
+    assert_eq!(harness.component().log, [Step::Open, Step::Primary]);
+    assert_eq!(dialogs(&harness), 1);
+
+    // The close button is the last in the bottom row, 24 pixels inside the card.
+    let card = harness.find(Query::id("dialog")).bounds();
+    let close = harness.find(Query::name("Close")).bounds();
+    let (x, y) = (card.right - 40.0, card.bottom - 40.0);
+    assert!(close.left <= x && x < close.right, "{close:?} {card:?}");
+    assert!(close.top <= y && y < close.bottom, "{close:?} {card:?}");
+    harness.click(Query::name("Close"));
+    let log = [Step::Open, Step::Primary, Step::Close];
+    assert_eq!(harness.component().log, log);
+    assert_eq!(dialogs(&harness), 0);
+}
+
+#[test]
+fn a_secondary_button_sits_between_the_primary_and_close_buttons() {
+    let mut harness = page();
+    harness.send(Step::WithSecondary);
+    harness.send(Step::Open);
+    let mut order = Vec::new();
+    for _ in 0..3 {
+        harness.key(VirtualKey::Tab);
+        order.push(focus(&harness));
+    }
+    assert_eq!(order, ["OK", "Other", "Close"]);
+
+    harness.key(Shortcut::new(VirtualKey::Tab).shift());
+    harness.key(VirtualKey::Enter);
+    assert_eq!(harness.component().log, [Step::Open, Step::Secondary]);
+    assert_eq!(dialogs(&harness), 1);
+}
+
+#[test]
+fn a_dialog_takes_no_space_and_is_centered() {
+    let mut harness = page();
+    let after = harness.find(Query::id("after")).bounds();
+    harness.send(Step::Open);
+    assert_eq!(harness.find(Query::id("after")).bounds(), after);
+
+    let card = harness.find(Query::id("dialog")).bounds();
+    let center = |low: f32, high: f32| (low + high) / 2.0;
+    assert!((center(card.left, card.right) - 400.0).abs() <= 1.0);
+    assert!((center(card.top, card.bottom) - 300.0).abs() <= 1.0);
+    assert_eq!(card.right - card.left, 320.0);
+}
+
+#[test]
+fn a_dialog_wraps_its_content_to_its_maximum_width() {
+    let mut harness = page();
+    harness.send(Step::Long);
+    harness.send(Step::Open);
+    let card = harness.find(Query::id("dialog")).bounds();
+    assert!(card.right - card.left > 500.0 && card.right - card.left <= 548.0);
+    let body = harness.find(Query::id("body")).bounds();
+    assert!(body.right - body.left <= 500.0);
+    assert!(body.bottom - body.top > 40.0, "{body:?}");
+}
+
+#[test]
+fn opening_a_dialog_closes_popups_outside_it() {
+    let mut harness = page();
+    let expanded = |harness: &Harness<Page>, id: &str| harness.find(Query::id(id)).expanded();
+    harness.click(Query::id("page combo"));
+    assert_eq!(expanded(&harness, "page combo"), Some(true));
+
+    harness.send(Step::Open);
+    assert_eq!(expanded(&harness, "page combo"), Some(false));
+    assert_eq!(dialogs(&harness), 1);
+    assert_eq!(focus(&harness), "dialog combo");
+
+    // A popup in the dialog opens over it, and Escape closes it before the dialog.
+    harness.click(Query::id("dialog combo"));
+    assert_eq!(expanded(&harness, "dialog combo"), Some(true));
+    harness.key(VirtualKey::Escape);
+    assert_eq!(expanded(&harness, "dialog combo"), Some(false));
+    assert_eq!(dialogs(&harness), 1);
+    assert_eq!(harness.component().log, [Step::Open]);
+}
+
+#[test]
+fn a_dialog_is_exposed_as_a_dialog_and_takes_all_actions() {
+    let mut harness = page();
+    harness.send(Step::Open);
+    let dialog = harness.find(Query::id("dialog"));
+    assert_eq!(dialog.role(), Some(Role::Dialog));
+    assert_eq!(dialog.name(), "Title");
+
+    // Assistive technology reaches only the dialog, as input does.
+    harness.invoke(Query::id("before"));
+    harness.invoke(Query::name("OK"));
+    assert_eq!(harness.component().log, [Step::Open, Step::Primary]);
+}

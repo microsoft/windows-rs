@@ -1,3 +1,6 @@
+//! List tests that need internal state, unsubmitted frames, Page wheel amounts, arbitrary points,
+//! or pixels. The rest are in `tests/behavior/list.rs`.
+
 use super::*;
 
 pub(super) struct Rows {
@@ -52,14 +55,6 @@ pub(super) fn list(ui: &Ui<Rows>) -> &ListState {
     }
 }
 
-pub(super) fn row_ids(ui: &Ui<Rows>) -> Vec<(Key, NodeId)> {
-    ui.root(MAIN)
-        .children
-        .iter()
-        .map(|node| (node.key.unwrap(), node.id))
-        .collect()
-}
-
 pub(super) fn wheel(ui: &mut Ui<Rows>, amount: WheelAmount) {
     send(
         ui,
@@ -74,62 +69,14 @@ pub(super) fn wheel(ui: &mut Ui<Rows>, amount: WheelAmount) {
 }
 
 #[test]
-fn list_builds_and_arranges_only_visible_rows() {
-    for count in [10_000, 1_000_000] {
-        let mut ui = rows(count);
-        present(&mut ui);
-        assert_eq!(ui.root(MAIN).children.len(), 10);
-        assert_eq!(ui.component().built.get(), 10);
-
-        key(&mut ui, VirtualKey::Tab, false);
-        key(&mut ui, VirtualKey::End, false);
-        present(&mut ui);
-        assert_eq!(ui.component().selected, Some(count - 1));
-        assert_eq!(list(&ui).offset, (count * 30 - 300) as f64);
-        let last = ui.root(MAIN).children.last().unwrap();
-        assert_eq!(last.key, Some(Key((count - 1) as u64)));
-        assert_eq!(last.bounds.bottom, 300.0);
-        // Selecting rebuilds the view, then the new range is built: one viewport each.
-        assert!(ui.component().built.get() <= 30);
-    }
-}
-
-#[test]
-fn wheel_scrolls_by_lines_or_pages_and_clamps() {
+fn wheel_scrolls_by_pages_and_clamps() {
     let mut ui = rows(100);
     present(&mut ui);
 
-    wheel(&mut ui, WheelAmount::Lines(-3.0));
-    assert_eq!(list(&ui).offset, 90.0);
     wheel(&mut ui, WheelAmount::Pages(-1.0));
-    assert_eq!(list(&ui).offset, 390.0);
-    wheel(&mut ui, WheelAmount::Lines(30.0));
-    assert_eq!(list(&ui).offset, 0.0);
+    assert_eq!(list(&ui).offset, 300.0);
     wheel(&mut ui, WheelAmount::Pages(-100.0));
     assert_eq!(list(&ui).offset, 2700.0);
-}
-
-#[test]
-fn keyboard_moves_selection_and_reveals_it() {
-    let mut ui = rows(100);
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-
-    key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(ui.component().selected, Some(0));
-    key(&mut ui, VirtualKey::PageDown, false);
-    assert_eq!(ui.component().selected, Some(10));
-    ui.prepare();
-    assert_eq!(list(&ui).offset, 30.0);
-
-    key(&mut ui, VirtualKey::Up, false);
-    key(&mut ui, VirtualKey::Up, false);
-    assert_eq!(ui.component().selected, Some(8));
-    assert_eq!(list(&ui).offset, 30.0);
-
-    key(&mut ui, VirtualKey::PageUp, false);
-    assert_eq!(ui.component().selected, Some(0));
-    assert_eq!(list(&ui).offset, 0.0);
 }
 
 #[test]
@@ -137,13 +84,10 @@ fn row_click_resolves_against_submitted_offset() {
     let mut ui = rows(100);
     present(&mut ui);
 
+    // Before the scrolled frame is submitted, a click hits the row drawn there.
     wheel(&mut ui, WheelAmount::Lines(-3.0));
     click_at(&mut ui, Vector2::new(100.0, 15.0));
     assert_eq!(ui.component().selected, Some(0));
-
-    present(&mut ui);
-    click_at(&mut ui, Vector2::new(100.0, 15.0));
-    assert_eq!(ui.component().selected, Some(3));
 }
 
 #[test]
@@ -172,19 +116,6 @@ pub(super) fn scrollbar_track_pages_and_thumb_drags_over(mut ui: Ui<Rows>) {
     send(&mut ui, Event::PointerUp(Vector2::new(294.0, 1000.0)));
     assert_eq!(ui.window(MAIN).input.pressed, None);
     assert_eq!(ui.component().selected, None);
-}
-
-#[test]
-fn rows_keep_identity_across_small_scrolls() {
-    let mut ui = rows(100);
-    present(&mut ui);
-    let before = row_ids(&ui);
-
-    wheel(&mut ui, WheelAmount::Lines(-1.0));
-    ui.prepare();
-    let after = row_ids(&ui);
-    assert_eq!(after.first().unwrap().0, Key(1));
-    assert_eq!(before[1..], after[..9]);
 }
 
 #[test]

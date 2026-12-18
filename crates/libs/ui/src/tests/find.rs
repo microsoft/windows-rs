@@ -102,16 +102,6 @@ fn editor_id(ui: &Ui<Finder>) -> NodeId {
     found.unwrap()
 }
 
-fn scroll_offset(ui: &Ui<Finder>) -> f64 {
-    let mut offset = None;
-    ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offset = Some(scroll.offset);
-        }
-    });
-    offset.unwrap()
-}
-
 fn ctrl(ui: &mut Ui<Finder>, letter: u8) {
     send(
         ui,
@@ -129,38 +119,6 @@ fn focus_editor(ui: &mut Ui<Finder>) {
     let bounds = ui.root(MAIN).find(id).unwrap().bounds;
     click_at(ui, Vector2::new(bounds.left + 2.0, bounds.top + 2.0));
     ui.component_mut().selections.clear();
-}
-
-#[test]
-fn select_text_selects_and_reveals_the_range_without_moving_focus() {
-    let text = "line\n".repeat(40) + "needle";
-    let mut ui = finder(&text);
-    let query = ui.window(MAIN).input.focused();
-    let start = text.len() - "needle".len();
-    request(&mut ui, FinderMessage::Select("editor", start..text.len()));
-    assert_eq!(editor(&mut ui).selection(), start..text.len());
-    assert!(scroll_offset(&ui) > 0.0);
-    assert_eq!(ui.window(MAIN).input.focused(), query);
-    // Both ends of the range are one report.
-    assert_eq!(ui.component().selections, [start..text.len()]);
-
-    // Scrolling up to a range of two lines shows both, not only the line with the caret.
-    request(
-        &mut ui,
-        FinderMessage::Select("editor", 0.."line\nline".len()),
-    );
-    assert_eq!(scroll_offset(&ui), 0.0);
-
-    // Offsets round down to character boundaries and clamp to the end.
-    let mut ui = finder("aé");
-    request(&mut ui, FinderMessage::Select("editor", 2..9));
-    assert_eq!(editor(&mut ui).selection(), 1..3);
-
-    // A request for no field, or a field's selection again, reports nothing.
-    request(&mut ui, FinderMessage::Select("missing", 0..1));
-    request(&mut ui, FinderMessage::Select("editor", 1..3));
-    assert_eq!(editor(&mut ui).selection(), 1..3);
-    assert_eq!(ui.component().selections, [1..3]);
 }
 
 #[test]
@@ -209,7 +167,7 @@ fn a_request_to_a_composing_field_commits_and_cancels_the_composition() {
 }
 
 #[test]
-fn replace_text_is_one_undo_step_leaving_the_caret_after_the_last_range() {
+fn undoing_a_replacement_restores_the_selection() {
     let mut ui = finder("one two one two one");
     focus_editor(&mut ui);
     request(&mut ui, FinderMessage::Select("editor", 4..7));
@@ -217,60 +175,20 @@ fn replace_text_is_one_undo_step_leaving_the_caret_after_the_last_range() {
         &mut ui,
         FinderMessage::Replace(vec![0..3, 8..11, 16..19], "1"),
     );
-    assert_eq!(ui.component().value, "1 two 1 two 1");
-    assert_eq!(ui.component().changes, 1);
-    assert_eq!(editor(&mut ui).selection(), 13..13);
-    assert_eq!(ui.component().selections, [4..7, 13..13]);
-
     ctrl(&mut ui, b'Z');
-    assert_eq!(ui.component().value, "one two one two one");
     assert_eq!(editor(&mut ui).selection(), 4..7);
     ctrl(&mut ui, b'Y');
-    assert_eq!(ui.component().value, "1 two 1 two 1");
     assert_eq!(editor(&mut ui).selection(), 13..13);
-    ctrl(&mut ui, b'Z');
-    assert_eq!(ui.component().value, "one two one two one");
 }
 
 #[test]
-fn replace_text_skips_ranges_out_of_order_and_ranges_already_replaced() {
-    let mut ui = finder("abcdef");
-    // The second range overlaps the first and the third is reversed.
-    request(
-        &mut ui,
-        FinderMessage::Replace(vec![1..3, 2..4, 5..4, 4..5], "-"),
-    );
-    assert_eq!(ui.component().value, "a-d-f");
-    assert_eq!(editor(&mut ui).selection(), 4..4);
-
-    // Ranges that already hold the text change nothing and report nothing.
-    let changes = ui.component().changes;
-    let reported = ui.component().selections.len();
-    request(&mut ui, FinderMessage::Replace(vec![1..2, 3..4], "-"));
-    assert_eq!(ui.component().changes, changes);
-    assert_eq!(ui.component().selections.len(), reported);
-
-    // A range past the end is clamped to it.
-    request(&mut ui, FinderMessage::Replace(vec![4..99], "!"));
-    assert_eq!(ui.component().value, "a-d-!");
-}
-
-#[test]
-fn a_rejected_replacement_leaves_nothing_to_undo() {
+fn a_rejected_replacement_keeps_the_caret() {
     let mut ui = finder("one one");
     focus_editor(&mut ui);
     type_editor(&mut ui, "x");
-    assert_eq!(ui.component().value, "xone one");
     ui.component_mut().reject = true;
     request(&mut ui, FinderMessage::Replace(vec![1..4, 5..8], "two"));
-    assert_eq!(ui.component().changes, 2);
-    assert_eq!(editor(&mut ui).text, "xone one");
     assert_eq!(editor(&mut ui).selection(), 1..1);
-
-    // Undo reverts the typing, not the rejected replacement.
-    ui.component_mut().reject = false;
-    ctrl(&mut ui, b'Z');
-    assert_eq!(ui.component().value, "one one");
 }
 
 fn type_editor(ui: &mut Ui<Finder>, text: &str) {
@@ -280,53 +198,12 @@ fn type_editor(ui: &mut Ui<Finder>, text: &str) {
 }
 
 #[test]
-fn on_select_reports_input_once_per_change_and_not_declarations() {
+fn shortening_the_value_clamps_the_caret() {
     let mut ui = finder("abc");
     focus_editor(&mut ui);
-    key(&mut ui, VirtualKey::End, true);
-    assert_eq!(ui.component().selections, [0..3]);
-    // A key that does not move the selection reports nothing.
-    key(&mut ui, VirtualKey::End, true);
-    assert_eq!(ui.component().selections, [0..3]);
     type_editor(&mut ui, "z");
-    assert_eq!(ui.component().selections, [0..3, 1..1]);
-
-    // The application shortens the text, which clamps the caret without a report.
     request(&mut ui, FinderMessage::Set(""));
     assert_eq!(editor(&mut ui).selection(), 0..0);
-    assert_eq!(ui.component().selections, [0..3, 1..1]);
-}
-
-#[test]
-fn on_select_reports_the_caret_of_a_backward_selection() {
-    let mut ui = finder("abc");
-    focus_editor(&mut ui);
-    key(&mut ui, VirtualKey::End, false);
-    key(&mut ui, VirtualKey::Left, true);
-    key(&mut ui, VirtualKey::Left, true);
-    let last = ui.component().last.unwrap();
-    assert_eq!((last.anchor, last.caret), (3, 1));
-    assert_eq!(last.range(), 1..3);
-
-    // Reversing direction through the anchor keeps it.
-    key(&mut ui, VirtualKey::Right, true);
-    key(&mut ui, VirtualKey::Right, true);
-    key(&mut ui, VirtualKey::Right, true);
-    assert_eq!(
-        ui.component().last,
-        Some(TextSelection {
-            anchor: 3,
-            caret: 3
-        })
-    );
-    key(&mut ui, VirtualKey::Home, true);
-    assert_eq!(
-        ui.component().last,
-        Some(TextSelection {
-            anchor: 3,
-            caret: 0
-        })
-    );
 }
 
 #[test]

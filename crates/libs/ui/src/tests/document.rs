@@ -482,42 +482,6 @@ fn width_changes_wrap_without_shaping_like_directwrite() {
     assert!(narrow.rewrapped(0));
 }
 
-#[test]
-fn word_and_cluster_moves_cross_paragraphs() {
-    let mut ui = notes(200.0);
-    type_text(&mut ui, "one");
-    key(&mut ui, VirtualKey::Enter, false);
-    key(&mut ui, VirtualKey::Enter, false);
-    type_text(&mut ui, "  two");
-    assert_eq!(field(&mut ui).caret, 10);
-
-    let ctrl_key = |ui: &mut Ui<Form>, key: VirtualKey| {
-        send(
-            ui,
-            Event::KeyDown {
-                key,
-                shift: false,
-                ctrl: true,
-                alt: false,
-            },
-        );
-        field(ui).caret
-    };
-    assert_eq!(ctrl_key(&mut ui, VirtualKey::Left), 7);
-    assert_eq!(ctrl_key(&mut ui, VirtualKey::Left), 0);
-    assert_eq!(ctrl_key(&mut ui, VirtualKey::Right), 7);
-    assert_eq!(ctrl_key(&mut ui, VirtualKey::Right), 10);
-
-    ctrl(&mut ui, VirtualKey::Home);
-    for expected in [1, 2, 3, 4, 5] {
-        key(&mut ui, VirtualKey::Right, false);
-        assert_eq!(field(&mut ui).caret, expected);
-    }
-    key(&mut ui, VirtualKey::Left, false);
-    key(&mut ui, VirtualKey::Backspace, false);
-    assert_eq!(ui.component().value, "one\n  two");
-}
-
 /// Scrolls a text area to between lines, so lines are cut at the top and bottom of the view, and
 /// checks the window pixels over the start of each line that has text and is at least partly
 /// shown.
@@ -669,15 +633,6 @@ fn width_steps_share_the_chunks_whose_lines_stay_the_same() {
         }
         before = after;
     }
-}
-
-#[test]
-fn text_areas_rewrap_when_their_width_changes() {
-    let mut ui = notes(200.0);
-    set_value(&mut ui, &"word ".repeat(30));
-    let wide = field_lines(&mut ui).len();
-    ui.resize(MAIN, Vector2::new(150.0, 300.0));
-    assert!(field_lines(&mut ui).len() > wide);
 }
 
 #[test]

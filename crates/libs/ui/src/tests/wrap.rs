@@ -93,13 +93,11 @@ fn deliver(ui: &mut Ui<Wide>, message: WideMessage) {
 }
 
 #[test]
-fn unwrapped_text_area_is_as_wide_as_its_longest_line() {
+fn unwrapped_text_area_scrolls_horizontally_under_a_scrollbar() {
     let mut ui = wide();
     assert_eq!(painted_lines(&mut ui), 2);
     let area = area_bounds(&ui);
     let scroll = scroll_state(&ui);
-    // The first line, at about 7 DIPs a character, is far wider than the view.
-    assert!(area.width() > 1000.0);
     assert_eq!(scroll.extent_x, area.width());
     // The horizontal scrollbar takes space under the viewport.
     let bounds = view_node(&ui).bounds;
@@ -110,18 +108,15 @@ fn unwrapped_text_area_is_as_wide_as_its_longest_line() {
     assert_eq!(scroll.viewport.width(), bounds.width());
     assert!(scroll.scrollbar_x().is_some());
 
-    // Wrapping again fits the area to the view and drops the bar.
+    // Wrapping again fits the viewport to the view and drops the bar.
     deliver(&mut ui, WideMessage::Wrap(true));
-    let area = area_bounds(&ui);
     let scroll = scroll_state(&ui);
-    assert_eq!(area.width(), 300.0);
     assert_eq!(scroll.viewport, view_node(&ui).bounds);
     assert_eq!(scroll.offset_x, 0.0);
     assert!(scroll.scrollbar_x().is_none());
     assert!(painted_lines(&mut ui) > 5);
 
     deliver(&mut ui, WideMessage::Wrap(false));
-    assert!(area_bounds(&ui).width() > 1000.0);
     assert_eq!(painted_lines(&mut ui), 2);
 }
 
@@ -145,12 +140,6 @@ fn caret_moves_scroll_an_unwrapped_area_horizontally() {
     assert!(scroll.max_offset_x() - scroll.offset_x < 1.0);
     let (_, caret) = ui.text_input(MAIN).unwrap();
     assert!(caret.right <= viewport.right);
-    assert!(
-        ui.component()
-            .value
-            .to_string()
-            .starts_with(&"word ".repeat(60))
-    );
 
     // The start of the next line is at the left edge.
     key(&mut ui, VirtualKey::Down, false);

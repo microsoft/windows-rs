@@ -30,7 +30,6 @@ mod list;
 mod menu;
 mod panel;
 mod popup;
-mod responsive;
 mod rope;
 mod scroll;
 mod scroll_access;
@@ -47,7 +46,6 @@ mod wrap;
 
 use list::*;
 use popup::*;
-use scroll::*;
 use text::*;
 use time::*;
 

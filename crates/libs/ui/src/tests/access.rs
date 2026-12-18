@@ -120,19 +120,12 @@ fn act(ui: &mut Ui<impl Component>, id: &str, action: Action) {
     send(ui, Event::Action { id, action });
 }
 
+/// The harness does not read help text or whether an element is focusable or settable.
 #[test]
-fn roles_names_and_values_come_from_controls_and_content() {
+fn help_and_focusable_and_settable_elements() {
     let mut ui = form();
     let tree = ui.access(MAIN).unwrap();
-
-    // A clickable stack is a button named by its text, without its icon; the labels inside it
-    // are not exposed separately.
-    let save = find(&tree, "save");
-    assert_eq!(save.role, Some(Role::Button));
-    assert_eq!(save.name, "Save draft");
-    assert!(save.children.is_empty());
-    assert!(save.focusable);
-
+    assert!(find(&tree, "save").focusable);
     // Without text, the tooltip names the element; with text, it is the help.
     let search = find(&tree, "search");
     assert_eq!((search.name.as_str(), search.help.as_str()), ("Search", ""));
@@ -141,44 +134,9 @@ fn roles_names_and_values_come_from_controls_and_content() {
         (open.name.as_str(), open.help.as_str()),
         ("Open", "Opens a file")
     );
-
-    assert_eq!(find(&tree, "check").role, Some(Role::CheckBox(false)));
-    assert_eq!(find(&tree, "check").name, "Remember me");
-    assert_eq!(find(&tree, "switch").role, Some(Role::Switch(true)));
-
-    // A declared name replaces the content name, and the slider accepts values.
-    let volume = find(&tree, "volume");
-    assert_eq!(volume.name, "Volume");
-    let Some(Role::Slider(range)) = volume.role else {
-        panic!("{:?}", volume.role);
-    };
-    assert_eq!((range.value, range.min, range.max), (30.0, 0.0, 100.0));
-    assert!(volume.settable);
-
-    let status = find(&tree, "status");
-    assert_eq!(
-        (status.role, status.name.as_str()),
-        (Some(Role::Text), "Saved 0")
-    );
-
-    // List rows are items of the list, and their labels are their content.
-    let rows = find(&tree, "rows");
-    assert_eq!(rows.role, Some(Role::List));
-    let items: Vec<_> = rows
-        .children
-        .iter()
-        .map(|&index| (tree.nodes[index].role, tree.nodes[index].name.as_str()))
-        .collect();
-    assert_eq!(
-        items,
-        [
-            (Some(Role::ListItem(false)), "Row 0"),
-            (Some(Role::ListItem(false)), "Row 1"),
-            (Some(Role::ListItem(false)), "Row 2"),
-        ]
-    );
+    assert!(find(&tree, "volume").settable);
 }
-
+/// The harness reads no snapshots or events.
 #[test]
 fn snapshots_start_when_a_client_asks() {
     let mut ui = form();
@@ -196,6 +154,7 @@ fn snapshots_start_when_a_client_asks() {
     assert_eq!(events, [AccessEvent::State(find(&tree, "check").id)]);
 }
 
+/// The harness reads no events and cannot take window focus away.
 #[test]
 fn changes_report_state_names_children_enabled_and_focus() {
     let mut ui = form();
@@ -235,6 +194,7 @@ fn changes_report_state_names_children_enabled_and_focus() {
     assert_eq!(tree.focus, None);
 }
 
+/// The harness reads neither events nor whether rows are focusable.
 #[test]
 fn a_focused_list_reports_focus_on_its_selected_row() {
     let mut ui = form();
@@ -243,44 +203,22 @@ fn a_focused_list_reports_focus_on_its_selected_row() {
     act(&mut ui, "rows", Action::Focus);
     let (tree, _) = present(&mut ui).unwrap();
     let rows = find(&tree, "rows");
-    assert_eq!(tree.focus, Some(rows.id), "without a selection, the list");
     assert!(
         rows.children
             .iter()
             .all(|&index| tree.nodes[index].focusable)
     );
 
-    // Arrow keys move focus with the selection, as they do in WinUI's ListView.
+    // Arrow keys move focus with the selection, and focus is reported first.
     key(&mut ui, VirtualKey::Down, false);
     let (tree, events) = present(&mut ui).unwrap();
     let first = tree.nodes[find(&tree, "rows").children[0]].id;
-    assert_eq!(tree.focus, Some(first));
     assert_eq!(events.first(), Some(&AccessEvent::Focus(first)));
     key(&mut ui, VirtualKey::Down, false);
     let (tree, events) = present(&mut ui).unwrap();
     let second = tree.nodes[find(&tree, "rows").children[1]].id;
-    assert_eq!(tree.focus, Some(second));
     assert_eq!(events.first(), Some(&AccessEvent::Focus(second)));
-
-    // Focusing a row selects it, since focus follows the selection.
-    let third = tree.nodes[find(&tree, "rows").children[2]].id;
-    send(
-        &mut ui,
-        Event::Action {
-            id: third,
-            action: Action::Focus,
-        },
-    );
-    assert_eq!(ui.component().selected, Some(2));
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(third));
-
-    // A selection seen while focus is elsewhere does not take focus.
-    act(&mut ui, "open", Action::Focus);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(find(&tree, "open").id));
 }
-
 fn center(tree: &AccessTree, id: &str) -> Vector2 {
     let bounds = find(tree, id).bounds;
     Vector2::new(
@@ -289,20 +227,11 @@ fn center(tree: &AccessTree, id: &str) -> Vector2 {
     )
 }
 
+/// The harness has no select action, does not read whether an element is invokable, and names
+/// only elements that exist.
 #[test]
-fn actions_go_through_the_same_paths_as_input() {
+fn rows_take_select_requests_and_unknown_elements_ignore_requests() {
     let mut ui = form();
-    ui.access(MAIN).unwrap();
-
-    act(&mut ui, "check", Action::Click);
-    act(&mut ui, "switch", Action::Click);
-    act(&mut ui, "volume", Action::SetValue(55.0));
-    assert!(ui.component().checked);
-    assert!(!ui.component().on);
-    assert_eq!(ui.component().value, 55.0);
-
-    // Selecting a row selects it in its list.
-    present(&mut ui);
     let tree = ui.access(MAIN).unwrap();
     let rows = find(&tree, "rows");
     let row = tree.nodes[rows.children[1]].id;
@@ -327,29 +256,6 @@ fn actions_go_through_the_same_paths_as_input() {
     // Rows of a list without an invoke handler do not open.
     assert!(!tree.nodes[rows.children[0]].invokable);
 
-    // Elements that cannot take focus ignore requests for it.
-    send(&mut ui, Event::FocusIn);
-    let (tree, _) = present(&mut ui).unwrap();
-    let first = tree.focus;
-    act(&mut ui, "status", Action::Focus);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, first);
-
-    act(&mut ui, "open", Action::Focus);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(find(&tree, "open").id));
-
-    // Disabled and removed elements ignore requests.
-    ui.queue(Change::Disable);
-    ui.update();
-    present(&mut ui);
-    act(&mut ui, "save", Action::Click);
-    act(&mut ui, "save", Action::Focus);
-    act(&mut ui, "volume", Action::SetValue(10.0));
-    assert_eq!(ui.component().saves, 0);
-    assert_eq!(ui.component().value, 55.0);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(find(&tree, "open").id));
     send(
         &mut ui,
         Event::Action {
@@ -359,7 +265,7 @@ fn actions_go_through_the_same_paths_as_input() {
     );
     assert_eq!(ui.component().saves, 0);
 }
-
+/// The harness does not hit-test points.
 #[test]
 fn hits_find_the_innermost_visible_element() {
     let mut ui = form();
@@ -405,6 +311,7 @@ impl Component for Sizes {
     }
 }
 
+/// The harness reads no events.
 #[test]
 fn focus_is_reported_before_the_state_changes_that_move_it() {
     let mut ui = new_ui(Sizes(0));
@@ -473,8 +380,8 @@ impl Component for Long {
 }
 
 /// Reactor #5615: focusing a list whose selected row is out of view, as the window's first Tab
-/// stop or by assistive technology, scrolls to the row and reports focus on it, as WinUI's
-/// ListView does.
+/// stop or by assistive technology, scrolls to the row and reports focus on it. The harness reads
+/// no events and cannot act before the window has focus.
 #[test]
 fn focusing_a_list_shows_its_selected_row() {
     let long = |selected| {
@@ -504,12 +411,6 @@ fn focusing_a_list_shows_its_selected_row() {
     send(&mut ui, Event::FocusIn);
     shown(&mut ui);
 
-    // An index past the rows selects nothing, so the list stays at its top.
-    let mut ui = long(30);
-    send(&mut ui, Event::FocusIn);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert!(tree.nodes.iter().any(|node| node.name == "Row 0"));
-
     // Focusing a shown row from outside the list selects it and keeps it shown, rather than
     // showing the row selected before.
     let mut ui = long(29);
@@ -530,36 +431,7 @@ fn focusing_a_list_shows_its_selected_row() {
         Some(first.expect("the focused row is built").id)
     );
 }
-
-/// Reactor #5615: a row built from stacks is named by its text, so a screen reader reads more
-/// than its position.
-#[test]
-fn rows_of_stacks_are_named_by_their_text() {
-    struct People;
-    impl Component for People {
-        type Message = ();
-        fn update(&mut self, _: (), _: &mut Context<Self>) {}
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-            cx.list(1, 40.0, |_: &Self, _, _| {
-                row()
-                    .child(column().child(label("Alice")).child(label("2 unread")))
-                    .into()
-            })
-            .height(Length::Fixed(60.0))
-            .into()
-        }
-    }
-    let mut ui = new_ui(People);
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    let tree = ui.access(MAIN).unwrap();
-    let row = tree
-        .nodes
-        .iter()
-        .find(|node| node.role == Some(Role::ListItem(false)))
-        .unwrap();
-    assert_eq!(row.name, "Alice 2 unread");
-}
-
+/// The harness reads no events.
 #[test]
 fn rows_built_selected_report_their_selection_only_when_it_moved() {
     let mut ui = new_ui(Long {
@@ -576,20 +448,18 @@ fn rows_built_selected_report_their_selection_only_when_it_moved() {
         tree.nodes
             .iter()
             .find(|node| node.name == name)
-            .map(|node| (node.id, node.role))
+            .map(|node| node.id)
     };
 
     // End selects a row that is built only once the list scrolls to it.
     key(&mut ui, VirtualKey::End, false);
     let (tree, events) = present(&mut ui).unwrap();
-    let (last, role) = row(&tree, "Row 29").unwrap();
-    assert_eq!(role, Some(Role::ListItem(true)));
+    let last = row(&tree, "Row 29").unwrap();
     assert!(events.contains(&AccessEvent::State(last)), "{events:?}");
-    assert_eq!(tree.focus, Some(last));
 
     // Scrolled away and back, the row is built again, still selected but not newly selected.
-    // Focus is reported on the list while the row is not built, but scrolling moves no focus, so
-    // a screen reader announces nothing.
+    // Focus is on the list while the row is not built, but scrolling moves no focus, so a
+    // screen reader announces nothing.
     let list = find(&tree, "rows").id;
     let point = center(&tree, "rows");
     let wheel = |ui: &mut Ui<Long>, lines| {
@@ -613,31 +483,26 @@ fn rows_built_selected_report_their_selection_only_when_it_moved() {
     assert!(!events.contains(&AccessEvent::Focus(list)), "{events:?}");
     wheel(&mut ui, -30.0);
     let (tree, events) = present(&mut ui).unwrap();
-    let (last, role) = row(&tree, "Row 29").unwrap();
-    assert_eq!(role, Some(Role::ListItem(true)));
+    let last = row(&tree, "Row 29").unwrap();
     assert!(!events.contains(&AccessEvent::State(last)), "{events:?}");
     assert_eq!(tree.focus, Some(last));
     assert!(!events.contains(&AccessEvent::Focus(last)), "{events:?}");
 
-    // Removing the rows above it moves it into view at another index, and it is still the
-    // selected item.
+    // Removing the rows above it moves it into view at another index, not newly selected.
     wheel_at(&mut ui, point, 30.0);
     ui.queue(Rows::Drop(27));
     ui.update();
     let (tree, events) = present(&mut ui).unwrap();
-    let (last, role) = row(&tree, "Row 29").unwrap();
-    assert_eq!(role, Some(Role::ListItem(true)));
+    let last = row(&tree, "Row 29").unwrap();
     assert!(!events.contains(&AccessEvent::State(last)), "{events:?}");
 
     // Another item at the same index is a new selection.
     ui.queue(Rows::Shift);
     ui.update();
     let (tree, events) = present(&mut ui).unwrap();
-    let (next, role) = row(&tree, "Row 30").unwrap();
-    assert_eq!(role, Some(Role::ListItem(true)));
+    let next = row(&tree, "Row 30").unwrap();
     assert!(events.contains(&AccessEvent::State(next)), "{events:?}");
 }
-
 struct Links {
     clicks: Vec<usize>,
     enabled: bool,
@@ -669,8 +534,10 @@ impl Component for Links {
     }
 }
 
+/// The harness does not read whether an element is focusable, hit-test points, read events, or
+/// send selection, expansion, and text requests or requests for elements that are gone.
 #[test]
-fn links_are_elements_of_their_label() {
+fn links_take_only_focus_and_clicks() {
     let mut ui = new_ui(Links {
         clicks: Vec::new(),
         enabled: true,
@@ -678,51 +545,23 @@ fn links_are_elements_of_their_label() {
     ui.resize(MAIN, Vector2::new(300.0, 100.0));
     let tree = ui.access(MAIN).unwrap();
 
-    // The label is read as a whole; its links are children that take focus instead of it.
+    // Links take focus instead of their label.
     let intro = find(&tree, "intro");
-    assert_eq!(
-        (intro.role, intro.name.as_str(), intro.focusable),
-        (Some(Role::Text), "Read the docs or FAQ", false)
-    );
+    assert!(!intro.focusable);
     let links: Vec<_> = intro.children.iter().map(|&i| &tree.nodes[i]).collect();
-    let names: Vec<_> = links
-        .iter()
-        .map(|link| (link.role, link.name.as_str(), link.focusable))
-        .collect();
-    assert_eq!(
-        names,
-        [
-            (Some(Role::Link), "docs", true),
-            (Some(Role::Link), "FAQ", true)
-        ]
-    );
+    assert!(links.iter().all(|link| link.focusable));
     let (docs, faq) = (links[0].id, links[1].id);
-    let (a, b) = (links[0].bounds, links[1].bounds);
-    let inside = |r: Rect| r.top >= intro.bounds.top && r.bottom <= intro.bounds.bottom;
-    assert!(a.left > intro.bounds.left && a.right < b.left && b.right <= intro.bounds.right);
-    assert!(inside(a) && inside(b), "{a:?} {b:?} {:?}", intro.bounds);
+    let b = links[1].bounds;
     let middle = |r: Rect| Vector2::new((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
     assert_eq!(tree.hit(middle(b)), Some(faq));
 
-    // Tab reaches each link in turn, and focus is reported on the link.
+    // Focus is reported on the link.
     send(&mut ui, Event::FocusIn);
-    let (tree, events) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(docs));
+    let (_, events) = present(&mut ui).unwrap();
     assert!(events.contains(&AccessEvent::Focus(docs)), "{events:?}");
 
-    // Requests reach the link they name, and focus moves to it.
-    let request = |ui: &mut Ui<Links>, id, action| send(ui, Event::Action { id, action });
-    request(&mut ui, faq, Action::Focus);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(faq));
-    key(&mut ui, VirtualKey::Tab, true);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(docs));
-    request(&mut ui, faq, Action::Click);
-    request(&mut ui, docs, Action::Click);
-    assert_eq!(ui.component().clicks, [1, 0]);
-
     // Links only take focus and clicks; text requests on the label do nothing.
+    let request = |ui: &mut Ui<Links>, id, action| send(ui, Event::Action { id, action });
     for action in [
         Action::Select,
         Action::Expand(true),
@@ -734,21 +573,14 @@ fn links_are_elements_of_their_label() {
     request(&mut ui, label, Action::SetText("x".into()));
     request(&mut ui, label, Action::SelectText(0..2));
     request(&mut ui, label, Action::RevealText(0..2));
-    assert_eq!(ui.component().clicks, [1, 0]);
+    assert!(ui.component().clicks.is_empty());
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(find(&tree, "intro").name, "Read the docs or FAQ");
 
-    // A link that is gone, or in a disabled label, ignores requests.
+    // A link that is gone ignores requests.
     request(&mut ui, link_id(label, 2), Action::Click);
-    ui.queue(None);
-    ui.update();
-    request(&mut ui, faq, Action::Click);
-    request(&mut ui, faq, Action::Focus);
-    assert_eq!(ui.component().clicks, [1, 0]);
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_ne!(tree.focus, Some(faq));
+    assert!(ui.component().clicks.is_empty());
 }
-
 /// Controls an application builds from stacks and the access builders, as the crate's own
 /// controls are built.
 #[derive(Default)]
@@ -823,47 +655,27 @@ impl Component for Custom {
     }
 }
 
+/// The harness does not read whether an element is focusable or settable, and has no expand
+/// request.
 #[test]
-fn application_controls_get_patterns_from_roles_and_hooks() {
+fn application_controls_take_focus_values_and_idempotent_expansion() {
     let mut ui = new_ui(Custom::default());
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     let tree = ui.access(MAIN).unwrap();
     let rating = find(&tree, "rating");
-    assert_eq!(rating.name, "Rating");
     assert!(rating.settable && rating.focusable);
-    assert!(matches!(rating.role, Some(Role::Slider(range)) if range.max == 5.0));
-    // A spinner shows the field it is edited with, as WinUI's NumberBox does.
-    let count = find(&tree, "count-text").parent.map(|i| tree.nodes[i].id);
-    assert_eq!(count, Some(find(&tree, "count").id));
-    assert_eq!(find(&tree, "pin").role, Some(Role::Switch(false)));
-    let details = find(&tree, "details");
-    assert_eq!(
-        (details.role, details.expanded),
-        (Some(Role::Button), Some(false))
-    );
 
     let act = |ui: &mut Ui<Custom>, id: &str, action: Action| {
         let id = find(&ui.access(MAIN).unwrap(), id).id;
         send(ui, Event::Action { id, action });
     };
-    act(&mut ui, "rating", Action::SetValue(3.6));
-    act(&mut ui, "pin", Action::Click);
     act(&mut ui, "details", Action::Expand(true));
     // Expanding what is already shown does nothing, as for the crate's expander.
     act(&mut ui, "details", Action::Expand(true));
-    let custom = ui.component();
-    assert_eq!(
-        (custom.stars, custom.pinned, custom.open),
-        (4.0, true, true)
-    );
-
+    assert!(ui.component().open);
     let (tree, _) = present(&mut ui).unwrap();
-    assert!(matches!(find(&tree, "rating").role, Some(Role::Slider(range)) if range.value == 4.0));
-    assert_eq!(find(&tree, "pin").role, Some(Role::Switch(true)));
     assert_eq!(find(&tree, "details").expanded, Some(true));
-    find(&tree, "more");
 }
-
 #[derive(Default)]
 struct Status {
     count: usize,
@@ -893,6 +705,7 @@ impl Component for Status {
     }
 }
 
+/// The harness reads no live regions or events.
 #[test]
 fn live_elements_announce_when_they_appear_and_when_their_name_changes() {
     let mut ui = new_ui(Status::default());

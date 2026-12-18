@@ -1,3 +1,8 @@
+//! Table tests that need internal layout, arbitrary points, click counts, cursors, levels, or
+//! actions and patterns the testing harness does not expose: unexposed parts such as inner
+//! cells, chevrons, and resize gaps, grid and cell coordinates, resizable headers, and
+//! horizontal scrolling. The rest are in `tests/behavior/table.rs`.
+
 use super::*;
 
 /// A table of items in the order given, with the selection held by item.
@@ -149,11 +154,6 @@ fn header_and_row_cells_share_column_edges() {
             assert_eq!(row.children.len(), 4);
             for column in 0..3 {
                 let (slot, head) = (&row.children[column + 1], header_slot(&ui, column));
-                assert_eq!(
-                    (slot.bounds.left, slot.bounds.right),
-                    (head.bounds.left, head.bounds.right),
-                    "{scale}"
-                );
                 let (cell, head) = (&slot.children[0], &head.children[0]);
                 assert_eq!(
                     (cell.bounds.left, cell.bounds.right),
@@ -168,75 +168,16 @@ fn header_and_row_cells_share_column_edges() {
                 assert!(cell.bounds.right <= 300.0 - theme::SCROLLBAR_WIDTH);
             }
         }
-        // The name column takes the width the fixed columns leave.
-        assert!(header_cell(&ui, 0).bounds.width() > 100.0);
     }
 }
 
 #[test]
-#[should_panic]
-fn a_row_needs_a_cell_for_each_column() {
-    let _ = table_columns(WIDTHS).row([label("one")]);
-}
-
-#[test]
-#[should_panic]
-fn a_row_takes_no_more_cells_than_columns() {
-    let _ = table_columns(WIDTHS).row([label("a"), label("b"), label("c"), label("d")]);
-}
-
-#[test]
-fn rows_reorder_under_a_scrolled_viewport_and_keep_the_selection() {
-    let mut ui = items((0..100).collect());
-    present(&mut ui);
-    let viewport = rows_viewport(&ui).height();
-    wheel_at(&mut ui, Vector2::new(100.0, 150.0), -12.0);
-    ui.prepare();
-    let offset = table_list(&ui).offset;
-    assert!(offset > 0.0);
-    present(&mut ui);
-
-    let point = Vector2::new(100.0, rows_viewport(&ui).top + 45.0);
-    click_at(&mut ui, point);
-    let selected = ui.component().selected.unwrap();
-    assert_eq!(selected, ((45.0 + offset) / 30.0).floor() as u64);
-
-    // Reverse, remove, and insert: the viewport stays where it was, and the selection follows
-    // its item to a row outside the viewport without scrolling to it.
-    let mut next: Vec<u64> = (0..100).rev().filter(|item| item % 7 != 3).collect();
-    next.insert(10, 1000);
-    ui.queue(ItemsMessage::Set(next.clone()));
-    ui.update();
-    present(&mut ui);
-    assert_eq!(table_list(&ui).offset, offset);
-    let row = next.iter().position(|item| *item == selected).unwrap();
-    assert_eq!(table_list(&ui).selected, Some(row));
-    let top = (offset / 30.0).floor() as usize;
-    assert_eq!(drawn(&ui)[0], next[top]);
-    assert!(!drawn(&ui).contains(&selected));
-    assert!((row as f64 * 30.0 + 30.0) <= offset || row as f64 * 30.0 >= offset + viewport as f64);
-
-    // Keyboard navigation continues from the item's new row and reveals it.
-    key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(ui.component().selected, Some(next[row + 1]));
-    ui.prepare();
-    assert!(drawn(&ui).contains(&next[row + 1]));
-}
-
-#[test]
-fn reordered_rows_keep_their_nodes_and_cells() {
-    // UIA runtime ids come from node ids, so a row that moves within the viewport must keep its
-    // nodes for assistive technology to keep its place.
-    let ids = |ui: &Ui<Items>| -> Vec<(u64, Vec<NodeId>)> {
+fn reordered_rows_keep_their_padding_nodes() {
+    // The padding before a row's cells is not exposed; a row that moves keeps it too.
+    let ids = |ui: &Ui<Items>| -> Vec<(u64, NodeId)> {
         let mut rows: Vec<_> = rows(ui)
             .iter()
-            .map(|row| {
-                let cells = row.children.iter().map(|cell| cell.id);
-                (
-                    row.key.unwrap().0,
-                    core::iter::once(row.id).chain(cells).collect(),
-                )
-            })
+            .map(|row| (row.key.unwrap().0, row.children[0].id))
             .collect();
         rows.sort_by_key(|(key, _)| *key);
         rows
@@ -251,26 +192,6 @@ fn reordered_rows_keep_their_nodes_and_cells() {
     ui.update();
     present(&mut ui);
     assert_eq!(ids(&ui), before);
-}
-
-#[test]
-fn a_shorter_list_clamps_the_offset_and_drops_a_removed_selection() {
-    let mut ui = items((0..100).collect());
-    present(&mut ui);
-    wheel_at(&mut ui, Vector2::new(100.0, 150.0), -300.0);
-    present(&mut ui);
-    let viewport = rows_viewport(&ui).height() as f64;
-    assert_eq!(table_list(&ui).offset, 3000.0 - viewport);
-    let bottom = rows_viewport(&ui).bottom;
-    click_at(&mut ui, Vector2::new(100.0, bottom - 5.0));
-    assert_eq!(ui.component().selected, Some(99));
-
-    ui.queue(ItemsMessage::Set((0..20).collect()));
-    ui.update();
-    present(&mut ui);
-    assert_eq!(table_list(&ui).offset, 600.0 - viewport);
-    assert_eq!(table_list(&ui).selected, None);
-    assert_eq!(*drawn(&ui).last().unwrap(), 19);
 }
 
 fn click_header(ui: &mut Ui<Items>, column: usize) {
@@ -305,31 +226,23 @@ fn row_cell(row: &Node, column: usize) -> &Node {
 }
 
 #[test]
-fn headers_request_sorting_and_show_the_order_without_moving_their_text() {
+fn sorted_headers_place_the_chevron_without_moving_their_text() {
     let mut ui = items((0..20).collect());
     present(&mut ui);
-    let before: Vec<_> = (0..3)
-        .map(|column| header_cell(&ui, column).bounds)
-        .collect();
-
     click_header(&mut ui, 1);
-    assert_eq!(ui.component().sort, Some((1, SortOrder::Descending)));
     present(&mut ui);
     click_header(&mut ui, 1);
     assert_eq!(ui.component().sort, Some((1, SortOrder::Ascending)));
     present(&mut ui);
 
     // The chevron sits on the inner side, so the text still ends at the column edge the cells
-    // end at, and the columns keep their edges.
+    // end at.
     let cell = header_cell(&ui, 1);
     let (text, chevron) = header_parts(cell, "Id");
     assert_eq!(text.bounds.right, cell.bounds.right);
     assert!(chevron.unwrap().bounds.right <= text.bounds.left);
     let row = &rows(&ui)[0];
     assert_eq!(row_cell(row, 1).children[0].bounds.right, cell.bounds.right);
-    for (column, bounds) in before.iter().enumerate() {
-        assert_eq!(header_cell(&ui, column).bounds, *bounds);
-    }
 
     click_header(&mut ui, 0);
     assert_eq!(ui.component().sort, Some((0, SortOrder::Descending)));
@@ -349,26 +262,6 @@ fn headers_request_sorting_and_show_the_order_without_moving_their_text() {
     assert!(cell.bounds.right - cell.bounds.left < 30.0);
     assert!(text.bounds.right <= chevron.bounds.left);
     assert!(chevron.bounds.right <= cell.bounds.right);
-}
-
-#[test]
-fn headers_are_named_with_the_order_and_activate_from_the_keyboard() {
-    let mut ui = items((0..20).collect());
-    present(&mut ui);
-    send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(ui.component().sort, Some((1, SortOrder::Descending)));
-    present(&mut ui);
-
-    let tree = ui.access(MAIN).unwrap();
-    let headers: Vec<_> = tree
-        .nodes
-        .iter()
-        .filter(|node| node.role == Some(Role::ColumnHeader))
-        .map(|node| node.name.as_str())
-        .collect();
-    assert_eq!(headers, ["Name", "Id, sorted descending", "Value"]);
 }
 
 #[test]
@@ -404,7 +297,6 @@ fn assistive_technology_finds_cells_by_row_and_column() {
         .collect();
     assert!(rows.len() < 100);
     for (index, row) in rows.iter().enumerate() {
-        assert_eq!(row.role, Some(Role::TableRow(index == 2)));
         assert!(row.invokable);
         let cells: Vec<_> = row.children.iter().map(|&i| &tree.nodes[i]).collect();
         assert_eq!(cells.len(), 3);
@@ -413,11 +305,7 @@ fn assistive_technology_finds_cells_by_row_and_column() {
             assert_eq!(cell.cell, Some((index, column)));
             assert_eq!(tree.table_cell(table.id, index, column), Some(cell.id));
             assert_eq!(tree.table_of(cell.id), Some(table.id));
-            // The labels that name a cell are not exposed again inside it.
-            assert!(cell.children.is_empty());
         }
-        assert_eq!(cells[0].name, format!("Item {index}"));
-        assert_eq!(cells[1].name, index.to_string());
     }
     // Cells in rows that are not built are not found.
     assert_eq!(tree.table_cell(table.id, 99, 0), None);
@@ -589,84 +477,13 @@ fn the_resize_gap_shows_its_cursor_and_leaves_focus_and_tab_stops_alone() {
     assert_eq!(ui.cursor(MAIN), Some(Cursor::Arrow));
 }
 
-fn ctrl_key(ui: &mut Ui<Items>, key: VirtualKey, shift: bool) {
-    send(
-        ui,
-        Event::KeyDown {
-            key,
-            shift,
-            ctrl: true,
-            alt: false,
-        },
-    );
-    send(ui, Event::KeyUp { key });
-}
-
 #[test]
-fn ctrl_arrows_resize_a_focused_header_from_its_laid_out_width() {
-    let mut ui = items((0..20).collect());
-    present(&mut ui);
-    send(&mut ui, Event::FocusIn);
-    present(&mut ui);
-    // The first column fills; resizing it starts from its laid-out width and makes it fixed.
-    let name = header_cell(&ui, 0).bounds.width();
-    ctrl_key(&mut ui, VirtualKey::Right, false);
-    present(&mut ui);
-    ctrl_key(&mut ui, VirtualKey::Left, true);
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    present(&mut ui);
-    ctrl_key(&mut ui, VirtualKey::Left, false);
-    present(&mut ui);
-    let id = header_cell(&ui, 1).bounds.width();
-    ctrl_key(&mut ui, VirtualKey::Right, true);
-    assert_eq!(
-        ui.component().resized,
-        [
-            (0, ColumnWidth::Fixed(name + 20.0)),
-            (0, ColumnWidth::Fixed(name + 15.0)),
-            (1, ColumnWidth::Fixed(41.0)),
-            (1, ColumnWidth::Fixed(id + 5.0)),
-        ]
-    );
-
-    // The width keeps its minimum.
-    for _ in 0..4 {
-        ctrl_key(&mut ui, VirtualKey::Left, false);
-        present(&mut ui);
-    }
-    assert_eq!(ui.component().widths[1], ColumnWidth::Fixed(24.0));
-
-    // On the rows, Ctrl+Left and Ctrl+Right leave the columns alone.
-    let count = ui.component().resized.len();
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    ctrl_key(&mut ui, VirtualKey::Right, false);
-    present(&mut ui);
-    assert_eq!(ui.component().resized.len(), count);
-}
-
-#[test]
-fn headers_resize_only_with_a_handler_and_are_tab_stops_with_one() {
-    // Without sorting, resizing alone makes the headers Tab stops.
-    let mut ui = items((0..20).collect());
-    ui.component_mut().sortable = false;
-    ui.update();
-    present(&mut ui);
-    send(&mut ui, Event::FocusIn);
-    assert_eq!(
-        ui.window(MAIN).input.focused(),
-        Some(header_cell(&ui, 0).id)
-    );
-
-    // Without resizing either, the first Tab stop is the list, and nothing resizes.
+fn headers_resize_only_with_a_handler() {
     let mut ui = items((0..20).collect());
     ui.component_mut().sortable = false;
     ui.component_mut().resizable = false;
     ui.update();
     present(&mut ui);
-    send(&mut ui, Event::FocusIn);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(list_node(&ui).id));
     let tree = ui.access(MAIN).unwrap();
     assert!(tree.nodes.iter().all(|node| !node.resizable));
 }
@@ -828,47 +645,6 @@ fn the_horizontal_scrollbar_drags_and_pages() {
 }
 
 #[test]
-fn the_keyboard_scrolls_columns_and_reveals_a_focused_header() {
-    let mut ui = wide();
-    let top = rows_viewport(&ui).top;
-    click_at(&mut ui, Vector2::new(100.0, top + 10.0));
-    key(&mut ui, VirtualKey::Right, false);
-    key(&mut ui, VirtualKey::Right, false);
-    present(&mut ui);
-    assert_eq!(table_list(&ui).offset_x, 2.0 * theme::SCROLL_LINE as f64);
-    key(&mut ui, VirtualKey::Left, false);
-    present(&mut ui);
-    assert_eq!(table_list(&ui).offset_x, theme::SCROLL_LINE as f64);
-    // Left and Right leave the selection alone, and revealing a row, which spans the content,
-    // keeps the columns where they are.
-    assert_eq!(ui.component().selected, Some(0));
-    key(&mut ui, VirtualKey::Down, false);
-    present(&mut ui);
-    assert_eq!(ui.component().selected, Some(1));
-    assert_eq!(table_list(&ui).offset_x, theme::SCROLL_LINE as f64);
-
-    // Tab reaches the headers before the rows; a header out of view scrolls into it.
-    ui.queue(ItemsMessage::Select(0));
-    key(&mut ui, VirtualKey::Left, false);
-    present(&mut ui);
-    assert_eq!(table_list(&ui).offset_x, 0.0);
-    key(&mut ui, VirtualKey::Tab, true);
-    present(&mut ui);
-    let cell = header_cell(&ui, 2).bounds;
-    assert!(cell.right <= 300.0 && cell.left >= 0.0, "{cell:?}");
-    assert!(table_list(&ui).offset_x > 0.0);
-
-    // A header out of view to the left scrolls back into it.
-    let offset = table_list(&ui).offset_x;
-    key(&mut ui, VirtualKey::Tab, true);
-    key(&mut ui, VirtualKey::Tab, true);
-    present(&mut ui);
-    let cell = header_cell(&ui, 0).bounds;
-    assert!(cell.left >= 0.0 && cell.right <= 300.0, "{cell:?}");
-    assert!(table_list(&ui).offset_x < offset);
-}
-
-#[test]
 fn assistive_technology_scrolls_the_columns() {
     let mut ui = wide();
     let tree = ui.access(MAIN).unwrap();
@@ -965,40 +741,6 @@ fn a_double_press_opens_the_row_both_presses_hit() {
     assert_eq!(ui.component().opened, [0]);
     press(&mut ui, first, 2);
     assert_eq!(ui.component().opened, [0, 99]);
-}
-
-#[test]
-fn enter_and_assistive_technology_open_rows() {
-    let mut ui = items((0..100).collect());
-    present(&mut ui);
-    let top = rows_viewport(&ui).top;
-    click_at(&mut ui, Vector2::new(100.0, top + 65.0));
-    key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(ui.component().opened, [2]);
-
-    // Without a selected row, Enter opens nothing.
-    ui.queue(ItemsMessage::Set((3..100).collect()));
-    ui.update();
-    present(&mut ui);
-    assert_eq!(table_list(&ui).selected, None);
-    key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(ui.component().opened, [2]);
-
-    let row = rows(&ui)[1].id;
-    let tree = ui.access(MAIN).unwrap();
-    assert!(
-        tree.nodes
-            .iter()
-            .any(|node| node.id == row && node.invokable)
-    );
-    send(
-        &mut ui,
-        Event::Action {
-            id: row,
-            action: Action::Click,
-        },
-    );
-    assert_eq!(ui.component().opened, [2, 4]);
 }
 
 /// Groups of children shown as a tree table, with expansion and the selection held by key.
@@ -1181,13 +923,6 @@ fn group_rows(ui: &Ui<Groups>) -> &[Node] {
     &ui.root(MAIN).children[1..]
 }
 
-fn group_list(ui: &Ui<Groups>) -> &ListState {
-    match &ui.root(MAIN).kind {
-        NodeKind::List(list) => list,
-        _ => panic!(),
-    }
-}
-
 /// The first cell's indent, chevron, and content.
 fn tree_parts(row: &Node) -> (&Node, &Node, &Node) {
     let first = &row_cell(row, 0).children[0];
@@ -1248,67 +983,6 @@ fn the_chevron_expands_and_collapses_its_row_and_children_are_indented() {
     update(&mut ui);
     assert_eq!(ui.component().expands, [(2000, true), (2000, false)]);
     assert_eq!(group_keys(&ui), [0, 1000, 2000]);
-}
-
-#[test]
-fn right_and_left_expand_collapse_and_move_between_parent_and_child() {
-    let mut ui = groups(vec![2, 0, 100]);
-    let point = Vector2::new(150.0, rows_top(&ui) + 15.0);
-    click_at(&mut ui, point);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(0));
-
-    // Right expands a collapsed row, then selects its first child.
-    key(&mut ui, VirtualKey::Right, false);
-    update(&mut ui);
-    assert_eq!(ui.component().expands, [(0, true)]);
-    assert_eq!(ui.component().selected, Some(0));
-    key(&mut ui, VirtualKey::Right, false);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(1));
-    // A row without children ignores Right, and doesn't scroll the columns.
-    key(&mut ui, VirtualKey::Right, false);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(1));
-    assert_eq!(group_list(&ui).offset_x, 0.0);
-
-    // Left selects the parent, then collapses it.
-    key(&mut ui, VirtualKey::Left, false);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(0));
-    key(&mut ui, VirtualKey::Left, false);
-    update(&mut ui);
-    assert_eq!(ui.component().expands, [(0, true), (0, false)]);
-    key(&mut ui, VirtualKey::Left, false);
-    update(&mut ui);
-    assert_eq!(ui.component().expands, [(0, true), (0, false)]);
-    assert_eq!(ui.component().selected, Some(0));
-
-    // A group with no children can't expand.
-    key(&mut ui, VirtualKey::Down, false);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(1000));
-    key(&mut ui, VirtualKey::Right, false);
-    update(&mut ui);
-    assert_eq!(ui.component().expands.len(), 2);
-
-    // Left from the last of many children selects a parent whose row isn't built, and scrolls
-    // to it.
-    key(&mut ui, VirtualKey::Down, false);
-    key(&mut ui, VirtualKey::Right, false);
-    update(&mut ui);
-    key(&mut ui, VirtualKey::End, false);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(2100));
-    assert!(!group_keys(&ui).contains(&2000));
-    key(&mut ui, VirtualKey::Left, false);
-    update(&mut ui);
-    assert_eq!(ui.component().selected, Some(2000));
-    assert!(group_keys(&ui).contains(&2000));
-}
-
-fn rows_top(ui: &Ui<Groups>) -> f32 {
-    group_list(ui).viewport.top
 }
 
 fn move_to(ui: &mut Ui<Groups>, point: Vector2) {
@@ -1386,47 +1060,4 @@ fn fitting_a_tree_column_includes_the_indent_and_chevron() {
         furthest = furthest.max(name.bounds.right - cell.right);
     }
     assert_eq!(furthest, 0.0);
-}
-
-struct Mixed;
-
-impl Component for Mixed {
-    type Message = ();
-
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
-
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let columns = TableColumns::new([
-            table_column("Name", ColumnWidth::Fill(1.0)),
-            table_column("Action", ColumnWidth::Fixed(100.0)),
-        ]);
-        let row_columns = columns.clone();
-        let list = cx.list(1, 32.0, move |_, _, _| {
-            row_columns
-                .row([label("Report").into(), Element::from(button("Open"))])
-                .into()
-        });
-        table(&columns, list).into()
-    }
-}
-
-#[test]
-fn cells_of_text_are_read_by_name_and_cells_with_controls_keep_them() {
-    let mut ui = new_ui(Mixed);
-    ui.resize(MAIN, Vector2::new(300.0, 200.0));
-    present(&mut ui);
-    let tree = ui.access(MAIN).unwrap();
-    let cells: Vec<_> = tree
-        .nodes
-        .iter()
-        .filter(|node| node.role == Some(Role::Cell))
-        .collect();
-    assert_eq!(cells.len(), 2);
-    assert_eq!(cells[0].name, "Report");
-    assert!(cells[0].children.is_empty());
-    let [button] = cells[1].children[..] else {
-        panic!()
-    };
-    assert_eq!(tree.nodes[button].role, Some(Role::Button));
-    assert_eq!(tree.nodes[button].name, "Open");
 }

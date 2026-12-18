@@ -1,3 +1,7 @@
+//! Text session checks the public testing harness cannot express: the selection, IME
+//! composition, and laid-out text a session keeps, which node holds it, and rows a list builds
+//! while a window has no area. The rest are in `tests/behavior/session.rs`.
+
 use super::*;
 
 /// Documents shown one at a time in one text area, each with its own session.
@@ -8,8 +12,6 @@ struct Docs {
     moved: bool,
     /// Declares a second text area with the shown document's session before the editor.
     twin: bool,
-    /// Turns off wrapping, in a view that scrolls horizontally.
-    wide: bool,
 }
 
 #[derive(Clone)]
@@ -19,10 +21,7 @@ enum DocsMessage {
     Set(usize, &'static str),
     Move,
     Twin(bool),
-    Wide,
     Forget(usize),
-    /// Replaces the first three bytes of a document through its session.
-    Replace(usize),
     Focus,
 }
 
@@ -32,15 +31,11 @@ impl Component for Docs {
     fn update(&mut self, message: DocsMessage, cx: &mut Context<Self>) {
         match message {
             DocsMessage::Edit(text) => self.docs[self.shown.unwrap()].0 = text,
-            DocsMessage::Replace(index) => {
-                cx.replace_text(&self.docs[index].1, std::iter::once(0..3), "fox");
-            }
             DocsMessage::Focus => cx.focus("editor"),
             DocsMessage::Show(shown) => self.shown = shown,
             DocsMessage::Set(index, text) => self.docs[index].0 = text.into(),
             DocsMessage::Move => self.moved = !self.moved,
             DocsMessage::Twin(twin) => self.twin = twin,
-            DocsMessage::Wide => self.wide = true,
             DocsMessage::Forget(index) => self.docs[index].1 = TextSession::new(),
         }
     }
@@ -57,10 +52,8 @@ impl Component for Docs {
                 text_area(text.clone())
                     .session(session)
                     .id("editor")
-                    .wrap(!self.wide)
                     .on_change(cx.callback(DocsMessage::Edit)),
             )
-            .horizontal(self.wide)
             .height(Length::Fixed(80.0));
             root = if self.moved {
                 root.child(column().child(editor))
@@ -81,7 +74,6 @@ fn docs(texts: &[&str]) -> Ui<Docs> {
         shown: Some(0),
         moved: false,
         twin: false,
-        wide: false,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -120,16 +112,6 @@ fn field<'a>(ui: &'a Ui<Docs>, tag: &str) -> &'a FieldState {
         NodeKind::TextField(field) => field,
         _ => panic!(),
     }
-}
-
-fn offset_x(ui: &Ui<Docs>) -> f64 {
-    let mut offset = None;
-    ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offset = Some(scroll.offset_x);
-        }
-    });
-    offset.unwrap()
 }
 
 fn offset(ui: &Ui<Docs>) -> f64 {
@@ -215,310 +197,6 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     assert_eq!(offset(&ui), scrolled);
     message(&mut ui, DocsMessage::Focus);
     assert_eq!(offset(&ui), scrolled);
-}
-
-#[test]
-fn switching_sessions_keeps_each_documents_horizontal_scroll() {
-    let long = format!("{}end\n", "word ".repeat(60)).repeat(20);
-    let mut ui = docs(&[&long, "short"]);
-    message(&mut ui, DocsMessage::Wide);
-    focus(&mut ui, "editor");
-    ctrl(&mut ui, VirtualKey::End);
-    key(&mut ui, VirtualKey::Up, false);
-    key(&mut ui, VirtualKey::End, false);
-    present(&mut ui);
-    let (x, y) = (offset_x(&ui), offset(&ui));
-    assert!(x > 0.0 && y > 0.0);
-
-    message(&mut ui, DocsMessage::Show(Some(1)));
-    assert_eq!((offset_x(&ui), offset(&ui)), (0.0, 0.0));
-    message(&mut ui, DocsMessage::Show(Some(0)));
-    assert_eq!((offset_x(&ui), offset(&ui)), (x, y));
-}
-
-#[test]
-fn focusing_a_text_area_keeps_the_part_the_reader_scrolled_to() {
-    let long = "line\n".repeat(40);
-    let mut ui = docs(&[&long, "short"]);
-    focus(&mut ui, "editor");
-    ctrl(&mut ui, VirtualKey::End);
-    let bounds = node(&ui, "editor").bounds;
-    let point = Vector2::new(bounds.left + 2.0, 40.0);
-    wheel_at(&mut ui, point, 400.0);
-    ui.tick(base() + Duration::from_secs(1));
-    present(&mut ui);
-    assert_eq!(offset(&ui), 0.0);
-
-    message(&mut ui, DocsMessage::Show(Some(1)));
-    message(&mut ui, DocsMessage::Show(Some(0)));
-    assert_eq!(offset(&ui), 0.0);
-    message(&mut ui, DocsMessage::Focus);
-    assert_eq!(offset(&ui), 0.0);
-}
-
-/// The offset of the only scroll view.
-fn scroll_offset(ui: &Ui<impl Component>) -> f64 {
-    let mut offset = None;
-    ui.root(MAIN).visit(&mut |node| {
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            offset = Some(scroll.offset);
-        }
-    });
-    offset.unwrap()
-}
-
-fn bounds_of(ui: &Ui<impl Component>, tag: &str) -> Rect {
-    let mut bounds = None;
-    ui.root(MAIN).visit(&mut |node| {
-        if node.tag == Some(tag) {
-            bounds = Some(node.bounds);
-        }
-    });
-    bounds.unwrap()
-}
-
-#[test]
-fn focusing_a_text_area_out_of_view_shows_its_caret_and_a_short_one_whole() {
-    fn tall(_: bool) -> Element {
-        let area = text_area("line\n".repeat(40)).id("area");
-        let gap = column().height(Length::Fixed(400.0));
-        let view = scroll_view(column().child(area).child(gap).child(button("after")));
-        column().child(view.height(Length::Fixed(80.0))).into()
-    }
-    let mut ui = fixed(tall);
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    present(&mut ui);
-    let area = bounds_of(&ui, "area");
-    send(
-        &mut ui,
-        Event::KeyDown {
-            key: VirtualKey::End,
-            shift: false,
-            ctrl: true,
-            alt: false,
-        },
-    );
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    present(&mut ui);
-    let after = scroll_offset(&ui);
-    assert!(after > (area.bottom - area.top) as f64);
-    // Back to the area: its caret is at the end, so the view shows its last lines, not its top.
-    key(&mut ui, VirtualKey::Tab, true);
-    present(&mut ui);
-    let offset = scroll_offset(&ui);
-    assert!(offset > 0.0 && offset < after, "{offset} {after}");
-
-    fn short(_: bool) -> Element {
-        let gap = column().height(Length::Fixed(60.0));
-        let content = column().child(gap).child(text_area("one").id("area"));
-        let view = scroll_view(content.child(button("after")));
-        column().child(view.height(Length::Fixed(80.0))).into()
-    }
-    let mut ui = fixed(short);
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    present(&mut ui);
-    let (area, offset) = (bounds_of(&ui, "area"), scroll_offset(&ui));
-    assert!(area.bottom - area.top < 80.0);
-    assert!(offset > 0.0 && 60.0 + (area.bottom - area.top) as f64 - offset <= 80.0);
-}
-
-#[test]
-fn focusing_a_text_area_hidden_between_nested_views_shows_its_caret() {
-    fn nested(_: bool) -> Element {
-        let inner = scroll_view(text_area("line\n".repeat(40)).id("area"));
-        let gap = column().height(Length::Fixed(100.0));
-        let content = column().child(button("before")).child(gap);
-        let outer = scroll_view(content.child(inner.height(Length::Fixed(80.0))));
-        column().child(outer.height(Length::Fixed(80.0))).into()
-    }
-    let outer = |ui: &Ui<Static>| match &ui.root(MAIN).children[0].kind {
-        NodeKind::Scroll(scroll) => scroll.offset,
-        _ => panic!(),
-    };
-    let mut ui = fixed(nested);
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    present(&mut ui);
-    send(
-        &mut ui,
-        Event::KeyDown {
-            key: VirtualKey::End,
-            shift: false,
-            ctrl: true,
-            alt: false,
-        },
-    );
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, true);
-    present(&mut ui);
-    assert_eq!(outer(&ui), 0.0);
-    // The area overlaps each view but none of it shows through both.
-    key(&mut ui, VirtualKey::Tab, false);
-    present(&mut ui);
-    assert!(outer(&ui) > 0.0);
-}
-
-/// A tall text area in a list's pinned header, in a scroll view.
-struct Pinned;
-
-impl Component for Pinned {
-    type Message = ();
-
-    fn update(&mut self, _: (), cx: &mut Context<Self>) {
-        cx.focus("area");
-    }
-
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let list = cx.list(0, 30.0, |_: &Self, _, _| column().into());
-        let list = list.height(Length::Fixed(900.0));
-        let list = list.header(text_area("line\n".repeat(40)).id("area"));
-        let content = column().child(button("before")).child(list);
-        column()
-            .child(scroll_view(content).height(Length::Fixed(80.0)))
-            .into()
-    }
-}
-
-#[test]
-fn focusing_a_tall_text_area_in_a_list_header_keeps_the_scroll() {
-    let mut ui = new_ui(Pinned);
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    wheel_at(&mut ui, Vector2::new(100.0, 40.0), -10.0);
-    ui.tick(base() + Duration::from_secs(1));
-    present(&mut ui);
-    let scrolled = scroll_offset(&ui);
-    assert!(scrolled > 100.0, "{scrolled}");
-    ui.queue(());
-    ui.update();
-    while let Some(requests) = ui.resolve_requests() {
-        for call in requests.calls {
-            call();
-        }
-        ui.update();
-    }
-    present(&mut ui);
-    assert_eq!(scroll_offset(&ui), scrolled);
-}
-
-/// A tall text area in the pinned header of a short list, with more content after it in a short
-/// scroll view.
-struct Band;
-
-impl Component for Band {
-    type Message = ();
-
-    fn update(&mut self, _: (), cx: &mut Context<Self>) {
-        cx.focus("area");
-    }
-
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let list = cx.list(0, 30.0, |_: &Self, _, _| column().into());
-        let list = list.height(Length::Fixed(80.0));
-        let list = list.header(text_area("line\n".repeat(30)).id("area"));
-        let after = column().height(Length::Fixed(1000.0));
-        let content = column().child(button("before")).child(list).child(after);
-        column()
-            .child(scroll_view(content).height(Length::Fixed(150.0)))
-            .into()
-    }
-}
-
-#[test]
-fn focusing_a_tall_text_area_clipped_by_its_list_header_shows_its_caret() {
-    let mut ui = new_ui(Band);
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    let area = bounds_of(&ui, "area");
-    for step in 1..4 {
-        wheel_at(&mut ui, Vector2::new(100.0, 10.0), -10.0);
-        ui.tick(base() + Duration::from_secs(step));
-        present(&mut ui);
-    }
-    let scrolled = scroll_offset(&ui);
-    // The list is above the view, though the area's own bounds reach into it.
-    assert!(
-        scrolled > 200.0 && (scrolled as f32) < area.bottom,
-        "{scrolled}"
-    );
-    ui.queue(());
-    ui.update();
-    while let Some(requests) = ui.resolve_requests() {
-        for call in requests.calls {
-            call();
-        }
-        ui.update();
-    }
-    present(&mut ui);
-    assert!(
-        scroll_offset(&ui) <= area.top as f64,
-        "{}",
-        scroll_offset(&ui)
-    );
-}
-
-#[test]
-fn focusing_a_text_area_whose_caret_its_list_header_clips_shows_the_header() {
-    let mut ui = new_ui(Band);
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    let area = bounds_of(&ui, "area");
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    send(
-        &mut ui,
-        Event::KeyDown {
-            key: VirtualKey::End,
-            shift: false,
-            ctrl: true,
-            alt: false,
-        },
-    );
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, true);
-    present(&mut ui);
-    for step in 1..4 {
-        wheel_at(&mut ui, Vector2::new(100.0, 10.0), -10.0);
-        ui.tick(base() + Duration::from_secs(step));
-        present(&mut ui);
-    }
-    assert!(scroll_offset(&ui) > 200.0, "{}", scroll_offset(&ui));
-    // The caret is below the band the header is painted in.
-    ui.queue(());
-    ui.update();
-    while let Some(requests) = ui.resolve_requests() {
-        for call in requests.calls {
-            call();
-        }
-        ui.update();
-    }
-    present(&mut ui);
-    assert!(
-        scroll_offset(&ui) <= area.top as f64,
-        "{}",
-        scroll_offset(&ui)
-    );
-}
-
-#[test]
-fn a_text_request_for_a_session_applies_only_to_its_document() {
-    let mut ui = docs(&["cat cat", "dog dog"]);
-    // The request is made for the first document, and the same batch shows the second.
-    ui.queue(DocsMessage::Replace(0));
-    ui.queue(DocsMessage::Show(Some(1)));
-    settle(&mut ui);
-    assert_eq!(
-        (text(&ui, 0), text(&ui, 1)),
-        ("cat cat".into(), "dog dog".into())
-    );
-
-    message(&mut ui, DocsMessage::Replace(1));
-    assert_eq!(text(&ui, 1), "fox dog");
 }
 
 #[test]
@@ -652,126 +330,6 @@ fn switching_sessions_discards_a_composition() {
     assert_eq!(display.text().to_string(), "two");
 }
 
-/// A text field in a popup over a scroll view, showing one of two sessions.
-struct Pop {
-    sessions: [TextSession; 2],
-    shown: usize,
-}
-
-impl Component for Pop {
-    type Message = usize;
-
-    fn update(&mut self, shown: usize, _: &mut Context<Self>) {
-        self.shown = shown;
-    }
-
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
-        let content = text_field("")
-            .session(&self.sessions[self.shown])
-            .id("pop")
-            .width(Length::Fixed(100.0));
-        let anchor = button("Open")
-            .id("open")
-            .width(Length::Fixed(100.0))
-            .height(Length::Fixed(40.0));
-        let scrolled = column()
-            .align(Align::Start)
-            .child(row().height(Length::Fixed(120.0)))
-            .child(popup(anchor, content))
-            .child(row().height(Length::Fixed(300.0)));
-        scroll_view(scrolled).height(Length::Fixed(100.0)).into()
-    }
-}
-
-#[test]
-fn a_field_in_a_popup_leaves_the_scroll_view_beneath_it() {
-    let mut ui = new_ui(Pop {
-        sessions: [TextSession::new(), TextSession::new()],
-        shown: 0,
-    });
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    wheel_at(&mut ui, Vector2::new(10.0, 10.0), -3.0);
-    let mut anchor = None;
-    let mut scrolled = None;
-    ui.root(MAIN).visit(&mut |node| {
-        if node.tag == Some("open") {
-            anchor = Some(node.bounds);
-        }
-        if let NodeKind::Scroll(scroll) = &node.kind {
-            scrolled = Some(scroll.offset);
-        }
-    });
-    let (anchor, scrolled) = (anchor.unwrap(), scrolled.unwrap());
-    assert!(scrolled > 0.0);
-    click_at(
-        &mut ui,
-        Vector2::new(anchor.left + 10.0, (anchor.top + anchor.bottom) / 2.0),
-    );
-    present(&mut ui);
-    let offset = |ui: &Ui<Pop>| {
-        let mut offset = None;
-        ui.root(MAIN).visit(&mut |node| {
-            if let NodeKind::Scroll(scroll) = &node.kind {
-                offset = Some(scroll.offset);
-            }
-        });
-        offset.unwrap()
-    };
-    let mut open = false;
-    ui.root(MAIN)
-        .visit(&mut |node| open |= node.tag == Some("pop"));
-    assert!(open);
-    assert_eq!(offset(&ui), scrolled);
-    for shown in [1, 0] {
-        ui.queue(shown);
-        ui.update();
-        present(&mut ui);
-        assert_eq!(offset(&ui), scrolled);
-    }
-}
-
-/// A field with a session in responsive content, inside a scroll view.
-struct Fitted {
-    session: TextSession,
-}
-
-impl Component for Fitted {
-    type Message = ();
-
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
-
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let content = cx
-            .responsive(|this: &Self, _, _| text_field("").session(&this.session).into())
-            .width(Length::Fixed(200.0))
-            .height(Length::Fixed(40.0));
-        let scrolled = column()
-            .child(row().height(Length::Fixed(300.0)))
-            .child(content)
-            .child(row().height(Length::Fixed(300.0)));
-        scroll_view(scrolled).height(Length::Fixed(100.0)).into()
-    }
-}
-
-#[test]
-fn a_field_built_during_layout_leaves_the_scroll_view_where_it_is() {
-    let mut ui = new_ui(Fitted {
-        session: TextSession::new(),
-    });
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    wheel_at(&mut ui, Vector2::new(10.0, 10.0), -3.0);
-    let scrolled = scroll_offset(&ui);
-    assert!(scrolled > 0.0);
-
-    // A view that changes nothing on the page keeps the scroll offset.
-    ui.queue(());
-    ui.update();
-    present(&mut ui);
-    assert_eq!(scroll_offset(&ui), scrolled);
-}
-
 /// Rows of fields, each with its own session, reconciled during layout.
 struct Rows {
     texts: Vec<Rope>,
@@ -846,42 +404,6 @@ impl Component for Rows {
         }
         root.child(list).into()
     }
-}
-
-#[test]
-fn a_session_in_a_removed_list_row_returns_to_it() {
-    let mut ui = new_ui(Rows {
-        texts: vec![Rope::from("row".to_string())],
-        sessions: vec![TextSession::new()],
-        count: 1,
-        header: None,
-    });
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    let row = ui.root(MAIN).children[0].bounds;
-    click_at(&mut ui, Vector2::new(row.left + 2.0, row.top + 2.0));
-    send(&mut ui, Event::Char('a'));
-    present(&mut ui);
-    assert_eq!(ui.component().texts[0], "arow");
-
-    for count in [0, 1] {
-        ui.queue(RowsMessage::Count(count));
-        ui.update();
-        present(&mut ui);
-    }
-    let row = ui.root(MAIN).children[0].bounds;
-    click_at(&mut ui, Vector2::new(row.left + 2.0, row.top + 2.0));
-    send(
-        &mut ui,
-        Event::KeyDown {
-            key: VirtualKey::Letter(b'Z'),
-            shift: false,
-            ctrl: true,
-            alt: false,
-        },
-    );
-    present(&mut ui);
-    assert_eq!(ui.component().texts[0], "row");
 }
 
 #[test]

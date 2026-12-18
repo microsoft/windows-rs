@@ -303,33 +303,3 @@ fn drawings_repaint_from_each_view_and_resolve_colors_when_painting() {
     assert_eq!(light, rgb(Palette::LIGHT.resolve(Color::Text)));
     assert_eq!(dark, rgb(Palette::DARK.resolve(Color::Text)));
 }
-
-#[test]
-fn named_drawings_are_exposed_as_images_with_values() {
-    let mut ui = fixed(|_| {
-        column()
-            .child(
-                drawing(|_| {})
-                    .name("CPU")
-                    .value("42%")
-                    .id("chart")
-                    .height(Length::Fixed(10.0)),
-            )
-            .child(drawing(|_| {}).id("plain").height(Length::Fixed(10.0)))
-            .into()
-    });
-    let tree = ui.access(MAIN).unwrap();
-    let exposed: Vec<_> = tree
-        .nodes
-        .iter()
-        .filter_map(|node| {
-            Some((
-                node.automation_id?,
-                node.role,
-                node.name.as_str(),
-                node.value.as_deref(),
-            ))
-        })
-        .collect();
-    assert_eq!(exposed, [("chart", Some(Role::Image), "CPU", Some("42%"))]);
-}

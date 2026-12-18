@@ -1,120 +1,5 @@
 use super::*;
 
-struct Nested {
-    align: Option<Align>,
-}
-
-impl Component for Nested {
-    type Message = ();
-
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
-
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
-        let mut column = column();
-        if let Some(align) = self.align {
-            column = column.align(align);
-        }
-        column
-            .child(row().child(label("fill").width(Length::Fill(1.0))))
-            .child(label("fixed").width(Length::Fixed(50.0)))
-            .into()
-    }
-}
-
-#[test]
-fn stacks_stretch_auto_children_across_by_default() {
-    for align in [None, Some(Align::Stretch), Some(Align::Start)] {
-        let mut ui = new_ui(Nested { align });
-        ui.resize(MAIN, Vector2::new(300.0, 300.0));
-        ui.prepare();
-        let root = ui.root(MAIN);
-        let row = &root.children[0];
-        let width = if align == Some(Align::Start) {
-            row.desired.x
-        } else {
-            300.0
-        };
-        assert!(row.desired.x < 300.0);
-        assert_eq!(row.bounds.width(), width);
-        assert_eq!(row.children[0].bounds.width(), width);
-        assert_eq!(root.children[1].bounds.width(), 50.0);
-    }
-}
-
-#[test]
-fn stacks_justify_pad_and_keep_min_sizes() {
-    let mut ui = fixed(|fill| {
-        let inner = label("x").min_width(50.0).min_height(20.0);
-        let justified = row()
-            .width(Length::Fixed(200.0))
-            .height(Length::Fixed(100.0))
-            .padding_xy(10.0, 5.0)
-            .justify(Align::Center)
-            .align(Align::End)
-            .child(inner);
-        let justified = if fill {
-            justified.child(label("y").width(Length::Fill(1.0)))
-        } else {
-            justified
-        };
-        column()
-            .align(Align::Start)
-            .child(justified)
-            .child(
-                row()
-                    .padding_xy(10.0, 5.0)
-                    .child(label("x").min_width(50.0).min_height(20.0)),
-            )
-            .child(
-                row()
-                    .spacing(8.0)
-                    .child(column().width(Length::Fixed(30.0)))
-                    .child(column().width(Length::Fixed(30.0))),
-            )
-            .into()
-    });
-
-    ui.queue(false);
-    ui.update();
-    ui.prepare();
-    let root = ui.root(MAIN);
-    let child = root.children[0].children[0].bounds;
-    assert_eq!(
-        (child.left, child.top, child.width(), child.height()),
-        (75.0, 75.0, 50.0, 20.0)
-    );
-    assert_eq!(root.children[1].desired, Vector2::new(70.0, 30.0));
-    let spaced = &root.children[2];
-    assert_eq!(spaced.desired.x, 68.0);
-    assert_eq!(
-        spaced.children[1].bounds.left - spaced.children[0].bounds.right,
-        8.0
-    );
-
-    // Justification only places children that do not fill the stack.
-    ui.queue(true);
-    ui.update();
-    ui.prepare();
-    let child = ui.root(MAIN).children[0].children[0].bounds;
-    assert_eq!(child.left, 10.0);
-}
-
-#[test]
-fn a_stretched_child_keeps_its_maximum_width_unless_its_minimum_is_wider() {
-    let mut ui = fixed(|wider_minimum| {
-        let minimum = if wider_minimum { 150.0 } else { 0.0 };
-        column()
-            .child(column().max_width(100.0).min_width(minimum))
-            .into()
-    });
-    for (wider_minimum, width) in [(false, 100.0), (true, 150.0)] {
-        ui.queue(wider_minimum);
-        ui.update();
-        ui.prepare();
-        assert_eq!(ui.root(MAIN).children[0].bounds.width(), width);
-    }
-}
-
 struct Rounding {
     spacer: f32,
 }
@@ -190,11 +75,6 @@ fn layout_rounds_to_device_pixels_without_losing_content() {
         panic!()
     };
     assert_eq!(text.built().unwrap().size().x, natural);
-    // Exact sizes do not gain a pixel from rounding error: 1 + 6 pixels sum to 7.0000005.
-    assert_eq!((root.children[1].bounds.height() * SCALE).round(), 7.0);
-    // Fill shares meet without a gap.
-    let row = &root.children[2];
-    assert_eq!(row.children[0].bounds.right, row.children[1].bounds.left);
 }
 
 struct Columns;
@@ -257,11 +137,6 @@ fn wrapped_text_keeps_the_width_it_measured() {
             let mut found = vec![];
             labels(ui.root(MAIN), &mut found);
             assert_eq!(found.len(), 5);
-            // Spacing is whole pixels, so every gap matches.
-            let columns = &ui.root(MAIN).children;
-            let gap =
-                |i: usize| ((columns[i + 1].bounds.left - columns[i].bounds.right) * scale).round();
-            assert_eq!(gap(0), gap(1), "{scale} {pixels}");
             for node in found {
                 let NodeKind::Label { text, .. } = &node.kind else {
                     unreachable!()
@@ -275,45 +150,6 @@ fn wrapped_text_keeps_the_width_it_measured() {
                 let height = text.built().unwrap().size().y;
                 assert!(height <= node.bounds.height() + 1e-3, "{scale} {pixels}");
             }
-        }
-    }
-}
-
-struct Centered {
-    pixels: u32,
-}
-
-const CENTER_SCALE: f32 = 1.25;
-const CENTER_PIXELS: f32 = 52.0;
-
-impl Component for Centered {
-    type Message = ();
-
-    fn update(&mut self, _: (), _: &mut Context<Self>) {}
-
-    fn view(&self, _: &mut ViewContext<Self>) -> Element {
-        let inner = Length::Fixed(CENTER_PIXELS / CENTER_SCALE);
-        let child = || column().width(Length::Fixed(self.pixels as f32 / CENTER_SCALE));
-        column()
-            .align(Align::Start)
-            .child(row().width(inner).justify(Align::Center).child(child()))
-            .child(column().width(inner).align(Align::Center).child(child()))
-            .into()
-    }
-}
-
-#[test]
-fn centering_keeps_whole_pixel_widths() {
-    for pixels in 1..CENTER_PIXELS as u32 {
-        let mut ui = new_ui(Centered { pixels });
-        ui.set_scale(MAIN, CENTER_SCALE);
-        ui.resize(MAIN, Vector2::new(200.0, 200.0));
-        ui.prepare();
-        // An odd number of free pixels puts both edges on a half pixel, where rounding error
-        // could move them in opposite directions.
-        for stack in &ui.root(MAIN).children {
-            let width = stack.children[0].bounds.width() * CENTER_SCALE;
-            assert_eq!(width.round(), pixels as f32, "{pixels}");
         }
     }
 }
@@ -386,60 +222,6 @@ fn explicit_sizes_overflow_their_slot_clipped() {
     assert_eq!(ui.root(MAIN).children[0].children[0].clip, None);
     click_at(&mut ui, Vector2::new(50.0, 60.0));
     assert_eq!(ui.component().clicks, 2);
-}
-
-#[test]
-fn fill_children_keep_their_minimum_and_the_rest_share_what_remains() {
-    let mut ui = fixed(|vertical| {
-        let fill = |weight, min: f32| {
-            let child = row()
-                .width(Length::Fill(weight))
-                .height(Length::Fill(weight));
-            if vertical {
-                child.min_height(min)
-            } else {
-                child.min_width(min)
-            }
-        };
-        let (stack, width, height) = if vertical {
-            (column(), 40.0, 170.0)
-        } else {
-            (row(), 170.0, 40.0)
-        };
-        column()
-            .align(Align::Start)
-            .child(
-                stack
-                    .width(Length::Fixed(width))
-                    .height(Length::Fixed(height))
-                    .child(row().width(Length::Fixed(50.0)).height(Length::Fixed(50.0)))
-                    .child(fill(2.0, 0.0))
-                    .child(fill(1.0, 50.0))
-                    .child(fill(1.0, 0.0)),
-            )
-            .into()
-    });
-    for vertical in [false, true] {
-        ui.queue(vertical);
-        ui.update();
-        ui.prepare();
-        let stack = &ui.root(MAIN).children[0];
-        let length = |index: usize| {
-            let bounds = stack.children[index].bounds;
-            if vertical {
-                bounds.height()
-            } else {
-                bounds.width()
-            }
-        };
-        // Weights alone would give 60, 30, and 30 of the 120 left; the second keeps 50, and the
-        // others share the remaining 70 by weight.
-        assert_eq!(
-            (length(1), length(2), length(3)),
-            (47.0, 50.0, 23.0),
-            "{vertical}"
-        );
-    }
 }
 
 #[test]

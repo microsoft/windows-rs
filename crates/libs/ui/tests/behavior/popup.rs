@@ -35,7 +35,7 @@ fn popups(cx: &mut ViewContext<App>) -> Element {
 }
 
 /// The names of the anchors whose popups are open, outermost first.
-fn open<C: Component>(harness: &Harness<C>) -> Vec<String> {
+pub(super) fn open<C: Component>(harness: &Harness<C>) -> Vec<String> {
     harness
         .find_all(&Query::matching("open anchor", |found| {
             found.expanded() == Some(true)

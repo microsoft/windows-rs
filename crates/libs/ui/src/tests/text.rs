@@ -3,10 +3,7 @@ use super::*;
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Policy {
     Accept,
-    Digits,
     Upper,
-    /// Keeps the first three characters.
-    Short,
 }
 
 pub(super) struct Form {
@@ -25,36 +22,22 @@ pub(super) struct Form {
 pub(super) enum FormMessage {
     Changed(Rope),
     Set(String),
-    Select(Range<usize>),
     Disable,
 }
 
 impl Component for Form {
     type Message = FormMessage;
 
-    fn update(&mut self, message: FormMessage, cx: &mut Context<Self>) {
+    fn update(&mut self, message: FormMessage, _: &mut Context<Self>) {
         match message {
             FormMessage::Changed(value) => {
                 self.changes += 1;
                 match self.policy {
                     Policy::Accept => self.value = value,
-                    Policy::Digits => {
-                        if value.chars(0..value.len()).all(|ch| ch.is_ascii_digit()) {
-                            self.value = value;
-                        }
-                    }
                     Policy::Upper => self.value = value.to_string().to_uppercase().into(),
-                    Policy::Short => {
-                        self.value = value
-                            .chars(0..value.len())
-                            .take(3)
-                            .collect::<String>()
-                            .into();
-                    }
                 }
             }
             FormMessage::Set(value) => self.value = value.into(),
-            FormMessage::Select(range) => cx.select_text("field", range),
             FormMessage::Disable => self.enabled = false,
         }
     }
@@ -210,34 +193,14 @@ fn text_area_wraps_and_grows_with_its_lines() {
 }
 
 #[test]
-fn enter_inserts_a_newline_and_vertical_moves_keep_the_column() {
+fn each_newline_starts_a_painted_line() {
     let mut ui = notes(200.0);
     type_text(&mut ui, "abcdef");
     key(&mut ui, VirtualKey::Enter, false);
     type_text(&mut ui, "xy");
     key(&mut ui, VirtualKey::Enter, false);
     type_text(&mut ui, "abcdefgh");
-    assert_eq!(ui.component().value, "abcdef\nxy\nabcdefgh");
     assert_eq!(field_lines(&mut ui).len(), 3);
-
-    key(&mut ui, VirtualKey::Up, false);
-    assert_eq!(field(&mut ui).caret, 9);
-    key(&mut ui, VirtualKey::Up, false);
-    assert_eq!(field(&mut ui).caret, 6);
-    key(&mut ui, VirtualKey::Down, false);
-    key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(field(&mut ui).caret, 18);
-
-    // Past the first or last line goes to the start or end of the text.
-    key(&mut ui, VirtualKey::Up, false);
-    key(&mut ui, VirtualKey::Up, false);
-    key(&mut ui, VirtualKey::Up, false);
-    assert_eq!(field(&mut ui).caret, 0);
-    key(&mut ui, VirtualKey::Right, false);
-    key(&mut ui, VirtualKey::Down, true);
-    key(&mut ui, VirtualKey::Down, true);
-    key(&mut ui, VirtualKey::Down, true);
-    assert_eq!(field(&mut ui).selection(), 1..18);
 }
 
 #[test]
@@ -490,24 +453,6 @@ fn paste_keeps_lines_in_a_text_area() {
     assert_eq!(ui.component().value, "one\ntwo\nthree");
 }
 
-#[test]
-fn single_line_fields_ignore_vertical_keys() {
-    let mut ui = form(Policy::Accept);
-    type_text(&mut ui, "abc");
-    key(&mut ui, VirtualKey::Left, false);
-    for key_code in [
-        VirtualKey::Up,
-        VirtualKey::Down,
-        VirtualKey::PageUp,
-        VirtualKey::PageDown,
-    ] {
-        key(&mut ui, key_code, false);
-        assert_eq!(field(&mut ui).caret, 2);
-    }
-    key(&mut ui, VirtualKey::Enter, false);
-    assert_eq!(ui.component().value, "abc");
-}
-
 pub(super) fn type_text(ui: &mut Ui<Form>, text: &str) {
     for ch in text.chars() {
         send(ui, Event::Char(ch));
@@ -532,172 +477,6 @@ pub(super) fn set_value(ui: &mut Ui<Form>, value: &str) {
     ui.queue(FormMessage::Set(value.to_string()));
     ui.update();
     ui.prepare();
-}
-
-#[test]
-fn typing_reports_each_edit_and_the_declaration_decides_the_text() {
-    let mut ui = form(Policy::Accept);
-    assert_eq!(
-        ui.window(MAIN).input.focused(),
-        Some(ui.root(MAIN).children[0].id)
-    );
-    type_text(&mut ui, "ab");
-    assert_eq!(ui.component().value, "ab");
-    assert_eq!(ui.component().changes, 2);
-    assert_eq!(field(&mut ui).text, "ab");
-    assert_eq!(field(&mut ui).caret, 2);
-}
-
-#[test]
-fn rejected_edit_restores_text_and_caret() {
-    let mut ui = form(Policy::Digits);
-    type_text(&mut ui, "12");
-    key(&mut ui, VirtualKey::Left, false);
-    type_text(&mut ui, "a");
-    assert_eq!(ui.component().changes, 3);
-    assert_eq!(field(&mut ui).text, "12");
-    assert_eq!(field(&mut ui).caret, 1);
-
-    // The rejected edit is not an undo step.
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(ui.component().value, "");
-}
-
-#[test]
-fn normalized_edit_keeps_the_caret() {
-    let mut ui = form(Policy::Upper);
-    type_text(&mut ui, "ab");
-    assert_eq!(field(&mut ui).text, "AB");
-    assert_eq!(field(&mut ui).caret, 2);
-    type_text(&mut ui, "c");
-    assert_eq!(ui.component().value, "ABC");
-
-    // Normalizing to text as long as the text before the edit is not a rejection.
-    key(&mut ui, VirtualKey::Left, true);
-    type_text(&mut ui, "d");
-    assert_eq!(field(&mut ui).text, "ABD");
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(ui.component().value, "ABC");
-}
-
-#[test]
-fn undo_and_redo_follow_text_the_app_changed() {
-    let mut ui = form(Policy::Short);
-    type_text(&mut ui, "a\u{e9}\u{20ac}x");
-    assert_eq!(field(&mut ui).text, "a\u{e9}\u{20ac}");
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(ui.component().value, "");
-    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
-    assert_eq!(ui.component().value, "a\u{e9}\u{20ac}");
-
-    // The app also changes the results of undo and redo.
-    set_value(&mut ui, "");
-    ui.component_mut().policy = Policy::Accept;
-    type_text(&mut ui, "ab");
-    key(&mut ui, VirtualKey::Backspace, false);
-    type_text(&mut ui, "c");
-    ui.component_mut().policy = Policy::Upper;
-    let mut values = Vec::new();
-    for letter in *b"ZZZYYY" {
-        ctrl(&mut ui, VirtualKey::Letter(letter));
-        values.push(field(&mut ui).text.to_string());
-    }
-    assert_eq!(values, ["A", "AB", "", "AB", "A", "AC"]);
-
-    set_value(&mut ui, "");
-    ui.component_mut().policy = Policy::Accept;
-    type_text(&mut ui, "abcde");
-    key(&mut ui, VirtualKey::Backspace, false);
-    ui.component_mut().policy = Policy::Short;
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(field(&mut ui).text, "abc");
-    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
-    assert_eq!(field(&mut ui).text, "abc");
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(field(&mut ui).text, "");
-}
-
-#[test]
-fn undo_coalesces_typing_and_external_changes_clear_history() {
-    let mut ui = form(Policy::Accept);
-    type_text(&mut ui, "abc");
-    key(&mut ui, VirtualKey::Backspace, false);
-    key(&mut ui, VirtualKey::Backspace, false);
-    assert_eq!(ui.component().value, "a");
-
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(ui.component().value, "abc");
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(ui.component().value, "");
-    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
-    assert_eq!(ui.component().value, "abc");
-
-    // Undo restores the selection the edit replaced, and redo the caret after it.
-    key(&mut ui, VirtualKey::End, false);
-    key(&mut ui, VirtualKey::Left, true);
-    key(&mut ui, VirtualKey::Left, true);
-    type_text(&mut ui, "x");
-    assert_eq!(ui.component().value, "ax");
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    let state = field(&mut ui);
-    assert_eq!(
-        (state.text.to_string(), state.anchor, state.caret),
-        ("abc".to_string(), 3, 1)
-    );
-    ctrl(&mut ui, VirtualKey::Letter(b'Y'));
-    let state = field(&mut ui);
-    assert_eq!(
-        (state.text.to_string(), state.anchor, state.caret),
-        ("ax".to_string(), 2, 2)
-    );
-
-    set_value(&mut ui, "xyz");
-    let changes = ui.component().changes;
-    ctrl(&mut ui, VirtualKey::Letter(b'Z'));
-    assert_eq!(ui.component().value, "xyz");
-    assert_eq!(ui.component().changes, changes);
-}
-
-#[test]
-fn deletion_removes_whole_clusters_and_words() {
-    let mut ui = form(Policy::Accept);
-    set_value(&mut ui, "ae\u{301}\u{1f44d}");
-    key(&mut ui, VirtualKey::End, false);
-    key(&mut ui, VirtualKey::Backspace, false);
-    assert_eq!(ui.component().value, "ae\u{301}");
-    key(&mut ui, VirtualKey::Backspace, false);
-    assert_eq!(ui.component().value, "a");
-
-    set_value(&mut ui, "one two");
-    key(&mut ui, VirtualKey::End, false);
-    ctrl(&mut ui, VirtualKey::Backspace);
-    assert_eq!(ui.component().value, "one ");
-}
-
-#[test]
-fn selection_and_clipboard() {
-    let mut ui = form(Policy::Accept);
-    type_text(&mut ui, "hello world");
-    key(&mut ui, VirtualKey::Home, false);
-    for _ in 0..5 {
-        key(&mut ui, VirtualKey::Right, true);
-    }
-    ctrl(&mut ui, VirtualKey::Letter(b'C'));
-    assert_eq!(ui.clipboard.get().as_deref(), Some("hello"));
-
-    // Typing replaces the selection.
-    type_text(&mut ui, "J");
-    assert_eq!(ui.component().value, "J world");
-
-    ctrl(&mut ui, VirtualKey::Letter(b'A'));
-    ctrl(&mut ui, VirtualKey::Letter(b'X'));
-    assert_eq!(ui.component().value, "");
-    assert_eq!(ui.clipboard.get().as_deref(), Some("J world"));
-
-    ui.clipboard.set("one\ntwo");
-    ctrl(&mut ui, VirtualKey::Letter(b'V'));
-    assert_eq!(ui.component().value, "one");
 }
 
 #[test]
@@ -823,36 +602,12 @@ fn long_text_scrolls_to_keep_the_caret_visible() {
 }
 
 #[test]
-fn password_fields_mask_each_character_and_move_over_the_whole_text_by_word() {
+fn password_fields_paint_a_mask_for_each_character() {
     let mut ui = password_form();
     type_text(&mut ui, "a\u{e9} b");
-    assert_eq!(ui.component().value, "a\u{e9} b");
     present(&mut ui);
     let painted = field(&mut ui).document().unwrap().text().to_string();
     assert_eq!(painted, "\u{25cf}".repeat(4));
-
-    key(&mut ui, VirtualKey::Left, false);
-    assert_eq!(field(&mut ui).caret, 4);
-    ctrl(&mut ui, VirtualKey::Left);
-    assert_eq!(field(&mut ui).caret, 0);
-    ctrl(&mut ui, VirtualKey::Right);
-    assert_eq!(field(&mut ui).caret, 5);
-    ctrl(&mut ui, VirtualKey::Backspace);
-    assert_eq!(ui.component().value, "");
-}
-
-#[test]
-fn password_fields_do_not_copy_or_cut_but_paste() {
-    let mut ui = password_form();
-    type_text(&mut ui, "secret");
-    ui.clipboard.set("kept");
-    ctrl(&mut ui, VirtualKey::Letter(b'A'));
-    ctrl(&mut ui, VirtualKey::Letter(b'C'));
-    ctrl(&mut ui, VirtualKey::Letter(b'X'));
-    assert_eq!(ui.clipboard.get().as_deref(), Some("kept"));
-    assert_eq!(ui.component().value, "secret");
-    ctrl(&mut ui, VirtualKey::Letter(b'V'));
-    assert_eq!(ui.component().value, "kept");
 }
 
 #[test]
@@ -914,20 +669,4 @@ fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
     let action = Action::SelectText(3..9);
     send(&mut ui, Event::Action { id, action });
     assert_eq!(field(&mut ui).selection(), 2..6);
-}
-
-#[test]
-fn password_fields_round_select_requests_as_other_fields_do() {
-    let mut ui = password_form();
-    type_text(&mut ui, "\u{e9}b");
-    present(&mut ui);
-    ui.queue(FormMessage::Select(1..100));
-    ui.update();
-    while let Some(effects) = ui.resolve_requests() {
-        for call in effects.calls {
-            call();
-        }
-        ui.update();
-    }
-    assert_eq!(field(&mut ui).selection(), 0..3);
 }

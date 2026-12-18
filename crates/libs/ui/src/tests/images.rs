@@ -11,31 +11,6 @@ fn solid(width: u32, height: u32) -> ImageSource {
 }
 
 #[test]
-fn images_measure_their_own_size_keeping_aspect() {
-    let mut ui = fixed(|_| {
-        let source = solid(40, 20);
-        column()
-            .align(Align::Start)
-            .child(image(&source))
-            .child(image(&source).width(Length::Fixed(80.0)))
-            .child(image(&source).height(Length::Fixed(10.0)))
-            .child(column().width(Length::Fixed(20.0)).child(image(&source)))
-            .into()
-    });
-    ui.prepare();
-    let root = ui.root(MAIN);
-    let sizes: Vec<_> = root.children[..3]
-        .iter()
-        .chain(&root.children[3].children)
-        .map(|node| (node.bounds.width(), node.bounds.height()))
-        .collect();
-    assert_eq!(
-        sizes,
-        [(40.0, 20.0), (80.0, 40.0), (20.0, 10.0), (20.0, 10.0)]
-    );
-}
-
-#[test]
 fn stretch_places_the_image_within_its_bounds() {
     fn view(stretch: Stretch) -> Element {
         column()
@@ -76,36 +51,8 @@ fn sources_decode_to_premultiplied_pixels() {
     let png = include_bytes!("../../../../tests/libs/canvas/alpha.png");
     let decoded = ImageSource::decode(png).unwrap();
     let rgba = ImageSource::from_rgba(2, 1, &[255, 0, 0, 255, 255, 255, 255, 128]);
-    assert_eq!((decoded.width(), decoded.height()), (2, 1));
     assert_eq!(decoded.0.data, rgba.0.data);
     assert_eq!(rgba.0.data, [0, 0, 255, 255, 128, 128, 128, 128]);
-
-    assert!(ImageSource::decode(b"not an image").is_err());
-}
-
-#[test]
-fn named_images_are_exposed_and_others_are_decorative() {
-    let mut ui = fixed(|_| {
-        let source = solid(10, 10);
-        column()
-            .child(image(&source).name("Logo").id("logo"))
-            .child(image(&source).tooltip("Status").id("status"))
-            .child(image(&source).id("plain"))
-            .into()
-    });
-    let tree = ui.access(MAIN).unwrap();
-    let exposed: Vec<_> = tree
-        .nodes
-        .iter()
-        .filter_map(|node| Some((node.automation_id?, node.role, node.name.as_str())))
-        .collect();
-    assert_eq!(
-        exposed,
-        [
-            ("logo", Some(Role::Image), "Logo"),
-            ("status", Some(Role::Image), "Status")
-        ]
-    );
 }
 
 #[test]

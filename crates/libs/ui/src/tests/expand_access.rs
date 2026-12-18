@@ -1,3 +1,6 @@
+//! Expand, collapse, and select actions, which the testing harness does not send, and the events
+//! they raise. Exposed roles and states are in `tests/behavior/expand.rs`.
+
 use super::*;
 
 struct Picker {
@@ -81,28 +84,12 @@ fn expand(ui: &mut Ui<Picker>, name: &str, open: bool) {
 }
 
 #[test]
-fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
+fn combo_boxes_expand_to_their_items() {
     let mut ui = picker();
     ui.access(MAIN).unwrap();
     let (tree, _) = present(&mut ui).unwrap();
-
-    // The combo box is its button: the anchor is not exposed separately, and the placeholder
-    // is not a value.
-    let fruit = named(&tree, "fruit");
-    assert_eq!(fruit.role, Some(Role::ComboBox));
-    assert_eq!(fruit.name, "Fruit");
-    assert_eq!(fruit.value.as_deref(), Some(""));
-    assert_eq!(fruit.expanded, Some(false));
-    assert!(fruit.children.is_empty());
-    assert!(fruit.focusable);
-    let id = fruit.id;
-
-    // Without a name, the placeholder names the combo box, as it does a text field.
-    let crust = named(&tree, "Pick a crust");
-    assert_eq!(crust.role, Some(Role::ComboBox));
-    assert_eq!(crust.value.as_deref(), Some(""));
-
-    // Focusing the combo box focuses its button, which is reported as the combo box.
+    assert!(named(&tree, "fruit").focusable);
+    let id = named(&tree, "fruit").id;
     send(&mut ui, Event::FocusIn);
     send(
         &mut ui,
@@ -111,8 +98,7 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
             action: Action::Focus,
         },
     );
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, Some(id));
+    present(&mut ui);
 
     expand(&mut ui, "fruit", true);
     let (tree, events) = present(&mut ui).unwrap();
@@ -208,10 +194,7 @@ fn expanding_clicks_only_when_the_state_differs() {
     let mut ui = picker();
     ui.access(MAIN).unwrap();
     let (tree, _) = present(&mut ui).unwrap();
-    let details = named(&tree, "Details");
-    assert_eq!(details.role, Some(Role::Button));
-    assert_eq!(details.expanded, Some(false));
-    let id = details.id;
+    let id = named(&tree, "Details").id;
 
     expand(&mut ui, "Details", false);
     assert_eq!(ui.component().toggles, 0);
@@ -226,18 +209,16 @@ fn expanding_clicks_only_when_the_state_differs() {
 }
 
 #[test]
-fn popup_anchors_follow_their_popup() {
+fn expanding_a_popup_anchor_is_idempotent() {
     let mut ui = picker();
     ui.access(MAIN).unwrap();
-    let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(named(&tree, "more").expanded, Some(false));
+    present(&mut ui);
 
     expand(&mut ui, "more", true);
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "more").expanded, Some(true));
-    // Content of an open popup does not inherit the anchor's state.
-    assert_eq!(named(&tree, "Rename").expanded, None);
 
+    // Expanding an open popup leaves it open.
     expand(&mut ui, "more", true);
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "more").expanded, Some(true));

@@ -1,3 +1,6 @@
+//! Scroll view tests that need arbitrary points or internal state. The rest are in
+//! `tests/behavior/scroll.rs`.
+
 use super::*;
 
 pub(super) struct Scroller {
@@ -9,17 +12,14 @@ pub(super) struct Scroller {
 #[derive(Clone)]
 pub(super) enum ScrollerMessage {
     Click(usize),
-    Count(usize),
 }
 
 impl Component for Scroller {
     type Message = ScrollerMessage;
 
     fn update(&mut self, message: ScrollerMessage, _: &mut Context<Self>) {
-        match message {
-            ScrollerMessage::Click(item) => self.clicks.push(item),
-            ScrollerMessage::Count(count) => self.count = count,
-        }
+        let ScrollerMessage::Click(item) = message;
+        self.clicks.push(item);
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
@@ -68,60 +68,13 @@ pub(super) fn offsets(ui: &Ui<Scroller>) -> Vec<f64> {
 }
 
 #[test]
-fn scroll_view_clips_content_and_input_follows_the_submitted_offset() {
+fn scroll_view_clips_input_to_its_bounds() {
     let mut ui = scroller(false);
 
     // Items 5 and 6 are laid out under and below the button that follows the view, but clipped.
     click_at(&mut ui, Vector2::new(50.0, 210.0));
     click_at(&mut ui, Vector2::new(50.0, 250.0));
     assert_eq!(ui.component().clicks, [99]);
-
-    wheel_at(&mut ui, Vector2::new(50.0, 100.0), -3.0);
-    assert_eq!(offsets(&ui), [3.0 * theme::SCROLL_LINE as f64]);
-    click_at(&mut ui, Vector2::new(50.0, 100.0));
-    assert_eq!(ui.component().clicks, [99, 3]);
-
-    wheel_at(&mut ui, Vector2::new(50.0, 100.0), -100.0);
-    assert_eq!(offsets(&ui), [600.0]);
-
-    // Removing content keeps the offset within the shorter content.
-    ui.queue(ScrollerMessage::Count(10));
-    ui.update();
-    ui.prepare();
-    assert_eq!(offsets(&ui), [200.0]);
-}
-
-#[test]
-fn keyboard_focus_scrolls_into_view() {
-    let mut ui = scroller(false);
-    for _ in 0..6 {
-        key(&mut ui, VirtualKey::Tab, false);
-    }
-    ui.prepare();
-    assert_eq!(offsets(&ui), [40.0]);
-
-    // Wrapping from the button after the view back to the first item.
-    for _ in 0..15 {
-        key(&mut ui, VirtualKey::Tab, false);
-    }
-    ui.prepare();
-    assert_eq!(offsets(&ui), [600.0]);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    ui.prepare();
-    assert_eq!(offsets(&ui), [0.0]);
-}
-
-#[test]
-fn keyboard_focus_scrolls_nested_views_innermost_first() {
-    let mut ui = scroller(true);
-    // The inner view spans 400 to 500 in the outer content. Its last item is at 160 to 200
-    // in its own content, so it scrolls by 100 and the outer view then shows 300 to 500.
-    for _ in 0..15 {
-        key(&mut ui, VirtualKey::Tab, false);
-    }
-    ui.prepare();
-    assert_eq!(offsets(&ui), [300.0, 100.0]);
 }
 
 #[test]
@@ -143,18 +96,4 @@ fn scroll_view_scrollbar_pages_and_drags() {
     assert_eq!(offsets(&ui), [600.0]);
     assert!(ui.component().clicks.is_empty());
     assert_eq!(ui.window(MAIN).input.focused(), None);
-}
-
-#[test]
-fn wheel_passes_to_the_outer_view_at_the_inner_end() {
-    let mut ui = scroller(true);
-    // At outer offset 400, the 100-pixel inner view fills the top half of the outer view.
-    wheel_at(&mut ui, Vector2::new(50.0, 150.0), -25.0);
-    assert_eq!(offsets(&ui), [400.0, 0.0]);
-
-    // The inner view is at its start, so scrolling up over it moves the outer view.
-    wheel_at(&mut ui, Vector2::new(50.0, 50.0), 1.0);
-    assert_eq!(offsets(&ui), [384.0, 0.0]);
-    wheel_at(&mut ui, Vector2::new(50.0, 50.0), -1.0);
-    assert_eq!(offsets(&ui), [384.0, 16.0]);
 }

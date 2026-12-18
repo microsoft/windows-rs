@@ -1,3 +1,6 @@
+//! Window checks the public testing harness cannot express: titles, size limits and frame, close
+//! requests, exiting, and ending the UI. The rest are in `tests/behavior/window.rs`.
+
 use super::*;
 
 #[derive(Default)]
@@ -7,7 +10,6 @@ struct App {
     exit_on_close: bool,
     closes: Vec<Placement>,
     log: Vec<&'static str>,
-    nested: bool,
     task: Option<Task>,
     ran: Rc<Cell<bool>>,
     guard: Option<Dropped>,
@@ -50,16 +52,13 @@ impl Component for App {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let mut content = column().child(
+        let content = column().child(
             button("Note")
                 .id("note")
                 .width(Length::Fixed(100.0))
                 .height(Length::Fixed(40.0))
                 .on_click(cx.message(Step::Note("click"))),
         );
-        if self.nested {
-            content = content.child(window(label("inner")));
-        }
         if !self.window {
             return content.into();
         }
@@ -202,15 +201,6 @@ fn exiting_drops_later_messages_input_and_tasks() {
     assert!(ui.component().log.is_empty(), "{:?}", ui.component().log);
     assert!(ui.on_close(MAIN).is_none());
     assert!(ui.resolve_requests().is_none());
-}
-
-#[test]
-#[should_panic(expected = "a window must be the root of a view")]
-fn windows_inside_a_view_are_rejected() {
-    app(App {
-        nested: true,
-        ..App::default()
-    });
 }
 
 struct Dropped(Rc<Cell<bool>>);

@@ -104,103 +104,34 @@ fn focused(ui: &Ui<Page>) -> String {
         .unwrap_or_default()
 }
 
-fn by_id(ui: &Ui<Page>, id: &str) -> NodeId {
-    let mut found = None;
-    ui.root(MAIN).visit(&mut |node| {
-        if node.tag == Some(id) {
-            found = Some(node.id);
-        }
-    });
-    found.unwrap_or_else(|| panic!("{id} is not declared"))
-}
-
-fn bounds(ui: &Ui<Page>, id: &str) -> Rect {
-    ui.root(MAIN).find(by_id(ui, id)).unwrap().bounds
-}
-
 fn modals(ui: &Ui<Page>) -> usize {
     ui.root(MAIN).modals().len()
 }
 
+/// The harness cannot clear focus inside the window.
 #[test]
-fn focus_moves_into_a_dialog_stays_there_and_returns() {
-    let mut ui = page();
-    key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(focused(&ui), "Before");
-
-    step(&mut ui, Step::Open);
-    assert_eq!(focused(&ui), "One");
-
-    let mut order = Vec::new();
-    for _ in 0..4 {
-        key(&mut ui, VirtualKey::Tab, false);
-        order.push(focused(&ui));
-    }
-    assert_eq!(order, ["OK", "Close", "One", "OK"]);
-    // So do the arrow keys.
-    key(&mut ui, VirtualKey::Down, false);
-    assert_eq!(focused(&ui), "Close");
-    key(&mut ui, VirtualKey::Up, false);
-    assert_eq!(focused(&ui), "OK");
-
-    step(&mut ui, Step::Close);
-    assert_eq!(modals(&ui), 0);
-    assert_eq!(focused(&ui), "Before");
-}
-
-#[test]
-fn input_outside_a_dialog_does_nothing() {
+fn shortcuts_outside_a_dialog_stay_hidden_without_focus() {
     let mut ui = page();
     step(&mut ui, Step::Open);
-
-    // Over Before, which the scrim covers.
-    click_at(&mut ui, Vector2::new(20.0, 20.0));
-    present(&mut ui);
-    assert_eq!(modals(&ui), 1);
-
-    // The page's shortcut is hidden while the dialog is shown, with or without focus inside it.
-    let save = |ui: &mut Ui<Page>| {
-        let key = VirtualKey::Letter(b'S');
-        send(
-            ui,
-            Event::KeyDown {
-                key,
-                shift: false,
-                ctrl: true,
-                alt: false,
-            },
-        );
-        send(ui, Event::KeyUp { key });
-    };
-    save(&mut ui);
     ui.window_mut(MAIN).input.set_focus(None);
-    save(&mut ui);
+    let key = VirtualKey::Letter(b'S');
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key,
+            shift: false,
+            ctrl: true,
+            alt: false,
+        },
+    );
+    send(&mut ui, Event::KeyUp { key });
     assert_eq!(ui.component().log, [Step::Open]);
-
-    step(&mut ui, Step::Close);
-    save(&mut ui);
-    assert_eq!(ui.component().log, [Step::Open, Step::Close, Step::Save]);
 }
 
+/// The harness cannot take window focus away.
 #[test]
-fn escape_asks_the_view_to_close_a_dialog() {
+fn losing_window_focus_does_not_close_a_dialog() {
     let mut ui = page();
-    ui.component_mut().dismissable = false;
-    step(&mut ui, Step::Open);
-
-    // Without a handler the dialog stays.
-    key(&mut ui, VirtualKey::Escape, false);
-    present(&mut ui);
-    assert_eq!(modals(&ui), 1);
-
-    ui.component_mut().dismissable = true;
-    step(&mut ui, Step::Primary);
-    key(&mut ui, VirtualKey::Escape, false);
-    present(&mut ui);
-    assert_eq!(modals(&ui), 0);
-    assert_eq!(ui.component().log, [Step::Open, Step::Primary, Step::Close]);
-
-    // Losing window focus does not close a dialog.
     step(&mut ui, Step::Open);
     send(&mut ui, Event::FocusOut);
     present(&mut ui);
@@ -208,119 +139,13 @@ fn escape_asks_the_view_to_close_a_dialog() {
     assert_eq!(focused(&ui), "One");
 }
 
+/// The harness does not read pixels.
 #[test]
-fn buttons_invoke_their_handlers() {
-    let mut ui = page();
-    step(&mut ui, Step::Open);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Enter, false);
-    present(&mut ui);
-    assert_eq!(ui.component().log, [Step::Open, Step::Primary]);
-    assert_eq!(modals(&ui), 1);
-
-    let close = bounds(&ui, "dialog");
-    // The close button is the last in the bottom row, 24 pixels inside the card.
-    click_at(
-        &mut ui,
-        Vector2::new(close.right - 40.0, close.bottom - 40.0),
-    );
-    present(&mut ui);
-    assert_eq!(ui.component().log, [Step::Open, Step::Primary, Step::Close]);
-    assert_eq!(modals(&ui), 0);
-}
-
-#[test]
-fn a_secondary_button_sits_between_the_primary_and_close_buttons() {
-    let mut ui = page();
-    ui.component_mut().secondary = true;
-    step(&mut ui, Step::Open);
-    let mut order = Vec::new();
-    for _ in 0..3 {
-        key(&mut ui, VirtualKey::Tab, false);
-        order.push(focused(&ui));
-    }
-    assert_eq!(order, ["OK", "Other", "Close"]);
-
-    key(&mut ui, VirtualKey::Tab, true);
-    key(&mut ui, VirtualKey::Enter, false);
-    present(&mut ui);
-    assert_eq!(ui.component().log, [Step::Open, Step::Secondary]);
-    assert_eq!(modals(&ui), 1);
-}
-
-#[test]
-fn a_dialog_takes_no_space_and_is_centered() {
-    let mut ui = page();
-    let after = bounds(&ui, "after");
-    step(&mut ui, Step::Open);
-    assert_eq!(bounds(&ui, "after"), after);
-
-    let card = bounds(&ui, "dialog");
-    let center = |low: f32, high: f32| (low + high) / 2.0;
-    assert!((center(card.left, card.right) - WINDOW.x / 2.0).abs() <= 1.0);
-    assert!((center(card.top, card.bottom) - WINDOW.y / 2.0).abs() <= 1.0);
-    assert_eq!(card.right - card.left, 320.0);
-}
-
-#[test]
-fn a_dialog_wraps_its_content_to_its_maximum_width() {
-    let mut ui = page();
-    ui.component_mut().long = true;
-    step(&mut ui, Step::Open);
-    let card = bounds(&ui, "dialog");
-    assert!(card.right - card.left > 500.0 && card.right - card.left <= 548.0);
-    let body = bounds(&ui, "body");
-    assert!(body.right - body.left <= 500.0);
-    assert!(body.bottom - body.top > 40.0, "{body:?}");
-}
-
-#[test]
-fn opening_a_dialog_closes_popups_outside_it() {
-    let mut ui = page();
-    let combo = bounds(&ui, "page combo");
-    click_at(&mut ui, Vector2::new(combo.left + 10.0, combo.top + 10.0));
-    present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
-
-    step(&mut ui, Step::Open);
-    assert_eq!(ui.root(MAIN).open_popups(), ui.root(MAIN).modals());
-    assert_eq!(focused(&ui), "One");
-
-    // A popup in the dialog opens over it, and Escape closes it before the dialog.
-    let combo = bounds(&ui, "dialog combo");
-    click_at(&mut ui, Vector2::new(combo.left + 10.0, combo.top + 10.0));
-    present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 2);
-    key(&mut ui, VirtualKey::Escape, false);
-    present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
-    assert_eq!(modals(&ui), 1);
-    assert_eq!(ui.component().log, [Step::Open]);
-}
-
-#[test]
-fn a_dialog_dims_the_window_and_is_exposed_as_a_dialog() {
+fn a_dialog_dims_the_window() {
     let mut ui = page();
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     let [before] = colors(&mut ui, [(150, 290)]);
     step(&mut ui, Step::Open);
     let [after] = colors(&mut ui, [(150, 290)]);
     assert!(after[0] < before[0] - 40, "{before:?} {after:?}");
-
-    let tree = ui.access(MAIN).unwrap();
-    let dialog = tree
-        .nodes
-        .iter()
-        .find(|node| node.automation_id == Some("dialog"))
-        .unwrap();
-    assert_eq!(dialog.role, Some(Role::Dialog));
-    assert_eq!(dialog.name, "Title");
-
-    // Assistive technology reaches only the dialog, as input does.
-    let ok = tree.nodes.iter().find(|node| node.name == "OK").unwrap().id;
-    for id in [by_id(&ui, "before"), ok] {
-        let action = Action::Click;
-        send(&mut ui, Event::Action { id, action });
-    }
-    assert_eq!(ui.component().log, [Step::Open, Step::Primary]);
 }

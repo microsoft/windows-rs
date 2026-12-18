@@ -1,3 +1,7 @@
+//! Multiple-window checks the public testing harness cannot express: titles, created size and
+//! placement, window ids, close and session-end requests, input to a window that is not
+//! active, caret blink, and pending activations. The rest are in `tests/behavior/windows.rs`.
+
 use super::*;
 
 /// A main window and a set of document windows, each with a button and a text field.
@@ -147,12 +151,9 @@ fn windows_follow_the_declaration_by_key() {
         (Some(Vector2::new(200.0, 100.0)), None)
     );
 
-    // A new key creates a window; reordering keeps each window's identity and state.
+    // A new key creates a window; reordering keeps each window's identity.
     step(&mut ui, Step::Open(2));
     let two = WindowId(2);
-    ui.resize(two, Vector2::new(300.0, 300.0));
-    step(&mut ui, Step::Focus("one"));
-    let field = ui.window(one).input.focused().unwrap();
     step(&mut ui, Step::Order(vec![2, 1]));
     assert_eq!(
         windows_of(&ui),
@@ -162,8 +163,6 @@ fn windows_follow_the_declaration_by_key() {
             (one, Some("Document 1"))
         ]
     );
-    assert_eq!(ui.window(one).input.focused(), Some(field));
-    assert_eq!(ui.window(two).input.focused(), None);
 
     // A window declared again after it was removed is a new window.
     step(&mut ui, Step::Order(vec![2]));
@@ -246,17 +245,6 @@ fn close_requests_follow_the_view_before_the_next_frame() {
 }
 
 #[test]
-fn focus_requests_find_the_window_with_the_tag() {
-    let mut ui = app(&[1, 2]);
-    step(&mut ui, Step::Focus("other"));
-    let two = WindowId(2);
-    let focused = ui.window(two).input.focused().unwrap();
-    assert_eq!(ui.root(two).find(focused).unwrap().tag, Some("other"));
-    assert_eq!(ui.window(MAIN).input.focused(), None);
-    assert_eq!(ui.window(WindowId(1)).input.focused(), None);
-}
-
-#[test]
 fn the_caret_blinks_only_in_the_focused_window() {
     let mut ui = app(&[1]);
     let one = WindowId(1);
@@ -324,18 +312,8 @@ fn activation_requests_find_the_declared_window_once() {
     assert!(!ui.busy());
     assert_eq!(ui.take_activation(), None);
 
-    // A window the same update declares can be activated, and a later request replaces an
-    // earlier one.
-    ui.queue(Step::Activate(Some(2), vec![1, 2]));
-    ui.update();
-    let two = ui.take_activation();
-    assert_eq!(two, ui.window_with_key(Key(2)));
-    assert!(two.is_some());
-
-    // A key the view does not declare, or no longer declares, is dropped.
-    step(&mut ui, Step::Activate(None, vec![9]));
-    assert_eq!(ui.take_activation(), None);
-    step(&mut ui, Step::Activate(None, vec![2]));
+    // A key the view no longer declares is dropped.
+    step(&mut ui, Step::Activate(Some(2), vec![2]));
     step(&mut ui, Step::Close(2));
     assert_eq!(ui.take_activation(), None);
 

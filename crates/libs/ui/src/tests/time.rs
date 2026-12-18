@@ -1,3 +1,7 @@
+//! Time checks the public testing harness cannot express: exact deadlines, timers that come due
+//! together in one late tick, the executor, messages delivered in one turn, per-turn polling,
+//! caret blink, and animation frames. The rest are in `tests/behavior/time.rs`.
+
 use super::*;
 
 pub(super) struct Clock {
@@ -14,8 +18,6 @@ pub(super) enum ClockMessage {
     Cancel,
     /// Starts a detached task that raises `Cancel` after the given milliseconds.
     CancelAfter(u64),
-    /// Doubles the value on another thread once the receiver gets a message.
-    Background(u64, std::sync::mpsc::Receiver<()>),
     /// Starts a task that wakes itself twice on every poll and never finishes, counting its
     /// polls.
     Spin(Rc<Cell<u32>>),
@@ -56,14 +58,6 @@ impl Component for Clock {
                         ClockMessage::Cancel
                     })
                     .detach();
-            }
-            ClockMessage::Background(value, gate) => {
-                let work = background(move || {
-                    gate.recv().unwrap();
-                    value * 2
-                });
-                self.tasks
-                    .push(context.spawn(async move { ClockMessage::Fired(work.await) }));
             }
             ClockMessage::Spin(polls) => {
                 self.tasks
@@ -197,33 +191,6 @@ fn dropping_a_task_discards_its_result_waiting_in_the_queue() {
     assert_eq!(ui.component().log, [10]);
 }
 
-#[test]
-fn background_results_wake_the_host_and_arrive_as_messages() {
-    struct Channel(std::sync::Mutex<std::sync::mpsc::Sender<()>>);
-    impl std::task::Wake for Channel {
-        fn wake(self: Arc<Self>) {
-            _ = self.0.lock().unwrap().send(());
-        }
-    }
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let waker = Arc::new(Channel(std::sync::Mutex::new(sender))).into();
-    let component = Clock {
-        start: Vec::new(),
-        tasks: Vec::new(),
-        log: Vec::new(),
-    };
-    let mut ui = Ui::new(TextSystem, component, base(), waker);
-    let (open, gate) = std::sync::mpsc::channel();
-    ui.queue(ClockMessage::Background(21, gate));
-    ui.update();
-    // The task is waiting for the result, so finishing the work must wake the host.
-    assert!(ui.component().log.is_empty());
-    open.send(()).unwrap();
-    // Bounds a failure; the result normally arrives at once.
-    receiver.recv_timeout(Duration::from_secs(10)).unwrap();
-    ui.tick(base());
-    assert_eq!(ui.component().log, [42]);
-}
 #[test]
 fn a_task_that_keeps_waking_is_polled_once_per_turn() {
     let mut ui = clock(&[]);
@@ -431,22 +398,6 @@ fn keyboard_scrolling_cancels_a_glide() {
     ui.tick(at(2300));
     assert_eq!(list(&ui).offset, 0.0);
     assert!(!ui.animating());
-}
-
-#[test]
-fn wheel_chains_from_the_inner_target_during_a_glide() {
-    let mut ui = scroller(true);
-    wheel_at(&mut ui, Vector2::new(50.0, 150.0), -25.0);
-    assert_eq!(offsets(&ui), [400.0, 0.0]);
-    ui.set_animate(true);
-
-    // The inner view is still at its start, but heading for its end, so the next notch goes
-    // to the outer view.
-    wheel_at(&mut ui, Vector2::new(50.0, 50.0), -10.0);
-    wheel_at(&mut ui, Vector2::new(50.0, 50.0), -1.0);
-    ui.tick(at(3000));
-    ui.tick(at(3200));
-    assert_eq!(offsets(&ui), [416.0, 100.0]);
 }
 
 pub(super) fn fading_button(_: bool) -> Element {

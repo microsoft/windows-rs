@@ -943,6 +943,7 @@ pub struct Found {
     expanded: Option<bool>,
     value: Option<String>,
     text: Option<String>,
+    selection: Option<Range<usize>>,
 }
 
 impl Found {
@@ -959,6 +960,7 @@ impl Found {
             expanded: node.expanded,
             value: node.value.clone(),
             text: node.text.as_ref().map(|text| text.text.to_string()),
+            selection: node.text.as_ref().map(|text| text.selection.clone()),
         }
     }
 
@@ -1006,6 +1008,12 @@ impl Found {
     /// The text of a text field.
     pub fn text(&self) -> Option<&str> {
         self.text.as_deref()
+    }
+
+    /// The selection of a text field as UTF-8 byte offsets into [`text`](Self::text), or the
+    /// caret when it is empty, as assistive technology reads it.
+    pub fn selection(&self) -> Option<Range<usize>> {
+        self.selection.clone()
     }
 
     /// The value of a slider, spinner, or progress bar.
