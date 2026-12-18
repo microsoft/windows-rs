@@ -274,43 +274,38 @@ impl Input {
 
     /// The popup whose layer is topmost, if one is open, and the element on top at `point`.
     #[cfg(feature = "testing")]
-    pub fn on_top(&self, point: Vector2, root: &Node) -> (Option<NodeId>, Option<NodeId>) {
+    pub fn on_top(&self, point: Vector2, root: &Tree) -> (Option<NodeId>, Option<NodeId>) {
         let layer = self
             .submitted
             .iter()
             .rfind(|target| matches!(target.kind, TargetKind::Layer))
             .map(|target| target.id);
-        (layer, self.under(point, root).first().map(|node| node.id))
+        (
+            layer,
+            self.under(point, root).path.first().map(|node| node.id),
+        )
     }
 
     /// The element under the pointer and its containers, innermost first, up to the innermost
     /// modal overlay. This is the one hit test: presses, hover, the cursor, tooltips, moves, the
     /// wheel, and context requests all go from the element under the pointer outward.
-    fn under<'a>(&self, point: Vector2, root: &'a Node) -> Vec<&'a Node> {
-        pointer_target(self.layer(), point, root)
+    fn under<'a>(&'a self, point: Vector2, root: &'a Tree) -> Hit<'a> {
+        let targets: Vec<_> = self
+            .layer()
+            .iter()
+            .rev()
+            .filter(|target| contains(&target.bounds, point))
+            .collect();
+        let path = pointer_target(targets.iter().rev().copied(), point, root)
             .and_then(|id| root.path(id))
             .map(outward)
-            .unwrap_or_default()
-    }
-
-    /// The topmost target of the innermost element on `path` that holds the point and that
-    /// `wanted` accepts.
-    fn innermost(
-        &self,
-        path: &[&Node],
-        point: Vector2,
-        wanted: impl Fn(&TargetKind) -> bool,
-    ) -> Option<&Target> {
-        path.iter().find_map(|node| {
-            self.layer().iter().rev().find(|target| {
-                target.id == node.id && wanted(&target.kind) && contains(&target.bounds, point)
-            })
-        })
+            .unwrap_or_default();
+        Hit { path, targets }
     }
 
     /// The target a press at `point` reaches: the innermost element under it that takes presses.
-    fn hit(&self, point: Vector2, root: &Node) -> Option<&Target> {
-        self.innermost(&self.under(point, root), point, TargetKind::takes_pointer)
+    fn hit<'a>(&'a self, point: Vector2, root: &'a Tree) -> Option<&'a Target> {
+        self.under(point, root).innermost(TargetKind::takes_pointer)
     }
 
     /// Closes the popups a press is outside of, innermost first. The press itself reaches only
@@ -347,7 +342,7 @@ impl Input {
     /// Tells the stacks with focus handlers that hold the focused element that focus entered
     /// them, and those that held it that it left them, innermost first. A stack that was
     /// removed or lost its handler while holding focus is told with its last handler.
-    pub fn report_focus(&mut self, root: &Node, calls: &mut Vec<Box<dyn FnOnce()>>) {
+    pub fn report_focus(&mut self, root: &Tree, calls: &mut Vec<Box<dyn FnOnce()>>) {
         let path = self.focused().and_then(|id| root.path(id));
         let current: Vec<_> = path
             .unwrap_or_default()
@@ -383,7 +378,7 @@ impl Input {
     /// Tells the stacks with hover handlers in the topmost layer under the pointer where it is
     /// over them, if that changed, and those it left that it has left. A stack that was removed,
     /// disabled, or lost its handler has left, and its last handler is told.
-    fn report_hovers(&mut self, root: &Node, calls: &mut Vec<Box<dyn FnOnce()>>) {
+    fn report_hovers(&mut self, root: &Tree, calls: &mut Vec<Box<dyn FnOnce()>>) {
         let handler = |id: NodeId| match root.find(id).map(|node| &node.kind) {
             Some(NodeKind::Stack(
                 StackProps {
@@ -395,26 +390,28 @@ impl Input {
             _ => None,
         };
         let current: Vec<_> = match self.pointer {
-            Some(point) => self
-                .under(point, root)
-                .iter()
-                .rev()
-                .filter_map(|node| {
-                    let target = self
-                        .innermost(&[node], point, |kind| matches!(kind, TargetKind::Hover(_)))?;
-                    let TargetKind::Hover(frame) = target.kind else {
-                        return None;
-                    };
-                    let hover = Hover {
-                        phase: HoverPhase::Move,
-                        x: point.x - frame.left,
-                        y: point.y - frame.top,
-                        width: frame.width(),
-                        height: frame.height(),
-                    };
-                    Some((node.id, hover, handler(node.id)?))
-                })
-                .collect(),
+            Some(point) => {
+                let hit = self.under(point, root);
+                hit.path
+                    .iter()
+                    .rev()
+                    .filter_map(|node| {
+                        let target =
+                            hit.target(node.id, |kind| matches!(kind, TargetKind::Hover(_)))?;
+                        let TargetKind::Hover(frame) = target.kind else {
+                            return None;
+                        };
+                        let hover = Hover {
+                            phase: HoverPhase::Move,
+                            x: point.x - frame.left,
+                            y: point.y - frame.top,
+                            width: frame.width(),
+                            height: frame.height(),
+                        };
+                        Some((node.id, hover, handler(node.id)?))
+                    })
+                    .collect()
+            }
             None => Vec::new(),
         };
         let previous = std::mem::replace(&mut self.hovers, current);
@@ -438,11 +435,17 @@ impl Input {
         }
     }
 
-    fn update_hover(&mut self, root: &Node) {
-        let path = self.pointer.map(|point| (point, self.under(point, root)));
-        let target = path.as_ref().and_then(|(point, path)| {
-            let target = self.innermost(path, *point, TargetKind::takes_pointer)?;
+    fn update_hover(&mut self, root: &Tree) {
+        let hit = self.pointer.map(|point| (point, self.under(point, root)));
+        let target = hit.as_ref().and_then(|(point, hit)| {
+            let target = hit.innermost(TargetKind::takes_pointer)?;
             Some((*point, target.clone()))
+        });
+        let tip = hit.and_then(|(_, hit)| {
+            Some(
+                hit.innermost(|kind| matches!(kind, TargetKind::Tooltip))?
+                    .id,
+            )
         });
         self.hovered = target.as_ref().map(|(_, target)| target.id);
         self.hovered_link = target.as_ref().and_then(|(_, target)| match target.kind {
@@ -456,10 +459,7 @@ impl Input {
             TargetKind::List(_) => None,
             _ => target.row,
         });
-        self.tip = path.and_then(|(point, path)| {
-            let tip = |kind: &TargetKind| matches!(kind, TargetKind::Tooltip);
-            Some(self.innermost(&path, point, tip)?.id)
-        });
+        self.tip = tip;
         if self.tip_hidden != self.tip {
             self.tip_hidden = None;
         }
@@ -477,7 +477,7 @@ impl Input {
     pub fn submitted(
         &mut self,
         targets: Vec<Target>,
-        root: &Node,
+        root: &Tree,
         calls: &mut Vec<Box<dyn FnOnce()>>,
     ) -> bool {
         let before = self.visual_state();
@@ -490,7 +490,7 @@ impl Input {
 
     /// Drops references to nodes that no longer exist or no longer accept input. Focus on a node
     /// that was disabled moves to the nearest focusable node.
-    pub fn retain(&mut self, root: &Node) {
+    pub fn retain(&mut self, root: &Tree) {
         let live = |id: NodeId| root.find(id).is_some_and(|node| node.accepts_pointer());
         if self.hovered.is_some_and(|id| !live(id)) {
             self.hovered = None;
@@ -524,7 +524,7 @@ impl Input {
     /// The pointer's shape over the window, or None when the pointer is outside it. Selecting
     /// text keeps the I-beam wherever the pointer goes, and dragging keeps the shape the
     /// dragged stack declares.
-    pub fn cursor(&self, root: Option<&Node>) -> Option<Cursor> {
+    pub fn cursor(&self, root: Option<&Tree>) -> Option<Cursor> {
         let point = self.pointer?;
         let declared = |id: NodeId| match root?.find(id).map(|node| &node.kind) {
             Some(NodeKind::Stack(props, _)) => props.cursor,
@@ -554,7 +554,7 @@ impl Input {
     }
 
     /// Applies an event. Returns `true` if visual state changed.
-    pub fn event(&mut self, event: Event, root: &Node, effects: &mut Effects) -> bool {
+    pub fn event(&mut self, event: Event, root: &Tree, effects: &mut Effects) -> bool {
         let before = self.visual_state();
         let moves = matches!(
             event,
@@ -636,7 +636,7 @@ impl Input {
                 // As in WinUI, a window activated with nothing focused focuses its first Tab
                 // stop, so a screen reader reads more than the title.
                 if self.focus().is_none() {
-                    let scope = root.top_popup().map_or(root, |(_, content)| content);
+                    let scope = root.top_popup().map_or(root.root(), |(_, content)| content);
                     if let Some(&first) = self.stops(root, scope).first() {
                         self.focus_stop(first);
                         effects.shows.push(first.0);
@@ -657,7 +657,7 @@ impl Input {
     }
 
     /// A key release ends a held key, an Alt tap, and a Space press on the focused element.
-    fn key_up(&mut self, key: VirtualKey, root: &Node, effects: &mut Effects) {
+    fn key_up(&mut self, key: VirtualKey, root: &Tree, effects: &mut Effects) {
         self.bound_key = false;
         // A key that sends only its release, such as Print Screen, ends an Alt tap.
         self.alt_alone = false;
@@ -675,7 +675,7 @@ impl Input {
     }
 
     /// The window lost focus: popups close and key and access-key state resets.
-    fn focus_out(&mut self, root: &Node, effects: &mut Effects) {
+    fn focus_out(&mut self, root: &Tree, effects: &mut Effects) {
         self.window_focused = false;
         self.access_mode = false;
         self.alt_alone = false;
@@ -695,11 +695,11 @@ impl Input {
     /// menu, and popup content does not reach the popups beneath it. A pointer request outside
     /// the topmost popup only closes popups, as a press does. One over a list row first focuses
     /// the list and selects the row, as a press does, so the menu acts on the row.
-    fn context_menu(&mut self, point: Option<Vector2>, root: &Node, effects: &mut Effects) {
+    fn context_menu(&mut self, point: Option<Vector2>, root: &Tree, effects: &mut Effects) {
         let target = match point {
             Some(point) => {
                 self.dismiss_outside(point, effects);
-                pointer_target(self.layer(), point, root)
+                pointer_target(self.layer().iter(), point, root)
             }
             None => self.focused(),
         };
@@ -733,7 +733,7 @@ impl Input {
     /// Focuses the list under a context request and selects the row at the point, unless an
     /// element in the row that takes the pointer is under it. Context regions and listeners in
     /// the row do not take the pointer, so a row's own context menu acts on that row.
-    fn context_row(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+    fn context_row(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
         let Some(Target {
             id,
             kind: TargetKind::List(list),
@@ -765,7 +765,7 @@ impl Input {
 
     /// Performs a request from assistive technology on an element, if it still accepts it.
     /// Elements outside the innermost modal overlay accept none, as they take no other input.
-    fn act(&mut self, id: NodeId, action: Action, root: &Node, effects: &mut Effects) {
+    fn act(&mut self, id: NodeId, action: Action, root: &Tree, effects: &mut Effects) {
         if let Some(&modal) = root.modals().last() {
             let target = split_link(id).map_or(id, |(label, _)| label);
             let content = root.find(modal).and_then(Node::popup_content);
@@ -936,7 +936,7 @@ impl Input {
     }
 
     /// Sends an edit to the focused text field, if any.
-    fn edit(&self, root: &Node, effects: &mut Effects, edit: Edit) {
+    fn edit(&self, root: &Tree, effects: &mut Effects, edit: Edit) {
         if let Some(id) = self.focused()
             && let Some(Node {
                 kind: NodeKind::TextField(_),
@@ -975,7 +975,7 @@ impl Input {
 
 /// Whether what an element shows or hides is shown: as it declares, or as the popup whose
 /// anchor holds it is open.
-fn expanded(root: &Node, node: &Node) -> Option<bool> {
+fn expanded(root: &Tree, node: &Node) -> Option<bool> {
     if let Some(expanded) = node.access.as_ref().and_then(|access| access.expanded) {
         return Some(expanded);
     }
@@ -985,11 +985,39 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
     }
 }
 
+/// The result of the hit test at a point: the element under it and its containers, innermost
+/// first, and the targets in the topmost layer that hold the point, topmost first.
+struct Hit<'a> {
+    path: Vec<&'a Node>,
+    targets: Vec<&'a Target>,
+}
+
+impl<'a> Hit<'a> {
+    /// The topmost target of the innermost element on the path that `wanted` accepts.
+    fn innermost(&self, wanted: impl Fn(&TargetKind) -> bool) -> Option<&'a Target> {
+        self.path
+            .iter()
+            .find_map(|node| self.target(node.id, &wanted))
+    }
+
+    /// The topmost target of `id` that `wanted` accepts.
+    fn target(&self, id: NodeId, wanted: impl Fn(&TargetKind) -> bool) -> Option<&'a Target> {
+        self.targets
+            .iter()
+            .find(|target| target.id == id && wanted(&target.kind))
+            .copied()
+    }
+}
+
 /// The element under `point`: the topmost of `targets` other than an access key's, a context
 /// region standing for its popup's anchor. A popup's layer stands for its content, or for the
 /// popup itself over a modal overlay's scrim, which only the overlay sees.
-fn pointer_target(targets: &[Target], point: Vector2, root: &Node) -> Option<NodeId> {
-    targets.iter().rev().find_map(|target| match target.kind {
+fn pointer_target<'a>(
+    targets: impl DoubleEndedIterator<Item = &'a Target>,
+    point: Vector2,
+    root: &Tree,
+) -> Option<NodeId> {
+    targets.rev().find_map(|target| match target.kind {
         _ if !contains(&target.bounds, point) => None,
         TargetKind::Layer => {
             let popup = root.find(target.id)?;
@@ -1017,7 +1045,7 @@ pub(crate) fn top_layer(targets: &[Target]) -> &[Target] {
 
 /// The popup that invoking `id` opens or closes: the innermost popup holding it in its anchor,
 /// unless it is in that popup's content.
-fn anchoring_popup(root: &Node, id: NodeId) -> Option<&Node> {
+fn anchoring_popup(root: &Tree, id: NodeId) -> Option<&Node> {
     let path = root.path(id)?;
     for pair in path.windows(2).rev() {
         let (popup, child) = (pair[0], pair[1].id);

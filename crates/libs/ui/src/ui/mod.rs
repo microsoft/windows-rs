@@ -56,7 +56,7 @@ pub(crate) struct WindowState {
     key: Option<Key>,
     /// The client size and placement declared for creating the window.
     pub created: (Option<Vector2>, Option<Placement>),
-    root: Option<Node>,
+    root: Option<Tree>,
     size: Vector2,
     pub input: Input,
     painted: Vec<Target>,
@@ -692,9 +692,14 @@ impl<C: Component> Ui<C> {
             enabled: true,
             metrics: &self.theme.metrics,
         };
-        let root = reconcile(window.root.take(), element, &mut self.ids, scope);
+        let root = reconcile(
+            window.root.take().map(Tree::into_root),
+            element,
+            &mut self.ids,
+            scope,
+        );
         let window = &mut self.windows[w];
-        window.root = Some(root);
+        window.root = Some(Tree::new(root));
         window.sync_declarations();
         window.stale_layout = true;
     }

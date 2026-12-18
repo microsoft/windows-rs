@@ -262,7 +262,7 @@ impl<C: Component> Ui<C> {
     /// Returns the window that has the element.
     pub(super) fn resolve_focus(&mut self, mark: &Mark, effects: &mut Effects) -> Option<usize> {
         let found = self.windows.iter().enumerate().find_map(|(w, window)| {
-            let root = window.root.as_ref().unwrap();
+            let root = window.root.as_ref().unwrap().root();
             let scope = root.top_popup().map_or(root, |(_, content)| content);
             Some((w, scope.focusable_marked(mark)?))
         });

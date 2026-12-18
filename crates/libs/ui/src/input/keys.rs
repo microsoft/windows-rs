@@ -150,7 +150,7 @@ impl Input {
         shift: bool,
         ctrl: bool,
         alt: bool,
-        root: &Node,
+        root: &Tree,
         effects: &mut Effects,
     ) {
         let repeat = self.held.replace(key) == Some(key);
@@ -177,7 +177,7 @@ impl Input {
 
     /// Bindings name no Alt modifier, so a key pressed with Alt can only be an access key. A
     /// held key invokes once: its repeats would reach the popup it opened.
-    fn alt_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) {
+    fn alt_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) {
         if let Some(key) = access_char(stroke.key) {
             self.bound_key = true;
             if !stroke.repeat {
@@ -188,7 +188,7 @@ impl Input {
 
     /// While access keys are shown, a letter or digit invokes one, and other keys leave the
     /// mode.
-    fn access_mode_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn access_mode_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         if !self.access_mode {
             return false;
         }
@@ -218,7 +218,7 @@ impl Input {
     }
 
     /// Escape cancels a drag, as in Windows drag and drop, and releases the pointer.
-    fn cancel_drag_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn cancel_drag_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         if stroke.key == VirtualKey::Escape && self.cancel_drag(root, effects) {
             effects.capture = Some(false);
             return true;
@@ -228,7 +228,7 @@ impl Input {
 
     /// Escape closes the topmost popup, or asks a modal overlay's owner to dismiss it; the view
     /// decides.
-    fn dismiss(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn dismiss(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         let Some((id, _)) = root
             .top_popup()
             .filter(|_| stroke.key == VirtualKey::Escape)
@@ -247,7 +247,7 @@ impl Input {
     }
 
     /// The focused field keeps the keys it edits with.
-    fn field_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn field_key(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         let Stroke {
             key, shift, ctrl, ..
         } = stroke;
@@ -265,7 +265,7 @@ impl Input {
 
     /// The nodes a key passes from the focused node outward, or without focus from the topmost
     /// popup or modal overlay or the root, ending at the innermost modal overlay.
-    fn key_path<'a>(&self, root: &'a Node) -> Vec<&'a Node> {
+    fn key_path<'a>(&self, root: &'a Tree) -> Vec<&'a Node> {
         outward(
             self.focused()
                 .or_else(|| root.top_popup().map(|(id, _)| id))
@@ -285,7 +285,7 @@ impl Input {
 
     /// Bindings and handlers on the focused node come first, then on each node containing it.
     /// On one node, the binding declared last is tried first.
-    fn bound(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn bound(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         let path = self.key_path(root);
         let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
             Binding::Key(listener) => Some(listener),
@@ -306,7 +306,7 @@ impl Input {
     /// node, last first, then the node's own: the focused element's keys, a stack's roving
     /// focus, or an open popup's arrow keys. A group roves the element focused inside it; popup
     /// content is a separate layer, so a group around its anchor does not include it.
-    fn defaults(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn defaults(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         let focused = self.focused();
         let path = self.key_path(root);
         // Roving moves the focused node, so a stale focus or a key routed without focus does
@@ -344,7 +344,7 @@ impl Input {
     /// quarter step with Shift, as Fluent's tables do; Enter and Space press a pressable element, Enter
     /// invokes a link or a list's selected row, and a list's navigation keys move its selection.
     /// Left and Right scroll a list only while it can scroll that way, then pass outward.
-    fn own_key(&mut self, stroke: Stroke, node: &Node, root: &Node, effects: &mut Effects) -> bool {
+    fn own_key(&mut self, stroke: Stroke, node: &Node, root: &Tree, effects: &mut Effects) -> bool {
         let key = stroke.key;
         match (key, &node.kind) {
             (VirtualKey::Left | VirtualKey::Right, _) if stroke.ctrl && resizable(node) => {
@@ -404,7 +404,7 @@ impl Input {
     }
 
     /// Like a menu, Up and Down move focus through an open popup's content and wrap.
-    fn popup_key(&mut self, stroke: Stroke, popup: &Node, root: &Node) -> bool {
+    fn popup_key(&mut self, stroke: Stroke, popup: &Node, root: &Tree) -> bool {
         if !matches!(stroke.key, VirtualKey::Up | VirtualKey::Down) {
             return false;
         }
@@ -445,7 +445,7 @@ impl Input {
         focused: &Node,
         group: &Node,
         roving: Roving,
-        root: &Node,
+        root: &Tree,
         effects: &mut Effects,
     ) -> bool {
         let key = stroke.key;
@@ -480,11 +480,11 @@ impl Input {
     }
 
     /// Tab moves focus through the window, or through the topmost popup while one is open.
-    fn tab_key(&mut self, stroke: Stroke, root: &Node) -> bool {
+    fn tab_key(&mut self, stroke: Stroke, root: &Tree) -> bool {
         if stroke.key != VirtualKey::Tab {
             return false;
         }
-        let content = root.top_popup().map_or(root, |(_, content)| content);
+        let content = root.top_popup().map_or(root.root(), |(_, content)| content);
         let order = self.stops(root, content);
         if !order.is_empty() {
             let next = match (self.stop_index(&order), stroke.shift) {
@@ -506,7 +506,7 @@ impl Input {
 
     /// Records the focused element as the one to return to in its stack with roving focus. Called
     /// wherever focus may have moved, with the tree it moved in.
-    pub fn remember(&mut self, root: &Node) {
+    pub fn remember(&mut self, root: &Tree) {
         if let Some(id) = self.focused()
             && let Some((group, _)) = root.roving_group(id)
         {
@@ -530,7 +530,7 @@ impl Input {
     /// it is clicked if it is pressable. A popup's key clicks its anchor, so one on a combo box
     /// opens it; a key on another container only moves focus. Access keys stay shown when it opens
     /// a popup, for the popup's content.
-    fn invoke_access(&mut self, key: char, root: &Node, effects: &mut Effects) {
+    fn invoke_access(&mut self, key: char, root: &Tree, effects: &mut Effects) {
         let node = self
             .access_keys
             .iter()
@@ -657,7 +657,7 @@ fn roving_stops(
 impl Input {
     /// The focus order within `node`: each focusable node, except within stacks with roving
     /// focus, with each link of a label a stop of its own.
-    pub(super) fn stops(&self, root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
+    pub(super) fn stops(&self, root: &Tree, node: &Node) -> Vec<(NodeId, usize)> {
         let mut ids = Vec::new();
         roving_stops(node, self.focused(), &self.roving, &mut ids);
         stops(root, ids)
@@ -674,7 +674,7 @@ impl Input {
     }
 }
 
-fn stops(root: &Node, ids: Vec<NodeId>) -> Vec<(NodeId, usize)> {
+fn stops(root: &Tree, ids: Vec<NodeId>) -> Vec<(NodeId, usize)> {
     ids.into_iter()
         .flat_map(|id| {
             let count = match root.find(id).map(|node| &node.kind) {

@@ -154,6 +154,16 @@ Each question about how something should work goes through these steps:
   callback (`on_set_value`, `on_set_width`). Ctrl+Left and Ctrl+Right resizing is the resizable
   element's default, so the kernel stages before bindings are Escape for drags and popups,
   access keys, and a field's editing keys.
+- **Step 3**: a window's tree is a `Tree` holding the root and a table of each node's parent and
+  position, built by the first lookup after a change and discarded by any mutable access, so the
+  type system rules out a stale table. Input finds nodes and paths through it instead of searching;
+  debug builds check each lookup against the search. The hit test collects the topmost layer's
+  targets under the point once, and each query (press target, hover, tooltip, hover handlers)
+  reads only those. On a 70x70 grid of clickable cells (9,871 nodes, release), a pointer move
+  costs 12 us, against 44 us with searches and per-query scans and 21.7 us before the single hit
+  test. The table costs about 180 us to build for that tree, once per changed tree that input
+  reads. `tests/tree.rs` guards `StackProps` (200 bytes on x64), `Element` (400), `NodeKind`
+  (256), and `Node` (480).
 
 ## Decisions
 

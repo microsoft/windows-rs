@@ -1,4 +1,5 @@
 use super::*;
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -531,6 +532,101 @@ impl Text {
                 line.set_max_size(width, last.top + last.height);
             }
         }
+    }
+}
+
+/// A window's retained tree, with each node's parent and position, so finding a node or the path
+/// to it follows its parents instead of searching the tree. The first lookup after a change
+/// records them, and any mutable access to the tree discards them.
+pub(crate) struct Tree {
+    root: Node,
+    parents: OnceCell<HashMap<NodeId, (NodeId, usize)>>,
+}
+
+impl Tree {
+    pub fn new(root: Node) -> Self {
+        Self {
+            root,
+            parents: OnceCell::new(),
+        }
+    }
+
+    pub fn root(&self) -> &Node {
+        &self.root
+    }
+
+    pub fn into_root(self) -> Node {
+        self.root
+    }
+
+    fn parents(&self) -> &HashMap<NodeId, (NodeId, usize)> {
+        fn record(node: &Node, parents: &mut HashMap<NodeId, (NodeId, usize)>) {
+            for (position, child) in node.children.iter().enumerate() {
+                parents.insert(child.id, (node.id, position));
+                record(child, parents);
+            }
+        }
+        self.parents.get_or_init(|| {
+            let mut count = 0;
+            self.root.visit(&mut |_| count += 1);
+            let mut parents = HashMap::with_capacity(count);
+            record(&self.root, &mut parents);
+            parents
+        })
+    }
+
+    pub fn find(&self, id: NodeId) -> Option<&Node> {
+        let found = self.locate(id);
+        debug_assert_eq!(
+            found.map(|node| node.id),
+            self.root.find(id).map(|node| node.id)
+        );
+        found
+    }
+
+    fn locate(&self, id: NodeId) -> Option<&Node> {
+        if id == self.root.id {
+            return Some(&self.root);
+        }
+        let &(parent, position) = self.parents().get(&id)?;
+        Some(&self.locate(parent)?.children[position])
+    }
+
+    /// The nodes from the root down to `id`, outermost first, or `None` if `id` is not in the
+    /// tree.
+    pub fn path(&self, id: NodeId) -> Option<Vec<&Node>> {
+        let path = self.trace(id);
+        debug_assert_eq!(
+            path.as_ref()
+                .map(|path| path.iter().map(|node| node.id).collect::<Vec<_>>()),
+            (self.root.path(id)).map(|path| path.iter().map(|node| node.id).collect())
+        );
+        path
+    }
+
+    fn trace(&self, id: NodeId) -> Option<Vec<&Node>> {
+        if id == self.root.id {
+            return Some(vec![&self.root]);
+        }
+        let &(parent, position) = self.parents().get(&id)?;
+        let mut path = self.trace(parent)?;
+        path.push(&path.last().unwrap().children[position]);
+        Some(path)
+    }
+}
+
+impl std::ops::Deref for Tree {
+    type Target = Node;
+
+    fn deref(&self) -> &Node {
+        &self.root
+    }
+}
+
+impl std::ops::DerefMut for Tree {
+    fn deref_mut(&mut self) -> &mut Node {
+        self.parents.take();
+        &mut self.root
     }
 }
 

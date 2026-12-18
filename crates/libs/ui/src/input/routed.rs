@@ -204,7 +204,7 @@ impl Input {
         path: &[&Node],
         select: fn(&Binding) -> Option<&Listener<E>>,
         event: impl Fn(&Self, &Node) -> Option<E>,
-        root: &Node,
+        root: &Tree,
         effects: &mut Effects,
         mut own: impl FnMut(&mut Self, &Node, &mut Effects) -> bool,
     ) -> bool {
@@ -253,7 +253,7 @@ impl Input {
     }
 
     /// Applies the requests of a handler that used its event.
-    pub(super) fn apply(&mut self, requests: Vec<Request>, root: &Node, effects: &mut Effects) {
+    pub(super) fn apply(&mut self, requests: Vec<Request>, root: &Tree, effects: &mut Effects) {
         for request in requests {
             match request {
                 Request::Focus(id) => self.focus_stop((id, 0)),

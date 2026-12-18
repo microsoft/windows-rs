@@ -154,7 +154,7 @@ fn fraction(position: f32, length: f32) -> f32 {
     }
 }
 
-pub(super) fn invoke_link(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+pub(super) fn invoke_link(root: &Tree, id: NodeId, index: usize, effects: &mut Effects) {
     if let Some(Node {
         kind: NodeKind::Label { links, .. },
         ..
@@ -168,7 +168,7 @@ pub(super) fn invoke_link(root: &Node, id: NodeId, index: usize, effects: &mut E
 }
 
 /// Whether a stack drags, and if so whether it also clicks.
-pub(super) fn has_drag(root: &Node, id: NodeId) -> Option<bool> {
+pub(super) fn has_drag(root: &Tree, id: NodeId) -> Option<bool> {
     match root.find(id) {
         Some(Node {
             kind:
@@ -189,7 +189,7 @@ pub(super) fn has_drag(root: &Node, id: NodeId) -> Option<bool> {
 /// Reports a drag position relative to the stack's frame, and the movement since the press
 /// relative to the press position and frame.
 pub(super) fn drag(
-    root: &Node,
+    root: &Tree,
     id: NodeId,
     phase: DragPhase,
     frame: Rect,
@@ -238,7 +238,7 @@ pub(super) fn set_width(node: &Node, width: f32, effects: &mut Effects) {
     }
 }
 
-pub(super) fn click(root: &Node, id: NodeId, effects: &mut Effects) {
+pub(super) fn click(root: &Tree, id: NodeId, effects: &mut Effects) {
     if let Some(Node {
         kind: NodeKind::Stack(props, _),
         ..
@@ -262,7 +262,7 @@ pub(crate) fn expand_row(list: &ListState, index: usize, open: bool, effects: &m
 /// Invoking an element in a popup's anchor opens or closes the popup, unless a context request
 /// opens it. Invoking one in its content closes it and every popup containing it, up to one the
 /// application opens and closes.
-fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
+fn invoke_popups(root: &Tree, id: NodeId, effects: &mut Effects) {
     let Some(path) = root.path(id) else {
         return;
     };
@@ -294,7 +294,7 @@ fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
     }
 }
 
-pub(crate) fn select(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+pub(crate) fn select(root: &Tree, id: NodeId, index: usize, effects: &mut Effects) {
     if let Some(Node {
         kind:
             NodeKind::List(ListState {
@@ -310,7 +310,7 @@ pub(crate) fn select(root: &Node, id: NodeId, index: usize, effects: &mut Effect
 }
 
 /// The handler that opens the rows of a list, if it has one.
-pub(crate) fn row_invoker(root: &Node, id: NodeId) -> Option<&Callback<usize>> {
+pub(crate) fn row_invoker(root: &Tree, id: NodeId) -> Option<&Callback<usize>> {
     match root.find(id) {
         Some(Node {
             kind:
@@ -324,7 +324,7 @@ pub(crate) fn row_invoker(root: &Node, id: NodeId) -> Option<&Callback<usize>> {
     }
 }
 
-pub(crate) fn invoke_row(root: &Node, id: NodeId, index: usize, effects: &mut Effects) {
+pub(crate) fn invoke_row(root: &Tree, id: NodeId, index: usize, effects: &mut Effects) {
     if let Some(callback) = row_invoker(root, id) {
         let callback = callback.clone();
         effects.calls.push(Box::new(move || callback.call(index)));
@@ -332,7 +332,7 @@ pub(crate) fn invoke_row(root: &Node, id: NodeId, index: usize, effects: &mut Ef
 }
 
 impl Input {
-    pub(super) fn pointer_move(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+    pub(super) fn pointer_move(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
         self.pointer = Some(point);
         self.update_hover(root);
         if !self.tracking_leave {
@@ -411,7 +411,7 @@ impl Input {
     /// press, by pointer or key, or else the element under the pointer in any layer. Beneath the
     /// topmost popup, only the elements holding it are offered the move, so a menu bar sees the
     /// pointer over its other titles while one of its menus is open.
-    fn offer_move(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+    fn offer_move(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
         if !self
             .submitted
             .iter()
@@ -421,7 +421,7 @@ impl Input {
         }
         let target = match self.pressed {
             Some(press) => Some(press.id()),
-            None => pointer_target(&self.submitted, point, root),
+            None => pointer_target(self.submitted.iter(), point, root),
         };
         let Some(path) = target.and_then(|id| root.path(id)) else {
             return;
@@ -463,10 +463,10 @@ impl Input {
         point: Vector2,
         (amount, notches): (WheelAmount, f32),
         (axis, ctrl): (Axis, bool),
-        root: &Node,
+        root: &Tree,
         effects: &mut Effects,
     ) {
-        let target = pointer_target(self.layer(), point, root);
+        let target = pointer_target(self.layer().iter(), point, root);
         let Some(mut path) = target.and_then(|id| root.path(id)) else {
             return;
         };
@@ -536,7 +536,7 @@ impl Input {
         clicks: u32,
         shift: bool,
         distance: Vector2,
-        root: &Node,
+        root: &Tree,
         effects: &mut Effects,
     ) {
         self.pointer = Some(point);
@@ -647,7 +647,7 @@ impl Input {
         }
     }
 
-    pub(super) fn pointer_up(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+    pub(super) fn pointer_up(&mut self, point: Vector2, root: &Tree, effects: &mut Effects) {
         self.pointer = Some(point);
         self.update_hover(root);
         match self.pressed {
@@ -690,7 +690,7 @@ impl Input {
         }
     }
 
-    pub(super) fn pointer_cancel(&mut self, root: &Node, effects: &mut Effects) {
+    pub(super) fn pointer_cancel(&mut self, root: &Tree, effects: &mut Effects) {
         self.cancel_drag(root, effects);
         if let Some(
             Press::Drag { .. }
@@ -706,7 +706,7 @@ impl Input {
 
     /// Ends a press on a stack with a drag handler without a click, reporting `Cancel` if it was
     /// dragging. Returns whether there was one.
-    pub(super) fn cancel_drag(&mut self, root: &Node, effects: &mut Effects) -> bool {
+    pub(super) fn cancel_drag(&mut self, root: &Tree, effects: &mut Effects) -> bool {
         let Some(Press::Drag {
             id,
             frame,
