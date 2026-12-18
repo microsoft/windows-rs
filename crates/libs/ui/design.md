@@ -94,13 +94,17 @@ rather than a history. Rules for working on the crate and its tests are in
 - `Input::key_down` is a fixed chain of stages, each returning whether it used the key: Alt access
   keys and access mode, dismissing the top popup or modal (Escape), the focused element's own
   keys (text field editing, then Ctrl+Left/Right on `on_set_width`), bindings and handlers
-  bubbling from focus, F10 (access keys), defaults bubbling from focus (each node's
-  `on_key_default` handlers, then a roving stack's arrows), then built-in keys (Tab, Enter, Space,
-  list and scroll navigation). Bindings and defaults walk one borrowed path (`Node::path`),
-  focused node first, ending before the innermost modal. As in the DOM, every listener precedes
-  every default action, so an application takes a control's key by binding it anywhere around the
-  control. `keys_route_through_their_stages_in_order` and
-  `default_key_handlers_follow_bindings_from_focus_outward` pin the order.
+  bubbling from focus, F10 (access keys), defaults bubbling from focus, then Tab. At each node the
+  defaults are its `on_key_default` handlers, then its own: the focused element's (Enter and Space
+  on a pressable element or link, a list's navigation and Enter, Left/Right scrolling a list only
+  while it can scroll that way), a roving stack's arrows, and an open popup's or modal's Up/Down.
+  Bindings and defaults walk one borrowed path (`Node::path`), from the focused node, or without
+  focus from the topmost popup or modal, to the innermost modal. As in the DOM, every listener
+  precedes every default action, so an application takes a control's key by binding it anywhere
+  around the control, and an inner default comes before an outer one, so a default around a list
+  does not take its arrows. `keys_route_through_their_stages_in_order`,
+  `default_key_handlers_follow_bindings_from_focus_outward`, and
+  `an_elements_own_keys_come_before_outer_defaults` pin the order.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text and
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
@@ -1004,12 +1008,14 @@ in `tests/driver.rs`. `Surface::native` still exposes Direct2D to the canvas und
 Step 2 follows the DOM rather than WinUI's preview-then-bubble: kernel stages that must act
 regardless of focus (Escape on the top layer, a focused field's editing keys) come first, then
 listeners (`on_key`, `on_key_press`) from focus outward, then defaults (`on_key_default`, roving)
-from focus outward, then Tab and activation. WinUI's order would put a button's Enter before an
-outer Equals binding (Calculator) and a spin button's Enter before a number box's. The first slice
-adds the defaults tier and moves tree keys and roving onto it; the one intended change is that a
-binding around a tree list takes Left and Right before the tree does. List navigation needs
-layout state and waits for step 4; context requests, UIA actions, and menu hover switching are
-later slices.
+from focus outward, then Tab. WinUI's order would put a button's Enter before an outer Equals
+binding (Calculator) and a spin button's Enter before a number box's. The first slice adds the
+defaults tier and moves tree keys and roving onto it; the one intended change is that a binding
+around a tree list takes Left and Right before the tree does. The second makes each element's
+built-in keys its defaults (activation, list navigation, popup and modal arrows), so a default
+around an element comes after them; the intended change is that a list's Left and Right scroll
+only while it can scroll that way and then pass outward, to a roving group around the list or an
+outer default. Context requests, UIA actions, and menu hover switching are later slices.
 
 ## Quality baseline
 

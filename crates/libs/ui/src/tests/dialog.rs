@@ -137,6 +137,11 @@ fn focus_moves_into_a_dialog_stays_there_and_returns() {
         order.push(focused(&ui));
     }
     assert_eq!(order, ["OK", "Close", "One", "OK"]);
+    // So do the arrow keys.
+    key(&mut ui, VirtualKey::Down, false);
+    assert_eq!(focused(&ui), "Close");
+    key(&mut ui, VirtualKey::Up, false);
+    assert_eq!(focused(&ui), "OK");
 
     step(&mut ui, Step::Close);
     assert_eq!(modals(&ui), 0);

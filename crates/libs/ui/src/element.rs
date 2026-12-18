@@ -552,9 +552,11 @@ pub trait Framed: Sized {
     /// Offers keys to `handler` as the element's default behavior, as a control's own keys are.
     /// Defaults are tried after every [binding](Self::on_key) and [handler](Self::on_key_press)
     /// around the focused element, from focus outward, so an application can take a key from a
-    /// control by binding it anywhere around it. A stack's [roving focus](Stack::roving) is its
-    /// default, after any declared here. Tab and the activation keys of the focused element come
-    /// last. The handler returns `true` if it used the key, as a key handler does.
+    /// control by binding it anywhere around it. An element's own keys, such as a button's Enter
+    /// and Space, a list's navigation, a stack's [roving focus](Stack::roving), and an open
+    /// popup's arrows, are its defaults, after any declared here, so a default around the
+    /// element does not take them. Tab comes last. The handler returns `true` if it used the
+    /// key, as a key handler does.
     fn on_key_default(mut self, handler: impl Fn(&mut KeyPress) -> bool + 'static) -> Self {
         self.frame()
             .bindings
@@ -871,7 +873,8 @@ impl Stack {
     /// Makes the focusable elements inside the stack a single Tab stop: the
     /// [selected](Self::selected) one, else the one focused last, else the first. The arrow keys
     /// move focus to the previous or next of them, wrapping, and Home and End to the first and
-    /// last. A text field inside keeps the keys it uses, and a list keeps Up, Down, Home, and End.
+    /// last. A text field inside keeps the keys it uses, and a list keeps its navigation keys and
+    /// keeps Left and Right while it can scroll that way.
     /// Roving is the stack's [default](Framed::on_key_default), so bindings anywhere around the
     /// focused element come first.
     pub fn roving(mut self, roving: Roving) -> Self {

@@ -126,8 +126,8 @@ struct Stroke {
 impl Input {
     /// Routes a key press. Each stage either uses the key or passes it to the next: Escape for a
     /// pointer drag, access keys, Escape for the topmost popup or modal, the focused field's
-    /// editing keys, resizing, key bindings and handlers from focus outward, F10, roving focus,
-    /// and finally the built-in keys of the focused element or popup.
+    /// editing keys, resizing, key bindings and handlers from focus outward, F10, defaults from
+    /// focus outward (declared, then each element's own keys), and finally Tab.
     pub(super) fn key_down(
         &mut self,
         key: VirtualKey,
@@ -157,7 +157,7 @@ impl Input {
             || self.bound(stroke, root, effects)
             || self.access_toggle(stroke)
             || self.defaults(stroke, root, effects)
-            || self.builtin_key(stroke, root, effects);
+            || self.tab_key(stroke, root);
     }
 
     /// Bindings name no Alt modifier, so a key pressed with Alt can only be an access key. A
@@ -248,17 +248,18 @@ impl Input {
         false
     }
 
-    /// The nodes a key passes from the focused node outward, or without focus from the innermost
-    /// modal overlay or the root, ending before the innermost modal overlay, which hides the
+    /// The nodes a key passes from the focused node outward, or without focus from the topmost
+    /// popup or modal overlay or the root, ending at the innermost modal overlay, which hides the
     /// nodes outside it.
     fn key_path<'a>(&self, root: &'a Node) -> Vec<&'a Node> {
-        let start = self.focused().or_else(|| root.modals().last().copied());
-        let mut path = start
+        let mut path = self
+            .focused()
+            .or_else(|| root.top_popup().map(|(id, _)| id))
             .and_then(|id| root.path(id))
             .unwrap_or_else(|| vec![root]);
         path.reverse();
         if let Some(modal) = path.iter().position(|node| node.is_modal()) {
-            path.truncate(modal);
+            path.truncate(modal + 1);
         }
         path
     }
@@ -320,8 +321,9 @@ impl Input {
     }
 
     /// Defaults come after every binding, from the focused node outward: those declared on a
-    /// node, last first, then a stack's roving focus. A group roves the element focused inside
-    /// it; popup content is a separate layer, so a group around its anchor does not include it.
+    /// node, last first, then the node's own: the focused element's keys, a stack's roving
+    /// focus, or an open popup's arrow keys. A group roves the element focused inside it; popup
+    /// content is a separate layer, so a group around its anchor does not include it.
     fn defaults(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
         let focused = self.focused();
         let path = self.key_path(root);
@@ -330,9 +332,7 @@ impl Input {
         let mut rove = path.first().is_some_and(|node| Some(node.id) == focused);
         let mut inner: Option<NodeId> = None;
         for &node in &path {
-            if let NodeKind::Popup(_) = node.kind
-                && inner.is_some_and(|inner| node.children.get(1).is_some_and(|c| c.id == inner))
-            {
+            if inner.is_some_and(|inner| node.popup_content().is_some_and(|c| c.id == inner)) {
                 rove = false;
             }
             inner = Some(node.id);
@@ -346,6 +346,9 @@ impl Input {
                     return self.used();
                 }
             }
+            if Some(node.id) == focused && self.own_key(stroke, node, root, effects) {
+                return true;
+            }
             if rove
                 && Some(node.id) != focused
                 && let NodeKind::Stack(props, _) = &node.kind
@@ -354,8 +357,88 @@ impl Input {
             {
                 return true;
             }
+            if self.popup_key(stroke, node, root) {
+                return true;
+            }
         }
         false
+    }
+
+    /// The keys of the focused element: Enter and Space press a pressable element, Enter
+    /// invokes a link or a list's selected row, and a list's navigation keys move its selection.
+    /// Left and Right scroll a list only while it can scroll that way, then pass outward.
+    fn own_key(&mut self, stroke: Stroke, node: &Node, root: &Node, effects: &mut Effects) -> bool {
+        let key = stroke.key;
+        match (key, &node.kind) {
+            (VirtualKey::Enter, _) if node.is_pressable() => click(root, node.id, effects),
+            (VirtualKey::Enter, NodeKind::Label { .. }) => {
+                invoke_link(root, node.id, self.focused_link(), effects);
+            }
+            (VirtualKey::Enter, NodeKind::List(list)) => {
+                let Some(index) = list.selected.filter(|&index| index < list.count) else {
+                    return false;
+                };
+                invoke_row(root, node.id, index, effects);
+            }
+            (VirtualKey::Space, _) if node.is_pressable() => {
+                if self.pressed.is_none() {
+                    self.pressed = Some(Press::Keyboard(node.id));
+                }
+            }
+            (VirtualKey::Left | VirtualKey::Right, NodeKind::List(list)) => {
+                let left = key == VirtualKey::Left;
+                if left && list.offset_x <= 0.0 || !left && list.offset_x >= list.max_offset_x() {
+                    return false;
+                }
+                let lines = if left { -1.0 } else { 1.0 };
+                effects
+                    .scroll
+                    .push((node.id, Axis::Horizontal, Scroll::Lines(lines)));
+            }
+            (
+                VirtualKey::Up
+                | VirtualKey::Down
+                | VirtualKey::PageUp
+                | VirtualKey::PageDown
+                | VirtualKey::Home
+                | VirtualKey::End,
+                NodeKind::List(list),
+            ) => {
+                if let Some(index) = navigate(list, key) {
+                    select(root, node.id, index, effects);
+                    effects
+                        .scroll
+                        .push((node.id, Axis::Vertical, Scroll::Reveal(index)));
+                }
+            }
+            _ => return false,
+        }
+        self.focus_visible = true;
+        true
+    }
+
+    /// Like a menu, Up and Down move focus through an open popup's content and wrap.
+    fn popup_key(&mut self, stroke: Stroke, popup: &Node, root: &Node) -> bool {
+        if !matches!(stroke.key, VirtualKey::Up | VirtualKey::Down) {
+            return false;
+        }
+        let Some(content) = popup.popup_content() else {
+            return false;
+        };
+        let order = self.stops(root, content);
+        if !order.is_empty() {
+            let next = match (self.stop_index(&order), stroke.key) {
+                (None, _) => 0,
+                (Some(index), VirtualKey::Up) => (index + order.len() - 1) % order.len(),
+                (Some(index), _) => (index + 1) % order.len(),
+            };
+            if let Some(Press::Keyboard(_)) = self.pressed {
+                self.pressed = None;
+            }
+            self.set_focus(Some(order[next]));
+            self.focus_visible = true;
+        }
+        true
     }
 
     /// F10, like a released Alt, shows or hides access keys.
@@ -396,8 +479,7 @@ impl Input {
         false
     }
 
-    /// The arrow keys, Home, and End move through a group with roving focus. A list in the
-    /// group keeps Up, Down, Home, and End.
+    /// The arrow keys, Home, and End move through a group with roving focus.
     fn rove(
         &mut self,
         stroke: Stroke,
@@ -408,11 +490,16 @@ impl Input {
         effects: &mut Effects,
     ) -> bool {
         let key = stroke.key;
-        let list = matches!(focused.kind, NodeKind::List(_));
-        match key {
-            VirtualKey::Left | VirtualKey::Right => {}
-            VirtualKey::Up | VirtualKey::Down | VirtualKey::Home | VirtualKey::End if !list => {}
-            _ => return false,
+        if !matches!(
+            key,
+            VirtualKey::Left
+                | VirtualKey::Right
+                | VirtualKey::Up
+                | VirtualKey::Down
+                | VirtualKey::Home
+                | VirtualKey::End
+        ) {
+            return false;
         }
         let id = focused.id;
         let items = self.group_stops(group);
@@ -433,115 +520,23 @@ impl Input {
         true
     }
 
-    /// Tab, Enter, Space, and the navigation keys of the focused element or open popup.
-    fn builtin_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
-        let Stroke { key, shift, .. } = stroke;
-        let focused = self.focused().and_then(|id| root.find(id));
-        let popup = root.top_popup();
-        match key {
-            VirtualKey::Tab => {
-                // Focus stays within an open popup.
-                let order = self.stops(root, popup.map_or(root, |(_, content)| content));
-                if !order.is_empty() {
-                    let next = match (self.stop_index(&order), shift) {
-                        (None, false) => 0,
-                        (None, true) => order.len() - 1,
-                        (Some(index), false) => (index + 1) % order.len(),
-                        (Some(index), true) => (index + order.len() - 1) % order.len(),
-                    };
-                    self.focus_stop(order[next]);
-                }
-                self.focus_visible = true;
-            }
-            VirtualKey::Enter => {
-                if let Some(node) = focused.filter(|node| node.is_pressable()) {
-                    self.focus_visible = true;
-                    click(root, node.id, effects);
-                } else if let Some(Node {
-                    id,
-                    kind: NodeKind::Label { .. },
-                    ..
-                }) = focused
-                {
-                    self.focus_visible = true;
-                    invoke_link(root, *id, self.focused_link(), effects);
-                } else if let Some(Node {
-                    id,
-                    kind: NodeKind::List(list),
-                    ..
-                }) = focused
-                    && let Some(index) = list.selected.filter(|&index| index < list.count)
-                {
-                    self.focus_visible = true;
-                    invoke_row(root, *id, index, effects);
-                }
-            }
-            VirtualKey::Space => {
-                if let Some(node) = focused.filter(|node| node.is_pressable())
-                    && self.pressed.is_none()
-                {
-                    self.focus_visible = true;
-                    self.pressed = Some(Press::Keyboard(node.id));
-                }
-            }
-            // A list wider than its viewport scrolls horizontally.
-            VirtualKey::Left | VirtualKey::Right => {
-                if let Some(Node {
-                    id,
-                    kind: NodeKind::List(_),
-                    ..
-                }) = focused
-                {
-                    self.focus_visible = true;
-                    let lines = if key == VirtualKey::Left { -1.0 } else { 1.0 };
-                    effects
-                        .scroll
-                        .push((*id, Axis::Horizontal, Scroll::Lines(lines)));
-                }
-            }
-            VirtualKey::Up
-            | VirtualKey::Down
-            | VirtualKey::PageUp
-            | VirtualKey::PageDown
-            | VirtualKey::Home
-            | VirtualKey::End => {
-                if let Some(
-                    node @ Node {
-                        kind: NodeKind::List(list),
-                        ..
-                    },
-                ) = focused
-                {
-                    self.focus_visible = true;
-                    if let Some(index) = navigate(list, key) {
-                        select(root, node.id, index, effects);
-                        effects
-                            .scroll
-                            .push((node.id, Axis::Vertical, Scroll::Reveal(index)));
-                    }
-                } else if let Some((_, content)) = popup
-                    && matches!(key, VirtualKey::Up | VirtualKey::Down)
-                {
-                    // Like a menu, the arrow keys move focus through the popup and wrap.
-                    let order = self.stops(root, content);
-                    if !order.is_empty() {
-                        let next = match (self.stop_index(&order), key) {
-                            (None, _) => 0,
-                            (Some(index), VirtualKey::Up) => {
-                                (index + order.len() - 1) % order.len()
-                            }
-                            (Some(index), _) => (index + 1) % order.len(),
-                        };
-                        if let Some(Press::Keyboard(_)) = self.pressed {
-                            self.pressed = None;
-                        }
-                        self.set_focus(Some(order[next]));
-                        self.focus_visible = true;
-                    }
-                }
-            }
-            _ => {}
+    /// Tab moves focus through the window, or through the topmost popup while one is open.
+    fn tab_key(&mut self, stroke: Stroke, root: &Node) -> bool {
+        if stroke.key != VirtualKey::Tab {
+            return false;
         }
+        let content = root.top_popup().map_or(root, |(_, content)| content);
+        let order = self.stops(root, content);
+        if !order.is_empty() {
+            let next = match (self.stop_index(&order), stroke.shift) {
+                (None, false) => 0,
+                (None, true) => order.len() - 1,
+                (Some(index), false) => (index + 1) % order.len(),
+                (Some(index), true) => (index + order.len() - 1) % order.len(),
+            };
+            self.focus_stop(order[next]);
+        }
+        self.focus_visible = true;
         true
     }
 

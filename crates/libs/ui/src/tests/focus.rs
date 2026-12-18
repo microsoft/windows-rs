@@ -940,6 +940,146 @@ fn default_key_handlers_follow_bindings_from_focus_outward() {
     assert_eq!(ui.component().field, "");
 }
 
+/// A button, a list wider than its viewport with a button in its header and a default taking End,
+/// and a popup whose first item F2 replaces, in a column whose default takes the keys they use.
+struct Owned {
+    selected: Option<usize>,
+    replaced: bool,
+    log: Vec<String>,
+}
+
+impl Component for Owned {
+    type Message = String;
+
+    fn update(&mut self, message: String, _: &mut Context<Self>) {
+        if let Some(index) = message.strip_prefix("select ") {
+            self.selected = index.parse().ok();
+        }
+        self.replaced |= message == "replace";
+        self.log.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let outer = cx.callback(|key: VirtualKey| format!("outer {key:?}"));
+        let own = cx.message("list End".to_string());
+        let replaced = self.replaced;
+        column()
+            .on_key(VirtualKey::Function(2), cx.message("replace".to_string()))
+            .on_key_default(move |press| {
+                let key = press.key();
+                if !matches!(
+                    key,
+                    VirtualKey::Enter
+                        | VirtualKey::Space
+                        | VirtualKey::Down
+                        | VirtualKey::Left
+                        | VirtualKey::Right
+                ) {
+                    return false;
+                }
+                press.call(&outer, key);
+                true
+            })
+            .child(button("A").on_click(cx.message("click".to_string())))
+            .child(
+                cx.list(3, 30.0, |_, index, _| label(index.to_string()).into())
+                    .header(
+                        row()
+                            .width(Length::Fixed(400.0))
+                            .height(Length::Fixed(30.0))
+                            .child(button("H")),
+                    )
+                    .selected(self.selected)
+                    .on_select(cx.callback(|index| format!("select {index}")))
+                    .on_invoke(cx.callback(|index| format!("invoke {index}")))
+                    .on_key_default(move |press| {
+                        if press.key() != VirtualKey::End {
+                            return false;
+                        }
+                        press.call(&own, ());
+                        true
+                    })
+                    .width(Length::Fixed(200.0))
+                    .height(Length::Fixed(150.0)),
+            )
+            .child(popup_with(button("Open"), move || {
+                let first: Element = if replaced {
+                    label("gone").into()
+                } else {
+                    button("X").into()
+                };
+                column().child(first).child(button("Y")).into()
+            }))
+            .into()
+    }
+}
+
+#[test]
+fn an_elements_own_keys_come_before_outer_defaults() {
+    let mut ui = new_ui(Owned {
+        selected: Some(0),
+        replaced: false,
+        log: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 400.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    let press = |ui: &mut Ui<Owned>, key: VirtualKey| {
+        self::key(ui, key, false);
+        present(ui);
+        std::mem::take(&mut ui.component_mut().log)
+    };
+    let offset = |ui: &Ui<Owned>| {
+        let id = ui.window(MAIN).input.focused().unwrap();
+        match &ui.root(MAIN).find(id).unwrap().kind {
+            NodeKind::List(list) => list.offset_x,
+            _ => panic!("the list is not focused"),
+        }
+    };
+    let focused = |ui: &Ui<Owned>| {
+        label_of(
+            ui.root(MAIN)
+                .find(ui.window(MAIN).input.focused().unwrap())
+                .unwrap(),
+        )
+    };
+
+    // A button's activation keys are its own.
+    assert_eq!(focused(&ui), "A");
+    assert_eq!(press(&mut ui, VirtualKey::Enter), ["click"]);
+    assert_eq!(press(&mut ui, VirtualKey::Space), ["click"]);
+
+    // A list's navigation keys are its own, and so are Left and Right while it can scroll that
+    // way; at its edge they pass outward. They are not the keys of an element inside the list.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), "H");
+    assert_eq!(press(&mut ui, VirtualKey::Down), ["outer Down"]);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(press(&mut ui, VirtualKey::Down), ["select 1"]);
+    assert_eq!(press(&mut ui, VirtualKey::Enter), ["invoke 1"]);
+    // A default declared on the list comes before its own keys.
+    assert_eq!(press(&mut ui, VirtualKey::End), ["list End"]);
+    assert!(press(&mut ui, VirtualKey::Right).is_empty());
+    assert!(offset(&ui) > 0.0);
+    assert!(press(&mut ui, VirtualKey::Left).is_empty());
+    assert_eq!(offset(&ui), 0.0);
+    assert_eq!(press(&mut ui, VirtualKey::Left), ["outer Left"]);
+
+    // An open popup's arrow keys are its own.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(press(&mut ui, VirtualKey::Enter), Vec::<String>::new());
+    assert_eq!(focused(&ui), "X");
+    assert!(press(&mut ui, VirtualKey::Down).is_empty());
+    assert_eq!(focused(&ui), "Y");
+
+    // With its focused item removed, the popup still takes them.
+    assert!(press(&mut ui, VirtualKey::Up).is_empty());
+    assert_eq!(focused(&ui), "X");
+    assert_eq!(press(&mut ui, VirtualKey::Function(2)), ["replace"]);
+    assert!(press(&mut ui, VirtualKey::Down).is_empty());
+    assert_eq!(focused(&ui), "Y");
+}
+
 /// A focusable roving row and a roving row holding a popup, in a column whose default takes Left.
 struct Layers(Vec<&'static str>);
 
