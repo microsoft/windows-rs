@@ -116,7 +116,8 @@ pub(crate) enum TargetKind {
     /// A pressable stack, with its bounds before clipping.
     Pressable(Rect),
     List(ListTarget),
-    /// A scroll view's visible region, which receives the wheel but is not hit by the pointer.
+    /// A scroll view's visible region. It hides what is beneath and receives the wheel, but takes
+    /// no presses.
     Viewport(ScrollTarget),
     /// A scroll view's scrollbar track, drawn over its content.
     Scrollbar(ScrollTarget),
@@ -132,13 +133,12 @@ pub(crate) enum TargetKind {
     },
     /// The text of a label's link on one line, with the link's index in the label.
     Link(usize),
-    /// An element with a tooltip. It does not take input, so it does not hide what is beneath.
+    /// An element with a tooltip. It hides what is beneath; presses over it go to its container.
     Tooltip,
-    /// The anchor of a popup that a context request opens. Like a tooltip, it takes no other
-    /// input.
+    /// The anchor of a popup that a context request opens. Like a tooltip, it takes no presses.
     Context,
-    /// A stack with a hover handler, with its bounds before clipping. Like a tooltip, it does
-    /// not hide what is beneath.
+    /// A stack with a hover handler, with its bounds before clipping. Like a tooltip, it takes no
+    /// presses.
     Hover(Rect),
     /// A focusable stack without a click or drag handler, which a press focuses.
     Focus,
@@ -147,13 +147,15 @@ pub(crate) enum TargetKind {
         key: char,
         placement: KeyTipPlacement,
     },
-    /// An element with wheel or move handlers, with its bounds before clipping. Pointer events
-    /// over it target it, but it takes no presses.
+    /// An element with wheel or move handlers, with its bounds before clipping. Like a tooltip, it
+    /// takes no presses.
     Listener(Rect),
 }
 
 impl TargetKind {
-    /// Whether the target is hit by pointer presses and decides hover state and the cursor.
+    /// Whether the target takes presses and decides hover state and the cursor. Every target
+    /// except an access key hides what is beneath; these are searched outward from the element
+    /// under the pointer.
     pub(super) fn takes_pointer(&self) -> bool {
         !matches!(
             self,

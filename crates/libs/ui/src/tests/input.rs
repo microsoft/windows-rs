@@ -638,3 +638,58 @@ fn tooltips_show_after_the_pointer_rests() {
     wait(&mut ui, 400);
     assert_eq!(shown(&ui).as_deref(), Some("Inner"));
 }
+
+/// A pressable stack with a tooltip and a hand cursor, Under, and drawn on top of its top-left
+/// corner, a smaller stack with only a move handler.
+struct Covered;
+
+impl Component for Covered {
+    type Message = ();
+
+    fn update(&mut self, (): (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let under = row()
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0))
+            .tooltip("Under")
+            .cursor(Cursor::Hand)
+            .on_click(cx.message(()));
+        let cover = row()
+            .width(Length::Fixed(80.0))
+            .height(Length::Fixed(40.0))
+            .on_pointer_move(|_: &mut Routed<PointerMove>| false);
+        grid()
+            .columns([Length::Auto])
+            .rows([Length::Auto])
+            .cell(0, 0, under)
+            .cell(0, 0, cover)
+            .into()
+    }
+}
+
+#[test]
+fn an_element_on_top_hides_the_tooltip_and_cursor_beneath_it() {
+    let mut ui = new_ui(Covered);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.tick(base());
+    present(&mut ui);
+    let mut now = 0;
+    let mut rest = |ui: &mut Ui<Covered>, point: Vector2| {
+        send(ui, Event::PointerMove(point));
+        ui.tick(at(now));
+        present(ui);
+        now += 400;
+        ui.tick(at(now));
+        present(ui);
+        (
+            ui.shown_tooltip(MAIN).map(|(text, _)| text),
+            ui.cursor(MAIN),
+        )
+    };
+    let beside = rest(&mut ui, Vector2::new(150.0, 70.0));
+    assert_eq!(beside, (Some("Under".into()), Some(Cursor::Hand)));
+    send(&mut ui, Event::PointerLeave);
+    let over = rest(&mut ui, Vector2::new(20.0, 20.0));
+    assert_eq!(over, (None, Some(Cursor::Arrow)));
+}

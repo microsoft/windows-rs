@@ -500,3 +500,74 @@ fn moves_in_a_modal_overlay_do_not_reach_the_elements_outside_it() {
     harness.hover(Query::name("Beneath"));
     assert!(harness.component().clicks.is_empty());
 }
+
+// As Windows hit-tests the topmost window under the pointer and then its parents, an element
+// with only a move handler drawn on top of a pressable stack, but not inside it, takes the press
+// and hides the stack from hover handlers.
+#[test]
+fn presses_and_hovers_go_to_the_element_on_top() {
+    let mut harness = app(|cx| {
+        let under = row()
+            .name("Under")
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0))
+            .on_click(cx.message(1))
+            .on_hover(cx.callback(|_| 2));
+        let cover = row()
+            .name("Cover")
+            .width(Length::Fixed(80.0))
+            .height(Length::Fixed(40.0))
+            .on_pointer_move(|_: &mut Routed<PointerMove>| false);
+        grid()
+            .columns([Length::Auto])
+            .rows([Length::Auto])
+            .cell(0, 0, under)
+            .cell(0, 0, cover)
+            .into()
+    });
+    harness.hover(Query::name("Cover"));
+    assert!(harness.component().clicks.is_empty());
+    harness.click_over(Query::name("Cover"));
+    assert!(harness.component().clicks.is_empty());
+    assert_eq!(
+        harness
+            .covered_by(Query::name("Under"))
+            .map(|found| found.name().to_string()),
+        None,
+        "a press beside Cover still reaches Under"
+    );
+    harness.click(Query::name("Under"));
+    assert_eq!(harness.component().clicks.first(), Some(&2));
+    assert_eq!(harness.component().clicks.last(), Some(&1));
+}
+
+// A cover that takes no presses still hides the stack beneath it, so the harness cannot press it.
+#[test]
+fn an_element_on_top_that_takes_no_presses_covers_what_is_beneath() {
+    let mut harness = app(|cx| {
+        let under = row()
+            .name("Under")
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0))
+            .on_click(cx.message(1));
+        let cover = row()
+            .name("Cover")
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0))
+            .on_pointer_move(|_: &mut Routed<PointerMove>| false);
+        grid()
+            .columns([Length::Auto])
+            .rows([Length::Auto])
+            .cell(0, 0, under)
+            .cell(0, 0, cover)
+            .into()
+    });
+    assert_eq!(
+        harness
+            .covered_by(Query::name("Under"))
+            .map(|found| found.name().to_string()),
+        Some("Cover".to_string())
+    );
+    harness.click_over(Query::name("Under"));
+    assert!(harness.component().clicks.is_empty());
+}

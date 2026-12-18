@@ -145,7 +145,10 @@ Each question about how something should work goes through these steps:
   Windows first; it stays in the top layer until then. Context requests walk outward from the same
   pointer target, or from focus, to the innermost enabled context popup whose anchor holds it, as
   `WM_CONTEXTMENU` reaches the window under the pointer and then its parents: an element drawn
-  over a region but outside it opens nothing. Next: presses from one hit test, and UIA actions.
+  over a region but outside it opens nothing. Presses, hover state, the cursor, tooltips, and hover
+  handlers go outward from the same element, as Windows hit-tests the topmost window and then its
+  parents: an element on top hides what is beneath even when it takes no presses, and a press
+  over it reaches its innermost container that takes one. Next: UIA actions.
 
 ## Decisions
 

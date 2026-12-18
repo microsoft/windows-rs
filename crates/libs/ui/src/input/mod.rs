@@ -272,23 +272,45 @@ impl Input {
         top_layer(&self.submitted)
     }
 
-    /// The popup whose layer is topmost, if one is open, and the target a press at `point`
-    /// would reach.
+    /// The popup whose layer is topmost, if one is open, and the element on top at `point`.
     #[cfg(feature = "testing")]
-    pub fn press_target(&self, point: Vector2) -> (Option<NodeId>, Option<NodeId>) {
+    pub fn on_top(&self, point: Vector2, root: &Node) -> (Option<NodeId>, Option<NodeId>) {
         let layer = self
             .submitted
             .iter()
             .rfind(|target| matches!(target.kind, TargetKind::Layer))
             .map(|target| target.id);
-        (layer, self.hit(point).map(|target| target.id))
+        (layer, self.under(point, root).first().map(|node| node.id))
     }
 
-    fn hit(&self, point: Vector2) -> Option<&Target> {
-        self.layer()
-            .iter()
-            .rev()
-            .find(|target| target.kind.takes_pointer() && contains(&target.bounds, point))
+    /// The element under the pointer and its containers, innermost first, up to the innermost
+    /// modal overlay. This is the one hit test: presses, hover, the cursor, tooltips, moves, the
+    /// wheel, and context requests all go from the element under the pointer outward.
+    fn under<'a>(&self, point: Vector2, root: &'a Node) -> Vec<&'a Node> {
+        pointer_target(self.layer(), point, root)
+            .and_then(|id| root.path(id))
+            .map(outward)
+            .unwrap_or_default()
+    }
+
+    /// The topmost target of the innermost element on `path` that holds the point and that
+    /// `wanted` accepts.
+    fn innermost(
+        &self,
+        path: &[&Node],
+        point: Vector2,
+        wanted: impl Fn(&TargetKind) -> bool,
+    ) -> Option<&Target> {
+        path.iter().find_map(|node| {
+            self.layer().iter().rev().find(|target| {
+                target.id == node.id && wanted(&target.kind) && contains(&target.bounds, point)
+            })
+        })
+    }
+
+    /// The target a press at `point` reaches: the innermost element under it that takes presses.
+    fn hit(&self, point: Vector2, root: &Node) -> Option<&Target> {
+        self.innermost(&self.under(point, root), point, TargetKind::takes_pointer)
     }
 
     /// Closes the popups a press is outside of, innermost first. The press itself reaches only
@@ -374,20 +396,23 @@ impl Input {
         };
         let current: Vec<_> = match self.pointer {
             Some(point) => self
-                .layer()
+                .under(point, root)
                 .iter()
-                .filter_map(|target| match target.kind {
-                    TargetKind::Hover(frame) if contains(&target.bounds, point) => {
-                        let hover = Hover {
-                            phase: HoverPhase::Move,
-                            x: point.x - frame.left,
-                            y: point.y - frame.top,
-                            width: frame.width(),
-                            height: frame.height(),
-                        };
-                        Some((target.id, hover, handler(target.id)?))
-                    }
-                    _ => None,
+                .rev()
+                .filter_map(|node| {
+                    let target = self
+                        .innermost(&[node], point, |kind| matches!(kind, TargetKind::Hover(_)))?;
+                    let TargetKind::Hover(frame) = target.kind else {
+                        return None;
+                    };
+                    let hover = Hover {
+                        phase: HoverPhase::Move,
+                        x: point.x - frame.left,
+                        y: point.y - frame.top,
+                        width: frame.width(),
+                        height: frame.height(),
+                    };
+                    Some((node.id, hover, handler(node.id)?))
                 })
                 .collect(),
             None => Vec::new(),
@@ -413,10 +438,12 @@ impl Input {
         }
     }
 
-    fn update_hover(&mut self) {
-        let target = self
-            .pointer
-            .and_then(|point| Some((point, self.hit(point)?.clone())));
+    fn update_hover(&mut self, root: &Node) {
+        let path = self.pointer.map(|point| (point, self.under(point, root)));
+        let target = path.as_ref().and_then(|(point, path)| {
+            let target = self.innermost(path, *point, TargetKind::takes_pointer)?;
+            Some((*point, target.clone()))
+        });
         self.hovered = target.as_ref().map(|(_, target)| target.id);
         self.hovered_link = target.as_ref().and_then(|(_, target)| match target.kind {
             TargetKind::Link(index) => Some((target.id, index)),
@@ -429,11 +456,9 @@ impl Input {
             TargetKind::List(_) => None,
             _ => target.row,
         });
-        self.tip = self.pointer.and_then(|point| {
-            let target = self.layer().iter().rev().find(|target| {
-                matches!(target.kind, TargetKind::Tooltip) && contains(&target.bounds, point)
-            });
-            target.map(|target| target.id)
+        self.tip = path.and_then(|(point, path)| {
+            let tip = |kind: &TargetKind| matches!(kind, TargetKind::Tooltip);
+            Some(self.innermost(&path, point, tip)?.id)
         });
         if self.tip_hidden != self.tip {
             self.tip_hidden = None;
@@ -457,7 +482,7 @@ impl Input {
     ) -> bool {
         let before = self.visual_state();
         self.submitted = targets;
-        self.update_hover();
+        self.update_hover(root);
         self.report_hovers(root, calls);
         self.report_focus(root, calls);
         before != self.visual_state()
@@ -510,7 +535,7 @@ impl Input {
             Some(Press::Drag { id, .. }) => return Some(declared(id).unwrap_or(Cursor::Arrow)),
             _ => {}
         }
-        Some(match self.hit(point) {
+        Some(match root.and_then(|root| self.hit(point, root)) {
             Some(Target {
                 kind: TargetKind::TextField { .. },
                 ..
@@ -553,7 +578,7 @@ impl Input {
             }
             Event::PointerLeave => {
                 self.pointer = None;
-                self.update_hover();
+                self.update_hover(root);
                 self.tracking_leave = false;
             }
             Event::PointerDown {
@@ -713,7 +738,7 @@ impl Input {
             id,
             kind: TargetKind::List(list),
             ..
-        }) = self.hit(point)
+        }) = self.hit(point, root)
         else {
             return;
         };
@@ -960,10 +985,9 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
     }
 }
 
-/// The element a pointer event at `point` targets: the topmost of `targets` that takes the
-/// pointer, scrolls, has pointer handlers, or opens a context menu, which stands for its popup's
-/// anchor. A popup's layer stands for its content, or for the popup itself over a modal overlay's
-/// scrim, which only the overlay sees.
+/// The element under `point`: the topmost of `targets` other than an access key's, a context
+/// region standing for its popup's anchor. A popup's layer stands for its content, or for the
+/// popup itself over a modal overlay's scrim, which only the overlay sees.
 fn pointer_target(targets: &[Target], point: Vector2, root: &Node) -> Option<NodeId> {
     targets.iter().rev().find_map(|target| match target.kind {
         _ if !contains(&target.bounds, point) => None,
@@ -977,8 +1001,8 @@ fn pointer_target(targets: &[Target], point: Vector2, root: &Node) -> Option<Nod
             })
         }
         TargetKind::Context => Some(root.find(target.id)?.children.first()?.id),
-        TargetKind::Viewport(_) | TargetKind::Listener(_) => Some(target.id),
-        _ => target.kind.takes_pointer().then_some(target.id),
+        TargetKind::AccessKey { .. } => None,
+        _ => Some(target.id),
     })
 }
 

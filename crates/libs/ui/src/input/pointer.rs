@@ -334,7 +334,7 @@ pub(crate) fn invoke_row(root: &Node, id: NodeId, index: usize, effects: &mut Ef
 impl Input {
     pub(super) fn pointer_move(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
         self.pointer = Some(point);
-        self.update_hover();
+        self.update_hover(root);
         if !self.tracking_leave {
             self.tracking_leave = true;
             effects.track_leave = true;
@@ -540,11 +540,11 @@ impl Input {
         effects: &mut Effects,
     ) {
         self.pointer = Some(point);
-        self.update_hover();
+        self.update_hover(root);
         self.access_mode = false;
         self.alt_alone = false;
         self.dismiss_outside(point, effects);
-        let target = self.hit(point).cloned();
+        let target = self.hit(point, root).cloned();
         if let Some(Target {
             id,
             kind: TargetKind::Scrollbar(scroll),
@@ -649,7 +649,7 @@ impl Input {
 
     pub(super) fn pointer_up(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
         self.pointer = Some(point);
-        self.update_hover();
+        self.update_hover(root);
         match self.pressed {
             Some(Press::Pointer(id)) => {
                 self.pressed = None;
