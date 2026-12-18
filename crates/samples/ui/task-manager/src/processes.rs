@@ -130,7 +130,7 @@ pub fn table_view(
     };
     let visible = model.columns.clone();
     let sort = visible.clone();
-    let mut table = table(&columns, list)
+    let mut table = table(&columns, list.name("Processes"))
         .on_sort(cx.callback(move |index: usize| Message::Sort(sort[index])))
         .on_resize(cx.callback(move |(index, width)| Message::Resize(visible[index], width)))
         .on_key(VirtualKey::Delete, cx.callback(|()| Message::End(false)))

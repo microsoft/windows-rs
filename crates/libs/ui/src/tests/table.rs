@@ -220,6 +220,36 @@ fn rows_reorder_under_a_scrolled_viewport_and_keep_the_selection() {
 }
 
 #[test]
+fn reordered_rows_keep_their_nodes_and_cells() {
+    // UIA runtime ids come from node ids, so a row that moves within the viewport must keep its
+    // nodes for assistive technology to keep its place.
+    let ids = |ui: &Ui<Items>| -> Vec<(u64, Vec<NodeId>)> {
+        let mut rows: Vec<_> = rows(ui)
+            .iter()
+            .map(|row| {
+                let cells = row.children.iter().map(|cell| cell.id);
+                (
+                    row.key.unwrap().0,
+                    core::iter::once(row.id).chain(cells).collect(),
+                )
+            })
+            .collect();
+        rows.sort_by_key(|(key, _)| *key);
+        rows
+    };
+    let mut ui = items((0..20).collect());
+    present(&mut ui);
+    let before = ids(&ui);
+
+    let mut next: Vec<u64> = (0..20).collect();
+    next[..5].reverse();
+    ui.queue(ItemsMessage::Set(next));
+    ui.update();
+    present(&mut ui);
+    assert_eq!(ids(&ui), before);
+}
+
+#[test]
 fn a_shorter_list_clamps_the_offset_and_drops_a_removed_selection() {
     let mut ui = items((0..100).collect());
     present(&mut ui);
@@ -1072,6 +1102,62 @@ impl Component for Groups {
             .on_resize(cx.callback(|(column, width)| GroupsMessage::Resize(column, width)))
             .into()
     }
+}
+
+/// Builds the rows of its parent's tree list through a child context.
+struct RowBuilder;
+
+impl Component for RowBuilder {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        column().into()
+    }
+}
+
+struct Delegating {
+    rows: RowBuilder,
+}
+
+impl Component for Delegating {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let columns = table_columns(WIDTHS);
+        let row_columns = columns.clone();
+        let list = cx
+            .list(2, 30.0, move |_, index, cx| {
+                let cx = cx.child(|parent: &Self| &parent.rows, |()| ());
+                let cells = [label(format!("Row {index}")), label("1"), label("2")];
+                row_columns
+                    .tree_row(&cx, Callback::new(|_| {}), cells)
+                    .into()
+            })
+            .tree(|depth| TreeItem {
+                depth,
+                expanded: None,
+            });
+        table(&columns, list).height(Length::Fill(1.0)).into()
+    }
+}
+
+#[test]
+fn tree_rows_can_be_built_through_a_child_context() {
+    let mut ui = new_ui(Delegating { rows: RowBuilder });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.access(MAIN).unwrap();
+    let (tree, _) = present(&mut ui).unwrap();
+    let levels: Vec<_> = tree
+        .nodes
+        .iter()
+        .filter(|node| matches!(node.role, Some(Role::TableRow(_))))
+        .map(|node| node.level)
+        .collect();
+    assert_eq!(levels, [Some(1), Some(2)]);
 }
 
 fn groups(counts: Vec<u64>) -> Ui<Groups> {

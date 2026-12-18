@@ -345,7 +345,8 @@ impl Component for Explorer {
             .on_expand(cx.callback(move |(index, open): (usize, bool)| {
                 Message::Expand(expand[index].id, open)
             }))
-            .on_invoke(cx.callback(Message::Invoke));
+            .on_invoke(cx.callback(Message::Invoke))
+            .name("Files");
         let table = table(&columns, list)
             .sorted(
                 COLUMNS

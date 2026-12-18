@@ -41,13 +41,73 @@ fn units_expand_to_words_paragraphs_and_characters() {
     assert_eq!(text.expand(0..0, TextUnit::Paragraph), 0..2);
     assert_eq!(text.expand(2..2, TextUnit::Paragraph), 2..5);
 
-    // Characters are whole code points, and offsets inside one clamp to its start.
+    // Offsets inside a code point clamp to its start.
     let text = plain("a\u{e9}\u{1F600}b");
-    assert_eq!(text.expand(1..1, TextUnit::Character), 1..3);
-    assert_eq!(text.next(3, TextUnit::Character), Some(7));
     assert_eq!(text.clamp(2), 1);
     assert_eq!(text.slice(0..8, 2), "a\u{e9}");
     assert_eq!(text.slice(0..8, -1), "a\u{e9}\u{1F600}b");
+}
+
+#[test]
+fn characters_are_grapheme_clusters() {
+    // A combining accent, an emoji with a skin tone, a family joined by zero-width joiners, and
+    // a line break of two code points are each one character, as the caret moves over them.
+    // a at 0, e and its accent at 1, the thumb at 4, b at 12, the family at 13, CRLF at 31, c
+    // at 33.
+    let text =
+        plain("ae\u{301}\u{1F44D}\u{1F3FD}b\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\r\nc");
+    let units = |offset| text.expand(offset..offset, TextUnit::Character);
+    assert_eq!(units(1), 1..4);
+    assert_eq!(units(2), 1..4, "within a cluster, the cluster holding it");
+    assert_eq!(units(4), 4..12);
+    assert_eq!(units(8), 4..12);
+    assert_eq!(units(13), 13..31);
+    assert_eq!(units(31), 31..33);
+    assert_eq!(units(33), 33..34);
+    assert_eq!(text.next(1, TextUnit::Character), Some(4));
+    assert_eq!(text.next(2, TextUnit::Character), Some(4));
+    assert_eq!(text.previous(12, TextUnit::Character), Some(4));
+    assert_eq!(text.previous(31, TextUnit::Character), Some(13));
+    assert_eq!(text.previous(33, TextUnit::Character), Some(31));
+    assert_eq!(text.move_by(0..0, TextUnit::Character, 4), (13..13, 4));
+    assert_eq!(text.move_by(34..34, TextUnit::Character, -2), (31..31, -2));
+}
+
+#[test]
+fn characters_far_into_a_paragraph_are_its_clusters() {
+    // Regional indicators pair from the start of their run, so a flag deep in a long run is the
+    // same pair however far the paragraph's start is: flags start at 1 + 8n.
+    let flags = "\u{1F1E8}\u{1F1E6}".repeat(300);
+    let text = plain(&format!(
+        "{}x{flags}y{}\ne\u{301}",
+        "a".repeat(1000),
+        "b".repeat(1000)
+    ));
+    let flag = |index: usize| 1001 + 8 * index;
+    let units = |offset| text.expand(offset..offset, TextUnit::Character);
+    assert_eq!(units(flag(150) + 4), flag(150)..flag(151));
+    assert_eq!(units(flag(299) + 4), flag(299)..flag(300));
+    assert_eq!(text.next(flag(200), TextUnit::Character), Some(flag(201)));
+    assert_eq!(
+        text.previous(flag(200), TextUnit::Character),
+        Some(flag(199))
+    );
+    assert_eq!(
+        text.move_by(flag(10)..flag(10), TextUnit::Character, 280),
+        (flag(290)..flag(290), 280)
+    );
+    let end = flag(300) + 1001;
+    assert_eq!(units(500), 500..501);
+    assert_eq!(units(end + 1), end + 1..end + 4);
+
+    // A cluster longer than the context around an offset is still one character.
+    let marks = "\u{301}".repeat(100);
+    let text = plain(&format!("x{}a{marks}y", "b".repeat(200)));
+    let cluster = 201..402;
+    assert_eq!(text.expand(201..201, TextUnit::Character), cluster);
+    assert_eq!(text.expand(300..300, TextUnit::Character), cluster);
+    assert_eq!(text.next(201, TextUnit::Character), Some(402));
+    assert_eq!(text.previous(402, TextUnit::Character), Some(201));
 }
 
 #[test]

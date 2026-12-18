@@ -818,6 +818,12 @@ impl Input {
                     effects.scroll.push((id, axis, scroll));
                 }
             }
+            // Focus follows the selection in a list, so focusing a row selects it.
+            Action::Focus if let Some((list, index)) = list_row(root, id) => {
+                self.focus_stop((list, 0));
+                self.focus_visible = true;
+                select(root, list, index, effects);
+            }
             Action::Focus => {
                 let target = focus_target(node);
                 if target.is_focusable() {

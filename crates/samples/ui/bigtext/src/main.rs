@@ -13,9 +13,13 @@ impl Component for Editor {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        scroll_view(text_area(self.text.clone()).on_change(cx.callback(|text| text)))
-            .height(Length::Fill(1.0))
-            .into()
+        scroll_view(
+            text_area(self.text.clone())
+                .name("Text")
+                .on_change(cx.callback(|text| text)),
+        )
+        .height(Length::Fill(1.0))
+        .into()
     }
 }
 

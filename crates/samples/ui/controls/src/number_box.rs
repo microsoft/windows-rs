@@ -117,6 +117,7 @@ impl Component for NumberBox {
             .on_key(VirtualKey::Enter, cx.message(NumberBoxMessage::Commit))
             .child(
                 text_field(self.text())
+                    .name(self.header.clone())
                     .on_change(cx.callback(NumberBoxMessage::Edit))
                     .width(Length::Fill(1.0)),
             )

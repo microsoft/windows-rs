@@ -62,6 +62,38 @@ pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     windows_threading::submit(work);
 }
 
+/// The grapheme cluster boundaries in `text`, from 0 to its length, by ICU's character break
+/// iterator.
+pub(crate) fn graphemes(text: &str) -> Vec<usize> {
+    let wide: Vec<u16> = text.encode_utf16().collect();
+    let mut offsets = Vec::with_capacity(wide.len() + 1);
+    for (offset, ch) in text.char_indices() {
+        offsets.extend(std::iter::repeat_n(offset, ch.len_utf16()));
+    }
+    offsets.push(text.len());
+    let mut status = bindings::U_ZERO_ERROR;
+    let length = i32::try_from(wide.len()).unwrap();
+    unsafe {
+        let iterator = bindings::ubrk_open(
+            bindings::UBRK_CHARACTER,
+            std::ptr::null(),
+            wide.as_ptr(),
+            length,
+            &mut status,
+        );
+        // Warnings are negative and errors positive.
+        assert!(status <= bindings::U_ZERO_ERROR, "{status}");
+        let mut boundaries = Vec::new();
+        let mut boundary = bindings::ubrk_first(iterator);
+        while boundary != bindings::UBRK_DONE {
+            boundaries.push(offsets[boundary as usize]);
+            boundary = bindings::ubrk_next(iterator);
+        }
+        bindings::ubrk_close(iterator);
+        boundaries
+    }
+}
+
 /// Decodes an image with the Windows Imaging Component.
 pub(crate) fn decode_image(bytes: &[u8]) -> Result<Pixels> {
     com()?;

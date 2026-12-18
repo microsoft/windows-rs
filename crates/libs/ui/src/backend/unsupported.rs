@@ -56,6 +56,12 @@ pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
     std::thread::spawn(work);
 }
 
+/// Code point boundaries, where a platform would give grapheme cluster boundaries.
+pub(crate) fn graphemes(text: &str) -> Vec<usize> {
+    let starts = text.char_indices().map(|(offset, _)| offset);
+    starts.chain([text.len()]).collect()
+}
+
 pub(crate) fn decode_image(_: &[u8]) -> Result<Pixels> {
     Err(unsupported())
 }

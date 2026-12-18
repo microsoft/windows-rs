@@ -389,6 +389,8 @@ pub(crate) struct AccessTree {
     pub nodes: Vec<AccessNode>,
     /// The focused element, while the window has focus.
     pub focus: Option<NodeId>,
+    /// The focused list, when `focus` is reported on its selected row instead.
+    focus_list: Option<NodeId>,
     index: HashMap<NodeId, usize>,
 }
 
@@ -415,6 +417,19 @@ impl AccessTree {
             }
             tree.index.contains_key(&id).then_some(id)
         });
+        // A focused list reports focus on its selected row, which the arrow keys move, as
+        // WinUI's ListView does.
+        if let Some(&list) = tree.focus.and_then(|id| tree.index.get(&id))
+            && let Some(&row) = tree.nodes[list].children.iter().find(|&&child| {
+                matches!(
+                    tree.nodes[child].role,
+                    Some(Role::ListItem(true) | Role::TableRow(true))
+                )
+            })
+        {
+            tree.focus_list = tree.focus;
+            tree.focus = Some(tree.nodes[row].id);
+        }
         tree
     }
 
@@ -593,7 +608,8 @@ impl AccessTree {
             access_key: node.access_key,
             automation_id: node.tag,
             enabled: node.enabled,
-            focusable: focus_target(node).is_focusable(),
+            focusable: focus_target(node).is_focusable()
+                || matches!(hint, Hint::Row { .. }) && node.enabled,
             settable: access.is_some_and(|access| access.on_set_value.is_some()),
             resizable: access.is_some_and(|access| access.on_set_width.is_some()),
             text: match &node.kind {
@@ -633,8 +649,10 @@ impl AccessTree {
         if let NodeKind::Label { text, links, .. } = &node.kind
             && let Some(line) = text.built()
         {
-            // Focus goes to the links rather than the label.
-            self.nodes[index].focusable = false;
+            // Focus goes to the links rather than the label, unless it is a row.
+            if !matches!(hint, Hint::Row { .. }) {
+                self.nodes[index].focusable = false;
+            }
             let origin = Text::origin(node.bounds, line);
             for (link, range) in links.iter().map(|link| &link.range).enumerate() {
                 let bounds = line
@@ -756,12 +774,22 @@ impl AccessTree {
         best.map(|node| node.id)
     }
 
+    /// The element holding keyboard focus and, for a list, its selected key. Focus on a list moves
+    /// between the list and its selected row as scrolling builds and drops the row, which is not a
+    /// focus change.
+    fn focus_owner(&self) -> Option<(NodeId, Option<Key>)> {
+        let owner = self.get(self.focus_list.or(self.focus)?)?;
+        Some((owner.id, owner.selected_key))
+    }
+
     /// What changed since `old`.
     pub fn changes(&self, old: &Self) -> Vec<AccessEvent> {
         let mut events = Vec::new();
         // Focus comes first, so a change that moves focus and selection together, such as an
         // arrow key in a radio group, is not read as a change to the element losing focus.
-        if let Some(focus) = self.focus.filter(|focus| old.focus != Some(*focus)) {
+        if let Some(focus) = self.focus.filter(|focus| old.focus != Some(*focus))
+            && self.focus_owner() != old.focus_owner()
+        {
             events.push(AccessEvent::Focus(focus));
         }
         for node in &self.nodes {

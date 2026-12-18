@@ -199,3 +199,10 @@
     WS_EX_TOPMOST
     WS_MINIMIZEBOX
     WS_OVERLAPPEDWINDOW
+    ubrk_close
+    ubrk_first
+    ubrk_next
+    ubrk_open
+    UBRK_CHARACTER
+    UBRK_DONE
+    U_ZERO_ERROR

@@ -12,6 +12,10 @@ pub const TOOLTIP_MAX_WIDTH: f32 = 320.0;
 /// `light` or `dark`, as `appearance` chooses, and title bars follow the same choice. In high
 /// contrast every role resolves to the system colors instead, whatever the theme, while the
 /// metrics still apply.
+///
+/// Build a theme from [`FLUENT`](Self::FLUENT) with struct update syntax
+/// (`Theme { appearance: Appearance::Dark, ..Theme::FLUENT }`), so fields added later take their
+/// Fluent values.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     pub light: Palette,

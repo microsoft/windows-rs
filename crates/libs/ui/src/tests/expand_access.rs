@@ -152,9 +152,29 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "Pear").role, Some(Role::ListItem(true)));
     assert_eq!(named(&tree, "Apple").role, Some(Role::ListItem(false)));
+    let apple = named(&tree, "Apple").id;
+    send(
+        &mut ui,
+        Event::Action {
+            id: apple,
+            action: Action::Select,
+        },
+    );
+    present(&mut ui);
+
+    // Opening focuses the first item, here the selected one, and closing returns focus to the
+    // combo box, each reported to the screen reader.
+    expand(&mut ui, "fruit", true);
+    let (tree, events) = present(&mut ui).unwrap();
+    let apple = named(&tree, "Apple");
+    assert_eq!(apple.role, Some(Role::ListItem(true)));
+    assert_eq!(tree.focus, Some(apple.id));
+    assert!(events.contains(&AccessEvent::Focus(apple.id)), "{events:?}");
     expand(&mut ui, "fruit", false);
-    let (tree, _) = present(&mut ui).unwrap();
+    let (tree, events) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "fruit").expanded, Some(false));
+    assert_eq!(tree.focus, Some(id));
+    assert!(events.contains(&AccessEvent::Focus(id)), "{events:?}");
 }
 
 #[test]

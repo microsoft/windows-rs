@@ -148,7 +148,6 @@ fn dense_theme() -> Theme {
     Theme {
         light: teal(Palette::LIGHT, Rgba::from_rgb8(0x00, 0x66, 0x66)),
         dark: teal(Palette::DARK, Rgba::from_rgb8(0x4D, 0xD0, 0xD0)),
-        appearance: Appearance::System,
         metrics: Metrics {
             font_size: 12.0,
             caption_font_size: 11.0,
@@ -161,6 +160,7 @@ fn dense_theme() -> Theme {
             field_padding_x: 6.0,
             ..Metrics::COMPACT
         },
+        ..Theme::FLUENT
     }
 }
 
@@ -381,7 +381,11 @@ impl Component for Choices {
                     )
                     .child(label(format!("Volume {}", self.volume))),
             )
-            .child(progress_bar(self.volume as f32 / 100.0).width(Length::Fixed(240.0)))
+            .child(
+                progress_bar(self.volume as f32 / 100.0)
+                    .name("Volume level")
+                    .width(Length::Fixed(240.0)),
+            )
             .child(heading("Tabs"))
             .child(tabs(TABS, self.tab).on_select(cx.callback(ChoicesMessage::Tab)))
             .child(label(match self.tab {

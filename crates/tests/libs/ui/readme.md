@@ -11,19 +11,20 @@ The tests are grouped by what they drive:
 | --- | --- | --- |
 | `access` | UI Automation patterns, properties, and events | An unlocked desktop |
 | `posted` | Mouse, wheel, keyboard (including Alt and F10), context menu, and DPI messages posted to its window | An unlocked desktop |
-| `system` | `SendInput`: the pointer, Ctrl and Shift shortcuts, the clipboard, and a click as the window appears | The foreground and hands off the keyboard and mouse |
+| `system` | `SendInput`: the pointer, a drag that leaves the window, Ctrl and Shift shortcuts, the clipboard, and a click as the window appears | The foreground and hands off the keyboard and mouse |
 | `lifecycle` | Window close, saved placement, session end, background work, file dialogs, and nested modal loops | An unlocked desktop |
 
 Posted messages do not move the system pointer or need the foreground, so those cases run with the
 window in the background. `system` cases refuse to inject unless the fixture has the foreground,
 owns the window under the target point, and no button or modifier is held; touching the keyboard or
-mouse during a run fails them with that message rather than sending input elsewhere. The clipboard
-case saves the clipboard's text and restores it afterwards; other formats copied with the text are
-not restored, and it refuses to run while the clipboard holds content without text. The tests
-capture no pixels. The hit-test case asks UI Automation for the element at a screen point, so
-another window covering the fixture fails it. On a locked desktop, pattern calls such as Toggle or
-Invoke wait about 2 s each while UI Automation tries to focus the hosting window, and hit tests
-reach the lock screen.
+mouse during a run fails them with that message rather than sending input elsewhere. The drag case
+moves the pointer outside the window only while the fixture holds the capture, and releases the
+button if a step fails. The clipboard case saves the clipboard's text and restores it afterwards;
+other formats copied with the text are not restored, and it refuses to run while the clipboard holds
+content without text. The tests capture no pixels. The hit-test case asks UI Automation for the
+element at a screen point, so another window covering the fixture fails it. On a locked desktop,
+pattern calls such as Toggle or Invoke wait about 2 s each while UI Automation tries to focus the
+hosting window, and hit tests reach the lock screen.
 
 Quit Microsoft Teams before running the tests. It shows windows that it destroys within
 milliseconds, and UI Automation's event thread, which connects to each window as it is shown,

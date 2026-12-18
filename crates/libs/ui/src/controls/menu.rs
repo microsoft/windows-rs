@@ -219,10 +219,10 @@ fn bar_keys(press: &mut KeyPress) -> bool {
     true
 }
 
-/// The keys of a popup placed [`beside`](Popup::beside) its anchor, such as a submenu: Right in
-/// the anchor opens it, and Left closes it, from its content or, when the content has nothing to
-/// focus, from its anchor. Keys from a popup nested in it are left alone.
-pub(crate) fn beside_keys(press: &mut KeyPress) -> bool {
+/// The keys of a submenu: Right in its item opens it, and Left closes it, from its content or,
+/// when the content has nothing to focus, from its item. Keys from a popup nested in it are left
+/// alone.
+fn submenu_keys(press: &mut KeyPress) -> bool {
     if press.nested_popups() != 0 {
         return false;
     }
@@ -307,7 +307,9 @@ fn entry(mut item: MenuItem, indent: bool) -> Element {
     let Some(items) = item.submenu else {
         return stack;
     };
-    let popup = popup_with(stack, move || content(items)).beside();
+    let popup = popup_with(stack, move || content(items))
+        .beside()
+        .on_key_press(submenu_keys);
     match key {
         Some(key) => popup.key(key).into(),
         None => popup.into(),

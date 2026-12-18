@@ -191,6 +191,7 @@ impl Component for App {
         let area = scroll_view(
             text_area(document.text.clone())
                 .id(EDITOR)
+                .name(document.name())
                 .session(&document.session)
                 .wrap(self.editor.wrap)
                 .on_change(cx.callback(move |text| Message::Edit(id, text)))

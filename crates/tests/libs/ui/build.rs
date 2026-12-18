@@ -110,6 +110,7 @@ fn main() {
             "Process32FirstW",
             "Process32NextW",
             "TH32CS_SNAPPROCESS",
+            "GetGUIThreadInfo",
             "GetWindow",
             "GetWindowDpiAwarenessContext",
             "GW_OWNER",

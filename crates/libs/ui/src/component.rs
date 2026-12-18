@@ -115,7 +115,8 @@ impl<C: Component + ?Sized> ViewContext<C> {
     }
 
     /// While a row of a [`List::tree`] is built, where that row sits in the tree, as the list's
-    /// [`tree`](List::tree) function describes it. `None` elsewhere.
+    /// [`tree`](List::tree) function describes it, including through [`child`](Self::child)
+    /// contexts made for that row. `None` elsewhere.
     pub fn tree_item(&self) -> Option<TreeItem> {
         self.tree_item
     }
@@ -152,7 +153,7 @@ impl<C: Component> ViewContext<C> {
         ViewContext {
             sink: Rc::new(move |message, live| sink(map(message), live)),
             state: Rc::new(move |root| state(parent(root).downcast_ref().unwrap())),
-            tree_item: None,
+            tree_item: self.tree_item,
         }
     }
 

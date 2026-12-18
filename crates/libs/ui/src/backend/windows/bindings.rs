@@ -73,6 +73,10 @@ windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : 
 windows_core::link!("user32.dll" "system" fn SystemParametersInfoW(uiaction : UINT, uiparam : UINT, pvparam : PVOID, fwinini : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TrackMouseEvent(lpeventtrack : LPTRACKMOUSEEVENT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
+windows_core::link!("icuuc.dll" "C" fn ubrk_close(bi : *mut UBreakIterator));
+windows_core::link!("icuuc.dll" "C" fn ubrk_first(bi : *mut UBreakIterator) -> int32_t);
+windows_core::link!("icuuc.dll" "C" fn ubrk_next(bi : *mut UBreakIterator) -> int32_t);
+windows_core::link!("icuuc.dll" "C" fn ubrk_open(r#type : UBreakIteratorType, locale : *const i8, text : *const UChar, textlength : int32_t, status : *mut UErrorCode) -> *mut UBreakIterator);
 pub type ATOM = u16;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -347,7 +351,16 @@ impl Default for TRACKMOUSEEVENT {
         unsafe { core::mem::zeroed() }
     }
 }
+pub const UBRK_CHARACTER: UBreakIteratorType = 0;
+pub const UBRK_DONE: int32_t = 0xFFFFFFFF_u32 as _;
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct UBreakIterator(pub u8);
+pub type UBreakIteratorType = i32;
+pub type UChar = u16;
+pub type UErrorCode = i32;
 pub type UINT = u32;
+pub const U_ZERO_ERROR: UErrorCode = 0;
 pub const VK_BACK: i32 = 8;
 pub const VK_CONTROL: i32 = 17;
 pub const VK_DELETE: i32 = 46;
@@ -451,3 +464,4 @@ pub const WPF_RESTORETOMAXIMIZED: i32 = 2;
 pub const WS_EX_TOPMOST: i32 = 8;
 pub const WS_MINIMIZEBOX: i32 = 131072;
 pub const WS_OVERLAPPEDWINDOW: i32 = 13565952;
+pub type int32_t = i32;

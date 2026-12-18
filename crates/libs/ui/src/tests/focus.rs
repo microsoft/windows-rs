@@ -723,8 +723,7 @@ fn keys_route_through_their_stages_in_order() {
     assert_eq!(log(&mut ui), ["bound"]);
 }
 
-/// A popup beside a resizable anchor, holding a nested popup, then a tree list, in a column with a
-/// Ctrl+Left shortcut.
+/// A popup beside a resizable anchor, then a tree list, in a column with a Ctrl+Left shortcut.
 struct Builtins(Vec<&'static str>);
 
 impl Component for Builtins {
@@ -738,15 +737,7 @@ impl Component for Builtins {
         let more = button("More").on_set_width(cx.callback(|_| "more"));
         column()
             .on_key(Shortcut::new(VirtualKey::Left).ctrl(), cx.message("outer"))
-            .child(
-                popup_with(more, || {
-                    column()
-                        .child(button("Inner"))
-                        .child(popup_with(button("Combo"), || button("Choice").into()))
-                        .into()
-                })
-                .beside(),
-            )
+            .child(popup_with(more, || button("Inner").into()).beside())
             .child(
                 cx.list(2, 30.0, |_, index, _| label(index.to_string()).into())
                     .tree(|_| TreeItem {
@@ -762,7 +753,7 @@ impl Component for Builtins {
 }
 
 #[test]
-fn built_in_key_handlers_serve_any_side_popup_and_leave_ctrl_arrows_alone() {
+fn side_popups_take_no_arrow_keys_and_tree_lists_leave_ctrl_arrows_alone() {
     let mut ui = new_ui(Builtins(Vec::new()));
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -792,28 +783,20 @@ fn built_in_key_handlers_serve_any_side_popup_and_leave_ctrl_arrows_alone() {
     };
     assert_eq!(focused(&ui), "More");
 
-    // A popup beside its anchor opens with Right and closes with Left, outside any menu.
+    // Placing a popup beside its anchor gives it no keys: Right and Left are a submenu's, which
+    // its menu item adds. Ctrl+Right still resizes the anchor.
     assert_eq!(ctrl(&mut ui, VirtualKey::Right), ["more"]);
-    present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 0);
     key(&mut ui, VirtualKey::Right, false);
     present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
-    assert_eq!(focused(&ui), "Inner");
-    // Left in a popup nested in it does not close it.
-    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 0);
     key(&mut ui, VirtualKey::Enter, false);
     present(&mut ui);
-    assert_eq!(focused(&ui), "Choice");
+    assert_eq!(focused(&ui), "Inner");
     key(&mut ui, VirtualKey::Left, false);
     present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 2);
+    assert_eq!(ui.root(MAIN).open_popups().len(), 1);
     key(&mut ui, VirtualKey::Escape, false);
     present(&mut ui);
-    assert_eq!(focused(&ui), "Combo");
-    key(&mut ui, VirtualKey::Left, false);
-    present(&mut ui);
-    assert_eq!(ui.root(MAIN).open_popups().len(), 0);
     assert_eq!(focused(&ui), "More");
 
     // A tree list leaves Ctrl+Left and Ctrl+Right to outer bindings and scrolling.

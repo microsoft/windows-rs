@@ -188,6 +188,7 @@ impl Component for Contacts {
                                     .into()
                             },
                         )
+                        .name("Contacts")
                         .width(Length::Fill(1.0))
                         .selected(selected_row)
                         .on_select(cx.callback(Message::Select)),

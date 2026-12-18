@@ -235,6 +235,52 @@ fn changes_report_state_names_children_enabled_and_focus() {
     assert_eq!(tree.focus, None);
 }
 
+#[test]
+fn a_focused_list_reports_focus_on_its_selected_row() {
+    let mut ui = form();
+    ui.access(MAIN).unwrap();
+    send(&mut ui, Event::FocusIn);
+    act(&mut ui, "rows", Action::Focus);
+    let (tree, _) = present(&mut ui).unwrap();
+    let rows = find(&tree, "rows");
+    assert_eq!(tree.focus, Some(rows.id), "without a selection, the list");
+    assert!(
+        rows.children
+            .iter()
+            .all(|&index| tree.nodes[index].focusable)
+    );
+
+    // Arrow keys move focus with the selection, as they do in WinUI's ListView.
+    key(&mut ui, VirtualKey::Down, false);
+    let (tree, events) = present(&mut ui).unwrap();
+    let first = tree.nodes[find(&tree, "rows").children[0]].id;
+    assert_eq!(tree.focus, Some(first));
+    assert_eq!(events.first(), Some(&AccessEvent::Focus(first)));
+    key(&mut ui, VirtualKey::Down, false);
+    let (tree, events) = present(&mut ui).unwrap();
+    let second = tree.nodes[find(&tree, "rows").children[1]].id;
+    assert_eq!(tree.focus, Some(second));
+    assert_eq!(events.first(), Some(&AccessEvent::Focus(second)));
+
+    // Focusing a row selects it, since focus follows the selection.
+    let third = tree.nodes[find(&tree, "rows").children[2]].id;
+    send(
+        &mut ui,
+        Event::Action {
+            id: third,
+            action: Action::Focus,
+        },
+    );
+    assert_eq!(ui.component().selected, Some(2));
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(third));
+
+    // A selection seen while focus is elsewhere does not take focus.
+    act(&mut ui, "open", Action::Focus);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert_eq!(tree.focus, Some(find(&tree, "open").id));
+}
+
 fn center(tree: &AccessTree, id: &str) -> Vector2 {
     let bounds = find(tree, id).bounds;
     Vector2::new(
@@ -449,25 +495,39 @@ fn rows_built_selected_report_their_selection_only_when_it_moved() {
     let (last, role) = row(&tree, "Row 29").unwrap();
     assert_eq!(role, Some(Role::ListItem(true)));
     assert!(events.contains(&AccessEvent::State(last)), "{events:?}");
+    assert_eq!(tree.focus, Some(last));
 
     // Scrolled away and back, the row is built again, still selected but not newly selected.
+    // Focus is reported on the list while the row is not built, but scrolling moves no focus, so
+    // a screen reader announces nothing.
+    let list = find(&tree, "rows").id;
     let point = center(&tree, "rows");
-    wheel_at(&mut ui, point, 30.0);
-    assert_eq!(row(&ui.access(MAIN).unwrap(), "Row 29"), None);
-    send(
-        &mut ui,
-        Event::Wheel {
-            point,
-            amount: WheelAmount::Lines(-30.0),
-            notches: 0.0,
-            axis: Axis::Vertical,
-            ctrl: false,
-        },
-    );
+    let wheel = |ui: &mut Ui<Long>, lines| {
+        let amount = WheelAmount::Lines(lines);
+        let (notches, axis, ctrl) = (0.0, Axis::Vertical, false);
+        send(
+            ui,
+            Event::Wheel {
+                point,
+                amount,
+                notches,
+                axis,
+                ctrl,
+            },
+        );
+    };
+    wheel(&mut ui, 30.0);
+    let (tree, events) = present(&mut ui).unwrap();
+    assert_eq!(row(&tree, "Row 29"), None);
+    assert_eq!(tree.focus, Some(list));
+    assert!(!events.contains(&AccessEvent::Focus(list)), "{events:?}");
+    wheel(&mut ui, -30.0);
     let (tree, events) = present(&mut ui).unwrap();
     let (last, role) = row(&tree, "Row 29").unwrap();
     assert_eq!(role, Some(Role::ListItem(true)));
     assert!(!events.contains(&AccessEvent::State(last)), "{events:?}");
+    assert_eq!(tree.focus, Some(last));
+    assert!(!events.contains(&AccessEvent::Focus(last)), "{events:?}");
 
     // Removing the rows above it moves it into view at another index, and it is still the
     // selected item.

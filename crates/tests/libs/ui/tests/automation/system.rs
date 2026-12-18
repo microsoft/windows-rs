@@ -86,6 +86,32 @@ fn at(point: POINT, id: u32) {
         let mut owner = 0;
         GetWindowThreadProcessId(WindowFromPoint(point), &mut owner);
         assert_eq!(owner, id, "window at {point:?}; refusing input");
+    }
+    move_pointer(point);
+}
+
+/// Moves the pointer to `point` while `window` holds the capture, which receives the move
+/// wherever the point is.
+fn captured_at(point: POINT, window: HWND) {
+    assert_eq!(capture(window), window, "capture; refusing input");
+    move_pointer(point);
+}
+
+/// The window holding the capture on the thread of `window`, or null.
+fn capture(window: HWND) -> HWND {
+    unsafe {
+        let thread = GetWindowThreadProcessId(window, core::ptr::null_mut());
+        let mut info = GUITHREADINFO {
+            cbSize: size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        GetGUIThreadInfo(thread, &mut info).ok().unwrap();
+        info.hwndCapture
+    }
+}
+
+fn move_pointer(point: POINT) {
+    unsafe {
         let x = GetSystemMetrics(SM_XVIRTUALSCREEN);
         let y = GetSystemMetrics(SM_YVIRTUALSCREEN);
         let width = GetSystemMetrics(SM_CXVIRTUALSCREEN);
@@ -354,5 +380,100 @@ fn shift_f10_opens_the_context_menu_of_the_focused_link() {
     chord(&fixture, &[VK_RETURN]);
     fixture.log.wait(&visited(2));
     assert!(!fixture.try_find("visit-again"));
+    fixture.close();
+}
+
+/// Releases the left button if a failed step left it held, which would otherwise refuse the
+/// input of every later case.
+struct Release;
+
+impl Drop for Release {
+    fn drop(&mut self) {
+        if unsafe { GetAsyncKeyState(1) } < 0 {
+            send(&[mouse(MOUSEEVENTF_LEFTUP, 0, 0)]);
+        }
+    }
+}
+
+/// The Id column's width in the fixture's label, once it is within a hundredth of `width`, since
+/// the pointer's DIPs come from physical pixels.
+fn id_width(width: f64) -> impl Fn(&Observed) -> bool {
+    move |event| match event {
+        Observed::Property(id, property, value)
+            if id == "table-width" && *property == UIA_NamePropertyId =>
+        {
+            value
+                .strip_prefix("Id width Some(Fixed(")
+                .and_then(|value| value.strip_suffix("))"))
+                .is_some_and(|value| (value.parse::<f64>().unwrap() - width).abs() < 0.01)
+        }
+        _ => false,
+    }
+}
+
+#[test]
+fn a_drag_follows_the_pointer_outside_the_window_until_release() {
+    let fixture = Fixture::start();
+    let window = fixture.hwnd();
+    let id = fixture.child.id();
+    let dpi = unsafe { GetDpiForWindow(window) } as i32;
+    let scale = dpi as f64 / 96.0;
+    // The 12 DIP gap after the Id column's header resizes the column, which starts 40 DIPs wide.
+    let header = fixture.search(UIA_NamePropertyId, "Id").unwrap();
+    let bounds = unsafe { header.CurrentBoundingRectangle().unwrap() };
+    let press = POINT {
+        x: bounds.right + (6.0 * scale).round() as i32,
+        y: (bounds.top + bounds.bottom) / 2,
+    };
+    ready(&fixture);
+    at(press, id);
+    let _release = Release;
+    send(&[mouse(MOUSEEVENTF_LEFTDOWN, 0, 0)]);
+    // A move inside shows the drag has started, and with it the capture.
+    let inside = POINT {
+        x: press.x + dpi / 24,
+        ..press
+    };
+    at(inside, id);
+    fixture
+        .log
+        .wait_for("the column 4 DIPs wider", id_width(44.0));
+
+    // The capture delivers a move past the window's right edge, by a whole number of DIPs that
+    // is also a whole number of pixels at any DPI that is a multiple of 24.
+    let mut rect = RECT::default();
+    unsafe { GetWindowRect(window, &mut rect).ok().unwrap() };
+    let dips = ((rect.right + 16 - press.x) as f64 / scale / 4.0).ceil() as i32 * 4;
+    let outside = POINT {
+        x: press.x + dips * dpi / 96,
+        ..press
+    };
+    let screen =
+        unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN) };
+    assert!(
+        outside.x < screen,
+        "no room on the screen to the right of the fixture"
+    );
+    captured_at(outside, window);
+    let width = 40.0 + dips as f64;
+    fixture
+        .log
+        .wait_for(&format!("the column {width} DIPs wide"), id_width(width));
+    send(&[mouse(MOUSEEVENTF_LEFTUP, 0, 0)]);
+
+    // The release outside ended the drag, so moving back in to click the check box leaves the
+    // width alone.
+    fixture.log.clear();
+    click(&fixture, &fixture.find("check"));
+    fixture.log.wait(&toggled(ToggleState_On));
+    assert!(capture(window).is_null(), "capture kept after the release");
+    let changed = fixture
+        .log
+        .events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|event| matches!(event, Observed::Property(id, ..) if id == "table-width"));
+    assert!(!changed, "the width changed after the release");
     fixture.close();
 }

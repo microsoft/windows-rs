@@ -5,6 +5,10 @@ use super::*;
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+/// How many bytes of text around an offset grapheme segmentation reads, at least, before it
+/// stops at a break that does not depend on the text beyond it.
+const CLUSTER_CONTEXT: usize = 64;
+
 /// The units a text range moves and expands by, smallest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum TextUnit {
@@ -198,8 +202,51 @@ impl AccessText {
     /// Whether a unit starts at `offset`, a character boundary within the text. At the end, only
     /// a unit that could hold text typed there starts: a character, or a line after a line break.
     fn starts(&self, offset: usize, unit: TextUnit) -> bool {
+        if unit == TextUnit::Character && offset < self.len() {
+            return self.graphemes(offset).binary_search(&offset).is_ok();
+        }
         let (before, at) = (self.text.char_before(offset), self.text.char_after(offset));
         self.starts_between(offset, unit, before, at)
+    }
+
+    /// The grapheme cluster boundaries around the character at `offset`. Clusters always break
+    /// after a line feed and between two ASCII characters other than CR LF, so the boundaries
+    /// between two such breaks do not depend on text outside them. The breaks used are the first
+    /// beyond [`CLUSTER_CONTEXT`] bytes on each side, or the paragraph's ends, so a query costs
+    /// O(context) in text with ASCII and O(paragraph) only in long runs without it.
+    fn graphemes(&self, offset: usize) -> Vec<usize> {
+        let ascii = |before: char, at: char| {
+            before.is_ascii() && at.is_ascii() && (before, at) != ('\r', '\n')
+        };
+        let mut start = 0;
+        let mut at = self.text.char_after(offset);
+        for (index, before) in self.text.char_indices(0..offset).rev() {
+            let boundary = index + before.len_utf8();
+            if before == '\n'
+                || offset - boundary > CLUSTER_CONTEXT && at.is_some_and(|at| ascii(before, at))
+            {
+                start = boundary;
+                break;
+            }
+            at = Some(before);
+        }
+        let mut end = self.len();
+        let mut chars = self.text.char_indices(offset..self.len());
+        let mut before = chars.next().map(|(_, ch)| ch);
+        for (index, at) in chars {
+            if before.is_some_and(|before| {
+                before == '\n' || index - offset > CLUSTER_CONTEXT && ascii(before, at)
+            }) {
+                end = index;
+                break;
+            }
+            before = Some(at);
+        }
+        let boundaries = graphemes(&self.text.slice(start..end));
+        boundaries
+            .into_iter()
+            .map(|offset| start + offset)
+            .collect()
     }
 
     /// Whether a unit starts at `offset`, between the characters `before` and `at`.
@@ -241,6 +288,10 @@ impl AccessText {
         if unit == TextUnit::Document {
             return Some(self.len());
         }
+        if unit == TextUnit::Character {
+            let boundaries = self.graphemes(offset);
+            return boundaries.into_iter().find(|&boundary| boundary > offset);
+        }
         if unit == TextUnit::Line && self.measured(offset) {
             let index = self.lines.partition_point(|line| line.start <= offset);
             return Some(
@@ -267,6 +318,10 @@ impl AccessText {
         }
         if unit == TextUnit::Document {
             return Some(0);
+        }
+        if unit == TextUnit::Character {
+            let boundaries = self.graphemes(self.clamp(offset - 1));
+            return boundaries.into_iter().rfind(|&boundary| boundary < offset);
         }
         if unit == TextUnit::Line && !self.lines.is_empty() && offset <= self.lines.end {
             let index = self.lines.partition_point(|line| line.start < offset);

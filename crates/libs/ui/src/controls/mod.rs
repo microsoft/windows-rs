@@ -22,7 +22,6 @@ mod split_button;
 mod table;
 mod tabs;
 mod toggle_switch;
-mod tree;
 mod wrap_panel;
 
 pub use button::*;
@@ -39,7 +38,6 @@ pub use split_button::*;
 pub use table::*;
 pub use tabs::*;
 pub use toggle_switch::*;
-pub(crate) use tree::*;
 pub use wrap_panel::*;
 
 const CHEVRON_DOWN_GLYPH: char = '\u{E70D}';

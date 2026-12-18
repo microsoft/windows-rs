@@ -154,6 +154,7 @@ impl Component for Workbench {
                 .child(label("App theme"))
                 .child(
                     combo_box(THEMES, Some(self.mode))
+                        .name("App theme")
                         .width(Length::Fixed(240.0))
                         .on_select(cx.callback(Message::Theme)),
                 )
@@ -218,6 +219,7 @@ impl Workbench {
                     )
                     .into()
             })
+            .name("Projects")
             .height(Length::Fill(1.0))
             .selected(selected)
             .on_select(cx.callback(Message::Select));

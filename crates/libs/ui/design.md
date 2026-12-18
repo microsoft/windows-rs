@@ -64,10 +64,10 @@ rather than a history. Rules for working on the crate and its tests are in
   check) and `menu_separator`; items are named by their text alone. Shortcut text only displays:
   bind keys outside the menu, whose content exists only while open.
 - `Popup::beside` places content to the anchor's right (left when there is more room there), tops
-  aligned; `MenuItem::submenu` uses it. Right opens a side popup from its anchor and Left closes
-  the topmost side popup; invoking a submenu item toggles only the submenu, since only the
-  innermost popup around an anchor responds. A press on the parent menu closes only the submenu
-  (the press reaches only the topmost layer). Submenus do not open on hover.
+  aligned; it is placement only. `MenuItem::submenu` uses it and adds the submenu keys: Right opens
+  the submenu from its item and Left closes it; invoking a submenu item toggles only the submenu,
+  since only the innermost popup around an anchor responds. A press on the parent menu closes only
+  the submenu (the press reaches only the topmost layer). Submenus do not open on hover.
 - `menu_bar` is a `Roving::Popups` row of popup anchors (`Role::MenuBar`): one Tab stop, Left/Right
   move, Down opens. With one of its menus open, Left/Right (after submenus) and hovering another
   title switch menus: focus moves to the title before the old menu closes, so the new menu
@@ -78,15 +78,16 @@ rather than a history. Rules for working on the crate and its tests are in
   layers and a request object for them, for one behavior no other control needs.
 - Controls take keys with `Framed::on_key_press(handler)`: the handler gets a `KeyPress` (key,
   modifiers, which child holds focus, popup and list state) and returns whether it used the key.
-  Requests it makes (focus a child, open or close a popup, select a row, call a callback) apply
-  in order only if it did; otherwise they are dropped and the key bubbles from the focused node
-  through its ancestors, stopping at the innermost modal. On one node the last declared handler
-  or `on_key` binding is tried first. The menu bar and its titles (`controls/menu.rs`), side
-  popups (`beside_keys`, installed by `From<Popup>`), and tree lists (`controls/tree.rs`,
-  installed by `From<List>`) use only this hook; the built-in handlers go behind the app's.
-  `tests/controls.rs` drives copies compiled outside the crate. `KeyPress::nested_popups` lets
-  the side-popup and bar handlers decline keys from a popup nested in their content, such as a
-  combo box's; side popups do not count, so bar switching works from a submenu.
+  Requests it makes (focus a child, open or close a popup, select a row, call a callback) apply in
+  order only if it did; otherwise they are dropped and the key bubbles from the focused node through
+  its ancestors, stopping at the innermost modal. On one node the last declared handler or `on_key`
+  binding is tried first. The menu bar, its titles, and submenus (`controls/menu.rs`) use only this
+  hook, and `tests/controls.rs` drives copies compiled outside the crate. A tree list's keys
+  (`tree_keys` in `input/key_press.rs`) are part of `List::tree`, installed by `From<List>` behind
+  the app's handlers, so custom rows get them too; core installs no control's handler.
+  `KeyPress::nested_popups` lets the submenu and bar handlers decline keys from a popup nested in
+  their content, such as a combo box's; side popups do not count, so bar switching works from a
+  submenu.
 - `Input::key_down` is a fixed chain of stages, each returning whether it used the key: Alt access
   keys and access mode, dismissing the top popup or modal (Escape), the focused element's own
   keys (text field editing, then Ctrl+Left/Right on `on_set_width`), bindings and handlers
@@ -175,13 +176,17 @@ rather than a history. Rules for working on the crate and its tests are in
   whether its next move animates: a dragged card declared without `animate_moves` follows the
   pointer at once, then slides from where it was dropped once declared with it again.
 - Drags (`Stack::on_drag`) report `Start`, `Move`, and `End` or `Cancel` with the pointer relative
-  to the stack as last presented and to the press. A drag-only stack (slider, column divider)
-  starts at the press. A stack that also clicks stays a click until the pointer moves beyond the
-  system's drag distance (`SM_CXDRAG`/`SM_CYDRAG` in DIPs, passed with each press) on either
-  axis; it then starts there, and the release ends the drag without a click. Escape or losing
-  capture cancels a started drag and ends a pending press without a click. Drops are the
-  application's: it turns the release position into a target from its own model (Solitaire's
-  `drop_target`), so the toolkit has no drop targets and drags stay within a window.
+  to the stack as last presented and to the press. A drag-only stack (slider, column divider) starts
+  at the press. A stack that also clicks stays a click until the pointer moves beyond the system's
+  drag distance (`SM_CXDRAG`/`SM_CYDRAG` in DIPs, passed with each press) on either axis; it then
+  starts there, and the release ends the drag without a click. Escape or losing capture cancels a
+  started drag and ends a pending press without a click. The table's column divider and the slider
+  keep the value reached at a cancel, which is closer to native controls than reverting: Win32 and
+  Explorer column headers, the Win32 trackbar, and the WPF slider ignore Escape during a drag and
+  keep the value on release (checked live; a WinUI slider was not measured). Solitaire returns the
+  card, as OLE drag and drop does. Drops are the application's: it turns the release position into a
+  target from its own model (Solitaire's `drop_target`), so the toolkit has no drop targets and
+  drags stay within a window.
 - The platform contract is `src/backend/mod.rs`: `run`, `spawn_background`, a `TextSystem`,
   `TextLine`, and a `Surface` (fill, stroke, clip, text). Only `src/backend/windows` names
   Canvas, windows-text, windows-threading, or Win32; they are `cfg(windows)` dependencies. The
@@ -416,8 +421,14 @@ rather than a history. Rules for working on the crate and its tests are in
   measured every line) and a keystroke 5-6 ms (25-35 ms). A text area raises only
   `TextChanged` on edits, not a Value property change: its value is the whole text, which would
   cost a BSTR copy per keystroke (about 20 ms at 12 MB), so clients read it on request, as for
-  RichEdit. Single-line fields raise both. Character units are Unicode scalars, while the editor
-  moves by shaped clusters.
+  RichEdit. Single-line fields raise both. Character units are grapheme clusters from the
+  platform's ICU (`icuuc.dll`, Windows 10 1703 and later) for the paragraph around the offset, so
+  a screen reader reads an accented letter, a skin-toned emoji, or a ZWJ family as one character.
+  The editor moves by DirectWrite clusters, which can differ where a font cannot draw a sequence as
+  one glyph. A query segments from the first break beyond 64 bytes on each side that cannot
+  depend on other text (after a line feed, or between two ASCII characters other than CR LF), so
+  it costs O(64 bytes) in text with ASCII; a long paragraph without ASCII, such as a 1 MB line of
+  CJK, is segmented whole (about 8 ms per character step).
 - Builder numbers are data, never a reason to panic: sizes, weights, spacing, padding, radii,
   row heights, and the window size treat negative, NaN, and infinite values as zero (`extent`);
   an invalid font size or slider step is ignored; a NaN slider value shows the range start, and
@@ -786,8 +797,10 @@ of HeaderItems and DataItem rows whose slots are cells (`Role::Cell`, GridItem a
 its index among the row's cells. `IGridProvider::GetItem` finds only built rows and returns
 `UIA_E_ELEMENTNOTAVAILABLE` for others. A held row element follows its keyed row through collapse
 and sort and expires once the row is not built (`test-ui` table fixture). Keyboard focus is the
-list's: UIA reports focus on the DataGrid, rows are not keyboard focusable, and `SetFocus` on a
-row fails; selection changes raise ElementSelected. The list costs O(visible rows): a 4-column
+list's, and UIA reports it on the list's selected row once that row is built (on the list
+otherwise), as WinUI's ListView does, so a screen reader reads each row as arrows move the
+selection. Rows are keyboard focusable to UIA, and `SetFocus` on a row focuses the list and
+selects the row; selection changes raise ElementSelected. The list costs O(visible rows): a 4-column
 table on WARP takes 0.15-0.2 ms per idle frame and about 0.35 ms per wheel or arrow-key frame
 from 1k to 10M rows. Mapping a selected key back to an index in `view` is the application's O(n).
 `List::tree` makes the rows a flattened tree: each index has a `TreeItem` (depth, and
@@ -867,20 +880,21 @@ Window rules that keep #5440-class failures out (implemented in M11a; keep them)
 
 ## Coverage and test reliability
 
-Coverage (`cargo llvm-cov`, lines, at `011886c3d3`): with the 38 live `test-ui` cases, 91% overall
-and 95% of hand-written code (excluding generated bindings). Core modules are 88-100%.
+Coverage (`cargo llvm-cov`, lines, at `011886c3d3`): with the 38 live `test-ui` cases (39 since),
+91% overall and 95% of hand-written code (excluding generated bindings). Core modules are 88-100%.
 `backend/windows/host.rs` is 85%: posted messages cover clicks, capture loss, double presses, wheel
 and tilt, characters and surrogates, navigation keys, context requests, `WM_DPICHANGED`, Alt and F10
 taps and Alt+key (`WM_SYSKEYDOWN`, `WM_SYSKEYUP`, `WM_SYSCHAR`) reaching access keys instead of the
-system menu; `SendInput` covers the cursor (moves and frames under a stationary pointer), Ctrl
-shortcuts with the clipboard, Shift+F10, and a click as the window appears; a saved placement,
-normal and maximized, is restored and the close request reports it; and background work started from
-a click delivers its result. Any message runs ready tasks, so a host unit test checks that a wake
-from another thread posts to the message-only window. Without live coverage: IME composition, theme,
-setting, and system color changes, high contrast, activation, the file dialog owner choice and
-queued or ownerless dialogs, a placement saved at another DPI, destruction by other code, and device
-loss. Measure with `cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then `cargo
-llvm-cov report -p windows-ui -p test-ui --summary-only`.
+system menu; `SendInput` covers the cursor (moves and frames under a stationary pointer), the
+capture that keeps a drag outside the window until its release there, Ctrl shortcuts with the
+clipboard, Shift+F10, and a click as the window appears; a saved placement, normal and maximized, is
+restored and the close request reports it; and background work started from a click delivers its
+result. Any message runs ready tasks, so a host unit test checks that a wake from another thread
+posts to the message-only window. Without live coverage: IME composition, theme, setting, and system
+color changes, high contrast, activation, the file dialog owner choice and queued or ownerless
+dialogs, a placement saved at another DPI, destruction by other code, and device loss. Measure with
+`cargo llvm-cov --no-report -p windows-ui`, then `-p test-ui`, then `cargo llvm-cov report -p
+windows-ui -p test-ui --summary-only`.
 
 Test reliability. `test-reactor` first attempts failed in 15 of about 200 recent `reactor.yml` runs
 (Dec 2026), each passing on rerun: 8 in `pointer_wheel_routing_controls_ancestor_scrolling`, 1 in
@@ -1062,8 +1076,7 @@ topmost `SetWindowPos`, not this path. Compare with a WinUI check box before cha
 Known gaps: no visited links, submenus opening on hover, an open-state look on menu bar titles,
 fades for text field and list row states, or clipping of overflow along a stack's own direction; a
 dialog keeps its 320 minimum width in a narrower window (clipped, not shrunk). Touch drag does not
-pan (pen and touch arrive as promoted mouse messages). List and table rows do not take UIA focus
-(WinUI list items do), so screen readers follow the selection rather than a focused item.
+pan (pen and touch arrive as promoted mouse messages).
 
 Element ids are window-wide `&'static str`s: repeated components target requests with a
 `FocusHandle`, but their automation ids still repeat. A field without a `TextSession` keeps its
@@ -1084,7 +1097,7 @@ Public API review (open; propose before changing public or UIA contracts):
 | Finding | Proposal |
 | --- | --- |
 | Selection is declared twice: `Stack::selected` and the `bool` in `Role::Tab`, `ListItem`, and `TableRow` (`controls/tabs.rs`, the Task Manager page list) | Derive one from the other; decide in Q3 |
-| Control-specific options on building blocks: `Stack::fit_group`, `Drag::fit`, `List::tree`, `List::header`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3. `expands_row` became an ordinary click handler, and menu and tree keys became `on_key_press` handlers |
+| Control-specific options on building blocks: `Stack::fit_group`, `Drag::fit`, `List::tree`, `List::header`, `Popup::context`, `Popup::beside`, the `TableRow` accessibility transform in `walk` | Keep, generalize, or move each in Q3. `expands_row` became an ordinary click handler, menu keys became `on_key_press` handlers installed by the menu, `Popup::beside` is placement only, and tree keys belong to `List::tree` |
 | `on_set_value` is on every frame but only range roles use it | Keep on frames: Slider and Spinner both use it, and a settable text value outside text fields would too |
 | `Role` is a closed enum and patterns derive from it: an app cannot expose a control type the crate lacks (ToolTip), a three-state check box, or a settable text value outside text fields | Add roles as controls need them; Q3 added Spinner, and the info bar added Status (split buttons are composites, calendar days are buttons named by their date) |
 | Roving focus is a `Stack` option, so an app container gets it only inside a roving stack (the gallery wraps its chip panel in one) | Keep unless a second app container needs it; then move roving to `Frame` |

@@ -858,7 +858,7 @@ impl Stack {
     /// handler does and others do not. With `false`, an interactive stack is pointer-only, such
     /// as a handle for resizing what the keyboard reaches another way: pressing it leaves focus
     /// where it is, and it is not exposed to accessibility clients. With `true`, any stack is a
-    /// Tab stop, so its [`on_key`](Frame::on_key) bindings serve a control drawn with a canvas
+    /// Tab stop, so its [`on_key`](Framed::on_key) bindings serve a control drawn with a canvas
     /// or drawing, such as a chart that zooms with the keyboard.
     pub fn focusable(mut self, focusable: bool) -> Self {
         self.data.props.focusable = Some(focusable);
@@ -1428,8 +1428,8 @@ impl Popup {
     }
 
     /// Places the content beside the anchor, as for a submenu: to its right, or to its left when
-    /// there is more room there, with the tops aligned within the window. Right opens the popup
-    /// while focus is in the anchor, and Left closes it while focus is in its content.
+    /// there is more room there, with the tops aligned within the window. It changes placement
+    /// only: a submenu's Right and Left keys come from [`MenuItem::submenu`].
     pub fn beside(mut self) -> Self {
         self.data.side = true;
         self
@@ -1454,11 +1454,6 @@ impl From<Popup> for Element {
     fn from(value: Popup) -> Self {
         // The popup takes the anchor's place, so a parent sizes it as it would the anchor.
         let Popup { mut frame, data } = value;
-        // The keys of a popup beside its anchor come before the application's, as a tree's do.
-        if data.side {
-            let handler = Rc::new(controls::beside_keys);
-            frame.bindings.insert(0, Binding::Handler(handler));
-        }
         let anchor = &data.anchor;
         frame.width = frame.width.or(Some(anchor.width));
         frame.height = frame.height.or(Some(anchor.height));
@@ -1734,8 +1729,7 @@ impl From<List> for Element {
         // The tree's keys come before the application's, which are tried first.
         if value.data.tree.is_some() {
             let on_expand = value.data.on_expand.clone();
-            let handler =
-                move |press: &mut KeyPress| controls::tree_keys(press, on_expand.as_ref());
+            let handler = move |press: &mut KeyPress| tree_keys(press, on_expand.as_ref());
             value
                 .frame
                 .bindings
