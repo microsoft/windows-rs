@@ -423,22 +423,25 @@ impl<C: Component> Ui<C> {
     pub fn covering(&self, id: WindowId, element: NodeId, point: Vector2) -> Option<Vec<NodeId>> {
         let window = &self.windows[self.find(id)?];
         let root = window.root.as_ref()?;
-        let ancestors = root.ancestors(element)?;
+        // The element and the nodes holding it.
+        let path: Vec<NodeId> = root.path(element)?.iter().map(|node| node.id).collect();
         let (layer, target) = window.input.press_target(point);
-        let cover = match layer.filter(|layer| *layer != element && !ancestors.contains(layer)) {
+        let cover = match layer.filter(|layer| !path.contains(layer)) {
             Some(layer) => root.find(layer)?.popup_content()?.id,
             None => target.filter(|target| {
-                *target != element
-                    && !ancestors.contains(target)
+                !path.contains(target)
                     && root
-                        .ancestors(*target)
-                        .is_none_or(|inner| !inner.contains(&element))
+                        .path(*target)
+                        .is_none_or(|inner| inner.iter().all(|node| node.id != element))
             })?,
         };
-        let mut chain = root.ancestors(cover)?;
-        chain.push(cover);
-        chain.reverse();
-        Some(chain)
+        Some(
+            root.path(cover)?
+                .into_iter()
+                .rev()
+                .map(|node| node.id)
+                .collect(),
+        )
     }
 
     /// Whether a window's text is still being measured, a batch each tick.

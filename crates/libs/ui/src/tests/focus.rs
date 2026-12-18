@@ -1150,6 +1150,10 @@ fn roving_moves_only_the_stops_inside_a_group_and_its_layer() {
     assert_eq!(focused(&ui), "Inner");
     assert_eq!(left(&mut ui), ["outer"]);
     assert_eq!(focused(&ui), "Inner");
+
+    // Without focus, keys start at the open popup, and the group around it does not rove.
+    ui.window_mut(MAIN).input.set_focus(None);
+    assert_eq!(left(&mut ui), ["outer"]);
 }
 
 /// A popup whose handler records `KeyPress::nested_popups` for Q, holding a nested popup.

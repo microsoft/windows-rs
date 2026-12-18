@@ -947,19 +947,6 @@ impl Node {
         self.children.iter().find_map(|child| child.find(id))
     }
 
-    /// The identities of the nodes containing `id`, outermost first, or `None` if `id` is not
-    /// in the tree.
-    pub fn ancestors(&self, id: NodeId) -> Option<Vec<NodeId>> {
-        if self.id == id {
-            return Some(Vec::new());
-        }
-        self.children.iter().find_map(|child| {
-            let mut path = child.ancestors(id)?;
-            path.insert(0, self.id);
-            Some(path)
-        })
-    }
-
     /// The nodes from this one down to `id`, outermost first, or `None` if `id` is not in the
     /// tree.
     pub fn path(&self, id: NodeId) -> Option<Vec<&Self>> {
@@ -1035,29 +1022,13 @@ impl Node {
         Some((id, self.find(id)?.popup_content()?))
     }
 
-    /// Returns focusable node identities in tree order.
-    /// The innermost enabled stack with roving focus around `id`, and how it roves. Popup content
+    /// The innermost stack with roving focus around `id`, and how it roves. Popup content
     /// is a separate layer, so a group around its anchor does not include it.
     pub fn roving_group(&self, id: NodeId) -> Option<(&Self, Roving)> {
-        let mut inner = id;
-        for ancestor in self.ancestors(id)?.into_iter().rev() {
-            let node = self.find(ancestor)?;
-            match &node.kind {
-                NodeKind::Popup(_) if node.children.get(1).is_some_and(|c| c.id == inner) => {
-                    return None;
-                }
-                NodeKind::Stack(props, _) if node.enabled => {
-                    if let Some(roving) = props.roving {
-                        return Some((node, roving));
-                    }
-                }
-                _ => {}
-            }
-            inner = ancestor;
-        }
-        None
+        roving_group(self.path(id)?.into_iter().rev())
     }
 
+    /// Returns focusable node identities in tree order.
     pub fn focusables(&self) -> Vec<NodeId> {
         let mut result = Vec::new();
         self.visit(&mut |node| {
@@ -1141,4 +1112,26 @@ impl Node {
         });
         after.or(before)
     }
+}
+
+/// [`Node::roving_group`] for the first node of `path`, which runs from that node outward.
+pub(crate) fn roving_group<'a>(
+    mut path: impl Iterator<Item = &'a Node>,
+) -> Option<(&'a Node, Roving)> {
+    let mut inner = path.next()?.id;
+    for node in path {
+        if node
+            .popup_content()
+            .is_some_and(|content| content.id == inner)
+        {
+            return None;
+        }
+        if let NodeKind::Stack(props, _) = &node.kind
+            && let Some(roving) = props.roving
+        {
+            return Some((node, roving));
+        }
+        inner = node.id;
+    }
+    None
 }

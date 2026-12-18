@@ -9,11 +9,12 @@ impl WindowState {
             return;
         }
         let root = self.root.as_mut().unwrap();
-        let Some(ancestors) = root.ancestors(id) else {
+        let Some(path) = root.path(id) else {
             return;
         };
+        let ancestors: Vec<NodeId> = path.iter().map(|node| node.id).collect();
         let mut child = id;
-        for ancestor in ancestors.into_iter().rev() {
+        for ancestor in ancestors.into_iter().rev().skip(1) {
             let node = root.find_mut(ancestor).unwrap();
             let within = std::mem::replace(&mut child, ancestor);
             // Popup content is placed over the window, so scroll views around the popup do not
@@ -252,11 +253,9 @@ impl<C: Component> Ui<C> {
 /// The innermost scroll view that moves a node. Scroll views around a popup do not move its
 /// content.
 pub(super) fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
-    let ancestors = root.ancestors(id)?;
-    let mut child = id;
-    for ancestor in ancestors.into_iter().rev() {
-        let node = root.find(ancestor)?;
-        let within = std::mem::replace(&mut child, ancestor);
+    let path = root.path(id)?;
+    for pair in path.windows(2).rev() {
+        let (node, within) = (pair[0], pair[1].id);
         if node
             .popup_content()
             .is_some_and(|content| content.id == within)
@@ -264,7 +263,7 @@ pub(super) fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
             return None;
         }
         if let NodeKind::Scroll(_) = node.kind {
-            return Some(ancestor);
+            return Some(node.id);
         }
     }
     None
@@ -276,12 +275,10 @@ pub(super) fn scroll_ancestor(root: &Node, id: NodeId) -> Option<NodeId> {
 /// band above the rows, as it is painted, though the list does not scroll it down, and views
 /// around a popup do not clip its content.
 pub(super) fn shown_tall(root: &Node, id: NodeId, rect: Rect) -> Option<bool> {
-    let mut child = id;
     let mut tall = false;
     let mut shown = rect;
-    for ancestor in root.ancestors(id)?.into_iter().rev() {
-        let node = root.find(ancestor).unwrap();
-        let within = std::mem::replace(&mut child, ancestor);
+    for pair in root.path(id)?.windows(2).rev() {
+        let (node, within) = (pair[0], pair[1].id);
         if node
             .popup_content()
             .is_some_and(|content| content.id == within)

@@ -114,26 +114,27 @@ impl<C: Component> Ui<C> {
     pub(super) fn fit(&mut self, w: usize, id: NodeId, mut drag: Drag, effects: &mut Effects) {
         let window = &mut self.windows[w];
         let root = window.root.as_mut().unwrap();
-        let Some(ancestors) = root.ancestors(id) else {
+        let Some(path) = root.path(id) else {
             return;
         };
-        let Some(NodeKind::Stack(
+        let NodeKind::Stack(
             StackProps {
                 fit_group: Some(group),
                 on_drag: Some(callback),
                 ..
             },
             _,
-        )) = root.find(id).map(|node| &node.kind)
+        ) = &path.last().unwrap().kind
         else {
             return;
         };
         let (group, callback) = (*group, callback.clone());
-        let scope = ancestors
+        let scope = path
             .iter()
             .rev()
-            .find(|&&ancestor| matches!(root.find(ancestor).unwrap().kind, NodeKind::List(_)))
-            .copied();
+            .skip(1)
+            .find(|node| matches!(node.kind, NodeKind::List(_)))
+            .map(|node| node.id);
         let scope = match scope {
             Some(scope) => root.find_mut(scope).unwrap(),
             None => root,

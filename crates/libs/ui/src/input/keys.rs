@@ -329,13 +329,11 @@ impl Input {
         let path = self.key_path(root);
         // Roving moves the focused node, so a stale focus or a key routed without focus does
         // not rove.
-        let mut rove = path.first().is_some_and(|node| Some(node.id) == focused);
-        let mut inner: Option<NodeId> = None;
+        let group = path
+            .first()
+            .filter(|node| Some(node.id) == focused)
+            .and_then(|_| roving_group(path.iter().copied()));
         for &node in &path {
-            if inner.is_some_and(|inner| node.popup_content().is_some_and(|c| c.id == inner)) {
-                rove = false;
-            }
-            inner = Some(node.id);
             if !node.enabled {
                 continue;
             }
@@ -349,10 +347,8 @@ impl Input {
             if Some(node.id) == focused && self.own_key(stroke, node, root, effects) {
                 return true;
             }
-            if rove
-                && Some(node.id) != focused
-                && let NodeKind::Stack(props, _) = &node.kind
-                && let Some(roving) = props.roving
+            if let Some((group, roving)) = group
+                && group.id == node.id
                 && self.rove(stroke, path[0], node, roving, root, effects)
             {
                 return true;

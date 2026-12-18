@@ -408,12 +408,11 @@ impl AccessTree {
             if tree.index.contains_key(&link_id(id, link)) {
                 return Some(link_id(id, link));
             }
-            let path = root.ancestors(id)?;
-            for ancestor in path.into_iter().rev() {
+            for ancestor in root.path(id)?.into_iter().rev().skip(1) {
                 if tree.index.contains_key(&id) {
                     break;
                 }
-                id = ancestor;
+                id = ancestor.id;
             }
             tree.index.contains_key(&id).then_some(id)
         });
@@ -1003,7 +1002,8 @@ fn content_name(node: &Node) -> String {
 
 /// The list containing a row, and the row's index.
 pub(crate) fn list_row(root: &Node, id: NodeId) -> Option<(NodeId, usize)> {
-    let parent = root.find(*root.ancestors(id)?.last()?)?;
+    let path = root.path(id)?;
+    let parent = *path.get(path.len().checked_sub(2)?)?;
     let NodeKind::List(list) = &parent.kind else {
         return None;
     };

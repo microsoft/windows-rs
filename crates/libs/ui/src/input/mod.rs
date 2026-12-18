@@ -4,11 +4,13 @@ mod key_press;
 mod keys;
 mod pointer;
 mod targets;
+mod tree_keys;
 
 pub use key_press::*;
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use targets::*;
+pub(crate) use tree_keys::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Event {
@@ -376,22 +378,18 @@ impl Input {
     /// them, and those that held it that it left them, innermost first. A stack that was
     /// removed or lost its handler while holding focus is told with its last handler.
     pub fn report_focus(&mut self, root: &Node, calls: &mut Vec<Box<dyn FnOnce()>>) {
-        let path = self.focused().and_then(|id| {
-            let mut path = root.ancestors(id)?;
-            path.push(id);
-            Some(path)
-        });
+        let path = self.focused().and_then(|id| root.path(id));
         let current: Vec<_> = path
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|id| match root.find(id).map(|node| &node.kind) {
-                Some(NodeKind::Stack(
+            .filter_map(|node| match &node.kind {
+                NodeKind::Stack(
                     StackProps {
                         on_focus: Some(callback),
                         ..
                     },
                     _,
-                )) => Some((id, callback.clone())),
+                ) => Some((node.id, callback.clone())),
                 _ => None,
             })
             .collect();
@@ -760,17 +758,16 @@ impl Input {
         let Some(focused) = self.focused().and_then(|id| root.find(id)) else {
             return;
         };
-        let Some(path) = root.ancestors(focused.id) else {
+        let Some(path) = root.path(focused.id) else {
             return;
         };
-        for (depth, ancestor) in path.iter().enumerate().rev() {
-            let popup = root.find(*ancestor).unwrap();
+        for pair in path.windows(2).rev() {
+            let (popup, child) = (pair[0], pair[1]);
             let NodeKind::Popup(state) = &popup.kind else {
                 continue;
             };
             // Popups outside the content holding focus are beneath it.
-            let child = path.get(depth + 1).copied().unwrap_or(focused.id);
-            if popup.children[0].id != child {
+            if popup.children[0].id != child.id {
                 return;
             }
             if state.context && popup.enabled {
@@ -1011,11 +1008,11 @@ fn group_popup(root: &Node, id: NodeId) -> Option<(NodeId, NodeId, &Node)> {
     while let NodeKind::Popup(state) = &popup.kind
         && state.side
     {
-        let path = root.ancestors(popup.id)?;
-        popup = path
-            .iter()
+        popup = root
+            .path(popup.id)?
+            .into_iter()
             .rev()
-            .filter_map(|&ancestor| root.find(ancestor))
+            .skip(1)
             .find(|node| matches!(node.kind, NodeKind::Popup(_)))?;
     }
     let anchor = *popup.children.first()?.focusables().first()?;
@@ -1051,11 +1048,10 @@ pub(crate) fn top_layer(targets: &[Target]) -> &[Target] {
 /// The popup that invoking `id` opens or closes: the innermost popup holding it in its anchor,
 /// unless it is in that popup's content.
 fn anchoring_popup(root: &Node, id: NodeId) -> Option<&Node> {
-    let path = root.ancestors(id)?;
-    for (depth, ancestor) in path.iter().enumerate().rev() {
-        let popup = root.find(*ancestor)?;
+    let path = root.path(id)?;
+    for pair in path.windows(2).rev() {
+        let (popup, child) = (pair[0], pair[1].id);
         if let NodeKind::Popup(state) = &popup.kind {
-            let child = path.get(depth + 1).copied().unwrap_or(id);
             // Invoking an element in a context popup's anchor does not open it.
             if state.context && popup.children[0].id == child {
                 continue;

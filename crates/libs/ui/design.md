@@ -85,9 +85,10 @@ rather than a history. Rules for working on the crate and its tests are in
   its ancestors, stopping at the innermost modal. On one node the last declared handler or `on_key`
   binding is tried first. The menu bar, its titles, and submenus (`controls/menu.rs`) use only this
   hook, and `tests/controls.rs` drives copies compiled outside the crate. A tree list's keys
-  (`tree_keys` in `input/key_press.rs`) are a default (`Framed::on_key_default`) installed by
-  `From<List>` behind the app's defaults, so custom rows get them and bindings around the list
-  come first; core installs no control's handler.
+  (`input/tree_keys.rs`, which `tests/controls.rs` also compiles and drives outside the crate)
+  are a default (`Framed::on_key_default`) installed by `From<List>` behind the app's defaults,
+  so custom rows get them and bindings around the list come first; core installs no control's
+  handler.
   `KeyPress::nested_popups` lets the submenu and bar handlers decline keys from a popup nested in
   their content, such as a combo box's; side popups do not count, so bar switching works from a
   submenu.

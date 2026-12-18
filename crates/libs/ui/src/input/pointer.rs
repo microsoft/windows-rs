@@ -305,12 +305,12 @@ pub(crate) fn expand_row(list: &ListState, index: usize, open: bool, effects: &m
 /// opens it. Invoking one in its content closes it and every popup containing it, up to one the
 /// application opens and closes.
 fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
-    let Some(path) = root.ancestors(id) else {
+    let Some(path) = root.path(id) else {
         return;
     };
     let mut closing = false;
-    for (depth, ancestor) in path.iter().enumerate().rev() {
-        let node = root.find(*ancestor).unwrap();
+    for pair in path.windows(2).rev() {
+        let (node, child) = (pair[0], pair[1].id);
         let NodeKind::Popup(state) = &node.kind else {
             continue;
         };
@@ -318,7 +318,6 @@ fn invoke_popups(root: &Node, id: NodeId, effects: &mut Effects) {
         if state.modal {
             return;
         }
-        let child = path.get(depth + 1).copied().unwrap_or(id);
         if state.context && node.children[0].id == child {
             continue;
         }
