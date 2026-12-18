@@ -164,7 +164,6 @@ fn main() {
             "WM_SYSKEYUP",
             "CF_UNICODETEXT",
             "CloseClipboard",
-            "CountClipboardFormats",
             "CURSORINFO",
             "EmptyClipboard",
             "GetAsyncKeyState",

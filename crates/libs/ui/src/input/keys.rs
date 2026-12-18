@@ -619,9 +619,7 @@ fn roving_stops(
             .iter()
             .find(|(group, _)| *group == node.id)
             .map(|(_, id)| *id);
-        let selected = items.iter().copied().find(|&id| {
-            matches!(node.find(id).map(|item| &item.kind), Some(NodeKind::Stack(props, _)) if props.selected)
-        });
+        let selected = node.selected_focusable();
         let entry = [focused, selected, last]
             .into_iter()
             .flatten()
@@ -649,7 +647,7 @@ fn roving_stops(
 impl Input {
     /// The focus order within `node`: each focusable node, except within stacks with roving
     /// focus, with each link of a label a stop of its own.
-    fn stops(&self, root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
+    pub(super) fn stops(&self, root: &Node, node: &Node) -> Vec<(NodeId, usize)> {
         let mut ids = Vec::new();
         roving_stops(node, self.focused(), &self.roving, &mut ids);
         stops(root, ids)

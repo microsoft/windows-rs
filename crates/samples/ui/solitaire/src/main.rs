@@ -2,9 +2,13 @@
 
 mod card;
 mod game;
+mod motion;
 
 use card::Mark;
 use game::*;
+use motion::*;
+use std::collections::HashMap;
+use std::time::Instant;
 use windows_ui::*;
 
 const FELT: Color = Color::rgb(20, 100, 60);
@@ -16,13 +20,14 @@ const THEME: Theme = Theme {
 };
 
 /// Fills the play area and places each child of the board at its design position times `scale`,
-/// at its own size, with the board centered across the top. Later children are drawn over earlier ones and take
-/// the press where they overlap. The panel clips its children, so it covers the whole area a
-/// card can be dragged over, not only the board.
+/// at its own size, with the board centered across the top. A child that is sliding is placed
+/// where its motion is at the window's clock, arranged again each frame until it arrives. Later
+/// children are drawn over earlier ones and take the press where they overlap. The panel clips
+/// its children, so it covers the whole area a card can be dragged over, not only the board.
 struct Board {
     size: Vector2,
     scale: f32,
-    positions: Vec<(f32, f32)>,
+    positions: Vec<((f32, f32), Option<Motion>)>,
 }
 
 impl Layout for Board {
@@ -35,7 +40,15 @@ impl Layout for Board {
 
     fn arrange(&self, _: Vector2, children: &mut Arrange) {
         let left = (self.size.x - BOARD_W * self.scale) / 2.0;
-        for (index, &(x, y)) in self.positions.iter().enumerate() {
+        let now = children.now();
+        for (index, &(place, motion)) in self.positions.iter().enumerate() {
+            let drawn = motion
+                .filter(|_| children.animate())
+                .and_then(|m| m.at(now));
+            if drawn.is_some() {
+                children.request_frame();
+            }
+            let (x, y) = drawn.unwrap_or(place);
             let size = children.desired(index);
             let (x, y) = (left + x * self.scale, y * self.scale);
             children.place(index, Rect::from_xywh(x, y, size.x, size.y));
@@ -55,27 +68,31 @@ enum Message {
     NewGame,
 }
 
-/// The card a drag started on: what it carries, and where the card is on the board and at what
+/// The card a drag started on: what it carries, its key, and its place on the board and at what
 /// scale, so the drag's pixels can be turned into board units.
 #[derive(Clone, Copy)]
 struct Grip {
     source: Source,
+    key: u64,
     x: f32,
     y: f32,
     scale: f32,
 }
 
-/// Cards following the pointer, in board units: where the press was and how far the pointer has
-/// moved since.
+/// Cards following the pointer, in board units: where the press was, how far from its place each
+/// card was drawn when the drag started (a sliding card is drawn short of it), and how far the
+/// pointer has moved since.
 struct Dragging {
     source: Source,
     press: (f32, f32),
-    offset: (f32, f32),
+    lifts: HashMap<u64, (f32, f32)>,
+    moved: (f32, f32),
 }
 
 struct Solitaire {
     game: Game,
     dragging: Option<Dragging>,
+    motions: Motions,
 }
 
 impl Solitaire {
@@ -87,32 +104,80 @@ impl Solitaire {
         Self {
             game,
             dragging: None,
+            motions: Motions::default(),
         }
     }
 
-    fn drag(&mut self, grip: Grip, drag: Drag) {
-        let offset = (drag.dx / grip.scale, drag.dy / grip.scale);
+    /// Where a card is drawn while it follows the pointer, in board units.
+    fn carried(&self, placement: &BoardCard) -> Option<(f32, f32)> {
+        drag_source(placement.click).filter(|_| !placement.covered)?;
+        let dragging = self
+            .dragging
+            .as_ref()
+            .filter(|dragging| carries(dragging.source, placement.click))?;
+        let lift = dragging.lifts.get(&card_key(placement.card));
+        let (dx, dy) = lift.copied().unwrap_or_default();
+        Some((
+            placement.x + dx + dragging.moved.0,
+            placement.y + dy + dragging.moved.1,
+        ))
+    }
+
+    /// Where each card is drawn at `now`, by key.
+    fn drawn(&self, now: Instant) -> HashMap<u64, (f32, f32)> {
+        board_cards(&self.game)
+            .into_iter()
+            .map(|placement| {
+                let key = card_key(placement.card);
+                let place = (placement.x, placement.y);
+                let drawn = self.carried(&placement);
+                (
+                    key,
+                    drawn.unwrap_or_else(|| self.motions.drawn(key, place, now)),
+                )
+            })
+            .collect()
+    }
+
+    fn drag(&mut self, grip: Grip, drag: Drag, now: Instant) {
+        let moved = (drag.dx / grip.scale, drag.dy / grip.scale);
         match drag.phase {
-            // At the start the card is still where it was presented, so its position and the
-            // distance moved give the press point.
+            // At the start the card is still where it was presented, so where it is drawn and
+            // the distance moved give the press point. A sliding card is drawn short of its place.
             DragPhase::Start => {
+                let (x, y) = self.motions.drawn(grip.key, (grip.x, grip.y), now);
+                let lifts = board_cards(&self.game)
+                    .into_iter()
+                    .filter(|placement| {
+                        drag_source(placement.click).is_some()
+                            && !placement.covered
+                            && carries(grip.source, placement.click)
+                    })
+                    .map(|placement| {
+                        let key = card_key(placement.card);
+                        let place = (placement.x, placement.y);
+                        let (x, y) = self.motions.drawn(key, place, now);
+                        (key, (x - place.0, y - place.1))
+                    })
+                    .collect();
                 self.dragging = Some(Dragging {
                     source: grip.source,
                     press: (
-                        grip.x + (drag.x - drag.dx) / grip.scale,
-                        grip.y + (drag.y - drag.dy) / grip.scale,
+                        x + (drag.x - drag.dx) / grip.scale,
+                        y + (drag.y - drag.dy) / grip.scale,
                     ),
-                    offset,
+                    lifts,
+                    moved,
                 });
             }
             DragPhase::Move => {
                 if let Some(dragging) = &mut self.dragging {
-                    dragging.offset = offset;
+                    dragging.moved = moved;
                 }
             }
             DragPhase::End => {
                 if let Some(dragging) = self.dragging.take() {
-                    let (x, y) = (dragging.press.0 + offset.0, dragging.press.1 + offset.1);
+                    let (x, y) = (dragging.press.0 + moved.0, dragging.press.1 + moved.1);
                     if let Some(game) = drop_cards(&self.game, dragging.source, x, y) {
                         self.game = game;
                     }
@@ -129,8 +194,8 @@ impl Solitaire {
         let mut positions = Vec::new();
         let mut children: Vec<Element> = Vec::new();
         let mut add = |key: u64, x: f32, y: f32, element: Stack| {
-            positions.push((x, y));
-            children.push(element.animate_moves().key(key).into());
+            positions.push(((x, y), self.motions.get(key)));
+            children.push(element.key(key).into());
         };
         // Cards being dragged follow the pointer at once and are drawn over the rest; once
         // dropped, they slide from where they were drawn to their pile.
@@ -226,29 +291,21 @@ impl Solitaire {
             if let Some(source) = drag_source(placement.click).filter(|_| !placement.covered) {
                 let grip = Grip {
                     source,
+                    key: card_key(placement.card),
                     x: placement.x,
                     y: placement.y,
                     scale,
                 };
                 element = element.on_drag(cx.callback(move |drag| Message::Drag(grip, drag)));
-                if let Some(dragging) = self
-                    .dragging
-                    .as_ref()
-                    .filter(|dragging| carries(dragging.source, placement.click))
-                {
-                    carried.push((
-                        card_key(placement.card),
-                        placement.x + dragging.offset.0,
-                        placement.y + dragging.offset.1,
-                        element,
-                    ));
+                if let Some(at) = self.carried(&placement) {
+                    carried.push((card_key(placement.card), at, element));
                     continue;
                 }
             }
             add(card_key(placement.card), placement.x, placement.y, element);
         }
-        for (key, x, y, element) in carried {
-            positions.push((x, y));
+        for (key, at, element) in carried {
+            positions.push((at, None));
             children.push(element.key(key).into());
         }
 
@@ -265,7 +322,15 @@ impl Solitaire {
 impl Component for Solitaire {
     type Message = Message;
 
-    fn update(&mut self, message: Message, _: &mut Context<Self>) {
+    fn update(&mut self, message: Message, cx: &mut Context<Self>) {
+        // Without animation the board places cards at once, so nothing is sliding, including
+        // motions recorded before animation turned off.
+        if !cx.animate() {
+            self.motions = Motions::default();
+        }
+        // Cards whose place changes slide there from where they are drawn now.
+        let now = cx.now();
+        let drawn = self.drawn(now);
         match message {
             // A click from the keyboard can arrive during a drag. It changes the game the drag's
             // source refers to, so it ends the drag.
@@ -273,9 +338,21 @@ impl Component for Solitaire {
                 self.game = handle_click(&self.game, click);
                 self.dragging = None;
             }
-            Message::Drag(grip, drag) => self.drag(grip, drag),
-            Message::NewGame => *self = Self::new(current_seed()),
+            Message::Drag(grip, drag) => self.drag(grip, drag, now),
+            Message::NewGame => {
+                self.game = Game::new(current_seed());
+                self.dragging = None;
+            }
         }
+        if !cx.animate() {
+            return;
+        }
+        let places = board_cards(&self.game)
+            .into_iter()
+            .filter(|placement| self.carried(placement).is_none())
+            .map(|placement| (card_key(placement.card), (placement.x, placement.y)))
+            .collect::<Vec<_>>();
+        self.motions.follow(&drawn, places, now);
     }
 
     fn theme(&self) -> &Theme {
@@ -470,6 +547,7 @@ mod tests {
         let scale = scale(&harness, 1600.0, 600.0);
         let grip = Grip {
             source: Source::Tableau(2, 0),
+            key: card_key(card(8, Suit::Spades)),
             x: pile_x(2),
             y: TABLEAU_Y,
             scale,
@@ -511,6 +589,7 @@ mod tests {
         let scale = scale(&harness, 800.0, 600.0);
         let grip = Grip {
             source: Source::Waste,
+            key: card_key(six),
             x: pile_x(1),
             y: TOP_ROW_Y,
             scale,
@@ -577,6 +656,7 @@ mod tests {
         let scale = scale(&harness, 800.0, 600.0);
         let grip = Grip {
             source: Source::Tableau(0, 1),
+            key: card_key(card(8, Suit::Clubs)),
             x: pile_x(0),
             y: TABLEAU_Y + FACE_UP_OFFSET,
             scale,
@@ -623,6 +703,213 @@ mod tests {
             top_left(&harness, "7 of hearts"),
         ];
         assert_eq!(back, home);
+    }
+
+    #[test]
+    fn a_refused_drop_slides_the_cards_back_from_where_they_were_dropped() {
+        let mut harness = Harness::new(Solitaire::from(piles()));
+        harness.set_animate(true);
+        let home = top_left(&harness, "8 of clubs");
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Tableau(0, 1),
+            key: card_key(card(8, Suit::Clubs)),
+            x: pile_x(0),
+            y: TABLEAU_Y + FACE_UP_OFFSET,
+            scale,
+        };
+        // Down onto the felt below the piles, where nothing takes the cards.
+        let dy = 200.0;
+        let drag = |phase, dy: f32| Drag {
+            phase,
+            x: 10.0,
+            y: 10.0 + dy,
+            width: CARD_W * scale,
+            height: CARD_H * scale,
+            dx: 0.0,
+            dy,
+            start_width: CARD_W * scale,
+            start_height: CARD_H * scale,
+            clicks: 1,
+            fit: None,
+        };
+        harness.send(Message::Drag(grip, drag(DragPhase::Start, 5.0)));
+        harness.send(Message::Drag(grip, drag(DragPhase::Move, dy)));
+        let dropped = top_left(&harness, "8 of clubs");
+        assert!((dropped.1 - home.1 - dy).abs() < 1.0);
+
+        // The cards start from where they were dropped, are part of the way back halfway, and
+        // are home once the slide ends. The seven travels with the eight.
+        harness.send(Message::Drag(grip, drag(DragPhase::End, dy)));
+        assert_eq!(harness.component().game.tableau, piles().tableau);
+        assert_eq!(top_left(&harness, "8 of clubs"), dropped);
+        harness.advance(DURATION / 2);
+        let halfway = top_left(&harness, "8 of clubs");
+        assert!(halfway.1 > home.1 + 1.0 && halfway.1 < dropped.1 - dy / 2.0);
+        let seven = top_left(&harness, "7 of hearts");
+        assert!((seven.1 - halfway.1 - FACE_UP_OFFSET * scale).abs() < 1.0);
+        harness.advance(DURATION / 2);
+        assert_eq!(top_left(&harness, "8 of clubs"), home);
+    }
+
+    #[test]
+    fn the_stock_slides_its_top_card_to_the_waste() {
+        let mut harness = Harness::new(Solitaire::new(42));
+        harness.set_animate(true);
+        let top = *harness.component().game.stock.last().unwrap();
+        let stock = top_left(&harness, "Stock");
+        harness.click(Query::name("Stock"));
+        assert_eq!(top_left(&harness, &top.name()), stock);
+        harness.advance(DURATION);
+        let waste = top_left(&harness, &top.name());
+        let scale = scale(&harness, 800.0, 600.0);
+        assert!((waste.0 - stock.0 - (pile_x(1) - pile_x(0)) * scale).abs() < 1.0);
+        assert_eq!(waste.1, stock.1);
+    }
+
+    #[test]
+    fn a_card_grabbed_while_it_slides_stays_under_the_pointer() {
+        let mut harness = Harness::new(Solitaire::new(42));
+        harness.set_animate(true);
+        let top = *harness.component().game.stock.last().unwrap();
+        let stock = top_left(&harness, "Stock");
+        harness.click(Query::name("Stock"));
+        harness.advance(DURATION / 4);
+        let sliding = top_left(&harness, &top.name());
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Waste,
+            key: card_key(top),
+            x: pile_x(1),
+            y: TOP_ROW_Y,
+            scale,
+        };
+        let drag = Drag {
+            phase: DragPhase::Start,
+            x: 15.0,
+            y: 10.0,
+            width: CARD_W * scale,
+            height: CARD_H * scale,
+            dx: 5.0,
+            dy: 0.0,
+            start_width: CARD_W * scale,
+            start_height: CARD_H * scale,
+            clicks: 1,
+            fit: None,
+        };
+        harness.send(Message::Drag(grip, drag));
+        let carried = top_left(&harness, &top.name());
+        assert!((carried.0 - sliding.0 - 5.0).abs() < 1.0 && (carried.1 - sliding.1).abs() < 1.0);
+        // The press was 10 DIP into the card where it was drawn, partway from the stock. Drawn
+        // positions are snapped to pixels.
+        let press = harness.component().dragging.as_ref().unwrap().press;
+        let expected = pile_x(0) + (sliding.0 - stock.0 + 10.0) / scale;
+        assert!(
+            (press.0 - expected).abs() < 1.5 && (press.1 - TOP_ROW_Y - 10.0 / scale).abs() < 1.5
+        );
+
+        // It keeps its distance from the pointer as the pointer moves.
+        let moved = Drag {
+            phase: DragPhase::Move,
+            x: 30.0,
+            dx: 20.0,
+            ..drag
+        };
+        harness.send(Message::Drag(grip, moved));
+        let carried = top_left(&harness, &top.name());
+        assert!((carried.0 - sliding.0 - 20.0).abs() < 1.0 && (carried.1 - sliding.1).abs() < 1.0);
+    }
+
+    #[test]
+    fn without_animation_a_card_grabbed_right_after_it_moves_stays_under_the_pointer() {
+        let mut harness = Harness::new(Solitaire::new(42));
+        let top = *harness.component().game.stock.last().unwrap();
+        harness.click(Query::name("Stock"));
+        let waste = top_left(&harness, &top.name());
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Waste,
+            key: card_key(top),
+            x: pile_x(1),
+            y: TOP_ROW_Y,
+            scale,
+        };
+        harness.send(Message::Drag(grip, start_drag(scale, 5.0)));
+        let carried = top_left(&harness, &top.name());
+        assert!((carried.0 - waste.0 - 5.0).abs() < 1.0 && carried.1 == waste.1);
+    }
+
+    #[test]
+    fn a_card_grabbed_after_animation_turns_off_mid_slide_stays_under_the_pointer() {
+        let mut harness = Harness::new(Solitaire::new(42));
+        harness.set_animate(true);
+        let top = *harness.component().game.stock.last().unwrap();
+        harness.click(Query::name("Stock"));
+        harness.advance(DURATION / 5);
+        harness.set_animate(false);
+        let waste = top_left(&harness, &top.name());
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Waste,
+            key: card_key(top),
+            x: pile_x(1),
+            y: TOP_ROW_Y,
+            scale,
+        };
+        harness.send(Message::Drag(grip, start_drag(scale, 5.0)));
+        let carried = top_left(&harness, &top.name());
+        assert!((carried.0 - waste.0 - 5.0).abs() < 1.0 && carried.1 == waste.1);
+    }
+
+    #[test]
+    fn cards_carried_on_a_grabbed_card_stay_where_their_own_slides_drew_them() {
+        // The eight goes onto the nine, and the seven, sliding separately, onto the eight.
+        let mut game = piles();
+        game.tableau[0] = vec![card(9, Suit::Diamonds), card(8, Suit::Clubs)];
+        game.tableau[2] = vec![card(7, Suit::Hearts)];
+        let mut harness = Harness::new(Solitaire::from(game));
+        harness.set_animate(true);
+        harness.click(Query::name("8 of clubs"));
+        harness.advance(DURATION / 5);
+        harness.click(Query::name("7 of hearts"));
+        assert_eq!(
+            harness.component().game.tableau[1],
+            [
+                card(9, Suit::Hearts),
+                card(8, Suit::Clubs),
+                card(7, Suit::Hearts)
+            ]
+        );
+        harness.advance(DURATION / 5);
+        let seven = top_left(&harness, "7 of hearts");
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Tableau(1, 1),
+            key: card_key(card(8, Suit::Clubs)),
+            x: pile_x(1),
+            y: TABLEAU_Y + FACE_UP_OFFSET,
+            scale,
+        };
+        harness.send(Message::Drag(grip, start_drag(scale, 5.0)));
+        let carried = top_left(&harness, "7 of hearts");
+        assert!((carried.0 - seven.0 - 5.0).abs() < 1.0 && (carried.1 - seven.1).abs() < 1.0);
+    }
+
+    /// The start of a drag `dx` to the right, from a press 10 DIP into the card.
+    fn start_drag(scale: f32, dx: f32) -> Drag {
+        Drag {
+            phase: DragPhase::Start,
+            x: 10.0 + dx,
+            y: 10.0,
+            width: CARD_W * scale,
+            height: CARD_H * scale,
+            dx,
+            dy: 0.0,
+            start_width: CARD_W * scale,
+            start_height: CARD_H * scale,
+            clicks: 1,
+            fit: None,
+        }
     }
 
     #[test]

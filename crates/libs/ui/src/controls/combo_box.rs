@@ -102,7 +102,8 @@ fn options(
             item
         };
         let on_select = on_select.clone();
-        item.role(Role::ListItem(selected))
+        item.selected(selected)
+            .role(Role::ListItem(selected))
             .on_click(Callback::new(move |()| {
                 if let Some(callback) = &on_select {
                     callback.call(index);

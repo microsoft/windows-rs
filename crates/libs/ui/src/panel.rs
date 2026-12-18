@@ -11,8 +11,10 @@ use layout::*;
 /// their own, and focus moves through them in the order they are added.
 ///
 /// Both passes can run more than once per frame and at different widths, so the result should
-/// depend only on the layout's fields and the sizes children report. A layout is part of the
-/// declaration and replaced by each [`view`](Component::view).
+/// depend only on the layout's fields, the sizes children report, and for an animated layout the
+/// clock ([`Arrange::now`]). A layout is part of the declaration and replaced by each
+/// [`view`](Component::view); state that outlasts a view, such as where each child's move
+/// started, belongs to the component.
 ///
 /// ```no_run
 /// # use windows_ui::*;
@@ -102,6 +104,25 @@ impl Arrange<'_, '_> {
     /// The size a child asked for when it was last measured.
     pub fn desired(&self, index: usize) -> Vector2 {
         self.children[index].desired
+    }
+
+    /// The window's clock, for layouts that animate their children. It is the time of the
+    /// frame or of the input that led to this arrangement, and never moves backward.
+    pub fn now(&self) -> Instant {
+        self.realize.now
+    }
+
+    /// Whether the system allows animation. Without it, place children where they end up.
+    pub fn animate(&self) -> bool {
+        self.realize.animate
+    }
+
+    /// Arranges the panel again at the next frame without rebuilding the view, so that a layout
+    /// can move its children over time as a function of [`now`](Self::now). Call it on each
+    /// arrangement until the children are in their places. A window without area suspends
+    /// these requests; turning animation off arranges the panel again at once.
+    pub fn request_frame(&mut self) {
+        self.realize.relayout = true;
     }
 
     /// Measures a child again, as [`Measure::measure`] does, when the panel is arranged at a

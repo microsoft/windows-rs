@@ -207,6 +207,7 @@ pub struct Context<'a, C: Component + ?Sized> {
     executor: &'a Executor,
     sink: Sink<C::Message>,
     requests: &'a Requests,
+    animate: bool,
 }
 
 impl<'a, C: Component + ?Sized> Context<'a, C> {
@@ -214,11 +215,13 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         executor: &'a Executor,
         queue: &Queue<C::Message>,
         requests: &'a Requests,
+        animate: bool,
     ) -> Self {
         Self {
             executor,
             sink: sink(queue),
             requests,
+            animate,
         }
     }
 
@@ -238,6 +241,7 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
             executor: self.executor,
             sink: Rc::new(move |message, live| sink(map(message), live)),
             requests: self.requests,
+            animate: self.animate,
         }
     }
 
@@ -309,6 +313,19 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
         self.executor
             .spawn(async move { sink(future.await, Some(result)) })
             .live(live)
+    }
+
+    /// The window's clock: the time of the frame or input this update handles. It is the clock
+    /// that timers and [`Arrange::now`] use, so an update can record when an animation starts.
+    pub fn now(&self) -> Instant {
+        self.executor.now()
+    }
+
+    /// Whether animation is on, following the system setting, as [`Arrange::animate`] reports
+    /// to layouts. An update that records motions for a layout to draw keeps none while it is
+    /// off, since the layout places at once.
+    pub fn animate(&self) -> bool {
+        self.animate
     }
 
     /// Returns a future that completes after `duration` has elapsed on the window's clock.

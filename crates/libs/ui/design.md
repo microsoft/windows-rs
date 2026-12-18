@@ -50,7 +50,9 @@ rather than a history. Rules for working on the crate and its tests are in
   focused list scroll horizontally; revealing a rect that spans the viewport (a row, a wrapped text
   range) keeps `offset_x`. A popup's anchor toggles it; an invoked item, Escape, an outside press,
   or deactivation closes it; its content draws over everything and only the topmost popup takes
-  input and Tab/arrow focus. Content is built only while open (`popup_with`; `popup` takes it
+  input and Tab/arrow focus. Opening focuses the content's selected stack (`Stack::selected`),
+  else its first focusable element, and reveals it after layout, so a ComboBox opens at its
+  choice as WinUI's does. Content is built only while open (`popup_with`; `popup` takes it
   built), so a closed ComboBox does not declare its options.
 - A context popup (`Popup::context`, used by `context_menu`) opens on `Event::ContextMenu` instead
   of anchor invocation: the host forwards `WM_CONTEXTMENU` (secondary click, Shift+F10, Menu key;
@@ -132,18 +134,20 @@ rather than a history. Rules for working on the crate and its tests are in
   on another thread, so a task can start it after a timer and deliver one message. Every delivered
   message rebuilds, lays out, and paints the view, so a cycle should deliver one message. The
   single-threaded executor in `task.rs` runs on a clock the host passes to `Ui::tick`; the core
-  never reads the real clock, so tests use virtual instants. The Windows host ticks once at the
-  start of each frame, before settling requests and drawing every window, and before drawing during
-  the modal size loop; drawing itself does not tick. After settling, it calls `Ui::sync_blink` so a
-  caret that a request or a new window moved blinks from its next deadline. It posts `WM_APP` from
-  wakers to a message-only window that also owns the clipboard, so neither depends on a declared
-  window. For `Ui::deadline` it sets a high-resolution waitable timer that the loop waits on with
-  the message queue; window timers round to the 15.6 ms system tick and can fire early, and once it
-  fires the host sets it again even for the same deadline. Drop removed futures outside executor
-  borrows. A turn (`Ui::update`, `Ui::tick`) delivers the queued messages, polls the tasks ready at
-  its start once, and delivers their messages; work raised meanwhile waits for the next turn and
-  `Ui::busy` makes the host render again after pending input, so a self-waking task or message chain
-  cannot starve input or drawing.
+  never reads the real clock, so tests use virtual instants. Before applying input, a UIA action, or
+  a close request, the host moves the clock to the current time (`Ui::advance`, which runs no
+  tasks), so a timer or animation an update starts after idle measures from the input's time, not
+  the last frame's. The Windows host ticks once at the start of each frame, before settling requests
+  and drawing every window, and before drawing during the modal size loop; drawing itself does not
+  tick. After settling, it calls `Ui::sync_blink` so a caret that a request or a new window moved
+  blinks from its next deadline. It posts `WM_APP` from wakers to a message-only window that also
+  owns the clipboard, so neither depends on a declared window. For `Ui::deadline` it sets a
+  high-resolution waitable timer that the loop waits on with the message queue; window timers round
+  to the 15.6 ms system tick and can fire early, and once it fires the host sets it again even for
+  the same deadline. Drop removed futures outside executor borrows. A turn (`Ui::update`,
+  `Ui::tick`) delivers the queued messages, polls the tasks ready at its start once, and delivers
+  their messages; work raised meanwhile waits for the next turn and `Ui::busy` makes the host render
+  again after pending input, so a self-waking task or message chain cannot starve input or drawing.
 - The Windows backend owns its window class, window procedure, and frame loop
   (`backend/windows/window.rs`), not windows-window: the host receives messages from
   `WM_NCCREATE`, and the loop renders after every message. It waits with
@@ -160,21 +164,19 @@ rather than a history. Rules for working on the crate and its tests are in
   (an unmoved first frame doubled wheel input-to-pixels latency). The host follows the system
   animation setting and keeps presenting while `Ui::animating`; with animation off, everything
   is immediate.
-- Keyed moves (`Framed::animate_moves`, WinUI's `RepositionThemeTransition`): when an element's
-  place changes and its size does not, it eases (250 ms, the glide's cubic ease-out) from where
-  it is drawn to its new place; a retarget starts from the drawn position. The offset is applied
-  at arrange, so paint, hit targets, overflow clips, and UIA bounds follow the drawn position;
-  while a list row moves, the list finds the row under the pointer from the built rows' drawn
-  spans (the last drawn wins) rather than from the row height. A new element, an element that
-  changes size (a rescaled Solitaire card, a stretched child of a resized parent), and scrolling
-  place at once. Places are relative to an origin: the parent, or the scrolled content of a
-  scroll view or list (rows and the pinned header separately), so a scroll moves no element
-  within its content. Places and sizes that differ by under 0.01 DIP are the same: at 1.5 scale a
-  row's place alternates between 240.0 and 239.99998 while scrolling, and a Solitaire card lower
-  on the board reads back 82.000015 tall. A window with no area is not laid out, so its moves
-  finish on the clock. Every element records where it was drawn, and each declaration decides
-  whether its next move animates: a dragged card declared without `animate_moves` follows the
-  pointer at once, then slides from where it was dropped once declared with it again.
+- Layouts animate through the `Layout` seam, not a built-in transition: `Arrange::now` is the
+  window's clock, `Arrange::animate` the system setting, and `Arrange::request_frame` arranges
+  the layout again at the next tick without a view, until a layout stops asking. Turning
+  animation off arranges it once more, so it places at once. The motion state is the
+  component's: an update records where an element is drawn and when it starts moving
+  (`Context::now`), keeping none while `Context::animate` is off, and the layout evaluates the
+  motion at `Arrange::now`. Placement goes through `Arrange::place`, so paint, hit targets,
+  clips, and UIA bounds follow the drawn position. Solitaire's `motion.rs` is the proof: cards
+  whose place changes slide from where they are drawn (a refused drop from where it was dropped),
+  carried cards follow the pointer from where each was drawn, and slides are in board units, so a
+  resize does not start one. A window with no area is not laid out and does not request frames;
+  it resumes on the clock. `Harness::set_animate` turns animation on in tests, which then follow
+  `Harness::advance`.
 - Drags (`Stack::on_drag`) report `Start`, `Move`, and `End` or `Cancel` with the pointer relative
   to the stack as last presented and to the press. A drag-only stack (slider, column divider) starts
   at the press. A stack that also clicks stays a click until the pointer moves beyond the system's
@@ -371,6 +373,11 @@ rather than a history. Rules for working on the crate and its tests are in
   hover does not go stale. `focusable(true)` makes any stack a Tab stop that a press focuses,
   with a focus ring and its `on_key` bindings, so a chart drawn in a canvas takes keys; by
   default only interactive stacks are focusable.
+- A window activated with nothing focused (`Event::FocusIn`) focuses its first Tab stop, in the
+  top popup or modal if one is open, and reveals it without a focus ring, as WinUI does, so a
+  screen reader reads a control and not only the title. Focus that is already set is kept, and
+  Tab then moves on from it. A focused list scrolls to its selected row (`Ui::reveal`), which holds
+  its UIA focus; a row focused by UIA shows that row instead, since its selection applies later.
 - `panel(layout)` positions ordinary children with an app's `Layout` (`panel.rs`), as WinUI's
   `Panel` does with `MeasureOverride` and `ArrangeOverride` and SwiftUI's `Layout`: `measure`
   gets the offered width (maybe infinite) and measures children through `Measure`; `arrange`
@@ -837,7 +844,8 @@ remains and must be designed in, not patched later:
 | Partial native state, callbacks during commit, borrow reentry (gist 1) | One retained tree; `update`, `view`, reconcile, layout, paint run in sequence on one thread; handlers queue messages | Designed in |
 | Echo of programmatic changes as user input (gist 2, #5193, #5559) | Controlled fields compare against the declaration; only input produces `on_change` | Designed in |
 | Event and subscription lifetime, queued occurrences outliving owners | Callbacks are declaration values replaced each `view`; input resolves submitted geometry, then sends a message to the component; removed `Task`s cancel on drop; a removed window's id is ignored | Designed in |
-| Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Grouped/on-demand rows not built. Large text areas estimate the unmeasured tail until it is measured over the next frames | Partial |
+| Virtualization guesses and container reuse (gist 8, #5380, #5562) | Exact heights; keyed rows; no native containers. Rows are built on demand as they scroll into view; groups are tree rows (`List::tree`, as Task Manager groups processes), with no unselectable or pinned group headers. Large text areas estimate the unmeasured tail until it is measured over the next frames | Partial |
+| Focused list hides its selected row; rows of custom content are unnamed (#5615) | Focusing a list scrolls to its selected row, which holds UIA focus; rows are named by their text | Designed in |
 | First input after show ignored (#5396, microsoft/microsoft-ui-xaml#12753) | First frame is presented before `ShowWindow`; hit tests use submitted geometry | A `SendInput` click the moment the window is visible is handled |
 | Invalid values abort the process (#5551) | Builder numbers are data and are normalized (see the design rule); `tests/values.rs` declares NaN, negative, zero, and infinite values everywhere | Designed in |
 | Image load failure fail-fasts (#5399) | `ImageSource::open`/`decode` return `Result`; the app chooses | Designed in |
@@ -1030,7 +1038,7 @@ Roadmap:
 | Editor stages 2 and 4: line and column status, wrap on and off; measured scale with non-ASCII, mixed endings, and Notepad comparison. Judged by app completion without toolkit edits | Line and column and wrap on and off done, after the two toolkit changes the frozen-toolkit run found; stage 4 measurements pending a quiet machine |
 | Task Manager stage 2: two reusable inspector panels (Q2) | Done without toolkit edits (frozen-toolkit run) |
 | Theming: public theme tokens and appearance hooks for stock controls, with Fluent as the default. Acceptance: one app in Fluent and in a dense branded style, with the same logic and input code and no toolkit changes. Done: `Theme`, `Palette`, `Metrics`, `Metric` roles on stacks and frames, stock recipes on roles, field typography and padding, the gallery's dense branded switch, font size and row height roles, public recipes (`raised`, `subtle`, `surface`), Task Manager `--dense` with screenshots in both styles, live `test-ui` and screenshots of the controls sample and gallery menus after the recipes, an independent review (one fix: invalid body font size). `tests/themes.rs` keeps an open popup's focus, placement, hit targets, and UIA bounds across a switch. Roles cost nothing measurable: a headless stock grid (4900 labels, 10% change per update, release, WARP, quiet machine, 4 interleaved runs of 300 updates) prepares in 3.10-3.19 ms median against 3.02-3.17 before theming, and paints in 8.9-9.0 ms on both. The remaining fixed chrome (scrollbars, focus rings, list indicators) waits for an app that needs it | Done |
-| Reactor sample ports for usability: port app-like Reactor samples and record toolkit friction and fixes, not performance. Explorer (`crates/samples/ui/explorer`): a real folder browser as a tree table, folders listed by `background` when first expanded, collapse drops the load's `Task`, filter searches loaded folders and shows ancestors, sortable and resizable columns. It needed no toolkit change; its friction is now fixed: `tree_row` reads the row's `TreeItem` from the context the list passes, rather than the app writing it again, and a cell of text is named once. Workbench (`crates/samples/ui/workbench`): tabs for pages, a list whose rows hold a Sync button with a stepped progress bar, sync tasks kept in the project model so reversing keeps progress and leaving the page drops them, a theme combo box. It needed `Query::inside` to find one row's button; friction, now fixed by `Theme::appearance`: forcing light or dark copied one palette into both `Theme` slots. Navigation (`crates/samples/ui/navigation`): two workspace windows, each a child component with a navigation pane, a counter, and a note whose `TextSession` keeps caret and undo across pages, and a shared theme toggle. The navigation pane is app code (a roving list of pill, icon, and label items), so no stock control is needed. It needed `Harness::window` to test the second window and `Context::activate`, so "Open other workspace" brings an open window forward as Reactor's `show_window` does. Solitaire (`crates/samples/ui/solitaire`): the Reactor game's rules unchanged, cards as app-built stacks placed by a `Layout` (later cards draw over and take the press), only cards a click can move are buttons. It needed `Harness::click` to press a partly covered element where it shows. The board scales to fit the window through `ViewContext::responsive` (Reactor uses `Viewbox`; fonts are declared before layout, so a `Layout` alone could not scale them); building it exposed that popups and modals declared in list rows were not followed until the next view, now fixed. Cards animate moves with `Framed::animate_moves` (Reactor: `ThemeTransition::Reposition`). Cards drag between piles (the Reactor game has no dragging): it needed a click-or-drag threshold on stacks that do both, Escape to cancel, move records kept for elements declared without animation so a dropped card slides from where it was drawn, and `Harness::drag` | In progress |
+| Reactor sample ports for usability: port app-like Reactor samples and record toolkit friction and fixes, not performance. Explorer (`crates/samples/ui/explorer`): a real folder browser as a tree table, folders listed by `background` when first expanded, collapse drops the load's `Task`, filter searches loaded folders and shows ancestors, sortable and resizable columns. It needed no toolkit change; its friction is now fixed: `tree_row` reads the row's `TreeItem` from the context the list passes, rather than the app writing it again, and a cell of text is named once. Workbench (`crates/samples/ui/workbench`): tabs for pages, a list whose rows hold a Sync button with a stepped progress bar, sync tasks kept in the project model so reversing keeps progress and leaving the page drops them, a theme combo box. It needed `Query::inside` to find one row's button; friction, now fixed by `Theme::appearance`: forcing light or dark copied one palette into both `Theme` slots. Navigation (`crates/samples/ui/navigation`): two workspace windows, each a child component with a navigation pane, a counter, and a note whose `TextSession` keeps caret and undo across pages, and a shared theme toggle. The navigation pane is app code (a roving list of pill, icon, and label items), so no stock control is needed. It needed `Harness::window` to test the second window and `Context::activate`, so "Open other workspace" brings an open window forward as Reactor's `show_window` does. Solitaire (`crates/samples/ui/solitaire`): the Reactor game's rules unchanged, cards as app-built stacks placed by a `Layout` (later cards draw over and take the press), only cards a click can move are buttons. It needed `Harness::click` to press a partly covered element where it shows. The board scales to fit the window through `ViewContext::responsive` (Reactor uses `Viewbox`; fonts are declared before layout, so a `Layout` alone could not scale them); building it exposed that popups and modals declared in list rows were not followed until the next view, now fixed. Cards slide to new places with motions the app keeps and its `Layout` evaluates (Reactor: `ThemeTransition::Reposition`). Cards drag between piles (the Reactor game has no dragging): it needed a click-or-drag threshold on stacks that do both, Escape to cancel, and `Harness::drag` | In progress |
 | Quality pause (Solitaire paused at the responsive board): baseline, then a layout invariant sweep, this file, behavior hooks with explicit key routing and a `Requests` value, and live fixtures for the host gaps under Coverage. Hooks pass when a sample outside the crate reproduces the menu bar and tree keyboard behavior with no crate edits and `StackProps` has no control-specific fields | Baseline, sweep (`layout_rules_hold_at_every_scale_and_origin`: half-pixel fit rule, scrollbar room for auto-height horizontal scroll views), this file, hooks (`on_key_press`), staged key routing, and one `Requests` value done; live fixtures next |
 | Experiments, each separate: Acrylic/Mica backdrop presentation (opaque swap chain today), tray-only app lifetime (last-window exit stays the default) | Not started |
 | Mac backend (AppKit, CoreText, Metal or CoreGraphics) running the samples unchanged | Waiting for hardware |

@@ -353,7 +353,6 @@ fn headers_are_named_with_the_order_and_activate_from_the_keyboard() {
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
     key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
     key(&mut ui, VirtualKey::Enter, false);
     assert_eq!(ui.component().sort, Some((1, SortOrder::Descending)));
     present(&mut ui);
@@ -604,7 +603,6 @@ fn ctrl_arrows_resize_a_focused_header_from_its_laid_out_width() {
     let mut ui = items((0..20).collect());
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     present(&mut ui);
     // The first column fills; resizing it starts from its laid-out width and makes it fixed.
     let name = header_cell(&ui, 0).bounds.width();
@@ -652,7 +650,6 @@ fn headers_resize_only_with_a_handler_and_are_tab_stops_with_one() {
     ui.update();
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     assert_eq!(
         ui.window(MAIN).input.focused(),
         Some(header_cell(&ui, 0).id)
@@ -665,7 +662,6 @@ fn headers_resize_only_with_a_handler_and_are_tab_stops_with_one() {
     ui.update();
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     assert_eq!(ui.window(MAIN).input.focused(), Some(list_node(&ui).id));
     let tree = ui.access(MAIN).unwrap();
     assert!(tree.nodes.iter().all(|node| !node.resizable));

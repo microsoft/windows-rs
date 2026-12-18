@@ -48,7 +48,6 @@ mod hooks {
     #[test]
     fn a_menu_bar_built_outside_the_crate_takes_its_keys() {
         let mut harness = Harness::new(Bar);
-        harness.key(VirtualKey::Tab);
         assert_eq!(focused(&harness), "File");
         harness.key(VirtualKey::Right);
         assert_eq!(focused(&harness), "Edit");

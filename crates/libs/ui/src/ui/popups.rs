@@ -121,8 +121,10 @@ impl WindowState {
             let Some(content) = node.popup_content() else {
                 return true;
             };
-            if let Some(&first) = content.focusables().first() {
-                self.input.set_focus(Some((first, 0)));
+            let entry = content.selected_focusable();
+            if let Some(entry) = entry.or_else(|| content.focusables().first().copied()) {
+                self.input.set_focus(Some((entry, 0)));
+                self.focus_reveal = Some(entry);
             }
             false
         });

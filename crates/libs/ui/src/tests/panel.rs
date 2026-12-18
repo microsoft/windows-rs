@@ -65,9 +65,9 @@ fn relaid(old: Option<Node>, element: impl Into<Element>, measured: f32, arrange
         metrics: &Metrics::STANDARD,
         fit,
         built: false,
-        origin: Vector2::default(),
+        now: base(),
         animate: false,
-        moving: false,
+        relayout: false,
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
     node
@@ -248,4 +248,117 @@ fn panel_children_take_focus_and_input_in_their_placed_bounds() {
     ui.update();
     present(&mut ui);
     assert_eq!(bounds(&ui, "two").left, 130.0);
+}
+
+/// Slides its child one DIP to the right per millisecond since `start` until it reaches `to`, as
+/// an application's animated layout would, placing it there at once without animation.
+struct Slide {
+    start: Instant,
+    to: f32,
+}
+
+impl Layout for Slide {
+    fn measure(&self, _: f32, children: &mut Measure) -> Vector2 {
+        children.measure(0, f32::INFINITY);
+        Vector2::new(200.0, 20.0)
+    }
+
+    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+        let elapsed = children.now().saturating_duration_since(self.start);
+        let x = if children.animate() {
+            (elapsed.as_millis() as f32).min(self.to)
+        } else {
+            self.to
+        };
+        if x < self.to {
+            children.request_frame();
+        }
+        children.place(0, Rect::from_xywh(x, 0.0, 10.0, 10.0));
+    }
+}
+
+struct Slider {
+    views: Rc<Cell<u32>>,
+    /// What each update saw from `Context::animate`.
+    animate: Vec<bool>,
+}
+
+impl Component for Slider {
+    type Message = ();
+
+    fn update(&mut self, (): (), cx: &mut Context<Self>) {
+        self.animate.push(cx.animate());
+    }
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        self.views.set(self.views.get() + 1);
+        panel(Slide {
+            start: at(1000),
+            to: 100.0,
+        })
+        .child(sized(10.0, 10.0))
+        .into()
+    }
+}
+
+fn slider() -> (Ui<Slider>, Rc<Cell<u32>>) {
+    let views = Rc::new(Cell::new(0));
+    let mut ui = new_ui(Slider {
+        views: Rc::clone(&views),
+        animate: Vec::new(),
+    });
+    ui.set_animate(true);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.tick(at(1000));
+    (ui, views)
+}
+
+fn slid(ui: &Ui<Slider>) -> f32 {
+    ui.root(MAIN).children[0].bounds.left
+}
+
+#[test]
+fn a_layout_that_requests_frames_is_arranged_again_on_the_clock_without_a_view() {
+    let (mut ui, views) = slider();
+    assert_eq!(slid(&ui), 0.0);
+    assert!(ui.animating());
+    ui.tick(at(1040));
+    assert_eq!(slid(&ui), 40.0);
+    assert!(ui.animating());
+    ui.tick(at(1100));
+    assert_eq!(slid(&ui), 100.0);
+    assert!(!ui.animating());
+    assert_eq!(views.get(), 1);
+}
+
+#[test]
+fn turning_animation_off_arranges_a_requesting_layout_again() {
+    let (mut ui, _) = slider();
+    ui.tick(at(1040));
+    ui.set_animate(false);
+    assert_eq!(slid(&ui), 100.0);
+    assert!(!ui.animating());
+}
+
+#[test]
+fn updates_see_whether_animation_is_on() {
+    let (mut ui, _) = slider();
+    ui.queue(());
+    ui.update();
+    ui.set_animate(false);
+    ui.queue(());
+    ui.update();
+    assert_eq!(ui.component().animate, [true, false]);
+}
+
+#[test]
+fn a_window_without_area_does_not_request_frames_and_resumes_on_the_clock() {
+    let (mut ui, _) = slider();
+    ui.resize(MAIN, Vector2::new(0.0, 0.0));
+    ui.tick(at(1040));
+    assert!(!ui.animating());
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.tick(at(1060));
+    assert_eq!(slid(&ui), 60.0);
+    assert!(ui.animating());
 }

@@ -23,11 +23,7 @@ pub(crate) struct Node {
     pub min_width: f32,
     pub min_height: f32,
     pub max_width: f32,
-    /// The element's place as last arranged and its move toward it. Every element keeps its
-    /// place, so a declaration that starts animating with a move slides from where it was drawn.
-    pub moves: Move,
-    /// Whether the element animates moves, as declared.
-    pub animate_moves: bool,
+
     pub kind: NodeKind,
     pub children: Vec<Self>,
     pub desired: Vector2,
@@ -205,68 +201,6 @@ fn ease_out(start: &mut Option<Instant>, now: Instant, duration: Duration) -> Op
     let start = *start.get_or_insert(now.checked_sub(Glide::FRAME).unwrap_or(now));
     let t = (now - start).as_secs_f64() / duration.as_secs_f64();
     (t < 1.0).then(|| 1.0 - (1.0 - t).powi(3))
-}
-
-/// An element's move within its parent, from where it was drawn to where it is placed, for
-/// [`Framed::animate_moves`].
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Move {
-    /// The element's size and its place in its parent, as last arranged, before the offset.
-    placed: Option<(Vector2, Vector2)>,
-    /// How far from its place the element is drawn.
-    offset: Vector2,
-    /// The offset when the move started.
-    from: Vector2,
-    /// When the move started, or `None` until the next tick.
-    start: Option<Instant>,
-    pub moving: bool,
-}
-
-impl Move {
-    pub const DURATION: Duration = Duration::from_millis(250);
-    /// The largest change of place or size, in DIPs, that is not a change: places and sizes read
-    /// back from bounds differ by rounding alone.
-    const ROUNDING: f32 = 0.01;
-
-    /// Records that the element is placed at `at` in its parent with `size`, and returns how far
-    /// from there to draw it. A new place at the same size starts a move from where the element is
-    /// drawn; a new size, or no animation, draws it in place at once.
-    pub fn place(&mut self, size: Vector2, at: Vector2, animate: bool) -> Vector2 {
-        let near = |a: Vector2, b: Vector2| {
-            (a.x - b.x).abs() <= Self::ROUNDING && (a.y - b.y).abs() <= Self::ROUNDING
-        };
-        match self.placed {
-            Some((was_size, was)) if animate && near(was_size, size) => {
-                if !near(was, at) {
-                    self.offset = self.offset + (was - at);
-                    self.from = self.offset;
-                    self.start = None;
-                    self.moving = true;
-                }
-            }
-            _ => self.finish(),
-        }
-        self.placed = Some((size, at));
-        self.offset
-    }
-
-    /// How far from its place the element is drawn.
-    pub fn offset(&self) -> Vector2 {
-        self.offset
-    }
-
-    /// Advances the move to `now`, or finishes it when `now` is `None`.
-    pub fn step(&mut self, now: Option<Instant>) {
-        match now.and_then(|now| ease_out(&mut self.start, now, Self::DURATION)) {
-            Some(eased) => self.offset = self.from * (1.0 - eased as f32),
-            None => self.finish(),
-        }
-    }
-
-    fn finish(&mut self) {
-        self.offset = Vector2::default();
-        self.moving = false;
-    }
 }
 
 /// Scrollbar geometry for a track as long as the viewport along `axis`, or `None` when the
@@ -630,7 +564,6 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         min_width,
         min_height,
         max_width,
-        animate_moves,
         kind,
     } = element;
 
@@ -653,7 +586,6 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.min_width = metrics.resolve(min_width);
     node.min_height = metrics.resolve(min_height);
     node.max_width = max_width;
-    node.animate_moves = animate_moves;
 
     node.declare(kind, ids, scope);
     node
@@ -677,8 +609,7 @@ impl Node {
             min_width: 0.0,
             min_height: 0.0,
             max_width: f32::INFINITY,
-            moves: Move::default(),
-            animate_moves: false,
+
             kind,
             children: Vec::new(),
             desired: Vector2::zero(),
@@ -1127,6 +1058,14 @@ impl Node {
             Mark::Id(id) => self.tag == Some(id),
             Mark::Handle(handle) => self.handle.as_ref() == Some(handle),
         }
+    }
+
+    /// The first focusable node within this one that is a stack marked as the selected item of
+    /// a set.
+    pub fn selected_focusable(&self) -> Option<NodeId> {
+        self.focusables().into_iter().find(|&id| {
+            matches!(self.find(id).map(|item| &item.kind), Some(NodeKind::Stack(props, _)) if props.selected)
+        })
     }
 
     /// The first focusable node, in tree order, that has `mark` or is inside such a node.

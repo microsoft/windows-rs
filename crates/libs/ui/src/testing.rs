@@ -100,6 +100,14 @@ impl<C: Component> Harness<C> {
         self
     }
 
+    /// Turns animation on or off, as the host does when the system setting changes. Animations
+    /// follow the clock that [`advance`](Self::advance) moves; they are off by default, so
+    /// everything is placed at once.
+    pub fn set_animate(&mut self, on: bool) {
+        self.ui.set_animate(on);
+        self.settle();
+    }
+
     /// Sets the device pixels per device-independent pixel, such as 1.5 for 144 DPI.
     pub fn scale(mut self, scale: f32) -> Self {
         self.scale = scale;

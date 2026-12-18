@@ -150,6 +150,7 @@ fn focus_requests_stay_inside_an_open_popup() {
 fn a_caret_focused_by_a_task_blinks_once_synced() {
     let mut ui = focuser();
     send(&mut ui, Event::FocusIn);
+    request(&mut ui, FocusMessage::Focus("go"));
     ui.set_caret_blink(Some(Duration::from_millis(500)));
     ui.queue(FocusMessage::Later(100, "name"));
     ui.update();
@@ -586,7 +587,6 @@ fn key_handlers_bubble_until_one_uses_the_key() {
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     let focused = |ui: &Ui<Presses>| {
         label_of(
             ui.root(MAIN)
@@ -669,7 +669,6 @@ fn keys_route_through_their_stages_in_order() {
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     let focused = |ui: &Ui<Routing>| {
         label_of(
             ui.root(MAIN)
@@ -758,7 +757,6 @@ fn side_popups_take_no_arrow_keys_and_tree_lists_leave_ctrl_arrows_alone() {
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     let focused = |ui: &Ui<Builtins>| {
         let node = ui
             .root(MAIN)
@@ -1096,11 +1094,10 @@ fn focusable_plain_stacks_are_tab_stops_that_take_keys() {
     let chart = tree.nodes.iter().find(|node| node.name == "Chart").unwrap();
     assert_eq!((chart.role, chart.focusable), (Some(Role::Group), true));
 
+    // Activation focuses A without a focus ring; Tab moves to the chart and shows its ring.
     send(&mut ui, Event::FocusIn);
     let unfocused = frame(&mut ui);
     key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    // Only the chart's focus ring differs from the frame with nothing focused.
     assert_ne!(frame(&mut ui), unfocused);
     key(&mut ui, VirtualKey::Up, false);
     // Not pressable: Enter and Space do nothing.

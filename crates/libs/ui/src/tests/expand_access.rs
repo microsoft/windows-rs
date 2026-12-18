@@ -152,29 +152,55 @@ fn combo_boxes_expose_their_choice_and_expand_to_their_items() {
     let (tree, _) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "Pear").role, Some(Role::ListItem(true)));
     assert_eq!(named(&tree, "Apple").role, Some(Role::ListItem(false)));
-    let apple = named(&tree, "Apple").id;
-    send(
-        &mut ui,
-        Event::Action {
-            id: apple,
-            action: Action::Select,
-        },
-    );
-    present(&mut ui);
 
-    // Opening focuses the first item, here the selected one, and closing returns focus to the
-    // combo box, each reported to the screen reader.
+    // Opening focuses the selected item, as WinUI does, rather than the first, and closing
+    // returns focus to the combo box, each reported to the screen reader.
+    expand(&mut ui, "fruit", false);
+    present(&mut ui);
     expand(&mut ui, "fruit", true);
     let (tree, events) = present(&mut ui).unwrap();
-    let apple = named(&tree, "Apple");
-    assert_eq!(apple.role, Some(Role::ListItem(true)));
-    assert_eq!(tree.focus, Some(apple.id));
-    assert!(events.contains(&AccessEvent::Focus(apple.id)), "{events:?}");
+    let pear = named(&tree, "Pear").id;
+    assert_eq!(tree.focus, Some(pear));
+    assert!(events.contains(&AccessEvent::Focus(pear)), "{events:?}");
     expand(&mut ui, "fruit", false);
     let (tree, events) = present(&mut ui).unwrap();
     assert_eq!(named(&tree, "fruit").expanded, Some(false));
     assert_eq!(tree.focus, Some(id));
     assert!(events.contains(&AccessEvent::Focus(id)), "{events:?}");
+}
+
+/// The selected item of a long list is scrolled into view when the list opens.
+#[test]
+fn combo_boxes_open_at_their_selected_item() {
+    struct Long;
+    impl Component for Long {
+        type Message = ();
+        fn update(&mut self, _: (), _: &mut Context<Self>) {}
+        fn view(&self, _: &mut ViewContext<Self>) -> Element {
+            let items = (0..40).map(|index| format!("Item {index}"));
+            column().child(combo_box(items, Some(35)).id("long")).into()
+        }
+    }
+    let mut ui = new_ui(Long);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let id = named(&ui.access(MAIN).unwrap(), "long").id;
+    send(&mut ui, Event::FocusIn);
+    send(
+        &mut ui,
+        Event::Action {
+            id,
+            action: Action::Expand(true),
+        },
+    );
+    let (tree, _) = present(&mut ui).unwrap();
+    let item = named(&tree, "Item 35");
+    assert_eq!(tree.focus, Some(item.id));
+    assert_eq!(
+        item.visible.height(),
+        item.bounds.height(),
+        "{:?}",
+        item.visible
+    );
 }
 
 #[test]

@@ -123,11 +123,16 @@ impl Executor {
         self.0.timers.borrow().keys().next().map(|(at, _)| *at)
     }
 
+    /// Moves the clock forward to `now`, without waking timers or polling tasks.
+    pub fn advance(&self, now: Instant) {
+        self.0.now.set(self.now().max(now));
+    }
+
     /// Advances the clock, wakes expired timers, and polls each task that is ready once. Tasks
     /// spawned or woken meanwhile wait for the next call, so a task that keeps waking itself
     /// does not hold the thread; [`busy`](Self::busy) reports them.
     pub fn run(&self, now: Instant) {
-        self.0.now.set(self.now().max(now));
+        self.advance(now);
         let expired = {
             let mut timers = self.0.timers.borrow_mut();
             let later = timers.split_off(&(self.now(), u64::MAX));

@@ -1634,6 +1634,7 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
     if host.borrow().native(id).is_none() {
         return;
     }
+    host.borrow_mut().ui.advance(Instant::now());
     let pointer = |point: POINT| host.borrow().native(id).unwrap().dips(point);
 
     match input {

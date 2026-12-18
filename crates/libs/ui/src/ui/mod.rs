@@ -64,8 +64,8 @@ pub(crate) struct WindowState {
     blink: Blink,
     /// Whether any viewport has a glide.
     gliding: bool,
-    /// Whether an element is moving to a new place.
-    moving: bool,
+    /// Whether a layout asked to be arranged again at the next tick.
+    relayout: bool,
     /// Whether the last frame painted a style change in progress.
     fading: bool,
     /// Whether a drawing requested another paint.
@@ -74,6 +74,8 @@ pub(crate) struct WindowState {
     measuring: bool,
     /// A text field whose caret is scrolled into view after the next layout.
     caret_reveal: Option<NodeId>,
+    /// An element given focus by a popup opening, scrolled into view after the next layout.
+    focus_reveal: Option<NodeId>,
     tip: Tip,
     /// The window title declared by the view, if any.
     title: Option<String>,
@@ -89,6 +91,11 @@ pub(crate) struct WindowState {
 }
 
 impl WindowState {
+    /// Whether the window has area to lay out and draw; a minimized window has none.
+    fn has_area(&self) -> bool {
+        self.size.x > 0.0 && self.size.y > 0.0
+    }
+
     fn new(id: WindowId, blink: Option<Duration>) -> Self {
         Self {
             id,
@@ -103,11 +110,12 @@ impl WindowState {
             scale: 1.0,
             blink: Blink::new(blink),
             gliding: false,
-            moving: false,
+            relayout: false,
             fading: false,
             redraw: false,
             measuring: false,
             caret_reveal: None,
+            focus_reveal: None,
             tip: Tip::default(),
             title: None,
             on_close: None,
@@ -172,7 +180,7 @@ impl<C: Component> Ui<C> {
             stale_view: true,
             reports: Vec::new(),
         };
-        let mut context = Context::new(&ui.executor, &ui.queue, &ui.requests);
+        let mut context = Context::new(&ui.executor, &ui.queue, &ui.requests, ui.animate);
         ui.component.as_mut().unwrap().start(&mut context);
         ui.update();
         ui.prepare();
@@ -210,8 +218,9 @@ impl<C: Component> Ui<C> {
             if self.windows[w].gliding {
                 self.glide(w);
             }
-            if self.windows[w].moving {
-                self.step_moves(w);
+            if self.windows[w].relayout {
+                self.windows[w].stale_layout = true;
+                self.layout(w);
             }
             if self.windows[w].fading || self.windows[w].redraw {
                 self.windows[w].stale_frame = true;
@@ -331,7 +340,8 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context = Context::new(&self.executor, &self.queue, &self.requests);
+            let mut context =
+                Context::new(&self.executor, &self.queue, &self.requests, self.animate);
             component.update(message, &mut context);
         }
         self.end()
@@ -377,29 +387,6 @@ impl<C: Component> Ui<C> {
             .min()
     }
 
-    /// Moves elements toward their new places for the current time, or to them at once when
-    /// animation is off.
-    fn step_moves(&mut self, w: usize) {
-        fn walk(node: &mut Node, now: Option<Instant>) -> bool {
-            let mut moving = false;
-            if node.moves.moving {
-                node.moves.step(now);
-                moving = node.moves.moving;
-            }
-            for child in &mut node.children {
-                moving |= walk(child, now);
-            }
-            moving
-        }
-        let now = self.animate.then(|| self.executor.now());
-        if let Some(root) = self.windows[w].root.as_mut() {
-            // Layout updates this too, but a window without area is not laid out.
-            self.windows[w].moving = walk(root, now);
-            self.windows[w].stale_layout = true;
-            self.layout(w);
-        }
-    }
-
     /// Allows or disables animation, following the system setting.
     pub fn set_animate(&mut self, animate: bool) {
         self.animate = animate;
@@ -407,8 +394,9 @@ impl<C: Component> Ui<C> {
             if !animate && self.windows[w].gliding {
                 self.glide(w);
             }
-            if !animate && self.windows[w].moving {
-                self.step_moves(w);
+            if !animate && self.windows[w].relayout {
+                self.windows[w].stale_layout = true;
+                self.layout(w);
             }
             if !animate && self.windows[w].fading {
                 self.windows[w].stale_frame = true;
@@ -421,10 +409,9 @@ impl<C: Component> Ui<C> {
     pub fn animating(&self) -> bool {
         (self.windows.iter()).any(|window| {
             window.gliding
-                || window.moving
                 || window.measuring
                 || window.fading
-                || (window.redraw && window.size.x > 0.0 && window.size.y > 0.0)
+                || ((window.redraw || window.relayout) && window.has_area())
         })
     }
 
@@ -536,6 +523,14 @@ impl<C: Component> Ui<C> {
         window.input.cursor(window.root.as_ref())
     }
 
+    /// Moves the clock forward to `now` without running tasks. The host calls this before
+    /// applying input, so that timers the input starts and layouts it changes measure from the
+    /// input rather than from the last [`tick`](Self::tick), which is seconds old after the
+    /// window has been idle.
+    pub fn advance(&mut self, now: Instant) {
+        self.executor.advance(now);
+    }
+
     /// Delivers the queued messages, polls the tasks that are ready once, and delivers the
     /// messages they complete with. Work this raises waits for the next call, so a chain of
     /// messages or a task that keeps waking does not starve input and drawing;
@@ -560,7 +555,8 @@ impl<C: Component> Ui<C> {
             let Some(message) = queued.wanted() else {
                 continue;
             };
-            let mut context = Context::new(&self.executor, &self.queue, &self.requests);
+            let mut context =
+                Context::new(&self.executor, &self.queue, &self.requests, self.animate);
             self.component
                 .as_mut()
                 .unwrap()
@@ -687,7 +683,7 @@ impl<C: Component> Ui<C> {
         // A window without area, such as a minimized one, shows nothing, and laying text out at
         // zero width would wrap every word. It is laid out once it has a size again. Its list
         // rows are not declared again meanwhile, so they take back their sessions until then.
-        if window.size.x <= 0.0 || window.size.y <= 0.0 {
+        if !window.has_area() {
             if window.stale_layout
                 && let Some(root) = window.root.as_mut()
             {
@@ -710,9 +706,9 @@ impl<C: Component> Ui<C> {
                 metrics: &self.theme.metrics,
                 fit,
                 built: false,
-                origin: Vector2::default(),
+                now: self.executor.now(),
                 animate: self.animate,
-                moving: false,
+                relayout: false,
             };
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
@@ -753,10 +749,14 @@ impl<C: Component> Ui<C> {
             // Realizing list rows can retire nodes, so input is checked after layout.
             window.input.retain(root);
             window.measuring = measuring(root);
-            window.moving = realize.moving;
+            window.relayout = realize.relayout;
             window.stale_frame = true;
         }
 
+        if let Some(id) = self.windows[w].focus_reveal.take() {
+            self.reveal(w, id);
+            self.layout(w);
+        }
         if let Some(id) = self.windows[w].caret_reveal.take()
             && let Some(caret) = self.field_caret(w, id)
             && let Some((field, _)) = field_at(self.windows[w].root.as_mut().unwrap(), id)

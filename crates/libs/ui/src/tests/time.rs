@@ -126,6 +126,27 @@ fn timers_follow_the_window_clock_in_deadline_order() {
 }
 
 #[test]
+fn input_after_idle_measures_from_the_clock_the_host_advances_to() {
+    let mut ui = clock(&[]);
+    ui.tick(base());
+    // The host advances the clock to the time of the input before applying it, so a timer the
+    // input starts waits its whole duration.
+    ui.advance(at(1000));
+    ui.queue(ClockMessage::After(5));
+    ui.update();
+    assert_eq!(ui.deadline(), Some(at(1005)));
+    ui.tick(at(1004));
+    assert!(ui.component().log.is_empty());
+    ui.tick(at(1005));
+    assert_eq!(ui.component().log, [5]);
+    // The clock never moves backward.
+    ui.advance(at(500));
+    ui.queue(ClockMessage::After(1));
+    ui.update();
+    assert_eq!(ui.deadline(), Some(at(1006)));
+}
+
+#[test]
 fn dropping_a_task_cancels_it_and_detaching_lets_it_finish() {
     let mut ui = clock(&[10]);
     ui.queue(ClockMessage::Detach(20));

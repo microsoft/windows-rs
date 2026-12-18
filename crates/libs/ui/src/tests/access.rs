@@ -115,7 +115,7 @@ fn find<'a>(tree: &'a AccessTree, id: &str) -> &'a AccessNode {
         .unwrap_or_else(|| panic!("{id} is not exposed"))
 }
 
-fn act(ui: &mut Ui<Form>, id: &str, action: Action) {
+fn act(ui: &mut Ui<impl Component>, id: &str, action: Action) {
     let id = find(&ui.access(MAIN).unwrap(), id).id;
     send(ui, Event::Action { id, action });
 }
@@ -329,9 +329,11 @@ fn actions_go_through_the_same_paths_as_input() {
 
     // Elements that cannot take focus ignore requests for it.
     send(&mut ui, Event::FocusIn);
+    let (tree, _) = present(&mut ui).unwrap();
+    let first = tree.focus;
     act(&mut ui, "status", Action::Focus);
     let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(tree.focus, None);
+    assert_eq!(tree.focus, first);
 
     act(&mut ui, "open", Action::Focus);
     let (tree, _) = present(&mut ui).unwrap();
@@ -468,6 +470,94 @@ impl Component for Long {
         .on_select(cx.callback(Rows::Select))
         .into()
     }
+}
+
+/// Reactor #5615: focusing a list whose selected row is out of view, as the window's first Tab
+/// stop or by assistive technology, scrolls to the row and reports focus on it, as WinUI's
+/// ListView does.
+#[test]
+fn focusing_a_list_shows_its_selected_row() {
+    let long = |selected| {
+        let mut ui = new_ui(Long {
+            first: 0,
+            count: 30,
+            selected: Some(selected),
+        });
+        ui.resize(MAIN, Vector2::new(300.0, 300.0));
+        ui.access(MAIN).unwrap();
+        present(&mut ui);
+        ui
+    };
+    let shown = |ui: &mut Ui<Long>| {
+        let (tree, events) = present(ui).unwrap();
+        let last = tree.nodes.iter().find(|node| node.name == "Row 29");
+        let last = last.expect("the selected row is built").id;
+        assert_eq!(tree.focus, Some(last));
+        assert!(events.contains(&AccessEvent::Focus(last)), "{events:?}");
+    };
+    let mut ui = long(29);
+    send(&mut ui, Event::FocusIn);
+    shown(&mut ui);
+    // The snapshot reports focus once the window is active, which leaves focus that is set alone.
+    let mut ui = long(29);
+    act(&mut ui, "rows", Action::Focus);
+    send(&mut ui, Event::FocusIn);
+    shown(&mut ui);
+
+    // An index past the rows selects nothing, so the list stays at its top.
+    let mut ui = long(30);
+    send(&mut ui, Event::FocusIn);
+    let (tree, _) = present(&mut ui).unwrap();
+    assert!(tree.nodes.iter().any(|node| node.name == "Row 0"));
+
+    // Focusing a shown row from outside the list selects it and keeps it shown, rather than
+    // showing the row selected before.
+    let mut ui = long(29);
+    let tree = ui.access(MAIN).unwrap();
+    let first = tree.nodes.iter().find(|node| node.name == "Row 1").unwrap();
+    send(
+        &mut ui,
+        Event::Action {
+            id: first.id,
+            action: Action::Focus,
+        },
+    );
+    send(&mut ui, Event::FocusIn);
+    let (tree, _) = present(&mut ui).unwrap();
+    let first = tree.nodes.iter().find(|node| node.name == "Row 1");
+    assert_eq!(
+        tree.focus,
+        Some(first.expect("the focused row is built").id)
+    );
+}
+
+/// Reactor #5615: a row built from stacks is named by its text, so a screen reader reads more
+/// than its position.
+#[test]
+fn rows_of_stacks_are_named_by_their_text() {
+    struct People;
+    impl Component for People {
+        type Message = ();
+        fn update(&mut self, _: (), _: &mut Context<Self>) {}
+        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+            cx.list(1, 40.0, |_: &Self, _, _| {
+                row()
+                    .child(column().child(label("Alice")).child(label("2 unread")))
+                    .into()
+            })
+            .height(Length::Fixed(60.0))
+            .into()
+        }
+    }
+    let mut ui = new_ui(People);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let tree = ui.access(MAIN).unwrap();
+    let row = tree
+        .nodes
+        .iter()
+        .find(|node| node.role == Some(Role::ListItem(false)))
+        .unwrap();
+    assert_eq!(row.name, "Alice 2 unread");
 }
 
 #[test]
@@ -616,7 +706,6 @@ fn links_are_elements_of_their_label() {
 
     // Tab reaches each link in turn, and focus is reported on the link.
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     let (tree, events) = present(&mut ui).unwrap();
     assert_eq!(tree.focus, Some(docs));
     assert!(events.contains(&AccessEvent::Focus(docs)), "{events:?}");

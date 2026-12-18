@@ -288,8 +288,7 @@ fn the_cursor_follows_what_is_under_the_pointer() {
     fixture.close();
 }
 
-/// The text on the clipboard. Fails if the clipboard holds content without text, which
-/// replacing it would destroy.
+/// The text on the clipboard, if any.
 fn clipboard() -> Option<String> {
     unsafe {
         assert!(OpenClipboard(core::ptr::null_mut()).as_bool());
@@ -305,12 +304,7 @@ fn clipboard() -> Option<String> {
                 _ = GlobalUnlock(handle);
             }
         }
-        let formats = CountClipboardFormats();
         CloseClipboard().ok().unwrap();
-        assert!(
-            text.is_some() || formats == 0,
-            "the clipboard holds content without text; clear it or copy text to run this test"
-        );
         text
     }
 }
@@ -333,7 +327,7 @@ fn set_clipboard(text: Option<&str>) {
     }
 }
 
-/// Puts the saved clipboard text back however the test ends.
+/// Puts the saved clipboard text back however the test ends. Content without text is cleared.
 struct Restore(Option<String>);
 
 impl Drop for Restore {

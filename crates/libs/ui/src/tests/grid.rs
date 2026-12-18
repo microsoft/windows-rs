@@ -17,9 +17,9 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f
         metrics: &Metrics::STANDARD,
         fit,
         built: false,
-        origin: Vector2::default(),
+        now: base(),
         animate: false,
-        moving: false,
+        relayout: false,
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
     node

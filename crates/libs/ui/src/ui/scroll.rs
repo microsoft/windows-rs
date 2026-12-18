@@ -218,7 +218,8 @@ impl<C: Component> Ui<C> {
     /// Scrolls every scroll view containing a node, innermost first, until the node is in view
     /// or as much of it as fits, starting from its top. A text area taller than its view is
     /// left where it is if any of it shows, as the reader placed it, and otherwise shows its
-    /// caret line rather than its first.
+    /// caret line rather than its first. A list also scrolls to its selected row, which holds
+    /// its focus for assistive technology.
     pub(super) fn reveal(&mut self, w: usize, id: NodeId) {
         let Some(root) = self.windows[w].root.as_ref() else {
             return;
@@ -237,7 +238,14 @@ impl<C: Component> Ui<C> {
             return;
         }
         let rect = node.bounds;
+        let selected = match &node.kind {
+            NodeKind::List(list) => list.selected.filter(|index| *index < list.count),
+            _ => None,
+        };
         self.windows[w].reveal_rect(id, rect);
+        if let Some(index) = selected {
+            self.windows[w].scroll(id, Axis::Vertical, Scroll::Reveal(index), false);
+        }
     }
 }
 

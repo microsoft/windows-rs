@@ -126,7 +126,6 @@ fn invoking_the_region_does_not_open_its_menu() {
 fn key_requests_open_the_menu_below_the_focused_element() {
     let mut ui = popper(view);
     send(&mut ui, Event::FocusIn);
-    key(&mut ui, VirtualKey::Tab, false);
     assert_eq!(focused_label(&ui), "Inside");
     send(&mut ui, Event::ContextMenu(None));
     present(&mut ui);
@@ -470,7 +469,6 @@ fn title_bounds(ui: &mut Ui<Popper>, name: &str) -> Rect {
 
 fn focus_bar(ui: &mut Ui<Popper>) {
     send(ui, Event::FocusIn);
-    key(ui, VirtualKey::Tab, false);
     assert_eq!(focused_label(ui), "File");
 }
 

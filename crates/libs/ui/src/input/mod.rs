@@ -666,7 +666,18 @@ impl Input {
             Event::KeyUp { key } => self.key_up(key, root, effects),
             Event::ContextMenu(point) => self.context_menu(point, root, effects),
             Event::Action { id, action } => self.act(id, action, root, effects),
-            Event::FocusIn => self.window_focused = true,
+            Event::FocusIn => {
+                self.window_focused = true;
+                // As in WinUI, a window activated with nothing focused focuses its first Tab
+                // stop, so a screen reader reads more than the title.
+                if self.focus().is_none() {
+                    let scope = root.top_popup().map_or(root, |(_, content)| content);
+                    if let Some(&first) = self.stops(root, scope).first() {
+                        self.focus_stop(first);
+                        effects.shows.push(first.0);
+                    }
+                }
+            }
             Event::FocusOut => self.focus_out(root, effects),
         }
 
@@ -818,11 +829,15 @@ impl Input {
                     effects.scroll.push((id, axis, scroll));
                 }
             }
-            // Focus follows the selection in a list, so focusing a row selects it.
+            // Focus follows the selection in a list, so focusing a row selects it. The list
+            // shows that row, not the selection the declaration still holds.
             Action::Focus if let Some((list, index)) = list_row(root, id) => {
                 self.focus_stop((list, 0));
                 self.focus_visible = true;
                 select(root, list, index, effects);
+                effects
+                    .scroll
+                    .push((list, Axis::Vertical, Scroll::Reveal(index)));
             }
             Action::Focus => {
                 let target = focus_target(node);

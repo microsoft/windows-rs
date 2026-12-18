@@ -111,7 +111,6 @@ pub struct Element {
     pub(crate) min_width: Metric,
     pub(crate) min_height: Metric,
     pub(crate) max_width: f32,
-    pub(crate) animate_moves: bool,
     pub(crate) kind: Kind,
 }
 
@@ -405,7 +404,6 @@ pub struct Frame {
     min_width: Option<Metric>,
     min_height: Option<Metric>,
     max_width: Option<f32>,
-    animate_moves: Option<bool>,
 }
 
 impl Frame {
@@ -427,7 +425,6 @@ impl Frame {
         element.min_width = self.min_width.unwrap_or(element.min_width);
         element.min_height = self.min_height.unwrap_or(element.min_height);
         element.max_width = self.max_width.unwrap_or(element.max_width);
-        element.animate_moves = self.animate_moves.unwrap_or(element.animate_moves);
         element
     }
 
@@ -463,7 +460,6 @@ impl Frame {
             min_width: Metric::Fixed(0.0),
             min_height: Metric::Fixed(0.0),
             max_width: f32::INFINITY,
-            animate_moves: false,
             kind,
         })
     }
@@ -508,20 +504,6 @@ pub trait Framed: Sized {
         } else {
             width.max(0.0)
         });
-        self
-    }
-
-    /// Animates the element when its place in its parent changes, from where it is drawn to its
-    /// new place, as WinUI's `RepositionThemeTransition` does. A move that keeps the element's
-    /// size animates; a new element, an element that changes size, and scrolling place it at
-    /// once. Input and accessibility follow the drawn position. Has no effect while animation is
-    /// off.
-    ///
-    /// Each declaration decides: one without it places the element at once, as for an element
-    /// following the pointer, and a later one with it slides the element from where it was
-    /// drawn, as when a drop is refused.
-    fn animate_moves(mut self) -> Self {
-        self.frame().animate_moves = Some(true);
         self
     }
 
@@ -1374,8 +1356,9 @@ impl From<ScrollView> for Element {
 /// a scroll view keeps its offset.
 ///
 /// While open, the content is drawn over the window and input outside it does not reach the
-/// elements beneath; a press outside only closes it. Focus moves to the first focusable element
-/// in the content, Tab and the arrow keys move within it, and focus returns when it closes.
+/// elements beneath; a press outside only closes it. Focus moves to the
+/// [selected](Stack::selected) focusable element in the content, else the first, which is
+/// scrolled into view. Tab and the arrow keys move within it, and focus returns when it closes.
 ///
 /// The content is placed below the anchor, or above it when there is more room there, within the
 /// window. Content with a `Fill` width is at least as wide as the anchor.
@@ -1460,7 +1443,6 @@ impl From<Popup> for Element {
         frame.min_width = frame.min_width.or(Some(anchor.min_width));
         frame.min_height = frame.min_height.or(Some(anchor.min_height));
         frame.max_width = frame.max_width.or(Some(anchor.max_width));
-        frame.animate_moves = frame.animate_moves.or(Some(anchor.animate_moves));
         frame.build(Kind::Popup(Box::new(data)))
     }
 }
