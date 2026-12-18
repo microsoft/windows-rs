@@ -96,10 +96,67 @@ fn context_requests_over_a_list_select_the_row_first() {
 }
 
 #[test]
+fn context_requests_over_a_row_region_select_the_row_first() {
+    let mut harness = app(|cx| {
+        cx.list(5, 30.0, |_: &App, index, cx| {
+            context_menu(
+                label(format!("Row {index}")),
+                [menu_item("Open").on_click(cx.message(1))],
+            )
+            .into()
+        })
+        .width(Length::Fixed(200.0))
+        .height(Length::Fixed(150.0))
+        .on_select(cx.callback(|index: usize| 100 + index as u32))
+        .into()
+    });
+    harness.right_click(Query::name("Row 2").and(Query::role(Role::Text)));
+    assert_eq!(harness.component().clicks, [102]);
+    assert_eq!(menus(&harness).len(), 1);
+}
+
+#[test]
 fn context_requests_outside_the_region_open_nothing() {
     let mut harness = app(view);
     harness.right_click(Query::name("Outside"));
     assert!(menus(&harness).is_empty());
+}
+
+// As WM_CONTEXTMENU goes to the window under the pointer and then its parents, a request over an
+// element drawn on top of a region, but not inside it, does not open the region's menu.
+#[test]
+fn context_requests_over_an_element_on_top_of_a_region_open_nothing() {
+    let mut harness = app(|cx| {
+        let area = column()
+            .name("Area")
+            .width(Length::Fixed(200.0))
+            .height(Length::Fixed(100.0));
+        grid()
+            .columns([Length::Auto])
+            .rows([Length::Auto])
+            .cell(0, 0, context_menu(area, [menu_item("Cut")]))
+            .cell(
+                0,
+                0,
+                button("Over")
+                    .width(Length::Fixed(80.0))
+                    .height(Length::Fixed(40.0))
+                    .on_click(cx.message(5)),
+            )
+            .into()
+    });
+    let (area, over) = (
+        harness.find(Query::name("Area")).bounds(),
+        harness.find(Query::name("Over")).bounds(),
+    );
+    assert!(
+        area.left <= over.left && over.right <= area.right,
+        "{area:?} {over:?}"
+    );
+    harness.right_click(Query::name("Over"));
+    assert!(menus(&harness).is_empty());
+    harness.click(Query::name("Over"));
+    assert_eq!(harness.component().clicks, [5]);
 }
 
 #[test]
@@ -202,7 +259,7 @@ fn menus_expose_their_items() {
 }
 
 #[test]
-fn key_requests_from_an_open_popup_do_not_reach_regions_beneath_it() {
+fn requests_from_an_open_popup_do_not_reach_regions_beneath_it() {
     let mut harness = app(|cx| {
         let file = menu(button("File"), [menu_item("New").on_click(cx.message(4))]);
         context_menu(
@@ -218,6 +275,9 @@ fn key_requests_from_an_open_popup_do_not_reach_regions_beneath_it() {
     harness.key(VirtualKey::Enter);
     assert_eq!(focused(&harness), "New");
     harness.key(shift_f10());
+    assert_eq!(menus(&harness).len(), 1);
+    assert_eq!(focused(&harness), "New");
+    harness.right_click(Query::name("New"));
     assert_eq!(menus(&harness).len(), 1);
     assert_eq!(focused(&harness), "New");
 

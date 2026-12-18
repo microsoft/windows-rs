@@ -663,62 +663,79 @@ impl Input {
         }
     }
 
-    /// Opens the innermost context popup whose anchor holds the point, placed at the point. A
-    /// request outside the topmost popup only closes popups, as a press does. A request over a
-    /// list row first focuses the list and selects the row, as a press does, so the menu acts on
-    /// the row under the pointer. A request from the keyboard opens the innermost one holding the
-    /// focused element, placed against it.
+    /// Opens the innermost context popup whose anchor holds the request's target: the element
+    /// under the pointer in the topmost layer, placed at the point, or the focused element,
+    /// placed against it. As `WM_CONTEXTMENU` does, the request passes from the target to its
+    /// containers, so an element drawn over a region but outside it does not open the region's
+    /// menu, and popup content does not reach the popups beneath it. A pointer request outside
+    /// the topmost popup only closes popups, as a press does. One over a list row first focuses
+    /// the list and selects the row, as a press does, so the menu acts on the row.
     fn context_menu(&mut self, point: Option<Vector2>, root: &Node, effects: &mut Effects) {
+        let target = match point {
+            Some(point) => {
+                self.dismiss_outside(point, effects);
+                pointer_target(self.layer(), point, root)
+            }
+            None => self.focused(),
+        };
+        let Some(path) = target.and_then(|id| root.path(id)) else {
+            return;
+        };
+        let path = outward(path);
         if let Some(point) = point {
-            self.dismiss_outside(point, effects);
-            if let Some(Target {
-                id,
-                kind: TargetKind::List(list),
-                ..
-            }) = self.hit(point).cloned()
-                && list.scrollbar_at(point).is_none()
-                && let Some(index) = list.row_at(point)
-                && let Some(key) = list.key(index)
-                && let Some(node) = root.find(id)
-                && node.accepts_pointer()
-            {
-                if node.is_focusable() {
-                    self.set_focus(Some((id, 0)));
-                    self.focus_visible = false;
-                }
-                self.row_press = None;
-                effects.rows.push((id, index, key, false));
-            }
-            if let Some(target) = self.layer().iter().rev().find(|target| {
-                matches!(target.kind, TargetKind::Context) && contains(&target.bounds, point)
-            }) {
-                let at = Rect::new(point.x, point.y, point.x, point.y);
-                effects.context = Some((target.id, at));
-            }
-            return;
+            self.context_row(point, root, effects);
         }
-        let Some(focused) = self.focused().and_then(|id| root.find(id)) else {
-            return;
-        };
-        let Some(path) = root.path(focused.id) else {
-            return;
-        };
-        for pair in path.windows(2).rev() {
-            let (popup, child) = (pair[0], pair[1]);
+        for pair in path.windows(2) {
+            let (child, popup) = (pair[0], pair[1]);
             let NodeKind::Popup(state) = &popup.kind else {
                 continue;
             };
-            // Popups outside the content holding focus are beneath it.
             if popup.children[0].id != child.id {
                 return;
             }
             if state.context && popup.enabled {
-                let bounds = focused.bounds;
-                let at = Rect::new(bounds.left, bounds.top, bounds.left, bounds.bottom);
+                let bounds = path[0].bounds;
+                let at = point.map_or(
+                    Rect::new(bounds.left, bounds.top, bounds.left, bounds.bottom),
+                    |point| Rect::new(point.x, point.y, point.x, point.y),
+                );
                 effects.context = Some((popup.id, at));
                 return;
             }
         }
+    }
+
+    /// Focuses the list under a context request and selects the row at the point, unless an
+    /// element in the row that takes the pointer is under it. Context regions and listeners in
+    /// the row do not take the pointer, so a row's own context menu acts on that row.
+    fn context_row(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+        let Some(Target {
+            id,
+            kind: TargetKind::List(list),
+            ..
+        }) = self.hit(point)
+        else {
+            return;
+        };
+        let id = *id;
+        if list.scrollbar_at(point).is_some() {
+            return;
+        }
+        let Some((index, key)) = list
+            .row_at(point)
+            .and_then(|index| Some((index, list.key(index)?)))
+        else {
+            return;
+        };
+        let Some(node) = root.find(id).filter(|node| node.accepts_pointer()) else {
+            return;
+        };
+        if node.is_focusable() {
+            self.set_focus(Some((id, 0)));
+            self.focus_visible = false;
+        }
+        self.row_press = None;
+        effects.rows.push((id, index, key, false));
     }
 
     /// Performs a request from assistive technology on an element, if it still accepts it.
@@ -944,8 +961,9 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
 }
 
 /// The element a pointer event at `point` targets: the topmost of `targets` that takes the
-/// pointer, scrolls, or has pointer handlers. A popup's layer stands for its content, or for the
-/// popup itself over a modal overlay's scrim, which only the overlay sees.
+/// pointer, scrolls, has pointer handlers, or opens a context menu, which stands for its popup's
+/// anchor. A popup's layer stands for its content, or for the popup itself over a modal overlay's
+/// scrim, which only the overlay sees.
 fn pointer_target(targets: &[Target], point: Vector2, root: &Node) -> Option<NodeId> {
     targets.iter().rev().find_map(|target| match target.kind {
         _ if !contains(&target.bounds, point) => None,
@@ -958,6 +976,7 @@ fn pointer_target(targets: &[Target], point: Vector2, root: &Node) -> Option<Nod
                 popup.id
             })
         }
+        TargetKind::Context => Some(root.find(target.id)?.children.first()?.id),
         TargetKind::Viewport(_) | TargetKind::Listener(_) => Some(target.id),
         _ => target.kind.takes_pointer().then_some(target.id),
     })

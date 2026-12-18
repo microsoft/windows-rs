@@ -142,8 +142,10 @@ Each question about how something should work goes through these steps:
   code lines; `NodeKind` matches in `input/` are 49. The pointer targets the
   topmost element under it that takes the pointer, scrolls, or listens, so a listener's empty area
   is its own. Whether the wheel scrolls beneath an open popup is user-visible and is checked against
-  Windows first; it stays in the top layer until then. Next: context requests, presses from one
-  hit test, and UIA actions.
+  Windows first; it stays in the top layer until then. Context requests walk outward from the same
+  pointer target, or from focus, to the innermost enabled context popup whose anchor holds it, as
+  `WM_CONTEXTMENU` reaches the window under the pointer and then its parents: an element drawn
+  over a region but outside it opens nothing. Next: presses from one hit test, and UIA actions.
 
 ## Decisions
 
