@@ -16,7 +16,8 @@ pub struct MenuItem {
     separator: bool,
 }
 
-/// Creates a menu item showing `text`.
+/// Creates a menu item showing `text`. Assistive technology names the item by its text alone,
+/// not its shortcut.
 pub fn menu_item(text: impl Into<String>) -> MenuItem {
     MenuItem {
         frame: Frame::default(),
@@ -86,7 +87,7 @@ impl MenuItem {
     /// Makes the item open a submenu of `items` beside it, shown with a chevron after its text.
     /// Invoking the item or pressing Right opens the submenu; Left or Escape closes it, and
     /// choosing one of its items closes every menu. The submenu is placed by
-    /// [`Popup::beside`].
+    /// [`Popup::beside`]. Submenus do not open on hover.
     pub fn submenu(mut self, items: impl IntoIterator<Item = Self>) -> Self {
         self.submenu = Some(items.into_iter().collect());
         self
@@ -114,7 +115,11 @@ pub fn context_menu(
 ///
 /// The titles are one Tab stop: Left and Right move between them and Down, Enter, or Space opens
 /// a menu. While a menu is open, Left and Right open the previous or next menu, after any submenu
-/// has declined them, and so does moving the pointer over another title.
+/// has declined them, and so does moving the pointer over another title. Focus moves to the new
+/// title before the old menu closes, so the new menu returns focus to its own title. Hover
+/// switching is the bar's [`Framed::on_pointer_move`] handler, and the keys are its
+/// [`Framed::on_key_press`] handlers, which decline keys from a popup nested in a menu's content,
+/// such as a combo box's.
 pub struct MenuBar {
     frame: Frame,
     menus: Vec<(MenuItem, Vec<MenuItem>)>,
@@ -136,7 +141,9 @@ impl Framed for MenuBar {
 
 impl MenuBar {
     /// Adds a menu of `items` opened from a title: text, or a [`menu_item`] whose text and
-    /// [`Framed`] settings, such as an [access key](Framed::access_key), the title takes.
+    /// [`Framed`] settings, such as an [access key](Framed::access_key), the title takes. The
+    /// title reuses the item builder rather than taking a key argument, so it accepts every
+    /// frame setting an item does.
     pub fn menu(
         mut self,
         title: impl Into<MenuItem>,
@@ -179,11 +186,11 @@ impl From<MenuBar> for Element {
 }
 
 /// Down on a menu bar's title opens its menu. Up does nothing, rather than moving along the bar.
-fn title_keys(press: &mut KeyPress) -> bool {
-    if press.focused_child() != Some(0) {
+fn title_keys(press: &mut Routed<KeyPress>) -> bool {
+    if press.target_child() != Some(0) {
         return false;
     }
-    match press.key() {
+    match press.event().key {
         VirtualKey::Down => press.set_open(true),
         VirtualKey::Up => {}
         _ => return false,
@@ -193,11 +200,11 @@ fn title_keys(press: &mut KeyPress) -> bool {
 
 /// While focus is in an open menu of the bar or its submenus, Left and Right open the previous or
 /// next menu that can take focus, once any submenu has declined them.
-fn bar_keys(press: &mut KeyPress) -> bool {
+fn bar_keys(press: &mut Routed<KeyPress>) -> bool {
     if press.nested_popups() != 1 {
         return false;
     }
-    let step = match press.key() {
+    let step = match press.event().key {
         VirtualKey::Left => press.child_count().saturating_sub(1),
         VirtualKey::Right => 1,
         _ => return false,
@@ -219,7 +226,7 @@ fn bar_keys(press: &mut KeyPress) -> bool {
 
 /// While a menu of the bar is open, moving the pointer over another title that can take focus
 /// opens its menu instead.
-fn bar_move(moved: &mut PointerMove) -> bool {
+fn bar_move(moved: &mut Routed<PointerMove>) -> bool {
     let (Some(open), Some(next)) = (open_menu(moved), moved.target_child()) else {
         return false;
     };
@@ -230,13 +237,13 @@ fn bar_move(moved: &mut PointerMove) -> bool {
     true
 }
 
-fn open_menu(bar: &Routed) -> Option<usize> {
+fn open_menu<E>(bar: &Routed<E>) -> Option<usize> {
     (0..bar.child_count()).find(|&menu| bar.is_child_open(menu) == Some(true))
 }
 
 /// Focus moves to the next title first, so the closing menu does not restore focus and the
 /// opening one returns it there.
-fn switch(bar: &mut Routed, open: usize, next: usize) {
+fn switch<E>(bar: &mut Routed<E>, open: usize, next: usize) {
     bar.focus_child(next);
     bar.set_child_open(open, false);
     bar.set_child_open(next, true);
@@ -245,11 +252,11 @@ fn switch(bar: &mut Routed, open: usize, next: usize) {
 /// The keys of a submenu: Right in its item opens it, and Left closes it, from its content or,
 /// when the content has nothing to focus, from its item. Keys from a popup nested in it are left
 /// alone.
-fn submenu_keys(press: &mut KeyPress) -> bool {
+fn submenu_keys(press: &mut Routed<KeyPress>) -> bool {
     if press.nested_popups() != 0 {
         return false;
     }
-    match (press.key(), press.focused_child()) {
+    match (press.event().key, press.target_child()) {
         (VirtualKey::Right, Some(0)) if press.is_open() == Some(false) => press.set_open(true),
         (VirtualKey::Left, Some(0 | 1)) if press.is_open() == Some(true) => press.set_open(false),
         _ => return false,

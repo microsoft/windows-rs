@@ -85,11 +85,10 @@ impl From<u32> for Key {
 /// [`Framed::on_key_default`], [`Framed::on_wheel`], or [`Framed::on_pointer_move`].
 #[derive(Clone)]
 pub(crate) enum Binding {
-    Shortcut(Shortcut, Callback<()>),
-    Handler(KeyHandler),
-    Default(KeyHandler),
-    Wheel(WheelHandler),
-    Move(MoveHandler),
+    Key(Listener<KeyPress>),
+    KeyDefault(Listener<KeyPress>),
+    Wheel(Listener<Wheel>),
+    Move(Listener<PointerMove>),
 }
 
 /// A description of part of the interface, returned from [`Component::view`].
@@ -524,24 +523,26 @@ pub trait Framed: Sized {
     /// for editing, and a focused element with [`on_set_width`](Self::on_set_width) keeps
     /// Ctrl+Left and Ctrl+Right; Escape closes an open popup first. Held keys repeat. A key that runs a
     /// binding does not also type text, such as the space of Ctrl+Space.
-    fn on_key(mut self, shortcut: impl Into<Shortcut>, callback: Callback<()>) -> Self {
-        self.frame()
-            .bindings
-            .push(Binding::Shortcut(shortcut.into(), callback));
-        self
+    fn on_key(self, shortcut: impl Into<Shortcut>, callback: Callback<()>) -> Self {
+        let shortcut = shortcut.into();
+        self.on_key_press(move |press| {
+            let KeyPress { key, shift, ctrl } = *press.event();
+            shortcut.matches(key, shift, ctrl) && {
+                press.call(&callback, ());
+                true
+            }
+        })
     }
 
     /// Offers keys to `handler` while this element or something inside it has focus, as
     /// [`on_key`](Self::on_key) does, after the elements inside it and before the toolkit's
     /// focus movement and activation keys. The handler returns `true` if it used the key, which
     /// then goes no further, and `false` to pass it on to the elements around this one. It runs
-    /// as the key is handled, so it reads the element's current state through [`KeyPress`] and
+    /// as the key is handled, so it reads the element's current state through [`Routed`] and
     /// makes its requests there; application handlers it calls run afterwards. On one element,
     /// handlers and bindings are tried last first.
-    fn on_key_press(mut self, handler: impl Fn(&mut KeyPress) -> bool + 'static) -> Self {
-        self.frame()
-            .bindings
-            .push(Binding::Handler(Rc::new(handler)));
+    fn on_key_press(mut self, handler: impl Fn(&mut Routed<KeyPress>) -> bool + 'static) -> Self {
+        self.frame().bindings.push(Binding::Key(Rc::new(handler)));
         self
     }
 
@@ -553,22 +554,21 @@ pub trait Framed: Sized {
     /// popup's arrows, are its defaults, after any declared here, so a default around the
     /// element does not take them. Tab comes last. The handler returns `true` if it used the
     /// key, as a key handler does.
-    fn on_key_default(mut self, handler: impl Fn(&mut KeyPress) -> bool + 'static) -> Self {
+    fn on_key_default(mut self, handler: impl Fn(&mut Routed<KeyPress>) -> bool + 'static) -> Self {
         self.frame()
             .bindings
-            .push(Binding::Default(Rc::new(handler)));
+            .push(Binding::KeyDefault(Rc::new(handler)));
         self
     }
 
-    /// Offers wheel rotation and tilt over the element to `handler`, after the lists, scroll
-    /// views, and handlers inside it and before those around it. On a list or scroll view, the
-    /// handler comes before the element's own scrolling, except over a list's scrollbars. The handler returns `true` if
-    /// it used the wheel, which then goes no further, and `false` to pass it on, so a chart that
+    /// Offers wheel rotation and tilt over the element to `handler`, after the handlers inside
+    /// it and before those around it. Every handler on the way out from the element under the
+    /// pointer comes before any list or scroll view scrolls. The handler returns `true` if it
+    /// used the wheel, which then goes no further, and `false` to pass it on, so a chart that
     /// zooms with Ctrl+wheel inside a scroll view leaves the plain wheel to scroll. Like a
-    /// [key handler](Self::on_key_press), it runs as the wheel is handled and calls application
-    /// handlers through [`WheelInput::call`]. On one element, the handler declared last is tried
-    /// first.
-    fn on_wheel(mut self, handler: impl Fn(&mut WheelInput) -> bool + 'static) -> Self {
+    /// [key handler](Self::on_key_press), it runs as the wheel is handled and makes its requests
+    /// through [`Routed`]. On one element, the handler declared last is tried first.
+    fn on_wheel(mut self, handler: impl Fn(&mut Routed<Wheel>) -> bool + 'static) -> Self {
         self.frame().bindings.push(Binding::Wheel(Rc::new(handler)));
         self
     }
@@ -578,9 +578,12 @@ pub trait Framed: Sized {
     /// beneath it are offered only to the elements holding it, so a menu bar can open another
     /// menu as the pointer moves over its title. The handler returns `true` if it used the move,
     /// which then goes no further. Like a [key handler](Self::on_key_press), it reads the
-    /// element's state and makes its requests through [`PointerMove`]. On one element, the
-    /// handler declared last is tried first.
-    fn on_pointer_move(mut self, handler: impl Fn(&mut PointerMove) -> bool + 'static) -> Self {
+    /// element's state and makes its requests through [`Routed`]. On one element, the handler
+    /// declared last is tried first.
+    fn on_pointer_move(
+        mut self,
+        handler: impl Fn(&mut Routed<PointerMove>) -> bool + 'static,
+    ) -> Self {
         self.frame().bindings.push(Binding::Move(Rc::new(handler)));
         self
     }
@@ -599,13 +602,27 @@ pub trait Framed: Sized {
     /// least partly visible in the topmost popup, or in the window when none is open, take their
     /// keys; the first in tree order takes a key that several share. Letters are matched without
     /// regard to case. Other characters are ignored.
+    ///
+    /// The keys work as WinUI's KeyTips. In access key mode, letters and digits are not typed, an
+    /// unmatched key is ignored, and a key held down acts once. A popup's key clicks its anchor,
+    /// and a key on another container only moves focus, so a composite puts its key on its
+    /// pressable part. If invoking opens a popup, the mode continues in it, so Alt, F, N picks
+    /// File > New; otherwise it ends. Escape closes the top popup and keeps the mode, then ends
+    /// it; a press, losing focus, or any other key that is not a modifier ends it. Releasing
+    /// another key, the wheel, or a press while Alt is down cancels the tap. Keys typed before a
+    /// frame is drawn act on the layout the earlier keys produced. Keys match virtual keys, not
+    /// characters. An application's F10 binding wins over the mode, while Alt+key never reaches
+    /// bindings. AltGr arrives as Ctrl+Alt and is not an access key. Assistive technology reads
+    /// the key as `Alt+F` on elements with a role. Tapping Alt or F10 does not open the system
+    /// menu, while Alt+Space and Alt+F4 keep their system behavior.
     fn access_key(mut self, key: char) -> Self {
         self.frame().access_key = (key.is_ascii_alphanumeric()).then(|| key.to_ascii_uppercase());
         self
     }
 
     /// Sets where the element's [access key](Framed::access_key) tip is shown. The default is
-    /// below the element.
+    /// below the element; menu items show theirs to the left. A tip is drawn at the caption size,
+    /// or the body size if the theme's caption size is invalid.
     fn key_tip(mut self, placement: KeyTipPlacement) -> Self {
         self.frame().key_tip = Some(placement);
         self
@@ -645,7 +662,8 @@ pub trait Framed: Sized {
 
     /// Makes the element a live region: assistive technology reads it when it appears and when its
     /// name changes, without focus moving to it, as for a status message or an error. Only exposed
-    /// elements, those with a role, are read; a label's name is its text.
+    /// elements, those with a role, are read; a label's name is its text. A region in a window's
+    /// first snapshot is not announced, and there is no way to announce text without declaring it.
     fn live(mut self, live: Politeness) -> Self {
         self.frame().access.get_or_insert_default().live = Some(live);
         self
@@ -678,7 +696,8 @@ pub trait Framed: Sized {
     /// the width and declares it. While the element has focus, Ctrl+Left and Ctrl+Right ask for
     /// 20 DIPs less or more than its laid-out width, and with Shift held 5. Assistive technology
     /// resizes it through the Transform pattern. The width is not limited; the application
-    /// applies its own minimum.
+    /// applies its own minimum. Ctrl with the arrows needs no resize mode and leaves plain Left
+    /// and Right to the lists that scroll with them.
     fn on_set_width(mut self, callback: Callback<f32>) -> Self {
         self.frame().access.get_or_insert_default().on_set_width = Some(callback);
         self
@@ -773,6 +792,10 @@ impl Stack {
     /// The shadow is painted beneath the stack and shows through a translucent fill. It does not
     /// change layout or input and is clipped like the stack, except that a popup's shadow falls
     /// outside the popup.
+    ///
+    /// The shadow follows Fluent 2: a key shadow offset down by half the elevation and blurred
+    /// by half of it, and an ambient shadow blurred by 1, or 4 from elevation 28. Both are
+    /// transparent in high contrast.
     pub fn elevation(mut self, elevation: f32) -> Self {
         self.data.props.elevation = extent(elevation);
         self
@@ -824,6 +847,9 @@ impl Stack {
     ///
     /// Like [`on_click`](Self::on_click), a drag handler makes the stack take keyboard focus,
     /// unless it is not [`focusable`](Self::focusable).
+    ///
+    /// Drops are the application's: it turns the release position into a target from its own
+    /// model. The toolkit has no drop targets, and drags stay within a window.
     pub fn on_drag(mut self, callback: Callback<Drag>) -> Self {
         self.data.props.on_drag = Some(callback);
         self
@@ -863,7 +889,8 @@ impl Stack {
     /// Sets whether the stack takes keyboard focus. By default a stack with a click or drag
     /// handler does and others do not. With `false`, an interactive stack is pointer-only, such
     /// as a handle for resizing what the keyboard reaches another way: pressing it leaves focus
-    /// where it is, and it is not exposed to accessibility clients. With `true`, any stack is a
+    /// where it is, and it has no accessibility role unless it declares one with
+    /// [`role`](Framed::role), as a spin button declares a button. With `true`, any stack is a
     /// Tab stop, so its [`on_key`](Framed::on_key) bindings serve a control drawn with a canvas
     /// or drawing, such as a chart that zooms with the keyboard.
     pub fn focusable(mut self, focusable: bool) -> Self {
@@ -1149,7 +1176,9 @@ impl Label {
         self
     }
 
-    /// Appends text with its own style. Unstyled parts of the span use the label's style.
+    /// Appends text with its own style. Unstyled parts of the span use the label's style. Fonts
+    /// and decorations are applied when the text is shaped; colors resolve when it is painted, so
+    /// a change of color alone, or of theme, does not shape the label again.
     pub fn span(mut self, span: impl Into<Span>) -> Self {
         let mut span = span.into();
         let start = self.data.text.len();
@@ -1192,7 +1221,9 @@ pub fn span(text: impl Into<String>) -> Span {
 
 impl Span {
     /// Makes the span a link: underlined, in the accent text color unless it sets its own, and
-    /// a Tab stop that Enter or a click invokes.
+    /// a Tab stop that Enter or a click invokes. Only the link's own lines of text take the
+    /// pointer, not the rest of the label, and a press invokes it only when released over the
+    /// same link.
     pub fn on_click(mut self, callback: Callback<()>) -> Self {
         self.on_click = Some(callback);
         self.run.underline = true;
@@ -1265,8 +1296,9 @@ impl From<String> for Element {
 /// Shows an image. Created with [`image`].
 ///
 /// By default the image is its own size in device-independent pixels, scaled down to fit the
-/// width it is given. Setting only the width or the height keeps its aspect ratio. Within its
-/// bounds, it is placed as [`stretch`](Self::stretch) says.
+/// width it is given, never up. Setting only the width or the height keeps its aspect ratio.
+/// Within its bounds, it is placed as [`stretch`](Self::stretch) says, on device pixels, and
+/// clipped where it overflows them.
 ///
 /// An image is decorative to assistive technology unless it has a [name](Framed::name) or a
 /// [tooltip](Framed::tooltip).
@@ -1338,7 +1370,8 @@ impl From<Drawing> for Element {
 /// Scrolls its content vertically, and horizontally if asked. Created with [`scroll_view`].
 ///
 /// The content is as tall as it asks to be and as wide as the view. Moving keyboard focus to an
-/// element that is out of view scrolls it into view.
+/// element that is out of view scrolls it into view. The wheel scrolls the innermost view under
+/// the pointer, and an outer one once the inner one has reached its end.
 pub struct ScrollView {
     frame: Frame,
     child: Element,
@@ -1432,6 +1465,12 @@ impl Popup {
     /// Opens the popup on a context request anywhere in the anchor: a secondary click, Shift+F10,
     /// or the Menu key, rather than when something in the anchor is invoked. The content is
     /// placed at the pointer, or at the focused element for a key.
+    ///
+    /// A pointer request opens the innermost enabled context region under the pointer; over a
+    /// list row it first focuses the list and selects the row, as Explorer does. A request
+    /// outside an open popup only closes it, as a press does. A key request opens the innermost
+    /// region holding focus, unless focus is in a popup's content. The anchor does not report
+    /// expanding and collapsing to assistive technology.
     pub fn context(mut self) -> Self {
         self.data.context = true;
         self
@@ -1439,7 +1478,9 @@ impl Popup {
 
     /// Places the content beside the anchor, as for a submenu: to its right, or to its left when
     /// there is more room there, with the tops aligned within the window. It changes placement
-    /// only: a submenu's Right and Left keys come from [`MenuItem::submenu`].
+    /// only: a submenu's Right and Left keys come from [`MenuItem::submenu`]. Only the innermost
+    /// popup around an anchor responds to it, so invoking a submenu's item in a menu toggles only
+    /// the submenu, and a press on the menu closes only the submenu.
     pub fn beside(mut self) -> Self {
         self.data.side = true;
         self
@@ -1452,8 +1493,9 @@ impl Popup {
     /// close it. Invoking an element in its content does not ask to close it or the popups
     /// around it, so a calendar can change months and close once a day is chosen. Declaring it
     /// open moves focus into its content, and declaring it closed returns focus from there, as
-    /// when input opens and closes it. While a modal overlay is shown, only popups inside it
-    /// open.
+    /// when input opens and closes it. A [focus request](Context::focus) made in the update that
+    /// opens it wins over focusing its first item. While a modal overlay is shown, only popups
+    /// inside it open.
     pub fn open(mut self, open: bool, on_open: Callback<bool>) -> Self {
         self.data.open = Some((open, on_open));
         self
@@ -1478,11 +1520,12 @@ impl From<Popup> for Element {
 /// declared. Created with [`modal`].
 ///
 /// A modal overlay takes no space where it is declared, and it closes only when the view stops
-/// declaring it. While it is shown, input outside it does nothing and key bindings outside it do
-/// not apply. Focus moves to its first focusable element when it appears, Tab and the arrow keys
-/// stay inside it, and focus returns to where it was when it is removed. Escape invokes
-/// [`on_dismiss`](Self::on_dismiss). Modal overlays declared later are drawn over earlier ones,
-/// and opening one closes the popups outside it.
+/// declaring it. While it is shown, input and assistive technology requests outside it do nothing
+/// and key bindings outside it do not apply. Focus moves to its first focusable element when it
+/// appears, Tab and the arrow keys stay inside it, and focus returns to where it was when it is
+/// removed. Escape invokes [`on_dismiss`](Self::on_dismiss). Modal overlays declared later are
+/// drawn over earlier ones, and opening one closes the popups outside it. The scrim is
+/// transparent in high contrast.
 ///
 /// The content is measured against the window width and centered at its desired size, limited to
 /// the window; a `Fill` length fills the window. The key identifies the overlay; other frame
@@ -1545,6 +1588,13 @@ impl From<Modal> for Element {
 /// A window around the content of a view. Only the root of a view can be a window or a set of
 /// [`windows`]. Without one, the view has one window with the [`Application`] title, and closing
 /// it ends the application.
+///
+/// Every window shares the component, its tasks, and the theme, and has its own focus, popups,
+/// and modal overlays. A [focus request](Context::focus) moves focus in the window holding the
+/// element without activating it. Removing a window's declaration drops its content at once, so
+/// input the native window receives before it is destroyed does nothing. A window destroyed by
+/// other code ends the application. The size limits, buttons, title, and `always_on_top` follow
+/// each declaration, while the size and placement apply only when the window is created.
 pub struct Window {
     data: WindowData,
 }
@@ -1612,7 +1662,9 @@ impl Window {
 
     /// Sets the largest client width in device-independent pixels the user can size or maximize
     /// the window to. Changes apply to the open window, which shrinks if it is larger. A minimum
-    /// width wins over it. NaN is treated as no limit.
+    /// width wins over it. NaN is treated as no limit. A maximized or minimized window fits new
+    /// limits when it is restored. Maximizing keeps a maximum in its dimension and fills the
+    /// other, as the system clamps to the maximum track size.
     pub fn max_width(mut self, width: f32) -> Self {
         self.data.style.max.x = limit(width);
         self
@@ -1739,11 +1791,11 @@ impl From<List> for Element {
         // Defaults declared on the list are tried before the tree's keys.
         if value.data.tree.is_some() {
             let on_expand = value.data.on_expand.clone();
-            let handler = move |press: &mut KeyPress| tree_keys(press, on_expand.as_ref());
+            let handler = move |press: &mut Routed<KeyPress>| tree_keys(press, on_expand.as_ref());
             value
                 .frame
                 .bindings
-                .insert(0, Binding::Default(Rc::new(handler)));
+                .insert(0, Binding::KeyDefault(Rc::new(handler)));
         }
         value.frame.build(Kind::List(value.data))
     }
@@ -1788,6 +1840,17 @@ impl<C: Component> ViewContext<C> {
 /// it differs, so the application can accept, normalize, or reject an edit by what it declares.
 /// The caret, selection, undo history, and IME composition belong to the field, or to a
 /// [`TextSession`] declared with [`session`](Self::session).
+///
+/// A rejected edit restores the text and caret and drops its undo step. A value the application
+/// changes after an edit, undo, or redo joins the last undo step and the next redo step, so the
+/// history stays consistent with the text. Undo steps record the replacements and the selection
+/// to restore, not copies of the text, and consecutive typing extends the last step.
+///
+/// A double press selects a word (a run of whitespace or of other characters, as Ctrl+Left and
+/// Ctrl+Right move, never crossing a newline) and a triple press the line without its newline;
+/// dragging or Shift+pressing then extends by that unit. A field without focus still shows a
+/// selection, in the inactive selection colors, so a find bar's match stays visible. Offsets are
+/// UTF-8 byte offsets, and the IME composes inline.
 pub struct TextField {
     frame: Frame,
     data: TextFieldData,
@@ -1814,7 +1877,14 @@ pub fn text_field(value: impl Into<Rope>) -> TextField {
 
 /// Creates a multi-line text field displaying `value`. Its text wraps to its width unless
 /// [`wrap`](TextField::wrap) turns that off, Enter inserts a newline, and it grows with its
-/// lines; place it in a [`scroll_view`] to limit its height.
+/// lines, showing at least three; place it in a [`scroll_view`] to limit its height.
+///
+/// Paste and assistive technology's SetValue turn CRLF and CR into `\n`; a single-line field
+/// takes only the first line. Up and Down keep the caret's column, Home and End go to the ends of
+/// the visual line, and Page Up and Page Down move the caret by the visible height of the
+/// enclosing scroll view and scroll it by as much. Edits scroll the caret into view through the
+/// enclosing scroll views. Trailing spaces hang past the wrap width, as DirectWrite lays them
+/// out.
 pub fn text_area(value: impl Into<Rope>) -> TextField {
     let mut field = text_field(value);
     field.data.multiline = true;
@@ -1845,7 +1915,7 @@ impl TextField {
     /// [`Context::replace_text`] request changes it, including its direction: the caret of a
     /// selection made backward comes before its anchor. A declaration that changes the text,
     /// such as one that rejects an edit or shortens the text, does not report the selection it
-    /// moves.
+    /// moves. The selection is reported at most once per batch of input, and only if it changed.
     pub fn on_select(mut self, callback: Callback<TextSelection>) -> Self {
         self.data.on_select = Some(callback);
         self
@@ -1854,7 +1924,8 @@ impl TextField {
     /// Whether a [`text_area`] wraps its lines to its width, which it does by default. Without
     /// wrapping it is as wide as its longest line, and at least as wide as it is arranged; place
     /// it in a [`scroll_view`] that scrolls [horizontally](ScrollView::horizontal) to keep its
-    /// caret in view. A single-line field does not wrap either way.
+    /// caret in view. A single-line field does not wrap either way. The width covers only the
+    /// measured text, so it can grow as a large document finishes measuring.
     pub fn wrap(mut self, wrap: bool) -> Self {
         self.data.wrap = wrap;
         self
@@ -1863,7 +1934,9 @@ impl TextField {
     /// Makes the field a single-line password box, as WinUI's `PasswordBox`: it shows a bullet
     /// for each character, word moves go to the start or end, copy and cut do nothing, the IME
     /// is off, and assistive technology reads the masks and is told the field holds a password.
-    /// Paste and typing still edit it as usual.
+    /// Paste and typing still edit it as usual. It shares every editing path with other fields,
+    /// and assistive technology's text ranges are in mask offsets, as browsers expose password
+    /// inputs.
     pub fn password(mut self) -> Self {
         self.data.password = true;
         self.data.multiline = false;

@@ -85,7 +85,7 @@ impl Shortcut {
         }
     }
 
-    fn matches(&self, key: VirtualKey, shift: bool, ctrl: bool) -> bool {
+    pub(crate) fn matches(&self, key: VirtualKey, shift: bool, ctrl: bool) -> bool {
         !matches!(key, VirtualKey::Other | VirtualKey::Modifier)
             && (self.key, self.shift, self.ctrl) == (key, shift, ctrl)
     }
@@ -123,11 +123,27 @@ struct Stroke {
     repeat: bool,
 }
 
+impl Stroke {
+    fn press(self) -> KeyPress {
+        KeyPress {
+            key: self.key,
+            shift: self.shift,
+            ctrl: self.ctrl,
+        }
+    }
+}
+
 impl Input {
     /// Routes a key press. Each stage either uses the key or passes it to the next: Escape for a
     /// pointer drag, access keys, Escape for the topmost popup or modal, the focused field's
     /// editing keys, resizing, key bindings and handlers from focus outward, F10, defaults from
     /// focus outward (declared, then each element's own keys), and finally Tab.
+    ///
+    /// Bindings and defaults walk one path (`Node::path`) from the focused node, or without focus
+    /// from the topmost popup or modal, to the innermost modal. As in the DOM, every listener
+    /// precedes every default action, so an application takes a control's key by binding it
+    /// anywhere around the control, and an inner default comes before an outer one, so a default
+    /// around a list does not take its arrows.
     pub(super) fn key_down(
         &mut self,
         key: VirtualKey,
@@ -249,40 +265,14 @@ impl Input {
     }
 
     /// The nodes a key passes from the focused node outward, or without focus from the topmost
-    /// popup or modal overlay or the root, ending at the innermost modal overlay, which hides the
-    /// nodes outside it.
+    /// popup or modal overlay or the root, ending at the innermost modal overlay.
     fn key_path<'a>(&self, root: &'a Node) -> Vec<&'a Node> {
-        let mut path = self
-            .focused()
-            .or_else(|| root.top_popup().map(|(id, _)| id))
-            .and_then(|id| root.path(id))
-            .unwrap_or_else(|| vec![root]);
-        path.reverse();
-        if let Some(modal) = path.iter().position(|node| node.is_modal()) {
-            path.truncate(modal + 1);
-        }
-        path
-    }
-
-    /// Offers a key to a handler on `node`, applying its requests if it uses the key.
-    fn offer(
-        &mut self,
-        handler: &KeyHandler,
-        stroke: Stroke,
-        node: &Node,
-        root: &Node,
-        effects: &mut Effects,
-    ) -> bool {
-        let mut press = KeyPress::new(
-            (stroke.key, stroke.shift, stroke.ctrl),
-            node,
-            self.focused(),
-        );
-        if !handler(&mut press) {
-            return false;
-        }
-        self.apply(press.into_requests(), root, effects);
-        true
+        outward(
+            self.focused()
+                .or_else(|| root.top_popup().map(|(id, _)| id))
+                .and_then(|id| root.path(id))
+                .unwrap_or_else(|| vec![root]),
+        )
     }
 
     /// Records that a binding or default used the key, so its text is not typed. The user is
@@ -297,27 +287,20 @@ impl Input {
     /// Bindings and handlers on the focused node come first, then on each node containing it.
     /// On one node, the binding declared last is tried first.
     fn bound(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
-        let Stroke {
-            key, shift, ctrl, ..
-        } = stroke;
-        for node in self.key_path(root) {
-            if !node.enabled {
-                continue;
-            }
-            for binding in node.bindings.iter().rev() {
-                match binding {
-                    Binding::Shortcut(shortcut, callback) if shortcut.matches(key, shift, ctrl) => {
-                        let callback = callback.clone();
-                        effects.calls.push(Box::new(move || callback.call(())));
-                    }
-                    Binding::Handler(handler)
-                        if self.offer(handler, stroke, node, root, effects) => {}
-                    _ => continue,
-                }
-                return self.used();
-            }
-        }
-        false
+        let path = self.key_path(root);
+        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
+            Binding::Key(listener) => Some(listener),
+            _ => None,
+        };
+        let press = stroke.press();
+        self.route(
+            &path,
+            select,
+            |_, _| Some(press),
+            root,
+            effects,
+            |_, _, _| false,
+        ) && self.used()
     }
 
     /// Defaults come after every binding, from the focused node outward: those declared on a
@@ -333,31 +316,29 @@ impl Input {
             .first()
             .filter(|node| Some(node.id) == focused)
             .and_then(|_| roving_group(path.iter().copied()));
-        for &node in &path {
-            if !node.enabled {
-                continue;
-            }
-            for binding in node.bindings.iter().rev() {
-                if let Binding::Default(handler) = binding
-                    && self.offer(handler, stroke, node, root, effects)
-                {
-                    return self.used();
-                }
-            }
-            if Some(node.id) == focused && self.own_key(stroke, node, root, effects) {
-                return true;
-            }
-            if let Some((group, roving)) = group
-                && group.id == node.id
-                && self.rove(stroke, path[0], node, roving, root, effects)
-            {
-                return true;
-            }
-            if self.popup_key(stroke, node, root) {
-                return true;
-            }
-        }
-        false
+        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
+            Binding::KeyDefault(listener) => Some(listener),
+            _ => None,
+        };
+        let mut own = false;
+        let used = self.route(
+            &path,
+            select,
+            |_, _| Some(stroke.press()),
+            root,
+            effects,
+            |input, node, effects| {
+                own = node.enabled
+                    && (Some(node.id) == focused && input.own_key(stroke, node, root, effects)
+                        || group.is_some_and(|(group, roving)| {
+                            group.id == node.id
+                                && input.rove(stroke, path[0], node, roving, root, effects)
+                        })
+                        || input.popup_key(stroke, node, root));
+                own
+            },
+        );
+        used && (own || self.used())
     }
 
     /// The keys of the focused element: Enter and Space press a pressable element, Enter

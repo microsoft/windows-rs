@@ -1,17 +1,21 @@
 //! The keys of a tree list. Nothing here uses crate internals, so the file also compiles outside
 //! the crate (`tests/controls.rs`), as an application's key handler would.
 
-use crate::{Callback, KeyPress, VirtualKey};
+use crate::{Callback, KeyPress, Routed, VirtualKey};
 
 /// The keys of a [`List::tree`] with focus. Right expands the selected row, or selects its first
 /// child if it is expanded. Left collapses it, or selects its parent: the nearest row before it
 /// with a smaller depth. Both are used even when they change nothing, so they never scroll the
 /// list horizontally. Ctrl+Left and Ctrl+Right are left to scroll it, as in a Win32 tree view.
-pub(crate) fn tree_keys(press: &mut KeyPress, on_expand: Option<&Callback<(usize, bool)>>) -> bool {
-    if press.ctrl() {
+pub(crate) fn tree_keys(
+    press: &mut Routed<KeyPress>,
+    on_expand: Option<&Callback<(usize, bool)>>,
+) -> bool {
+    let KeyPress { key, ctrl, .. } = *press.event();
+    if ctrl {
         return false;
     }
-    let right = match press.key() {
+    let right = match key {
         VirtualKey::Right => true,
         VirtualKey::Left => false,
         _ => return false,

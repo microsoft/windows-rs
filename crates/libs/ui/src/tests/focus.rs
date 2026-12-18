@@ -547,10 +547,10 @@ impl Component for Presses {
         let buttons = column()
             .child(button("A").on_click(cx.message("a")))
             .child(button("B").on_click(cx.message("b")))
-            .on_key_press(move |press| match press.key() {
+            .on_key_press(move |press| match press.event().key {
                 // The requests apply once, in order.
                 VirtualKey::Function(3) => {
-                    let next = 1 - press.focused_child().unwrap();
+                    let next = 1 - press.target_child().unwrap();
                     press.focus_child(next);
                     press.call(&inner, ());
                     true
@@ -568,11 +568,12 @@ impl Component for Presses {
         row()
             .child(buttons)
             .on_key_press(move |press| {
-                if press.key() != VirtualKey::Function(4) && press.key() != VirtualKey::Function(5)
+                if press.event().key != VirtualKey::Function(4)
+                    && press.event().key != VirtualKey::Function(5)
                 {
                     return false;
                 }
-                assert_eq!(press.focused_child(), Some(0));
+                assert_eq!(press.target_child(), Some(0));
                 assert!(!press.has_focus());
                 press.call(&outer, ());
                 true
@@ -832,9 +833,9 @@ impl Component for Defaults {
         column()
             .on_key(VirtualKey::Right, cx.message(Ok("bound")))
             .on_key_default(move |press| {
-                let space = press.key() == VirtualKey::Space && press.ctrl();
+                let space = press.event().key == VirtualKey::Space && press.event().ctrl;
                 let claimed = matches!(
-                    press.key(),
+                    press.event().key,
                     VirtualKey::Function(2 | 3) | VirtualKey::Down | VirtualKey::Left
                 );
                 if !space && !claimed {
@@ -847,7 +848,7 @@ impl Component for Defaults {
                 row()
                     .roving(Roving::Focus)
                     .on_key_default(move |press| {
-                        if press.key() != VirtualKey::Function(2) {
+                        if press.event().key != VirtualKey::Function(2) {
                             return false;
                         }
                         press.call(&inner, ());
@@ -966,7 +967,7 @@ impl Component for Owned {
         column()
             .on_key(VirtualKey::Function(2), cx.message("replace".to_string()))
             .on_key_default(move |press| {
-                let key = press.key();
+                let key = press.event().key;
                 if !matches!(
                     key,
                     VirtualKey::Enter
@@ -993,7 +994,7 @@ impl Component for Owned {
                     .on_select(cx.callback(|index| format!("select {index}")))
                     .on_invoke(cx.callback(|index| format!("invoke {index}")))
                     .on_key_default(move |press| {
-                        if press.key() != VirtualKey::End {
+                        if press.event().key != VirtualKey::End {
                             return false;
                         }
                         press.call(&own, ());
@@ -1094,7 +1095,7 @@ impl Component for Layers {
         let outer = cx.message("outer");
         column()
             .on_key_default(move |press| {
-                if press.key() != VirtualKey::Left {
+                if press.event().key != VirtualKey::Left {
                     return false;
                 }
                 press.call(&outer, ());
@@ -1173,7 +1174,7 @@ impl Component for Nesting {
                 .into()
         })
         .on_key_press(move |press| {
-            if press.key() == VirtualKey::Letter(b'Q') {
+            if press.event().key == VirtualKey::Letter(b'Q') {
                 seen.borrow_mut().push(press.nested_popups());
             }
             false

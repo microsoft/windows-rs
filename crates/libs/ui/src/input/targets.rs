@@ -147,11 +147,9 @@ pub(crate) enum TargetKind {
         key: char,
         placement: KeyTipPlacement,
     },
-    /// An element with wheel handlers, with its bounds before clipping. It takes only the wheel.
-    Wheel(Rect),
-    /// An element with move handlers. Moves are routed through the tree, not by bounds, so this
-    /// only records that a frame has handlers to offer them to.
-    Move,
+    /// An element with wheel or move handlers, with its bounds before clipping. Pointer events
+    /// over it target it, but it takes no presses.
+    Listener(Rect),
 }
 
 impl TargetKind {
@@ -165,8 +163,7 @@ impl TargetKind {
                 | Self::Context
                 | Self::AccessKey { .. }
                 | Self::Hover(_)
-                | Self::Wheel(_)
-                | Self::Move
+                | Self::Listener(_)
         )
     }
 }
@@ -240,19 +237,9 @@ pub(crate) fn collect_targets(
         && node
             .bindings
             .iter()
-            .any(|binding| matches!(binding, Binding::Move(_)))
+            .any(|binding| matches!(binding, Binding::Wheel(_) | Binding::Move(_)))
     {
-        push(bounds, TargetKind::Move);
-    }
-    let wheel = node.enabled
-        && node
-            .bindings
-            .iter()
-            .any(|binding| matches!(binding, Binding::Wheel(_)));
-    // A list or scroll view offers the wheel to its handlers before it scrolls, so their targets
-    // follow its own.
-    if wheel && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) {
-        push(bounds, TargetKind::Wheel(node.bounds));
+        push(bounds, TargetKind::Listener(node.bounds));
     }
     match &node.kind {
         _ if node.is_pressable() => push(bounds, TargetKind::Pressable(node.bounds)),
@@ -283,10 +270,10 @@ pub(crate) fn collect_targets(
             }
         }
         NodeKind::List(list) => {
-            return collect_list(node, list, bounds, wheel, targets, scale, row);
+            return collect_list(node, list, bounds, targets, scale, row);
         }
         NodeKind::Scroll(scroll) => {
-            return collect_scroll(node, scroll, bounds, wheel, targets, scale, row);
+            return collect_scroll(node, scroll, bounds, targets, scale, row);
         }
         NodeKind::Popup(state) => {
             if node.enabled && state.context {
@@ -329,7 +316,6 @@ fn collect_list(
     node: &Node,
     list: &ListState,
     bounds: Rect,
-    wheel: bool,
     targets: &mut Vec<Target>,
     scale: f32,
     row: Option<(NodeId, usize)>,
@@ -364,9 +350,6 @@ fn collect_list(
     } else {
         push(bounds, TargetKind::Viewport(target.scroll(Axis::Vertical)));
     }
-    if wheel {
-        push(bounds, TargetKind::Wheel(node.bounds));
-    }
     if let Some(header) = header {
         let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
         collect_targets(header, intersect(band, bounds), targets, scale, row);
@@ -397,7 +380,6 @@ fn collect_scroll(
     node: &Node,
     scroll: &ScrollState,
     bounds: Rect,
-    wheel: bool,
     targets: &mut Vec<Target>,
     scale: f32,
     row: Option<(NodeId, usize)>,
@@ -418,9 +400,6 @@ fn collect_scroll(
         scrollbar: scroll.scrollbar(),
     };
     push(bounds, TargetKind::Viewport(target));
-    if wheel {
-        push(bounds, TargetKind::Wheel(node.bounds));
-    }
     // The horizontal scrollbar's target covers the content under the viewport.
     collect_targets(&node.children[0], bounds, targets, scale, row);
     let target_x = ScrollTarget {

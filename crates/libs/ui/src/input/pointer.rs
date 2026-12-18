@@ -1,6 +1,7 @@
 use super::*;
 
-/// The pointer's shape, which a stack can set with [`Stack::cursor`].
+/// The pointer's shape, which a stack can set with [`Stack::cursor`]. Elsewhere the pointer is an
+/// I-beam over text fields, a hand over links, and an arrow over everything else.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cursor {
     Arrow,
@@ -58,7 +59,9 @@ pub enum HoverPhase {
     /// The pointer is over the stack, or the stack moved under it.
     Move,
     /// The pointer left the stack, the window, or the window or popup the stack is in, or the
-    /// stack was disabled. The position is the last one reported.
+    /// stack was disabled, removed, or declared without a hover handler, so state kept from
+    /// hovering does not go stale. The position is the last one reported, and the stack's last
+    /// handler is told.
     Leave,
 }
 
@@ -93,7 +96,7 @@ pub enum WheelAmount {
     Pages(f32),
 }
 
-/// Wheel input over an element, offered to its [`Framed::on_wheel`] handlers, with the pointer's
+/// Wheel input over an element, offered to its [wheel handler](Framed::on_wheel), with the pointer's
 /// position relative to the element as last presented.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wheel {
@@ -109,86 +112,8 @@ pub struct Wheel {
     pub amount: WheelAmount,
     /// Whether the wheel was tilted or rotated with Shift held, which scrolls horizontally.
     pub horizontal: bool,
-}
-
-/// Handles wheel input offered to an element with [`Framed::on_wheel`], returning whether it
-/// used it.
-pub(crate) type WheelHandler = Rc<dyn Fn(&mut WheelInput) -> bool>;
-
-/// Wheel input offered to an element's [wheel handler](Framed::on_wheel), and the calls the
-/// handler makes, which run once it returns `true` and are dropped if it returns `false`.
-pub struct WheelInput {
-    wheel: Wheel,
-    ctrl: bool,
-    requests: Vec<Request>,
-}
-
-impl WheelInput {
-    /// The wheel's movement and the pointer's position over the element.
-    pub fn wheel(&self) -> Wheel {
-        self.wheel
-    }
-
     /// Whether Ctrl is held.
-    pub fn ctrl(&self) -> bool {
-        self.ctrl
-    }
-
-    /// Calls `callback` with `value` once input handling is done, as the toolkit calls handlers.
-    pub fn call<T: 'static>(&mut self, callback: &Callback<T>, value: T) {
-        let callback = callback.clone();
-        self.requests
-            .push(Request::Call(Box::new(move || callback.call(value))));
-    }
-}
-
-/// Handles pointer moves offered to an element with [`Framed::on_pointer_move`], returning
-/// whether it used the move.
-pub(crate) type MoveHandler = Rc<dyn Fn(&mut PointerMove) -> bool>;
-
-/// A pointer move offered to an element's [move handler](Framed::on_pointer_move). The
-/// element's state and the requests the handler makes are those of [`Routed`].
-pub struct PointerMove<'a> {
-    child: Option<usize>,
-    routed: Routed<'a>,
-}
-
-impl PointerMove<'_> {
-    /// The number of the child holding the move's target: the element under the pointer or,
-    /// during a press, the element pressed.
-    pub fn target_child(&self) -> Option<usize> {
-        self.child
-    }
-}
-
-impl<'a> Deref for PointerMove<'a> {
-    type Target = Routed<'a>;
-
-    fn deref(&self) -> &Routed<'a> {
-        &self.routed
-    }
-}
-
-impl DerefMut for PointerMove<'_> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.routed
-    }
-}
-
-/// Offers the wheel to an element's handlers, last declared first, and returns the requests of
-/// the one that used it.
-pub(super) fn wheel_element(node: &Node, wheel: Wheel, ctrl: bool) -> Option<Vec<Request>> {
-    node.bindings.iter().rev().find_map(|binding| {
-        let Binding::Wheel(handler) = binding else {
-            return None;
-        };
-        let mut input = WheelInput {
-            wheel,
-            ctrl,
-            requests: Vec::new(),
-        };
-        handler(&mut input).then_some(input.requests)
-    })
+    pub ctrl: bool,
 }
 
 /// Where a drag started: the press position, the stack's bounds then, the press count, and how
@@ -483,64 +408,126 @@ impl Input {
     }
 
     /// Offers a move to the move handlers from its target outward: the element pressed during a
-    /// press, by pointer or key, or else the topmost element under the pointer in any layer. Beneath the topmost
-    /// popup, only the elements holding it are offered the move, so a menu bar sees the pointer
-    /// over its other titles while one of its menus is open. A modal overlay hides the elements
-    /// outside it.
+    /// press, by pointer or key, or else the element under the pointer in any layer. Beneath the
+    /// topmost popup, only the elements holding it are offered the move, so a menu bar sees the
+    /// pointer over its other titles while one of its menus is open.
     fn offer_move(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
         if !self
             .submitted
             .iter()
-            .any(|target| matches!(target.kind, TargetKind::Move))
+            .any(|target| matches!(target.kind, TargetKind::Listener(_)))
         {
             return;
         }
         let target = match self.pressed {
             Some(press) => Some(press.id()),
-            None => self
-                .submitted
-                .iter()
-                .rev()
-                .find_map(|target| match target.kind {
-                    _ if !contains(&target.bounds, point) => None,
-                    TargetKind::Layer => Some(root.find(target.id)?.popup_content()?.id),
-                    _ => target.kind.takes_pointer().then_some(target.id),
-                }),
+            None => pointer_target(&self.submitted, point, root),
         };
         let Some(path) = target.and_then(|id| root.path(id)) else {
             return;
         };
-        let len = match root.top_popup() {
-            Some((top, content)) if !path.iter().any(|node| node.id == content.id) => {
-                let top = root.path(top).unwrap_or_default();
-                let shared = path.iter().zip(&top);
-                shared.take_while(|(node, top)| node.id == top.id).count()
-            }
-            _ => path.len(),
+        let owners = root.top_popup().and_then(|(top, content)| {
+            let beneath = !path.iter().any(|node| node.id == content.id);
+            beneath.then(|| root.path(top).unwrap_or_default())
+        });
+        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
+            Binding::Move(listener) => Some(listener),
+            _ => None,
         };
-        for (index, node) in path[..len].iter().enumerate().rev() {
-            if node.enabled {
-                let child = path
-                    .get(index + 1)
-                    .and_then(|next| node.children.iter().position(|child| child.id == next.id));
-                for binding in node.bindings.iter().rev() {
-                    let Binding::Move(handler) = binding else {
-                        continue;
-                    };
-                    let mut moved = PointerMove {
-                        child,
-                        routed: Routed::new(node, self.focused()),
-                    };
-                    if handler(&mut moved) {
-                        self.apply(moved.routed.into_requests(), root, effects);
-                        return;
-                    }
-                }
+        let event = |input: &Self, node: &Node| {
+            if let Some(owners) = &owners
+                && !owners.iter().any(|owner| owner.id == node.id)
+            {
+                return None;
             }
-            if node.is_modal() {
-                return;
-            }
+            let frame = input.listener_frame(node);
+            Some(PointerMove {
+                x: point.x - frame.left,
+                y: point.y - frame.top,
+                width: frame.width(),
+                height: frame.height(),
+            })
+        };
+        self.route(&outward(path), select, event, root, effects, |_, _, _| {
+            false
+        });
+    }
+
+    /// Routes the wheel from the element under the pointer in the topmost layer outward: first
+    /// to the wheel handlers, then to the lists and scroll views, the innermost of which that can
+    /// move in the wheel's direction scrolls. The submitted frame decides what is under the
+    /// pointer; the current offsets decide whether a viewport can move, since wheel events can
+    /// arrive faster than frames.
+    pub(super) fn wheel(
+        &mut self,
+        point: Vector2,
+        (amount, notches): (WheelAmount, f32),
+        (axis, ctrl): (Axis, bool),
+        root: &Node,
+        effects: &mut Effects,
+    ) {
+        let target = pointer_target(self.layer(), point, root);
+        let Some(mut path) = target.and_then(|id| root.path(id)) else {
+            return;
+        };
+        if let Some((_, content)) = root.top_popup()
+            && let Some(start) = path.iter().position(|node| node.id == content.id)
+        {
+            path.drain(..start);
         }
+        let path = outward(path);
+        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
+            Binding::Wheel(listener) => Some(listener),
+            _ => None,
+        };
+        let event = |input: &Self, node: &Node| {
+            let frame = input.listener_frame(node);
+            Some(Wheel {
+                x: point.x - frame.left,
+                y: point.y - frame.top,
+                width: frame.width(),
+                height: frame.height(),
+                notches,
+                amount,
+                horizontal: axis == Axis::Horizontal,
+                ctrl,
+            })
+        };
+        if self.route(&path, select, event, root, effects, |_, _, _| false) {
+            return;
+        }
+        if let Some((id, distance)) = path
+            .iter()
+            .find_map(|node| self.wheel_scroll(node, amount, axis))
+        {
+            effects.scroll.push((id, axis, Scroll::Wheel(distance)));
+        }
+    }
+
+    /// The distance a list or scroll view scrolls for the wheel, if it can move that way.
+    fn wheel_scroll(&self, node: &Node, amount: WheelAmount, axis: Axis) -> Option<(NodeId, f64)> {
+        let scroll = self
+            .submitted
+            .iter()
+            .find_map(|target| match (&target.kind, axis) {
+                _ if target.id != node.id => None,
+                (TargetKind::List(list), _) => Some(list.scroll(axis)),
+                (TargetKind::Viewport(scroll), Axis::Vertical) => Some(*scroll),
+                // A scroll view, or a disabled list.
+                (TargetKind::Viewport(_), Axis::Horizontal) => Some(ScrollTarget {
+                    viewport: node.viewport_length(axis),
+                    line: theme::SCROLL_LINE as f64,
+                    scrollbar: None,
+                }),
+                _ => None,
+            })?;
+        let distance = -match amount {
+            WheelAmount::Lines(lines) => lines as f64 * scroll.line,
+            WheelAmount::Pages(pages) => pages as f64 * scroll.viewport as f64,
+        };
+        let (offset, max_offset) = node.scroll_range(axis)?;
+        let moved = (offset + distance).clamp(0.0, max_offset);
+        (moved != offset).then_some((node.id, distance))
     }
 
     pub(super) fn pointer_down(
@@ -632,8 +619,7 @@ impl Input {
                 | TargetKind::Context
                 | TargetKind::AccessKey { .. }
                 | TargetKind::Hover(_)
-                | TargetKind::Wheel(_)
-                | TargetKind::Move
+                | TargetKind::Listener(_)
                 | TargetKind::Focus => {}
                 TargetKind::TextField {
                     layout,

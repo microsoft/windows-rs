@@ -257,36 +257,35 @@ impl Component for Wheels {
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let report = cx.callback(|message| message);
-        let handler = move |name, takes: fn(&WheelInput) -> bool| {
+        let handler = move |name, takes: fn(&Wheel) -> bool| {
             let report = report.clone();
-            move |input: &mut WheelInput| {
+            move |input: &mut Routed<Wheel>| {
                 // Calls made by a handler that then declines the wheel are dropped.
-                input.call(&report, (name, input.wheel()));
-                takes(input)
+                let wheel = *input.event();
+                input.call(&report, (name, wheel));
+                takes(&wheel)
             }
         };
         let content = column()
             .child(
                 row()
                     .height(Length::Fixed(100.0))
-                    .on_wheel(handler("zoom", |input| input.ctrl())),
+                    .on_wheel(handler("zoom", |wheel| wheel.ctrl)),
             )
             .child(
                 row()
                     .height(Length::Fixed(100.0))
-                    .on_wheel(handler("plain", |input| !input.ctrl()))
-                    .on_wheel(handler("tilt", |input| {
-                        !input.ctrl() && input.wheel().horizontal
-                    })),
+                    .on_wheel(handler("plain", |wheel| !wheel.ctrl))
+                    .on_wheel(handler("tilt", |wheel| !wheel.ctrl && wheel.horizontal)),
             )
             .child(row().height(Length::Fixed(400.0)));
         let mut view = scroll_view(content).height(Length::Fixed(200.0));
         if self.zooms {
-            view = view.on_wheel(handler("view", |input| input.ctrl()));
+            view = view.on_wheel(handler("view", |wheel| wheel.ctrl));
         }
         column()
             .child(view)
-            .on_wheel(handler("outer", |input| input.wheel().horizontal))
+            .on_wheel(handler("outer", |wheel| wheel.horizontal))
             .into()
     }
 }
@@ -346,6 +345,7 @@ fn wheel_handlers_take_the_wheel_they_declare_ahead_of_scroll_views() {
             notches,
             amount: WheelAmount::Lines(notches * 3.0),
             horizontal,
+            ctrl: name == "zoom",
         };
         (name, wheel)
     };
@@ -408,9 +408,10 @@ impl Component for ListWheels {
         cx.list(20, 30.0, |_: &Self, index, _| {
             label(index.to_string()).into()
         })
-        .on_wheel(move |input: &mut WheelInput| {
-            input.call(&report, input.wheel());
-            input.ctrl()
+        .on_wheel(move |input: &mut Routed<Wheel>| {
+            let wheel = *input.event();
+            input.call(&report, wheel);
+            wheel.ctrl
         })
         .into()
     }
@@ -432,7 +433,91 @@ fn a_lists_wheel_handler_comes_before_its_scrolling() {
     send(&mut ui, wheel_event(point, -1.0, Axis::Vertical, false));
     // The declined wheel's call is dropped, and the list scrolls.
     assert_eq!(ui.component().wheels.len(), 1);
-    assert!(offset(&ui) > 0.0);
+    let scrolled = offset(&ui);
+    assert!(scrolled > 0.0);
+    // Over the scrollbar, the handler still comes first.
+    send(
+        &mut ui,
+        wheel_event(Vector2::new(296.0, 50.0), -1.0, Axis::Vertical, true),
+    );
+    assert_eq!(ui.component().wheels.len(), 2);
+    assert_eq!(offset(&ui), scrolled);
+}
+
+/// A column whose wheel handler takes every wheel, around a scroll view that can scroll.
+struct OuterWheel {
+    wheels: usize,
+}
+
+impl Component for OuterWheel {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {
+        self.wheels += 1;
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let report = cx.callback(|()| ());
+        let content = column().child(row().height(Length::Fixed(1000.0)));
+        column()
+            .child(scroll_view(content).height(Length::Fixed(200.0)))
+            .on_wheel(move |input: &mut Routed<Wheel>| {
+                input.call(&report, ());
+                true
+            })
+            .into()
+    }
+}
+
+#[test]
+fn wheel_handlers_around_a_scroll_view_come_before_its_scrolling() {
+    let mut ui = new_ui(OuterWheel { wheels: 0 });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(
+        &mut ui,
+        wheel_event(Vector2::new(50.0, 50.0), -1.0, Axis::Vertical, false),
+    );
+    assert_eq!(ui.component().wheels, 1);
+    let mut offset = None;
+    ui.root(MAIN).visit(&mut |node| {
+        if let NodeKind::Scroll(scroll) = &node.kind {
+            offset = Some(scroll.offset);
+        }
+    });
+    assert_eq!(offset, Some(0.0));
+}
+
+#[test]
+fn the_wheel_over_a_modals_scrim_scrolls_nothing() {
+    let mut ui = popper(|_| {
+        let content = column().child(row().height(Length::Fixed(1000.0)));
+        let view = scroll_view(content)
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(100.0));
+        column()
+            .child(row().height(Length::Fixed(50.0)))
+            .child(modal(view))
+            .into()
+    });
+    let offset = |ui: &Ui<Popper>| {
+        let mut offset = None;
+        ui.root(MAIN).visit(&mut |node| {
+            if let NodeKind::Scroll(scroll) = &node.kind {
+                offset = Some((scroll.offset, node.bounds));
+            }
+        });
+        offset.unwrap()
+    };
+    let (_, bounds) = offset(&ui);
+    let scrim = Vector2::new(bounds.left - 10.0, bounds.top - 10.0);
+    assert!(scrim.x > 0.0 && scrim.y > 0.0);
+    send(&mut ui, wheel_event(scrim, -1.0, Axis::Vertical, false));
+    assert_eq!(offset(&ui).0, 0.0);
+    // Over the content, the wheel scrolls it.
+    let inside = Vector2::new(bounds.left + 10.0, bounds.top + 10.0);
+    send(&mut ui, wheel_event(inside, -1.0, Axis::Vertical, false));
+    assert!(offset(&ui).0 > 0.0);
 }
 
 /// A row with a move handler around a popup anchor, Open, and a row with its own move handler
@@ -441,7 +526,7 @@ fn a_lists_wheel_handler_comes_before_its_scrolling() {
 fn moves(cx: &mut ViewContext<Popper>) -> Element {
     let report = |number: u32, cx: &mut ViewContext<Popper>| {
         let report = cx.callback(|message| message);
-        move |moved: &mut PointerMove| {
+        move |moved: &mut Routed<PointerMove>| {
             let child = moved.target_child().map_or(9, |child| child as u32);
             moved.call(&report, number * 10 + child);
             true
@@ -497,11 +582,29 @@ fn moves_go_from_their_target_outward_and_beneath_a_popup_only_to_its_owners() {
 }
 
 #[test]
+fn moves_over_an_elements_empty_area_reach_its_handler() {
+    let mut ui = popper(|cx| {
+        let report = cx.callback(|message| message);
+        row()
+            .child(item("A", 0, cx))
+            .on_pointer_move(move |moved: &mut Routed<PointerMove>| {
+                let child = moved.target_child().map_or(9, |child| child as u32);
+                moved.call(&report, child);
+                true
+            })
+            .into()
+    });
+    send(&mut ui, Event::PointerMove(Vector2::new(20.0, 20.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(250.0, 20.0)));
+    assert_eq!(ui.component().clicks, [0, 9]);
+}
+
+#[test]
 fn moves_pass_disabled_elements() {
     let mut ui = popper(|cx| {
         let handler = |number: u32, cx: &mut ViewContext<Popper>| {
             let report = cx.callback(|message| message);
-            move |moved: &mut PointerMove| {
+            move |moved: &mut Routed<PointerMove>| {
                 moved.call(&report, number);
                 true
             }
@@ -529,7 +632,7 @@ fn moves_in_a_modal_overlay_do_not_reach_the_elements_outside_it() {
         let report = cx.callback(|message| message);
         column()
             .child(modal(item("Inside", 0, cx)))
-            .on_pointer_move(move |moved: &mut PointerMove| {
+            .on_pointer_move(move |moved: &mut Routed<PointerMove>| {
                 moved.call(&report, 1);
                 true
             })

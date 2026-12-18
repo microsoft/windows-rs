@@ -47,6 +47,9 @@ const CHEVRON_RIGHT_GLYPH: char = '\u{E76C}';
 /// The padding, size, and colors of a standard button. Recipes such as this one set a stack's
 /// state styles and corners from theme roles, so controls built from them follow the app's
 /// theme; builders called afterwards override what they set.
+///
+/// Recipes are functions rather than `Stack` methods so that controls outside the crate can
+/// define their own the same way, and the stock controls use them rather than inline copies.
 pub fn raised(stack: Stack) -> Stack {
     stack
         .padding_xy(Metric::ControlPaddingX, Metric::ControlPaddingY)

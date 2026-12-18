@@ -1,15 +1,14 @@
 use super::*;
-use std::ops::{Deref, DerefMut};
 
-mod key_press;
 mod keys;
 mod pointer;
+mod routed;
 mod targets;
 mod tree_keys;
 
-pub use key_press::*;
 pub use keys::*;
 pub use pointer::*;
+pub use routed::*;
 pub(crate) use targets::*;
 pub(crate) use tree_keys::*;
 
@@ -62,6 +61,10 @@ pub(crate) enum Event {
     },
     /// The IME committed text.
     Commit(String),
+    /// The window was activated. With nothing focused, its first Tab stop (in the top popup or
+    /// modal if one is open) is focused and revealed without a focus ring, as WinUI does, so a
+    /// screen reader reads a control and not only the title. Focus already set is kept. A
+    /// focused list reveals its selected row, which holds its UIA focus.
     FocusIn,
     FocusOut,
     /// A request for a context menu: a secondary click at a point, or a key such as Shift+F10
@@ -172,6 +175,8 @@ pub(crate) struct Input {
     pub hovered_link: Option<(NodeId, usize)>,
     pub pressed: Option<Press>,
     /// The focused node, and the focused link when it is a label with links (zero otherwise).
+    /// Code that sets focus outside this module, such as opening and closing popups, sets the
+    /// link with it.
     focus: Option<(NodeId, usize)>,
     /// Whether focus shows its ring: set by keyboard input, including keys an `on_key` binding
     /// handles, and cleared by pointer presses. Focus requests leave it unchanged.
@@ -212,14 +217,6 @@ pub(crate) struct Input {
     /// The stacks with focus handlers last told focus is inside them, outermost first, and
     /// their latest handlers.
     focus_within: Vec<(NodeId, Callback<bool>)>,
-}
-
-/// What takes a wheel event.
-enum WheelTarget {
-    /// A list or scroll view, scrolled by a distance.
-    Scroll(NodeId, f64),
-    /// An element whose wheel handler used it, with the handler's requests.
-    Handled(Vec<Request>),
 }
 
 type VisualState = (
@@ -322,56 +319,6 @@ impl Input {
                 scroll.scrollbar.filter(|scrollbar| scrollbar.axis == axis)
             }
             _ => None,
-        })
-    }
-
-    /// The innermost viewport under the point that can scroll in the wheel's direction, so the
-    /// wheel passes to an outer viewport once an inner one reaches its end, or the innermost
-    /// element whose wheel handler uses it. The submitted frame decides what is under the
-    /// pointer; the current offsets decide whether a viewport can move, since wheel events can
-    /// arrive faster than frames.
-    fn wheel_target(
-        &self,
-        point: Vector2,
-        (amount, notches): (WheelAmount, f32),
-        axis: Axis,
-        ctrl: bool,
-        root: &Node,
-    ) -> Option<WheelTarget> {
-        self.layer().iter().rev().find_map(|target| {
-            if !contains(&target.bounds, point) {
-                return None;
-            }
-            if let TargetKind::Wheel(frame) = target.kind {
-                let wheel = Wheel {
-                    x: point.x - frame.left,
-                    y: point.y - frame.top,
-                    width: frame.width(),
-                    height: frame.height(),
-                    notches,
-                    amount,
-                    horizontal: axis == Axis::Horizontal,
-                };
-                return wheel_element(root.find(target.id)?, wheel, ctrl).map(WheelTarget::Handled);
-            }
-            let scroll = match (&target.kind, axis) {
-                (TargetKind::List(list), _) => list.scroll(axis),
-                (TargetKind::Viewport(scroll), Axis::Vertical) => *scroll,
-                // A scroll view, or a disabled list.
-                (TargetKind::Viewport(_), Axis::Horizontal) => ScrollTarget {
-                    viewport: root.find(target.id)?.viewport_length(axis),
-                    line: theme::SCROLL_LINE as f64,
-                    scrollbar: None,
-                },
-                _ => return None,
-            };
-            let distance = -match amount {
-                WheelAmount::Lines(lines) => lines as f64 * scroll.line,
-                WheelAmount::Pages(pages) => pages as f64 * scroll.viewport as f64,
-            };
-            let (offset, max_offset) = root.find(target.id)?.scroll_range(axis)?;
-            let moved = (offset + distance).clamp(0.0, max_offset);
-            (moved != offset).then_some(WheelTarget::Scroll(target.id, distance))
         })
     }
 
@@ -629,13 +576,7 @@ impl Input {
                 ctrl,
             } => {
                 self.alt_alone = false;
-                match self.wheel_target(point, (amount, notches), axis, ctrl, root) {
-                    Some(WheelTarget::Scroll(id, distance)) => {
-                        effects.scroll.push((id, axis, Scroll::Wheel(distance)));
-                    }
-                    Some(WheelTarget::Handled(requests)) => self.apply(requests, root, effects),
-                    None => {}
-                }
+                self.wheel(point, (amount, notches), (axis, ctrl), root, effects);
             }
             Event::KeyDown {
                 key,
@@ -1000,6 +941,26 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
         NodeKind::Popup(state) => Some(state.open),
         _ => None,
     }
+}
+
+/// The element a pointer event at `point` targets: the topmost of `targets` that takes the
+/// pointer, scrolls, or has pointer handlers. A popup's layer stands for its content, or for the
+/// popup itself over a modal overlay's scrim, which only the overlay sees.
+fn pointer_target(targets: &[Target], point: Vector2, root: &Node) -> Option<NodeId> {
+    targets.iter().rev().find_map(|target| match target.kind {
+        _ if !contains(&target.bounds, point) => None,
+        TargetKind::Layer => {
+            let popup = root.find(target.id)?;
+            let content = popup.popup_content()?;
+            Some(if contains(&content.bounds, point) {
+                content.id
+            } else {
+                popup.id
+            })
+        }
+        TargetKind::Viewport(_) | TargetKind::Listener(_) => Some(target.id),
+        _ => target.kind.takes_pointer().then_some(target.id),
+    })
 }
 
 /// The targets of the topmost popup or modal overlay, or of the whole window when none is open.

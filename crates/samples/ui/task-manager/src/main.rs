@@ -622,8 +622,8 @@ impl TaskManager {
         .focusable(true);
         let zoom = cx.callback(Message::Zoom);
         chart = chart.on_wheel(move |input| {
-            input.ctrl() && {
-                input.call(&zoom, input.wheel().notches);
+            input.event().ctrl && {
+                input.call(&zoom, input.event().notches);
                 true
             }
         });

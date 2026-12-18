@@ -1,75 +1,39 @@
 use super::*;
 
-/// Handles keys offered to an element with [`Framed::on_key_press`], returning whether it used
-/// the key.
-pub(crate) type KeyHandler = Rc<dyn Fn(&mut KeyPress) -> bool>;
+/// Handles an event routed to an element, returning whether it used the event.
+pub(crate) type Listener<E> = Rc<dyn Fn(&mut Routed<E>) -> bool>;
 
-/// A key offered to an element's [key handler](Framed::on_key_press). The element's state and
-/// the requests the handler makes are those of [`Routed`].
-pub struct KeyPress<'a> {
-    key: VirtualKey,
-    shift: bool,
-    ctrl: bool,
-    routed: Routed<'a>,
+/// A key offered to an element's [key handler](Framed::on_key_press).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeyPress {
+    pub key: VirtualKey,
+    pub shift: bool,
+    pub ctrl: bool,
 }
 
-impl<'a> KeyPress<'a> {
-    pub(super) fn new(
-        (key, shift, ctrl): (VirtualKey, bool, bool),
-        node: &'a Node,
-        focus: Option<NodeId>,
-    ) -> Self {
-        Self {
-            key,
-            shift,
-            ctrl,
-            routed: Routed::new(node, focus),
-        }
-    }
-
-    pub(super) fn into_requests(self) -> Vec<Request> {
-        self.routed.requests
-    }
-
-    /// The key pressed.
-    pub fn key(&self) -> VirtualKey {
-        self.key
-    }
-
-    /// Whether Shift is held.
-    pub fn shift(&self) -> bool {
-        self.shift
-    }
-
-    /// Whether Ctrl is held.
-    pub fn ctrl(&self) -> bool {
-        self.ctrl
-    }
+/// A pointer move offered to an element's [move handler](Framed::on_pointer_move), with the
+/// pointer's position relative to the element as last presented.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PointerMove {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
 }
 
-impl<'a> Deref for KeyPress<'a> {
-    type Target = Routed<'a>;
-
-    fn deref(&self) -> &Routed<'a> {
-        &self.routed
-    }
-}
-
-impl DerefMut for KeyPress<'_> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.routed
-    }
-}
-
-/// The state of an element that input is routed through, offered to its
-/// [key](Framed::on_key_press) or [pointer move](Framed::on_pointer_move) handler, and the
-/// requests the handler makes.
+/// An event routed through an element, offered to its [key](Framed::on_key_press),
+/// [wheel](Framed::on_wheel), or [pointer move](Framed::on_pointer_move) handler, with the
+/// element's state and the requests the handler makes.
 ///
-/// Children are numbered in declaration order. A popup's children are its anchor, 0, and its
-/// content, 1, while it is open. Requests apply in order once the handler returns `true`, and
-/// are dropped if it returns `false`.
-pub struct Routed<'a> {
+/// The event's target is the focused element for keys and the element under the pointer, or
+/// pressed, for the pointer. Children are numbered in declaration order. A popup's children are
+/// its anchor, 0, and its content, 1, while it is open. Requests apply in order once the handler
+/// returns `true`, and are dropped if it returns `false`.
+pub struct Routed<'a, E> {
+    event: E,
     node: &'a Node,
+    target: NodeId,
+    child: Option<usize>,
     focus: Option<NodeId>,
     requests: Vec<Request>,
 }
@@ -81,17 +45,10 @@ pub(super) enum Request {
     Call(Box<dyn FnOnce()>),
 }
 
-impl<'a> Routed<'a> {
-    pub(super) fn new(node: &'a Node, focus: Option<NodeId>) -> Self {
-        Self {
-            node,
-            focus,
-            requests: Vec::new(),
-        }
-    }
-
-    pub(super) fn into_requests(self) -> Vec<Request> {
-        self.requests
+impl<E> Routed<'_, E> {
+    /// The event.
+    pub fn event(&self) -> &E {
+        &self.event
     }
 
     /// Whether the element itself has focus, rather than something inside it.
@@ -99,31 +56,25 @@ impl<'a> Routed<'a> {
         self.focus == Some(self.node.id)
     }
 
-    /// The number of the child that has focus or holds the focused element.
-    pub fn focused_child(&self) -> Option<usize> {
-        let focus = self.focus?;
-        self.node
-            .children
-            .iter()
-            .position(|child| child.id == focus || child.find(focus).is_some())
+    /// The number of the child that is or holds the event's target.
+    pub fn target_child(&self) -> Option<usize> {
+        self.child
     }
 
-    /// How many open popups the focused element is in below the element, not counting popups
+    /// How many open popups the event's target is in below the element, not counting popups
     /// placed [`beside`](Popup::beside) their anchor, which continue the popup they open from. A
     /// popup's anchor is outside it. A handler for a menu or popup declines keys from a popup
     /// nested in it, such as a combo box's.
     pub fn nested_popups(&self) -> usize {
-        let Some(focus) = self.focus else {
-            return 0;
-        };
+        let target = self.target;
         let mut count = 0;
         let mut node = self.node;
-        while node.id != focus
+        while node.id != target
             && let Some((index, child)) = node
                 .children
                 .iter()
                 .enumerate()
-                .find(|(_, child)| child.id == focus || child.find(focus).is_some())
+                .find(|(_, child)| child.id == target || child.find(target).is_some())
         {
             if index == 1
                 && node.id != self.node.id
@@ -225,6 +176,16 @@ impl<'a> Routed<'a> {
     }
 }
 
+/// Reverses a path from the root to run from its target outward, ending at the innermost modal
+/// overlay, which hides the nodes outside it.
+pub(super) fn outward(mut path: Vec<&Node>) -> Vec<&Node> {
+    path.reverse();
+    if let Some(modal) = path.iter().position(|node| node.is_modal()) {
+        path.truncate(modal + 1);
+    }
+    path
+}
+
 fn popup_open(node: &Node) -> Option<bool> {
     match &node.kind {
         NodeKind::Popup(state) => Some(state.open),
@@ -233,7 +194,65 @@ fn popup_open(node: &Node) -> Option<bool> {
 }
 
 impl Input {
-    /// Applies the requests of a key handler that used its key.
+    /// Offers an event to the listeners `select` picks on each enabled node of `path`, from the
+    /// target, `path[0]`, outward and last declared first on a node, then to the node's own
+    /// behavior, `own`. The first to use the event stops it, and a listener's requests apply
+    /// then. `event` gives the event as each node sees it, or `None` if the node does not see it
+    /// and its listeners are skipped.
+    pub(super) fn route<E: Clone>(
+        &mut self,
+        path: &[&Node],
+        select: fn(&Binding) -> Option<&Listener<E>>,
+        event: impl Fn(&Self, &Node) -> Option<E>,
+        root: &Node,
+        effects: &mut Effects,
+        mut own: impl FnMut(&mut Self, &Node, &mut Effects) -> bool,
+    ) -> bool {
+        let Some(target) = path.first().map(|node| node.id) else {
+            return false;
+        };
+        for (index, &node) in path.iter().enumerate() {
+            if node.enabled
+                && let Some(seen) = event(self, node)
+            {
+                let child = index.checked_sub(1).and_then(|inner| {
+                    let inner = path[inner].id;
+                    node.children.iter().position(|child| child.id == inner)
+                });
+                for listener in node.bindings.iter().rev().filter_map(select) {
+                    let mut routed = Routed {
+                        event: seen.clone(),
+                        node,
+                        target,
+                        child,
+                        focus: self.focused(),
+                        requests: Vec::new(),
+                    };
+                    if listener(&mut routed) {
+                        self.apply(routed.requests, root, effects);
+                        return true;
+                    }
+                }
+            }
+            if own(self, node, effects) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// The element's frame as its listeners were last presented, for pointer positions.
+    pub(super) fn listener_frame(&self, node: &Node) -> Rect {
+        self.submitted
+            .iter()
+            .find_map(|target| match target.kind {
+                TargetKind::Listener(frame) if target.id == node.id => Some(frame),
+                _ => None,
+            })
+            .unwrap_or(node.bounds)
+    }
+
+    /// Applies the requests of a handler that used its event.
     pub(super) fn apply(&mut self, requests: Vec<Request>, root: &Node, effects: &mut Effects) {
         for request in requests {
             match request {

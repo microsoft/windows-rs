@@ -55,7 +55,7 @@ capture, and hit testing; the accessibility snapshot; and the platform adapter. 
 
 | Cause | Examples |
 | --- | --- |
-| Extension points are closed sets, so features add a variant or field where it is cheapest | `NodeKind` matches in `input/`, `StackProps` fields, `Effects`, `KeyPress` accessors, `TargetKind`, role inference in `access::walk`, a flag per timed feature |
+| Extension points are closed sets, so features add a variant or field where it is cheapest | `NodeKind` matches in `input/`, `StackProps` fields, `Effects`, `Routed` accessors, `TargetKind`, role inference in `access::walk`, a flag per timed feature |
 | One rule is implemented several times and the copies drift | Turn order in host, `Harness`, and tests; four definitions of a group's items; selection semantics in `access` and `uia`; untyped text offset spaces |
 | Policy sits in the wrong layer | Host-only input policy; tree keys, list navigation, and menu hover in `input/`; field chrome in the painter; hit-target text layouts, label lines, drawing resource release, and fade steps produced in paint |
 
@@ -70,7 +70,7 @@ Each step pairs a seam with an outside-crate proof that deletes the core code it
 | --- | --- | --- | --- |
 | 0 | Fix the audit's verified defects, each with a test | Done | - |
 | 1 | One turn driver; host and `Harness` are adapters of a `Platform` | Done | - |
-| 2 | Routed events along the focus or hit path: listeners from the target outward, then defaults | Control key, pointer, context, and UIA behavior runs through public listeners and defaults; only primitives' own input is matched by kind in `input/`; `KeyPress` accessors do not grow; routed payloads are one type | A behavior needs a public accessor only one control uses: it stays a primitive behavior and is recorded |
+| 2 | Routed events along the focus or hit path: listeners from the target outward, then defaults | Control key, pointer, context, and UIA behavior runs through public listeners and defaults; only primitives' own input is matched by kind in `input/`; `Routed` accessors do not grow; routed events are one type | A behavior needs a public accessor only one control uses: it stays a primitive behavior and is recorded |
 | 3 | Behaviors attached to nodes; parent links and an id index | Behavior fields leave `StackProps`; `Element` shrinks under its `size_of` guard; lookups replace tree searches | A behavior is slower to find than a field on the grid or 10 MB document workloads |
 | 4 | Layout seam with per-child data, retained state, children built at layout | `grid`, `responsive`, and list rows are `Layout` implementations | A layout needs per-kind cases in the fixpoint |
 | 5 | Declared accessibility semantics; UIA maps them | `access::walk` infers no roles | A control's UIA behavior differs from the live fixtures |
@@ -98,7 +98,7 @@ Reactor, a change is justified only if total application-plus-library obligation
 | Measure | Target |
 | --- | --- |
 | Core files a new composite control edits | 0 |
-| Control-specific variants and fields in generic code (`NodeKind` arms in `input/`, `StackProps` fields, `Effects` fields, `KeyPress` accessors) | Only decreasing |
+| Control-specific variants and fields in generic code (`NodeKind` arms in `input/`, `StackProps` fields, `Effects` fields, `Routed` accessors) | Only decreasing |
 | Public seams with behavior proven from outside the crate | All |
 | New contracts whose tests catch a deliberate mutation | All |
 | Places each rule is implemented | 1 |
@@ -131,13 +131,14 @@ Each question about how something should work goes through these steps:
   path, captured by the pressed element during any press. Done: the defaults tier with tree keys and
   roving on it (`632ae3d33b`); built-in keys as each element's defaults (`0d09cddbd1`); one ancestor
   walk and roving lookup (`2eaac86cd6`); routed pointer moves with menu hover switching in the menu
-  bar (`6a1fb430df`). Non-blank library lines grew 161 over the step (24,018 to 24,179); `NodeKind`
-  matches in `input/` are 51. Next: one routed type and one walk for keys, the wheel, and pointer
-  moves, in place of `KeyPress`, `PointerMove`, `WheelInput`, and the wheel's target scan. Listeners
-  run before any element's own behavior, including scrolling; shortcuts are listeners; routed
-  pointer events carry the position. Whether the wheel scrolls beneath an open popup is user-visible
-  and is checked against Windows first. Then context requests, presses from one hit test, and UIA
-  actions.
+  bar (`6a1fb430df`); one `Routed<E>` and one walk (`Input::route`) for keys, the wheel, and
+  pointer moves, with shortcuts as key listeners and every wheel listener before any scrolling, so
+  the list scrollbar exception and the wheel's target scan are gone. That slice removed 61 library
+  code lines; `NodeKind` matches in `input/` are 49. The pointer targets the
+  topmost element under it that takes the pointer, scrolls, or listens, so a listener's empty area
+  is its own. Whether the wheel scrolls beneath an open popup is user-visible and is checked against
+  Windows first; it stays in the top layer until then. Next: context requests, presses from one
+  hit test, and UIA actions.
 
 ## Decisions
 
