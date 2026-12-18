@@ -40,6 +40,11 @@ changes, not when a feature is added.
   can produce.
 - **Fail fast inside.** Internal bugs and unexpected native failures panic; `Result` is returned
   only where the app can act (image decoding, file dialogs, startup).
+- **Behavior is tested from outside.** What a user or assistive technology can observe is tested
+  in `tests/behavior` through `Harness`, as an app tests itself, so a refactor of the internals
+  keeps its tests. `src/tests` keeps cases that need internal state: pixels, hover and press
+  state, input at arbitrary points, raw UIA actions and events, IME, and the clipboard.
+  `Harness` gains an accessor only for something UIA or the user can observe.
 
 ## Core direction
 
@@ -274,6 +279,10 @@ Unresolved observations:
   provider only posts `WM_ACCESS`; compare a WinUI check box before changing it. The window-style
   test's no-activation check covers the topmost `SetWindowPos`, not this path.
 - Step 0's two host-only fixes (resize render failure, brush creation) have no headless test.
+- Mutations no test catches: rows that are always invokable, a fill slot's minimum without its
+  gap, Space key-up ignoring focus, the wheel scrolling past its end, double-press words across a
+  newline, access keys on disabled controls, stack spacing gaps, and wheel chaining from the
+  target. Add a test with the next change to each area.
 
 Public API review, decided per step rather than piecemeal:
 
