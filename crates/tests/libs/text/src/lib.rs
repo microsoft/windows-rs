@@ -235,6 +235,15 @@ mod tests {
         let w = face.glyph_index('W').unwrap();
         let i = face.glyph_index('i').unwrap();
         assert!(face.glyph_metrics(w).advance_width > face.glyph_metrics(i).advance_width);
+        assert_eq!(
+            face.glyph_metrics_many(&[w, i, w]),
+            [
+                face.glyph_metrics(w),
+                face.glyph_metrics(i),
+                face.glyph_metrics(w)
+            ]
+        );
+        assert!(face.glyph_metrics_many(&[]).is_empty());
         assert_eq!(face.glyph_index('\u{10ffff}'), None);
     }
 

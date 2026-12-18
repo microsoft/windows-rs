@@ -326,15 +326,25 @@ impl FontFace {
                 .GetDesignGlyphMetrics(&glyph, 1, &mut m, false)
                 .unwrap();
         }
-        GlyphMetrics {
-            left_side_bearing: m.leftSideBearing,
-            advance_width: m.advanceWidth,
-            right_side_bearing: m.rightSideBearing,
-            top_side_bearing: m.topSideBearing,
-            advance_height: m.advanceHeight,
-            bottom_side_bearing: m.bottomSideBearing,
-            vertical_origin_y: m.verticalOriginY,
+        m.into()
+    }
+
+    /// Returns the metrics of each of `glyphs` in design units, with one DirectWrite call.
+    pub fn glyph_metrics_many(&self, glyphs: &[u16]) -> Vec<GlyphMetrics> {
+        let mut m = vec![DWRITE_GLYPH_METRICS::default(); glyphs.len()];
+        if !glyphs.is_empty() {
+            unsafe {
+                self.0
+                    .GetDesignGlyphMetrics(
+                        glyphs.as_ptr(),
+                        glyphs.len().try_into().unwrap(),
+                        m.as_mut_ptr(),
+                        false,
+                    )
+                    .unwrap();
+            }
         }
+        m.into_iter().map(Into::into).collect()
     }
 
     /// Borrows the underlying `IDWriteFontFace3` as `T` without a `QueryInterface` call.
@@ -428,4 +438,18 @@ pub struct GlyphMetrics {
     pub bottom_side_bearing: i32,
     /// Vertical origin, measured upward from the baseline.
     pub vertical_origin_y: i32,
+}
+
+impl From<DWRITE_GLYPH_METRICS> for GlyphMetrics {
+    fn from(m: DWRITE_GLYPH_METRICS) -> Self {
+        Self {
+            left_side_bearing: m.leftSideBearing,
+            advance_width: m.advanceWidth,
+            right_side_bearing: m.rightSideBearing,
+            top_side_bearing: m.topSideBearing,
+            advance_height: m.advanceHeight,
+            bottom_side_bearing: m.bottomSideBearing,
+            vertical_origin_y: m.verticalOriginY,
+        }
+    }
 }

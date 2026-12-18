@@ -337,8 +337,9 @@ impl Line for TextLine {
             // windows-ui lays out horizontal text only.
             assert!(run.orientation == GlyphOrientation::Degrees0 && !run.is_sideways);
             let scale = run.font_size / f32::from(run.font_face.metrics().design_units_per_em);
-            for glyph in &run.glyphs {
-                let m = run.font_face.glyph_metrics(glyph.id);
+            let ids: Vec<u16> = run.glyphs.iter().map(|glyph| glyph.id).collect();
+            let metrics = run.font_face.glyph_metrics_many(&ids);
+            for (glyph, m) in run.glyphs.iter().zip(metrics) {
                 let advance = m.advance_width as f32;
                 let (left, right) = (
                     m.left_side_bearing as f32,
