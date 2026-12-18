@@ -13,14 +13,15 @@ pub enum Cursor {
 /// The stage of a drag reported to [`Stack::on_drag`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DragPhase {
-    /// The primary button was pressed on the stack.
+    /// The primary button was pressed on the stack, or, on a stack that also clicks, the
+    /// pointer then moved beyond the system's drag distance.
     Start,
     /// The pointer moved while the button is held.
     Move,
     /// The button was released.
     End,
-    /// The system ended the drag, for example when another window took the pointer. The
-    /// position is the last one reported.
+    /// Escape was pressed, or the system ended the drag, for example when another window took
+    /// the pointer. The position is the last one reported.
     Cancel,
 }
 
@@ -157,12 +158,22 @@ pub(super) fn wheel_element(node: &Node, wheel: Wheel, ctrl: bool) -> Option<Vec
     })
 }
 
-/// Where a drag started: the press position, the stack's bounds then, and the press count.
+/// Where a drag started: the press position, the stack's bounds then, the press count, and how
+/// far the pointer can move from the press before a stack that also clicks drags.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct DragStart {
     pub point: Vector2,
     pub frame: Rect,
     pub clicks: u32,
+    pub distance: Vector2,
+}
+
+impl DragStart {
+    /// Whether the pointer at `point` has left the drag distance of the press.
+    fn left(&self, point: Vector2) -> bool {
+        (point.x - self.point.x).abs() > self.distance.x
+            || (point.y - self.point.y).abs() > self.distance.y
+    }
 }
 
 impl Drag {
@@ -198,20 +209,23 @@ pub(super) fn invoke_link(root: &Node, id: NodeId, index: usize, effects: &mut E
     }
 }
 
-pub(super) fn has_drag(root: &Node, id: NodeId) -> bool {
-    matches!(
-        root.find(id),
+/// Whether a stack drags, and if so whether it also clicks.
+pub(super) fn has_drag(root: &Node, id: NodeId) -> Option<bool> {
+    match root.find(id) {
         Some(Node {
-            kind: NodeKind::Stack(
-                StackProps {
-                    on_drag: Some(_),
-                    ..
-                },
-                _
-            ),
+            kind:
+                NodeKind::Stack(
+                    StackProps {
+                        on_drag: Some(_),
+                        on_click,
+                        ..
+                    },
+                    _,
+                ),
             ..
-        })
-    )
+        }) => Some(on_click.is_some()),
+        _ => None,
+    }
 }
 
 /// Reports a drag position relative to the stack's frame, and the movement since the press
@@ -392,8 +406,13 @@ impl Input {
             ));
         }
         if let Some(Press::Drag {
-            id, frame, start, ..
+            id,
+            frame,
+            start,
+            started,
+            ..
         }) = self.pressed
+            && (started || start.left(point))
         {
             let frame = self.submitted_frame(id).unwrap_or(frame);
             self.pressed = Some(Press::Drag {
@@ -401,8 +420,14 @@ impl Input {
                 frame,
                 last: point,
                 start,
+                started: true,
             });
-            drag(root, id, DragPhase::Move, frame, point, start, effects);
+            let phase = if started {
+                DragPhase::Move
+            } else {
+                DragPhase::Start
+            };
+            drag(root, id, phase, frame, point, start, effects);
         }
         if let Some(Press::Thumb { id, axis, grab }) = self.pressed
             && let Some(scrollbar) = self.submitted_scrollbar(id, axis)
@@ -458,6 +483,7 @@ impl Input {
         point: Vector2,
         clicks: u32,
         shift: bool,
+        distance: Vector2,
         root: &Node,
         effects: &mut Effects,
     ) {
@@ -500,26 +526,31 @@ impl Input {
                     effects.capture = Some(true);
                 }
                 TargetKind::Pressable(frame) => {
-                    self.pressed = Some(if has_drag(root, target.id) {
+                    self.pressed = Some(if let Some(clicks_too) = has_drag(root, target.id) {
                         let start = DragStart {
                             point,
                             frame,
                             clicks,
+                            distance,
                         };
-                        drag(
-                            root,
-                            target.id,
-                            DragPhase::Start,
-                            frame,
-                            point,
-                            start,
-                            effects,
-                        );
+                        // A stack that also clicks drags once the pointer leaves the distance.
+                        if !clicks_too {
+                            drag(
+                                root,
+                                target.id,
+                                DragPhase::Start,
+                                frame,
+                                point,
+                                start,
+                                effects,
+                            );
+                        }
                         Press::Drag {
                             id: target.id,
                             frame,
                             last: point,
                             start,
+                            started: !clicks_too,
                         }
                     } else {
                         Press::Pointer(target.id)
@@ -576,12 +607,20 @@ impl Input {
                 }
             }
             Some(Press::Drag {
-                id, frame, start, ..
+                id,
+                frame,
+                start,
+                started,
+                ..
             }) => {
                 self.pressed = None;
                 effects.capture = Some(false);
-                let frame = self.submitted_frame(id).unwrap_or(frame);
-                drag(root, id, DragPhase::End, frame, point, start, effects);
+                if started {
+                    let frame = self.submitted_frame(id).unwrap_or(frame);
+                    drag(root, id, DragPhase::End, frame, point, start, effects);
+                } else if self.hovered == Some(id) {
+                    click(root, id, effects);
+                }
             }
             Some(Press::Link { id, index }) => {
                 self.pressed = None;
@@ -600,15 +639,7 @@ impl Input {
     }
 
     pub(super) fn pointer_cancel(&mut self, root: &Node, effects: &mut Effects) {
-        if let Some(Press::Drag {
-            id,
-            frame,
-            last,
-            start,
-        }) = self.pressed
-        {
-            drag(root, id, DragPhase::Cancel, frame, last, start, effects);
-        }
+        self.cancel_drag(root, effects);
         if let Some(
             Press::Drag { .. }
             | Press::Pointer(_)
@@ -619,5 +650,25 @@ impl Input {
         {
             self.pressed = None;
         }
+    }
+
+    /// Ends a press on a stack with a drag handler without a click, reporting `Cancel` if it was
+    /// dragging. Returns whether there was one.
+    pub(super) fn cancel_drag(&mut self, root: &Node, effects: &mut Effects) -> bool {
+        let Some(Press::Drag {
+            id,
+            frame,
+            last,
+            start,
+            started,
+        }) = self.pressed
+        else {
+            return false;
+        };
+        self.pressed = None;
+        if started {
+            drag(root, id, DragPhase::Cancel, frame, last, start, effects);
+        }
+        true
     }
 }

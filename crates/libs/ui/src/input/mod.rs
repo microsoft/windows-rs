@@ -15,11 +15,14 @@ pub(crate) enum Event {
     PointerMove(Vector2),
     PointerLeave,
     /// A primary button press. `clicks` counts presses in quick succession at about the same
-    /// place, starting at one.
+    /// place, starting at one. `drag_distance` is how far the pointer can move from the press
+    /// along each axis before the press drags a stack that also clicks: the system's
+    /// `SM_CXDRAG` and `SM_CYDRAG`, in DIPs.
     PointerDown {
         point: Vector2,
         clicks: u32,
         shift: bool,
+        drag_distance: Vector2,
     },
     PointerUp(Vector2),
     /// Capture was taken away or the system cancelled the pointer interaction.
@@ -118,12 +121,14 @@ pub(crate) enum Press {
     Pointer(NodeId),
     Keyboard(NodeId),
     /// Dragging from a press on a stack with a drag handler, with the stack's bounds as last
-    /// submitted, the last position reported, and the press position and the bounds then.
+    /// submitted, the last position reported, and the press position and the bounds then. A
+    /// stack that also clicks has not `started` until the pointer leaves the drag distance.
     Drag {
         id: NodeId,
         frame: Rect,
         last: Vector2,
         start: DragStart,
+        started: bool,
     },
     /// Dragging a scrollbar thumb, grabbed at a distance from its start along the axis.
     Thumb {
@@ -609,8 +614,9 @@ impl Input {
                 point,
                 clicks,
                 shift,
+                drag_distance,
             } => {
-                self.pointer_down(point, clicks, shift, root, effects);
+                self.pointer_down(point, clicks, shift, drag_distance, root, effects);
             }
             Event::PointerUp(point) => {
                 self.pointer_up(point, root, effects);
@@ -951,7 +957,11 @@ impl Input {
         match self.pressed {
             Some(Press::Keyboard(pressed)) => pressed == id,
             Some(Press::Pointer(pressed)) => pressed == id && self.hovered == Some(id),
-            Some(Press::Drag { id: pressed, .. }) => pressed == id,
+            Some(Press::Drag {
+                id: pressed,
+                started,
+                ..
+            }) => pressed == id && (started || self.hovered == Some(id)),
             _ => false,
         }
     }

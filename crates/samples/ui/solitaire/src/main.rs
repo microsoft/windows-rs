@@ -15,9 +15,12 @@ const THEME: Theme = Theme {
     ..Theme::FLUENT
 };
 
-/// Places each child of the board at its design position times `scale`, at its own size. Later
-/// children are drawn over earlier ones and take the press where they overlap.
+/// Fills the play area and places each child of the board at its design position times `scale`,
+/// at its own size, with the board centered across the top. Later children are drawn over earlier ones and take
+/// the press where they overlap. The panel clips its children, so it covers the whole area a
+/// card can be dragged over, not only the board.
 struct Board {
+    size: Vector2,
     scale: f32,
     positions: Vec<(f32, f32)>,
 }
@@ -27,13 +30,14 @@ impl Layout for Board {
         for index in 0..children.len() {
             children.measure(index, f32::INFINITY);
         }
-        Vector2::new(BOARD_W, BOARD_H) * self.scale
+        self.size
     }
 
     fn arrange(&self, _: Vector2, children: &mut Arrange) {
+        let left = (self.size.x - BOARD_W * self.scale) / 2.0;
         for (index, &(x, y)) in self.positions.iter().enumerate() {
             let size = children.desired(index);
-            let (x, y) = (x * self.scale, y * self.scale);
+            let (x, y) = (left + x * self.scale, y * self.scale);
             children.place(index, Rect::from_xywh(x, y, size.x, size.y));
         }
     }
@@ -47,21 +51,79 @@ fn fit(size: Vector2) -> f32 {
 #[derive(Clone)]
 enum Message {
     Click(Click),
+    Drag(Grip, Drag),
     NewGame,
+}
+
+/// The card a drag started on: what it carries, and where the card is on the board and at what
+/// scale, so the drag's pixels can be turned into board units.
+#[derive(Clone, Copy)]
+struct Grip {
+    source: Source,
+    x: f32,
+    y: f32,
+    scale: f32,
+}
+
+/// Cards following the pointer, in board units: where the press was and how far the pointer has
+/// moved since.
+struct Dragging {
+    source: Source,
+    press: (f32, f32),
+    offset: (f32, f32),
 }
 
 struct Solitaire {
     game: Game,
+    dragging: Option<Dragging>,
 }
 
 impl Solitaire {
     fn new(seed: u64) -> Self {
+        Self::from(Game::new(seed))
+    }
+
+    fn from(game: Game) -> Self {
         Self {
-            game: Game::new(seed),
+            game,
+            dragging: None,
         }
     }
 
-    fn board(&self, scale: f32, cx: &ViewContext<Self>) -> Element {
+    fn drag(&mut self, grip: Grip, drag: Drag) {
+        let offset = (drag.dx / grip.scale, drag.dy / grip.scale);
+        match drag.phase {
+            // At the start the card is still where it was presented, so its position and the
+            // distance moved give the press point.
+            DragPhase::Start => {
+                self.dragging = Some(Dragging {
+                    source: grip.source,
+                    press: (
+                        grip.x + (drag.x - drag.dx) / grip.scale,
+                        grip.y + (drag.y - drag.dy) / grip.scale,
+                    ),
+                    offset,
+                });
+            }
+            DragPhase::Move => {
+                if let Some(dragging) = &mut self.dragging {
+                    dragging.offset = offset;
+                }
+            }
+            DragPhase::End => {
+                if let Some(dragging) = self.dragging.take() {
+                    let (x, y) = (dragging.press.0 + offset.0, dragging.press.1 + offset.1);
+                    if let Some(game) = drop_cards(&self.game, dragging.source, x, y) {
+                        self.game = game;
+                    }
+                }
+            }
+            DragPhase::Cancel => self.dragging = None,
+        }
+    }
+
+    fn board(&self, size: Vector2, cx: &ViewContext<Self>) -> Element {
+        let scale = fit(size);
         let game = &self.game;
         let click = |click| cx.message(Message::Click(click));
         let mut positions = Vec::new();
@@ -70,6 +132,9 @@ impl Solitaire {
             positions.push((x, y));
             children.push(element.animate_moves().key(key).into());
         };
+        // Cards being dragged follow the pointer at once and are drawn over the rest; once
+        // dropped, they slide from where they were drawn to their pile.
+        let mut carried = Vec::new();
 
         if game.stock.is_empty() {
             let (glyph, name) = if game.waste.is_empty() {
@@ -141,7 +206,7 @@ impl Solitaire {
 
         for placement in board_cards(game) {
             let on_click = (!placement.covered).then(|| click(placement.click));
-            let element = if !placement.face_up {
+            let mut element = if !placement.face_up {
                 let back = card::back(scale, on_click);
                 if placement.click == Click::Stock && !placement.covered {
                     back.name("Stock")
@@ -158,10 +223,42 @@ impl Solitaire {
                 };
                 card::face(scale, placement.card, mark, on_click)
             };
+            if let Some(source) = drag_source(placement.click).filter(|_| !placement.covered) {
+                let grip = Grip {
+                    source,
+                    x: placement.x,
+                    y: placement.y,
+                    scale,
+                };
+                element = element.on_drag(cx.callback(move |drag| Message::Drag(grip, drag)));
+                if let Some(dragging) = self
+                    .dragging
+                    .as_ref()
+                    .filter(|dragging| carries(dragging.source, placement.click))
+                {
+                    carried.push((
+                        card_key(placement.card),
+                        placement.x + dragging.offset.0,
+                        placement.y + dragging.offset.1,
+                        element,
+                    ));
+                    continue;
+                }
+            }
             add(card_key(placement.card), placement.x, placement.y, element);
         }
+        for (key, x, y, element) in carried {
+            positions.push((x, y));
+            children.push(element.key(key).into());
+        }
 
-        panel(Board { scale, positions }).children(children).into()
+        panel(Board {
+            size,
+            scale,
+            positions,
+        })
+        .children(children)
+        .into()
     }
 }
 
@@ -170,8 +267,14 @@ impl Component for Solitaire {
 
     fn update(&mut self, message: Message, _: &mut Context<Self>) {
         match message {
-            Message::Click(click) => self.game = handle_click(&self.game, click),
-            Message::NewGame => self.game = Game::new(current_seed()),
+            // A click from the keyboard can arrive during a drag. It changes the game the drag's
+            // source refers to, so it ends the drag.
+            Message::Click(click) => {
+                self.game = handle_click(&self.game, click);
+                self.dragging = None;
+            }
+            Message::Drag(grip, drag) => self.drag(grip, drag),
+            Message::NewGame => *self = Self::new(current_seed()),
         }
     }
 
@@ -191,14 +294,9 @@ impl Component for Solitaire {
             .style(Style::new().fill(FELT))
             .child(header)
             .child(
-                cx.responsive(|this: &Self, size, cx| {
-                    column()
-                        .align(Align::Center)
-                        .child(this.board(fit(size), cx))
-                        .into()
-                })
-                .width(Length::Fill(1.0))
-                .height(Length::Fill(1.0)),
+                cx.responsive(|this: &Self, size, cx| this.board(size, cx))
+                    .width(Length::Fill(1.0))
+                    .height(Length::Fill(1.0)),
             )
             .into()
     }
@@ -272,6 +370,261 @@ mod tests {
         assert_eq!(harness.component().game.waste.len(), 1);
     }
 
+    /// Two face-up piles and a lone card: nine, eight, seven; nine; eight.
+    fn piles() -> Game {
+        let mut game = Game::new(1);
+        game.tableau = std::array::from_fn(|_| Vec::new());
+        game.face_up = [0; PILES];
+        game.stock.clear();
+        game.tableau[0] = vec![
+            card(9, Suit::Diamonds),
+            card(8, Suit::Clubs),
+            card(7, Suit::Hearts),
+        ];
+        game.tableau[1] = vec![card(9, Suit::Hearts)];
+        game.tableau[2] = vec![card(8, Suit::Spades)];
+        game
+    }
+
+    /// The board's scale in a window of `width` by `height`, below the header.
+    fn scale(harness: &Harness<Solitaire>, width: f32, height: f32) -> f32 {
+        let header = harness.find(Query::name("New Game")).bounds().bottom;
+        fit(Vector2::new(width, height - header - 8.0))
+    }
+
+    fn top_left(harness: &Harness<Solitaire>, name: &str) -> (f32, f32) {
+        let bounds = harness.find(Query::name(name)).bounds();
+        (bounds.left, bounds.top)
+    }
+
+    #[test]
+    fn dragging_a_card_carries_the_cards_on_it_to_another_pile() {
+        let mut harness = Harness::new(Solitaire::from(piles()));
+        let nine = top_left(&harness, "9 of hearts");
+        harness.drag(Query::name("8 of clubs"), Query::name("9 of hearts"));
+        let game = &harness.component().game;
+        assert_eq!(
+            game.tableau[1],
+            vec![
+                card(9, Suit::Hearts),
+                card(8, Suit::Clubs),
+                card(7, Suit::Hearts)
+            ]
+        );
+        assert_eq!(game.moves, 1);
+        assert!(harness.component().dragging.is_none());
+        let eight = top_left(&harness, "8 of clubs");
+        assert_eq!(eight.0, nine.0);
+        assert!(eight.1 > nine.1);
+    }
+
+    #[test]
+    fn the_waste_and_foundation_tops_drag_between_columns() {
+        let mut game = piles();
+        let (ace, two, three) = (
+            card(1, Suit::Hearts),
+            card(2, Suit::Hearts),
+            card(3, Suit::Clubs),
+        );
+        game.waste = vec![two];
+        game.tableau[3] = vec![three];
+        // The hearts foundation is above the fifth pile, so the ace goes straight up.
+        game.tableau[4] = vec![ace];
+        let mut harness = Harness::new(Solitaire::from(game));
+        harness.drag(
+            Query::name(&ace.name()),
+            Query::name("Empty hearts foundation"),
+        );
+        assert!(harness.component().game.tableau[4].is_empty());
+        harness.drag(Query::name(&two.name()), Query::name(&ace.name()));
+        let game = &harness.component().game;
+        assert_eq!(game.foundations[1], vec![ace, two]);
+        assert!(game.waste.is_empty());
+
+        harness.drag(Query::name(&two.name()), Query::name(&three.name()));
+        let game = &harness.component().game;
+        assert_eq!(game.foundations[1], vec![ace]);
+        assert_eq!(game.tableau[3], vec![three, two]);
+        assert_eq!(game.moves, 3);
+    }
+
+    #[test]
+    fn the_stock_does_not_drag() {
+        let mut game = piles();
+        let six = card(6, Suit::Clubs);
+        game.stock = vec![card(13, Suit::Spades)];
+        game.waste = vec![six];
+        let mut harness = Harness::new(Solitaire::from(game));
+        harness.drag(Query::name("Stock"), Query::name("7 of hearts"));
+        let game = &harness.component().game;
+        assert_eq!(game.waste, vec![six]);
+        assert_eq!(game.stock.len(), 1);
+        assert_eq!(game.moves, 0);
+    }
+
+    #[test]
+    fn a_card_dragged_beside_the_board_stays_in_view() {
+        // A wide window leaves felt on both sides of the board.
+        let mut harness = Harness::new(Solitaire::from(piles())).size(1600.0, 600.0);
+        let eight = harness.find(Query::name("8 of spades")).bounds();
+        let scale = scale(&harness, 1600.0, 600.0);
+        let grip = Grip {
+            source: Source::Tableau(2, 0),
+            x: pile_x(2),
+            y: TABLEAU_Y,
+            scale,
+        };
+        let drag = |phase, dx: f32| Drag {
+            phase,
+            x: 10.0 + dx,
+            y: 10.0,
+            width: eight.width(),
+            height: eight.height(),
+            dx,
+            dy: 0.0,
+            start_width: eight.width(),
+            start_height: eight.height(),
+            clicks: 1,
+            fit: None,
+        };
+        let left = (1600.0 - BOARD_W * scale) / 2.0;
+        assert!((eight.left - left - pile_x(2) * scale).abs() < 1.0);
+        let dx = 1500.0 - eight.right;
+        harness.send(Message::Drag(grip, drag(DragPhase::Start, 5.0)));
+        harness.send(Message::Drag(grip, drag(DragPhase::Move, dx)));
+        let found = harness.find(Query::name("8 of spades"));
+        assert!((found.bounds().right - 1500.0).abs() < 1.0);
+        assert!(found.is_visible());
+
+        // Nothing out there takes the card, so it goes back.
+        harness.send(Message::Drag(grip, drag(DragPhase::End, dx)));
+        assert_eq!(harness.component().game.tableau, piles().tableau);
+        assert_eq!(harness.find(Query::name("8 of spades")).bounds(), eight);
+    }
+
+    #[test]
+    fn a_click_during_a_drag_ends_it() {
+        let mut game = piles();
+        let (six, five) = (card(6, Suit::Clubs), card(5, Suit::Hearts));
+        game.waste = vec![five, six];
+        let mut harness = Harness::new(Solitaire::from(game));
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Waste,
+            x: pile_x(1),
+            y: TOP_ROW_Y,
+            scale,
+        };
+        // To the first pile, where the six goes and then the five would.
+        let (dx, dy) = (
+            (pile_x(0) - pile_x(1)) * scale,
+            (TABLEAU_Y + 2.0 * CARD_H - TOP_ROW_Y) * scale,
+        );
+        let drag = |phase| Drag {
+            phase,
+            x: 10.0 + dx,
+            y: 10.0 + dy,
+            width: CARD_W * scale,
+            height: CARD_H * scale,
+            dx,
+            dy,
+            start_width: CARD_W * scale,
+            start_height: CARD_H * scale,
+            clicks: 1,
+            fit: None,
+        };
+        harness.send(Message::Drag(grip, drag(DragPhase::Start)));
+
+        // Enter on the dragged six, which the press focused, moves it onto the seven. The five
+        // is now the waste top and must not be dragged or dropped in its place.
+        harness.send(Message::Click(Click::Waste));
+        assert_eq!(harness.component().game.tableau[0].last(), Some(&six));
+        assert!(harness.component().dragging.is_none());
+        let five_at = top_left(&harness, &five.name());
+        harness.send(Message::Drag(grip, drag(DragPhase::Move)));
+        assert_eq!(top_left(&harness, &five.name()), five_at);
+        let game = harness.component().game.clone();
+        harness.send(Message::Drag(grip, drag(DragPhase::End)));
+        assert_eq!(harness.component().game, game);
+    }
+
+    #[test]
+    fn a_refused_drop_puts_the_cards_back() {
+        let mut harness = Harness::new(Solitaire::from(piles()));
+        let before = [
+            top_left(&harness, "8 of clubs"),
+            top_left(&harness, "7 of hearts"),
+        ];
+        harness.drag(Query::name("8 of clubs"), Query::name("8 of spades"));
+        let game = &harness.component().game;
+        assert_eq!(game.tableau, piles().tableau);
+        assert_eq!(game.moves, 0);
+        assert!(harness.component().dragging.is_none());
+        let after = [
+            top_left(&harness, "8 of clubs"),
+            top_left(&harness, "7 of hearts"),
+        ];
+        assert_eq!(after, before);
+    }
+
+    #[test]
+    fn dragged_cards_follow_the_pointer_over_the_others_until_cancelled() {
+        let mut harness = Harness::new(Solitaire::from(piles()));
+        let home = [
+            top_left(&harness, "8 of clubs"),
+            top_left(&harness, "7 of hearts"),
+        ];
+        let scale = scale(&harness, 800.0, 600.0);
+        let grip = Grip {
+            source: Source::Tableau(0, 1),
+            x: pile_x(0),
+            y: TABLEAU_Y + FACE_UP_OFFSET,
+            scale,
+        };
+        // Exactly over the nine of hearts, which comes after it in the board's children.
+        let (dx, dy) = ((pile_x(1) - pile_x(0)) * scale, -FACE_UP_OFFSET * scale);
+        let drag = |phase, dx: f32, dy: f32| Drag {
+            phase,
+            x: 10.0 + dx,
+            y: 10.0 + dy,
+            width: CARD_W * scale,
+            height: CARD_H * scale,
+            dx,
+            dy,
+            start_width: CARD_W * scale,
+            start_height: CARD_H * scale,
+            clicks: 1,
+            fit: None,
+        };
+        harness.send(Message::Drag(grip, drag(DragPhase::Start, 5.0, 0.0)));
+        harness.send(Message::Drag(grip, drag(DragPhase::Move, dx, dy)));
+        let moved = |(x, y): (f32, f32)| (x + dx, y + dy);
+        let follows = [
+            top_left(&harness, "8 of clubs"),
+            top_left(&harness, "7 of hearts"),
+        ];
+        for (follow, home) in follows.into_iter().zip(home) {
+            let expected = moved(home);
+            assert!((follow.0 - expected.0).abs() < 1.0 && (follow.1 - expected.1).abs() < 1.0);
+        }
+        // The seven, carried on the eight, is over the nine's center.
+        assert_eq!(
+            harness
+                .covered_by(Query::name("9 of hearts"))
+                .unwrap()
+                .name(),
+            "7 of hearts"
+        );
+
+        harness.send(Message::Drag(grip, drag(DragPhase::Cancel, dx, dy)));
+        assert_eq!(harness.component().game.tableau, piles().tableau);
+        let back = [
+            top_left(&harness, "8 of clubs"),
+            top_left(&harness, "7 of hearts"),
+        ];
+        assert_eq!(back, home);
+    }
+
     #[test]
     fn a_press_takes_the_card_drawn_over_the_others() {
         let mut game = Game::new(1);
@@ -285,7 +638,7 @@ mod tests {
         ];
         game.tableau[1] = vec![card(9, Suit::Hearts)];
         game.tableau[2] = vec![card(8, Suit::Spades)];
-        let mut harness = Harness::new(Solitaire { game });
+        let mut harness = Harness::new(Solitaire::from(game));
 
         // Most of the eight is under the seven, so the press lands on the strip that shows.
         harness.click(Query::name("8 of clubs"));

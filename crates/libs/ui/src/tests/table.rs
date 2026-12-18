@@ -882,6 +882,7 @@ fn press(ui: &mut Ui<Items>, point: Vector2, clicks: u32) {
             point,
             clicks,
             shift,
+            drag_distance: Vector2::new(4.0, 4.0),
         },
     );
     send(ui, Event::PointerUp(point));
@@ -1281,6 +1282,7 @@ fn fitting_a_tree_column_includes_the_indent_and_chevron() {
                 point,
                 clicks,
                 shift,
+                drag_distance: Vector2::new(4.0, 4.0),
             },
         );
         send(&mut ui, Event::PointerUp(point));

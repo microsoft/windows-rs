@@ -382,9 +382,9 @@ impl<C: Component> Ui<C> {
     fn step_moves(&mut self, w: usize) {
         fn walk(node: &mut Node, now: Option<Instant>) -> bool {
             let mut moving = false;
-            if let Some(moves) = node.moves.as_mut().filter(|moves| moves.moving) {
-                moves.step(now);
-                moving = moves.moving;
+            if node.moves.moving {
+                node.moves.step(now);
+                moving = node.moves.moving;
             }
             for child in &mut node.children {
                 moving |= walk(child, now);

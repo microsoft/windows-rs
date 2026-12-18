@@ -19,6 +19,7 @@ windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> SHOR
 windows_core::link!("user32.dll" "system" fn GetMessageTime() -> LONG);
 windows_core::link!("user32.dll" "system" fn GetSysColor(nindex : i32) -> DWORD);
 windows_core::link!("user32.dll" "system" fn GetSystemMetrics(nindex : i32) -> i32);
+windows_core::link!("user32.dll" "system" fn GetSystemMetricsForDpi(nindex : i32, dpi : UINT) -> i32);
 #[cfg(target_arch = "x86")]
 windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG);
 #[cfg(any(
@@ -313,7 +314,9 @@ impl Default for SECURITY_ATTRIBUTES {
 pub type SHORT = i16;
 pub type SIZE_T = usize;
 pub const SM_CXDOUBLECLK: i32 = 36;
+pub const SM_CXDRAG: i32 = 68;
 pub const SM_CYDOUBLECLK: i32 = 37;
+pub const SM_CYDRAG: i32 = 69;
 pub const SPI_GETCLIENTAREAANIMATION: i32 = 4162;
 pub const SPI_GETHIGHCONTRAST: i32 = 66;
 pub const SPI_GETWHEELSCROLLCHARS: i32 = 108;

@@ -147,6 +147,7 @@ fn down(point: Vector2) -> Event {
         point,
         clicks: 1,
         shift: false,
+        drag_distance: Vector2::new(4.0, 4.0),
     }
 }
 

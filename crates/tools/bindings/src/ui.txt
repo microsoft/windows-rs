@@ -46,6 +46,7 @@
     GetMessageTime
     GetSysColor
     GetSystemMetrics
+    GetSystemMetricsForDpi
     GetWindowLongPtrW
     GetWindowPlacement
     GetWindowRect
@@ -106,7 +107,9 @@
     SetWindowPos
     SetWindowTextW
     SM_CXDOUBLECLK
+    SM_CXDRAG
     SM_CYDOUBLECLK
+    SM_CYDRAG
     ShowWindow
     SetForegroundWindow
     SPI_GETCLIENTAREAANIMATION

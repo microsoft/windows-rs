@@ -254,6 +254,22 @@ impl<C: Component> Harness<C> {
         self.press(point, 2);
     }
 
+    /// Drags the element with the primary button, from where [`click`](Self::click) would press
+    /// it, to the center of the visible part of `to`, and releases it there.
+    ///
+    /// # Panics
+    ///
+    /// As for [`click`](Self::click), if no press would reach the dragged element.
+    #[track_caller]
+    pub fn drag(&mut self, query: impl Into<Query>, to: impl Into<Query>) {
+        let from = self.press_point(query.into());
+        let to = self.point(to.into());
+        self.move_to(from);
+        self.dispatch(Self::down(from, 1));
+        self.move_to(to);
+        self.dispatch(Event::PointerUp(to));
+    }
+
     /// The element that would take a click aimed at the center of the element the query matches,
     /// when no click reaches it: the content of an open popup or modal dialog it is outside of,
     /// or another element over it. `None` if a click reaches some part of it.
@@ -512,12 +528,18 @@ impl<C: Component> Harness<C> {
     #[track_caller]
     fn press(&mut self, point: Vector2, clicks: u32) {
         self.move_to(point);
-        self.dispatch(Event::PointerDown {
+        self.dispatch(Self::down(point, clicks));
+        self.dispatch(Event::PointerUp(point));
+    }
+
+    fn down(point: Vector2, clicks: u32) -> Event {
+        Event::PointerDown {
             point,
             clicks,
             shift: false,
-        });
-        self.dispatch(Event::PointerUp(point));
+            // The system's default.
+            drag_distance: Vector2::new(4.0, 4.0),
+        }
     }
 
     /// Applies an event as the host does: runs its callbacks, delivers their messages, then

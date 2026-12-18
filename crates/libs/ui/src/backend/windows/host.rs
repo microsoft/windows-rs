@@ -1700,6 +1700,13 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
                 )
             };
             let point = pointer(point);
+            // Metrics for 96 DPI are in DIPs.
+            let drag_distance = unsafe {
+                Vector2::new(
+                    GetSystemMetricsForDpi(SM_CXDRAG, 96) as f32,
+                    GetSystemMetricsForDpi(SM_CYDRAG, 96) as f32,
+                )
+            };
             dispatch(
                 host,
                 id,
@@ -1708,6 +1715,7 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
                     point,
                     clicks,
                     shift,
+                    drag_distance,
                 },
             );
         }

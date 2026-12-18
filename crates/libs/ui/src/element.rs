@@ -516,6 +516,10 @@ pub trait Framed: Sized {
     /// size animates; a new element, an element that changes size, and scrolling place it at
     /// once. Input and accessibility follow the drawn position. Has no effect while animation is
     /// off.
+    ///
+    /// Each declaration decides: one without it places the element at once, as for an element
+    /// following the pointer, and a later one with it slides the element from where it was
+    /// drawn, as when a drop is refused.
     fn animate_moves(mut self) -> Self {
         self.frame().animate_moves = Some(true);
         self
@@ -802,8 +806,15 @@ impl Stack {
     }
 
     /// Sets the handler invoked as the pointer drags from a press on the stack. While dragging,
-    /// the stack shows its pressed state and receives the pointer wherever it goes. Pointer
-    /// presses on a stack with a drag handler do not click; Space and Enter still do.
+    /// the stack shows its pressed state and receives the pointer wherever it goes.
+    ///
+    /// On a stack without a [click handler](Self::on_click), as for a slider or a divider, the
+    /// drag starts at the press. On a stack with one, as for an item that moves by dragging, the
+    /// press is a click until the pointer moves beyond the system's drag distance, and then
+    /// starts the drag, which does not click. Space and Enter click either way, and Escape
+    /// cancels a drag. Once a view removes or disables the stack, or removes its drag handler,
+    /// the drag reports nothing more: no `End` or `Cancel` follows a change the application
+    /// made, so state it keeps for the drag should end with that change.
     ///
     /// Like [`on_click`](Self::on_click), a drag handler makes the stack take keyboard focus,
     /// unless it is not [`focusable`](Self::focusable).

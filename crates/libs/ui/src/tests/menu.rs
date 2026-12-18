@@ -614,6 +614,7 @@ fn hovering_another_title_while_a_menu_is_open_switches_menus() {
             point: over(new),
             clicks: 1,
             shift: false,
+            drag_distance: Vector2::new(4.0, 4.0),
         },
     );
     send(&mut ui, Event::PointerMove(over(edit)));

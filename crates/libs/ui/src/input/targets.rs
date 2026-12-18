@@ -355,14 +355,11 @@ fn collect_list(
         scrollbar_x: list.scrollbar_x(),
         first: list.realized.clone().unwrap_or_default().start,
         keys: rows.iter().map(|row| row.key.unwrap()).collect(),
-        drawn: rows
-            .iter()
-            .any(|row| row.moves.is_some_and(|moves| moves.moving))
-            .then(|| {
-                rows.iter()
-                    .map(|row| (row.bounds.top, row.bounds.bottom))
-                    .collect()
-            }),
+        drawn: rows.iter().any(|row| row.moves.moving).then(|| {
+            rows.iter()
+                .map(|row| (row.bounds.top, row.bounds.bottom))
+                .collect()
+        }),
     };
     // A disabled list still scrolls, but its rows can't be hovered or selected.
     if node.enabled {

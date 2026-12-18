@@ -310,6 +310,7 @@ pub(super) fn press(ui: &mut Ui<Form>, point: Vector2, clicks: u32, shift: bool)
             point,
             clicks,
             shift,
+            drag_distance: Vector2::new(4.0, 4.0),
         },
     );
     send(ui, Event::PointerUp(point));
@@ -363,6 +364,7 @@ fn dragging_after_a_double_click_extends_by_words() {
             point: world,
             clicks: 2,
             shift: false,
+            drag_distance: Vector2::new(4.0, 4.0),
         },
     );
     send(&mut ui, Event::PointerMove(here));

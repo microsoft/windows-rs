@@ -374,7 +374,8 @@ enum DragMessage {
     Indent,
 }
 
-/// A draggable stack that a message moves, and a drag-only stack partly scrolled out of view.
+/// A draggable stack that a message moves, a draggable stack partly scrolled out of view, and a
+/// stack that clicks and drags.
 struct Dragger {
     indent: bool,
     drags: Vec<Drag>,
@@ -400,8 +401,7 @@ impl Component for Dragger {
                 row()
                     .width(Length::Fixed(100.0))
                     .height(Length::Fixed(20.0))
-                    .on_drag(cx.callback(DragMessage::Drag))
-                    .on_click(cx.message(DragMessage::Click)),
+                    .on_drag(cx.callback(DragMessage::Drag)),
             );
         let clipped = column()
             .align(Align::Start)
@@ -412,23 +412,23 @@ impl Component for Dragger {
                     .height(Length::Fixed(40.0))
                     .on_drag(cx.callback(DragMessage::Drag)),
             );
+        let clickable = row()
+            .width(Length::Fixed(100.0))
+            .height(Length::Fixed(20.0))
+            .on_drag(cx.callback(DragMessage::Drag))
+            .on_click(cx.message(DragMessage::Click));
         column()
             .align(Align::Start)
             .child(moving)
             .child(scroll_view(clipped).height(Length::Fixed(40.0)))
+            .child(clickable)
             .into()
     }
 }
 
 #[test]
 fn drags_report_positions_relative_to_the_presented_stack() {
-    let mut ui = new_ui(Dragger {
-        indent: false,
-        drags: Vec::new(),
-        clicks: 0,
-    });
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
+    let mut ui = dragger();
     let id = ui.root(MAIN).children[0].children[1].id;
     let positions = |ui: &mut Ui<Dragger>| -> Vec<(DragPhase, f32, f32)> {
         std::mem::take(&mut ui.component_mut().drags)
@@ -476,10 +476,8 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     send(&mut ui, Event::PointerUp(Vector2::new(100.0, 10.0)));
     assert!(positions(&mut ui).is_empty());
 
-    // Pressing focuses the stack, and the keyboard still clicks.
+    // Pressing focuses the stack.
     assert_eq!(ui.window(MAIN).input.focused(), Some(id));
-    key(&mut ui, VirtualKey::Space, false);
-    assert_eq!(ui.component().clicks, 1);
 
     // A drag-only stack drags, and positions span its whole frame rather than the visible part.
     send(&mut ui, down(Vector2::new(20.0, 55.0)));
@@ -488,6 +486,124 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     assert_eq!((drags[0].phase, drags[0].y), (DragPhase::Start, 5.0));
     assert_eq!((drags[0].height, drags[0].fraction_y()), (40.0, 0.125));
     send(&mut ui, Event::PointerUp(Vector2::new(20.0, 55.0)));
+}
+
+fn dragger() -> Ui<Dragger> {
+    let mut ui = new_ui(Dragger {
+        indent: false,
+        drags: Vec::new(),
+        clicks: 0,
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    ui
+}
+
+fn drag_phases(ui: &mut Ui<Dragger>) -> Vec<(DragPhase, f32, f32)> {
+    std::mem::take(&mut ui.component_mut().drags)
+        .into_iter()
+        .map(|drag| (drag.phase, drag.dx, drag.dy))
+        .collect()
+}
+
+#[test]
+fn a_clickable_stack_clicks_until_the_pointer_leaves_the_drag_distance() {
+    let mut ui = dragger();
+    let id = ui.root(MAIN).children[2].id;
+
+    // Within the drag distance of the press, on both axes, the press is a click.
+    send(&mut ui, down(Vector2::new(50.0, 70.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(54.0, 66.0)));
+    assert!(drag_phases(&mut ui).is_empty());
+    assert!(ui.window(MAIN).input.is_pressed(id));
+    send(&mut ui, Event::PointerUp(Vector2::new(54.0, 66.0)));
+    assert!(drag_phases(&mut ui).is_empty());
+    assert_eq!(ui.component().clicks, 1);
+    assert_eq!(ui.window(MAIN).input.focused(), Some(id));
+
+    // Like a button, a press that has not dragged shows pressed only over the stack, and
+    // clicks only when released there.
+    send(&mut ui, down(Vector2::new(50.0, 78.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 81.0)));
+    assert!(!ui.window(MAIN).input.is_pressed(id));
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 79.0)));
+    assert!(ui.window(MAIN).input.is_pressed(id));
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 81.0)));
+    send(&mut ui, Event::PointerUp(Vector2::new(50.0, 81.0)));
+    assert!(drag_phases(&mut ui).is_empty());
+    assert_eq!(ui.component().clicks, 1);
+
+    // Leaving it starts the drag there, and the release ends it without a click.
+    send(&mut ui, down(Vector2::new(50.0, 70.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 74.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(50.0, 75.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(60.0, 80.0)));
+    send(&mut ui, Event::PointerUp(Vector2::new(50.0, 70.0)));
+    assert_eq!(
+        drag_phases(&mut ui),
+        [
+            (DragPhase::Start, 0.0, 5.0),
+            (DragPhase::Move, 10.0, 10.0),
+            (DragPhase::End, 0.0, 0.0)
+        ]
+    );
+    assert_eq!(ui.component().clicks, 1);
+
+    // The distance is the system's, which comes with the press.
+    send(
+        &mut ui,
+        Event::PointerDown {
+            point: Vector2::new(50.0, 70.0),
+            clicks: 1,
+            shift: false,
+            drag_distance: Vector2::new(10.0, 2.0),
+        },
+    );
+    send(&mut ui, Event::PointerMove(Vector2::new(60.0, 70.0)));
+    assert!(drag_phases(&mut ui).is_empty());
+    send(&mut ui, Event::PointerMove(Vector2::new(60.0, 73.0)));
+    assert_eq!(drag_phases(&mut ui), [(DragPhase::Start, 10.0, 3.0)]);
+    send(&mut ui, Event::PointerUp(Vector2::new(60.0, 73.0)));
+    drag_phases(&mut ui);
+
+    // A press that the system cancels before it drags reports nothing.
+    send(&mut ui, down(Vector2::new(50.0, 70.0)));
+    send(&mut ui, Event::PointerCancel);
+    send(&mut ui, Event::PointerUp(Vector2::new(50.0, 70.0)));
+    assert!(drag_phases(&mut ui).is_empty());
+    assert_eq!(ui.component().clicks, 1);
+
+    // The keyboard clicks.
+    key(&mut ui, VirtualKey::Space, false);
+    assert_eq!(ui.component().clicks, 2);
+}
+
+#[test]
+fn escape_cancels_a_drag() {
+    let mut ui = dragger();
+    send(&mut ui, down(Vector2::new(20.0, 10.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(40.0, 10.0)));
+    key(&mut ui, VirtualKey::Escape, false);
+    send(&mut ui, Event::PointerMove(Vector2::new(60.0, 10.0)));
+    send(&mut ui, Event::PointerUp(Vector2::new(60.0, 10.0)));
+    assert_eq!(
+        drag_phases(&mut ui),
+        [
+            (DragPhase::Start, 0.0, 0.0),
+            (DragPhase::Move, 20.0, 0.0),
+            (DragPhase::Cancel, 20.0, 0.0)
+        ]
+    );
+    let id = ui.root(MAIN).children[0].children[1].id;
+    assert!(!ui.window(MAIN).input.is_pressed(id));
+
+    // A press that has not started dragging ends without a click.
+    send(&mut ui, down(Vector2::new(50.0, 70.0)));
+    key(&mut ui, VirtualKey::Escape, false);
+    send(&mut ui, Event::PointerMove(Vector2::new(80.0, 70.0)));
+    send(&mut ui, Event::PointerUp(Vector2::new(50.0, 70.0)));
+    assert!(drag_phases(&mut ui).is_empty());
+    assert_eq!(ui.component().clicks, 0);
 }
 
 /// A window root in a fit group around ungrouped content.

@@ -19,6 +19,8 @@ struct Mover {
     container: Container,
     clicks: Vec<u64>,
     selected: Option<u64>,
+    /// Items declared without `animate_moves`.
+    still: bool,
 }
 
 #[derive(Clone)]
@@ -27,6 +29,7 @@ enum MoverMessage {
     Width(f32),
     Click(u64),
     Select(usize),
+    Still(bool),
 }
 
 impl Component for Mover {
@@ -38,16 +41,21 @@ impl Component for Mover {
             MoverMessage::Width(width) => self.width = width,
             MoverMessage::Click(item) => self.clicks.push(item),
             MoverMessage::Select(index) => self.selected = Some(self.items[index]),
+            MoverMessage::Still(still) => self.still = still,
         }
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let item = |item: u64, cx: &mut ViewContext<Self>| {
-            button(format!("Item {item}"))
+            let item = button(format!("Item {item}"))
                 .key(item)
                 .height(Length::Fixed(40.0))
-                .animate_moves()
-                .on_click(cx.message(MoverMessage::Click(item)))
+                .on_click(cx.message(MoverMessage::Click(item)));
+            if self.still {
+                item
+            } else {
+                item.animate_moves()
+            }
         };
         let items = |cx: &mut ViewContext<Self>| {
             column()
@@ -115,6 +123,7 @@ fn mover(container: Container, count: u64) -> Ui<Mover> {
         container,
         clicks: Vec::new(),
         selected: None,
+        still: false,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     present(&mut ui);
@@ -264,7 +273,7 @@ fn an_overflowing_element_is_clipped_where_it_is_drawn() {
 fn moving(ui: &Ui<Mover>) -> bool {
     let mut moving = false;
     ui.root(MAIN).visit(&mut |node| {
-        moving |= node.moves.is_some_and(|moves| moves.moving);
+        moving |= node.moves.moving;
     });
     moving
 }
@@ -344,6 +353,38 @@ fn scrolling_a_header_does_not_move_it_within_its_content() {
     assert!(list.offset_x > 0.0);
     assert_eq!(left, Some(-list.offset_x as f32));
 }
+#[test]
+fn an_element_declared_without_animation_moves_at_once_and_later_animates_from_there() {
+    let mut ui = mover(Container::Column, 3);
+    set(&mut ui, &[3, 1, 2]);
+    ui.tick(at(8000));
+    ui.tick(at(8109));
+    assert_eq!(top(&ui, 3), 10.0);
+
+    // An element following the pointer is declared without animation: it stops where it is
+    // placed, and so do its later moves.
+    ui.queue(MoverMessage::Still(true));
+    ui.update();
+    present(&mut ui);
+    assert_eq!(top(&ui, 3), 0.0);
+    assert!(!ui.animating());
+    set(&mut ui, &[1, 2, 3]);
+    assert_eq!(top(&ui, 3), 80.0);
+
+    // Declaring animation with the next move slides it from where it was drawn.
+    ui.queue(MoverMessage::Still(false));
+    ui.queue(MoverMessage::Set(vec![3, 1, 2]));
+    ui.update();
+    present(&mut ui);
+    assert_eq!(top(&ui, 3), 80.0);
+    ui.tick(at(8500));
+    ui.tick(at(8609));
+    assert_eq!(top(&ui, 3), 10.0);
+    ui.tick(at(8734));
+    assert_eq!(top(&ui, 3), 0.0);
+    assert!(!ui.animating());
+}
+
 #[test]
 fn a_move_in_a_window_without_area_finishes_on_the_clock() {
     let mut ui = mover(Container::Column, 3);

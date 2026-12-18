@@ -341,6 +341,52 @@ pub fn auto_move(game: &Game, src: Source) -> Option<Game> {
     None
 }
 
+/// The cards a press on `click` can drag: none from the stock, which only deals.
+pub fn drag_source(click: Click) -> Option<Source> {
+    match click {
+        Click::Stock => None,
+        Click::Waste => Some(Source::Waste),
+        Click::Foundation(f) => Some(Source::Foundation(f)),
+        Click::Tableau(p, i) => Some(Source::Tableau(p, i)),
+    }
+}
+
+/// Whether dragging from `source` carries the uncovered card that `click` names: the waste or
+/// foundation top, or a tableau card at or above the one pressed.
+pub fn carries(source: Source, click: Click) -> bool {
+    match (source, click) {
+        (Source::Waste, Click::Waste) => true,
+        (Source::Foundation(f), Click::Foundation(g)) => f == g,
+        (Source::Tableau(p, i), Click::Tableau(q, j)) => p == q && j >= i,
+        _ => false,
+    }
+}
+
+/// The pile that cards dropped at `(x, y)` on the board land on: the column under the point,
+/// a foundation in the top row and a tableau pile below it. Gaps between columns belong to the
+/// nearer column.
+pub fn drop_target(x: f32, y: f32) -> Option<Dest> {
+    let column = ((x - BOARD_LEFT + CARD_GAP_X / 2.0) / (CARD_W + CARD_GAP_X)).floor();
+    if !(0.0..PILES as f32).contains(&column) || y < 0.0 || y > BOARD_H {
+        return None;
+    }
+    let column = column as usize;
+    if y >= TABLEAU_Y - CARD_GAP_X {
+        Some(Dest::Tableau(column))
+    } else {
+        column
+            .checked_sub(PILES - FOUNDATIONS)
+            .map(Dest::Foundation)
+    }
+}
+
+/// Drops the cards from `src` at `(x, y)`, or `None` if they cannot go there.
+pub fn drop_cards(game: &Game, src: Source, x: f32, y: f32) -> Option<Game> {
+    let mut next = try_apply(game, src, drop_target(x, y)?)?;
+    next.failed_move = None;
+    Some(next)
+}
+
 pub fn handle_click(game: &Game, click: Click) -> Game {
     match click {
         Click::Stock => {
@@ -549,6 +595,77 @@ mod tests {
 
     fn c(rank: u8, suit: Suit) -> Card {
         Card { rank, suit }
+    }
+
+    #[test]
+    fn drops_land_on_the_column_under_the_point() {
+        let middle = |p| pile_x(p) + CARD_W / 2.0;
+        assert_eq!(
+            drop_target(middle(0), TABLEAU_Y + 300.0),
+            Some(Dest::Tableau(0))
+        );
+        assert_eq!(drop_target(middle(6), TABLEAU_Y), Some(Dest::Tableau(6)));
+        assert_eq!(drop_target(middle(3), TOP_ROW_Y), Some(Dest::Foundation(0)));
+        assert_eq!(drop_target(middle(6), TOP_ROW_Y), Some(Dest::Foundation(3)));
+        // The stock and the waste take no drops, and neither does the space around the piles.
+        assert_eq!(drop_target(middle(1), TOP_ROW_Y), None);
+        assert_eq!(drop_target(BOARD_LEFT - CARD_GAP_X, TABLEAU_Y), None);
+        assert_eq!(drop_target(BOARD_W, TABLEAU_Y), None);
+        assert_eq!(drop_target(middle(2), BOARD_H + 1.0), None);
+
+        // A gap belongs to the nearer column.
+        let gap = pile_x(1) - CARD_GAP_X / 2.0;
+        assert_eq!(drop_target(gap - 1.0, TABLEAU_Y), Some(Dest::Tableau(0)));
+        assert_eq!(drop_target(gap + 1.0, TABLEAU_Y), Some(Dest::Tableau(1)));
+        // Below the top row's cards, the tableau begins halfway across the gap.
+        assert_eq!(
+            drop_target(middle(4), TOP_ROW_Y + CARD_H + 1.0),
+            Some(Dest::Foundation(1))
+        );
+        assert_eq!(
+            drop_target(middle(4), TABLEAU_Y - CARD_GAP_X + 1.0),
+            Some(Dest::Tableau(4))
+        );
+    }
+
+    #[test]
+    fn a_drag_carries_its_card_and_the_cards_on_it() {
+        let tableau = Source::Tableau(2, 3);
+        assert!(carries(tableau, Click::Tableau(2, 3)));
+        assert!(carries(tableau, Click::Tableau(2, 5)));
+        assert!(!carries(tableau, Click::Tableau(2, 2)));
+        assert!(!carries(tableau, Click::Tableau(1, 3)));
+        assert!(carries(Source::Waste, Click::Waste));
+        assert!(carries(Source::Foundation(1), Click::Foundation(1)));
+        assert!(!carries(Source::Foundation(1), Click::Foundation(2)));
+        assert!(!carries(Source::Waste, Click::Stock));
+        assert!(!carries(Source::Waste, Click::Foundation(0)));
+    }
+
+    #[test]
+    fn a_drop_that_breaks_the_rules_is_refused() {
+        let mut game = Game::new(1);
+        game.tableau = std::array::from_fn(|_| Vec::new());
+        game.face_up = [0; PILES];
+        game.tableau[0] = vec![c(9, Suit::Diamonds), c(8, Suit::Clubs)];
+        game.tableau[1] = vec![c(9, Suit::Hearts)];
+        game.failed_move = Some(FailedMove::Waste);
+        let at = |p| (pile_x(p) + CARD_W / 2.0, TABLEAU_Y + 40.0);
+
+        let (x, y) = at(1);
+        let next = drop_cards(&game, Source::Tableau(0, 1), x, y).unwrap();
+        assert_eq!(next.tableau[1], vec![c(9, Suit::Hearts), c(8, Suit::Clubs)]);
+        assert_eq!(next.failed_move, None);
+        assert_eq!(next.moves, 1);
+
+        // Its own pile, a card of the same color, and an empty pile for a non-king refuse it.
+        for p in [0, 2] {
+            let (x, y) = at(p);
+            assert_eq!(drop_cards(&game, Source::Tableau(0, 1), x, y), None);
+        }
+        let (x, y) = at(1);
+        assert_eq!(drop_cards(&game, Source::Tableau(0, 0), x, y), None);
+        assert_eq!(drop_cards(&game, Source::Tableau(0, 1), x, -1.0), None);
     }
 
     #[test]

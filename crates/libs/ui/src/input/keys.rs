@@ -124,8 +124,8 @@ struct Stroke {
 }
 
 impl Input {
-    /// Routes a key press. Each stage either uses the key or passes it to the next: access
-    /// keys, Escape for the topmost popup or modal, the focused field's editing keys, key
+    /// Routes a key press. Each stage either uses the key or passes it to the next: Escape for a
+    /// pointer drag, access keys, Escape for the topmost popup or modal, the focused field's editing keys, key
     /// bindings and handlers from focus outward, F10, resizing, roving focus, and finally the
     /// built-in keys of the focused element or popup.
     pub(super) fn key_down(
@@ -149,7 +149,8 @@ impl Input {
             self.alt_key(stroke, root, effects);
             return;
         }
-        let _ = self.access_mode_key(stroke, root, effects)
+        let _ = self.cancel_drag_key(stroke, root, effects)
+            || self.access_mode_key(stroke, root, effects)
             || self.dismiss(stroke, root, effects)
             || self.field_key(stroke, root, effects)
             || self.resize_key(stroke, root, effects)
@@ -197,6 +198,15 @@ impl Input {
             // Other keys, such as Tab or punctuation, leave the mode and act as usual. A
             // modifier alone does not, so Shift can be held for the next key.
             self.access_mode = false;
+        }
+        false
+    }
+
+    /// Escape cancels a drag, as in Windows drag and drop, and releases the pointer.
+    fn cancel_drag_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        if stroke.key == VirtualKey::Escape && self.cancel_drag(root, effects) {
+            effects.capture = Some(false);
+            return true;
         }
         false
     }

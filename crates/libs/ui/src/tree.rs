@@ -23,8 +23,11 @@ pub(crate) struct Node {
     pub min_width: f32,
     pub min_height: f32,
     pub max_width: f32,
-    /// The element's move, when it animates moves.
-    pub moves: Option<Move>,
+    /// The element's place as last arranged and its move toward it. Every element keeps its
+    /// place, so a declaration that starts animating with a move slides from where it was drawn.
+    pub moves: Move,
+    /// Whether the element animates moves, as declared.
+    pub animate_moves: bool,
     pub kind: NodeKind,
     pub children: Vec<Self>,
     pub desired: Vector2,
@@ -650,11 +653,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.min_width = metrics.resolve(min_width);
     node.min_height = metrics.resolve(min_height);
     node.max_width = max_width;
-    if !animate_moves {
-        node.moves = None;
-    } else if node.moves.is_none() {
-        node.moves = Some(Move::default());
-    }
+    node.animate_moves = animate_moves;
 
     node.declare(kind, ids, scope);
     node
@@ -678,7 +677,8 @@ impl Node {
             min_width: 0.0,
             min_height: 0.0,
             max_width: f32::INFINITY,
-            moves: None,
+            moves: Move::default(),
+            animate_moves: false,
             kind,
             children: Vec::new(),
             desired: Vector2::zero(),

@@ -325,18 +325,18 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     if bounds.width() > widest {
         bounds.right = bounds.left + widest;
     }
-    if let Some(moves) = &mut node.moves {
-        let size = Vector2::new(bounds.width(), bounds.height());
-        let at = Vector2::new(bounds.left, bounds.top) - realize.origin;
-        let offset = moves.place(size, at, realize.animate);
-        bounds = Rect::from_xywh(
-            bounds.left + offset.x,
-            bounds.top + offset.y,
-            bounds.width(),
-            bounds.height(),
-        );
-        realize.moving |= moves.moving;
-    }
+    let size = Vector2::new(bounds.width(), bounds.height());
+    let at = Vector2::new(bounds.left, bounds.top) - realize.origin;
+    let offset = node
+        .moves
+        .place(size, at, realize.animate && node.animate_moves);
+    bounds = Rect::from_xywh(
+        bounds.left + offset.x,
+        bounds.top + offset.y,
+        bounds.width(),
+        bounds.height(),
+    );
+    realize.moving |= node.moves.moving;
     let bounds = realize.fit.snap(bounds);
     node.bounds = bounds;
     node.clip = None;
@@ -348,9 +348,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
 
 /// A slot of the node, moved with it to where it is drawn, so its clip moves with it.
 fn moved(node: &Node, slot: Rect) -> Rect {
-    let offset = node
-        .moves
-        .map_or_else(Vector2::default, |moves| moves.offset());
+    let offset = node.moves.offset();
     Rect::from_xywh(
         slot.left + offset.x,
         slot.top + offset.y,
