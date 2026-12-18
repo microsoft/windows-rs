@@ -136,7 +136,7 @@ impl Stroke {
 impl Input {
     /// Routes a key press. Each stage either uses the key or passes it to the next: Escape for a
     /// pointer drag, access keys, Escape for the topmost popup or modal, the focused field's
-    /// editing keys, resizing, key bindings and handlers from focus outward, F10, defaults from
+    /// editing keys, key bindings and handlers from focus outward, F10, defaults from
     /// focus outward (declared, then each element's own keys), and finally Tab.
     ///
     /// Bindings and defaults walk one path (`Node::path`) from the focused node, or without focus
@@ -169,7 +169,6 @@ impl Input {
             || self.access_mode_key(stroke, root, effects)
             || self.dismiss(stroke, root, effects)
             || self.field_key(stroke, root, effects)
-            || self.resize_key(stroke, root, effects)
             || self.bound(stroke, root, effects)
             || self.access_toggle(stroke)
             || self.defaults(stroke, root, effects)
@@ -341,12 +340,22 @@ impl Input {
         used && (own || self.used())
     }
 
-    /// The keys of the focused element: Enter and Space press a pressable element, Enter
+    /// The keys of the focused element: Ctrl+Left and Ctrl+Right resize a resizable element, by a
+    /// quarter step with Shift, as Fluent's tables do; Enter and Space press a pressable element, Enter
     /// invokes a link or a list's selected row, and a list's navigation keys move its selection.
     /// Left and Right scroll a list only while it can scroll that way, then pass outward.
     fn own_key(&mut self, stroke: Stroke, node: &Node, root: &Node, effects: &mut Effects) -> bool {
         let key = stroke.key;
         match (key, &node.kind) {
+            (VirtualKey::Left | VirtualKey::Right, _) if stroke.ctrl && resizable(node) => {
+                let step = if stroke.shift {
+                    RESIZE_STEP / 4.0
+                } else {
+                    RESIZE_STEP
+                };
+                let step = if key == VirtualKey::Left { -step } else { step };
+                set_width(node, node.bounds.width() + step, effects);
+            }
             (VirtualKey::Enter, _) if node.is_pressable() => click(root, node.id, effects),
             (VirtualKey::Enter, NodeKind::Label { .. }) => {
                 invoke_link(root, node.id, self.focused_link(), effects);
@@ -427,33 +436,6 @@ impl Input {
             self.toggle_access();
         }
         true
-    }
-
-    /// Ctrl+Left and Ctrl+Right resize a focused resizable element, by a quarter step with Shift,
-    /// as Fluent's tables do. Like a field's editing keys, they come before bindings and handlers.
-    fn resize_key(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
-        let Stroke {
-            key, shift, ctrl, ..
-        } = stroke;
-        if ctrl
-            && matches!(key, VirtualKey::Left | VirtualKey::Right)
-            && let Some(node) = self.focused().and_then(|id| root.find(id)).filter(|node| {
-                node.access
-                    .as_ref()
-                    .is_some_and(|access| access.on_set_width.is_some())
-            })
-        {
-            let step = if shift {
-                RESIZE_STEP / 4.0
-            } else {
-                RESIZE_STEP
-            };
-            let step = if key == VirtualKey::Left { -step } else { step };
-            self.focus_visible = true;
-            set_width(node, node.bounds.width() + step, effects);
-            return true;
-        }
-        false
     }
 
     /// The arrow keys, Home, and End move through a group with roving focus.
@@ -702,4 +684,9 @@ fn stops(root: &Node, ids: Vec<NodeId>) -> Vec<(NodeId, usize)> {
             (0..count).map(move |index| (id, index))
         })
         .collect()
+}
+
+/// Whether an element asks to be resized, as a column header does.
+fn resizable(node: &Node) -> bool {
+    (node.access.as_ref()).is_some_and(|access| access.on_set_width.is_some())
 }

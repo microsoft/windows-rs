@@ -520,8 +520,7 @@ pub trait Framed: Sized {
     /// Invokes `callback` when `shortcut` is pressed while this element or something inside it
     /// has focus, or for the outermost element, while nothing has focus. The innermost binding
     /// for a key wins, and on one element the last. A focused text field keeps the keys it uses
-    /// for editing, and a focused element with [`on_set_width`](Self::on_set_width) keeps
-    /// Ctrl+Left and Ctrl+Right; Escape closes an open popup first. Held keys repeat. A key that runs a
+    /// for editing; Escape closes an open popup first. Held keys repeat. A key that runs a
     /// binding does not also type text, such as the space of Ctrl+Space.
     fn on_key(self, shortcut: impl Into<Shortcut>, callback: Callback<()>) -> Self {
         let shortcut = shortcut.into();
@@ -694,7 +693,8 @@ pub trait Framed: Sized {
     /// Makes the element resizable, as a column header is: `callback` is invoked with the width,
     /// in DIPs, that the user or assistive technology asks it to take. The application stores
     /// the width and declares it. While the element has focus, Ctrl+Left and Ctrl+Right ask for
-    /// 20 DIPs less or more than its laid-out width, and with Shift held 5. Assistive technology
+    /// 20 DIPs less or more than its laid-out width, and with Shift held 5; these are its
+    /// [defaults](Self::on_key_default), so a binding around it comes first. Assistive technology
     /// resizes it through the Transform pattern. The width is not limited; the application
     /// applies its own minimum. Ctrl with the arrows needs no resize mode and leaves plain Left
     /// and Right to the lists that scroll with them.

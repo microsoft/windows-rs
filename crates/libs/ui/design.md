@@ -148,7 +148,12 @@ Each question about how something should work goes through these steps:
   over a region but outside it opens nothing. Presses, hover state, the cursor, tooltips, and hover
   handlers go outward from the same element, as Windows hit-tests the topmost window and then its
   parents: an element on top hides what is beneath even when it takes no presses, and a press
-  over it reaches its innermost container that takes one. Next: UIA actions.
+  over it reaches its innermost container that takes one. UIA actions go to their element, as
+  WinUI's patterns call the control rather than routing input: what `Input::act` matches is
+  primitives' own behavior (rows, popups, fields, links, scrolling), pressing, or a declared
+  callback (`on_set_value`, `on_set_width`). Ctrl+Left and Ctrl+Right resizing is the resizable
+  element's default, so the kernel stages before bindings are Escape for drags and popups,
+  access keys, and a field's editing keys.
 
 ## Decisions
 

@@ -529,9 +529,11 @@ fn keys_route_through_their_stages_in_order() {
     let mut log = |harness: &Harness<Routing>| fresh(&harness.component().log, &mut seen);
     assert_eq!(focused(&harness), "A");
 
-    // Resizing the focused element comes before bindings, and roving focus takes the keys
-    // bindings leave.
+    // Resizing the focused element is its default, so a binding around it comes first, and
+    // roving focus takes the keys bindings leave.
     harness.key(ctrl(VirtualKey::Right));
+    assert_eq!(log(&harness), ["bound"]);
+    harness.key(ctrl(VirtualKey::Left));
     assert_eq!(log(&harness), ["resized"]);
     assert_eq!(focused(&harness), "A");
     harness.key(VirtualKey::Right);
