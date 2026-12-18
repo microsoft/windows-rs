@@ -8,6 +8,8 @@ use windows_ui::*;
 
 mod focus;
 mod harness;
+mod hover;
+mod input;
 mod menu;
 mod popup;
 

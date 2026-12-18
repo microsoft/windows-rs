@@ -1,43 +1,16 @@
+//! Input checks the public testing harness cannot express: native key mapping, separate key
+//! presses and releases, held and cancelled pointer presses, focus-visible and hover state,
+//! frames that are not submitted, exact pointer positions during a drag, and tooltips. The rest
+//! are in `tests/behavior/input.rs`.
+
 use super::*;
 
 #[test]
-fn native_keypad_and_zoom_shortcuts_reach_the_container_with_a_button_focused() {
-    struct Keypad(Vec<VirtualKey>);
-
-    impl Component for Keypad {
-        type Message = VirtualKey;
-
-        fn update(&mut self, key: VirtualKey, _: &mut Context<Self>) {
-            self.0.push(key);
-        }
-
-        fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-            let mut keys =
-                column().child(button("Focused button").on_click(cx.message(VirtualKey::Other)));
-            for key in (0..10).map(VirtualKey::NumberPad).chain([
-                VirtualKey::Add,
-                VirtualKey::Subtract,
-                VirtualKey::Multiply,
-                VirtualKey::Divide,
-                VirtualKey::Decimal,
-                VirtualKey::Enter,
-                VirtualKey::Plus,
-                VirtualKey::Minus,
-            ]) {
-                keys = keys.on_key(key, cx.message(key));
-            }
-            keys.into()
-        }
-    }
-
-    let mut ui = new_ui(Keypad(Vec::new()));
-    ui.resize(MAIN, Vector2::new(300.0, 300.0));
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    assert!(ui.window(MAIN).input.focused().is_some());
-    for native in (0x60..=0x69).chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d, 0xbb, 0xbd]) {
-        key(&mut ui, virtual_key(native), false);
-    }
+fn native_keypad_and_zoom_keys_map_to_their_virtual_keys() {
+    let keys: Vec<_> = (0x60..=0x69)
+        .chain([0x6b, 0x6d, 0x6a, 0x6f, 0x6e, 0x0d, 0xbb, 0xbd])
+        .map(virtual_key)
+        .collect();
     let expected: Vec<_> = (0..10)
         .map(VirtualKey::NumberPad)
         .chain([
@@ -51,48 +24,23 @@ fn native_keypad_and_zoom_shortcuts_reach_the_container_with_a_button_focused() 
             VirtualKey::Minus,
         ])
         .collect();
-    assert_eq!(ui.component().0, expected);
+    assert_eq!(keys, expected);
 
-    // Main-keyboard digits and Num Lock-off navigation are not keypad digit shortcuts.
-    key(&mut ui, virtual_key(0x31), false);
-    key(&mut ui, virtual_key(0x23), false);
-    key(&mut ui, virtual_key(0x61), true);
-    assert_eq!(ui.component().0, expected);
+    // Main-keyboard digits and Num Lock-off navigation are not keypad digits.
+    assert_eq!(virtual_key(0x31), VirtualKey::Digit(b'1'));
+    assert_eq!(virtual_key(0x23), VirtualKey::End);
 }
 
 #[test]
-fn keyed_children_keep_identity_and_focus_when_reordered() {
-    let mut ui = fixture(&[1, 2, 3]);
-    present(&mut ui);
-    let ids = [id_of(&ui, 1), id_of(&ui, 2), id_of(&ui, 3)];
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[1]));
-
-    queue(&ui, Message::Set(vec![3, 2, 1]));
-    ui.update();
-    ui.prepare();
-
-    let order: Vec<_> = ui.root(MAIN).children.iter().map(|node| node.id).collect();
-    assert_eq!(order, [ids[2], ids[1], ids[0]]);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[1]));
-
-    key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[0]));
-}
-
-#[test]
-fn removing_focused_or_pressed_node_clears_input_state() {
+fn removing_a_pressed_node_cancels_its_click() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
     send(&mut ui, down(Vector2::new(10.0, 50.0)));
-    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 2)));
     assert!(ui.window(MAIN).input.pressed.is_some());
 
     queue(&ui, Message::Set(vec![1]));
     ui.update();
     ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused(), None);
     assert_eq!(ui.window(MAIN).input.pressed, None);
 
     send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
@@ -100,37 +48,14 @@ fn removing_focused_or_pressed_node_clears_input_state() {
 }
 
 #[test]
-fn fill_divides_remaining_space_by_weight() {
-    let mut ui = fixture(&[]);
-    ui.component_mut().fill = true;
-    ui.prepare();
-
-    let widths: Vec<_> = ui
-        .root(MAIN)
-        .children
-        .iter()
-        .map(|node| node.bounds.width())
-        .collect();
-    // Shares of 200 / 3 and 400 / 3, with edges rounded to whole pixels.
-    assert_eq!(widths, [100.0, 67.0, 133.0]);
-}
-
-#[test]
-fn tab_traverses_in_tree_order_and_wraps() {
-    let mut ui = fixture(&[1, 2, 3]);
+fn tab_shows_the_focus_ring_and_a_pointer_press_hides_it() {
+    let mut ui = fixture(&[1, 2]);
     present(&mut ui);
-    let ids = [id_of(&ui, 1), id_of(&ui, 2), id_of(&ui, 3)];
-
-    let mut forward = Vec::new();
-    for _ in 0..4 {
-        key(&mut ui, VirtualKey::Tab, false);
-        forward.push(ui.window(MAIN).input.focused().unwrap());
-    }
-    assert_eq!(forward, [ids[0], ids[1], ids[2], ids[0]]);
+    key(&mut ui, VirtualKey::Tab, false);
     assert!(ui.window(MAIN).input.focus_visible);
 
-    key(&mut ui, VirtualKey::Tab, true);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(ids[2]));
+    click_at(&mut ui, Vector2::new(10.0, 50.0));
+    assert!(!ui.window(MAIN).input.focus_visible);
 }
 
 #[test]
@@ -203,22 +128,13 @@ fn space_press_is_cancelled_by_focus_moving_away() {
 }
 
 #[test]
-fn pointer_click_requires_release_over_pressed_button() {
+fn a_press_the_system_cancels_does_not_click() {
     let mut ui = fixture(&[1, 2]);
     present(&mut ui);
-
-    send(&mut ui, down(Vector2::new(10.0, 10.0)));
-    send(&mut ui, Event::PointerUp(Vector2::new(10.0, 50.0)));
-    assert!(ui.component().clicks.is_empty());
-
     send(&mut ui, down(Vector2::new(10.0, 10.0)));
     send(&mut ui, Event::PointerCancel);
     send(&mut ui, Event::PointerUp(Vector2::new(10.0, 10.0)));
     assert!(ui.component().clicks.is_empty());
-
-    click_at(&mut ui, Vector2::new(10.0, 50.0));
-    assert_eq!(ui.component().clicks, [2]);
-    assert!(!ui.window(MAIN).input.focus_visible);
 }
 
 #[test]
@@ -279,7 +195,7 @@ fn discarded_frame_does_not_publish_geometry() {
 }
 
 #[test]
-fn disabled_buttons_ignore_input() {
+fn disabled_buttons_take_no_hover_and_presses_use_the_current_tree() {
     let mut ui = fixture(&[1, 2]);
     queue(&ui, Message::Disable(vec![2]));
     ui.update();
@@ -289,17 +205,14 @@ fn disabled_buttons_ignore_input() {
     assert_eq!(ui.window(MAIN).input.hovered, None);
     assert_eq!(ui.window(MAIN).input.focused(), None);
 
-    key(&mut ui, VirtualKey::Tab, false);
+    // A pointer press uses the submitted geometry, which predates disabling the first button, but
+    // the button it finds is disabled now.
     key(&mut ui, VirtualKey::Tab, false);
     assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 1)));
-    key(&mut ui, VirtualKey::Space, false);
-    assert_eq!(ui.component().clicks, [1]);
-
-    // A pointer press uses the submitted geometry, which predates disabling the first button.
     queue(&ui, Message::Disable(vec![1, 2]));
     ui.update();
     click_at(&mut ui, Vector2::new(10.0, 10.0));
-    assert_eq!(ui.component().clicks, [1]);
+    assert!(ui.component().clicks.is_empty());
     assert_eq!(ui.window(MAIN).input.focused(), None);
 }
 
@@ -341,30 +254,6 @@ fn disabling_a_pressed_button_cancels_the_click() {
         },
     );
     assert!(ui.component().clicks.is_empty());
-}
-
-#[test]
-fn disabling_the_focused_button_moves_focus() {
-    let mut ui = fixture(&[1, 2, 3]);
-    present(&mut ui);
-    key(&mut ui, VirtualKey::Tab, false);
-    key(&mut ui, VirtualKey::Tab, false);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 2)));
-
-    queue(&ui, Message::Disable(vec![2]));
-    ui.update();
-    ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 3)));
-
-    queue(&ui, Message::Disable(vec![2, 3]));
-    ui.update();
-    ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused(), Some(id_of(&ui, 1)));
-
-    queue(&ui, Message::Disable(vec![1, 2, 3]));
-    ui.update();
-    ui.prepare();
-    assert_eq!(ui.window(MAIN).input.focused(), None);
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -476,9 +365,6 @@ fn drags_report_positions_relative_to_the_presented_stack() {
     send(&mut ui, Event::PointerUp(Vector2::new(100.0, 10.0)));
     assert!(positions(&mut ui).is_empty());
 
-    // Pressing focuses the stack.
-    assert_eq!(ui.window(MAIN).input.focused(), Some(id));
-
     // A drag-only stack drags, and positions span its whole frame rather than the visible part.
     send(&mut ui, down(Vector2::new(20.0, 55.0)));
     let drags = std::mem::take(&mut ui.component_mut().drags);
@@ -519,7 +405,6 @@ fn a_clickable_stack_clicks_until_the_pointer_leaves_the_drag_distance() {
     send(&mut ui, Event::PointerUp(Vector2::new(54.0, 66.0)));
     assert!(drag_phases(&mut ui).is_empty());
     assert_eq!(ui.component().clicks, 1);
-    assert_eq!(ui.window(MAIN).input.focused(), Some(id));
 
     // Like a button, a press that has not dragged shows pressed only over the stack, and
     // clicks only when released there.
@@ -572,10 +457,6 @@ fn a_clickable_stack_clicks_until_the_pointer_leaves_the_drag_distance() {
     send(&mut ui, Event::PointerUp(Vector2::new(50.0, 70.0)));
     assert!(drag_phases(&mut ui).is_empty());
     assert_eq!(ui.component().clicks, 1);
-
-    // The keyboard clicks.
-    key(&mut ui, VirtualKey::Space, false);
-    assert_eq!(ui.component().clicks, 2);
 }
 
 #[test]
@@ -604,40 +485,6 @@ fn escape_cancels_a_drag() {
     send(&mut ui, Event::PointerUp(Vector2::new(50.0, 70.0)));
     assert!(drag_phases(&mut ui).is_empty());
     assert_eq!(ui.component().clicks, 0);
-}
-
-/// A window root in a fit group around ungrouped content.
-struct FitRoot {
-    drags: Vec<Drag>,
-}
-
-impl Component for FitRoot {
-    type Message = Drag;
-
-    fn update(&mut self, drag: Drag, _: &mut Context<Self>) {
-        self.drags.push(drag);
-    }
-
-    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        row()
-            .width(Length::Fixed(300.0))
-            .height(Length::Fixed(40.0))
-            .fit_group(0)
-            .on_drag(cx.callback(|drag| drag))
-            .child(row().width(Length::Fixed(120.0)))
-            .into()
-    }
-}
-
-#[test]
-fn a_grouped_window_root_fits_to_its_content() {
-    let mut ui = new_ui(FitRoot { drags: Vec::new() });
-    ui.resize(MAIN, Vector2::new(400.0, 100.0));
-    present(&mut ui);
-    send(&mut ui, down(Vector2::new(10.0, 10.0)));
-    let fits: Vec<_> = ui.component().drags.iter().map(|drag| drag.fit).collect();
-    assert_eq!(fits, [Some(120.0)]);
-    send(&mut ui, Event::PointerUp(Vector2::new(10.0, 10.0)));
 }
 
 /// Buttons with tooltips: two side by side, one disabled, a group with its own tooltip around a
@@ -777,11 +624,7 @@ fn tooltips_show_after_the_pointer_rests() {
         ui.window(MAIN).input.hovered,
         Some(ui.root(MAIN).children[4].id)
     );
-    let labeled = center(&ui, &[4, 0]);
-    click_at(&mut ui, labeled);
     let plain = center(&ui, &[3, 1]);
-    click_at(&mut ui, plain);
-    assert_eq!(ui.component().clicks, 2);
 
     // No tooltip shows while a press is held.
     send(&mut ui, down(plain));

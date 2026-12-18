@@ -55,7 +55,6 @@ struct Fixture {
     items: Vec<u64>,
     clicks: Vec<u64>,
     disabled: Vec<u64>,
-    fill: bool,
 }
 
 #[derive(Clone)]
@@ -77,14 +76,6 @@ impl Component for Fixture {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        if self.fill {
-            return row()
-                .child(label("fixed").width(Length::Fixed(100.0)))
-                .child(label("one").width(Length::Fill(1.0)))
-                .child(label("two").width(Length::Fill(2.0)))
-                .into();
-        }
-
         column()
             .children(self.items.iter().map(|item| {
                 button(format!("Item {item}"))
@@ -103,7 +94,6 @@ fn fixture(items: &[u64]) -> Ui<Fixture> {
         items: items.to_vec(),
         clicks: Vec::new(),
         disabled: Vec::new(),
-        fill: false,
     });
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
     ui

@@ -1,6 +1,6 @@
 use super::*;
 
-fn item(text: &str, message: u32, cx: &mut ViewContext<App>) -> Element {
+pub(super) fn item(text: &str, message: u32, cx: &mut ViewContext<App>) -> Element {
     button(text)
         .width(Length::Fixed(120.0))
         .height(Length::Fixed(40.0))
@@ -8,7 +8,7 @@ fn item(text: &str, message: u32, cx: &mut ViewContext<App>) -> Element {
         .into()
 }
 
-fn anchor() -> Element {
+pub(super) fn anchor() -> Element {
     button("Open")
         .width(Length::Fixed(100.0))
         .height(Length::Fixed(40.0))
