@@ -337,10 +337,14 @@ impl<C: Component> Harness<C> {
     }
 
     /// Presses and releases a key, with the modifiers a [`Shortcut`] names, at the focused
-    /// element.
+    /// element. Shift+F10 requests a context menu at the focused element instead, as on Windows.
     #[track_caller]
     pub fn key(&mut self, key: impl Into<Shortcut>) {
         let Shortcut { key, ctrl, shift } = key.into();
+        if key == VirtualKey::Function(10) && shift {
+            self.dispatch(Event::ContextMenu(None));
+            return;
+        }
         let alt = false;
         self.dispatch(Event::KeyDown {
             key,

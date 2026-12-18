@@ -21,8 +21,6 @@ mod files;
 mod find;
 mod focus;
 mod grid;
-#[cfg(feature = "testing")]
-mod harness;
 mod hover;
 mod images;
 mod input;

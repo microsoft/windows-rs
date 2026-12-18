@@ -26,5 +26,9 @@ windows-pickers = { workspace = true }
 windows-text = { workspace = true }
 windows-threading = { workspace = true }
 
+[[test]]
+name = "behavior"
+required-features = ["testing"]
+
 [lints]
 workspace = true

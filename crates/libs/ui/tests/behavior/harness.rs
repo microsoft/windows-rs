@@ -1,6 +1,4 @@
-use crate::testing::*;
-use crate::*;
-use std::time::Duration;
+use super::*;
 
 #[derive(Default)]
 struct Counter {
@@ -346,4 +344,17 @@ fn a_click_reaches_the_part_of_an_element_that_shows() {
 fn a_click_on_an_element_covered_everywhere_panics() {
     let mut harness = Harness::new(Overlap::default());
     harness.click(Query::name("Hidden"));
+}
+
+#[test]
+fn shift_f10_requests_a_context_menu_at_focus() {
+    let mut harness =
+        app(|cx| context_menu(button("Inside"), [menu_item("Cut").on_click(cx.message(1))]).into());
+    assert_eq!(focused(&harness), "Inside");
+    harness.key(shift_f10());
+    assert_eq!(focused(&harness), "Cut");
+    // F10 alone toggles access keys instead.
+    harness.key(VirtualKey::Escape);
+    harness.key(VirtualKey::Function(10));
+    assert!(menus(&harness).is_empty());
 }
