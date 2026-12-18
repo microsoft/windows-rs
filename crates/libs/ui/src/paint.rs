@@ -1,6 +1,12 @@
 use super::*;
 
-fn inflate(rect: Rect, amount: f32) -> Rect {
+/// How far outside an element a focus ring's outer stroke is centered, and its width.
+const RING_OFFSET: f32 = 2.0;
+const RING_WIDTH: f32 = 2.0;
+/// How far a focus ring reaches outside its element.
+pub(crate) const RING_EXTENT: f32 = RING_OFFSET + RING_WIDTH / 2.0;
+
+pub(crate) fn inflate(rect: Rect, amount: f32) -> Rect {
     Rect::new(
         rect.left - amount,
         rect.top - amount,
@@ -19,6 +25,8 @@ pub(crate) struct Painter<'a> {
     /// Whether the caret is in the shown half of its blink.
     pub caret: bool,
     pub now: Instant,
+    /// The window's count of painted frames, including this one.
+    pub frame: u64,
     /// Device pixels per device-independent pixel.
     pub scale: f32,
     pub animate: bool,
@@ -273,9 +281,17 @@ fn paint_node(painter: &Painter, node: &Node, inherited: Inherited) {
     paint_within(painter, node, inherited, true);
 }
 
-/// Paints a node, and its shadow if `shadow`, within the slot it is clipped to.
+/// Paints a node, and its shadow if `shadow`, within the slot it is clipped to. A node whose ink
+/// is out of view is not painted.
 fn paint_within(painter: &Painter, node: &Node, inherited: Inherited, shadow: bool) {
     let clip = node.clip;
+    let mut visible = intersect(node.ink, painter.clip.get());
+    if let Some(slot) = clip {
+        visible = intersect(visible, slot);
+    }
+    if visible.width() <= 0.0 || visible.height() <= 0.0 {
+        return;
+    }
     let mut paint = || {
         if shadow {
             paint_shadow(painter, node);
@@ -288,9 +304,17 @@ fn paint_within(painter: &Painter, node: &Node, inherited: Inherited, shadow: bo
     }
 }
 
-/// Paints the shadow of a raised stack beneath it, with Fluent 2's shadow tokens: a key shadow
-/// offset down by half the elevation and blurred by half of it (a CSS blur of the elevation),
-/// and an ambient shadow around the stack, sharper below an elevation of 28.
+/// The ambient and key shadows of a stack raised to `elevation`, as the rectangle each casts and
+/// the deviation of its blur, from Fluent 2's shadow tokens: an ambient shadow around the stack,
+/// sharper below an elevation of 28, and a key shadow offset down by half the elevation and
+/// blurred by half of it (a CSS blur of the elevation).
+pub(crate) fn shadows(bounds: Rect, elevation: f32) -> [(Rect, f32); 2] {
+    let ambient = if elevation < 28.0 { 1.0 } else { 4.0 };
+    let half = elevation / 2.0;
+    [(bounds, ambient), (bounds.offset(0.0, half), half)]
+}
+
+/// Paints the shadow of a raised stack beneath it.
 fn paint_shadow(painter: &Painter, node: &Node) {
     let NodeKind::Stack(props, _) = &node.kind else {
         return;
@@ -303,14 +327,11 @@ fn paint_shadow(painter: &Painter, node: &Node) {
         surface, palette, ..
     } = *painter;
     let radius = props.styles.corner_radius;
-    let bounds = node.bounds;
-    if palette.shadow_ambient.a > 0.0 {
-        let deviation = if elevation < 28.0 { 1.0 } else { 4.0 };
-        surface.shadow(bounds, radius, deviation, palette.shadow_ambient);
-    }
-    if palette.shadow_key.a > 0.0 {
-        let half = elevation / 2.0;
-        surface.shadow(bounds.offset(0.0, half), radius, half, palette.shadow_key);
+    let colors = [palette.shadow_ambient, palette.shadow_key];
+    for ((rect, deviation), color) in shadows(node.bounds, elevation).into_iter().zip(colors) {
+        if color.a > 0.0 {
+            surface.shadow(rect, radius, deviation, color);
+        }
     }
 }
 
@@ -401,7 +422,7 @@ fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Opt
             Interaction::Rest
         };
         let mut step = fade.get();
-        let (from, progress) = step.step(interaction, painter.now, painter.animate);
+        let (from, progress) = step.step(interaction, painter.now, painter.animate, painter.frame);
         fade.set(step);
         painter.fading.set(painter.fading.get() || progress < 1.0);
         inherited.interaction = interaction;
@@ -426,31 +447,29 @@ fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Opt
     input.shows_focus(id).then_some(props.styles.corner_radius)
 }
 
-/// Calls a drawing's callback while any of it is visible, handing it the resources it kept.
+/// Calls a drawing's callback, handing it the resources it kept. Paint reaches a drawing only
+/// while some of it is visible.
 fn paint_drawing(painter: &Painter, state: &DrawingState, bounds: Rect) {
     let Painter {
         surface, palette, ..
     } = *painter;
     let mut kept = state.retained.resources.take();
-    let visible = intersect(bounds, painter.clip.get());
-    if visible.width() > 0.0 && visible.height() > 0.0 {
-        let shown = *state.retained.shown.get().get_or_insert(painter.now);
-        state.retained.shown.set(Some(shown));
-        painter.clipped(bounds, &mut || {
-            (state.draw)(&Draw {
-                surface,
-                palette,
-                bounds,
-                scale: painter.scale,
-                kept: Cell::new(kept.take()),
-                retained: &state.retained,
-                now: painter.now,
-                shown,
-                animate: painter.animate,
-                redraw: &painter.redraw,
-            });
+    let shown = *state.retained.shown.get().get_or_insert(painter.now);
+    state.retained.shown.set(Some(shown));
+    painter.clipped(bounds, &mut || {
+        (state.draw)(&Draw {
+            surface,
+            palette,
+            bounds,
+            scale: painter.scale,
+            kept: Cell::new(kept.take()),
+            retained: &state.retained,
+            now: painter.now,
+            shown,
+            animate: painter.animate,
+            redraw: &painter.redraw,
         });
-    }
+    });
 }
 
 /// Paints a label's text in its color, with link colors and the focused link's ring.
@@ -491,10 +510,7 @@ fn paint_label(painter: &Painter, node: &Node, inherited: Inherited) {
     }
     let line = text.built().unwrap();
     let origin = Text::origin(bounds, line);
-    // As in WinUI, text is clipped only when its layout overflows the label, so glyph
-    // ink that overhangs a layout that fits is drawn.
-    let size = line.size();
-    if size.x > bounds.width() || size.y > bounds.height() {
+    if overflows(line, bounds) {
         surface.clip(bounds, &mut || surface.text(origin, line, color, &ranges));
     } else {
         surface.text(origin, line, color, &ranges);
@@ -535,14 +551,21 @@ fn paint_box(painter: &Painter, from: &Style, to: &Style, t: f32, bounds: Rect, 
     }
 }
 
+/// Whether a label's layout is larger than the label. As in WinUI, text is clipped only then, so
+/// glyph ink that overhangs a layout that fits is drawn.
+pub(crate) fn overflows(line: &TextLine, bounds: Rect) -> bool {
+    let size = line.size();
+    size.x > bounds.width() || size.y > bounds.height()
+}
+
 fn focus_ring(painter: &Painter, bounds: Rect, radius: f32) {
     let Painter {
         surface, palette, ..
     } = *painter;
     surface.stroke(
-        inflate(bounds, 2.0),
-        radius + 2.0,
-        2.0,
+        inflate(bounds, RING_OFFSET),
+        radius + RING_OFFSET,
+        RING_WIDTH,
         palette.focus_stroke_outer,
     );
     surface.stroke(

@@ -184,6 +184,7 @@ item in rustdoc.
 | The host keeps Alt and F10 releases from the system menu | Users miss Alt, Space from a window without access keys |
 | Menu bar titles take `impl Into<MenuItem>` to carry an access key | A title needs more than its text and frame |
 | Shadows are a general `Stack::elevation` drawn by the Direct2D shadow effect each paint | Shadow cost shows up in a profile, or a control needs a non-rectangular or colored shadow |
+| A drawing keeps its resources while declared, painted or not, as Win2D keeps a control's resources while it is loaded | Off-screen drawings' memory shows up in a profile |
 | Column resize from the keyboard and UIA is `Framed::on_set_width`: Ctrl+Left/Right and UIA Transform `Resize` | Users find Ctrl+arrows undiscoverable or conflicting, or an element needs a height too |
 
 Decisions a user can see, to observe on Windows under the procedure above. Until observed, each
@@ -198,6 +199,7 @@ is a deviation without evidence:
 | Column resize from the keyboard is Ctrl+Left and Ctrl+Right | Explorer's details view and header keys |
 | The host keeps Alt and F10 releases from the system menu | A WinUI window with and without access keys |
 | Whether arrow keys move focus inside dialogs | WinUI `ContentDialog` and a Win32 dialog |
+| A stack not painted in the previous frame shows its state without a fade | A WinUI button hovered, then scrolled out and back during its transition |
 | Whether the wheel scrolls beneath an open popup | A WinUI flyout and a Win32 menu over a scrolled page |
 
 Windows: declared like popups and reconciled by key, one UI thread and loop for all. Dialogs are
@@ -231,7 +233,7 @@ Risks to the core direction itself:
 | Per-update cost follows view size, not the change | Reviewer's dashboard: one changed label costs about 70% of 125; 3.5 ms per update for 2,600 elements | Not needed yet; decide a subtree boundary with explicit inputs before the public API settles |
 | Animation frames lay out the whole window | `Ui::tick` relays out every node when a `Layout` requests a frame | Measure an animated panel beside the stock grid; scope to the requesting subtree if it shows |
 | Editing is about 18% of the core | `field.rs`, `document.rs`, `rope.rs`, `session.rs`, `ui/text.rs`, `access/text.rs` | Step 6 moves it onto public text primitives |
-| Paint cannot skip what is off-screen | Reviewer's dashboard: skipping nodes outside the clip cut streaming CPU from 114 to 81 ms/s (GPUI 84). Layout now shapes field documents and label lines, and paint takes `&Node`; it writes only fades and drawing resources. A window without area is not laid out, so it has no frame, targets, or fades, and its text fields have no lines. A cull would still keep an off-screen drawing's resources and restart a fade on re-entry, and children, shadows, rings, and glyph ink can draw outside a node's bounds | Next: a layout-computed ink extent to cull on, with the off-screen drawing and fade rules decided by the procedure |
+| Paint cost follows the tree, not the view | Reviewer's dashboard: skipping nodes outside the clip cut streaming CPU from 114 to 81 ms/s (GPUI 84). Paint now skips a node whose `Node::ink`, computed in arrange from bounds, rings, shadows, glyph bounds, and children within their clips, is out of view. Glyph bounds cost a DirectWrite call per glyph, cached per label layout | Measure the dashboard and the stock grid; hit targets and popups still walk the whole tree |
 | The platform seam has one implementation | `Platform` is about 30 methods; `Surface::native` exposes Direct2D | A throwaway second backend (wgpu with a shaping crate) before the Mac; record every core change it forces |
 
 ## Evidence

@@ -297,15 +297,30 @@ pub(crate) struct Fade {
     from: Interaction,
     /// When the change started, or `None` when there is none.
     start: Option<Instant>,
+    /// The frame `shown` was painted in.
+    frame: u64,
 }
 
 impl Fade {
     /// The length of control color changes, as in Fluent's fast control animations.
     pub const DURATION: Duration = Duration::from_millis(83);
 
-    /// Records the state painted at `now`, starting a change if it differs from the state painted
-    /// last. Returns the state changing from and the progress toward `to`, from 0 to 1.
-    pub fn step(&mut self, to: Interaction, now: Instant, animate: bool) -> (Interaction, f32) {
+    /// Records the state painted at `now` in `frame`, starting a change if it differs from the
+    /// state painted in the previous frame. Returns the state changing from and the progress
+    /// toward `to`, from 0 to 1. A stack that was out of view shows its state without a change,
+    /// as WinUI's state animations run while an element is not drawn.
+    pub fn step(
+        &mut self,
+        to: Interaction,
+        now: Instant,
+        animate: bool,
+        frame: u64,
+    ) -> (Interaction, f32) {
+        if self.frame + 1 != frame {
+            self.shown = None;
+            self.start = None;
+        }
+        self.frame = frame;
         if self.shown != Some(to) {
             if let Some(shown) = self.shown {
                 self.from = shown;

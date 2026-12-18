@@ -8,7 +8,9 @@ use windows_canvas::{
     Bitmap, Brush, DrawingSession, GpuDevice, ImageData, Path, PathBuilder, RoundedRect,
 };
 use windows_core::{Error, HRESULT};
-use windows_text::{FontStyle, FontWeight, TextFormat, TextLayout, Trimming, WordWrapping};
+use windows_text::{
+    FontStyle, FontWeight, GlyphOrientation, TextFormat, TextLayout, Trimming, WordWrapping,
+};
 
 #[expect(non_snake_case, non_camel_case_types, clippy::upper_case_acronyms)]
 mod bindings;
@@ -316,6 +318,50 @@ impl Line for TextLine {
             }
         }
         segments
+    }
+
+    fn ink(&self) -> Option<Rect> {
+        let mut ink: Option<Rect> = None;
+        let mut add = |rect: Rect| {
+            ink = Some(match ink {
+                Some(ink) => Rect::new(
+                    ink.left.min(rect.left),
+                    ink.top.min(rect.top),
+                    ink.right.max(rect.right),
+                    ink.bottom.max(rect.bottom),
+                ),
+                None => rect,
+            });
+        };
+        for run in self.0.glyph_runs() {
+            // windows-ui lays out horizontal text only.
+            assert!(run.orientation == GlyphOrientation::Degrees0 && !run.is_sideways);
+            let scale = run.font_size / f32::from(run.font_face.metrics().design_units_per_em);
+            for glyph in &run.glyphs {
+                let m = run.font_face.glyph_metrics(glyph.id);
+                let advance = m.advance_width as f32;
+                let (left, right) = (
+                    m.left_side_bearing as f32,
+                    advance - m.right_side_bearing as f32,
+                );
+                let top = (m.vertical_origin_y - m.top_side_bearing) as f32;
+                let bottom =
+                    (m.vertical_origin_y - m.advance_height as i32 + m.bottom_side_bearing) as f32;
+                if left < right && bottom < top {
+                    let origin = glyph.position;
+                    add(Rect::new(
+                        origin.x + left * scale,
+                        origin.y - top * scale,
+                        origin.x + right * scale,
+                        origin.y - bottom * scale,
+                    ));
+                }
+            }
+        }
+        for decoration in self.0.decorations() {
+            add(decoration.bounds);
+        }
+        ink
     }
 }
 

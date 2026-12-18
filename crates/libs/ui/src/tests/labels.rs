@@ -281,6 +281,59 @@ fn labels_clip_text_only_when_its_layout_overflows() {
 }
 
 #[test]
+fn label_ink_covers_every_pixel_its_text_draws() {
+    // Italic, synthesized bold and oblique (Segoe UI Symbol has neither), right-to-left and
+    // fallback scripts, a trimming ellipsis, and an underline.
+    let mut ui = fixed(|_| {
+        column()
+            .align(Align::Start)
+            .padding(10.0)
+            .child(label("").size(30.0).span(span("jolf").italic()))
+            .child(
+                label("")
+                    .size(30.0)
+                    .span(span("jWf").font("Segoe UI Symbol").bold().italic()),
+            )
+            .child(
+                label("\u{645}\u{631}\u{62d}\u{628}\u{627} \u{5e9}\u{5dc}\u{5d5}\u{5dd}")
+                    .size(30.0),
+            )
+            .child(label("\u{6f22}\u{5b57} \u{91e}\u{94d}\u{91c}\u{93f} \u{1f600}").size(30.0))
+            // A label taller than its text centers it.
+            .child(
+                row()
+                    .width(Length::Fixed(90.0))
+                    .height(Length::Fixed(60.0))
+                    .child(label("Trimmed text").size(30.0).ellipsis()),
+            )
+            .child(label("").size(30.0).span(span("jjj").underline()))
+            .into()
+    });
+    let pixels = frame(&mut ui);
+    let background = pixels[299 * 300 + 299];
+    let inks: Vec<Rect> = ui
+        .root(MAIN)
+        .children
+        .iter()
+        .flat_map(|node| std::iter::once(node).chain(&node.children))
+        .filter(|node| matches!(node.kind, NodeKind::Label { .. }))
+        .map(|node| node.ink)
+        .collect();
+    assert_eq!(inks.len(), 6);
+    let outside: Vec<(usize, usize)> = (0..300 * 300)
+        .filter(|i| pixels[*i] != background)
+        .map(|i| (i % 300, i / 300))
+        .filter(|&(x, y)| {
+            let (x, y) = (x as f32 + 0.5, y as f32 + 0.5);
+            !inks
+                .iter()
+                .any(|ink| x > ink.left && x < ink.right && y > ink.top && y < ink.bottom)
+        })
+        .collect();
+    assert!(outside.is_empty(), "{outside:?} outside {inks:?}");
+}
+
+#[test]
 fn span_decorations_draw_over_their_range() {
     // The spaces draw nothing but their decorations, which take the span's color.
     let mut ui = fixed(|underline| {

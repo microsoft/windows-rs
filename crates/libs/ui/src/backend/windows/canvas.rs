@@ -1,7 +1,7 @@
 //! Windows-specific drawing with `windows-canvas`.
 //!
 //! A canvas shares its window's GPU device but draws into its own offscreen target. The target
-//! is retained while the element is visible and its size, scale, and device stay the same.
+//! is retained while the element is declared and its size, scale, and device stay the same.
 //! Unrelated window paints composite the last image without calling the drawing callback.
 //! A new declaration redraws it; [`CanvasContext::request_frame`] animates it.
 //!

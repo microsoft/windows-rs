@@ -109,6 +109,11 @@ pub(crate) trait Line {
     /// shaped text, so breaking these segments greedily within a width gives the lines the
     /// backend would break the same text into.
     fn segments(&self) -> Vec<Segment>;
+
+    /// The bounds of the outlines of the drawn glyphs and decorations, relative to the layout
+    /// box, or `None` if nothing is drawn. Rasterization can touch the pixels these bounds
+    /// partly cover and their neighbors.
+    fn ink(&self) -> Option<Rect>;
 }
 
 /// Text up to and including a line break opportunity.
@@ -142,7 +147,8 @@ pub(crate) trait Surface {
     fn ellipse(&self, center: Vector2, radii: Vector2, color: Rgba);
 
     /// Draws the shadow a rounded rectangle casts: the rectangle in `color`, blurred with a
-    /// Gaussian of standard deviation `deviation`.
+    /// Gaussian of standard deviation `deviation`. The blur reaches up to three deviations
+    /// beyond the rectangle, as Direct2D's shadow and Gaussian blur effects do.
     fn shadow(&self, rect: Rect, radius: f32, deviation: f32, color: Rgba);
 
     /// Strokes a rounded rectangle, centering the line of the given width on its edge.

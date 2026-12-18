@@ -348,6 +348,96 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
     node.bounds = bounds;
     node.clip = None;
     arrange_kind(node, bounds, realize);
+    node.ink = ink(node, &realize.fit);
+}
+
+/// Where an arranged node and its subtree can draw: its own ink rounded out to device pixels, and
+/// each child's ink within the child's clip. Children that paint clips to the node's bounds, and
+/// popup content, which paints as its own layer, are not included.
+fn ink(node: &mut Node, fit: &Fit) -> Rect {
+    use crate::paint::{RING_EXTENT, inflate, overflows, shadows};
+    let bounds = node.bounds;
+    let (own, children) = match &mut node.kind {
+        NodeKind::Scroll(_)
+        | NodeKind::TextField(_)
+        | NodeKind::Image { .. }
+        | NodeKind::Drawing(_) => (bounds, &node.children[..0]),
+        NodeKind::List(_) => (inflate(bounds, RING_EXTENT), &node.children[..0]),
+        NodeKind::Popup(_) => (Rect::default(), &node.children[..1]),
+        NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {
+            (Rect::default(), &node.children[..])
+        }
+        NodeKind::Stack(props, _) => {
+            let mut own = bounds;
+            if props.takes_focus() {
+                own = inflate(bounds, RING_EXTENT);
+            }
+            if props.elevation > 0.0 {
+                // A blur reaches three deviations beyond the rectangle it blurs.
+                for (rect, deviation) in shadows(bounds, props.elevation) {
+                    own = union(own, inflate(rect, 3.0 * deviation));
+                }
+            }
+            (own, &node.children[..])
+        }
+        NodeKind::Label { text, links, .. } => {
+            let mut own = Rect::default();
+            if let Some(glyphs) = text.ink() {
+                let line = text.built().unwrap();
+                let origin = Text::origin(bounds, line);
+                // Hinting and ClearType can reach a pixel beyond the outlines.
+                own = inflate(glyphs.offset(origin.x, origin.y), 1.0 / fit.scale);
+                if overflows(line, bounds) {
+                    own = intersect(own, bounds);
+                }
+                for link in links.iter() {
+                    for rect in line.range_bounds(link.range.clone()) {
+                        let ring = inflate(rect.offset(origin.x, origin.y), RING_EXTENT);
+                        own = union(own, ring);
+                    }
+                }
+            }
+            (own, &node.children[..])
+        }
+    };
+    let mut ink = if is_empty(own) {
+        own
+    } else {
+        Rect::new(
+            (own.left * fit.scale).floor() / fit.scale,
+            (own.top * fit.scale).floor() / fit.scale,
+            (own.right * fit.scale).ceil() / fit.scale,
+            (own.bottom * fit.scale).ceil() / fit.scale,
+        )
+    };
+    for child in children {
+        let child_ink = match child.clip {
+            Some(clip) => intersect(child.ink, clip),
+            None => child.ink,
+        };
+        ink = union(ink, child_ink);
+    }
+    ink
+}
+
+fn is_empty(rect: Rect) -> bool {
+    rect.width() <= 0.0 || rect.height() <= 0.0
+}
+
+/// The smallest rectangle holding both, ignoring an empty one.
+fn union(a: Rect, b: Rect) -> Rect {
+    if is_empty(a) {
+        return b;
+    }
+    if is_empty(b) {
+        return a;
+    }
+    Rect::new(
+        a.left.min(b.left),
+        a.top.min(b.top),
+        a.right.max(b.right),
+        a.bottom.max(b.bottom),
+    )
 }
 
 fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {

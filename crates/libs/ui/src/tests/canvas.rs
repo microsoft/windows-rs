@@ -210,6 +210,28 @@ fn size_scale_device_and_drawing_replacement_rebuild_resources() {
 }
 
 #[test]
+fn a_canvas_keeps_its_surface_while_out_of_view() {
+    let device = GpuDevice::new_warp().unwrap();
+    let target = device.create_render_target(300, 300).unwrap();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut ui = scene({
+        let log = Rc::clone(&log);
+        move |ctx| {
+            log.borrow_mut().push(ctx.surface_changed());
+            Ok(())
+        }
+    });
+    render(&mut ui, &device, &target).unwrap();
+    ui.queue((true, 100.0, 400.0));
+    ui.update();
+    render(&mut ui, &device, &target).unwrap();
+    ui.queue((true, 100.0, 50.0));
+    ui.update();
+    render(&mut ui, &device, &target).unwrap();
+    assert_eq!(*log.borrow(), [true, false]);
+}
+
+#[test]
 fn fractional_dip_bounds_keep_exact_pixel_dimensions() {
     let scale = 1.5;
     let device = GpuDevice::new_warp().unwrap();

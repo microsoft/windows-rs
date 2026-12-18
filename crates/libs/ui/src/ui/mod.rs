@@ -90,6 +90,8 @@ pub(crate) struct WindowState {
     access: Option<Arc<AccessTree>>,
     /// The snapshot of the last painted frame, published when the frame is submitted.
     painted_access: Option<AccessTree>,
+    /// The frames painted, which state fades compare to know whether a stack was in view.
+    frames: u64,
     stale_layout: bool,
     stale_frame: bool,
 }
@@ -126,6 +128,7 @@ impl WindowState {
             style: WindowStyle::default(),
             access: None,
             painted_access: None,
+            frames: 0,
             stale_layout: true,
             stale_frame: true,
         }
@@ -797,6 +800,7 @@ impl<C: Component> Ui<C> {
         window.stale_frame = false;
         window.painted.clear();
         window.painted_access = None;
+        window.frames += 1;
         // A window without area is not laid out, so its frame is empty.
         if !window.has_area() {
             surface.clear(self.palette.background);
@@ -811,6 +815,7 @@ impl<C: Component> Ui<C> {
             text_system: &self.text_system,
             caret: window.blink.visible(),
             now: self.executor.now(),
+            frame: window.frames,
             scale: window.scale,
             animate: self.animate,
             fading: Cell::new(false),

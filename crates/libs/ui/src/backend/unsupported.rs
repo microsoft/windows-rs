@@ -50,6 +50,10 @@ impl Line for TextLine {
     fn segments(&self) -> Vec<Segment> {
         match *self {}
     }
+
+    fn ink(&self) -> Option<Rect> {
+        match *self {}
+    }
 }
 
 pub(crate) fn spawn_background(work: Box<dyn FnOnce() + Send>) {
