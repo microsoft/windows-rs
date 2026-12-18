@@ -78,12 +78,14 @@ fn a_click_beneath_an_open_menu_panics() {
 }
 
 #[test]
-fn an_open_menu_takes_clicks_on_its_anchor_and_items() {
+fn an_open_menu_takes_clicks_on_its_items_and_closes_from_its_anchor() {
     let mut harness = Harness::new(Counter::default());
     harness.click(Query::name("Add"));
     harness.click(Query::name("More"));
     assert_eq!(harness.find(Query::name("More")).expanded(), Some(true));
-    harness.click(Query::name("More"));
+    // The press closes the menu without reaching the anchor.
+    assert!(harness.covered_by(Query::name("More")).is_some());
+    harness.click_over(Query::name("More"));
     assert_eq!(harness.find(Query::name("More")).expanded(), Some(false));
     harness.click(Query::name("More"));
     harness.click(Query::name("Reset"));

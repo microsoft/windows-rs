@@ -265,10 +265,19 @@ impl<C: Component> Harness<C> {
     ///
     /// If no press would reach the element, as when an open popup, a modal dialog, or another
     /// element is over all of it. Use [`covered_by`](Self::covered_by) to check that something
-    /// blocks it.
+    /// blocks it, and [`click_over`](Self::click_over) to click there anyway.
     #[track_caller]
     pub fn click(&mut self, query: impl Into<Query>) {
         let point = self.press_point(query.into());
+        self.press(point, 1);
+    }
+
+    /// Clicks over the center of the element's visible part, whatever is there, as a user clicks
+    /// where they see it. A click outside an open popup closes the popup rather than reaching
+    /// the element, so this tests light dismiss and presses that only an upper layer takes.
+    #[track_caller]
+    pub fn click_over(&mut self, query: impl Into<Query>) {
+        let point = self.point(query.into());
         self.press(point, 1);
     }
 
@@ -301,8 +310,10 @@ impl<C: Component> Harness<C> {
     }
 
     /// The element that would take a click aimed at the center of the element the query matches,
-    /// when no click reaches it: the content of an open popup or modal dialog it is outside of,
-    /// or another element over it. `None` if a click reaches some part of it.
+    /// when no click reaches it: when it is outside the topmost open popup or modal dialog, the
+    /// element the click hits there or that content; otherwise another element over it. `None`
+    /// if a click reaches some part of it. An open popup's anchor is outside it: a press there
+    /// closes the popup.
     #[track_caller]
     pub fn covered_by(&self, query: impl Into<Query>) -> Option<Found> {
         let element = self.find(query);

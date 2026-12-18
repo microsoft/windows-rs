@@ -422,24 +422,31 @@ impl<C: Component> Ui<C> {
     }
 
     /// What would take a press at `point` instead of `element`, with its ancestors, innermost
-    /// first: the content of the topmost popup or modal overlay when the element is outside it,
-    /// or another target over the element. A press reaches the element when the target is the
-    /// element, contains it, or is inside it.
+    /// first: when the element neither is inside nor contains the content of the topmost popup or
+    /// modal overlay, the target the press hits in that content, or the content itself if it hits
+    /// none; otherwise another target over the element. A popup's anchor is outside its content.
+    /// A press reaches the element when the target is the element, contains it, or is inside it.
     #[cfg(feature = "testing")]
     pub fn covering(&self, id: WindowId, element: NodeId, point: Vector2) -> Option<Vec<NodeId>> {
         let window = &self.windows[self.find(id)?];
         let root = window.root.as_ref()?;
-        // The element and the nodes holding it.
-        let path: Vec<NodeId> = root.path(element)?.iter().map(|node| node.id).collect();
+        root.find(element)?;
         let (layer, target) = window.input.press_target(point);
-        let cover = match layer.filter(|layer| !path.contains(layer)) {
-            Some(layer) => root.find(layer)?.popup_content()?.id,
-            None => target.filter(|target| {
-                !path.contains(target)
-                    && root
-                        .path(*target)
-                        .is_none_or(|inner| inner.iter().all(|node| node.id != element))
-            })?,
+        let holds = |inner: NodeId, outer: NodeId| {
+            root.path(inner)
+                .is_some_and(|path| path.iter().any(|node| node.id == outer))
+        };
+        let cover = match layer.filter(|layer| {
+            root.find(*layer)
+                .and_then(Node::popup_content)
+                .is_none_or(|content| !holds(element, content.id) && !holds(content.id, element))
+        }) {
+            // What the press hits in the topmost layer, or the layer's content around it.
+            Some(layer) => match target {
+                Some(target) => target,
+                None => root.find(layer)?.popup_content()?.id,
+            },
+            None => target.filter(|target| !holds(element, *target) && !holds(*target, element))?,
         };
         Some(
             root.path(cover)?

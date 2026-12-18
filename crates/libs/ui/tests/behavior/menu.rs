@@ -38,9 +38,6 @@ fn view(cx: &mut ViewContext<App>) -> Element {
         .into()
 }
 
-/// The gap between a menu and the element it opens from.
-const GAP: f32 = 4.0;
-
 fn center(rect: Rect) -> (f32, f32) {
     (
         (rect.left + rect.right) / 2.0,
@@ -337,7 +334,7 @@ fn clicking_a_submenu_item_keeps_its_menu_open() {
     assert_eq!(focused(&harness), "One");
 
     // A press on the parent menu closes only the submenu.
-    harness.click(Query::name("Recent"));
+    harness.click_over(Query::name("Recent"));
     assert_eq!(menus(&harness).len(), 1);
 }
 

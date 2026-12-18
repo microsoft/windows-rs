@@ -8,6 +8,7 @@ use windows_ui::*;
 
 mod harness;
 mod menu;
+mod popup;
 
 /// A view of buttons and menus that records the messages they send.
 struct App {
@@ -61,3 +62,6 @@ fn top_menu<C: Component>(harness: &Harness<C>) -> Rect {
 fn shift_f10() -> Shortcut {
     Shortcut::new(VirtualKey::Function(10)).shift()
 }
+
+/// The gap between a popup and the element it opens from.
+const GAP: f32 = 4.0;
