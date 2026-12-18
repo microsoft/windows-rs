@@ -960,6 +960,21 @@ impl Node {
         })
     }
 
+    /// The nodes from this one down to `id`, outermost first, or `None` if `id` is not in the
+    /// tree.
+    pub fn path(&self, id: NodeId) -> Option<Vec<&Self>> {
+        fn walk<'a>(node: &'a Node, id: NodeId, path: &mut Vec<&'a Node>) -> bool {
+            path.push(node);
+            if node.id == id || node.children.iter().any(|child| walk(child, id, path)) {
+                return true;
+            }
+            path.pop();
+            false
+        }
+        let mut path = Vec::new();
+        walk(self, id, &mut path).then_some(path)
+    }
+
     /// The content of an open popup.
     pub fn popup_content(&self) -> Option<&Self> {
         match &self.kind {

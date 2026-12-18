@@ -156,7 +156,7 @@ impl Input {
             || self.resize_key(stroke, root, effects)
             || self.bound(stroke, root, effects)
             || self.access_toggle(stroke)
-            || self.rove(stroke, root, effects)
+            || self.defaults(stroke, root, effects)
             || self.builtin_key(stroke, root, effects);
     }
 
@@ -248,53 +248,110 @@ impl Input {
         false
     }
 
-    /// Bindings on the focused node come first, then on each node containing it, up to the
-    /// innermost modal overlay, which hides the bindings outside it. On one node, the binding
-    /// declared last is tried first.
+    /// The nodes a key passes from the focused node outward, or without focus from the innermost
+    /// modal overlay or the root, ending before the innermost modal overlay, which hides the
+    /// nodes outside it.
+    fn key_path<'a>(&self, root: &'a Node) -> Vec<&'a Node> {
+        let start = self.focused().or_else(|| root.modals().last().copied());
+        let mut path = start
+            .and_then(|id| root.path(id))
+            .unwrap_or_else(|| vec![root]);
+        path.reverse();
+        if let Some(modal) = path.iter().position(|node| node.is_modal()) {
+            path.truncate(modal);
+        }
+        path
+    }
+
+    /// Offers a key to a handler on `node`, applying its requests if it uses the key.
+    fn offer(
+        &mut self,
+        handler: &KeyHandler,
+        stroke: Stroke,
+        node: &Node,
+        root: &Node,
+        effects: &mut Effects,
+    ) -> bool {
+        let mut press = KeyPress::new(
+            (stroke.key, stroke.shift, stroke.ctrl),
+            node,
+            self.focused(),
+        );
+        if !handler(&mut press) {
+            return false;
+        }
+        self.apply(press.into_requests(), root, effects);
+        true
+    }
+
+    /// Records that a binding or default used the key, so its text is not typed. The user is
+    /// using the keyboard, so focus it moves, as in a calendar's days, shows its ring, as
+    /// browsers' `:focus-visible` does.
+    fn used(&mut self) -> bool {
+        self.bound_key = true;
+        self.focus_visible |= self.focus.is_some();
+        true
+    }
+
+    /// Bindings and handlers on the focused node come first, then on each node containing it.
+    /// On one node, the binding declared last is tried first.
     fn bound(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
         let Stroke {
             key, shift, ctrl, ..
         } = stroke;
-        let start = self.focused().or_else(|| root.modals().last().copied());
-        let path = match start.and_then(|id| Some((id, root.ancestors(id)?))) {
-            Some((id, mut path)) => {
-                path.push(id);
-                path
-            }
-            None => vec![root.id],
-        };
-        for id in path.into_iter().rev() {
-            let Some(node) = root.find(id) else {
-                continue;
-            };
-            if node.is_modal() {
-                break;
-            }
+        for node in self.key_path(root) {
             if !node.enabled {
                 continue;
             }
             for binding in node.bindings.iter().rev() {
                 match binding {
-                    Binding::Shortcut(shortcut, callback) => {
-                        if !shortcut.matches(key, shift, ctrl) {
-                            continue;
-                        }
+                    Binding::Shortcut(shortcut, callback) if shortcut.matches(key, shift, ctrl) => {
                         let callback = callback.clone();
                         effects.calls.push(Box::new(move || callback.call(())));
                     }
-                    Binding::Handler(handler) => {
-                        let mut press = KeyPress::new((key, shift, ctrl), node, self.focused());
-                        if !handler(&mut press) {
-                            continue;
-                        }
-                        self.apply(press.into_requests(), root, effects);
-                    }
-                    Binding::Wheel(_) => continue,
+                    Binding::Handler(handler)
+                        if self.offer(handler, stroke, node, root, effects) => {}
+                    _ => continue,
                 }
-                self.bound_key = true;
-                // The user is using the keyboard, so focus the binding moves, as in a calendar's
-                // days, shows its ring, as browsers' `:focus-visible` does.
-                self.focus_visible |= self.focus.is_some();
+                return self.used();
+            }
+        }
+        false
+    }
+
+    /// Defaults come after every binding, from the focused node outward: those declared on a
+    /// node, last first, then a stack's roving focus. A group roves the element focused inside
+    /// it; popup content is a separate layer, so a group around its anchor does not include it.
+    fn defaults(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+        let focused = self.focused();
+        let path = self.key_path(root);
+        // Roving moves the focused node, so a stale focus or a key routed without focus does
+        // not rove.
+        let mut rove = path.first().is_some_and(|node| Some(node.id) == focused);
+        let mut inner: Option<NodeId> = None;
+        for &node in &path {
+            if let NodeKind::Popup(_) = node.kind
+                && inner.is_some_and(|inner| node.children.get(1).is_some_and(|c| c.id == inner))
+            {
+                rove = false;
+            }
+            inner = Some(node.id);
+            if !node.enabled {
+                continue;
+            }
+            for binding in node.bindings.iter().rev() {
+                if let Binding::Default(handler) = binding
+                    && self.offer(handler, stroke, node, root, effects)
+                {
+                    return self.used();
+                }
+            }
+            if rove
+                && Some(node.id) != focused
+                && let NodeKind::Stack(props, _) = &node.kind
+                && let Some(roving) = props.roving
+                && self.rove(stroke, path[0], node, roving, root, effects)
+            {
                 return true;
             }
         }
@@ -341,40 +398,39 @@ impl Input {
 
     /// The arrow keys, Home, and End move through a group with roving focus. A list in the
     /// group keeps Up, Down, Home, and End.
-    fn rove(&mut self, stroke: Stroke, root: &Node, effects: &mut Effects) -> bool {
+    fn rove(
+        &mut self,
+        stroke: Stroke,
+        focused: &Node,
+        group: &Node,
+        roving: Roving,
+        root: &Node,
+        effects: &mut Effects,
+    ) -> bool {
         let key = stroke.key;
-        let focused = self.focused().and_then(|id| root.find(id));
-        if matches!(
-            key,
-            VirtualKey::Left
-                | VirtualKey::Right
-                | VirtualKey::Up
-                | VirtualKey::Down
-                | VirtualKey::Home
-                | VirtualKey::End
-        ) && let Some(id) = self.focused()
-            && !(matches!(focused.map(|node| &node.kind), Some(NodeKind::List(_)))
-                && !matches!(key, VirtualKey::Left | VirtualKey::Right))
-            && let Some((group, roving)) = root.roving_group(id)
-        {
-            let items = self.group_stops(group);
-            if let Some(index) = items.iter().position(|&item| item == id) {
-                let last = items.len() - 1;
-                let next = items[match key {
-                    VirtualKey::Home => 0,
-                    VirtualKey::End => last,
-                    VirtualKey::Left | VirtualKey::Up => index.checked_sub(1).unwrap_or(last),
-                    _ => (index + 1) % items.len(),
-                }];
-                self.focus_stop((next, 0));
-                self.focus_visible = true;
-                if roving == Roving::Select && next != id {
-                    click(root, next, effects);
-                }
-            }
-            return true;
+        let list = matches!(focused.kind, NodeKind::List(_));
+        match key {
+            VirtualKey::Left | VirtualKey::Right => {}
+            VirtualKey::Up | VirtualKey::Down | VirtualKey::Home | VirtualKey::End if !list => {}
+            _ => return false,
         }
-        false
+        let id = focused.id;
+        let items = self.group_stops(group);
+        if let Some(index) = items.iter().position(|&item| item == id) {
+            let last = items.len() - 1;
+            let next = items[match key {
+                VirtualKey::Home => 0,
+                VirtualKey::End => last,
+                VirtualKey::Left | VirtualKey::Up => index.checked_sub(1).unwrap_or(last),
+                _ => (index + 1) % items.len(),
+            }];
+            self.focus_stop((next, 0));
+            self.focus_visible = true;
+            if roving == Roving::Select && next != id {
+                click(root, next, effects);
+            }
+        }
+        true
     }
 
     /// Tab, Enter, Space, and the navigation keys of the focused element or open popup.

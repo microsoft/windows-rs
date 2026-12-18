@@ -805,6 +805,213 @@ fn side_popups_take_no_arrow_keys_and_tree_lists_leave_ctrl_arrows_alone() {
     assert_eq!(std::mem::take(&mut ui.component_mut().0), ["expand"]);
 }
 
+/// Default key handlers on a roving pair and on the column around it, which binds Right, with an
+/// expanded tree list and a field.
+struct Defaults {
+    field: String,
+    log: Vec<&'static str>,
+}
+
+impl Component for Defaults {
+    type Message = std::result::Result<&'static str, String>;
+
+    fn update(
+        &mut self,
+        message: std::result::Result<&'static str, String>,
+        _: &mut Context<Self>,
+    ) {
+        match message {
+            Ok(entry) => self.log.push(entry),
+            Err(value) => self.field = value,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let inner = cx.message(Ok("inner default"));
+        let outer = cx.message(Ok("outer default"));
+        column()
+            .on_key(VirtualKey::Right, cx.message(Ok("bound")))
+            .on_key_default(move |press| {
+                let space = press.key() == VirtualKey::Space && press.ctrl();
+                let claimed = matches!(
+                    press.key(),
+                    VirtualKey::Function(2 | 3) | VirtualKey::Down | VirtualKey::Left
+                );
+                if !space && !claimed {
+                    return false;
+                }
+                press.call(&outer, ());
+                true
+            })
+            .child(
+                row()
+                    .roving(Roving::Focus)
+                    .on_key_default(move |press| {
+                        if press.key() != VirtualKey::Function(2) {
+                            return false;
+                        }
+                        press.call(&inner, ());
+                        true
+                    })
+                    .child(button("A"))
+                    .child(button("B")),
+            )
+            .child(
+                cx.list(1, 30.0, |_, index, _| label(index.to_string()).into())
+                    .tree(|_| TreeItem {
+                        depth: 0,
+                        expanded: Some(true),
+                    })
+                    .selected(Some(0))
+                    .on_expand(cx.callback(|_| Ok("expand")))
+                    .height(Length::Fixed(100.0)),
+            )
+            .child(text_field(self.field.clone()).on_change(cx.callback(Err)))
+            .into()
+    }
+}
+
+#[test]
+fn default_key_handlers_follow_bindings_from_focus_outward() {
+    let mut ui = new_ui(Defaults {
+        field: String::new(),
+        log: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    let focused = |ui: &Ui<Defaults>| {
+        let node = ui
+            .root(MAIN)
+            .find(ui.window(MAIN).input.focused().unwrap())
+            .unwrap();
+        match node.kind {
+            NodeKind::List(_) => "list".to_string(),
+            NodeKind::TextField(_) => "field".to_string(),
+            _ => label_of(node),
+        }
+    };
+    let press = |ui: &mut Ui<Defaults>, key: VirtualKey| {
+        self::key(ui, key, false);
+        std::mem::take(&mut ui.component_mut().log)
+    };
+    assert_eq!(focused(&ui), "A");
+
+    // The innermost default that uses a key wins, and one that declines passes it outward.
+    assert_eq!(press(&mut ui, VirtualKey::Function(2)), ["inner default"]);
+    assert_eq!(press(&mut ui, VirtualKey::Function(3)), ["outer default"]);
+    // Roving focus is the group's default, so it comes before the column's.
+    assert!(press(&mut ui, VirtualKey::Down).is_empty());
+    assert_eq!(focused(&ui), "B");
+    // Bindings come before defaults, even those of the roving group.
+    assert_eq!(press(&mut ui, VirtualKey::Right), ["bound"]);
+    assert_eq!(focused(&ui), "B");
+
+    // A tree's keys are the list's defaults: an outer binding takes Right, and Left collapses
+    // the row before the column's default sees it.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), "list");
+    assert_eq!(press(&mut ui, VirtualKey::Right), ["bound"]);
+    assert_eq!(press(&mut ui, VirtualKey::Left), ["expand"]);
+
+    // A key a default uses does not also type its text.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), "field");
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Space,
+            shift: false,
+            ctrl: true,
+            alt: false,
+        },
+    );
+    send(&mut ui, Event::Char(' '));
+    send(
+        &mut ui,
+        Event::KeyUp {
+            key: VirtualKey::Space,
+        },
+    );
+    assert_eq!(
+        std::mem::take(&mut ui.component_mut().log),
+        ["outer default"]
+    );
+    assert_eq!(ui.component().field, "");
+}
+
+/// A focusable roving row and a roving row holding a popup, in a column whose default takes Left.
+struct Layers(Vec<&'static str>);
+
+impl Component for Layers {
+    type Message = &'static str;
+
+    fn update(&mut self, message: &'static str, _: &mut Context<Self>) {
+        self.0.push(message);
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let outer = cx.message("outer");
+        column()
+            .on_key_default(move |press| {
+                if press.key() != VirtualKey::Left {
+                    return false;
+                }
+                press.call(&outer, ());
+                true
+            })
+            .child(
+                row()
+                    .roving(Roving::Focus)
+                    .focusable(true)
+                    .child(button("A"))
+                    .child(button("B")),
+            )
+            .child(
+                row()
+                    .roving(Roving::Focus)
+                    .child(popup_with(button("Open"), || button("Inner").into()))
+                    .child(button("C")),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn roving_moves_only_the_stops_inside_a_group_and_its_layer() {
+    let mut ui = new_ui(Layers(Vec::new()));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    send(&mut ui, Event::FocusIn);
+    let focused = |ui: &Ui<Layers>| {
+        let node = ui
+            .root(MAIN)
+            .find(ui.window(MAIN).input.focused().unwrap())
+            .unwrap();
+        match node.kind {
+            NodeKind::Stack(..) if node.children.len() == 2 => "group".to_string(),
+            _ => label_of(node),
+        }
+    };
+    let left = |ui: &mut Ui<Layers>| {
+        key(ui, VirtualKey::Left, false);
+        std::mem::take(&mut ui.component_mut().0)
+    };
+
+    // A focused group is not inside itself, so its keys pass outward.
+    assert_eq!(focused(&ui), "group");
+    assert_eq!(left(&mut ui), ["outer"]);
+
+    // Popup content is another layer, outside the group around its anchor.
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), "Open");
+    key(&mut ui, VirtualKey::Enter, false);
+    present(&mut ui);
+    assert_eq!(focused(&ui), "Inner");
+    assert_eq!(left(&mut ui), ["outer"]);
+    assert_eq!(focused(&ui), "Inner");
+}
+
 /// A popup whose handler records `KeyPress::nested_popups` for Q, holding a nested popup.
 struct Nesting(Rc<RefCell<Vec<usize>>>);
 

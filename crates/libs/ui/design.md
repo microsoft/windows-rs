@@ -85,16 +85,22 @@ rather than a history. Rules for working on the crate and its tests are in
   its ancestors, stopping at the innermost modal. On one node the last declared handler or `on_key`
   binding is tried first. The menu bar, its titles, and submenus (`controls/menu.rs`) use only this
   hook, and `tests/controls.rs` drives copies compiled outside the crate. A tree list's keys
-  (`tree_keys` in `input/key_press.rs`) are part of `List::tree`, installed by `From<List>` behind
-  the app's handlers, so custom rows get them too; core installs no control's handler.
+  (`tree_keys` in `input/key_press.rs`) are a default (`Framed::on_key_default`) installed by
+  `From<List>` behind the app's defaults, so custom rows get them and bindings around the list
+  come first; core installs no control's handler.
   `KeyPress::nested_popups` lets the submenu and bar handlers decline keys from a popup nested in
   their content, such as a combo box's; side popups do not count, so bar switching works from a
   submenu.
 - `Input::key_down` is a fixed chain of stages, each returning whether it used the key: Alt access
   keys and access mode, dismissing the top popup or modal (Escape), the focused element's own
   keys (text field editing, then Ctrl+Left/Right on `on_set_width`), bindings and handlers
-  bubbling from focus, F10 (access keys), roving focus, then built-in keys (Tab, Enter, Space,
-  list and scroll navigation). `keys_route_through_their_stages_in_order` pins the order.
+  bubbling from focus, F10 (access keys), defaults bubbling from focus (each node's
+  `on_key_default` handlers, then a roving stack's arrows), then built-in keys (Tab, Enter, Space,
+  list and scroll navigation). Bindings and defaults walk one borrowed path (`Node::path`),
+  focused node first, ending before the innermost modal. As in the DOM, every listener precedes
+  every default action, so an application takes a control's key by binding it anywhere around the
+  control. `keys_route_through_their_stages_in_order` and
+  `default_key_handlers_follow_bindings_from_focus_outward` pin the order.
 - The text field is controlled: the declaration decides the value, a rejected edit restores text and
   caret and drops its undo step, and a value the app changed after an edit, undo, or redo joins the
   last undo step and the next redo step, so history stays consistent with the text. Text offsets are
@@ -945,7 +951,7 @@ pairs a seam with a proof from outside the crate that deletes the core code it r
 | --- | --- | --- |
 | 0 | Fix the audit's verified defects, each with its own test | - |
 | 1 | One turn driver owning turn and frame order; host and `Harness` become adapters; a `Platform` trait without Direct2D in its signatures | Host-only policy becomes portable and headless-tested |
-| 2 | Routed events (key, char, key-up, pointer, UIA actions) along the focus or hit path, preview then bubble, returning handled; modifiers, button, position, repeat, and capture in payloads | Tree keys, list navigation, popup arrows and Escape, menu hover switching, context-row selection, resize keys |
+| 2 | Routed events (key, char, key-up, pointer, UIA actions) along the focus or hit path: listeners from the target outward, then defaults from the target outward, returning handled; modifiers, button, position, repeat, and capture in payloads | Tree keys, list navigation, popup arrows and Escape, menu hover switching, context-row selection, resize keys |
 | 3 | Behaviors attached to nodes instead of fields on every box; parent links and an id index | Tooltip, access key, fit group, elevation, roving fields |
 | 4 | Layout seam with per-child data, retained state, and children built at layout time | `grid`, `responsive`, list rows and column sizing as implementations |
 | 5 | Declared accessibility semantics (role, state, structure, actions); UIA maps them | Role inference in `access::walk` and `uia` |
@@ -994,6 +1000,16 @@ arrival (sizes, DIPs, click counts, surrogates); `Harness` is a `Platform` with 
 an offscreen surface. No behavior change is intended: `test-ui` passed 39 of 39 in each of 5 runs,
 and the driver's ordering, reentrancy, close, teardown, and dialog rules have fake-platform tests
 in `tests/driver.rs`. `Surface::native` still exposes Direct2D to the canvas under `cfg(windows)`.
+
+Step 2 follows the DOM rather than WinUI's preview-then-bubble: kernel stages that must act
+regardless of focus (Escape on the top layer, a focused field's editing keys) come first, then
+listeners (`on_key`, `on_key_press`) from focus outward, then defaults (`on_key_default`, roving)
+from focus outward, then Tab and activation. WinUI's order would put a button's Enter before an
+outer Equals binding (Calculator) and a spin button's Enter before a number box's. The first slice
+adds the defaults tier and moves tree keys and roving onto it; the one intended change is that a
+binding around a tree list takes Left and Right before the tree does. List navigation needs
+layout state and waits for step 4; context requests, UIA actions, and menu hover switching are
+later slices.
 
 ## Quality baseline
 

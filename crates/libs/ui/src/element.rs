@@ -86,12 +86,13 @@ impl From<u32> for Key {
     }
 }
 
-/// A binding declared with [`Framed::on_key`], [`Framed::on_key_press`], or
-/// [`Framed::on_wheel`].
+/// A binding declared with [`Framed::on_key`], [`Framed::on_key_press`],
+/// [`Framed::on_key_default`], or [`Framed::on_wheel`].
 #[derive(Clone)]
 pub(crate) enum Binding {
     Shortcut(Shortcut, Callback<()>),
     Handler(KeyHandler),
+    Default(KeyHandler),
     Wheel(WheelHandler),
 }
 
@@ -548,6 +549,19 @@ pub trait Framed: Sized {
         self
     }
 
+    /// Offers keys to `handler` as the element's default behavior, as a control's own keys are.
+    /// Defaults are tried after every [binding](Self::on_key) and [handler](Self::on_key_press)
+    /// around the focused element, from focus outward, so an application can take a key from a
+    /// control by binding it anywhere around it. A stack's [roving focus](Stack::roving) is its
+    /// default, after any declared here. Tab and the activation keys of the focused element come
+    /// last. The handler returns `true` if it used the key, as a key handler does.
+    fn on_key_default(mut self, handler: impl Fn(&mut KeyPress) -> bool + 'static) -> Self {
+        self.frame()
+            .bindings
+            .push(Binding::Default(Rc::new(handler)));
+        self
+    }
+
     /// Offers wheel rotation and tilt over the element to `handler`, after the lists, scroll
     /// views, and handlers inside it and before those around it. On a list or scroll view, the
     /// handler comes before the element's own scrolling, except over a list's scrollbars. The handler returns `true` if
@@ -858,6 +872,8 @@ impl Stack {
     /// [selected](Self::selected) one, else the one focused last, else the first. The arrow keys
     /// move focus to the previous or next of them, wrapping, and Home and End to the first and
     /// last. A text field inside keeps the keys it uses, and a list keeps Up, Down, Home, and End.
+    /// Roving is the stack's [default](Framed::on_key_default), so bindings anywhere around the
+    /// focused element come first.
     pub fn roving(mut self, roving: Roving) -> Self {
         self.data.props.roving = Some(roving);
         self
@@ -1680,8 +1696,9 @@ impl List {
     ///
     /// Right expands the selected row, or selects its first child if it is expanded. Left
     /// collapses it, or selects its parent: the nearest row before it with a smaller depth.
-    /// Neither scrolls the list horizontally. Assistive technology sees each row's level and
-    /// expanded state.
+    /// Neither scrolls the list horizontally. These keys are the list's
+    /// [defaults](Framed::on_key_default), so bindings around it come first. Assistive technology
+    /// sees each row's level and expanded state.
     pub fn tree(mut self, item: impl Fn(usize) -> TreeItem + 'static) -> Self {
         self.data.tree = Some(Rc::new(item));
         self
@@ -1708,14 +1725,14 @@ impl List {
 
 impl From<List> for Element {
     fn from(mut value: List) -> Self {
-        // The tree's keys come before the application's, which are tried first.
+        // Defaults declared on the list are tried before the tree's keys.
         if value.data.tree.is_some() {
             let on_expand = value.data.on_expand.clone();
             let handler = move |press: &mut KeyPress| tree_keys(press, on_expand.as_ref());
             value
                 .frame
                 .bindings
-                .insert(0, Binding::Handler(Rc::new(handler)));
+                .insert(0, Binding::Default(Rc::new(handler)));
         }
         value.frame.build(Kind::List(value.data))
     }
