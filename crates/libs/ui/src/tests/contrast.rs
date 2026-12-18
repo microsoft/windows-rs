@@ -65,7 +65,7 @@ fn legible(pixel: [u8; 3]) -> bool {
 struct Shot(Vec<[u8; 3]>);
 
 impl Shot {
-    fn new(ui: &mut Ui<Static>) -> Self {
+    fn new(ui: &mut Ui<impl Component>) -> Self {
         Self(frame(ui))
     }
 
@@ -195,4 +195,58 @@ fn high_contrast_paints_only_legible_system_color_pairs() {
         },
     );
     Shot::new(&mut ui).shows(bounds[6], highlight_text, highlight, "selected text");
+}
+
+/// Text in disabled elements of each kind, including a label disabled itself.
+struct Disabled;
+
+impl Component for Disabled {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let row = |_: &Self, _, _: &ViewContext<Self>| label("Off").into();
+        column()
+            .spacing(4.0)
+            .child(label("Off").enabled(false))
+            .child(column().enabled(false).child(label("Off")))
+            .child(
+                cx.list(1, 30.0, row)
+                    .height(Length::Fixed(30.0))
+                    .enabled(false),
+            )
+            .child(
+                scroll_view(label("Off"))
+                    .height(Length::Fixed(30.0))
+                    .enabled(false),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn disabled_text_is_dimmed_whatever_disables_it() {
+    let mut ui = new_ui(Disabled);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    ui.set_appearance(false, Some(COLORS));
+    present(&mut ui);
+    let bounds: Vec<_> = ui
+        .root(MAIN)
+        .children
+        .iter()
+        .map(|node| node.bounds)
+        .collect();
+    let shot = Shot::new(&mut ui);
+    for (index, what) in ["label", "column", "list", "scroll view"]
+        .iter()
+        .enumerate()
+    {
+        let (dimmed, _) = shot.ink(bounds[index], COLORS.gray_text, COLORS.window);
+        let (plain, _) = shot.ink(bounds[index], COLORS.window_text, COLORS.window);
+        assert!(
+            dimmed >= 10 && plain == 0,
+            "{what}: {dimmed} dimmed, {plain} plain"
+        );
+    }
 }

@@ -1055,6 +1055,75 @@ fn roving_stacks_are_one_tab_stop_moved_by_arrows() {
     assert_eq!(clicks(&mut ui), []);
 }
 
+/// A stack with roving focus whose middle item is another such stack.
+struct Nested;
+
+impl Component for Nested {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        let item = || {
+            row()
+                .width(Length::Fixed(20.0))
+                .height(Length::Fixed(20.0))
+                .on_click(Callback::new(|()| {}))
+        };
+        let inner = row()
+            .roving(Roving::Focus)
+            .child(item())
+            .child(item())
+            .child(item());
+        column()
+            .align(Align::Start)
+            .child(item())
+            .child(
+                row()
+                    .roving(Roving::Focus)
+                    .child(item())
+                    .child(inner)
+                    .child(item()),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn a_nested_roving_stack_is_one_item_of_the_outer_stack() {
+    let mut ui = new_ui(Nested);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let root = ui.root(MAIN);
+    let outer = &root.children[1].children;
+    let (a, c) = (outer[0].id, outer[2].id);
+    let [x, y, _] = [0, 1, 2].map(|n| outer[1].children[n].id);
+    let focused = |ui: &Ui<Nested>| ui.window(MAIN).input.focused();
+
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), Some(a));
+
+    // The outer arrows enter the inner stack where Tab would, and the inner stack keeps its own.
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(focused(&ui), Some(x));
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(focused(&ui), Some(y));
+
+    // From either side, the outer arrows return to the item focused last in the inner stack.
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    assert_eq!(focused(&ui), Some(a));
+    key(&mut ui, VirtualKey::Right, false);
+    assert_eq!(focused(&ui), Some(y));
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Tab, false);
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(focused(&ui), Some(c));
+    key(&mut ui, VirtualKey::Left, false);
+    assert_eq!(focused(&ui), Some(y));
+}
+
 /// A focusable plain stack, such as a chart drawn with a drawing, between two buttons.
 struct Chart {
     log: Vec<&'static str>,

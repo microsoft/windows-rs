@@ -980,11 +980,13 @@ fn arrange_list(
     for (index, child) in visible.zip(rows.iter_mut()) {
         measure(child, width, &realize.fit);
         let top = list.viewport.top + list.row_top(index);
-        arrange(
-            child,
-            Rect::from_xywh(left, top, width, list.row_height),
-            realize,
-        );
+        let slot = Rect::from_xywh(left, top, width, list.row_height);
+        arrange(child, slot, realize);
+        // As in a grid cell, a row whose content overflows its slot is clipped to it.
+        let fit = realize.fit;
+        if fit.exceeds(child.desired.x, width) || fit.exceeds(child.desired.y, list.row_height) {
+            child.clip = Some(slot);
+        }
     }
 }
 

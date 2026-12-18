@@ -17,20 +17,23 @@ const INDENT: f32 = 20.0;
 #[derive(Clone, Debug)]
 pub struct TableColumn {
     header: String,
-    width: Length,
+    width: ColumnWidth,
     align: Align,
 }
 
+/// The width of a [`TableColumn`]. Columns are not sized to their content, since every row must
+/// share the column's edges; to fit a column to its content, double-press the divider after its
+/// header (see [`Table::on_resize`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ColumnWidth {
+    /// A width in device-independent pixels.
+    Fixed(f32),
+    /// A share of the width the fixed columns leave, by weight, as [`Length::Fill`].
+    Fill(f32),
+}
+
 /// Creates a table column with cells at the start of their width.
-///
-/// The width is `Fixed` or `Fill`, so every row shares the column's edges. To fit a column to
-/// its content, double-press the divider after its header (see [`Table::on_resize`]).
-///
-/// # Panics
-///
-/// Panics if `width` is `Auto`.
-pub fn table_column(header: impl Into<String>, width: Length) -> TableColumn {
-    assert!(!matches!(width, Length::Auto));
+pub fn table_column(header: impl Into<String>, width: ColumnWidth) -> TableColumn {
     TableColumn {
         header: header.into(),
         width,
@@ -140,7 +143,7 @@ impl TableColumns {
         &self,
         sort: Option<(usize, SortOrder)>,
         on_sort: Option<&Callback<usize>>,
-        on_resize: Option<&Callback<(usize, Length)>>,
+        on_resize: Option<&Callback<(usize, ColumnWidth)>>,
     ) -> Stack {
         self.0
             .iter()
@@ -165,9 +168,8 @@ impl TableColumns {
 fn slot(column: &TableColumn, index: usize) -> Stack {
     let slot = row().height(Length::Fill(1.0)).fit_group(index);
     match column.width {
-        Length::Fixed(width) => slot.width(Length::Fixed(width + GAP)),
-        Length::Fill(weight) => slot.width(Length::Fill(weight)).min_width(MIN_WIDTH + GAP),
-        Length::Auto => unreachable!(),
+        ColumnWidth::Fixed(width) => slot.width(Length::Fixed(width + GAP)),
+        ColumnWidth::Fill(weight) => slot.width(Length::Fill(weight)).min_width(MIN_WIDTH + GAP),
     }
 }
 
@@ -184,7 +186,7 @@ fn header_cell(
     index: usize,
     order: Option<SortOrder>,
     on_sort: Option<&Callback<usize>>,
-    on_resize: Option<&Callback<(usize, Length)>>,
+    on_resize: Option<&Callback<(usize, ColumnWidth)>>,
 ) -> Stack {
     let text = label(column.header.clone())
         .size(Metric::CaptionFontSize)
@@ -233,7 +235,7 @@ fn header_cell(
             let on_resize = on_resize.clone();
             cell.focusable(true)
                 .on_set_width(Callback::new(move |width: f32| {
-                    on_resize.call((index, Length::Fixed(width.max(MIN_WIDTH))));
+                    on_resize.call((index, ColumnWidth::Fixed(width.max(MIN_WIDTH))));
                 }))
         }
         None => cell,
@@ -268,7 +270,7 @@ fn header_cell(
                         }
                         _ => return,
                     };
-                    on_resize.call((index, Length::Fixed(width.max(MIN_WIDTH))));
+                    on_resize.call((index, ColumnWidth::Fixed(width.max(MIN_WIDTH))));
                 }))
         }
         None => slot,
@@ -300,7 +302,7 @@ pub struct Table {
     list: List,
     sort: Option<(usize, SortOrder)>,
     on_sort: Option<Callback<usize>>,
-    on_resize: Option<Callback<(usize, Length)>>,
+    on_resize: Option<Callback<(usize, ColumnWidth)>>,
 }
 
 /// Creates a table from its columns and a list of rows built with [`TableColumns::row`]. The list
@@ -352,7 +354,7 @@ impl Table {
     ///
     /// A double press on the divider reports the width that fits the column's header and the
     /// cells of the rows the list has built, which are those in view.
-    pub fn on_resize(mut self, callback: Callback<(usize, Length)>) -> Self {
+    pub fn on_resize(mut self, callback: Callback<(usize, ColumnWidth)>) -> Self {
         self.on_resize = Some(callback);
         self
     }

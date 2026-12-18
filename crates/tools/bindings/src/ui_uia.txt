@@ -121,7 +121,6 @@
     UIA_IsPasswordPropertyId
     UIA_ListControlTypeId
     UIA_ListItemControlTypeId
-    UIA_LocalizedControlTypePropertyId
     UIA_NamePropertyId
     UIA_MenuBarControlTypeId
     UIA_MenuControlTypeId

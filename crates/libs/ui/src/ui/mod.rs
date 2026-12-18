@@ -387,20 +387,20 @@ impl<C: Component> Ui<C> {
             .min()
     }
 
-    /// Allows or disables animation, following the system setting.
+    /// Allows or disables animation, following the system setting. Layouts and drawings read
+    /// the setting, so a change arranges and paints every window again.
     pub fn set_animate(&mut self, animate: bool) {
+        if self.animate == animate {
+            return;
+        }
         self.animate = animate;
         for w in 0..self.windows.len() {
             if !animate && self.windows[w].gliding {
                 self.glide(w);
             }
-            if !animate && self.windows[w].relayout {
-                self.windows[w].stale_layout = true;
-                self.layout(w);
-            }
-            if !animate && self.windows[w].fading {
-                self.windows[w].stale_frame = true;
-            }
+            self.windows[w].stale_layout = true;
+            self.layout(w);
+            self.windows[w].stale_frame = true;
         }
     }
 

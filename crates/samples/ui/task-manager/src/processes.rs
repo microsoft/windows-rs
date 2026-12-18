@@ -5,9 +5,9 @@ use windows_ui::*;
 
 /// The initial width of each column, by `Column`. They are fixed, as in Task Manager, so that
 /// resizing a column moves the columns after it rather than the ones before.
-pub fn widths() -> [Length; Column::ALL.len()] {
+pub fn widths() -> [ColumnWidth; Column::ALL.len()] {
     Column::ALL.map(|column| {
-        Length::Fixed(match column {
+        ColumnWidth::Fixed(match column {
             Column::Name => 240.0,
             Column::Pid | Column::Session | Column::Priority | Column::Cpu => 72.0,
             Column::ParentPid | Column::Threads | Column::Handles => 88.0,
@@ -19,7 +19,7 @@ pub fn widths() -> [Length; Column::ALL.len()] {
     })
 }
 
-fn columns(model: &Model, widths: &[Length; Column::ALL.len()]) -> TableColumns {
+fn columns(model: &Model, widths: &[ColumnWidth; Column::ALL.len()]) -> TableColumns {
     TableColumns::new(model.columns.iter().map(|&column| {
         let header = table_column(column.label(), widths[column as usize]);
         if column == Column::Name {
@@ -67,7 +67,7 @@ fn tree_item(row: &Row) -> TreeItem {
 /// The context menu acts on the selected row; a secondary click selects the row first.
 pub fn table_view(
     model: &Model,
-    widths: &[Length; Column::ALL.len()],
+    widths: &[ColumnWidth; Column::ALL.len()],
     live: bool,
     inspected: &[ProcessId],
     cx: &ViewContext<TaskManager>,

@@ -318,13 +318,13 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
     let Painter { surface, input, .. } = *painter;
     let bounds = node.bounds;
     let mut ring = None;
+    // A disabled subtree dims its text. A stack dims its own, since its styles can say otherwise.
+    if !node.enabled && !matches!(node.kind, NodeKind::Stack(..)) {
+        inherited.disable();
+    }
     match &mut node.kind {
         NodeKind::Stack(..) => ring = paint_stack(painter, node, &mut inherited),
-        NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {
-            if !node.enabled {
-                inherited.disable();
-            }
-        }
+        NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {}
         NodeKind::TextField(field) => {
             let focused = input.focused() == Some(node.id);
             let hovered = input.hovered == Some(node.id);

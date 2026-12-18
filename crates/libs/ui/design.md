@@ -917,6 +917,71 @@ that image's first sign-in window covers the desktop and holds the foreground
 (actions/runner-images#14069): the UIA and posted cases pass there, but the point hit test and the
 `SendInput` cases cannot. The rules that keep it reliable are in `.github/copilot-instructions.md`.
 
+## Core direction
+
+An audit at `4337eedf23` (text, input, tree and layout, runtime, backend and accessibility,
+controls and theme) found the architecture sound and the growth structural. Keep: one UI thread,
+declarations diffed into a retained tree, hit tests against submitted geometry, controlled values,
+declared windows, the virtual-clock executor, the popup and modal layer stack, `Layout`/`Arrange`,
+`FocusHandle`, `Document`, and the accessibility snapshot. The growth has three causes:
+
+| Cause | Evidence at `4337eedf23` |
+| --- | --- |
+| Extension points are closed sets, so each feature adds a variant or field where it is cheapest | `NodeKind` (51 matches in `input/`), `StackProps`/`Element` fields, `Effects` (13 fields), `Requests`, list and popup accessors on `KeyPress`, `TargetKind` (12), roles inferred in `access::walk`, `Palette` (48 fields), a flag per timed feature in `Ui::tick`/`deadline`, `Cursor` (4) |
+| One rule is implemented several times and the copies drift | Turn order in the host, `Harness`, and unit tests; four definitions of a group's items (`focusables`, `group_items`, `roving_stops`, `layer`); three expand paths; three segmentations; selection semantics in `access` and `uia`; three untyped text offset spaces |
+| Policy sits in the wrong layer | Input queued during app code, click counting, drag threshold, close or exit, and frame order exist only in `backend/windows/host.rs`; tree keys, list navigation, context-row selection, column fit, and menu hover switching in `input/` and `ui/`; field chrome and tooltip recipe in the painter and runtime |
+
+Rule: the core provides mechanisms, and controls, including the crate's own, are built only from
+public seams that an outside crate can use to build the same control. The animation seam is the
+model: a built-in feature (`animate_moves`) became `Arrange::now`/`animate`/`request_frame` and
+`Context::animate`, Solitaire owns its motions, and the core shrank.
+
+The kernel keeps the queue, turns, and executor; reconcile by key; the layout fixpoint; paint and
+submitted hit geometry; the layer stack and focus scopes; Tab traversal, access keys, capture, and
+hit testing; the accessibility snapshot and the platform adapter. Target seams, in order. Each step
+pairs a seam with a proof from outside the crate that deletes the core code it replaces:
+
+| Step | Seam | Moves out of core |
+| --- | --- | --- |
+| 0 | Fix the audit's verified defects, each with its own test | - |
+| 1 | One turn driver owning turn and frame order; host and `Harness` become adapters; a `Platform` trait without Direct2D in its signatures | Host-only policy becomes portable and headless-tested |
+| 2 | Routed events (key, char, key-up, pointer, UIA actions) along the focus or hit path, preview then bubble, returning handled; modifiers, button, position, repeat, and capture in payloads | Tree keys, list navigation, popup arrows and Escape, menu hover switching, context-row selection, resize keys |
+| 3 | Behaviors attached to nodes instead of fields on every box; parent links and an id index | Tooltip, access key, fit group, elevation, roving fields |
+| 4 | Layout seam with per-child data, retained state, and children built at layout time | `grid`, `responsive`, list rows and column sizing as implementations |
+| 5 | Declared accessibility semantics (role, state, structure, actions); UIA maps them | Role inference in `access::walk` and `uia` |
+| 6 | Text: typed model and display offsets with one map (mask, composition), a public editor model, a read-only text layout for drawings | Password, keymap, and field chrome as composite choices |
+| 7 | Open theme: app roles that vary with appearance, public recipes, chrome as tokens | Tooltip and field chrome become composites |
+
+Steps 2 and 5 are the largest; each needs a prototype in which a real control (table, menu bar)
+gets simpler than today before it replaces anything. Pointer-only stacks, unrealized list rows,
+and the stock grid and 10 MB document workloads must hold. As with Reactor, a change is justified
+only if total application-plus-library obligations go down.
+
+Measures (lines are a trend, not a budget):
+
+| Measure | Target |
+| --- | --- |
+| Core files a new composite control edits | 0 |
+| Control-specific variants and fields in generic code (`NodeKind` arms, `StackProps` fields, `Effects` fields, `KeyPress` accessors) | Only decreasing |
+| Seams with behavior proven from outside the crate, not only compiled | Every public seam |
+| Tests that catch a deliberate mutation of the contract they cover | Every new contract |
+| Places each rule is implemented | 1 |
+| `size_of` guards and the ui-compare workloads | No regression beyond noise |
+
+Step 0 fixed the audit's verified defects, each with a test that fails without its fix, except
+the two host-only fixes, which have no headless test:
+
+| Defect | Resolution |
+| --- | --- |
+| Outer arrows in nested roving groups stepped through the inner group's items | The inner group is one item of the outer group, entered where Tab enters it; inside, the inner group takes the arrows and Tab leaves |
+| Disabled labels, and bare-label rows of a disabled list, were not dimmed | Disabled text paints in `TextDisabled` |
+| List rows taller than `row_height` overlapped the next row | A row clips to its slot when its content exceeds it |
+| Turning animation on did not lay out or paint again, so drawings and layouts that read `animate()` stayed still; in `Harness` this showed as `advance` panicking after about 16 s | `set_animate` lays out and repaints; `advance` panics only when timers come due without the clock moving |
+| `choose_file` never completed in `Harness` | Each request completes as cancelled |
+| A resize render failure panicked; `Direct2D::text` unwrapped brush creation | The frame loop returns the error (host only) |
+| UIA used an English "toggle switch" literal and mapped unknown roles to Button | The literal is gone and `control_type` is exhaustive |
+| `table_column` asserted on `Length::Auto` | Columns take `ColumnWidth` (`Fixed` or `Fill`) |
+
 ## Quality baseline
 
 The quality plan (behavior hooks, explicit key routing, live input fixtures) is measured against
@@ -963,9 +1028,9 @@ where a branch had none, a test was added first.
 
 The functions still over 100 lines are flat dispatchers with one short arm per message, kind, or
 key (`host::receive`, `Node::declare`, `field::key`, `builtin_key`, `Input::act`), the text paths
-(`Document::new`, `Document::at_width`, `paint_field`), and `uia::raise`. Budget: the library stays
-under about 26,000 lines until the Mac backend lands, so later features delete about as much as
-they add, and a function past 100 lines that mixes concerns is split when it next changes.
+(`Document::new`, `Document::at_width`, `paint_field`), and `uia::raise`. A function past 100 lines
+that mixes concerns is split when it next changes. Line counts are recorded as a trend, not a
+budget; progress is judged by the measures under Core direction.
 
 ## Roadmap
 

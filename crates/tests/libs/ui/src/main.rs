@@ -23,7 +23,7 @@ struct Controls {
     opened: Option<usize>,
     collapsed: bool,
     /// The Id column's width, once resized.
-    id_width: Option<Length>,
+    id_width: Option<ColumnWidth>,
     // A file dialog the inspector window owns, closed by dropping the task.
     file: Option<Task>,
     /// The placement the last close request reported.
@@ -55,7 +55,7 @@ enum Message {
     Sort(usize),
     Open(usize),
     Expand(bool),
-    Resize(Length),
+    Resize(ColumnWidth),
     Choose,
     Chosen,
     Forget,
@@ -318,8 +318,8 @@ impl Controls {
     /// the Id column's width.
     fn table(&self, cx: &mut ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
-            table_column("Name", Length::Fill(1.0)),
-            table_column("Id", self.id_width.unwrap_or(Length::Fixed(40.0))).align(Align::End),
+            table_column("Name", ColumnWidth::Fill(1.0)),
+            table_column("Id", self.id_width.unwrap_or(ColumnWidth::Fixed(40.0))).align(Align::End),
         ]);
         let row_columns = columns.clone();
         let (collapsed, sorted) = (self.collapsed, self.sorted.is_some());
@@ -368,7 +368,7 @@ impl Controls {
             .name("Items")
             .height(Length::Fixed(160.0))
             .on_sort(cx.callback(Message::Sort))
-            .on_resize(cx.callback(|(_, width): (usize, Length)| Message::Resize(width)));
+            .on_resize(cx.callback(|(_, width): (usize, ColumnWidth)| Message::Resize(width)));
         let table = match self.sorted {
             Some(column) => table.sorted(column, SortOrder::Descending),
             None => table,

@@ -103,11 +103,61 @@ fn advance_fires_timers_on_the_virtual_clock() {
     assert_eq!(harness.component().count, 1);
 }
 
+struct Busy;
+
+impl Component for Busy {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, _: &mut ViewContext<Self>) -> Element {
+        progress_bar(0.0).indeterminate().into()
+    }
+}
+
+#[test]
+fn advance_runs_an_animation_for_as_long_as_asked() {
+    let mut harness = Harness::new(Busy);
+    harness.set_animate(true);
+    harness.advance(Duration::from_secs(20));
+}
+
 #[test]
 fn wait_until_waits_for_background_work() {
     let mut harness = Harness::new(Counter::default());
     harness.click(Query::name("Work"));
     harness.wait_until(Duration::from_secs(10), |counter| counter.count == 42);
+}
+
+#[derive(Default)]
+struct Opener {
+    task: Option<Task>,
+    chosen: Option<std::result::Result<Option<std::path::PathBuf>, String>>,
+}
+
+impl Component for Opener {
+    type Message = Option<Result<Option<std::path::PathBuf>>>;
+
+    fn update(&mut self, message: Self::Message, cx: &mut Context<Self>) {
+        match message {
+            None => {
+                let choice = cx.choose_file(FileDialog::open());
+                self.task = Some(cx.spawn(async move { Some(choice.await) }));
+            }
+            Some(result) => self.chosen = Some(result.map_err(|error| error.to_string())),
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        button("Open").on_click(cx.message(None)).into()
+    }
+}
+
+#[test]
+fn a_file_dialog_is_answered_as_cancelled() {
+    let mut harness = Harness::new(Opener::default());
+    harness.click(Query::name("Open"));
+    assert_eq!(harness.component().chosen, Some(Ok(None)));
 }
 
 struct Rows;

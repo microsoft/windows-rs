@@ -35,6 +35,7 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
             waiting: Vec::new(),
             started: false,
             dark: false,
+            failed: None,
         }),
         running: Cell::new(0),
         deferred: RefCell::default(),
@@ -58,6 +59,9 @@ pub(crate) fn run<C: Component>(app: Application, component: C) -> Result<()> {
 fn frame<C: Component>(host: &Rc<HostCell<C>>, fired: bool) -> Result<window::Next> {
     if fired {
         host.borrow_mut().timer.fired();
+    }
+    if let Some(error) = host.borrow_mut().failed.take() {
+        return Err(error);
     }
     // Input received during a nested modal loop is applied before the tasks it can affect.
     replay(host);
@@ -479,6 +483,9 @@ struct Host<C: Component> {
     started: bool,
     /// Whether the title bars of the existing windows are dark.
     dark: bool,
+    /// A frame drawn in the modal size loop failed. The frame loop returns the error when it
+    /// next runs, as it does for its own frames.
+    failed: Option<Error>,
 }
 
 /// A native window presenting a declared window.
@@ -1645,7 +1652,10 @@ fn apply<C: Component>(host: &HostCell<C>, id: WindowId, hwnd: HWND, input: Inpu
             host.borrow_mut().tick();
             settle(host);
             host.borrow_mut().sync_blink();
-            host.borrow_mut().render(id, false).unwrap();
+            let rendered = host.borrow_mut().render(id, false);
+            if let Err(error) = rendered {
+                host.borrow_mut().failed.get_or_insert(error);
+            }
             raise_access(host, id);
         }
         Input::Dpi(dpi) => {

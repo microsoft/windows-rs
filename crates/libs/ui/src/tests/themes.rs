@@ -17,7 +17,7 @@ impl Component for Themed {
     }
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
-        let columns = TableColumns::new([table_column("Name", Length::Fill(1.0))]);
+        let columns = TableColumns::new([table_column("Name", ColumnWidth::Fill(1.0))]);
         let row_columns = columns.clone();
         let list = cx.list(2, Metric::ControlHeight, move |_: &Self, index, _| {
             row_columns.row([label(format!("Row {index}"))]).into()

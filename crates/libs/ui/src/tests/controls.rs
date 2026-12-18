@@ -421,6 +421,11 @@ fn indeterminate_progress_sweeps_while_animation_is_on_and_holds_still_otherwise
     assert!(at(&mut ui, 0));
     assert!(!ui.animating());
     assert!(at(&mut ui, 2000));
+    ui.set_animate(true);
+    assert!(ui.needs_frame(MAIN));
+    assert!(!at(&mut ui, 2000));
+    assert!(ui.animating());
+    ui.set_animate(false);
 
     let tree = ui.access(MAIN).unwrap();
     let bars: Vec<_> = (tree.nodes.iter())

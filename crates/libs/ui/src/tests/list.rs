@@ -293,3 +293,37 @@ fn a_press_selects_the_row_drawn_even_after_the_rows_change() {
     click_at(&mut ui, Vector2::new(10.0, 45.0));
     assert_eq!(ui.component().picked, [1, 1]);
 }
+
+/// A first row whose content is taller than the row height, over empty rows.
+struct Tall;
+
+impl Component for Tall {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        cx.list(3, 30.0, |_: &Self, index, _: &ViewContext<Self>| {
+            let content = column().height(Length::Fixed(60.0));
+            let content = if index == 0 {
+                content.style(Style::new().fill(Color::rgb(255, 0, 0)))
+            } else {
+                content
+            };
+            column().child(content).into()
+        })
+        .width(Length::Fill(1.0))
+        .height(Length::Fill(1.0))
+        .into()
+    }
+}
+
+#[test]
+fn rows_taller_than_the_row_height_are_clipped_to_their_row() {
+    let mut ui = new_ui(Tall);
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    present(&mut ui);
+    let [first, second] = colors(&mut ui, [(150, 15), (150, 45)]);
+    assert_eq!(first, [255, 0, 0]);
+    assert_ne!(second, [255, 0, 0]);
+}

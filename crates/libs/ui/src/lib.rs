@@ -62,12 +62,12 @@ pub use application::{Application, Placement};
 pub use backend::windows::canvas;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
-    Button, CheckBox, ComboBox, Dialog, Expander, InfoBar, MenuBar, MenuItem, ProgressBar,
-    RadioButton, Severity, Slider, SortOrder, SplitButton, Table, TableColumn, TableColumns, Tabs,
-    ToggleSplitButton, ToggleSwitch, button, check_box, combo_box, context_menu, dialog, expander,
-    info_bar, menu, menu_bar, menu_item, menu_separator, progress_bar, radio_button, raised,
-    slider, split_button, subtle, surface, table, table_column, tabs, toggle_split_button,
-    toggle_switch, wrap_panel,
+    Button, CheckBox, ColumnWidth, ComboBox, Dialog, Expander, InfoBar, MenuBar, MenuItem,
+    ProgressBar, RadioButton, Severity, Slider, SortOrder, SplitButton, Table, TableColumn,
+    TableColumns, Tabs, ToggleSplitButton, ToggleSwitch, button, check_box, combo_box,
+    context_menu, dialog, expander, info_bar, menu, menu_bar, menu_item, menu_separator,
+    progress_bar, radio_button, raised, slider, split_button, subtle, surface, table, table_column,
+    tabs, toggle_split_button, toggle_switch, wrap_panel,
 };
 pub use element::{
     Align, Drawing, Element, Frame, Framed, Grid, Image, Key, Label, Length, List, Modal, Popup,

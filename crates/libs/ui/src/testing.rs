@@ -36,7 +36,8 @@
 //!
 //! One window is driven at a time: the first declared, or the one chosen with
 //! [`window`](Harness::window) or activated with [`Context::activate`] until it closes. Clipboard
-//! contents stay inside the harness, and file dialogs are not shown.
+//! contents stay inside the harness, and file dialogs are not shown: each ends as if the user
+//! cancelled it.
 
 use super::*;
 use std::fmt;
@@ -405,18 +406,27 @@ impl<C: Component> Harness<C> {
     }
 
     /// Moves the clock forward, running each timer and task that comes due on the way in order,
-    /// and painting after each.
+    /// and painting after each. While anything animates, the clock moves a display frame at a
+    /// time, as the host presents frames.
     #[track_caller]
     pub fn advance(&mut self, duration: Duration) {
         let end = self.now + duration;
-        for _ in 0..TURNS {
+        // Turns in a row that found work due without moving the clock.
+        let mut stalled = 0;
+        loop {
             match self.ui.deadline() {
                 Some(deadline) if deadline <= end => {
-                    self.now = self.now.max(deadline);
-                    self.settle();
-                    if self.ui.deadline() == Some(deadline) {
-                        break;
+                    if deadline > self.now {
+                        self.now = deadline;
+                        stalled = 0;
+                    } else {
+                        stalled += 1;
                     }
+                    self.settle();
+                    assert!(
+                        stalled < TURNS && self.ui.deadline() != Some(deadline),
+                        "timers kept coming due without the clock moving"
+                    );
                 }
                 _ => {
                     self.now = end;
@@ -425,7 +435,6 @@ impl<C: Component> Harness<C> {
                 }
             }
         }
-        panic!("timers kept coming due without the clock reaching the end of the advance");
     }
 
     /// Waits, in real time, until `done` holds for the component, delivering the messages that
@@ -577,6 +586,10 @@ impl<C: Component> Harness<C> {
                     call();
                 }
                 self.ui.update();
+            }
+            // File dialogs are not shown; each ends as if the user cancelled it.
+            for request in self.ui.take_file_requests() {
+                FileState::complete(&request.state, Ok(None));
             }
             self.follow_window();
             if let Some(id) = self.window

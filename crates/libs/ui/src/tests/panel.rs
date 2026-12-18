@@ -341,6 +341,17 @@ fn turning_animation_off_arranges_a_requesting_layout_again() {
 }
 
 #[test]
+fn turning_animation_on_arranges_a_layout_that_reads_it_again() {
+    let (mut ui, _) = slider();
+    ui.set_animate(false);
+    ui.tick(at(1040));
+    assert_eq!(slid(&ui), 100.0);
+    ui.set_animate(true);
+    assert_eq!(slid(&ui), 40.0);
+    assert!(ui.animating());
+}
+
+#[test]
 fn updates_see_whether_animation_is_on() {
     let (mut ui, _) = slider();
     ui.queue(());

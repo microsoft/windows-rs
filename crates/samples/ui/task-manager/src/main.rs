@@ -108,7 +108,7 @@ enum Message {
     Select(Selection),
     Expand(Selection, bool),
     Sort(Column),
-    Resize(Column, Length),
+    Resize(Column, ColumnWidth),
     ShowColumn(Column, bool),
     Arrange(usize),
     Filter(String),
@@ -160,7 +160,7 @@ struct TaskManager {
     span: f64,
     hover: Option<f32>,
     /// The widths of the process table's columns, by `Column`.
-    widths: [Length; Column::ALL.len()],
+    widths: [ColumnWidth; Column::ALL.len()],
     /// Whether processes are read from this machine.
     live: bool,
     /// The panels on the Details page, at most two.

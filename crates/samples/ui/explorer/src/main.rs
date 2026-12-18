@@ -84,7 +84,7 @@ enum Message {
     Invoke(usize),
     Loaded(Option<usize>, Listing),
     Sort(usize),
-    Resize(usize, Length),
+    Resize(usize, ColumnWidth),
 }
 
 struct Explorer {
@@ -96,7 +96,7 @@ struct Explorer {
     selected: Option<usize>,
     sort: Column,
     ascending: bool,
-    widths: [Length; 3],
+    widths: [ColumnWidth; 3],
     rows: Rc<[Row]>,
 }
 
@@ -112,9 +112,9 @@ impl Explorer {
             sort: Column::Name,
             ascending: true,
             widths: [
-                Length::Fixed(360.0),
-                Length::Fixed(160.0),
-                Length::Fixed(120.0),
+                ColumnWidth::Fixed(360.0),
+                ColumnWidth::Fixed(160.0),
+                ColumnWidth::Fixed(120.0),
             ],
             rows: Rc::from([]),
         }

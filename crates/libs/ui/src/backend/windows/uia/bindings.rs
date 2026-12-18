@@ -2979,7 +2979,6 @@ pub const UIA_ListControlTypeId: i32 = 50008;
 pub const UIA_ListItemControlTypeId: i32 = 50007;
 pub const UIA_LiveRegionChangedEventId: i32 = 20024;
 pub const UIA_LiveSettingPropertyId: i32 = 30135;
-pub const UIA_LocalizedControlTypePropertyId: i32 = 30004;
 pub const UIA_MenuBarControlTypeId: i32 = 50010;
 pub const UIA_MenuControlTypeId: i32 = 50009;
 pub const UIA_MenuItemControlTypeId: i32 = 50011;

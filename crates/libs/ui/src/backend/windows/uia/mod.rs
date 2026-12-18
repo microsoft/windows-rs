@@ -666,9 +666,6 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
         let focus = self.shared.tree().focus;
         self.with(|_, node| match property {
             UIA_ControlTypePropertyId => int(control_type(node.role)),
-            UIA_LocalizedControlTypePropertyId if matches!(node.role, Some(Role::Switch(_))) => {
-                bstr("toggle switch")
-            }
             UIA_NamePropertyId if !node.name.is_empty() => bstr(&node.name),
             UIA_HelpTextPropertyId if !node.help.is_empty() => bstr(&node.help),
             UIA_AccessKeyPropertyId => match node.access_key {
@@ -740,7 +737,9 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::Header) => UIA_HeaderControlTypeId,
         Some(Role::ColumnHeader) => UIA_HeaderItemControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
-        _ => UIA_ButtonControlTypeId,
+        Some(Role::Button | Role::Switch(_)) => UIA_ButtonControlTypeId,
+        // Only the window has no role, and the window's own provider answers for it.
+        None => UIA_PaneControlTypeId,
     }
 }
 

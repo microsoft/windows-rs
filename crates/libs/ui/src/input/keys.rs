@@ -125,9 +125,9 @@ struct Stroke {
 
 impl Input {
     /// Routes a key press. Each stage either uses the key or passes it to the next: Escape for a
-    /// pointer drag, access keys, Escape for the topmost popup or modal, the focused field's editing keys, key
-    /// bindings and handlers from focus outward, F10, resizing, roving focus, and finally the
-    /// built-in keys of the focused element or popup.
+    /// pointer drag, access keys, Escape for the topmost popup or modal, the focused field's
+    /// editing keys, resizing, key bindings and handlers from focus outward, F10, roving focus,
+    /// and finally the built-in keys of the focused element or popup.
     pub(super) fn key_down(
         &mut self,
         key: VirtualKey,
@@ -357,7 +357,7 @@ impl Input {
                 && !matches!(key, VirtualKey::Left | VirtualKey::Right))
             && let Some((group, roving)) = root.roving_group(id)
         {
-            let items = group.focusables();
+            let items = self.group_stops(group);
             if let Some(index) = items.iter().position(|&item| item == id) {
                 let last = items.len() - 1;
                 let next = items[match key {
@@ -651,6 +651,16 @@ impl Input {
         let mut ids = Vec::new();
         roving_stops(node, self.focused(), &self.roving, &mut ids);
         stops(root, ids)
+    }
+
+    /// The items the arrows move through in `group`: a stack with roving focus inside it is one
+    /// item, entered where Tab would enter it.
+    fn group_stops(&self, group: &Node) -> Vec<NodeId> {
+        let mut ids = Vec::new();
+        for child in &group.children {
+            roving_stops(child, self.focused(), &self.roving, &mut ids);
+        }
+        ids
     }
 }
 

@@ -5,9 +5,9 @@ struct Items {
     items: Vec<u64>,
     selected: Option<u64>,
     sort: Option<(usize, SortOrder)>,
-    widths: [Length; 3],
+    widths: [ColumnWidth; 3],
     /// Every width the table reported, in order.
-    resized: Vec<(usize, Length)>,
+    resized: Vec<(usize, ColumnWidth)>,
     /// Every item opened, in order.
     opened: Vec<u64>,
     /// Whether the table declares `on_sort` and `on_resize`.
@@ -20,12 +20,16 @@ enum ItemsMessage {
     Open(usize),
     Set(Vec<u64>),
     Sort(usize),
-    Resize(usize, Length),
+    Resize(usize, ColumnWidth),
 }
 
-const WIDTHS: [Length; 3] = [Length::Fill(1.0), Length::Fixed(61.0), Length::Fixed(77.5)];
+const WIDTHS: [ColumnWidth; 3] = [
+    ColumnWidth::Fill(1.0),
+    ColumnWidth::Fixed(61.0),
+    ColumnWidth::Fixed(77.5),
+];
 
-fn table_columns(widths: [Length; 3]) -> TableColumns {
+fn table_columns(widths: [ColumnWidth; 3]) -> TableColumns {
     TableColumns::new([
         table_column("Name", widths[0]),
         table_column("Id", widths[1]).align(Align::End),
@@ -462,7 +466,7 @@ fn drag_edge(ui: &mut Ui<Items>, column: usize, scale: f32) {
     send(ui, Event::PointerUp(point));
     let (resized, width) = *ui.component().resized.last().unwrap();
     assert_eq!((resized, width), (column, ui.component().widths[column]));
-    assert!(matches!(width, Length::Fixed(_)));
+    assert!(matches!(width, ColumnWidth::Fixed(_)));
     present(ui);
     let right = header_slot(ui, column).bounds.right;
     assert!(same_pixel(right, point.x - start.x + edge, scale));
@@ -493,13 +497,13 @@ fn a_resized_column_keeps_a_minimum_width_and_a_canceled_drag_keeps_the_last_wid
         &mut ui,
         Event::PointerMove(Vector2::new(start.x - 200.0, start.y)),
     );
-    assert_eq!(ui.component().widths[2], Length::Fixed(24.0));
+    assert_eq!(ui.component().widths[2], ColumnWidth::Fixed(24.0));
     present(&mut ui);
     assert_eq!(header_cell(&ui, 2).bounds.width(), 24.0);
     send(&mut ui, Event::PointerCancel);
     send(&mut ui, Event::PointerMove(start));
     assert_eq!(ui.component().resized.len(), 1);
-    assert_eq!(ui.component().widths[2], Length::Fixed(24.0));
+    assert_eq!(ui.component().widths[2], ColumnWidth::Fixed(24.0));
 }
 
 /// The width of a label as last measured, when it had room for all its text.
@@ -532,7 +536,7 @@ fn a_double_press_on_the_gap_fits_the_column_to_its_widest_built_cell() {
         press(&mut ui, grip_0, 2);
         // The release after the double press does not undo the fit.
         assert_eq!(ui.component().resized.len(), 2, "{scale}");
-        let Length::Fixed(width) = ui.component().widths[0] else {
+        let ColumnWidth::Fixed(width) = ui.component().widths[0] else {
             panic!()
         };
         assert!(same_pixel(width, widest, scale), "{scale}");
@@ -551,7 +555,7 @@ fn a_double_press_on_the_gap_fits_the_column_to_its_widest_built_cell() {
         // A header wider than its cells sets the width, which narrows the column.
         let grip_2 = grip(&ui, 2);
         press(&mut ui, grip_2, 2);
-        let Length::Fixed(width) = ui.component().widths[2] else {
+        let ColumnWidth::Fixed(width) = ui.component().widths[2] else {
             panic!()
         };
         assert!(same_pixel(width, value, scale), "{scale}");
@@ -619,10 +623,10 @@ fn ctrl_arrows_resize_a_focused_header_from_its_laid_out_width() {
     assert_eq!(
         ui.component().resized,
         [
-            (0, Length::Fixed(name + 20.0)),
-            (0, Length::Fixed(name + 15.0)),
-            (1, Length::Fixed(41.0)),
-            (1, Length::Fixed(id + 5.0)),
+            (0, ColumnWidth::Fixed(name + 20.0)),
+            (0, ColumnWidth::Fixed(name + 15.0)),
+            (1, ColumnWidth::Fixed(41.0)),
+            (1, ColumnWidth::Fixed(id + 5.0)),
         ]
     );
 
@@ -631,7 +635,7 @@ fn ctrl_arrows_resize_a_focused_header_from_its_laid_out_width() {
         ctrl_key(&mut ui, VirtualKey::Left, false);
         present(&mut ui);
     }
-    assert_eq!(ui.component().widths[1], Length::Fixed(24.0));
+    assert_eq!(ui.component().widths[1], ColumnWidth::Fixed(24.0));
 
     // On the rows, Ctrl+Left and Ctrl+Right leave the columns alone.
     let count = ui.component().resized.len();
@@ -692,7 +696,10 @@ fn assistive_technology_resizes_columns() {
     send(&mut ui, Event::Action { id, action });
     assert_eq!(
         ui.component().resized,
-        [(2, Length::Fixed(100.0)), (2, Length::Fixed(24.0))]
+        [
+            (2, ColumnWidth::Fixed(100.0)),
+            (2, ColumnWidth::Fixed(24.0))
+        ]
     );
 }
 
@@ -702,7 +709,7 @@ const EXTENT: f32 = (12.0 + 312.0 + 73.0 + 89.5f32).ceil();
 /// A table whose columns are wider than the window, so it scrolls horizontally.
 fn wide() -> Ui<Items> {
     let mut ui = items((0..100).collect());
-    ui.queue(ItemsMessage::Resize(0, Length::Fixed(300.0)));
+    ui.queue(ItemsMessage::Resize(0, ColumnWidth::Fixed(300.0)));
     ui.update();
     present(&mut ui);
     ui
@@ -759,7 +766,7 @@ fn columns_wider_than_the_table_scroll_the_header_and_rows_together() {
     assert_eq!(header_slot(&ui, 2).bounds.right, 300.0);
 
     // A table that fits has no horizontal scrollbar and ignores horizontal scrolling.
-    ui.queue(ItemsMessage::Resize(0, Length::Fill(1.0)));
+    ui.queue(ItemsMessage::Resize(0, ColumnWidth::Fill(1.0)));
     ui.update();
     present(&mut ui);
     let list = table_list(&ui);
@@ -1001,13 +1008,13 @@ struct Groups {
     selected: Option<u64>,
     /// Every expansion requested, by key, in order.
     expands: Vec<(u64, bool)>,
-    widths: [Length; 3],
+    widths: [ColumnWidth; 3],
 }
 
 enum GroupsMessage {
     Select(usize),
     Expand(usize, bool),
-    Resize(usize, Length),
+    Resize(usize, ColumnWidth),
 }
 
 /// A visible row of [`Groups`]: its key, where it sits in the tree, and its name.
@@ -1390,8 +1397,8 @@ impl Component for Mixed {
 
     fn view(&self, cx: &mut ViewContext<Self>) -> Element {
         let columns = TableColumns::new([
-            table_column("Name", Length::Fill(1.0)),
-            table_column("Action", Length::Fixed(100.0)),
+            table_column("Name", ColumnWidth::Fill(1.0)),
+            table_column("Action", ColumnWidth::Fixed(100.0)),
         ]);
         let row_columns = columns.clone();
         let list = cx.list(1, 32.0, move |_, _, _| {

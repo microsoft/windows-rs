@@ -443,12 +443,16 @@ impl Surface for Direct2D<'_> {
         // Each range draws with its own brush through a drawing effect, removed after drawing
         // so the layout holds no device resources between frames.
         for (range, color) in ranges {
-            let brush = self
-                .session
-                .create_solid_brush(windows_canvas::ColorF::new(
-                    color.r, color.g, color.b, color.a,
-                ))
-                .unwrap();
+            let brush = match self.session.create_solid_brush(windows_canvas::ColorF::new(
+                color.r, color.g, color.b, color.a,
+            )) {
+                Ok(brush) => brush,
+                Err(error) => {
+                    self.fail(error);
+                    line.0.set_drawing_effect(.., None);
+                    return;
+                }
+            };
             line.0
                 .set_drawing_effect(range.clone(), Some(&brush.to_interface().unwrap()));
         }
