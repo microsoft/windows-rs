@@ -1,4 +1,10 @@
 //! Reading and writing a document's file.
+//!
+//! A save writes a temporary file beside the target, flushes it, and renames it over the target.
+//! It first compares the [`Stamp`] (length and modified time) from the last read or write, so a
+//! change, creation, or deletion by another program asks before overwriting. Changes are noticed
+//! only at save, and the rename does not keep the target's ACLs, hard links, or alternate
+//! streams.
 
 use super::text::{Decoded, decode};
 use std::fs::File;

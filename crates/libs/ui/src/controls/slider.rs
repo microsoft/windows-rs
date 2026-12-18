@@ -54,7 +54,9 @@ impl Slider {
         self
     }
 
-    /// Sets the handler invoked with the new value when dragging or a key changes it.
+    /// Sets the handler invoked with the new value when dragging or a key changes it. Escape or
+    /// lost capture during a drag keeps the value reached, as the Win32 trackbar and the WPF
+    /// slider do, rather than restoring the value from before the drag.
     pub fn on_change(mut self, callback: Callback<f64>) -> Self {
         self.on_change = Some(callback);
         self

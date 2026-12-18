@@ -1,3 +1,31 @@
+//! Text area layout: one DirectWrite layout per paragraph.
+//!
+//! A paragraph ends after each newline; CRLF is one break, and the empty line DirectWrite adds
+//! after a break is dropped. An edit reshapes only the paragraphs between the unchanged head and
+//! tail, and paint, hit testing, and navigation touch only the paragraphs they need.
+//!
+//! A width change keeps paragraphs laid out as one line no wider than the new width. Others wrap
+//! without shaping from the break opportunities they recorded (`Rewrap`), breaking greedily as
+//! DirectWrite does, when every line has the font's own line height (compared as line metrics,
+//! since a taller fallback font depends on which line it lands on), no tab, vertical tab, or form
+//! feed is present, and no segment is wider than the box (DirectWrite then breaks inside the
+//! word). Whitespace-only segments join the previous segment's trailing whitespace, since
+//! whitespace hangs. Other paragraphs are shaped again. Debug builds check predicted breaks
+//! against each layout shaped on demand.
+//!
+//! A large text is measured from the top: [`FIRST`] when the document is made, then one
+//! [`BATCH`] per tick for the first pending field across all windows, so more fields or windows
+//! do not add work per frame; the window animates meanwhile. Queries that reach unmeasured text
+//! measure up to it, dragging the scrollbar into the estimate measures to the thumb at once (so
+//! it can jump), and a UIA client or Ctrl+End measures everything. An edit on a pending document
+//! first measures past the change, so the unmeasured text is unchanged. Paragraph breaks are
+//! found by a byte scan of the rope's pieces.
+//!
+//! Batches are shaped in runs of about 16 KB that at most 8 workers take in turn, since
+//! DirectWrite contention beyond that adds CPU without saving wall time. A batch of more than
+//! [`CACHED`] paragraphs keeps only line metrics, and at most [`CACHED`] layouts (about 22 KB
+//! each) are kept, oldest released first.
+
 use super::*;
 use std::rc::Weak;
 

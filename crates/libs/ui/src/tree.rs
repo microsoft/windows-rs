@@ -169,7 +169,8 @@ fn vertical_track(viewport: Rect) -> Rect {
     )
 }
 
-/// A wheel scroll easing a viewport's offset toward a target.
+/// A wheel scroll easing a viewport's offset toward a target. Chained notches extend the target;
+/// keyboard, scrollbar, and reveal moves are immediate and cancel the glide.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Glide {
     pub from: f64,

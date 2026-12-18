@@ -116,7 +116,8 @@ impl<C: Component + ?Sized> ViewContext<C> {
 
     /// While a row of a [`List::tree`] is built, where that row sits in the tree, as the list's
     /// [`tree`](List::tree) function describes it, including through [`child`](Self::child)
-    /// contexts made for that row. `None` elsewhere.
+    /// contexts made for that row. `None` elsewhere. The list computes the item for every row,
+    /// built or not, so a row reads it here rather than being passed one that could differ.
     pub fn tree_item(&self) -> Option<TreeItem> {
         self.tree_item
     }
@@ -274,7 +275,8 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     /// are up to date. Focus does not move. The target is the field showing a [`TextSession`],
     /// or the text field with an [id](Framed::id) or the first one inside an element with it;
     /// see [`TextTarget`]. Offsets are UTF-8 bytes in the field's text, rounded down to
-    /// character boundaries and clamped to its end.
+    /// character boundaries and clamped to its end. In a text area that does not wrap, the
+    /// view scrolls horizontally to the range too.
     ///
     /// Text requests apply in order after a [`focus`](Self::focus) request, and one that finds no
     /// field is dropped.
@@ -290,8 +292,9 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
     ///
     /// Ranges are offsets in the field's text when the request applies, which follows any earlier
     /// request. They must be in order and not overlap; a range that overlaps the one before it
-    /// is skipped. A text area normalizes line breaks in `text`, and a single-line field takes
-    /// its first line.
+    /// is skipped, and a range that already holds `text` is left alone. A text area normalizes
+    /// line breaks in `text`, and a single-line field takes its first line. The ranges are edited
+    /// in one pass over the text, and undoing or redoing them is one pass too.
     pub fn replace_text(
         &self,
         target: impl Into<TextTarget>,
@@ -305,7 +308,9 @@ impl<'a, C: Component + ?Sized> Context<'a, C> {
 
     /// Runs a future and delivers its output as a message. Dropping the returned task cancels
     /// the future and discards its output if that is still waiting to be delivered, so keep the
-    /// task in the component for as long as the result is wanted.
+    /// task in the component for as long as the result is wanted. Every delivered message
+    /// rebuilds, lays out, and paints the view, so a task should deliver one message per cycle,
+    /// awaiting a timer and [`background`] work together rather than delivering each.
     pub fn spawn(&self, future: impl Future<Output = C::Message> + 'static) -> Task {
         let sink = Rc::clone(&self.sink);
         let live = Rc::new(Cell::new(true));

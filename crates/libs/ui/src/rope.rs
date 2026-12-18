@@ -12,6 +12,9 @@ const PIECE: usize = 4096;
 /// document costs about the size of a piece, and comparing two ropes made from one another skips
 /// the pieces they share. Clones share the text, and it can be sent to another thread, such as
 /// to save it in the background. Offsets are UTF-8 byte offsets.
+///
+/// Fields keep this one storage type for every text: a text under 8 KB is one piece, so a field
+/// whose model is a `String` pays only at its boundary.
 #[derive(Clone, Default)]
 pub struct Rope(Arc<Vec<Piece>>);
 

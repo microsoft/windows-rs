@@ -30,7 +30,8 @@ impl<C: Component> ViewContext<C> {
     ///
     /// `build` is called during layout with the component, the size, and this context, as list
     /// rows are: once after each view, and again whenever the size changes. The content is an
-    /// ordinary element, laid out within the same size.
+    /// ordinary element, laid out within the same size, and reconciled by key, so focus and field
+    /// state survive a resize.
     pub fn responsive<F>(&self, build: F) -> Responsive
     where
         F: Fn(&C, Vector2, &Self) -> Element + 'static,

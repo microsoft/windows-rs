@@ -1,3 +1,24 @@
+//! The Windows host: native windows, the frame loop, and the translation of window messages.
+//!
+//! The backend owns its window class, window procedure, and frame loop rather than using
+//! windows-window. The host receives each window's messages from `WM_NCCREATE`, and the loop
+//! renders after every message. The turn order shared with tests is in `driver`; this module
+//! supplies its native side. Task wakers post `WM_APP` to a message-only window that also owns the
+//! clipboard, so neither depends on a declared window. A task deadline sets a high-resolution
+//! waitable timer the loop waits on with the message queue, since window timers round to the
+//! 15.6 ms system tick and can fire early; once it fires, the host sets it again even for the
+//! same deadline. Messages a handler causes, such as `WM_SIZE` from `SetWindowPos`, get default
+//! processing rather than reentering the host. The loop ends when the application exits, and
+//! `run` then destroys the remaining windows.
+//!
+//! The host keeps a `Native` per [`WindowId`], creating and destroying them in the frame loop to
+//! follow the declared windows; a new window draws its first frame before `ShowWindow`. A saved
+//! placement is applied twice before the window is shown, so a size saved on a monitor with
+//! another DPI is not rescaled by `WM_DPICHANGED`. Titles are set after the frame is drawn and
+//! before its UIA events. The pointer shape applies on `WM_SETCURSOR` (client area only) and
+//! after input and frames, since `WM_SETCURSOR` precedes the move it belongs to and stops during
+//! capture.
+
 use super::*;
 use crate::driver::Input;
 use bindings::*;

@@ -1,3 +1,17 @@
+//! Text sessions, text request targets, and focus handles.
+//!
+//! A session's kept layout is reused unless it showed a composition or was laid out for the
+//! other of single- and multi-line. Whenever a list reconciles its rows (after a view, a restore,
+//! or a scroll), its old rows release their sessions first, so each session goes to the first row
+//! declaring it. A scroll reconciles only that list, so a row it brings into view takes a session
+//! only if no field still shown holds it, and scrolling never moves editing state away from a
+//! visible field. Focusing a text area taller than a list or scroll view around it leaves the
+//! scroll where it is if part of the area shows through all of them, and otherwise reveals its
+//! caret line, so focus after a switch keeps the restored offset. Switching state cancels the
+//! composition and changes the field's generation, which the host reads to cancel the IME's.
+//! An application value that changed while the session was hidden applies as any declared change
+//! does, clearing the history.
+
 use super::*;
 
 /// The editing state of one document, kept by the application while no field shows it.

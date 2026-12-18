@@ -87,8 +87,9 @@ impl TableColumns {
     /// depth and starts with a chevron, or a space of the same width if the row has no
     /// children. Clicking the chevron calls `on_expand` with whether to expand the row; it does
     /// not take focus or select the row, since the list's Left and Right keys expand and
-    /// collapse the selected row. Identify the row's item in `on_expand` by an id rather than
-    /// its index, since rows can move before the click arrives.
+    /// collapse the selected row. The row stays hovered while the pointer is over the chevron.
+    /// Identify the row's item in `on_expand` by an id rather than its index, since rows can move
+    /// before the click arrives.
     ///
     /// # Panics
     ///
@@ -296,6 +297,13 @@ pub enum SortOrder {
 /// A list of rows under a header, with cells in columns. Created with [`table`]. The header stays
 /// in place as the rows scroll, and the header and rows scroll horizontally together when the
 /// columns are wider than the table.
+///
+/// Rows are keyed list rows, so under churn the scroll offset holds and the selection follows
+/// its key; a selection the application declares does not scroll the table. Each column's cell
+/// padding and gap are a fixed 12 DIPs, since a column's width includes its gap. Assistive
+/// technology sees a data grid: a header of column headers, and rows whose cells report their
+/// row and column. A cell holding only text is named by that text and its label is not exposed
+/// again, so a screen reader reads it once.
 pub struct Table {
     frame: Frame,
     columns: TableColumns,
@@ -353,7 +361,9 @@ impl Table {
     /// no `Fill` column comes before it. Resizing a `Fill` column makes it `Fixed`.
     ///
     /// A double press on the divider reports the width that fits the column's header and the
-    /// cells of the rows the list has built, which are those in view.
+    /// cells of the rows the list has built, which are those in view. Fitting from the keyboard
+    /// is not supported. Escape or lost capture during a drag keeps the width reached, as Win32
+    /// and Explorer column headers do.
     pub fn on_resize(mut self, callback: Callback<(usize, ColumnWidth)>) -> Self {
         self.on_resize = Some(callback);
         self

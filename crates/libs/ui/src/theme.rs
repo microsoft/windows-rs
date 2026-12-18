@@ -8,10 +8,11 @@ pub const TOOLTIP_MAX_WIDTH: f32 = 320.0;
 
 /// The colors and sizes that [`Color`] and [`Metric`] roles resolve to.
 ///
-/// The root component's [`theme`](Component::theme) applies to every window. Colors come from
-/// `light` or `dark`, as `appearance` chooses, and title bars follow the same choice. In high
-/// contrast every role resolves to the system colors instead, whatever the theme, while the
-/// metrics still apply.
+/// The root component's [`theme`](Component::theme), read after each view, applies to every
+/// window. Colors come from `light` or `dark`, as `appearance` chooses, and title bars follow the
+/// same choice. In high contrast every role resolves to the system colors instead, whatever the
+/// theme, while the metrics still apply. A theme is about 1.6 KB; `Component::theme` returns a
+/// reference, so only a switch clones it, and a message that carries one can box it.
 ///
 /// Build a theme from [`FLUENT`](Self::FLUENT) with struct update syntax
 /// (`Theme { appearance: Appearance::Dark, ..Theme::FLUENT }`), so fields added later take their
@@ -51,12 +52,20 @@ impl Default for Theme {
 }
 
 /// Sizes in device-independent pixels that [`Metric`] roles and label text resolve to.
+///
+/// Text fields take their font and padding from the metrics; a single-line field is the control
+/// height, or its line and padding if taller. A field shown in another font is shaped again, so a
+/// [`TextSession`] released under one theme and shown under another is not drawn in the old
+/// font. Indicator and scrollbar geometry is fixed rather than a metric: the focus ring (2 + 1
+/// px), a field's underline (1, focused 2), the list selection pill (3 by 16), and scrollbars
+/// (12 track, 6 thumb, 24 minimum).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Metrics {
-    /// The font of labels that do not set one.
+    /// The font of labels that do not set one. A `&'static str`, so labels compare it on every
+    /// reconcile without allocating.
     pub font_family: &'static str,
-    /// The font size of labels that do not set one. A size that is not positive and finite is the
-    /// standard size.
+    /// The font size of labels and fields that do not set one. A size that is not positive and
+    /// finite is the standard 14, since DirectWrite rejects it.
     pub font_size: f32,
     pub caption_font_size: f32,
     pub body_large_font_size: f32,
@@ -67,7 +76,9 @@ pub struct Metrics {
     pub control_padding_y: f32,
     pub corner_radius: f32,
     pub overlay_corner_radius: f32,
-    /// The space between a text field's left and right edges and its text.
+    /// The space between a text field's left and right edges and its text. Fields have their own
+    /// padding because WinUI pads text controls differently from buttons (10 and 6 rather than 11
+    /// and 5).
     pub field_padding_x: f32,
     /// The space above and below the text of a multi-line field, and at least that around a
     /// single line.
@@ -138,7 +149,7 @@ impl Metrics {
 /// Roles are resolved when the view is reconciled, so a control declared with them follows the
 /// theme the root component declares. Stock controls use them for their heights, padding,
 /// corners, and text sizes; a control built outside the crate can do the same. The font sizes
-/// are steps of WinUI's type ramp.
+/// are steps of WinUI's type ramp, not ratios of the body size; weight is set per span.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Metric {
     /// A size in device-independent pixels.

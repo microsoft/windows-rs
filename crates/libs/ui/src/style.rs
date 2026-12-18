@@ -70,7 +70,9 @@ pub enum Color {
     ShadowKey,
     ShadowAmbient,
     /// Status colors for icons and marks, such as the glyph of an info bar, and the backgrounds
-    /// behind them. In high contrast they are the window text and window colors.
+    /// behind them. In high contrast they are the window text and window colors. They are roles
+    /// rather than application colors because [`Color::Rgba`] does not follow dark mode or high
+    /// contrast.
     Attention,
     AttentionBackground,
     Success,
@@ -286,7 +288,8 @@ impl Styles {
     }
 }
 
-/// A stack's change from one interaction style to the next.
+/// A stack's change from one interaction style to the next. Only the state changed from is
+/// stored, not its colors, so both ends follow a theme change during the fade.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Fade {
     /// The state painted last, or `None` before the first frame.

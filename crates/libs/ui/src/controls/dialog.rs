@@ -8,6 +8,10 @@ use super::*;
 /// [`on_close`](Self::on_close). Focus starts on the first focusable element in the content, or
 /// on the first button. Frame properties such as the key and size apply to the dialog.
 ///
+/// The dialog is a card between 320 and 548 DIPs wide at elevation 64, with its buttons in
+/// WinUI `ContentDialog` order: primary, secondary, close. A window narrower than 320 clips it.
+/// Assistive technology sees a pane marked as a dialog, as browsers expose dialogs.
+///
 /// ```no_run
 /// # use windows_ui::*;
 /// # let confirm = Callback::new(|()| {});

@@ -7,7 +7,9 @@ use std::sync::Arc;
 /// [`background`](crate::background) and send the source back in a message. The backend copies the
 /// pixels to the GPU the first time they are drawn and releases that copy when the last clone is
 /// dropped. Images larger than the GPU allows (16384 pixels on a side on most hardware) are not
-/// drawn; other failures to copy them fail the frame.
+/// drawn; other failures to copy them fail the frame. On Windows, decoding uses the Windows
+/// Imaging Component and joins the process to the multithreaded apartment, since windows-ui does
+/// not otherwise initialize COM.
 #[derive(Clone)]
 pub struct ImageSource(pub(crate) Arc<Pixels>);
 

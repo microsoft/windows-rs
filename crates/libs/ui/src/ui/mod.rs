@@ -14,6 +14,10 @@ use text::*;
 pub(crate) struct WindowId(pub u32);
 
 /// The window-independent part of a running component: view, retained trees, layout, and input.
+///
+/// Per-window calls ignore an id the view no longer declares. Calls whose outcome depends on
+/// which windows exist (`event`, `declares`, `on_close`, `end_session`) bring the view up to date
+/// before resolving the id, since a message can remove or reorder windows before the next frame.
 pub(crate) struct Ui<C: Component> {
     /// `None` once [`end`](Self::end) has taken it.
     component: Option<C>,

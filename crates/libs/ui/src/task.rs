@@ -1,3 +1,13 @@
+//! The single-threaded executor behind [`Context::spawn`] and [`Context::timer`].
+//!
+//! It runs on a clock the host passes in (`Ui::tick`, `Ui::advance`); the core never reads the
+//! real clock, so tests use virtual instants. Before applying input, an accessibility action, or a
+//! close request, the host moves the clock to the current time without running tasks, so a timer
+//! or animation an update starts after idle measures from the input's time, not the last frame's.
+//! A dropped task's result is discarded even if it is already queued, checked at delivery, since
+//! an earlier message in the batch may drop it. Removed futures are dropped outside executor
+//! borrows, since dropping one can run arbitrary code.
+
 use super::*;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::pin::Pin;

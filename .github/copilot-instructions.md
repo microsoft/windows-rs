@@ -301,36 +301,25 @@ fixture does not assert width after a rejected toggle.
 
 `crates/libs/ui` (unpublished, branch `ui-experiment`) is an experimental toolkit that draws its
 own controls with Canvas and windows-text. Samples are in `crates/samples/ui`. Read
-`crates/libs/ui/design.md` before changing the crate or its samples: it holds the design rules,
-decisions, measurements, roadmap, and open items. Update it in the same change when a rule,
-decision, or milestone changes, and keep it to current state rather than a history.
+`crates/libs/ui/design.md` before changing the crate or its samples: it holds the invariants, the
+core direction plan, decisions, risks, and open items. Feature behavior is in rustdoc. Update the
+charter in the same change when an invariant, step, decision, or risk changes; never add history.
+
+Work one reviewed slice at a time along the core direction. Judge a slice by the simplicity it
+adds (concepts and special cases removed, one implementation per rule, controls on public seams),
+not by line count alone. Write the failing test first and check that it catches a mutation of the
+contract. Settle behavior and mechanism questions with the procedure in design.md's "Deciding
+behavior and mechanism": user-visible behavior follows observed Windows behavior; mechanism follows
+the fewest concepts.
 
 Tests: headless WARP tests in `src/tests/` (one file per area) drive `Ui` directly; the `test-ui`
-crate runs live fixtures against real windows. Check that each new contract's tests catch
-mutations. A change to the Windows host or to input translation comes with a `test-ui` case.
-Commands: `cargo test -p windows-ui` (and `--features testing` for `tests/harness.rs`),
-`cargo test -p test-ui`, `cargo test` for the `sample_ui_*` packages, and Clippy with
-`-D warnings` on `-p windows-ui -p test-ui --all-targets` (x64 and i686), `-p windows-ui
---features testing --all-targets`, `-p windows-ui --no-default-features --all-targets`, and
-`-p windows-ui --target x86_64-unknown-linux-gnu`.
-
-Live fixture rules (`test-ui`):
-
-- Behavior belongs in the headless tests, which drive `Ui` with virtual time. Live fixtures check
-  only what the host adds: message translation, foreground, cursor, IME, UIA, and readiness.
-- Every wait observes an event the fixture raises after the state is committed (UIA events, or a
-  submitted-frame marker), with one generous ceiling. No sleeps before acting, no retries, and no
-  extra pointer moves to wake the window.
-- Readiness is a contract, not a delay: input sent as soon as the window is visible must be
-  handled, because hit tests use submitted geometry and the frame loop creates, shows, and draws a
-  window in one `render` call before it reads input. The `system` case clicks the moment
-  `EnumWindows` finds the window visible, before any UIA client asks. Removing the pre-show
-  frame does not fail it (that frame keeps DWM from showing an unpainted surface); drawing after
-  input is read would.
-- Prefer posting window messages to the fixture's window for translation cases; use `SendInput`
-  only where the system input path is the claim, and check the target owns the point first.
-- A failure names the case and step and prints the fixture's state; a rerun that passes does not
-  close it. Run `test-ui` in CI before the branch is proposed.
+crate runs live fixtures against real windows, under the rules in `crates/tests/libs/ui/readme.md`.
+A change to the Windows host or to input translation comes with a `test-ui` case. Ask for an idle
+desktop with Teams closed before running `test-ui`. Commands: `cargo test -p windows-ui` (and
+`--features testing` for `tests/harness.rs`), `cargo test -p test-ui`, `cargo test` for the
+`sample_ui_*` packages, and Clippy with `-D warnings` on `-p windows-ui -p test-ui --all-targets`
+(x64 and i686), `-p windows-ui --features testing --all-targets`, `-p windows-ui
+--no-default-features --all-targets`, and `-p windows-ui --target x86_64-unknown-linux-gnu`.
 
 ## Conventions
 

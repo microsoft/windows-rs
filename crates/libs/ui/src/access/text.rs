@@ -1,5 +1,21 @@
 //! Text fields as assistive technology reads them: their text, selection, and line geometry as of
 //! a submitted frame, and the range operations of a text pattern over them.
+//!
+//! A snapshot holds the field's `Rope` and its measured lines in chunks (`AccessLines`) keyed by
+//! the document's `Rc<Chunk>`, so a snapshot after an edit rebuilds only the lines of the chunks
+//! it touched. A snapshot never measures: text not yet measured moves by paragraphs until the
+//! ticks measure it. Units iterate the rope rather than flattening it. A text area raises only
+//! `TextChanged` on edits, not a Value property change, since its value is the whole text and
+//! would cost a copy per keystroke; clients read it on request, as for RichEdit. Single-line
+//! fields raise both.
+//!
+//! Character units are grapheme clusters from the platform's ICU (`icuuc.dll`, Windows 10 1703
+//! and later), so a screen reader reads an accented letter, a skin-toned emoji, or a ZWJ family as
+//! one character. The editor moves by DirectWrite clusters, which can differ where a font cannot
+//! draw a sequence as one glyph. A query segments from the first break at least
+//! [`CLUSTER_CONTEXT`] bytes away on each side that cannot depend on other text (after a line
+//! feed, or between two ASCII characters other than CR LF), so text with ASCII costs a bounded
+//! amount per query; a long paragraph without ASCII is segmented whole.
 
 use super::*;
 use std::borrow::Cow;

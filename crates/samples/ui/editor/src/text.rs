@@ -2,6 +2,8 @@
 //!
 //! The text area inserts `\n` for Enter and pastes CRLF as `\n`, so text is edited with `\n`
 //! breaks and saved with the file's own line ending; keeping CRLF in memory would mix endings.
+//! A file is saved with its most common ending, so a consistent file saves byte for byte and a
+//! mixed one is reported.
 
 use windows_ui::Rope;
 

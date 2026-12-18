@@ -3,7 +3,23 @@
 //!
 //! Nothing is created until a client sends `WM_GETOBJECT`, and the snapshot is built only from
 //! then on. Providers never touch the host, so calls that UI Automation makes while the UI thread
-//! pumps messages cannot reenter it.
+//! pumps messages cannot reenter it. Each queued action posts its own `WM_ACCESS` and each message
+//! applies one action, so actions stay in order with input deferred during a nested modal loop.
+//! The providers use `implement_decl!`, whose objects have no `IRustObject` and cannot be
+//! downcast with `cast_object_ref`, so a text range a client passes back is read through the
+//! private `IRangeSpan` interface.
+//!
+//! A scroll view is a pane with the Scroll pattern, as WinUI exposes a ScrollViewer, except inside
+//! a list, tab list, or combo box, whose items stay their children. Every element supports
+//! ScrollItem, which scrolls enclosing lists and scroll views as keyboard focus does; reveals
+//! (ScrollIntoView on elements and text ranges) work on disabled elements. Only built list rows
+//! have elements: `GetSelection` returns only built rows, a grid's `GetItem` fails with
+//! `UIA_E_ELEMENTNOTAVAILABLE` for others, and ItemContainer and VirtualizedItem are not
+//! implemented. A held row element follows its keyed row through collapse and sort and expires
+//! once the row is not built. Keyboard focus is the list's, and UIA reports it on the selected
+//! row once that row is built, as WinUI's ListView does, so a screen reader reads each row as
+//! arrows move the selection; `SetFocus` on a row focuses the list and selects the row. A
+//! Transform `Resize` takes physical pixels and divides by the scale.
 
 // Patterns match the generated UIA constants by their Windows names.
 #![expect(non_upper_case_globals)]

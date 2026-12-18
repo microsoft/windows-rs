@@ -14,7 +14,10 @@ use layout::*;
 /// depend only on the layout's fields, the sizes children report, and for an animated layout the
 /// clock ([`Arrange::now`]). A layout is part of the declaration and replaced by each
 /// [`view`](Component::view); state that outlasts a view, such as where each child's move
-/// started, belongs to the component.
+/// started, belongs to the component. To animate, an update records where an element is drawn
+/// and when it starts moving ([`Context::now`]), keeping nothing while [`Context::animate`] is
+/// off, and the layout evaluates the motion at [`Arrange::now`], calling
+/// [`Arrange::request_frame`] until it ends.
 ///
 /// ```no_run
 /// # use windows_ui::*;
@@ -133,7 +136,8 @@ impl Arrange<'_, '_> {
 
     /// Places a child at `rect`, relative to the panel's top left corner. Edges are snapped to
     /// whole device pixels, and a child that extends past the panel is clipped to it. A child
-    /// that is not placed is given no room.
+    /// that is not placed is given no room. Paint, hit testing, and assistive technology follow
+    /// the placed position, so an animated layout moves what the user can click.
     pub fn place(&mut self, index: usize, rect: Rect) {
         let coordinate = |value: f32| if value.is_finite() { value } else { 0.0 };
         let (left, top) = (coordinate(rect.left), coordinate(rect.top));
@@ -167,6 +171,10 @@ fn offered(width: f32) -> f32 {
 }
 
 /// Positions children with a [`Layout`]. Created with [`panel`].
+///
+/// The panel adds no role of its own for assistive technology. Modal overlays among its children
+/// are not shown to the layout. Edges the layout places are snapped to device pixels, a child that
+/// extends past the panel is clipped, and a child left unplaced gets no room.
 pub struct Panel {
     frame: Frame,
     data: PanelData,

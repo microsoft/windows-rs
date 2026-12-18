@@ -1,3 +1,23 @@
+//! Measure and arrange for stacks, grids, and the built-in leaves.
+//!
+//! Layout is height-for-width: `measure` passes each node the width its parent can offer.
+//! Vertical stacks offer their inner width; rows give non-`Fill` children what is left in order,
+//! then split the rest among `Fill` children as arrange does.
+//!
+//! Rounding follows WinUI's `UseLayoutRounding`. Padding, spacing, `Fill` shares (cumulative
+//! rounding), and centering offsets are whole device pixels in both measure and arrange, desired
+//! sizes round up, and edges snap, so arranged widths equal measured widths and text is not
+//! wrapped again narrower. `Fixed` and minimum sizes are kept when the parent has less room and
+//! clipped to the parent's slot (`Node::clip`, which paint, hit targets, and UIA visible bounds
+//! follow). A `Fill` child whose share is below its minimum keeps the minimum and the others share
+//! the rest (`Fit::fill_shares`), as WinUI star sizing does. Content within half a device pixel of
+//! its viewport fits (`Fit::exceeds`), so float error in snapped edges does not give a menu a
+//! scrollbar and a UIA range.
+//!
+//! A label keeps the layout it measured unless it is arranged narrower, and clips its text only
+//! when that layout is larger than the label, as WinUI does, so glyph ink that overhangs a layout
+//! that fits (italics) is drawn.
+
 use super::*;
 
 fn main_of(axis: Axis, v: Vector2) -> f32 {

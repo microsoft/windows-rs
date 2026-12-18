@@ -90,7 +90,9 @@ pub(super) fn create_message_only() -> Result<HWND> {
 /// Runs the message loop until `WM_QUIT` or until `render` returns [`Next::Exit`], calling
 /// `render` whenever no messages are pending, with whether `timer` was signaled since the last
 /// call. The wait also returns for messages sent from other threads, which it handles
-/// internally, so their effects are drawn.
+/// internally, so their effects are drawn. It waits with `MsgWaitForMultipleObjectsEx` rather
+/// than `GetMessageW`, which handles such messages (the theme's `WM_SETTINGCHANGE`
+/// "ImmersiveColorSet") without returning, so they would not be drawn until the next input.
 pub(super) fn run(timer: HANDLE, mut render: impl FnMut(bool) -> Result<Next>) -> Result<()> {
     unsafe {
         let mut message = MSG::default();

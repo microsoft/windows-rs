@@ -4,7 +4,9 @@ use super::*;
 /// related choices, sharing one outline. Created with [`split_button`].
 ///
 /// Assistive technology sees a group, named by the text, holding a button and a menu button
-/// named "More options". WinUI exposes one split button element instead.
+/// named "More options". WinUI exposes one split button element instead, a button with the
+/// ExpandCollapse pattern that F4 or Alt+Down opens; UI Automation has no split button control
+/// type, and the two parts give screen readers the same actions. Alt+Down does not open the menu.
 pub struct SplitButton {
     frame: Frame,
     text: String,

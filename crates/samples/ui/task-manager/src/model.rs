@@ -1,3 +1,13 @@
+//! Observed system data, its history, and the process rows the Processes page shows.
+//!
+//! Processes are grouped by name, arranged as a tree of verified parents (a parent must have
+//! started before its child, so a reused PID is not ancestry; a process without a creation time
+//! is neither child nor parent), or listed flat. A filter matches the folded name or PID and also
+//! shows the matches' tree ancestors; nothing collapses while filtering. A hidden selection moves
+//! to the collapsed row holding it, is kept while only the filter hides it, and is dropped once
+//! the process is gone. Columns can be shown and hidden (Name always); hiding the sort column
+//! sorts by name.
+
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::rc::Rc;

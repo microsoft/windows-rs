@@ -1,6 +1,12 @@
 //! System file dialogs. Each dialog runs on its own thread, a single-threaded apartment, so the
-//! frame loop, tasks, and other windows keep running while it is open. The owner window is on the
-//! frame loop's thread; the dialog disables it and enables it again when it closes.
+//! frame loop, tasks, and other windows keep running while it is open; a nested modal loop on the
+//! UI thread would stall them all. The owner window is on the frame loop's thread; the dialog
+//! disables it and enables it again when it closes.
+//!
+//! A dialog outlives a destroyed owner (it becomes unowned), so cancellation is explicit: each
+//! request gets a `PickerCancel` token before its thread starts. The token skips a dialog
+//! cancelled before it is shown and otherwise posts `WM_CLOSE` to the dialog window recorded at
+//! its first `OnFolderChange`, which arrives before it takes input.
 
 use super::*;
 use bindings::*;

@@ -37,7 +37,12 @@
 //! One window is driven at a time: the first declared, or the one chosen with
 //! [`window`](Harness::window) or activated with [`Context::activate`] until it closes. Clipboard
 //! contents stay inside the harness, and file dialogs are not shown: each ends as if the user
-//! cancelled it.
+//! cancelled it. There is no IME.
+//!
+//! Each turn follows the host's order: deliver messages, run due tasks, resolve focus and text
+//! requests, paint, and submit the frame, until nothing is pending. A settle that never goes idle
+//! panics after 1000 turns. Animations are not awaited, since a drawing that
+//! [requests frames](crate::Draw::request_frame) never stops; use [`advance`](Harness::advance).
 
 use super::*;
 use crate::driver::Input;

@@ -20,6 +20,9 @@ impl ProgressBar {
     /// Shows that work is underway without showing how much is done, ignoring the fraction: a
     /// segment sweeps across the bar, or stands still in its middle when the system turns
     /// animation off. Assistive technology reads a progress bar with no value.
+    ///
+    /// The segment is a [`drawing`] that asks for frames, so it repaints without rebuilding the
+    /// view and keeps the window animating only while it is visible.
     pub fn indeterminate(mut self) -> Self {
         self.indeterminate = true;
         self
