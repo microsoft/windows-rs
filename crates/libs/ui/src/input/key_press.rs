@@ -4,26 +4,13 @@ use super::*;
 /// the key.
 pub(crate) type KeyHandler = Rc<dyn Fn(&mut KeyPress) -> bool>;
 
-/// A key offered to an element's [key handler](Framed::on_key_press), with the element's state
-/// and the requests the handler makes.
-///
-/// Children are numbered in declaration order. A popup's children are its anchor, 0, and its
-/// content, 1, while it is open. Requests apply in order once the handler returns `true`, and
-/// are dropped if it returns `false`.
+/// A key offered to an element's [key handler](Framed::on_key_press). The element's state and
+/// the requests the handler makes are those of [`Routed`].
 pub struct KeyPress<'a> {
     key: VirtualKey,
     shift: bool,
     ctrl: bool,
-    node: &'a Node,
-    focus: Option<NodeId>,
-    requests: Vec<Request>,
-}
-
-pub(super) enum Request {
-    Focus(NodeId),
-    Popup(NodeId, bool),
-    Select(NodeId, usize),
-    Call(Box<dyn FnOnce()>),
+    routed: Routed<'a>,
 }
 
 impl<'a> KeyPress<'a> {
@@ -36,14 +23,12 @@ impl<'a> KeyPress<'a> {
             key,
             shift,
             ctrl,
-            node,
-            focus,
-            requests: Vec::new(),
+            routed: Routed::new(node, focus),
         }
     }
 
     pub(super) fn into_requests(self) -> Vec<Request> {
-        self.requests
+        self.routed.requests
     }
 
     /// The key pressed.
@@ -59,6 +44,54 @@ impl<'a> KeyPress<'a> {
     /// Whether Ctrl is held.
     pub fn ctrl(&self) -> bool {
         self.ctrl
+    }
+}
+
+impl<'a> Deref for KeyPress<'a> {
+    type Target = Routed<'a>;
+
+    fn deref(&self) -> &Routed<'a> {
+        &self.routed
+    }
+}
+
+impl DerefMut for KeyPress<'_> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.routed
+    }
+}
+
+/// The state of an element that input is routed through, offered to its
+/// [key](Framed::on_key_press) or [pointer move](Framed::on_pointer_move) handler, and the
+/// requests the handler makes.
+///
+/// Children are numbered in declaration order. A popup's children are its anchor, 0, and its
+/// content, 1, while it is open. Requests apply in order once the handler returns `true`, and
+/// are dropped if it returns `false`.
+pub struct Routed<'a> {
+    node: &'a Node,
+    focus: Option<NodeId>,
+    requests: Vec<Request>,
+}
+
+pub(super) enum Request {
+    Focus(NodeId),
+    Popup(NodeId, bool),
+    Select(NodeId, usize),
+    Call(Box<dyn FnOnce()>),
+}
+
+impl<'a> Routed<'a> {
+    pub(super) fn new(node: &'a Node, focus: Option<NodeId>) -> Self {
+        Self {
+            node,
+            focus,
+            requests: Vec::new(),
+        }
+    }
+
+    pub(super) fn into_requests(self) -> Vec<Request> {
+        self.requests
     }
 
     /// Whether the element itself has focus, rather than something inside it.

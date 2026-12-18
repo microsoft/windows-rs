@@ -80,8 +80,8 @@ pub use element::{
 pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};
 pub use input::{
-    Cursor, Drag, DragPhase, Hover, HoverPhase, KeyPress, KeyTipPlacement, Shortcut, VirtualKey,
-    Wheel, WheelAmount, WheelInput,
+    Cursor, Drag, DragPhase, Hover, HoverPhase, KeyPress, KeyTipPlacement, PointerMove, Routed,
+    Shortcut, VirtualKey, Wheel, WheelAmount, WheelInput,
 };
 pub use paint::Draw;
 pub use panel::{Arrange, Layout, Measure, Panel, panel};

@@ -44,11 +44,6 @@ pub enum Roving {
     /// The arrow keys move focus and click the element they move to, so that selection follows
     /// focus, as in a set of radio buttons or tabs.
     Select,
-    /// The elements are the anchors of popups, as in a menu bar, and the arrow keys move focus as
-    /// with `Focus`. While one of the popups is open, moving the pointer over another element
-    /// opens its popup instead. Key handlers give the keys other meanings, such as a
-    /// [`menu_bar`](crate::menu_bar)'s Down opening a menu.
-    Popups,
 }
 
 /// Placement of children in a stack, set with [`Stack::align`] across its direction and with
@@ -87,13 +82,14 @@ impl From<u32> for Key {
 }
 
 /// A binding declared with [`Framed::on_key`], [`Framed::on_key_press`],
-/// [`Framed::on_key_default`], or [`Framed::on_wheel`].
+/// [`Framed::on_key_default`], [`Framed::on_wheel`], or [`Framed::on_pointer_move`].
 #[derive(Clone)]
 pub(crate) enum Binding {
     Shortcut(Shortcut, Callback<()>),
     Handler(KeyHandler),
     Default(KeyHandler),
     Wheel(WheelHandler),
+    Move(MoveHandler),
 }
 
 /// A description of part of the interface, returned from [`Component::view`].
@@ -574,6 +570,18 @@ pub trait Framed: Sized {
     /// first.
     fn on_wheel(mut self, handler: impl Fn(&mut WheelInput) -> bool + 'static) -> Self {
         self.frame().bindings.push(Binding::Wheel(Rc::new(handler)));
+        self
+    }
+
+    /// Offers pointer moves to `handler` from the element the move targets outward: the element
+    /// under the pointer or, during a press, the element pressed. While a popup is open, moves
+    /// beneath it are offered only to the elements holding it, so a menu bar can open another
+    /// menu as the pointer moves over its title. The handler returns `true` if it used the move,
+    /// which then goes no further. Like a [key handler](Self::on_key_press), it reads the
+    /// element's state and makes its requests through [`PointerMove`]. On one element, the
+    /// handler declared last is tried first.
+    fn on_pointer_move(mut self, handler: impl Fn(&mut PointerMove) -> bool + 'static) -> Self {
+        self.frame().bindings.push(Binding::Move(Rc::new(handler)));
         self
     }
 

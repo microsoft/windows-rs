@@ -142,6 +142,39 @@ impl WheelInput {
     }
 }
 
+/// Handles pointer moves offered to an element with [`Framed::on_pointer_move`], returning
+/// whether it used the move.
+pub(crate) type MoveHandler = Rc<dyn Fn(&mut PointerMove) -> bool>;
+
+/// A pointer move offered to an element's [move handler](Framed::on_pointer_move). The
+/// element's state and the requests the handler makes are those of [`Routed`].
+pub struct PointerMove<'a> {
+    child: Option<usize>,
+    routed: Routed<'a>,
+}
+
+impl PointerMove<'_> {
+    /// The number of the child holding the move's target: the element under the pointer or,
+    /// during a press, the element pressed.
+    pub fn target_child(&self) -> Option<usize> {
+        self.child
+    }
+}
+
+impl<'a> Deref for PointerMove<'a> {
+    type Target = Routed<'a>;
+
+    fn deref(&self) -> &Routed<'a> {
+        &self.routed
+    }
+}
+
+impl DerefMut for PointerMove<'_> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.routed
+    }
+}
+
 /// Offers the wheel to an element's handlers, last declared first, and returns the requests of
 /// the one that used it.
 pub(super) fn wheel_element(node: &Node, wheel: Wheel, ctrl: bool) -> Option<Vec<Request>> {
@@ -381,7 +414,7 @@ impl Input {
             self.tracking_leave = true;
             effects.track_leave = true;
         }
-        self.switch_group_popup(point, root, effects);
+        self.offer_move(point, root, effects);
         if let Some(Press::Select { id, unit }) = self.pressed
             && let Some(Target {
                 kind:
@@ -391,7 +424,9 @@ impl Input {
                         password,
                     },
                 ..
-            }) = self.submitted.iter().find(|target| target.id == id)
+            }) = self.submitted.iter().find(|target| {
+                target.id == id && matches!(target.kind, TargetKind::TextField { .. })
+            })
         {
             let (offset, upstream) = text_hit(layout, *origin, password.as_ref(), point);
             effects.edits.push((
@@ -447,32 +482,63 @@ impl Input {
         }
     }
 
-    /// Over another anchor of a group whose popup is open, that anchor's popup opens instead,
-    /// unless the open popup or a popup above it covers the point.
-    fn switch_group_popup(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
-        if self.pressed.is_none()
-            && let Some((top, _)) = root.top_popup()
-            && let Some((open, anchor, group)) = group_popup(root, top)
-            && !self
+    /// Offers a move to the move handlers from its target outward: the element pressed during a
+    /// press, by pointer or key, or else the topmost element under the pointer in any layer. Beneath the topmost
+    /// popup, only the elements holding it are offered the move, so a menu bar sees the pointer
+    /// over its other titles while one of its menus is open. A modal overlay hides the elements
+    /// outside it.
+    fn offer_move(&mut self, point: Vector2, root: &Node, effects: &mut Effects) {
+        if !self
+            .submitted
+            .iter()
+            .any(|target| matches!(target.kind, TargetKind::Move))
+        {
+            return;
+        }
+        let target = match self.pressed {
+            Some(press) => Some(press.id()),
+            None => self
                 .submitted
                 .iter()
-                .skip_while(|target| target.id != open)
-                .any(|target| {
-                    matches!(target.kind, TargetKind::Layer) && contains(&target.bounds, point)
-                })
-            && let Some(target) = self.submitted.iter().rev().find(|target| {
-                matches!(target.kind, TargetKind::Pressable(_)) && contains(&target.bounds, point)
-            })
-            && target.id != anchor
-            && group_items(root, group).contains(&target.id)
-        {
-            // Focus moves first, so the closing popup does not restore it and the opening
-            // one returns it to the new anchor.
-            let id = target.id;
-            self.focus_stop((id, 0));
-            effects.popups.push((open, false));
-            if let Some(node) = anchoring_popup(root, id) {
-                effects.popups.push((node.id, true));
+                .rev()
+                .find_map(|target| match target.kind {
+                    _ if !contains(&target.bounds, point) => None,
+                    TargetKind::Layer => Some(root.find(target.id)?.popup_content()?.id),
+                    _ => target.kind.takes_pointer().then_some(target.id),
+                }),
+        };
+        let Some(path) = target.and_then(|id| root.path(id)) else {
+            return;
+        };
+        let len = match root.top_popup() {
+            Some((top, content)) if !path.iter().any(|node| node.id == content.id) => {
+                let top = root.path(top).unwrap_or_default();
+                let shared = path.iter().zip(&top);
+                shared.take_while(|(node, top)| node.id == top.id).count()
+            }
+            _ => path.len(),
+        };
+        for (index, node) in path[..len].iter().enumerate().rev() {
+            if node.enabled {
+                let child = path
+                    .get(index + 1)
+                    .and_then(|next| node.children.iter().position(|child| child.id == next.id));
+                for binding in node.bindings.iter().rev() {
+                    let Binding::Move(handler) = binding else {
+                        continue;
+                    };
+                    let mut moved = PointerMove {
+                        child,
+                        routed: Routed::new(node, self.focused()),
+                    };
+                    if handler(&mut moved) {
+                        self.apply(moved.routed.into_requests(), root, effects);
+                        return;
+                    }
+                }
+            }
+            if node.is_modal() {
+                return;
             }
         }
     }
@@ -567,6 +633,7 @@ impl Input {
                 | TargetKind::AccessKey { .. }
                 | TargetKind::Hover(_)
                 | TargetKind::Wheel(_)
+                | TargetKind::Move
                 | TargetKind::Focus => {}
                 TargetKind::TextField {
                     layout,

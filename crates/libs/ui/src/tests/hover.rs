@@ -434,3 +434,108 @@ fn a_lists_wheel_handler_comes_before_its_scrolling() {
     assert_eq!(ui.component().wheels.len(), 1);
     assert!(offset(&ui) > 0.0);
 }
+
+/// A row with a move handler around a popup anchor, Open, and a row with its own move handler
+/// around B, beside the popup's content. Each handler reports ten times its number plus the
+/// child holding the target, and takes the move.
+fn moves(cx: &mut ViewContext<Popper>) -> Element {
+    let report = |number: u32, cx: &mut ViewContext<Popper>| {
+        let report = cx.callback(|message| message);
+        move |moved: &mut PointerMove| {
+            let child = moved.target_child().map_or(9, |child| child as u32);
+            moved.call(&report, number * 10 + child);
+            true
+        }
+    };
+    let beside = row().child(item("B", 0, cx)).on_pointer_move(report(2, cx));
+    row()
+        .align(Align::Start)
+        .child(popup(anchor(), item("Inside", 0, cx)))
+        .child(beside)
+        .on_pointer_move(report(1, cx))
+        .into()
+}
+
+#[test]
+fn moves_go_from_their_target_outward_and_beneath_a_popup_only_to_its_owners() {
+    let mut ui = popper(moves);
+    let center = |ui: &Ui<Popper>, name: &str| {
+        let mut bounds = None;
+        ui.root(MAIN).visit(&mut |node| {
+            if node.is_pressable() && label_of(node) == name {
+                bounds = Some(node.bounds);
+            }
+        });
+        let bounds = bounds.unwrap();
+        Vector2::new(
+            (bounds.left + bounds.right) / 2.0,
+            (bounds.top + bounds.bottom) / 2.0,
+        )
+    };
+    let b = center(&ui, "B");
+    send(&mut ui, Event::PointerMove(b));
+    let open = center(&ui, "Open");
+    click_at(&mut ui, open);
+    present(&mut ui);
+    assert_eq!(open_popups(&ui), 1);
+    // B is beside the content, so only the row holding the popup sees the pointer over it.
+    send(&mut ui, Event::PointerMove(b));
+    let inside = center(&ui, "Inside");
+    send(&mut ui, Event::PointerMove(inside));
+    // During a press, moves go from the element pressed.
+    send(
+        &mut ui,
+        Event::PointerDown {
+            point: inside,
+            clicks: 1,
+            shift: false,
+            drag_distance: Vector2::new(4.0, 4.0),
+        },
+    );
+    send(&mut ui, Event::PointerMove(b));
+    assert_eq!(ui.component().clicks, [20, 11, 10, 10]);
+}
+
+#[test]
+fn moves_pass_disabled_elements() {
+    let mut ui = popper(|cx| {
+        let handler = |number: u32, cx: &mut ViewContext<Popper>| {
+            let report = cx.callback(|message| message);
+            move |moved: &mut PointerMove| {
+                moved.call(&report, number);
+                true
+            }
+        };
+        // A disabled scroll view's scrollbar still takes the pointer, so the move starts inside
+        // the disabled column.
+        let content = column().height(Length::Fixed(1000.0));
+        let list = scroll_view(content).height(Length::Fixed(100.0));
+        let disabled = column()
+            .child(list)
+            .enabled(false)
+            .on_pointer_move(handler(2, cx));
+        column()
+            .child(disabled)
+            .on_pointer_move(handler(1, cx))
+            .into()
+    });
+    send(&mut ui, Event::PointerMove(Vector2::new(296.0, 20.0)));
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn moves_in_a_modal_overlay_do_not_reach_the_elements_outside_it() {
+    let mut ui = popper(|cx| {
+        let report = cx.callback(|message| message);
+        column()
+            .child(modal(item("Inside", 0, cx)))
+            .on_pointer_move(move |moved: &mut PointerMove| {
+                moved.call(&report, 1);
+                true
+            })
+            .into()
+    });
+    send(&mut ui, Event::PointerMove(Vector2::new(150.0, 150.0)));
+    send(&mut ui, Event::PointerMove(Vector2::new(5.0, 5.0)));
+    assert!(ui.component().clicks.is_empty());
+}

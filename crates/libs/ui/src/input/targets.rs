@@ -149,6 +149,9 @@ pub(crate) enum TargetKind {
     },
     /// An element with wheel handlers, with its bounds before clipping. It takes only the wheel.
     Wheel(Rect),
+    /// An element with move handlers. Moves are routed through the tree, not by bounds, so this
+    /// only records that a frame has handlers to offer them to.
+    Move,
 }
 
 impl TargetKind {
@@ -163,6 +166,7 @@ impl TargetKind {
                 | Self::AccessKey { .. }
                 | Self::Hover(_)
                 | Self::Wheel(_)
+                | Self::Move
         )
     }
 }
@@ -231,6 +235,14 @@ pub(crate) fn collect_targets(
         && props.on_hover.is_some()
     {
         push(bounds, TargetKind::Hover(node.bounds));
+    }
+    if node.enabled
+        && node
+            .bindings
+            .iter()
+            .any(|binding| matches!(binding, Binding::Move(_)))
+    {
+        push(bounds, TargetKind::Move);
     }
     let wheel = node.enabled
         && node

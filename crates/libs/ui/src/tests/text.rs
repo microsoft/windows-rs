@@ -17,6 +17,8 @@ pub(super) struct Form {
     area: Option<f32>,
     enabled: bool,
     password: bool,
+    /// Declares a pointer move handler on the field.
+    moves: bool,
 }
 
 #[derive(Clone)]
@@ -68,6 +70,10 @@ impl Component for Form {
                 .password()
                 .on_change(on_change)
                 .into(),
+            None if self.moves => text_field(self.value.clone())
+                .on_change(on_change)
+                .on_pointer_move(|_| false)
+                .into(),
             None => text_field(self.value.clone()).on_change(on_change).into(),
         };
         column()
@@ -95,6 +101,7 @@ pub(super) fn form_with(policy: Policy, area: Option<f32>) -> Ui<Form> {
         area,
         enabled: true,
         password: false,
+        moves: false,
     })
 }
 
@@ -107,6 +114,7 @@ fn password_form() -> Ui<Form> {
         area: None,
         enabled: true,
         password: true,
+        moves: false,
     })
 }
 
@@ -775,6 +783,28 @@ fn pointer_drag_selects_against_the_submitted_layout() {
     set_value(&mut ui, "abcdefghijklmnopqrstuvwxyz");
     click_at(&mut ui, Vector2::new(field_bounds.right - 2.0, y));
     assert_eq!(field(&mut ui).caret, 6);
+}
+
+#[test]
+fn pointer_drag_selects_in_a_field_with_other_pointer_handlers() {
+    let mut ui = start(Form {
+        value: "abcdef".into(),
+        policy: Policy::Accept,
+        changes: 0,
+        area: None,
+        enabled: true,
+        password: false,
+        moves: true,
+    });
+    present(&mut ui);
+    let field_bounds = ui.root(MAIN).children[0].bounds;
+    let y = field_bounds.top + field_bounds.height() / 2.0;
+    send(&mut ui, down(Vector2::new(field_bounds.left + 2.0, y)));
+    send(
+        &mut ui,
+        Event::PointerMove(Vector2::new(field_bounds.right - 2.0, y)),
+    );
+    assert_eq!(field(&mut ui).selection(), 0..6);
 }
 
 #[test]

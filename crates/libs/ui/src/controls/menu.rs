@@ -114,7 +114,7 @@ pub fn context_menu(
 ///
 /// The titles are one Tab stop: Left and Right move between them and Down, Enter, or Space opens
 /// a menu. While a menu is open, Left and Right open the previous or next menu, after any submenu
-/// has declined them, and so does moving the pointer over another title. See [`Roving::Popups`].
+/// has declined them, and so does moving the pointer over another title.
 pub struct MenuBar {
     frame: Frame,
     menus: Vec<(MenuItem, Vec<MenuItem>)>,
@@ -169,10 +169,11 @@ impl From<MenuBar> for Element {
         let bar = row()
             .padding(4.0)
             .spacing(4.0)
-            .roving(Roving::Popups)
+            .roving(Roving::Focus)
             .role(Role::MenuBar)
             .children(menus)
-            .on_key_press(bar_keys);
+            .on_key_press(bar_keys)
+            .on_pointer_move(bar_move);
         value.frame.apply(bar)
     }
 }
@@ -191,8 +192,7 @@ fn title_keys(press: &mut KeyPress) -> bool {
 }
 
 /// While focus is in an open menu of the bar or its submenus, Left and Right open the previous or
-/// next menu that can take focus, once any submenu has declined them. Focus moves to its title
-/// first, so the closing menu does not restore focus and the opening one returns it there.
+/// next menu that can take focus, once any submenu has declined them.
 fn bar_keys(press: &mut KeyPress) -> bool {
     if press.nested_popups() != 1 {
         return false;
@@ -203,7 +203,7 @@ fn bar_keys(press: &mut KeyPress) -> bool {
         _ => return false,
     };
     let count = press.child_count();
-    let Some(open) = (0..count).find(|&menu| press.is_child_open(menu) == Some(true)) else {
+    let Some(open) = open_menu(press) else {
         return false;
     };
     let mut next = open;
@@ -213,10 +213,33 @@ fn bar_keys(press: &mut KeyPress) -> bool {
             break;
         }
     }
-    press.focus_child(next);
-    press.set_child_open(open, false);
-    press.set_child_open(next, true);
+    switch(press, open, next);
     true
+}
+
+/// While a menu of the bar is open, moving the pointer over another title that can take focus
+/// opens its menu instead.
+fn bar_move(moved: &mut PointerMove) -> bool {
+    let (Some(open), Some(next)) = (open_menu(moved), moved.target_child()) else {
+        return false;
+    };
+    if next == open || !moved.child_takes_focus(next) {
+        return false;
+    }
+    switch(moved, open, next);
+    true
+}
+
+fn open_menu(bar: &Routed) -> Option<usize> {
+    (0..bar.child_count()).find(|&menu| bar.is_child_open(menu) == Some(true))
+}
+
+/// Focus moves to the next title first, so the closing menu does not restore focus and the
+/// opening one returns it there.
+fn switch(bar: &mut Routed, open: usize, next: usize) {
+    bar.focus_child(next);
+    bar.set_child_open(open, false);
+    bar.set_child_open(next, true);
 }
 
 /// The keys of a submenu: Right in its item opens it, and Left closes it, from its content or,

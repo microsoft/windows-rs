@@ -70,14 +70,19 @@ rather than a history. Rules for working on the crate and its tests are in
   the submenu from its item and Left closes it; invoking a submenu item toggles only the submenu,
   since only the innermost popup around an anchor responds. A press on the parent menu closes only
   the submenu (the press reaches only the topmost layer). Submenus do not open on hover.
-- `menu_bar` is a `Roving::Popups` row of popup anchors (`Role::MenuBar`): one Tab stop, Left/Right
+- `menu_bar` is a `Roving::Focus` row of popup anchors (`Role::MenuBar`): one Tab stop, Left/Right
   move, Down opens. With one of its menus open, Left/Right (after submenus) and hovering another
   title switch menus: focus moves to the title before the old menu closes, so the new menu
-  restores to its own title. Hover switching applies to any `Roving::Popups` group; it takes the
-  topmost target at the point, the open popup or a popup layer above it there hides the group,
-  and a press in progress does not switch. It stays in core input rather than a hook: it is
-  generic to popup groups, and as a hook it would need pointer moves delivered across popup
-  layers and a request object for them, for one behavior no other control needs.
+  restores to its own title. Hover switching is the bar's `Framed::on_pointer_move` handler, which
+  `tests/controls.rs` drives outside the crate.
+- Pointer moves route like keys: `PointerMove` (a `Routed` with the path child holding the target)
+  goes to `on_pointer_move` handlers from the target outward, last declared first, until one
+  returns true, skipping disabled nodes and stopping after the innermost modal. The target is the
+  topmost submitted target at the point (a popup layer counts as its content), or the pressed
+  element during a press (capture). Beneath the topmost popup only that popup's owners, the nodes
+  its path shares with the target's, are offered the move, so a menu bar sees moves over its
+  titles while its menu is open and nothing else under the popup does. Move targets are collected
+  only when some handler is declared.
 - Controls take keys with `Framed::on_key_press(handler)`: the handler gets a `KeyPress` (key,
   modifiers, which child holds focus, popup and list state) and returns whether it used the key.
   Requests it makes (focus a child, open or close a popup, select a row, call a callback) apply in
@@ -968,6 +973,23 @@ gets simpler than today before it replaces anything. Pointer-only stacks, unreal
 and the stock grid and 10 MB document workloads must hold. As with Reactor, a change is justified
 only if total application-plus-library obligations go down.
 
+Primitives and controls have different boundaries. A primitive is a node kind the kernel needs
+for virtualization, layers, or text (`List`, `Popup`, text fields), and its own input may stay its
+built-in default. Control behavior (tree keys, menus, context-row selection, menu hover
+switching, column fit) runs only through public seams, with a proof compiled outside the crate.
+
+Each step ends when its exit holds and is abandoned at its failure condition; the line trend is
+reported at each step:
+
+| Step | Exit | Failure |
+| --- | --- | --- |
+| 2 | Control-specific key, pointer, context, and UIA behavior runs through public listeners and defaults with outside-crate proofs; only primitives' own input is matched by kind in `input/`; `KeyPress` accessors do not grow; library lines net zero or less for the step | Moving a behavior out needs a public accessor only that control uses: it stays a primitive behavior and is recorded |
+| 3 | Behavior fields leave `StackProps` and `Element` shrinks under its `size_of` guard; parent and id lookups replace tree searches | A behavior is slower to find than a field on the stock grid or 10 MB document workloads |
+| 4 | `grid`, `responsive`, and list rows are `Layout` implementations; layout code in core is smaller | A layout needs per-kind cases in the fixpoint |
+| 5 | `access::walk` has no role inference; UIA maps declared semantics | A control's UIA behavior differs from today's live fixtures |
+| 6 | One typed map between model and display offsets; password and field chrome are composite choices | An editing feature must convert offsets outside the map |
+| 7 | Tooltip and field chrome are composites; a dense branded theme needs no core change | A stock control needs a painter-owned appearance |
+
 Measures (lines are a trend, not a budget):
 
 | Measure | Target |
@@ -1016,7 +1038,10 @@ around a tree list takes Left and Right before the tree does. The second makes e
 built-in keys its defaults (activation, list navigation, popup and modal arrows), so a default
 around an element comes after them; the intended change is that a list's Left and Right scroll
 only while it can scroll that way and then pass outward, to a roving group around the list or an
-outer default. Context requests, UIA actions, and menu hover switching are later slices.
+outer default. The third gives both one ancestor walk (`Node::path`) and one roving lookup, and
+compiles tree keys outside the crate again. The fourth routes pointer moves and moves menu hover
+switching into the menu bar, removing `Roving::Popups`. Context requests and UIA actions are later
+slices.
 
 ## Quality baseline
 

@@ -3,9 +3,9 @@
 
 use crate::{
     Align, Arrange, Callback, Color, Component, Cursor, Drag, DragPhase, Draw, Element, Frame,
-    Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel, Politeness,
-    Popup, RangeValue, Rect, Role, Roving, Stack, Style, Vector2, ViewContext, VirtualKey, column,
-    drawing, icon, label, modal, panel, popup_with, row, scroll_view, span,
+    Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel, PointerMove,
+    Politeness, Popup, RangeValue, Rect, Role, Routed, Roving, Stack, Style, Vector2, ViewContext,
+    VirtualKey, column, drawing, icon, label, modal, panel, popup_with, row, scroll_view, span,
 };
 
 mod button;

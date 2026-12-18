@@ -80,6 +80,18 @@ mod hooks {
         assert_eq!(harness.find(Query::name("File")).expanded(), Some(false));
     }
 
+    #[test]
+    fn a_menu_bar_built_outside_the_crate_switches_menus_on_hover() {
+        let mut harness = Harness::new(Bar);
+        harness.hover(Query::name("Edit"));
+        assert_eq!(harness.find(Query::name("Edit")).expanded(), Some(false));
+        harness.click(Query::name("File"));
+        harness.hover(Query::name("Edit"));
+        assert_eq!(focused(&harness), "Cut");
+        assert_eq!(harness.find(Query::name("File")).expanded(), Some(false));
+        assert_eq!(harness.find(Query::name("Edit")).expanded(), Some(true));
+    }
+
     /// A tree list of a parent and, while expanded, its child. Only the tree keys compiled here
     /// are told how to expand, so expanding shows that they, not the list's own, took the key.
     struct Tree {

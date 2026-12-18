@@ -1,4 +1,5 @@
 use super::*;
+use std::ops::{Deref, DerefMut};
 
 mod key_press;
 mod keys;
@@ -999,41 +1000,6 @@ fn expanded(root: &Node, node: &Node) -> Option<bool> {
         NodeKind::Popup(state) => Some(state.open),
         _ => None,
     }
-}
-
-/// The popup of a `Roving::Popups` group that the popup `id` is, or that it opens from through
-/// popups placed beside their anchors, with the element that opens it and the group.
-fn group_popup(root: &Node, id: NodeId) -> Option<(NodeId, NodeId, &Node)> {
-    let mut popup = root.find(id)?;
-    while let NodeKind::Popup(state) = &popup.kind
-        && state.side
-    {
-        popup = root
-            .path(popup.id)?
-            .into_iter()
-            .rev()
-            .skip(1)
-            .find(|node| matches!(node.kind, NodeKind::Popup(_)))?;
-    }
-    let anchor = *popup.children.first()?.focusables().first()?;
-    // A popup whose anchor holds the group, such as a context menu, is not one of its popups.
-    if anchoring_popup(root, anchor)?.id != popup.id {
-        return None;
-    }
-    match root.roving_group(anchor)? {
-        (group, Roving::Popups) => Some((popup.id, anchor, group)),
-        _ => None,
-    }
-}
-
-/// The elements of a roving group, leaving out those in the content of its open popups.
-fn group_items(root: &Node, group: &Node) -> Vec<NodeId> {
-    let mut items = group.focusables();
-    items.retain(|&item| {
-        root.roving_group(item)
-            .is_some_and(|(found, _)| found.id == group.id)
-    });
-    items
 }
 
 /// The targets of the topmost popup or modal overlay, or of the whole window when none is open.

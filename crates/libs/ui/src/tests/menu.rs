@@ -622,6 +622,30 @@ fn hovering_another_title_while_a_menu_is_open_switches_menus() {
 }
 
 #[test]
+fn hovering_another_title_while_a_key_presses_a_menu_item_keeps_its_menu() {
+    let mut ui = popper(bar);
+    let file = title_bounds(&mut ui, "File");
+    let edit = title_bounds(&mut ui, "Edit");
+    let over = |rect: Rect| Vector2::new(rect.left + 5.0, rect.top + 5.0);
+    click_at(&mut ui, over(file));
+    present(&mut ui);
+    assert_eq!(focused_label(&ui), "New");
+    send(
+        &mut ui,
+        Event::KeyDown {
+            key: VirtualKey::Space,
+            shift: false,
+            ctrl: false,
+            alt: false,
+        },
+    );
+    send(&mut ui, Event::PointerMove(over(edit)));
+    present(&mut ui);
+    assert_eq!((open_popups(&ui), focused_label(&ui).as_str()), (1, "New"));
+    assert_eq!(content_bounds(&ui).left, file.left);
+}
+
+#[test]
 fn hovering_a_title_under_an_open_submenu_does_not_switch_menus() {
     fn tall(cx: &mut ViewContext<Popper>) -> Element {
         // Separators at the top of the submenu, where it covers the bar, take no input.
