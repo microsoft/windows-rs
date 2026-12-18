@@ -6,6 +6,7 @@ use std::time::Duration;
 use windows_ui::testing::*;
 use windows_ui::*;
 
+mod focus;
 mod harness;
 mod menu;
 mod popup;
