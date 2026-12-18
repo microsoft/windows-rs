@@ -191,6 +191,8 @@ fn size_scale_device_and_drawing_replacement_rebuild_resources() {
     ui.queue((true, 120.0, 50.0));
     ui.update();
     render(&mut ui, &other, &other_target).unwrap();
+    // A window without area, as when minimized, is not laid out or painted, so the drawing keeps
+    // its resources.
     ui.resize(MAIN, Vector2::zero());
     render(&mut ui, &other, &other_target).unwrap();
     ui.resize(MAIN, Vector2::new(300.0, 300.0));
@@ -200,7 +202,6 @@ fn size_scale_device_and_drawing_replacement_rebuild_resources() {
         [
             (100.0, 1.0),
             (120.0, 1.0),
-            (120.0, 1.5),
             (120.0, 1.5),
             (120.0, 1.5),
             (120.0, 1.5),

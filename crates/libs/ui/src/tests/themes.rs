@@ -294,7 +294,7 @@ fn large() -> Theme {
 fn field_metrics(ui: &mut Ui<Fields>, tag: &str) -> (f32, f32) {
     present(ui);
     let (node, field) = field_of(ui, tag);
-    let line = field.painted.as_ref().unwrap().lines()[0].height;
+    let line = field.document().unwrap().lines()[0].height;
     (node.bounds.height(), line)
 }
 

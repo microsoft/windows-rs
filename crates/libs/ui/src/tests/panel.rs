@@ -178,6 +178,17 @@ fn unplaced_children_get_no_room_and_numbers_are_data() {
     assert_eq!(edges(&node.children[0]), (30.0, 30.0, 0.0, 0.0));
 }
 
+#[test]
+fn a_panel_need_not_measure_a_label_it_places() {
+    let mut ui = fixed(|_| {
+        panel(First(Rect::from_xywh(0.0, 0.0, 100.0, 20.0)))
+            .child(label("Placed"))
+            .child(sized(10.0, 10.0))
+            .into()
+    });
+    present(&mut ui);
+}
+
 struct Tags {
     spacing: f32,
     clicked: Vec<&'static str>,

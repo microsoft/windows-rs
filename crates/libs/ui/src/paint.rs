@@ -188,7 +188,7 @@ const ROOT: Inherited = Inherited {
 
 impl Painter<'_> {
     /// Paints a frame and returns whether a style change is still in progress.
-    pub fn paint(&self, root: &mut Node, tooltip: Option<&mut Node>) -> bool {
+    pub fn paint(&self, root: &Node, tooltip: Option<&Node>) -> bool {
         self.surface.clear(self.palette.background);
         paint_node(self, root, ROOT);
         paint_popups(self, root);
@@ -246,8 +246,8 @@ impl Painter<'_> {
 }
 
 /// Paints the content of open popups over everything else, in tree order.
-fn paint_popups(painter: &Painter, node: &mut Node) {
-    if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &mut node.children[..]) {
+fn paint_popups(painter: &Painter, node: &Node) {
+    if let (NodeKind::Popup(state), [anchor, content]) = (&node.kind, &node.children[..]) {
         paint_popups(painter, anchor);
         if state.modal && painter.palette.smoke != Rgba::TRANSPARENT {
             // Popups paint outside every node's clip, so the clip here is the window.
@@ -264,17 +264,17 @@ fn paint_popups(painter: &Painter, node: &mut Node) {
         paint_popups(painter, content);
         return;
     }
-    for child in &mut node.children {
+    for child in &node.children {
         paint_popups(painter, child);
     }
 }
 
-fn paint_node(painter: &Painter, node: &mut Node, inherited: Inherited) {
+fn paint_node(painter: &Painter, node: &Node, inherited: Inherited) {
     paint_within(painter, node, inherited, true);
 }
 
 /// Paints a node, and its shadow if `shadow`, within the slot it is clipped to.
-fn paint_within(painter: &Painter, node: &mut Node, inherited: Inherited, shadow: bool) {
+fn paint_within(painter: &Painter, node: &Node, inherited: Inherited, shadow: bool) {
     let clip = node.clip;
     let mut paint = || {
         if shadow {
@@ -314,7 +314,7 @@ fn paint_shadow(painter: &Painter, node: &Node) {
     }
 }
 
-fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) {
+fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
     let Painter { surface, input, .. } = *painter;
     let bounds = node.bounds;
     let mut ring = None;
@@ -322,7 +322,7 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
     if !node.enabled && !matches!(node.kind, NodeKind::Stack(..)) {
         inherited.disable();
     }
-    match &mut node.kind {
+    match &node.kind {
         NodeKind::Stack(..) => ring = paint_stack(painter, node, &mut inherited),
         NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {}
         NodeKind::TextField(field) => {
@@ -331,24 +331,17 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             paint_field(painter, field, bounds, focused, hovered, node.enabled);
         }
         NodeKind::List(list) => {
-            paint_list(
-                painter,
-                node.id,
-                list,
-                bounds,
-                &mut node.children,
-                inherited,
-            );
+            paint_list(painter, node.id, list, bounds, &node.children, inherited);
             return;
         }
         NodeKind::Scroll(scroll) => {
             painter.clipped(bounds, &mut || {
                 // Content under a horizontal scrollbar is not drawn.
                 if scroll.viewport == bounds {
-                    paint_node(painter, &mut node.children[0], inherited);
+                    paint_node(painter, &node.children[0], inherited);
                 } else {
                     painter.clipped(scroll.viewport, &mut || {
-                        paint_node(painter, &mut node.children[0], inherited);
+                        paint_node(painter, &node.children[0], inherited);
                     });
                 }
                 for scrollbar in [scroll.scrollbar(), scroll.scrollbar_x()]
@@ -361,7 +354,7 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
             return;
         }
         NodeKind::Popup(_) => {
-            paint_node(painter, &mut node.children[0], inherited);
+            paint_node(painter, &node.children[0], inherited);
             return;
         }
         NodeKind::Image { source, drawn, .. } => {
@@ -380,7 +373,7 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
         NodeKind::Label { .. } => paint_label(painter, node, inherited),
     }
 
-    for child in &mut node.children {
+    for child in &node.children {
         paint_node(painter, child, inherited);
     }
 
@@ -391,9 +384,9 @@ fn paint_contents(painter: &Painter, node: &mut Node, mut inherited: Inherited) 
 
 /// Paints a stack's box for its interaction state and passes the state and text color to its
 /// subtree. Returns the corner radius of its focus ring when it shows focus.
-fn paint_stack(painter: &Painter, node: &mut Node, inherited: &mut Inherited) -> Option<f32> {
+fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Option<f32> {
     let (id, enabled, bounds) = (node.id, node.enabled, node.bounds);
-    let NodeKind::Stack(props, fade) = &mut node.kind else {
+    let NodeKind::Stack(props, fade) = &node.kind else {
         return None;
     };
     let input = painter.input;
@@ -407,7 +400,9 @@ fn paint_stack(painter: &Painter, node: &mut Node, inherited: &mut Inherited) ->
         } else {
             Interaction::Rest
         };
-        let (from, progress) = fade.step(interaction, painter.now, painter.animate);
+        let mut step = fade.get();
+        let (from, progress) = step.step(interaction, painter.now, painter.animate);
+        fade.set(step);
         painter.fading.set(painter.fading.get() || progress < 1.0);
         inherited.interaction = interaction;
         inherited.from = from;
@@ -432,7 +427,7 @@ fn paint_stack(painter: &Painter, node: &mut Node, inherited: &mut Inherited) ->
 }
 
 /// Calls a drawing's callback while any of it is visible, handing it the resources it kept.
-fn paint_drawing(painter: &Painter, state: &mut DrawingState, bounds: Rect) {
+fn paint_drawing(painter: &Painter, state: &DrawingState, bounds: Rect) {
     let Painter {
         surface, palette, ..
     } = *painter;
@@ -459,16 +454,15 @@ fn paint_drawing(painter: &Painter, state: &mut DrawingState, bounds: Rect) {
 }
 
 /// Paints a label's text in its color, with link colors and the focused link's ring.
-fn paint_label(painter: &Painter, node: &mut Node, inherited: Inherited) {
+fn paint_label(painter: &Painter, node: &Node, inherited: Inherited) {
     let (id, enabled, bounds) = (node.id, node.enabled, node.bounds);
-    let NodeKind::Label { text, color, links } = &mut node.kind else {
+    let NodeKind::Label { text, color, links } = &node.kind else {
         return;
     };
     let Painter {
         surface,
         palette,
         input,
-        text_system,
         ..
     } = *painter;
     let (from, to) = inherited.foreground;
@@ -495,7 +489,7 @@ fn paint_label(painter: &Painter, node: &mut Node, inherited: Inherited) {
         };
         ranges.push((link.range.clone(), palette.resolve(role)));
     }
-    let line = text.line(text_system);
+    let line = text.built().unwrap();
     let origin = Text::origin(bounds, line);
     // As in WinUI, text is clipped only when its layout overflows the label, so glyph
     // ink that overhangs a layout that fits is drawn.
@@ -564,7 +558,7 @@ fn paint_list(
     id: NodeId,
     list: &ListState,
     bounds: Rect,
-    children: &mut [Node],
+    children: &[Node],
     inherited: Inherited,
 ) {
     let Painter {
@@ -577,14 +571,14 @@ fn paint_list(
         .hovered_row
         .and_then(|(row_list, row)| (row_list == id).then_some(row));
     let realized = list.realized.clone().unwrap_or_default();
-    let (mut header, rows) = list.split_mut(children);
+    let (header, rows) = list.split(children);
 
-    if let Some(header) = &mut header {
+    if let Some(header) = header {
         let band = Rect::new(bounds.left, bounds.top, bounds.right, list.viewport.top);
         painter.clipped(band, &mut || paint_node(painter, header, inherited));
     }
     painter.clipped(list.viewport, &mut || {
-        for (index, row) in realized.clone().zip(rows.iter_mut()) {
+        for (index, row) in realized.clone().zip(rows) {
             let selected = list.selected == Some(index);
             let fill = match (selected, hovered == Some(index)) {
                 (true, true) => Some(palette.subtle_fill_selected_hover),
@@ -643,7 +637,7 @@ fn paint_scrollbar(painter: &Painter, scrollbar: &Scrollbar) {
 
 fn paint_field(
     painter: &Painter,
-    field: &mut FieldState,
+    field: &FieldState,
     bounds: Rect,
     focused: bool,
     hovered: bool,
@@ -653,7 +647,6 @@ fn paint_field(
         surface,
         palette,
         input,
-        text_system,
         ..
     } = *painter;
     let active = focused && input.window_focused;
@@ -674,8 +667,8 @@ fn paint_field(
         palette.control_stroke,
     );
 
-    let document = field.display(text_system);
-    let origin = field.origin(bounds, &document);
+    let document = field.document().unwrap();
+    let origin = field.origin(bounds, document);
     let inner = Rect::new(
         bounds.left + 1.0,
         bounds.top,
@@ -694,7 +687,7 @@ fn paint_field(
             let placeholder_origin = Vector2::new(origin.x + field.scroll, origin.y);
             surface.text(
                 placeholder_origin,
-                field.placeholder.line(text_system),
+                field.placeholder.built().unwrap(),
                 palette.text_secondary,
                 &[],
             );
@@ -739,7 +732,7 @@ fn paint_field(
         }
 
         if active && painter.caret && (selection.is_empty() || field.composition.is_some()) {
-            let caret = field.caret_bounds(text_system).offset(origin.x, origin.y);
+            let caret = field.caret_in(document).offset(origin.x, origin.y);
             surface.fill(
                 Rect::new(caret.left, caret.top, caret.left + 1.0, caret.bottom),
                 0.0,
@@ -772,6 +765,4 @@ fn paint_field(
             );
         },
     );
-
-    field.painted = Some(document);
 }

@@ -34,8 +34,9 @@ pub(crate) struct Node {
 }
 
 pub(crate) enum NodeKind {
-    /// A stack and the transition between its interaction styles.
-    Stack(StackProps, Fade),
+    /// A stack and the transition between its interaction styles, which paint steps: only
+    /// paint reads it.
+    Stack(StackProps, Cell<Fade>),
     Grid(Box<GridState>),
     Panel(Rc<dyn Layout>),
     Label {
@@ -488,8 +489,10 @@ impl Text {
         size
     }
 
-    /// Breaks or trims the text again if it is given less width than it measured.
+    /// Builds the layout if measure did not, as for a label a panel places without measuring,
+    /// and breaks or trims the text again if it is given less width than it measured.
     pub fn fit(&mut self, text_system: &TextSystem, width: f32) {
+        self.line(text_system);
         if width < self.measured {
             self.constrain(text_system, width);
         }
@@ -755,7 +758,7 @@ impl NodeKind {
     /// The state of a new node of `kind`, before its declaration is applied.
     fn empty(kind: &Kind) -> Self {
         match kind {
-            Kind::Stack(_) => Self::Stack(StackProps::new(Axis::Vertical), Fade::default()),
+            Kind::Stack(_) => Self::Stack(StackProps::new(Axis::Vertical), Cell::default()),
             Kind::Grid(data) => Self::Grid(Box::new(GridState {
                 props: data.props.clone(),
                 cells: Vec::new(),

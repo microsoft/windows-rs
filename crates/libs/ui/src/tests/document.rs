@@ -1094,7 +1094,7 @@ fn text_areas_measure_large_texts_over_ticks() {
     }
     assert!(!field(&mut ui).measuring());
     let height = field_node(&ui).bounds.height() - 2.0 * Metrics::STANDARD.field_padding_y;
-    let expected = field(&mut ui).painted.as_ref().unwrap().size().y;
+    let expected = field(&mut ui).document().unwrap().size().y;
     // Layout rounds the height up to a whole pixel.
     assert!((height - expected).abs() <= 1.0, "{height} != {expected}");
     assert!((estimate - height).abs() < height * 0.2);
@@ -1179,7 +1179,7 @@ fn caret_reveals_measure_the_text_they_reach() {
         "{caret:?} {view:?}"
     );
     let height = field_node(&ui).bounds.height() - 2.0 * Metrics::STANDARD.field_padding_y;
-    let expected = field(&mut ui).painted.as_ref().unwrap().size().y;
+    let expected = field(&mut ui).document().unwrap().size().y;
     assert!((height - expected).abs() <= 1.0, "{height} != {expected}");
 }
 
@@ -1217,7 +1217,7 @@ fn revealing_text_measures_the_text_it_reaches() {
     present(&mut ui);
     let bounds = field_node(&ui).bounds;
     let top = bounds.top + Metrics::STANDARD.field_padding_y;
-    let document = field(&mut ui).painted.clone().unwrap();
+    let document = field(&mut ui).document().unwrap().clone();
     let caret = document.caret(len - 10, false).offset(0.0, top);
     let view = viewport(&ui);
     assert!(
@@ -1517,7 +1517,7 @@ fn editing_works_across_the_pieces_of_a_long_paragraph() {
     let text = long_prose();
     set_value(&mut ui, &text);
     present(&mut ui);
-    let painted = field(&mut ui).painted.clone().unwrap();
+    let painted = field(&mut ui).document().unwrap().clone();
     let start = painted.paragraphs()[1].start;
     ctrl(&mut ui, VirtualKey::Home);
     while field(&mut ui).caret + 30 < start {

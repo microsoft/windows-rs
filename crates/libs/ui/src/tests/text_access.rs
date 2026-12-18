@@ -266,6 +266,28 @@ fn set_text_and_select_text_edit_through_the_field() {
 }
 
 #[test]
+fn a_window_without_area_snapshots_the_current_text() {
+    // A minimized window is not laid out, so the field's text has no current layout.
+    let mut ui = form(Policy::Upper);
+    present(&mut ui);
+    ui.resize(MAIN, Vector2::zero());
+    ui.queue(FormMessage::Set("new".into()));
+    ui.update();
+    let tree = ui.access(MAIN).unwrap();
+    let node = tree.nodes.iter().find(|node| node.role == Some(Role::Edit));
+    let text = node.unwrap().text.as_ref().unwrap();
+    assert!(text.lines.is_empty());
+    let unlaid = (text.text.clone(), text.selection.clone());
+
+    // The same text and selection once it is laid out again.
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    let (_, text) = snapshot(&mut ui);
+    assert!(!text.lines.is_empty());
+    assert_eq!(&*unlaid.0.to_string(), "new");
+    assert_eq!(unlaid, (text.text, text.selection));
+}
+
+#[test]
 fn set_text_takes_input_as_paste_does() {
     let mut ui = notes(100.0);
     let (id, _) = snapshot(&mut ui);
@@ -351,7 +373,7 @@ fn snapshots_leave_large_texts_to_be_measured_over_ticks() {
     set_value(&mut ui, &text);
     let (_, snapshot_text) = snapshot(&mut ui);
     assert!(field(&mut ui).measuring());
-    let document = field(&mut ui).painted.clone().unwrap();
+    let document = field(&mut ui).document().unwrap().clone();
     assert!(snapshot_text.text.ptr_eq(document.text()));
 
     // Lines after the measured text are paragraphs, and line moves cross into them.

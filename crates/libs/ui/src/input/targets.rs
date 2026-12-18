@@ -247,7 +247,7 @@ pub(crate) fn collect_targets(
         // A disabled field or link takes no pointer input, so the pointer reaches what is beneath.
         _ if !node.enabled && !matches!(node.kind, NodeKind::List(_) | NodeKind::Scroll(_)) => {}
         NodeKind::TextField(field) => {
-            let layout = field.painted.clone().unwrap();
+            let layout = Rc::clone(field.document().unwrap());
             let origin = field.origin(node.bounds, &layout);
             let password = field.password.then(|| field.text.clone());
             push(

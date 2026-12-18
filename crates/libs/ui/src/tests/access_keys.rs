@@ -356,6 +356,37 @@ fn keys_typed_before_a_frame_act_on_the_menu_they_opened() {
 }
 
 #[test]
+fn access_keys_work_before_the_first_frame() {
+    // Targets come from layout, so a text field that was never painted takes part.
+    let mut ui = new_ui(Popper {
+        view: buttons,
+        clicks: Vec::new(),
+    });
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    send(&mut ui, Event::FocusIn);
+    alt_letter(&mut ui, b'S');
+    assert_eq!(ui.component().clicks, [1]);
+}
+
+#[test]
+fn a_window_without_area_has_no_access_keys() {
+    // A window without area, as when minimized, is not laid out, so a link it declares has no
+    // layout and nothing in it has a target.
+    let mut ui = new_ui(Popper {
+        view: |cx| {
+            column()
+                .child(label("See ").span(span("docs").on_click(cx.message(2))))
+                .child(button("Save").access_key('s').on_click(cx.message(1)))
+                .into()
+        },
+        clicks: Vec::new(),
+    });
+    send(&mut ui, Event::FocusIn);
+    alt_letter(&mut ui, b'S');
+    assert_eq!(ui.component().clicks, []);
+}
+
+#[test]
 fn assistive_technology_reads_access_keys() {
     let mut ui = popper(buttons);
     let tree = ui.access(MAIN).unwrap();

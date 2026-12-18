@@ -157,7 +157,7 @@ impl AccessText {
             field.display_offset(selection.start)..field.display_offset(selection.end)
         };
         let read_only = !enabled || field.on_change.is_none();
-        let Some(document) = &field.painted else {
+        let Some(document) = field.document() else {
             return Self {
                 text: field.display_text(),
                 password: field.password,

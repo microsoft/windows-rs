@@ -511,6 +511,21 @@ fn state_styles_fade_between_states() {
 }
 
 #[test]
+fn a_window_without_area_does_not_animate_a_fade() {
+    // The host draws nothing in a minimized window, so a fade there needs no frames.
+    let mut ui = fixed(fading_button);
+    ui.set_animate(true);
+    ui.tick(at(7000));
+    colors(&mut ui, [(90, 30)]);
+    send(&mut ui, Event::PointerMove(Vector2::new(90.0, 30.0)));
+    ui.tick(at(7040));
+    colors(&mut ui, [(90, 30)]);
+    assert!(ui.animating());
+    ui.resize(MAIN, Vector2::zero());
+    assert!(!ui.animating());
+}
+
+#[test]
 fn turning_animation_off_finishes_a_fade() {
     let mut ui = fixed(fading_button);
     ui.set_animate(true);

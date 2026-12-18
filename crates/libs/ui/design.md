@@ -57,7 +57,7 @@ capture, and hit testing; the accessibility snapshot; and the platform adapter. 
 | --- | --- |
 | Extension points are closed sets, so features add a variant or field where it is cheapest | `NodeKind` matches in `input/`, `StackProps` fields, `Effects`, `Routed` accessors, `TargetKind`, role inference in `access::walk`, a flag per timed feature |
 | One rule is implemented several times and the copies drift | Turn order in host, `Harness`, and tests; four definitions of a group's items; selection semantics in `access` and `uia`; untyped text offset spaces |
-| Policy sits in the wrong layer | Host-only input policy; tree keys, list navigation, and menu hover in `input/`; field chrome in the painter; hit-target text layouts, label lines, drawing resource release, and fade steps produced in paint |
+| Policy sits in the wrong layer | Host-only input policy; tree keys, list navigation, and menu hover in `input/`; field chrome in the painter; drawing resource release and fade steps decided by what paint visits |
 
 Primitives and controls have different boundaries. A primitive is a node kind the kernel needs for
 virtualization, layers, or text (`List`, `Popup`, text fields); its own input may be its built-in
@@ -231,7 +231,7 @@ Risks to the core direction itself:
 | Per-update cost follows view size, not the change | Reviewer's dashboard: one changed label costs about 70% of 125; 3.5 ms per update for 2,600 elements | Not needed yet; decide a subtree boundary with explicit inputs before the public API settles |
 | Animation frames lay out the whole window | `Ui::tick` relays out every node when a `Layout` requests a frame | Measure an animated panel beside the stock grid; scope to the requesting subtree if it shows |
 | Editing is about 18% of the core | `field.rs`, `document.rs`, `rope.rs`, `session.rs`, `ui/text.rs`, `access/text.rs` | Step 6 moves it onto public text primitives |
-| Paint has side effects other phases depend on, so it cannot skip what is off-screen | Reviewer's dashboard: skipping nodes outside the clip cut streaming CPU from 114 to 81 ms/s (GPUI 84), but field hit targets read the painted layout, link targets the line built in paint, a clipped `drawing` releases resources only in paint, and fades step in paint | Next slice after the routed-event type: layout or a named pass produces them, paint only draws, then cull; the two failing tests are the contracts |
+| Paint cannot skip what is off-screen | Reviewer's dashboard: skipping nodes outside the clip cut streaming CPU from 114 to 81 ms/s (GPUI 84). Layout now shapes field documents and label lines, and paint takes `&Node`; it writes only fades and drawing resources. A window without area is not laid out, so it has no frame, targets, or fades, and its text fields have no lines. A cull would still keep an off-screen drawing's resources and restart a fade on re-entry, and children, shadows, rings, and glyph ink can draw outside a node's bounds | Next: a layout-computed ink extent to cull on, with the off-screen drawing and fade rules decided by the procedure |
 | The platform seam has one implementation | `Platform` is about 30 methods; `Surface::native` exposes Direct2D | A throwaway second backend (wgpu with a shaping crate) before the Mac; record every core change it forces |
 
 ## Evidence

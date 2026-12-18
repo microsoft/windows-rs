@@ -150,7 +150,7 @@ pub(super) fn field_node(ui: &Ui<Form>) -> &Node {
 /// The lines of the field's text as painted in a new frame.
 pub(super) fn field_lines(ui: &mut Ui<Form>) -> Vec<LineBox> {
     present(ui);
-    field(ui).painted.as_ref().unwrap().lines()
+    field(ui).document().unwrap().lines()
 }
 
 /// The caret in window coordinates relative to the top left of the field's text.
@@ -198,7 +198,7 @@ fn text_area_wraps_and_grows_with_its_lines() {
             < 0.5
     );
     let wrap = bounds.width() - 2.0 * Metrics::STANDARD.field_padding_x;
-    let layout = field(&mut ui).painted.clone().unwrap();
+    let layout = field(&mut ui).document().unwrap().clone();
     // Trailing spaces hang past the wrap width, as in other editors.
     let text = layout.text();
     for line in &lines {
@@ -292,7 +292,7 @@ pub(super) fn char_point(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
     present(ui);
     let bounds = field_node(ui).bounds;
     let field = field(ui);
-    let layout = field.painted.clone().unwrap();
+    let layout = field.document().unwrap().clone();
     let origin = field.origin(bounds, &layout);
     let caret = layout.caret(offset, false);
     let next = layout.caret(offset, true);
@@ -306,7 +306,7 @@ pub(super) fn char_point(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
 pub(super) fn before_char(ui: &mut Ui<Form>, offset: usize) -> Vector2 {
     let middle = char_point(ui, offset);
     let field = field(ui);
-    let layout = field.painted.clone().unwrap();
+    let layout = field.document().unwrap().clone();
     let width = layout.caret(offset, true).left - layout.caret(offset, false).left;
     Vector2::new(middle.x - width / 2.0 + 1.0, middle.y)
 }
@@ -828,7 +828,7 @@ fn password_fields_mask_each_character_and_move_over_the_whole_text_by_word() {
     type_text(&mut ui, "a\u{e9} b");
     assert_eq!(ui.component().value, "a\u{e9} b");
     present(&mut ui);
-    let painted = field(&mut ui).painted.as_ref().unwrap().text().to_string();
+    let painted = field(&mut ui).document().unwrap().text().to_string();
     assert_eq!(painted, "\u{25cf}".repeat(4));
 
     key(&mut ui, VirtualKey::Left, false);
@@ -869,7 +869,7 @@ fn password_fields_turn_the_ime_off() {
     );
     assert!(field(&mut ui).composition.is_none());
     present(&mut ui);
-    let painted = field(&mut ui).painted.as_ref().unwrap().text().to_string();
+    let painted = field(&mut ui).document().unwrap().text().to_string();
     assert_eq!(painted, "\u{25cf}");
 }
 
@@ -880,7 +880,7 @@ fn password_field_pointer_and_access_offsets_map_masks_to_characters() {
     present(&mut ui);
     let bounds = field_node(&ui).bounds;
     let field_state = field(&mut ui);
-    let layout = field_state.painted.clone().unwrap();
+    let layout = field_state.document().unwrap().clone();
     let origin = field_state.origin(bounds, &layout);
     // Between the second and third masks.
     click_at(

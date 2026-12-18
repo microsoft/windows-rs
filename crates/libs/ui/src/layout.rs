@@ -367,6 +367,7 @@ fn arrange_kind(node: &mut Node, bounds: Rect, realize: &mut Realize) {
             } else {
                 field.reveal(inner, realize.fit.text_system);
             }
+            field.shape(realize.fit.text_system);
         }
         NodeKind::Label { text, .. } => text.fit(realize.fit.text_system, bounds.width()),
         NodeKind::Image {

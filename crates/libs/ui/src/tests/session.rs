@@ -181,7 +181,7 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     type_text(&mut ui, "x");
     let scrolled = offset(&ui);
     assert!(scrolled > 0.0);
-    let painted = field(&ui, "editor").painted.clone().unwrap();
+    let painted = field(&ui, "editor").document().unwrap().clone();
 
     // The other document starts at its own state, in the same field, which keeps focus.
     message(&mut ui, DocsMessage::Show(Some(1)));
@@ -198,7 +198,7 @@ fn switching_sessions_keeps_each_documents_history_selection_and_scroll() {
     assert_eq!(field(&ui, "editor").selection(), end..end);
     assert_eq!(offset(&ui), scrolled);
     assert!(Rc::ptr_eq(
-        field(&ui, "editor").painted.as_ref().unwrap(),
+        field(&ui, "editor").document().unwrap(),
         &painted
     ));
     ctrl(&mut ui, VirtualKey::Letter(b'Z'));
@@ -526,7 +526,7 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
     let mut ui = docs(&["one"]);
     focus(&mut ui, "editor");
     type_text(&mut ui, "a");
-    let painted = field(&ui, "editor").painted.clone().unwrap();
+    let painted = field(&ui, "editor").document().unwrap().clone();
 
     // Not declared, then declared in another parent: a new node takes the same state and the
     // same laid-out text.
@@ -535,7 +535,7 @@ fn a_session_outlives_its_field_and_follows_it_to_another_node() {
     message(&mut ui, DocsMessage::Move);
     assert_eq!(field(&ui, "editor").selection(), 1..1);
     assert!(Rc::ptr_eq(
-        field(&ui, "editor").painted.as_ref().unwrap(),
+        field(&ui, "editor").document().unwrap(),
         &painted
     ));
     focus(&mut ui, "editor");
@@ -610,12 +610,9 @@ fn a_session_declared_twice_is_held_by_the_first_field() {
 fn a_single_line_field_does_not_show_the_wrapped_layout_of_a_session() {
     let long = "word ".repeat(30);
     let mut ui = docs(&[&long]);
-    assert!(field(&ui, "editor").painted.as_ref().unwrap().lines().len() > 1);
+    assert!(field(&ui, "editor").document().unwrap().lines().len() > 1);
     message(&mut ui, DocsMessage::Twin(true));
-    assert_eq!(
-        field(&ui, "twin").painted.as_ref().unwrap().lines().len(),
-        1
-    );
+    assert_eq!(field(&ui, "twin").document().unwrap().lines().len(), 1);
 }
 
 #[test]
@@ -651,7 +648,7 @@ fn switching_sessions_discards_a_composition() {
     present(&mut ui);
     message(&mut ui, DocsMessage::Show(Some(0)));
     message(&mut ui, DocsMessage::Show(Some(1)));
-    let display = field(&ui, "editor").painted.clone().unwrap();
+    let display = field(&ui, "editor").document().unwrap().clone();
     assert_eq!(display.text().to_string(), "two");
 }
 

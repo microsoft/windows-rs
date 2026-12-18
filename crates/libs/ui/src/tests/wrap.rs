@@ -293,7 +293,7 @@ fn unwrapped_area_reports_and_takes_horizontal_scrolling_in_automation() {
 fn painted_lines(ui: &mut Ui<Wide>) -> usize {
     present(ui);
     match &view_node(ui).children[0].kind {
-        NodeKind::TextField(field) => field.painted.as_ref().unwrap().lines().len(),
+        NodeKind::TextField(field) => field.document().unwrap().lines().len(),
         _ => panic!(),
     }
 }
@@ -301,7 +301,7 @@ fn painted_lines(ui: &mut Ui<Wide>) -> usize {
 fn painted_line_height(ui: &mut Ui<Wide>) -> f32 {
     present(ui);
     match &view_node(ui).children[0].kind {
-        NodeKind::TextField(field) => field.painted.as_ref().unwrap().lines()[0].height,
+        NodeKind::TextField(field) => field.document().unwrap().lines()[0].height,
         _ => panic!(),
     }
 }

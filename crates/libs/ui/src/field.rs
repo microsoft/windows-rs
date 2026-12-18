@@ -234,9 +234,7 @@ pub(crate) struct FieldState {
     pub password: bool,
     /// Horizontal distance the text is scrolled to keep the caret visible.
     pub scroll: f32,
-    /// The layout drawn by the last paint, for hit testing once the frame is submitted.
-    pub painted: Option<Rc<Document>>,
-    /// What snapshots for assistive technology reuse while the painted layout is unchanged.
+    /// What snapshots for assistive technology reuse while the displayed layout is unchanged.
     pub access: RefCell<TextCache>,
     /// The width a multi-line field wraps at.
     wrap: f32,
@@ -379,7 +377,6 @@ impl FieldState {
             wraps: true,
             password: false,
             scroll: 0.0,
-            painted: None,
             access: RefCell::default(),
             wrap: f32::INFINITY,
             column: None,
@@ -415,7 +412,6 @@ impl FieldState {
             wraps: _,
             password: _,
             scroll,
-            painted: _,
             access: _,
             wrap,
             column,
@@ -699,6 +695,19 @@ impl FieldState {
         document
     }
 
+    /// Shapes the displayed text and the placeholder, which paint, hit testing, and assistive
+    /// technology read from layout.
+    pub fn shape(&mut self, text_system: &TextSystem) {
+        self.display(text_system);
+        self.placeholder.line(text_system);
+    }
+
+    /// The displayed text as layout shaped it, or `None` if layout has not shaped the current
+    /// text, as in a window without area.
+    pub fn document(&self) -> Option<&Rc<Document>> {
+        self.display.as_ref().filter(|_| !self.stale)
+    }
+
     /// Whether the displayed text is still being measured, so its height is partly estimated.
     pub fn measuring(&self) -> bool {
         (self.display.as_ref()).is_some_and(|document| document.pending())
@@ -713,9 +722,18 @@ impl FieldState {
 
     /// The caret rectangle relative to the displayed line.
     pub fn caret_bounds(&mut self, text_system: &TextSystem) -> Rect {
-        let line = self.display(text_system);
+        let document = self.display(text_system);
+        self.caret_in(&document)
+    }
+
+    /// The caret rectangle relative to `document`, the displayed text.
+    pub fn caret_in(&self, document: &Document) -> Rect {
         let upstream = self.upstream && self.composition.is_none();
-        caret_rect(&line, self.display_offset(self.display_caret()), upstream)
+        caret_rect(
+            document,
+            self.display_offset(self.display_caret()),
+            upstream,
+        )
     }
 
     /// The caret rectangle relative to the displayed text, and whether that text was still being

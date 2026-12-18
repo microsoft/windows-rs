@@ -414,8 +414,7 @@ impl<C: Component> Ui<C> {
         (self.windows.iter()).any(|window| {
             window.gliding
                 || window.measuring
-                || window.fading
-                || ((window.redraw || window.relayout) && window.has_area())
+                || ((window.fading || window.redraw || window.relayout) && window.has_area())
         })
     }
 
@@ -796,7 +795,14 @@ impl<C: Component> Ui<C> {
         };
         let window = &mut self.windows[w];
         window.stale_frame = false;
-        let root = window.root.as_mut().unwrap();
+        window.painted.clear();
+        window.painted_access = None;
+        // A window without area is not laid out, so its frame is empty.
+        if !window.has_area() {
+            surface.clear(self.palette.background);
+            return;
+        }
+        let root = window.root.as_ref().unwrap();
         let painter = paint::Painter {
             surface,
             palette: &self.palette,
@@ -811,9 +817,8 @@ impl<C: Component> Ui<C> {
             redraw: Cell::new(false),
             clip: Cell::new(Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y)),
         };
-        window.fading = painter.paint(root, window.tip.node.as_mut());
+        window.fading = painter.paint(root, window.tip.node.as_ref());
         window.redraw = painter.redraw.get();
-        window.painted.clear();
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
         collect_targets(root, clip, &mut window.painted, window.scale, None);
         collect_popups(root, clip, &mut window.painted, window.scale);
@@ -831,7 +836,8 @@ impl<C: Component> Ui<C> {
     /// keys typed ahead of a frame act on the state the earlier keys produced, as Tab does.
     fn access_keys(&self, w: usize) -> Vec<Target> {
         let window = &self.windows[w];
-        let Some(root) = window.root.as_ref() else {
+        // A window without area is not laid out, so nothing in it has a target.
+        let Some(root) = window.root.as_ref().filter(|_| window.has_area()) else {
             return Vec::new();
         };
         let clip = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
