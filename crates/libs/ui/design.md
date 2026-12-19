@@ -77,7 +77,7 @@ Each step pairs a seam with an outside-crate proof that deletes the core code it
 | 1 | One turn driver; host and `Harness` are adapters of a `Platform` | Done | - |
 | 2 | Routed events along the focus or hit path: listeners from the target outward, then defaults | Control key, pointer, context, and UIA behavior runs through public listeners and defaults; only primitives' own input is matched by kind in `input/`; `Routed` accessors do not grow; routed events are one type | A behavior needs a public accessor only one control uses: it stays a primitive behavior and is recorded |
 | 3 | Behaviors attached to nodes; parent links and an id index | Behavior fields leave `StackProps`; `Element` shrinks under its `size_of` guard; lookups replace tree searches | A behavior is slower to find than a field on the grid or 10 MB document workloads |
-| 4 | Layout seam with per-child data, retained state, children built at layout | `grid`, `responsive`, and list rows are `Layout` implementations | A layout needs per-kind cases in the fixpoint |
+| 4 | Layout seam with per-child data, retained state, children built at layout | Done: `grid` and `responsive` are `Layout` implementations in `controls/`; list rows build through the seam's rebuild; a photo grid and a splitter are outside proofs | A layout needs per-kind cases in the fixpoint |
 | 5 | Declared accessibility semantics; UIA maps them | `access::walk` infers no roles | A control's UIA behavior differs from the live fixtures |
 | 6 | Public text primitives: layout with hit testing and caret geometry, an input and IME client, a text-pattern contract; typed model and display offsets with one map | Text field, text area, and the editor sample are built on them as outside controls; password and field chrome are composite choices | The text field needs a private hook, or an editing feature converts offsets outside the map |
 | 7 | Open theme: app roles, public recipes, chrome as tokens | Tooltip and field chrome are composites; a dense branded theme needs no core change | A stock control needs a painter-owned appearance |
@@ -176,6 +176,22 @@ Each question about how something should work goes through these steps:
   release, 12 interleaved runs). Recording parents during arrange would save most of that walk
   but couple layout to lookups; reopen if a workload rebuilds the table more than once per
   frame.
+- **Step 4** (`68d4359643`, `c37238f2a2`): `Layout` has a typed `Child` (per-child data set with
+  `Panel::child_with`), keeps its own state across views (`&mut self`), and with `BUILDS` declares
+  its children during arrange through `Arrange::rebuild`, which matches them by key or position as
+  a view does, so focus and field contents survive. `Measure` and `Arrange` expose rounding and the
+  visible rect, narrowed by scroll views and lists. `place` clips a child to the panel when it
+  overflows; `place_in` clips it to the given slot. `grid` and `responsive` moved into `controls/`
+  on the public seam, removing two `NodeKind` variants and their 13 matches (one `Panel` match was
+  added). Outside proofs in `tests/behavior/panel.rs`: a virtualized wrapping photo grid that
+  builds only visible items, and a splitter as a layout plus a drag handle. Grid cells and spans
+  past 10,000 tracks clamp to the last track, as CSS clamps oversized grids. Field sessions are
+  reclaimed before measure whenever layout is stale, so a kept child measures with its contents.
+  `Ui::layout` repeats only while a popup opens that has not yet been arranged, so a layout that
+  rebuilds on every arrange cannot loop. List rows use the same rebuild function as a building
+  layout, and rows see only the list viewport. Library code is 21,244 lines, from 21,109: the
+  grid's core cases became a 469-line control and the seam gained typed data, building, and
+  rounding; `NodeKind` matches in `input/` stay at 39 and the `size_of` guards are unchanged.
 
 ## Decisions
 
@@ -185,7 +201,8 @@ item in rustdoc.
 | Decision | Reopen if |
 | --- | --- |
 | Controls are composites (`Framed` plus `From<_> for Element`); no element trait with layout, paint, hit testing, and input | A control needs paint or hit testing a `drawing` inside stacks cannot give, or app controls repeat a workaround |
-| Custom layout is a narrow `Layout` trait (`panel`) placing ordinary children | A layout needs retained state, child-driven invalidation, or non-declaration focus order (step 4) |
+| Custom layout is a `Layout` trait (`panel`) with typed child data, retained state, and children built at arrange | A layout needs child-driven invalidation or non-declaration focus order |
+| The list stays a primitive (offset, selection, viewport, pinned header, UIA rows); its rows share the seam's rebuild rather than becoming a `Rows` layout, which would add a node between list and rows in every list match and the UIA tree | A second virtualizing control repeats the list's offset and selection logic |
 | Accessibility is a closed `Role` plus public hooks (`role`, `name`, `value`, `expanded`, `on_set_value`, `on_click`); patterns follow the role | A control needs a pattern the hooks cannot express, or roles grow without bound (step 5) |
 | Repeated components target requests with a `FocusHandle`; string ids stay window-wide | Two ways to address an element confuse apps, or handles burden large row sets |
 | Two-dimensional navigation is model-driven (the calendar grid's `on_key`) | A virtualized grid cannot keep its focused item in the model |
