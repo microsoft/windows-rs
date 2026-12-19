@@ -202,7 +202,7 @@ impl Input {
     pub(super) fn route<E: Clone>(
         &mut self,
         path: &[&Node],
-        select: fn(&Binding) -> Option<&Listener<E>>,
+        select: fn(&Behavior) -> Option<&Listener<E>>,
         event: impl Fn(&Self, &Node) -> Option<E>,
         root: &Tree,
         effects: &mut Effects,
@@ -219,7 +219,7 @@ impl Input {
                     let inner = path[inner].id;
                     node.children.iter().position(|child| child.id == inner)
                 });
-                for listener in node.bindings.iter().rev().filter_map(select) {
+                for listener in node.behaviors.iter().rev().filter_map(select) {
                     let mut routed = Routed {
                         event: seen.clone(),
                         node,

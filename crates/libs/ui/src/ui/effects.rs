@@ -117,18 +117,10 @@ impl<C: Component> Ui<C> {
         let Some(path) = root.path(id) else {
             return;
         };
-        let NodeKind::Stack(
-            StackProps {
-                fit_group: Some(group),
-                on_drag: Some(callback),
-                ..
-            },
-            _,
-        ) = &path.last().unwrap().kind
-        else {
+        let node = path.last().unwrap();
+        let (Some(group), Some(callback)) = (node.fit_group(), node.on_drag().cloned()) else {
             return;
         };
-        let (group, callback) = (*group, callback.clone());
         let scope = path
             .iter()
             .rev()

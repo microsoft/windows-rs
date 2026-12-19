@@ -162,10 +162,12 @@ Each question about how something should work goes through these steps:
   reads only those. On a 70x70 grid of clickable cells (9,871 nodes, release), a pointer move
   costs 12 us, against 44 us with searches and per-query scans and 21.7 us before the single hit
   test. The table costs about 180 us to build for that tree, once per changed tree that input
-  reads. Hover and focus handlers are bindings on the node (`Binding::Hover`, `Binding::Focus`),
-  so input reads them without matching node kinds. A `Stack` holds its last handlers apart from
-  its public `Frame` and adds them when it becomes an element, so replacing the frame keeps them.
-  `tests/tree.rs` guards `StackProps` (168 bytes on x64), `Element` (368), `NodeKind` (256), and
+  reads. A stack's behaviors (click, drag, hover, focus, fit group, focusability, cursor, roving,
+  selected) are `Behavior` values on the node, so input reads them through `Node` accessors
+  without matching node kinds, and `StackProps` holds only layout and style. A `Stack` holds the
+  last behavior of each kind apart from its public `Frame` and adds them when it becomes an
+  element, so replacing the frame keeps them. `NodeKind` matches in `input/` are 39.
+  `tests/tree.rs` guards `StackProps` (112 bytes on x64), `Element` (312), `NodeKind` (256), and
   `Node` (480).
 
 ## Decisions

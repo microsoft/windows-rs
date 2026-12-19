@@ -411,7 +411,7 @@ fn paint_stack(painter: &Painter, node: &Node, inherited: &mut Inherited) -> Opt
         return None;
     };
     let input = painter.input;
-    if props.is_interactive() {
+    if node.is_interactive() {
         let interaction = if !enabled {
             Interaction::Disabled
         } else if input.is_pressed(id) {

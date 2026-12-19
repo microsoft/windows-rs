@@ -81,17 +81,24 @@ impl From<u32> for Key {
     }
 }
 
-/// A binding declared with [`Framed::on_key`], [`Framed::on_key_press`],
-/// [`Framed::on_key_default`], [`Framed::on_wheel`], [`Framed::on_pointer_move`],
-/// [`Stack::on_hover`], or [`Stack::on_focus`].
+/// What a node does beyond its kind, declared with a builder method of the same name: any element
+/// can declare key, wheel, and pointer move listeners ([`Framed`]), and a stack also declares the
+/// rest. A stack keeps the last of each of its own kinds; listeners accumulate.
 #[derive(Clone)]
-pub(crate) enum Binding {
+pub(crate) enum Behavior {
     Key(Listener<KeyPress>),
     KeyDefault(Listener<KeyPress>),
     Wheel(Listener<Wheel>),
     Move(Listener<PointerMove>),
+    Click(Callback<()>),
+    Drag(Callback<Drag>),
     Hover(Callback<Hover>),
     Focus(Callback<bool>),
+    FitGroup(usize),
+    Focusable(bool),
+    Cursor(Cursor),
+    Roving(Roving),
+    Selected,
 }
 
 /// A description of part of the interface, returned from [`Component::view`].
@@ -100,7 +107,7 @@ pub struct Element {
     pub(crate) tag: Option<&'static str>,
     pub(crate) handle: Option<FocusHandle>,
     pub(crate) enabled: bool,
-    pub(crate) bindings: Vec<Binding>,
+    pub(crate) behaviors: Vec<Behavior>,
     pub(crate) tooltip: Option<String>,
     pub(crate) access_key: Option<char>,
     pub(crate) key_tip: KeyTipPlacement,
@@ -256,13 +263,6 @@ pub(crate) struct StackProps {
     pub justify: Align,
     pub styles: Styles,
     pub elevation: f32,
-    pub on_click: Option<Callback<()>>,
-    pub on_drag: Option<Callback<Drag>>,
-    pub fit_group: Option<usize>,
-    pub roving: Option<Roving>,
-    pub selected: bool,
-    pub focusable: Option<bool>,
-    pub cursor: Option<Cursor>,
 }
 
 impl StackProps {
@@ -275,24 +275,7 @@ impl StackProps {
             justify: Align::Start,
             styles: Styles::default(),
             elevation: 0.0,
-            on_click: None,
-            on_drag: None,
-            fit_group: None,
-            roving: None,
-            selected: false,
-            focusable: None,
-            cursor: None,
         }
-    }
-
-    /// Whether the stack has its own interaction state.
-    pub fn is_interactive(&self) -> bool {
-        self.on_click.is_some() || self.on_drag.is_some()
-    }
-
-    /// Whether the stack is a Tab stop: interactive stacks are unless declared otherwise.
-    pub fn takes_focus(&self) -> bool {
-        self.focusable.unwrap_or_else(|| self.is_interactive())
     }
 }
 
@@ -389,7 +372,7 @@ pub struct Frame {
     tag: Option<&'static str>,
     handle: Option<FocusHandle>,
     enabled: Option<bool>,
-    bindings: Vec<Binding>,
+    behaviors: Vec<Behavior>,
     tooltip: Option<String>,
     access_key: Option<char>,
     key_tip: Option<KeyTipPlacement>,
@@ -410,7 +393,7 @@ impl Frame {
         element.tag = self.tag.or(element.tag);
         element.handle = self.handle.or(element.handle);
         element.enabled &= self.enabled.unwrap_or(true);
-        element.bindings.extend(self.bindings);
+        element.behaviors.extend(self.behaviors);
         element.tooltip = self.tooltip.or(element.tooltip);
         element.access_key = self.access_key.or(element.access_key);
         element.key_tip = self.key_tip.unwrap_or(element.key_tip);
@@ -445,7 +428,7 @@ impl Frame {
             tag: None,
             handle: None,
             enabled: true,
-            bindings: Vec::new(),
+            behaviors: Vec::new(),
             tooltip: None,
             access_key: None,
             key_tip: KeyTipPlacement::Bottom,
@@ -540,7 +523,7 @@ pub trait Framed: Sized {
     /// makes its requests there; application handlers it calls run afterwards. On one element,
     /// handlers and bindings are tried last first.
     fn on_key_press(mut self, handler: impl Fn(&mut Routed<KeyPress>) -> bool + 'static) -> Self {
-        self.frame().bindings.push(Binding::Key(Rc::new(handler)));
+        self.frame().behaviors.push(Behavior::Key(Rc::new(handler)));
         self
     }
 
@@ -554,8 +537,8 @@ pub trait Framed: Sized {
     /// key, as a key handler does.
     fn on_key_default(mut self, handler: impl Fn(&mut Routed<KeyPress>) -> bool + 'static) -> Self {
         self.frame()
-            .bindings
-            .push(Binding::KeyDefault(Rc::new(handler)));
+            .behaviors
+            .push(Behavior::KeyDefault(Rc::new(handler)));
         self
     }
 
@@ -567,7 +550,9 @@ pub trait Framed: Sized {
     /// [key handler](Self::on_key_press), it runs as the wheel is handled and makes its requests
     /// through [`Routed`]. On one element, the handler declared last is tried first.
     fn on_wheel(mut self, handler: impl Fn(&mut Routed<Wheel>) -> bool + 'static) -> Self {
-        self.frame().bindings.push(Binding::Wheel(Rc::new(handler)));
+        self.frame()
+            .behaviors
+            .push(Behavior::Wheel(Rc::new(handler)));
         self
     }
 
@@ -582,7 +567,9 @@ pub trait Framed: Sized {
         mut self,
         handler: impl Fn(&mut Routed<PointerMove>) -> bool + 'static,
     ) -> Self {
-        self.frame().bindings.push(Binding::Move(Rc::new(handler)));
+        self.frame()
+            .behaviors
+            .push(Behavior::Move(Rc::new(handler)));
         self
     }
 
@@ -720,8 +707,8 @@ macro_rules! framed {
 pub struct Stack {
     frame: Frame,
     data: StackData,
-    on_hover: Option<Callback<Hover>>,
-    on_focus: Option<Callback<bool>>,
+    /// Kept apart from the public frame, so replacing the frame keeps them.
+    behaviors: Vec<Behavior>,
 }
 
 framed!(Stack);
@@ -746,12 +733,24 @@ fn stack(axis: Axis) -> Stack {
             corner_radius: Metric::Fixed(0.0),
             children: Vec::new(),
         },
-        on_hover: None,
-        on_focus: None,
+        behaviors: Vec::new(),
     }
 }
 
 impl Stack {
+    /// Declares `behavior`, replacing an earlier one of its kind.
+    fn behave(mut self, behavior: Behavior) -> Self {
+        self.forget(&behavior);
+        self.behaviors.push(behavior);
+        self
+    }
+
+    fn forget(&mut self, behavior: &Behavior) {
+        let kind = std::mem::discriminant(behavior);
+        self.behaviors
+            .retain(|other| std::mem::discriminant(other) != kind);
+    }
+
     /// Sets the gap between adjacent children.
     pub fn spacing(mut self, spacing: impl Into<Metric>) -> Self {
         self.data.spacing = spacing.into();
@@ -832,9 +831,8 @@ impl Stack {
     ///
     /// A stack with a click handler takes keyboard focus in tree order and has its own
     /// interaction state; stacks within it use that state to choose their styles.
-    pub fn on_click(mut self, callback: Callback<()>) -> Self {
-        self.data.props.on_click = Some(callback);
-        self
+    pub fn on_click(self, callback: Callback<()>) -> Self {
+        self.behave(Behavior::Click(callback))
     }
 
     /// Sets the handler invoked as the pointer drags from a press on the stack. While dragging,
@@ -853,9 +851,8 @@ impl Stack {
     ///
     /// Drops are the application's: it turns the release position into a target from its own
     /// model. The toolkit has no drop targets, and drags stay within a window.
-    pub fn on_drag(mut self, callback: Callback<Drag>) -> Self {
-        self.data.props.on_drag = Some(callback);
-        self
+    pub fn on_drag(self, callback: Callback<Drag>) -> Self {
+        self.behave(Behavior::Drag(callback))
     }
 
     /// Sets the handler told where the pointer is while it is over the stack, and when it
@@ -864,9 +861,8 @@ impl Stack {
     /// labels it shows. Positions are relative to the stack as last presented, so a stack that
     /// moves under a still pointer is told its new position. A hover handler does not make the
     /// stack take presses or focus.
-    pub fn on_hover(mut self, callback: Callback<Hover>) -> Self {
-        self.on_hover = Some(callback);
-        self
+    pub fn on_hover(self, callback: Callback<Hover>) -> Self {
+        self.behave(Behavior::Hover(callback))
     }
 
     /// Sets the handler told `true` when keyboard focus moves to the stack or an element inside
@@ -875,18 +871,16 @@ impl Stack {
     /// declared inside the stack's anchor content, or when the focused element is removed or
     /// disabled. A stack that is removed while it holds focus is told with its last handler.
     /// Focus that stays while the window is deactivated has not left.
-    pub fn on_focus(mut self, callback: Callback<bool>) -> Self {
-        self.on_focus = Some(callback);
-        self
+    pub fn on_focus(self, callback: Callback<bool>) -> Self {
+        self.behave(Behavior::Focus(callback))
     }
 
     /// Puts the stack in a group whose widest natural width is measured when a drag starts on
     /// one of its stacks, and reported as [`Drag::fit`]. Groups are identified by number within
     /// the nearest enclosing list, or the window: a table puts the cells of each column in a
     /// group, so a double press on a column's divider can size it to its widest visible cell.
-    pub fn fit_group(mut self, group: usize) -> Self {
-        self.data.props.fit_group = Some(group);
-        self
+    pub fn fit_group(self, group: usize) -> Self {
+        self.behave(Behavior::FitGroup(group))
     }
 
     /// Sets whether the stack takes keyboard focus. By default a stack with a click or drag
@@ -896,16 +890,14 @@ impl Stack {
     /// [`role`](Framed::role), as a spin button declares a button. With `true`, any stack is a
     /// Tab stop, so its [`on_key`](Framed::on_key) bindings serve a control drawn with a canvas
     /// or drawing, such as a chart that zooms with the keyboard.
-    pub fn focusable(mut self, focusable: bool) -> Self {
-        self.data.props.focusable = Some(focusable);
-        self
+    pub fn focusable(self, focusable: bool) -> Self {
+        self.behave(Behavior::Focusable(focusable))
     }
 
     /// Sets the pointer's shape over the stack where it takes the pointer, and while it is
     /// dragged.
-    pub fn cursor(mut self, cursor: Cursor) -> Self {
-        self.data.props.cursor = Some(cursor);
-        self
+    pub fn cursor(self, cursor: Cursor) -> Self {
+        self.behave(Behavior::Cursor(cursor))
     }
 
     /// Makes the focusable elements inside the stack a single Tab stop: the
@@ -915,16 +907,19 @@ impl Stack {
     /// keeps Left and Right while it can scroll that way.
     /// Roving is the stack's [default](Framed::on_key_default), so bindings anywhere around the
     /// focused element come first.
-    pub fn roving(mut self, roving: Roving) -> Self {
-        self.data.props.roving = Some(roving);
-        self
+    pub fn roving(self, roving: Roving) -> Self {
+        self.behave(Behavior::Roving(roving))
     }
 
     /// Marks the stack as the selected item of a set, such as the current tab. Tab enters a stack
     /// with roving focus at its selected item, unless something inside already has focus.
     pub fn selected(mut self, selected: bool) -> Self {
-        self.data.props.selected = selected;
-        self
+        if selected {
+            self.behave(Behavior::Selected)
+        } else {
+            self.forget(&Behavior::Selected);
+            self
+        }
     }
 
     /// Appends a child.
@@ -949,8 +944,7 @@ impl Stack {
 impl From<Stack> for Element {
     fn from(value: Stack) -> Self {
         let mut element = value.frame.build(Kind::Stack(value.data));
-        element.bindings.extend(value.on_hover.map(Binding::Hover));
-        element.bindings.extend(value.on_focus.map(Binding::Focus));
+        element.behaviors.extend(value.behaviors);
         element
     }
 }
@@ -1800,8 +1794,8 @@ impl From<List> for Element {
             let handler = move |press: &mut Routed<KeyPress>| tree_keys(press, on_expand.as_ref());
             value
                 .frame
-                .bindings
-                .insert(0, Binding::KeyDefault(Rc::new(handler)));
+                .behaviors
+                .insert(0, Behavior::KeyDefault(Rc::new(handler)));
         }
         value.frame.build(Kind::List(value.data))
     }

@@ -1453,3 +1453,41 @@ fn focus_handlers_report_focus_entering_and_leaving_their_stacks() {
     harness.send(WithinMessage::Remove);
     assert_eq!(take(&harness), [("outer", false)]);
 }
+
+/// A roving group whose second item declares itself selected and then not.
+struct Unselected;
+
+impl Component for Unselected {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let click = cx.message(());
+        let item = |name| {
+            row()
+                .name(name)
+                .width(Length::Fixed(40.0))
+                .height(Length::Fixed(20.0))
+                .on_click(click.clone())
+        };
+        row()
+            .child(item("Before"))
+            .child(
+                row()
+                    .roving(Roving::Focus)
+                    .child(item("A"))
+                    .child(item("B").selected(true).selected(false))
+                    .child(item("C").selected(true)),
+            )
+            .into()
+    }
+}
+
+#[test]
+fn a_stack_is_selected_only_if_its_last_declaration_says_so() {
+    let mut harness = Harness::new(Unselected).size(300.0, 100.0);
+    assert_eq!(focused(&harness), "Before");
+    harness.key(VirtualKey::Tab);
+    assert_eq!(focused(&harness), "C");
+}

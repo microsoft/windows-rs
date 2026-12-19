@@ -347,12 +347,7 @@ impl Input {
         let current: Vec<_> = path
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|node| {
-                node.bindings.iter().find_map(|binding| match binding {
-                    Binding::Focus(callback) => Some((node.id, callback.clone())),
-                    _ => None,
-                })
-            })
+            .filter_map(|node| Some((node.id, node.on_focus()?.clone())))
             .collect();
         let previous = std::mem::replace(&mut self.focus_within, current);
         let mut report = |callback: &Callback<bool>, inside: bool| {
@@ -375,15 +370,7 @@ impl Input {
     /// over them, if that changed, and those it left that it has left. A stack that was removed,
     /// disabled, or lost its handler has left, and its last handler is told.
     fn report_hovers(&mut self, root: &Tree, calls: &mut Vec<Box<dyn FnOnce()>>) {
-        let handler = |id: NodeId| {
-            root.find(id)?
-                .bindings
-                .iter()
-                .find_map(|binding| match binding {
-                    Binding::Hover(callback) => Some(callback.clone()),
-                    _ => None,
-                })
-        };
+        let handler = |id: NodeId| root.find(id)?.on_hover().cloned();
         let current: Vec<_> = match self.pointer {
             Some(point) => {
                 let hit = self.under(point, root);
@@ -521,10 +508,7 @@ impl Input {
     /// dragged stack declares.
     pub fn cursor(&self, root: Option<&Tree>) -> Option<Cursor> {
         let point = self.pointer?;
-        let declared = |id: NodeId| match root?.find(id).map(|node| &node.kind) {
-            Some(NodeKind::Stack(props, _)) => props.cursor,
-            _ => None,
-        };
+        let declared = |id: NodeId| root?.find(id)?.cursor();
         match self.pressed {
             Some(Press::Select { .. }) => return Some(Cursor::IBeam),
             Some(Press::Drag { id, .. }) => return Some(declared(id).unwrap_or(Cursor::Arrow)),

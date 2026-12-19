@@ -14,7 +14,7 @@ pub(crate) struct Node {
     pub handle: Option<FocusHandle>,
     /// Whether the node and all its ancestors are enabled.
     pub enabled: bool,
-    pub bindings: Vec<Binding>,
+    pub behaviors: Vec<Behavior>,
     pub tooltip: Option<String>,
     pub access_key: Option<char>,
     pub key_tip: KeyTipPlacement,
@@ -669,7 +669,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
         tag,
         handle,
         enabled: _,
-        bindings,
+        behaviors,
         tooltip,
         access_key,
         key_tip,
@@ -691,7 +691,7 @@ pub(crate) fn reconcile(old: Option<Node>, element: Element, ids: &mut Ids, scop
     node.tag = tag;
     node.handle = handle;
     node.enabled = enabled;
-    node.bindings = bindings;
+    node.behaviors = behaviors;
     node.tooltip = tooltip;
     node.access_key = access_key;
     node.key_tip = key_tip;
@@ -714,7 +714,7 @@ impl Node {
             tag: None,
             handle: None,
             enabled: true,
-            bindings: Vec::new(),
+            behaviors: Vec::new(),
             tooltip: None,
             access_key: None,
             key_tip: KeyTipPlacement::Bottom,
@@ -959,9 +959,83 @@ pub(crate) fn reconcile_children(
 }
 
 impl Node {
+    fn behavior<'a, T>(&'a self, select: impl Fn(&'a Behavior) -> Option<T>) -> Option<T> {
+        self.behaviors.iter().find_map(select)
+    }
+
+    pub fn on_click(&self) -> Option<&Callback<()>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Click(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn on_drag(&self) -> Option<&Callback<Drag>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Drag(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn on_hover(&self) -> Option<&Callback<Hover>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Hover(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn on_focus(&self) -> Option<&Callback<bool>> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Focus(callback) => Some(callback),
+            _ => None,
+        })
+    }
+
+    pub fn fit_group(&self) -> Option<usize> {
+        self.behavior(|behavior| match behavior {
+            Behavior::FitGroup(group) => Some(*group),
+            _ => None,
+        })
+    }
+
+    pub fn cursor(&self) -> Option<Cursor> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Cursor(cursor) => Some(*cursor),
+            _ => None,
+        })
+    }
+
+    pub fn roving(&self) -> Option<Roving> {
+        self.behavior(|behavior| match behavior {
+            Behavior::Roving(roving) => Some(*roving),
+            _ => None,
+        })
+    }
+
+    /// Whether the node is the selected item of a set.
+    pub fn is_selected(&self) -> bool {
+        self.behaviors
+            .iter()
+            .any(|behavior| matches!(behavior, Behavior::Selected))
+    }
+
+    /// Whether the node has its own interaction state: a click or drag handler.
+    pub fn is_interactive(&self) -> bool {
+        self.on_click().is_some() || self.on_drag().is_some()
+    }
+
+    /// Whether a stack is a Tab stop: interactive stacks are unless declared otherwise.
+    pub fn takes_focus(&self) -> bool {
+        self.behavior(|behavior| match behavior {
+            Behavior::Focusable(focusable) => Some(*focusable),
+            _ => None,
+        })
+        .unwrap_or_else(|| self.is_interactive())
+    }
+
     /// Whether the node responds to clicks and Space or Enter.
     pub fn is_pressable(&self) -> bool {
-        self.enabled && matches!(&self.kind, NodeKind::Stack(props, _) if props.is_interactive())
+        self.enabled && self.is_interactive()
     }
 
     /// Whether the node can be hovered or pressed: focusable and pressable nodes, and scroll
@@ -973,7 +1047,7 @@ impl Node {
     pub fn is_focusable(&self) -> bool {
         self.enabled
             && match &self.kind {
-                NodeKind::Stack(props, _) => props.takes_focus(),
+                NodeKind::Stack(..) => self.takes_focus(),
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
                 NodeKind::Grid(_)
@@ -1165,9 +1239,9 @@ impl Node {
     /// The first focusable node within this one that is a stack marked as the selected item of
     /// a set.
     pub fn selected_focusable(&self) -> Option<NodeId> {
-        self.focusables().into_iter().find(|&id| {
-            matches!(self.find(id).map(|item| &item.kind), Some(NodeKind::Stack(props, _)) if props.selected)
-        })
+        self.focusables()
+            .into_iter()
+            .find(|&id| self.find(id).is_some_and(Self::is_selected))
     }
 
     /// The first focusable node, in tree order, that has `mark` or is inside such a node.
@@ -1242,9 +1316,7 @@ pub(crate) fn roving_group<'a>(
         {
             return None;
         }
-        if let NodeKind::Stack(props, _) = &node.kind
-            && let Some(roving) = props.roving
-        {
+        if let Some(roving) = node.roving() {
             return Some((node, roving));
         }
         inner = node.id;

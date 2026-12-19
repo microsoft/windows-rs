@@ -229,19 +229,14 @@ pub(crate) fn collect_targets(
         let placement = node.key_tip;
         push(bounds, TargetKind::AccessKey { key, placement });
     }
-    if node.enabled
-        && node
-            .bindings
-            .iter()
-            .any(|binding| matches!(binding, Binding::Hover(_)))
-    {
+    if node.enabled && node.on_hover().is_some() {
         push(bounds, TargetKind::Hover(node.bounds));
     }
     if node.enabled
         && node
-            .bindings
+            .behaviors
             .iter()
-            .any(|binding| matches!(binding, Binding::Wheel(_) | Binding::Move(_)))
+            .any(|behavior| matches!(behavior, Behavior::Wheel(_) | Behavior::Move(_)))
     {
         push(bounds, TargetKind::Listener(node.bounds));
     }

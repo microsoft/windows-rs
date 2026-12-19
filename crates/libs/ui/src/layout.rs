@@ -306,9 +306,7 @@ pub(crate) fn measure(node: &mut Node, available: f32, fit: &Fit) -> Vector2 {
 /// width each takes when measured without its own width, minimum, or a limit from its parent.
 /// Nested lists keep their own groups.
 pub(crate) fn widest_in_group(node: &mut Node, group: usize, fit: &Fit) -> f32 {
-    if let NodeKind::Stack(props, _) = &node.kind
-        && props.fit_group == Some(group)
-    {
+    if node.fit_group() == Some(group) {
         let (width, min_width) = (node.width, node.min_width);
         (node.width, node.min_width) = (Length::Auto, 0.0);
         let natural = measure(node, f32::INFINITY, fit).x;
@@ -356,7 +354,7 @@ pub(crate) fn arrange(node: &mut Node, mut bounds: Rect, realize: &mut Realize) 
 /// popup content, which paints as its own layer, are not included.
 fn ink(node: &mut Node, fit: &Fit) -> Rect {
     use crate::paint::{RING_EXTENT, inflate, overflows, shadows};
-    let bounds = node.bounds;
+    let (bounds, takes_focus) = (node.bounds, node.takes_focus());
     let (own, children) = match &mut node.kind {
         NodeKind::Scroll(_)
         | NodeKind::TextField(_)
@@ -369,7 +367,7 @@ fn ink(node: &mut Node, fit: &Fit) -> Rect {
         }
         NodeKind::Stack(props, _) => {
             let mut own = bounds;
-            if props.takes_focus() {
+            if takes_focus {
                 own = inflate(bounds, RING_EXTENT);
             }
             if props.elevation > 0.0 {

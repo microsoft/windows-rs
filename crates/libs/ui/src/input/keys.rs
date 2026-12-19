@@ -287,8 +287,8 @@ impl Input {
     /// On one node, the binding declared last is tried first.
     fn bound(&mut self, stroke: Stroke, root: &Tree, effects: &mut Effects) -> bool {
         let path = self.key_path(root);
-        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
-            Binding::Key(listener) => Some(listener),
+        let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
+            Behavior::Key(listener) => Some(listener),
             _ => None,
         };
         let press = stroke.press();
@@ -315,8 +315,8 @@ impl Input {
             .first()
             .filter(|node| Some(node.id) == focused)
             .and_then(|_| roving_group(path.iter().copied()));
-        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
-            Binding::KeyDefault(listener) => Some(listener),
+        let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
+            Behavior::KeyDefault(listener) => Some(listener),
             _ => None,
         };
         let mut own = false;
@@ -620,10 +620,7 @@ fn roving_stops(
     roving: &[(NodeId, NodeId)],
     stops: &mut Vec<NodeId>,
 ) {
-    if let NodeKind::Stack(props, _) = &node.kind
-        && props.roving.is_some()
-        && node.enabled
-    {
+    if node.roving().is_some() && node.enabled {
         let items = node.focusables();
         let last = roving
             .iter()

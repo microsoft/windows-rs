@@ -169,21 +169,8 @@ pub(super) fn invoke_link(root: &Tree, id: NodeId, index: usize, effects: &mut E
 
 /// Whether a stack drags, and if so whether it also clicks.
 pub(super) fn has_drag(root: &Tree, id: NodeId) -> Option<bool> {
-    match root.find(id) {
-        Some(Node {
-            kind:
-                NodeKind::Stack(
-                    StackProps {
-                        on_drag: Some(_),
-                        on_click,
-                        ..
-                    },
-                    _,
-                ),
-            ..
-        }) => Some(on_click.is_some()),
-        _ => None,
-    }
+    let node = root.find(id)?;
+    node.on_drag().map(|_| node.on_click().is_some())
 }
 
 /// Reports a drag position relative to the stack's frame, and the movement since the press
@@ -197,17 +184,8 @@ pub(super) fn drag(
     start: DragStart,
     effects: &mut Effects,
 ) {
-    if let Some(Node {
-        kind:
-            NodeKind::Stack(
-                props @ StackProps {
-                    on_drag: Some(callback),
-                    ..
-                },
-                _,
-            ),
-        ..
-    }) = root.find(id)
+    if let Some(node) = root.find(id)
+        && let Some(callback) = node.on_drag()
     {
         let drag = Drag {
             phase,
@@ -222,7 +200,7 @@ pub(super) fn drag(
             clicks: start.clicks,
             fit: None,
         };
-        if phase == DragPhase::Start && props.fit_group.is_some() {
+        if phase == DragPhase::Start && node.fit_group().is_some() {
             effects.fits.push((id, drag));
         } else {
             let callback = callback.clone();
@@ -239,12 +217,7 @@ pub(super) fn set_width(node: &Node, width: f32, effects: &mut Effects) {
 }
 
 pub(super) fn click(root: &Tree, id: NodeId, effects: &mut Effects) {
-    if let Some(Node {
-        kind: NodeKind::Stack(props, _),
-        ..
-    }) = root.find(id)
-        && let Some(callback) = props.on_click.clone()
-    {
+    if let Some(callback) = root.find(id).and_then(Node::on_click).cloned() {
         effects.calls.push(Box::new(move || callback.call(())));
     }
     invoke_popups(root, id, effects);
@@ -430,8 +403,8 @@ impl Input {
             let beneath = !path.iter().any(|node| node.id == content.id);
             beneath.then(|| root.path(top).unwrap_or_default())
         });
-        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
-            Binding::Move(listener) => Some(listener),
+        let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
+            Behavior::Move(listener) => Some(listener),
             _ => None,
         };
         let event = |input: &Self, node: &Node| {
@@ -476,8 +449,8 @@ impl Input {
             path.drain(..start);
         }
         let path = outward(path);
-        let select: fn(&Binding) -> Option<&Listener<_>> = |binding| match binding {
-            Binding::Wheel(listener) => Some(listener),
+        let select: fn(&Behavior) -> Option<&Listener<_>> = |behavior| match behavior {
+            Behavior::Wheel(listener) => Some(listener),
             _ => None,
         };
         let event = |input: &Self, node: &Node| {
