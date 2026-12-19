@@ -26,14 +26,16 @@ impl Wrap {
 }
 
 impl Layout for Wrap {
-    fn measure(&self, width: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
         let sizes: Vec<_> = (0..children.len())
             .map(|index| children.measure(index, width))
             .collect();
         self.flow(width, &sizes).1
     }
 
-    fn arrange(&self, size: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
         let sizes: Vec<_> = (0..children.len())
             .map(|index| children.desired(index))
             .collect();
@@ -63,6 +65,7 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect) -> Node 
         now: base(),
         animate: false,
         relayout: false,
+        visible: Rect::from_xywh(0.0, 0.0, 10000.0, 10000.0),
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
     node
@@ -103,12 +106,14 @@ struct Slide {
 }
 
 impl Layout for Slide {
-    fn measure(&self, _: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, children: &mut Measure) -> Vector2 {
         children.measure(0, f32::INFINITY);
         Vector2::new(200.0, 20.0)
     }
 
-    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
         let elapsed = children.now().saturating_duration_since(self.start);
         let x = if children.animate() {
             (elapsed.as_millis() as f32).min(self.to)

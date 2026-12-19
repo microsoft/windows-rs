@@ -2,10 +2,11 @@
 //! controls defined outside the crate can do the same.
 
 use crate::{
-    Align, Arrange, Callback, Color, Component, Cursor, Drag, DragPhase, Draw, Element, Frame,
-    Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel, PointerMove,
-    Politeness, Popup, RangeValue, Rect, Role, Routed, Roving, Stack, Style, Vector2, ViewContext,
-    VirtualKey, column, drawing, icon, label, modal, panel, popup_with, row, scroll_view, span,
+    Align, Arrange, Builder, Callback, Color, Component, Cursor, Drag, DragPhase, Draw, Element,
+    Frame, Framed, KeyPress, KeyTipPlacement, Layout, Length, List, Measure, Metric, Panel,
+    PointerMove, Politeness, Popup, RangeValue, Rect, Role, Rounding, Routed, Roving, Stack, Style,
+    Vector2, ViewContext, VirtualKey, column, drawing, icon, label, modal, panel, popup_with, row,
+    scroll_view, span,
 };
 
 mod button;
@@ -13,10 +14,12 @@ mod check_box;
 mod combo_box;
 mod dialog;
 mod expander;
+mod grid;
 mod info_bar;
 mod menu;
 mod progress_bar;
 mod radio_button;
+mod responsive;
 mod slider;
 mod split_button;
 mod table;
@@ -29,10 +32,12 @@ pub use check_box::*;
 pub use combo_box::*;
 pub use dialog::*;
 pub use expander::*;
+pub use grid::*;
 pub use info_bar::*;
 pub use menu::*;
 pub use progress_bar::*;
 pub use radio_button::*;
+pub use responsive::*;
 pub use slider::*;
 pub use split_button::*;
 pub use table::*;

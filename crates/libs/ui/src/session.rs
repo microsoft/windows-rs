@@ -214,10 +214,10 @@ pub(crate) fn release_sessions(node: &mut Node, outer: Option<ScrollOffset>) {
     }
 }
 
-/// Gives the fields the view did not declare, which are list rows rebuilt only during layout, their
-/// own state back unless a declared field took the session. Called for a window too small to lay
-/// out, so its rows do not show released state meanwhile; its next layout releases them again
-/// before declaring rows.
+/// Gives the fields the view released and did not declare again their own state back unless a
+/// declared field took the session. Called before layout, so children a layout kept without
+/// rebuilding them are measured with their state; layout releases the list rows and rebuilt
+/// children it replaces again before declaring them.
 pub(crate) fn reclaim_sessions(node: &mut Node) {
     if let NodeKind::TextField(field) = &mut node.kind {
         field.reclaim();
@@ -229,7 +229,7 @@ pub(crate) fn reclaim_sessions(node: &mut Node) {
 
 /// Takes the scroll offset a field adopting another session restores, from the fields whose
 /// nearest enclosing scroll view is the one holding `children`, outside popup content and content
-/// built during layout (list rows, responsive content), whose fields this scroll view does not
+/// built during layout (list rows, children of a building panel), whose fields this scroll view does not
 /// reconcile with. Every such request is cleared; the first is returned.
 pub(crate) fn restored_offset(children: &mut [Node]) -> Option<ScrollOffset> {
     let mut first = None;
@@ -238,7 +238,8 @@ pub(crate) fn restored_offset(children: &mut [Node]) -> Option<ScrollOffset> {
             NodeKind::TextField(field) => field.restore.take(),
             NodeKind::Scroll(_) => None,
             NodeKind::List(list) if list.header => restored_offset(&mut child.children[..1]),
-            NodeKind::List(_) | NodeKind::Responsive(_) => None,
+            NodeKind::List(_) => None,
+            NodeKind::Panel(layout) if layout.builds() => None,
             NodeKind::Popup(_) => restored_offset(&mut child.children[..1]),
             _ => restored_offset(&mut child.children),
         };

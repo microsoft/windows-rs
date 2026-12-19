@@ -165,16 +165,35 @@ impl<C: Component> ViewContext<C> {
         }
     }
 
-    /// Wraps `build` to find this component from the root component during layout.
-    pub(crate) fn builder<T: 'static, F>(&self, build: F) -> Builder<T>
+    /// Wraps `build` so that a [`Layout`] can call it during layout, when its argument is known,
+    /// with this component and this context. It must find the same component for as long as this
+    /// view is current, as [`child`](Self::child) does.
+    pub fn builder<T: 'static, F>(&self, build: F) -> Builder<T>
     where
         F: Fn(&C, T, &Self) -> Element + 'static,
     {
         let context = self.share();
-        Rc::new(move |root, argument| {
+        Builder::new(move |root, argument| {
             let component = (context.state)(root).downcast_ref().unwrap();
             build(component, argument, &context)
         })
+    }
+
+    /// Creates content that `build` declares for the size the panel is given, in
+    /// device-independent pixels, such as a game board whose cards and text scale with the
+    /// window.
+    ///
+    /// `build` is called during layout with the component, the size, and this context, as list
+    /// rows are: once after each view, and again whenever the size changes. The content is an
+    /// ordinary element, laid out within the same size, and reconciled by key, so focus and field
+    /// state survive a resize. The content depends on the size, so the size cannot depend on the
+    /// content: the panel asks for no room of its own. Give it a size, such as [`Length::Fill`] in
+    /// a stack or a cell of a [`grid`](crate::grid), or a fixed width and height.
+    pub fn responsive<F>(&self, build: F) -> Panel
+    where
+        F: Fn(&C, Vector2, &Self) -> Element + 'static,
+    {
+        controls::responsive(self.builder(build))
     }
 }
 

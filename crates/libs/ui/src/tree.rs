@@ -41,8 +41,7 @@ pub(crate) enum NodeKind {
     /// A stack and the transition between its interaction styles, which paint steps: only
     /// paint reads it.
     Stack(StackProps, Cell<Fade>),
-    Grid(Box<GridState>),
-    Panel(Rc<dyn Layout>),
+    Panel(Box<dyn Erased>),
     Label {
         text: Text,
         color: Option<Color>,
@@ -61,8 +60,6 @@ pub(crate) enum NodeKind {
     },
     /// The callback that paints a drawing.
     Drawing(DrawingState),
-    /// Content built during layout for the size given, as its only child once built.
-    Responsive(ResponsiveState),
 }
 
 pub(crate) struct DrawingState {
@@ -80,15 +77,6 @@ pub(crate) struct Retained {
     pub declared: Cell<bool>,
     /// When the drawing was first painted.
     pub shown: Cell<Option<Instant>>,
-}
-
-/// A grid's declaration and the column widths last computed for it.
-pub(crate) struct GridState {
-    pub props: GridProps,
-    pub cells: Vec<GridCell>,
-    pub widths: Vec<f32>,
-    /// The width inside the padding that `widths` were computed for.
-    pub inner: f32,
 }
 
 #[derive(Default)]
@@ -366,7 +354,6 @@ impl NodeKind {
         matches!(
             (self, kind),
             (Self::Stack(..), Kind::Stack(_))
-                | (Self::Grid(_), Kind::Grid(_))
                 | (Self::Panel(_), Kind::Panel(_))
                 | (Self::Label { .. }, Kind::Label(_))
                 | (Self::List(_), Kind::List(_))
@@ -375,7 +362,6 @@ impl NodeKind {
                 | (Self::Popup(_), Kind::Popup(_))
                 | (Self::Image { .. }, Kind::Image(..))
                 | (Self::Drawing(_), Kind::Drawing(_))
-                | (Self::Responsive(_), Kind::Responsive(_))
         )
     }
 }
@@ -755,16 +741,14 @@ impl Node {
                 let old = std::mem::take(&mut self.children);
                 self.children = reconcile_children(old, data.children, ids, scope);
             }
-            (Kind::Grid(data), NodeKind::Grid(grid)) => {
-                grid.props = data.props;
-                grid.cells = data.cells;
-                let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, data.children, ids, scope);
-            }
             (Kind::Panel(data), NodeKind::Panel(layout)) => {
                 *layout = data.layout;
-                let old = std::mem::take(&mut self.children);
-                self.children = reconcile_children(old, data.children, ids, scope);
+                // A layout that builds its children builds them during layout, when its size is
+                // known. The existing children are kept so the new ones can reuse them.
+                if !layout.builds() {
+                    let old = std::mem::take(&mut self.children);
+                    self.children = reconcile_children(old, data.children, ids, scope);
+                }
             }
             (Kind::Label(data), NodeKind::Label { text, color, links }) => {
                 text.update(
@@ -855,12 +839,7 @@ impl Node {
                 state.draw = new_draw;
                 state.retained.declared.set(true);
             }
-            // The content is built during layout, when the size is known. The existing content is
-            // kept so the new content can reuse it.
-            (Kind::Responsive(build), NodeKind::Responsive(state)) => {
-                state.build = build;
-                state.built = None;
-            }
+
             _ => unreachable!(),
         }
     }
@@ -871,13 +850,8 @@ impl NodeKind {
     fn empty(kind: &Kind) -> Self {
         match kind {
             Kind::Stack(_) => Self::Stack(StackProps::new(Axis::Vertical), Cell::default()),
-            Kind::Grid(data) => Self::Grid(Box::new(GridState {
-                props: data.props.clone(),
-                cells: Vec::new(),
-                widths: Vec::new(),
-                inner: f32::NAN,
-            })),
-            Kind::Panel(data) => Self::Panel(Rc::clone(&data.layout)),
+            Kind::Panel(_) => Self::Panel(placeholder()),
+
             Kind::Label(_) => Self::Label {
                 text: Text::new(String::new(), 0.0),
                 color: None,
@@ -886,7 +860,7 @@ impl NodeKind {
             Kind::List(data) => Self::List(ListState {
                 count: 0,
                 row_height: 0.0,
-                rows: Rc::clone(&data.rows),
+                rows: data.rows.clone(),
                 selected: None,
                 on_select: None,
                 on_invoke: None,
@@ -916,10 +890,7 @@ impl NodeKind {
                 draw: Box::new(|_| {}),
                 retained: Retained::default(),
             }),
-            Kind::Responsive(build) => Self::Responsive(ResponsiveState {
-                build: Rc::clone(build),
-                built: None,
-            }),
+
             Kind::Window(_) | Kind::Windows(_) => {
                 panic!("a window must be the root of a view")
             }
@@ -1050,13 +1021,11 @@ impl Node {
                 NodeKind::Stack(..) => self.takes_focus(),
                 NodeKind::List(_) | NodeKind::TextField(_) => true,
                 NodeKind::Label { links, .. } => !links.is_empty(),
-                NodeKind::Grid(_)
-                | NodeKind::Panel(_)
+                NodeKind::Panel(_)
                 | NodeKind::Scroll(_)
                 | NodeKind::Popup(_)
                 | NodeKind::Image { .. }
-                | NodeKind::Drawing(_)
-                | NodeKind::Responsive(_) => false,
+                | NodeKind::Drawing(_) => false,
             }
     }
 

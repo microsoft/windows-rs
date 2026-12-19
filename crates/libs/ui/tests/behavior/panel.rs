@@ -27,14 +27,16 @@ impl Wrap {
 }
 
 impl Layout for Wrap {
-    fn measure(&self, width: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
         let sizes: Vec<_> = (0..children.len())
             .map(|index| children.measure(index, width))
             .collect();
         self.flow(width, &sizes).1
     }
 
-    fn arrange(&self, size: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
         let sizes: Vec<_> = (0..children.len())
             .map(|index| children.desired(index))
             .collect();
@@ -102,7 +104,9 @@ fn layouts_measure_for_the_offered_width_and_place_children() {
 struct First(Rect);
 
 impl Layout for First {
-    fn measure(&self, _: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, children: &mut Measure) -> Vector2 {
         assert_eq!(
             children.len(),
             2,
@@ -111,7 +115,7 @@ impl Layout for First {
         Vector2::new(f32::NAN, -5.0)
     }
 
-    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
         children.place(0, self.0);
     }
 }
@@ -252,12 +256,14 @@ struct Slide {
 }
 
 impl Layout for Slide {
-    fn measure(&self, _: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, children: &mut Measure) -> Vector2 {
         children.measure(0, f32::INFINITY);
         Vector2::new(200.0, 20.0)
     }
 
-    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
         let elapsed = children.now().saturating_duration_since(self.start);
         let x = if children.animate() {
             (elapsed.as_millis() as f32).min(self.to)
@@ -355,4 +361,506 @@ fn updates_see_whether_animation_is_on() {
     harness.set_animate(false);
     harness.send(());
     assert_eq!(harness.component().animate, [true, false]);
+}
+
+/// Places each child at the left edge its data gives, on its own line.
+struct Indent;
+
+impl Layout for Indent {
+    type Child = f32;
+
+    fn measure(&mut self, width: f32, children: &mut Measure<f32>) -> Vector2 {
+        let mut right = 0.0f32;
+        for index in 0..children.len() {
+            children.measure(index, width);
+            right = right.max(children.data(index) + 10.0);
+        }
+        Vector2::new(right, children.len() as f32 * 20.0)
+    }
+
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange<f32>) {
+        for index in 0..children.len() {
+            let left = *children.data(index);
+            let top = index as f32 * 20.0;
+            children.place(index, Rect::from_xywh(left, top, 10.0, 10.0));
+        }
+    }
+}
+
+fn indented() -> Element {
+    panel(Indent)
+        .child_with(50.0f32, sized("a", 10.0, 10.0))
+        .child(modal(sized("modal", 10.0, 10.0)))
+        .child(sized("b", 10.0, 10.0))
+        .child_with(100.0f32, sized("c", 10.0, 10.0))
+        .into()
+}
+
+#[test]
+fn child_data_reaches_the_layout_past_modal_overlays() {
+    let (harness, desired) = probe(
+        indented,
+        300.0,
+        Rect::from_xywh(0.0, 0.0, 300.0, 300.0),
+        1.0,
+    );
+    assert_eq!(desired, Vector2::new(110.0, 60.0));
+    assert_eq!(edges(&harness, "a"), (50.0, 0.0, 10.0, 10.0));
+    // A child added without data has the default.
+    assert_eq!(edges(&harness, "b"), (0.0, 20.0, 10.0, 10.0));
+    assert_eq!(edges(&harness, "c"), (100.0, 40.0, 10.0, 10.0));
+}
+#[test]
+#[should_panic(expected = "not the panel layout's `Child` type")]
+fn child_data_of_another_type_panics() {
+    let _ = panel(Indent).child_with(1u8, label("wrong"));
+}
+
+/// A column of two 40 by 40 children placed at `at`, in a 100 by 100 panel 50 DIPs from the
+/// window's top left corner.
+fn overflowing(at: Rect) -> Element {
+    column()
+        .padding(50.0)
+        .child(
+            panel(At(vec![at]))
+                .child(
+                    column()
+                        .child(sized("first", 40.0, 40.0))
+                        .child(sized("second", 40.0, 40.0)),
+                )
+                .width(Length::Fixed(100.0))
+                .height(Length::Fixed(100.0)),
+        )
+        .into()
+}
+
+/// Places each child at its rect.
+struct At(Vec<Rect>);
+
+impl Layout for At {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+        for index in 0..children.len() {
+            children.measure(index, width);
+        }
+        Vector2::zero()
+    }
+
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+        for (index, rect) in self.0.iter().enumerate() {
+            children.place(index, *rect);
+        }
+    }
+}
+
+#[test]
+fn a_child_placed_smaller_than_it_asked_is_clipped_to_where_it_is_placed() {
+    // The column asks for 80 DIPs and is placed in 40; a stack does not clip along its own
+    // direction, so the panel clips the second child away.
+    let harness = built(|| overflowing(Rect::from_xywh(0.0, 0.0, 40.0, 40.0)));
+    assert!(harness.find(Query::name("first")).is_visible());
+    assert!(!harness.find(Query::name("second")).is_visible());
+
+    let roomy = built(|| overflowing(Rect::from_xywh(0.0, 0.0, 40.0, 80.0)));
+    assert!(roomy.find(Query::name("second")).is_visible());
+}
+
+#[test]
+fn a_child_placed_past_the_panel_is_clipped_to_the_panel() {
+    for at in [
+        Rect::from_xywh(-40.0, 0.0, 40.0, 80.0),
+        Rect::from_xywh(0.0, -80.0, 40.0, 80.0),
+        Rect::from_xywh(100.0, 0.0, 40.0, 80.0),
+        Rect::from_xywh(0.0, 100.0, 40.0, 80.0),
+    ] {
+        let harness = built(move || overflowing(at));
+        assert!(!harness.find(Query::name("first")).is_visible(), "{at:?}");
+    }
+}
+
+/// Places one child in a 40 by 40 slot at the panel's corner, aligned as given.
+struct Slot(Align);
+
+impl Layout for Slot {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
+        children.measure(0, width);
+        Vector2::new(200.0, 200.0)
+    }
+
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+        let slot = Rect::from_xywh(0.0, 0.0, 40.0, 40.0);
+        children.place_in(0, slot, self.0, self.0);
+    }
+}
+
+#[test]
+fn a_child_placed_in_a_slot_is_aligned_and_clipped_to_it() {
+    let small = |align| built(move || panel(Slot(align)).child(sized("small", 10.0, 10.0)).into());
+    assert_eq!(edges(&small(Align::End), "small"), (30.0, 30.0, 10.0, 10.0));
+    assert_eq!(
+        edges(&small(Align::Center), "small"),
+        (15.0, 15.0, 10.0, 10.0)
+    );
+
+    // A fixed child keeps its size in a smaller slot and shows only within the slot.
+    let harness = built(|| {
+        panel(Slot(Align::Start))
+            .child(
+                row()
+                    .width(Length::Fixed(80.0))
+                    .child(sized("inside", 40.0, 30.0))
+                    .child(sized("outside", 30.0, 30.0)),
+            )
+            .into()
+    });
+    assert_eq!(edges(&harness, "outside").0, 40.0);
+    assert!(harness.find(Query::name("inside")).is_visible());
+    assert!(!harness.find(Query::name("outside")).is_visible());
+}
+/// A virtualized grid of square tiles, as an application would write it: it builds only the
+/// tiles that can be seen, each keyed by its index, so a tile that stays in view keeps its
+/// state while others come and go.
+struct Photos {
+    count: usize,
+    tile: f32,
+    build: Builder<usize>,
+    /// The tiles built and the columns they were placed in.
+    built: Option<(std::ops::Range<usize>, usize)>,
+}
+
+impl Photos {
+    fn columns(&self, width: f32) -> usize {
+        ((width / self.tile) as usize).max(1)
+    }
+}
+
+impl Layout for Photos {
+    type Child = ();
+    const BUILDS: bool = true;
+
+    fn measure(&mut self, width: f32, _: &mut Measure) -> Vector2 {
+        let columns = self.columns(width);
+        let rows = self.count.div_ceil(columns);
+        Vector2::new(columns as f32 * self.tile, rows as f32 * self.tile)
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        let columns = self.columns(size.x);
+        let visible = children.visible();
+        let first = (visible.top / self.tile) as usize * columns;
+        let last = (visible.bottom / self.tile).ceil() as usize * columns;
+        let range = first.min(self.count)..last.min(self.count);
+        if visible.height() <= 0.0 {
+            children.rebuild([]);
+            self.built = Some((0..0, columns));
+        } else if self.built != Some((range.clone(), columns)) {
+            let tiles: Vec<_> = range
+                .clone()
+                .map(|index| children.build(&self.build, index))
+                .collect();
+            children.rebuild(tiles);
+            self.built = Some((range, columns));
+        }
+        let start = self.built.as_ref().unwrap().0.start;
+        for child in 0..children.len() {
+            let index = start + child;
+            let (row, column) = (index / columns, index % columns);
+            children.measure(child, self.tile);
+            let at = Vector2::new(column as f32 * self.tile, row as f32 * self.tile);
+            children.place(child, Rect::from_xywh(at.x, at.y, self.tile, self.tile));
+        }
+    }
+}
+
+struct Gallery;
+
+impl Component for Gallery {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let build = cx.builder(|_: &Self, index: usize, _| {
+            button(format!("photo {index}")).key(index).into()
+        });
+        let photos = panel(Photos {
+            count: 200,
+            tile: 50.0,
+            build,
+            built: None,
+        });
+        column()
+            .child(
+                scroll_view(photos)
+                    .height(Length::Fixed(200.0))
+                    .name("photos"),
+            )
+            .into()
+    }
+}
+
+fn photos(harness: &Harness<Gallery>) -> Vec<usize> {
+    (0..200)
+        .filter(|index| {
+            harness
+                .try_find(Query::name(&format!("photo {index}")))
+                .is_some()
+        })
+        .collect()
+}
+
+#[test]
+fn a_layout_builds_only_the_children_that_can_be_seen() {
+    let mut harness = Harness::new(Gallery).size(300.0, 300.0);
+    let shown = photos(&harness);
+    // Four rows of up to six tiles fit in 200 DIPs.
+    assert!(shown.len() <= 24 && shown.contains(&0), "{shown:?}");
+    let columns = shown.len() / 4;
+
+    // A tile that stays in view keeps its focus as the rows above it leave.
+    let kept = 3 * columns;
+    harness.focus(Query::name(&format!("photo {kept}")));
+    // A new view keeps the tiles built until the layout builds again.
+    harness.send(());
+    assert_eq!(focused(&harness), format!("photo {kept}"));
+    harness.wheel(Query::name("photos"), -2.0);
+    let scrolled = photos(&harness);
+    assert!(!scrolled.contains(&0), "{scrolled:?}");
+    assert!(scrolled.len() <= 5 * columns, "{scrolled:?}");
+    assert_eq!(focused(&harness), format!("photo {kept}"));
+
+    // At the end, the last tile is built.
+    for _ in 0..40 {
+        harness.wheel(Query::name("photos"), -5.0);
+    }
+    assert!(photos(&harness).contains(&199));
+}
+
+/// Puts a handle between two panes and gives the first pane the width its data gives, as an
+/// application's splitter would.
+struct Split(f32);
+
+const HANDLE: f32 = 8.0;
+
+impl Layout for Split {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, children: &mut Measure) -> Vector2 {
+        for index in 0..children.len() {
+            children.measure(index, f32::INFINITY);
+        }
+        Vector2::zero()
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        let left = self.0.clamp(0.0, (size.x - HANDLE).max(0.0));
+        let right = left + HANDLE;
+        children.place(0, Rect::from_xywh(0.0, 0.0, left, size.y));
+        children.place(1, Rect::from_xywh(left, 0.0, HANDLE, size.y));
+        children.place(2, Rect::from_xywh(right, 0.0, size.x - right, size.y));
+    }
+}
+
+struct Panes {
+    left: f32,
+    /// The width when the drag started.
+    from: f32,
+}
+
+impl Component for Panes {
+    type Message = Drag;
+
+    fn update(&mut self, drag: Drag, _: &mut Context<Self>) {
+        match drag.phase {
+            DragPhase::Start => self.from = self.left,
+            DragPhase::Move | DragPhase::End => self.left = self.from + drag.dx,
+            DragPhase::Cancel => self.left = self.from,
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let handle = column()
+            .name("handle")
+            .cursor(Cursor::ResizeHorizontal)
+            .focusable(false)
+            .on_drag(cx.callback(|drag| drag));
+        panel(Split(self.left))
+            .child(column().name("left"))
+            .child(handle)
+            .child(column().name("right"))
+            .into()
+    }
+}
+
+#[test]
+fn a_splitter_is_a_layout_and_a_handle() {
+    let mut harness = Harness::new(Panes {
+        left: 100.0,
+        from: 0.0,
+    })
+    .size(400.0, 200.0);
+    assert_eq!(edges(&harness, "left"), (0.0, 0.0, 100.0, 200.0));
+    assert_eq!(edges(&harness, "right"), (108.0, 0.0, 292.0, 200.0));
+
+    // Dragging the handle's center (104) to the right pane's center (254) moves it by 150.
+    harness.drag(Query::name("handle"), Query::name("right"));
+    assert_eq!(edges(&harness, "left"), (0.0, 0.0, 250.0, 200.0));
+    assert_eq!(edges(&harness, "handle").0, 250.0);
+}
+
+/// Builds no children, or rebuilds them without saying it builds them.
+struct Builds;
+struct Rebuilds;
+
+impl Layout for Builds {
+    type Child = ();
+    const BUILDS: bool = true;
+
+    fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+        Vector2::zero()
+    }
+
+    fn arrange(&mut self, _: Vector2, _: &mut Arrange) {}
+}
+
+impl Layout for Rebuilds {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+        Vector2::zero()
+    }
+
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
+        children.rebuild([]);
+    }
+}
+
+/// Builds its child once and keeps it across views, as a layout caching what it built in the
+/// application's state would.
+struct Once {
+    built: Rc<Cell<bool>>,
+    build: Builder<()>,
+}
+
+impl Layout for Once {
+    type Child = ();
+    const BUILDS: bool = true;
+
+    fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+        Vector2::new(200.0, 40.0)
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        if !self.built.replace(true) {
+            let child = children.build(&self.build, ());
+            children.rebuild([child]);
+        }
+        let height = children.measure(0, size.x).y;
+        children.place(0, Rect::from_xywh(0.0, 0.0, size.x, height));
+    }
+}
+
+struct Kept {
+    built: Rc<Cell<bool>>,
+    session: TextSession,
+    text: Rope,
+}
+
+impl Component for Kept {
+    type Message = Option<Rope>;
+
+    fn update(&mut self, text: Option<Rope>, _: &mut Context<Self>) {
+        if let Some(text) = text {
+            self.text = text;
+        }
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let build = cx.builder(|this: &Self, _: (), cx| {
+            text_area(this.text.clone())
+                .session(&this.session)
+                .on_change(cx.callback(Some))
+                .id("field")
+                .into()
+        });
+        panel(Once {
+            built: self.built.clone(),
+            build,
+        })
+        .into()
+    }
+}
+
+#[test]
+fn a_field_a_layout_keeps_across_views_keeps_its_state() {
+    let mut harness = Harness::new(Kept {
+        built: Rc::default(),
+        session: TextSession::new(),
+        text: Rope::from("1\n2\n3\n4\n5\n6".to_string()),
+    })
+    .size(300.0, 300.0);
+    let height = harness.find(Query::id("field")).bounds().height();
+    harness.click(Query::id("field"));
+    harness.key(Shortcut::new(VirtualKey::Home).ctrl());
+    // The field keeps its text, so its height, while the view runs and layout measures it.
+    harness.send(None);
+    assert_eq!(harness.find(Query::id("field")).bounds().height(), height);
+    harness.type_text("x");
+    assert_eq!(harness.component().text, "x1\n2\n3\n4\n5\n6");
+}
+
+/// Builds its child again on every arrange.
+struct Always(Builder<()>);
+
+impl Layout for Always {
+    type Child = ();
+    const BUILDS: bool = true;
+
+    fn measure(&mut self, _: f32, _: &mut Measure) -> Vector2 {
+        Vector2::new(100.0, 40.0)
+    }
+
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
+        let child = children.build(&self.0, ());
+        children.rebuild([child]);
+        children.measure(0, size.x);
+        children.place(0, Rect::from_xywh(0.0, 0.0, size.x, size.y));
+    }
+}
+
+struct Flyout;
+
+impl Component for Flyout {
+    type Message = ();
+
+    fn update(&mut self, _: (), _: &mut Context<Self>) {}
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let build = cx.builder(|_: &Self, _: (), _| button("Inside").into());
+        let flyout = popup(popup::anchor(), panel(Always(build)));
+        column()
+            .child(flyout.open(true, cx.callback(|_| ())))
+            .into()
+    }
+}
+
+#[test]
+fn a_layout_that_builds_on_every_arrange_in_a_popup_is_laid_out_once() {
+    let harness = Harness::new(Flyout).size(300.0, 300.0);
+    assert!(harness.find(Query::name("Inside")).is_visible());
+}
+
+#[test]
+#[should_panic(expected = "takes none from the view")]
+fn a_layout_that_builds_its_children_takes_none_from_the_view() {
+    let _ = panel(Builds).child(label("declared"));
+}
+
+#[test]
+#[should_panic(expected = "only a layout that builds its children can rebuild them")]
+fn only_a_layout_that_builds_its_children_rebuilds_them() {
+    flag(|_| panel(Rebuilds).child(label("declared")).into());
 }

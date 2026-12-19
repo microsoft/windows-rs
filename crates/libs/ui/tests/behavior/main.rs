@@ -149,13 +149,15 @@ struct Probe {
 }
 
 impl Layout for Probe {
-    fn measure(&self, _: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, children: &mut Measure) -> Vector2 {
         let desired = children.measure(0, self.measured);
         self.desired.set(desired);
         desired
     }
 
-    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
         children.place(0, self.arranged);
     }
 }

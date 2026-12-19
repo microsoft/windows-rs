@@ -175,7 +175,6 @@ pub struct Element {
 
 pub(crate) enum Kind {
     Stack(StackData),
-    Grid(GridData),
     Panel(PanelData),
     Label(LabelData),
     List(ListData),
@@ -185,7 +184,6 @@ pub(crate) enum Kind {
     Popup(Box<PopupData>),
     Image(ImageSource, Stretch),
     Drawing(Box<dyn Fn(&Draw)>),
-    Responsive(SizeBuilder),
     Window(Box<WindowData>),
     Windows(Vec<WindowData>),
 }
@@ -259,14 +257,30 @@ pub(crate) struct TextFieldData {
     pub session: Option<TextSession>,
 }
 
-/// Builds content from the component that declared it and an argument known only during layout.
-pub(crate) type Builder<T> = Rc<dyn Fn(&dyn Any, T) -> Element>;
+/// Builds content from the component that declared it and an argument known only during layout,
+/// such as a size or a row index. Created with [`ViewContext::builder`] and called by a building
+/// [`Layout`] through [`Arrange::build`].
+pub struct Builder<T>(Rc<dyn Fn(&dyn Any, T) -> Element>);
+
+impl<T> Clone for Builder<T> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T> Builder<T> {
+    pub(crate) fn new(build: impl Fn(&dyn Any, T) -> Element + 'static) -> Self {
+        Self(Rc::new(build))
+    }
+
+    /// Builds the content from the root component.
+    pub(crate) fn build(&self, root: &dyn Any, argument: T) -> Element {
+        (self.0)(root, argument)
+    }
+}
 
 /// Builds the row at an index, given its item if the list is a tree.
 pub(crate) type RowBuilder = Builder<(usize, Option<TreeItem>)>;
-
-/// Builds content for a size.
-pub(crate) type SizeBuilder = Builder<Vector2>;
 
 pub(crate) struct ListData {
     pub count: usize,
@@ -338,34 +352,6 @@ pub(crate) struct StackData {
     pub spacing: Metric,
     pub padding: (Metric, Metric),
     pub corner_radius: Metric,
-    pub children: Vec<Element>,
-}
-
-/// Everything a grid declares except its children, retained as-is by its node.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GridProps {
-    pub columns: Vec<Length>,
-    pub rows: Vec<Length>,
-    pub column_spacing: f32,
-    pub row_spacing: f32,
-    pub padding: Insets,
-    pub align: Align,
-    pub justify: Align,
-}
-
-/// The tracks a grid child occupies: its first row and column, and how many of each it spans.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct GridCell {
-    pub row: usize,
-    pub column: usize,
-    pub rows: usize,
-    pub columns: usize,
-}
-
-pub(crate) struct GridData {
-    pub props: GridProps,
-    /// The cell of each child, in the same order.
-    pub cells: Vec<GridCell>,
     pub children: Vec<Element>,
 }
 
@@ -999,149 +985,6 @@ impl From<Stack> for Element {
         let mut element = value.frame.build(Kind::Stack(value.data));
         element.behaviors.append(value.behaviors);
         element
-    }
-}
-
-/// Arranges children in rows and columns. Created with [`grid`].
-///
-/// Each column and row is a [`Length`]: `Auto` fits the widest or tallest child in it, `Fixed`
-/// is a size in device-independent pixels, and `Fill` takes a weighted share of the room left
-/// after the others. Columns and rows a child uses without declaring them are `Auto`. Each
-/// column's width is decided before its children's heights, so text in a `Fill` or `Fixed`
-/// column wraps to that column. A child spanning several `Auto` tracks widens or heightens the
-/// last of them when it does not fit.
-///
-/// Children stretch to fill their cells unless [`align`](Self::align) or
-/// [`justify`](Self::justify) say otherwise or the child has a `Fixed` size; a child larger than
-/// its cell is clipped to it. Keyboard focus moves through children in the order they are added,
-/// not by cell.
-///
-/// ```no_run
-/// # use windows_ui::*;
-/// let form: Element = grid()
-///     .columns([Length::Auto, Length::Fill(1.0)])
-///     .spacing(8.0)
-///     .cell(0, 0, label("Name"))
-///     .cell(0, 1, text_field(String::new()))
-///     .cell(1, 0, label("Notes"))
-///     .cell(1, 1, text_area(String::new()))
-///     .into();
-/// ```
-pub struct Grid {
-    frame: Frame,
-    data: GridData,
-}
-
-framed!(Grid);
-
-/// Creates an empty grid.
-pub fn grid() -> Grid {
-    Grid {
-        frame: Frame::default(),
-        data: GridData {
-            props: GridProps {
-                columns: Vec::new(),
-                rows: Vec::new(),
-                column_spacing: 0.0,
-                row_spacing: 0.0,
-                padding: Insets::default(),
-                align: Align::Stretch,
-                justify: Align::Stretch,
-            },
-            cells: Vec::new(),
-            children: Vec::new(),
-        },
-    }
-}
-
-impl Grid {
-    /// Sets the width of each column, from the left.
-    pub fn columns(mut self, columns: impl IntoIterator<Item = Length>) -> Self {
-        self.data.props.columns = columns.into_iter().map(Length::checked).collect();
-        self
-    }
-
-    /// Sets the height of each row, from the top.
-    pub fn rows(mut self, rows: impl IntoIterator<Item = Length>) -> Self {
-        self.data.props.rows = rows.into_iter().map(Length::checked).collect();
-        self
-    }
-
-    /// Sets the gap between adjacent columns and between adjacent rows.
-    pub fn spacing(self, spacing: f32) -> Self {
-        self.column_spacing(spacing).row_spacing(spacing)
-    }
-
-    /// Sets the gap between adjacent columns.
-    pub fn column_spacing(mut self, spacing: f32) -> Self {
-        self.data.props.column_spacing = extent(spacing);
-        self
-    }
-
-    /// Sets the gap between adjacent rows.
-    pub fn row_spacing(mut self, spacing: f32) -> Self {
-        self.data.props.row_spacing = extent(spacing);
-        self
-    }
-
-    /// Sets the space between each of the grid's edges and its cells.
-    pub fn padding(self, padding: f32) -> Self {
-        self.padding_xy(padding, padding)
-    }
-
-    /// Sets the space between the grid's left and right edges and its cells, and between its top
-    /// and bottom edges and its cells.
-    pub fn padding_xy(mut self, x: f32, y: f32) -> Self {
-        self.data.props.padding = Insets {
-            left: extent(x),
-            top: extent(y),
-            right: extent(x),
-            bottom: extent(y),
-        };
-        self
-    }
-
-    /// Sets where children are placed vertically within their cells. The default is `Stretch`.
-    pub fn align(mut self, align: Align) -> Self {
-        self.data.props.align = align;
-        self
-    }
-
-    /// Sets where children are placed horizontally within their cells. The default is `Stretch`.
-    pub fn justify(mut self, justify: Align) -> Self {
-        self.data.props.justify = justify;
-        self
-    }
-
-    /// Adds a child in the cell at a row and column, counted from zero.
-    pub fn cell(self, row: usize, column: usize, child: impl Into<Element>) -> Self {
-        self.cell_span(row, column, 1, 1, child)
-    }
-
-    /// Adds a child that spans `rows` rows and `columns` columns from the cell at a row and
-    /// column. A span of zero is one.
-    pub fn cell_span(
-        mut self,
-        row: usize,
-        column: usize,
-        rows: usize,
-        columns: usize,
-        child: impl Into<Element>,
-    ) -> Self {
-        self.data.cells.push(GridCell {
-            row,
-            column,
-            rows: rows.max(1),
-            columns: columns.max(1),
-        });
-        self.data.children.push(child.into());
-        self
-    }
-}
-
-impl From<Grid> for Element {
-    fn from(value: Grid) -> Self {
-        value.frame.build(Kind::Grid(value.data))
     }
 }
 

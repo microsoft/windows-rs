@@ -869,14 +869,16 @@ impl Wrap {
 }
 
 impl Layout for Wrap {
-    fn measure(&self, width: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
         let sizes: Vec<_> = (0..children.len())
             .map(|index| children.measure(index, width))
             .collect();
         self.flow(width, &sizes).1
     }
 
-    fn arrange(&self, size: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, size: Vector2, children: &mut Arrange) {
         let sizes: Vec<_> = (0..children.len())
             .map(|index| children.desired(index))
             .collect();

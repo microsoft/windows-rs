@@ -17,7 +17,6 @@ mod input;
 mod layout;
 mod paint;
 mod panel;
-mod responsive;
 mod rope;
 mod session;
 mod style;
@@ -43,7 +42,6 @@ use image::*;
 use input::*;
 use layout::intersect;
 use panel::*;
-use responsive::*;
 use session::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -64,17 +62,17 @@ pub use application::{Application, Placement};
 pub use backend::windows::canvas;
 pub use component::{Callback, Component, Context, ViewContext};
 pub use controls::{
-    Button, CheckBox, ColumnWidth, ComboBox, Dialog, Expander, InfoBar, MenuBar, MenuItem,
+    Button, CheckBox, ColumnWidth, ComboBox, Dialog, Expander, Grid, InfoBar, MenuBar, MenuItem,
     ProgressBar, RadioButton, Severity, Slider, SortOrder, SplitButton, Table, TableColumn,
     TableColumns, Tabs, ToggleSplitButton, ToggleSwitch, button, check_box, combo_box,
-    context_menu, dialog, expander, info_bar, menu, menu_bar, menu_item, menu_separator,
+    context_menu, dialog, expander, grid, info_bar, menu, menu_bar, menu_item, menu_separator,
     progress_bar, radio_button, raised, slider, split_button, subtle, surface, table, table_column,
     tabs, toggle_split_button, toggle_switch, wrap_panel,
 };
 pub use element::{
-    Align, Drawing, Element, Frame, Framed, Grid, Image, Key, Label, Length, List, Modal, Popup,
-    Roving, ScrollView, Span, Stack, TextField, TreeItem, Window, column, drawing, grid, icon,
-    image, label, modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window,
+    Align, Builder, Drawing, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup,
+    Roving, ScrollView, Span, Stack, TextField, TreeItem, Window, column, drawing, icon, image,
+    label, modal, popup, popup_with, row, scroll_view, span, text_area, text_field, window,
     windows,
 };
 pub use file::{FileChoice, FileDialog};
@@ -83,9 +81,9 @@ pub use input::{
     Cursor, Drag, DragPhase, Hover, HoverPhase, KeyPress, KeyTipPlacement, PointerMove, Routed,
     Shortcut, VirtualKey, Wheel, WheelAmount,
 };
+pub use layout::Rounding;
 pub use paint::Draw;
 pub use panel::{Arrange, Layout, Measure, Panel, panel};
-pub use responsive::Responsive;
 pub use rope::Rope;
 pub use session::{FocusHandle, FocusTarget, TextSelection, TextSession, TextTarget};
 pub use style::{Color, Rgba, Style};

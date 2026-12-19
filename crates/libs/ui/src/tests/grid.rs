@@ -20,6 +20,7 @@ fn laid_out(element: impl Into<Element>, measured: f32, arranged: Rect, scale: f
         now: base(),
         animate: false,
         relayout: false,
+        visible: Rect::from_xywh(0.0, 0.0, 10000.0, 10000.0),
     };
     crate::layout::arrange(&mut node, arranged, &mut realize);
     node

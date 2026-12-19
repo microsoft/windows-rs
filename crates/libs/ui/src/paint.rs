@@ -345,7 +345,7 @@ fn paint_contents(painter: &Painter, node: &Node, mut inherited: Inherited) {
     }
     match &node.kind {
         NodeKind::Stack(..) => ring = paint_stack(painter, node, &mut inherited),
-        NodeKind::Grid(_) | NodeKind::Panel(_) | NodeKind::Responsive(_) => {}
+        NodeKind::Panel(_) => {}
         NodeKind::TextField(field) => {
             let focused = input.focused() == Some(node.id);
             let hovered = input.hovered == Some(node.id);

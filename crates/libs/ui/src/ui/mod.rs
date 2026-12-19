@@ -710,15 +710,17 @@ impl<C: Component> Ui<C> {
             return;
         }
         let window = &mut self.windows[w];
+        // Fields a view released and nothing declared again, such as the children a layout kept
+        // without rebuilding them, take their state back before they are measured. Content
+        // built during layout releases what it replaces again before declaring it.
+        if window.stale_layout
+            && let Some(root) = window.root.as_mut()
+        {
+            reclaim_sessions(root);
+        }
         // A window without area, such as a minimized one, shows nothing, and laying text out at
-        // zero width would wrap every word. It is laid out once it has a size again. Its list
-        // rows are not declared again meanwhile, so they take back their sessions until then.
+        // zero width would wrap every word. It is laid out once it has a size again.
         if !window.has_area() {
-            if window.stale_layout
-                && let Some(root) = window.root.as_mut()
-            {
-                reclaim_sessions(root);
-            }
             return;
         }
         if window.stale_layout {
@@ -739,25 +741,26 @@ impl<C: Component> Ui<C> {
                 now: self.executor.now(),
                 animate: self.animate,
                 relayout: false,
+                visible: Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y),
             };
             let bounds = Rect::from_xywh(0.0, 0.0, window.size.x, window.size.y);
             layout::arrange(root, bounds, &mut realize);
             // Content built during layout declares popups and modal overlays too. Opening one can
-            // build more, such as the rows of a list in it, until nothing new is built. This ends:
-            // sizes are fixed here, so arranging content again at the same bounds builds nothing,
-            // and a later pass builds only in popups the previous sync opened. Each popup opens
-            // at most once, so there is at most one pass more than there are open popups.
-            let mut passes = 0;
+            // build more, such as the rows of a list in it, so popups are arranged again until
+            // no popup opens that was not arranged. Sizes are fixed here, so arranging popups
+            // already arranged again would place them as before; building there only changes
+            // what they declare, which the sync before stopping follows.
+            let mut arranged: Option<Vec<NodeId>> = None;
             loop {
                 if std::mem::take(&mut realize.built) {
                     window.sync_declarations();
                 }
-                layout::arrange_popups(window.root.as_mut().unwrap(), bounds, &mut realize);
-                passes += 1;
-                debug_assert!(passes <= window.root.as_ref().unwrap().open_popups().len() + 1);
-                if !realize.built {
+                let open = window.root.as_ref().unwrap().open_popups();
+                if (arranged.as_ref()).is_some_and(|done| open.iter().all(|id| done.contains(id))) {
                     break;
                 }
+                layout::arrange_popups(window.root.as_mut().unwrap(), bounds, &mut realize);
+                arranged.get_or_insert_default().extend(open);
             }
             let root = window.root.as_mut().unwrap();
             let text = (window.tip.id)

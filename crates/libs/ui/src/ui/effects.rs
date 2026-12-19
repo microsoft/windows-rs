@@ -157,7 +157,7 @@ impl<C: Component> Ui<C> {
         };
         if index < state.count {
             let component: &dyn Any = self.component.as_ref()?;
-            let row = (state.rows)(component, (index, state.tree_item(index)));
+            let row = state.rows.build(component, (index, state.tree_item(index)));
             if row.key.unwrap_or(Key(index as u64)) == key {
                 return Some(index);
             }

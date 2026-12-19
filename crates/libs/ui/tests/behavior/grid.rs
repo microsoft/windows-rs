@@ -264,6 +264,26 @@ fn children_align_in_their_cells() {
 }
 
 #[test]
+fn cells_and_spans_past_the_largest_grid_are_clamped_to_it() {
+    let (harness, desired) = probe(
+        || {
+            grid()
+                .cell(0, 0, sized("near", 10.0, 10.0))
+                .cell(usize::MAX, usize::MAX, sized("far", 10.0, 10.0))
+                .cell_span(0, 0, usize::MAX, usize::MAX, sized("wide", 10.0, 10.0))
+                .into()
+        },
+        300.0,
+        square(300.0),
+        1.0,
+    );
+    // Empty Auto tracks take no room, so the far cell is next to the first.
+    assert_eq!(edges(&harness, "near"), (0.0, 0.0, 10.0, 10.0));
+    assert_eq!(edges(&harness, "far"), (10.0, 10.0, 10.0, 10.0));
+    assert_eq!(desired, Vector2::new(20.0, 20.0));
+}
+
+#[test]
 fn focus_follows_declaration_order_and_input_finds_cells() {
     let mut harness = flag(|_| {
         grid()

@@ -284,14 +284,16 @@ fn a_harness_rejects_an_undeclared_window() {
 struct At(Vec<Rect>);
 
 impl Layout for At {
-    fn measure(&self, width: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, width: f32, children: &mut Measure) -> Vector2 {
         for index in 0..children.len() {
             children.measure(index, width);
         }
         Vector2::new(240.0, 100.0)
     }
 
-    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
         for (index, rect) in self.0.iter().enumerate() {
             children.place(index, *rect);
         }

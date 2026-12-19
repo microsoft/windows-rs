@@ -31,14 +31,16 @@ struct Board {
 }
 
 impl Layout for Board {
-    fn measure(&self, _: f32, children: &mut Measure) -> Vector2 {
+    type Child = ();
+
+    fn measure(&mut self, _: f32, children: &mut Measure) -> Vector2 {
         for index in 0..children.len() {
             children.measure(index, f32::INFINITY);
         }
         self.size
     }
 
-    fn arrange(&self, _: Vector2, children: &mut Arrange) {
+    fn arrange(&mut self, _: Vector2, children: &mut Arrange) {
         let left = (self.size.x - BOARD_W * self.scale) / 2.0;
         let now = children.now();
         for (index, &(place, motion)) in self.positions.iter().enumerate() {
