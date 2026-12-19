@@ -224,6 +224,8 @@ pub(crate) struct FieldState {
     pub styles: FieldStyles,
     /// The change between the styles painted in successive frames.
     pub fade: Cell<Fade>,
+    /// The declared colors and fills for ranges of the text.
+    pub runs: Option<RunBuilder>,
     pub on_change: Option<Callback<Rope>>,
     pub on_select: Option<Callback<TextSelection>>,
     /// The selection last reported to `on_select`.
@@ -351,6 +353,7 @@ impl FieldState {
             style: FieldStyle::of(&Metrics::STANDARD, FieldChrome::default().padding),
             styles: FieldStyles::default(),
             fade: Cell::default(),
+            runs: None,
             on_change: None,
             on_select: None,
             reported: TextSelection::default(),
@@ -388,6 +391,7 @@ impl FieldState {
             style: _,
             styles: _,
             fade: _,
+            runs: _,
             on_change: _,
             on_select: _,
             reported,
@@ -554,6 +558,7 @@ impl FieldState {
             wrap,
             session,
             chrome,
+            runs,
         } = data;
         self.adopt(session, multiline, password);
         let chrome = chrome.map_or_else(FieldChrome::default, |chrome| *chrome);
@@ -577,6 +582,7 @@ impl FieldState {
             Flow::Line,
             Vec::new(),
         );
+        self.runs = runs;
         self.on_change = on_change;
         self.on_select = on_select;
         if self.multiline != multiline || self.password != password {

@@ -831,6 +831,10 @@ impl<C: Component> Ui<C> {
             metrics: &self.theme.metrics,
             input: &window.input,
             text_system: &self.text_system,
+            component: self
+                .component
+                .as_ref()
+                .map(|component| component as &dyn Any),
             caret: window.blink.visible(),
             now: self.executor.now(),
             frame: window.frames,

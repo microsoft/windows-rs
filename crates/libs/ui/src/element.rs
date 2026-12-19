@@ -256,6 +256,43 @@ pub(crate) struct TextFieldData {
     pub session: Option<TextSession>,
     /// Boxed, since most declarations are stacks and labels that do not need the space.
     pub chrome: Option<Box<FieldChrome>>,
+    pub runs: Option<RunBuilder>,
+}
+
+/// Returns the runs for a range of a field's text.
+pub(crate) type RunBuilder = Builder<Range<usize>, Vec<TextRun>>;
+
+/// A color for a range of a text field's text, a fill behind it, or both, as a code view colors
+/// its syntax or marks search matches. Declared through [`TextField::runs`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TextRun {
+    /// UTF-8 byte offsets into the field's value.
+    pub range: Range<usize>,
+    pub color: Option<Color>,
+    pub background: Option<Color>,
+}
+
+impl TextRun {
+    /// A run over `range` that changes nothing until given a color or background.
+    pub fn new(range: Range<usize>) -> Self {
+        Self {
+            range,
+            color: None,
+            background: None,
+        }
+    }
+
+    /// Sets the color of the run's text.
+    pub fn color(mut self, color: impl Into<Color>) -> Self {
+        self.color = Some(color.into());
+        self
+    }
+
+    /// Sets the fill behind the run's text.
+    pub fn background(mut self, color: impl Into<Color>) -> Self {
+        self.background = Some(color.into());
+        self
+    }
 }
 
 /// A text field's declared appearance and the space between its edges and its text.
@@ -282,24 +319,25 @@ impl Default for FieldChrome {
     }
 }
 
-/// Builds content from the component that declared it and an argument known only during layout,
-/// such as a size or a row index. Created with [`ViewContext::builder`] and called by a building
-/// [`Layout`] through [`Arrange::build`].
-pub struct Builder<T>(Rc<dyn Fn(&dyn Any, T) -> Element>);
+/// Builds content, or another result `R`, from the component that declared it and an argument
+/// known only later, such as a size or a row index during layout or the range of text being
+/// painted. Created with [`ViewContext::builder`]; a building [`Layout`] calls it through
+/// [`Arrange::build`], and a text field calls its [`runs`](TextField::runs) as it paints.
+pub struct Builder<T, R = Element>(Rc<dyn Fn(&dyn Any, T) -> R>);
 
-impl<T> Clone for Builder<T> {
+impl<T, R> Clone for Builder<T, R> {
     fn clone(&self) -> Self {
         Self(Rc::clone(&self.0))
     }
 }
 
-impl<T> Builder<T> {
-    pub(crate) fn new(build: impl Fn(&dyn Any, T) -> Element + 'static) -> Self {
+impl<T, R> Builder<T, R> {
+    pub(crate) fn new(build: impl Fn(&dyn Any, T) -> R + 'static) -> Self {
         Self(Rc::new(build))
     }
 
-    /// Builds the content from the root component.
-    pub(crate) fn build(&self, root: &dyn Any, argument: T) -> Element {
+    /// Builds the result from the root component.
+    pub(crate) fn build(&self, root: &dyn Any, argument: T) -> R {
         (self.0)(root, argument)
     }
 }
@@ -1812,6 +1850,7 @@ pub fn text_input(value: impl Into<Rope>) -> TextField {
             wrap: true,
             session: None,
             chrome: None,
+            runs: None,
         },
     }
 }
@@ -1905,11 +1944,12 @@ impl TextField {
         self
     }
 
-    /// Whether a [`multiline`](Self::multiline) field wraps its lines to its width, which it does by default. Without
-    /// wrapping it is as wide as its longest line, and at least as wide as it is arranged; place
-    /// it in a [`scroll_view`] that scrolls [horizontally](ScrollView::horizontal) to keep its
-    /// caret in view. A single-line field does not wrap either way. The width covers only the
-    /// measured text, so it can grow as a large document finishes measuring.
+    /// Whether a [`multiline`](Self::multiline) field wraps its lines to its width, which it does
+    /// by default. Without wrapping it is as wide as its longest line, and at least as wide as it
+    /// is arranged; place it in a [`scroll_view`] that scrolls
+    /// [horizontally](ScrollView::horizontal) to keep its caret in view. A single-line field does
+    /// not wrap either way. The width covers only the measured text, so it can grow as a large
+    /// document finishes measuring.
     pub fn wrap(mut self, wrap: bool) -> Self {
         self.data.wrap = wrap;
         self
@@ -1932,6 +1972,23 @@ impl TextField {
     /// the field to that session's state; see [`TextSession`].
     pub fn session(mut self, session: &TextSession) -> Self {
         self.data.session = Some(session.clone());
+        self
+    }
+
+    /// Colors ranges of the text and fills behind them, as a code view colors its syntax or marks
+    /// search matches. Make `runs` with [`ViewContext::builder`], so it reads the component's
+    /// state, as list rows do.
+    ///
+    /// Each time the field paints, `runs` is called once with the range of the value it shows,
+    /// in UTF-8 byte offsets, and returns runs in the same offsets, in any order. Only the
+    /// visible paragraphs are asked for, so a large document's cost follows the view. Later runs
+    /// win where they overlap. Ranges past the text are cut at its end, and offsets inside a
+    /// character move to its start. Selected text is drawn in the selection colors over the
+    /// runs, and a composition in progress keeps the field's text color. A
+    /// [`password`](Self::password) field ignores runs, which could show where its characters
+    /// differ.
+    pub fn runs(mut self, runs: Builder<Range<usize>, Vec<TextRun>>) -> Self {
+        self.data.runs = Some(runs);
         self
     }
 }

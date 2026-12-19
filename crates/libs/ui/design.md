@@ -210,8 +210,11 @@ Each question about how something should work goes through these steps:
   painter with the same fades, so fields fade between states; frames of the stock fields in
   light, dark, and compact themes were compared byte for byte before and after. Library code is
   21,487 lines, from 21,379 (chrome builders, `FieldStyles`, two padding roles); the `size_of`
-  guards are unchanged. Next: color and highlight runs, then a code view sample and the 10 MB
-  measurements.
+  guards are unchanged. 6c adds color and highlight runs: `TextField::runs` takes a `Builder`
+  that the field calls once per paint with the model range of its visible paragraphs, so a large
+  document pays only for what it shows. `Builder` is generic in its result for this. Library
+  code is 21,613 lines (`TextRun`, run painting, `Projection::covering`); the `size_of` guards
+  are unchanged. Next: a code view sample and the 10 MB measurements.
 
 ## Decisions
 
@@ -253,6 +256,9 @@ item in rustdoc.
 | Field padding is two `Metric` roles (`FieldPaddingX`, `FieldPaddingY`), separate from control padding as in WinUI | A style needs fields padded like buttons |
 | Disabled beats focused in a field's chrome; a focused field ignores hover | WinUI shows a focused disabled field differently |
 | `text_field`'s control-height minimum is a frame `min_height`, so it holds against a smaller fixed height, as WinUI's `MinHeight` does | Apps size stock fields below the control height and forget `min_height(0.0)` |
+| A field's color and highlight runs are a paint-time query (`TextField::runs`, a `Builder` over the visible model range), not a declared list, so the view does not rebuild runs for text it does not show | A run source needs to know about scrolling or layout beyond the asked range |
+| Runs change color and fill only, never font, weight, or size, so they do not reshape; later runs win; the selection draws over them; a password field ignores them | A code view needs bold or italic tokens; those would be spans that reshape |
+| UIA text ranges report no run attributes (foreground, background) | A screen reader user needs syntax or highlight colors read out |
 | Painter chrome geometry is fixed: focus ring, a field's bottom stroke thickness (2 while focused), list selection pill, scrollbar | A style needs another indicator or scrollbar; prefer a hook over more tokens |
 | Font sizes are four `Metric` roles from the WinUI type ramp; weight stays per span | A style needs a weight per step, or apps need the other ramp steps |
 | List row heights take a `Metric`; samples use `ControlHeight` | A style needs rows taller or shorter than its controls |

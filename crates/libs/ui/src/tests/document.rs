@@ -1554,6 +1554,19 @@ fn projections_map_offsets_across_compositions_and_masks() {
     assert_eq!(composing.show(4), Shown::new(6));
     assert_eq!(composing.caret(5), Shown::new(2));
     assert_eq!(composing.committed(Shown::new(3)), 3);
+    // Displayed text covers the model text it shows, and composed text the selection it replaces.
+    let covering = |start, end| composing.covering(Shown::new(start)..Shown::new(end));
+    assert_eq!(covering(0, 6), 0..4);
+    assert_eq!(covering(0, 1), 0..1);
+    assert_eq!(covering(2, 3), 1..2);
+    assert_eq!(covering(1, 4), 1..2);
+    assert_eq!(covering(4, 5), 2..3);
+    let inserting = Projection::Composing {
+        replaced: 1..1,
+        inserted: 3,
+        cursor: 0,
+    };
+    assert_eq!(inserting.covering(Shown::new(2)..Shown::new(5)), 1..2);
 
     // A mask is three bytes for each character, whatever its length.
     let masked = Projection::Masked(Rope::from("a\u{e9}\u{1F600}b"));

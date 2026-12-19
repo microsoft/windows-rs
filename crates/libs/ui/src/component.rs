@@ -165,12 +165,13 @@ impl<C: Component> ViewContext<C> {
         }
     }
 
-    /// Wraps `build` so that a [`Layout`] can call it during layout, when its argument is known,
-    /// with this component and this context. It must find the same component for as long as this
-    /// view is current, as [`child`](Self::child) does.
-    pub fn builder<T: 'static, F>(&self, build: F) -> Builder<T>
+    /// Wraps `build` so that a [`Layout`] can call it during layout, or a text field as it paints
+    /// its [`runs`](TextField::runs), when its argument is known, with this component and this
+    /// context. It must find the same component for as long as this view is current, as
+    /// [`child`](Self::child) does.
+    pub fn builder<T: 'static, R: 'static, F>(&self, build: F) -> Builder<T, R>
     where
-        F: Fn(&C, T, &Self) -> Element + 'static,
+        F: Fn(&C, T, &Self) -> R + 'static,
     {
         let context = self.share();
         Builder::new(move |root, argument| {

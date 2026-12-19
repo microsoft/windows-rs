@@ -104,6 +104,38 @@ impl Projection {
         self.show(range.start)..self.show(range.end)
     }
 
+    /// The displayed range of the text being composed.
+    pub fn composed(&self) -> Option<Range<usize>> {
+        match self {
+            Self::Composing {
+                replaced, inserted, ..
+            } => Some(replaced.start..replaced.start + inserted),
+            _ => None,
+        }
+    }
+
+    /// The smallest model range whose text includes everything displayed in `range`. Text a
+    /// composition shows stands for the selection it replaces.
+    pub fn covering(&self, range: Range<Shown>) -> Range<usize> {
+        match self {
+            Self::Composing {
+                replaced, inserted, ..
+            } => {
+                let hide = |offset: usize, inside: usize| {
+                    if offset <= replaced.start {
+                        offset
+                    } else if offset >= replaced.start + inserted {
+                        offset - inserted + replaced.len()
+                    } else {
+                        inside
+                    }
+                };
+                hide(range.start.0, replaced.start)..hide(range.end.0, replaced.end)
+            }
+            _ => self.committed(range.start)..self.committed(range.end),
+        }
+    }
+
     /// The displayed caret for the model's `caret`, which is in the composition while there is
     /// one.
     pub fn caret(&self, caret: usize) -> Shown {

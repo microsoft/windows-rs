@@ -71,8 +71,8 @@ pub use controls::{
 };
 pub use element::{
     Align, Builder, Drawing, Element, Frame, Framed, Image, Key, Label, Length, List, Modal, Popup,
-    Roving, ScrollView, Span, Stack, TextField, TreeItem, Window, column, drawing, icon, image,
-    label, modal, popup, popup_with, row, scroll_view, span, text_input, window, windows,
+    Roving, ScrollView, Span, Stack, TextField, TextRun, TreeItem, Window, column, drawing, icon,
+    image, label, modal, popup, popup_with, row, scroll_view, span, text_input, window, windows,
 };
 pub use file::{FileChoice, FileDialog};
 pub use image::{ImageSource, Stretch};

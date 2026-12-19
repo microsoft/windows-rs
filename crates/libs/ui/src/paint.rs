@@ -22,6 +22,8 @@ pub(crate) struct Painter<'a> {
     pub metrics: &'a Metrics,
     pub input: &'a Input,
     pub text_system: &'a TextSystem,
+    /// The root component, which a field's runs read. `None` once the application has ended.
+    pub component: Option<&'a dyn Any>,
     /// Whether the caret is in the shown half of its blink.
     pub caret: bool,
     pub now: Instant,
@@ -735,6 +737,7 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
         .visible(visible.top - origin.y, visible.bottom - origin.y)
         .map(|index| (document.paragraph(index), document.layout(index)))
         .collect();
+    let runs = field_runs(painter, field, &paragraphs);
 
     surface.clip(inner, &mut || {
         if field.text.is_empty() && field.composition.is_none() {
@@ -747,9 +750,14 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
             );
         }
 
-        for (paragraph, layout) in &paragraphs {
+        for ((paragraph, layout), runs) in paragraphs.iter().zip(&runs) {
             let origin = Vector2::new(origin.x, origin.y + paragraph.top);
-            surface.text(origin, layout, color, &[]);
+            for (range, fill) in &runs.fills {
+                for rect in layout.range_bounds(range.clone()) {
+                    surface.fill(rect.offset(origin.x, origin.y), 0.0, *fill);
+                }
+            }
+            surface.text(origin, layout, color, &runs.colors);
         }
 
         let selection = field.projection().show_range(field.selection());
@@ -789,4 +797,80 @@ fn paint_field(painter: &Painter, node: &Node, field: &FieldState) {
             );
         }
     });
+}
+
+/// A paragraph's declared runs, in offsets into its displayed text.
+#[derive(Default)]
+struct ParagraphRuns {
+    colors: Vec<(Range<usize>, Rgba)>,
+    fills: Vec<(Range<usize>, Rgba)>,
+}
+
+/// Asks a field's [`runs`](TextField::runs) for the text of the visible paragraphs and splits
+/// the answer among them. Each run maps to displayed text through the field's projection, so a
+/// composition shifts it with the text, and is cut to whole characters of each paragraph.
+fn field_runs(
+    painter: &Painter,
+    field: &FieldState,
+    paragraphs: &[(Paragraph, Rc<TextLine>)],
+) -> Vec<ParagraphRuns> {
+    let mut split: Vec<ParagraphRuns> = paragraphs
+        .iter()
+        .map(|_| ParagraphRuns::default())
+        .collect();
+    let (Some(runs), Some(component), Some(first), Some(last)) = (
+        &field.runs,
+        painter.component,
+        paragraphs.first(),
+        paragraphs.last(),
+    ) else {
+        return split;
+    };
+    if field.password {
+        return split;
+    }
+    let projection = field.projection();
+    let shown = Shown::new(first.0.start)..Shown::new(last.0.start + last.1.text().len());
+    let len = field.text.len();
+    let composed = projection.composed();
+    for run in runs.build(component, projection.covering(shown)) {
+        let range = run.range.start.min(len)..run.range.end.min(len);
+        if range.is_empty() {
+            continue;
+        }
+        let range = projection.show_range(range);
+        let range = range.start.get()..range.end.get();
+        // A run around the caret does not color the text being composed there.
+        let parts = match composed.clone() {
+            Some(composed) => [
+                range.start..range.end.min(composed.start),
+                range.start.max(composed.end)..range.end,
+            ],
+            None => [range, 0..0],
+        };
+        for range in parts.into_iter().filter(|range| !range.is_empty()) {
+            for ((paragraph, layout), split) in paragraphs.iter().zip(&mut split) {
+                let text = layout.text();
+                let start = range.start.max(paragraph.start) - paragraph.start;
+                let end = range.end.min(paragraph.start + text.len());
+                if end <= paragraph.start + start {
+                    continue;
+                }
+                let local = text.floor_char_boundary(start)
+                    ..text.floor_char_boundary(end - paragraph.start);
+                if local.is_empty() {
+                    continue;
+                }
+                if let Some(color) = run.color {
+                    split
+                        .colors
+                        .push((local.clone(), painter.palette.resolve(color)));
+                }
+                if let Some(fill) = run.background {
+                    split.fills.push((local, painter.palette.resolve(fill)));
+                }
+            }
+        }
+    }
+    split
 }

@@ -31,6 +31,7 @@ mod menu;
 mod panel;
 mod popup;
 mod rope;
+mod runs;
 mod scroll;
 mod scroll_access;
 mod session;
