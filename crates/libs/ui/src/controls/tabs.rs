@@ -76,7 +76,7 @@ impl From<Tabs> for Element {
                 .disabled(Style::new().foreground(Color::TextDisabled))
                 .child(label(text))
                 .child(underline);
-            pressable(tab, on_click).role(Role::Tab(selected))
+            pressable(tab, on_click).role(Role::Tab)
         });
         let stack = row()
             .spacing(4.0)

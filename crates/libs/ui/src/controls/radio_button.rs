@@ -44,7 +44,7 @@ impl From<RadioButton> for Element {
         };
         let stack = labeled(indicator, value.text, value.on_select)
             .selected(value.selected)
-            .role(Role::RadioButton(value.selected));
+            .role(Role::RadioButton);
         value.frame.apply(stack)
     }
 }

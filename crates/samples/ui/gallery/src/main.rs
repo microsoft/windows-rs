@@ -696,13 +696,14 @@ impl Component for Chart {
                 ChartMessage::Select(index - start)
             });
             scrubber = scrubber
-                .role(Role::Slider(RangeValue {
+                .role(Role::Slider)
+                .range(RangeValue {
                     value: selected as f64,
                     min: 0.0,
                     max: last as f64,
                     small_change: 1.0,
                     large_change: 10.0,
-                }))
+                })
                 .on_drag(pick)
                 .on_set_value(cx.callback(move |to: f64| {
                     ChartMessage::Select((to.round().max(0.0) as usize).min(last))
@@ -951,7 +952,7 @@ impl From<Chip> for Element {
             stack = stack.on_click(callback);
         }
         // Assistive technology reads a chip as a check box, so it can tell whether it is selected.
-        let stack = stack.role(Role::CheckBox(value.selected));
+        let stack = stack.role(Role::CheckBox).toggled(value.selected);
         value.frame.apply(stack.child(label(value.text)))
     }
 }

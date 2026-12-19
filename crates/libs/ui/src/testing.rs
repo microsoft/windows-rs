@@ -866,10 +866,24 @@ impl Query {
         })
     }
 
-    /// Elements with exactly this role and state, such as `Role::CheckBox(true)`.
+    /// Elements with this role, such as `Role::CheckBox`.
     pub fn role(role: Role) -> Self {
         Self::element(format!("role {role:?}"), move |element| {
             element.role == Some(role)
+        })
+    }
+
+    /// Items of a set, such as tabs and list rows, that are selected or not.
+    pub fn selected(selected: bool) -> Self {
+        Self::element(format!("selected {selected}"), move |element| {
+            element.selected == Some(selected)
+        })
+    }
+
+    /// Elements that toggle and are in this state.
+    pub fn toggled(toggle: Toggle) -> Self {
+        Self::element(format!("{toggle:?}"), move |element| {
+            element.toggle == Some(toggle)
         })
     }
 
@@ -941,6 +955,9 @@ pub struct Found {
     enabled: bool,
     focused: bool,
     expanded: Option<bool>,
+    toggle: Option<Toggle>,
+    selected: Option<bool>,
+    range: Option<RangeValue>,
     value: Option<String>,
     text: Option<String>,
     selection: Option<Range<usize>>,
@@ -958,13 +975,16 @@ impl Found {
             enabled: node.enabled,
             focused: focus == Some(node.id),
             expanded: node.expanded,
+            toggle: node.toggle,
+            selected: node.selected,
+            range: node.range,
             value: node.value.clone(),
             text: node.text.as_ref().map(|text| text.text.to_string()),
             selection: node.text.as_ref().map(|text| text.selection.clone()),
         }
     }
 
-    /// What the element is, with its state, such as whether a check box is checked.
+    /// What the element is.
     pub fn role(&self) -> Option<Role> {
         self.role
     }
@@ -1000,6 +1020,16 @@ impl Found {
         self.expanded
     }
 
+    /// Whether the element is checked, for elements that toggle.
+    pub fn toggled(&self) -> Option<Toggle> {
+        self.toggle
+    }
+
+    /// Whether the element is selected, for items of a set such as tabs and list rows.
+    pub fn selected(&self) -> Option<bool> {
+        self.selected
+    }
+
     /// The chosen item of a combo box.
     pub fn value(&self) -> Option<&str> {
         self.value.as_deref()
@@ -1018,12 +1048,7 @@ impl Found {
 
     /// The value of a slider, spinner, or progress bar.
     pub fn range(&self) -> Option<RangeValue> {
-        match self.role? {
-            Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(Some(range)) => {
-                Some(range)
-            }
-            _ => None,
-        }
+        self.range
     }
 }
 
@@ -1042,6 +1067,12 @@ impl fmt::Debug for Found {
         }
         if let Some(value) = &self.value {
             write!(f, " value {value:?}")?;
+        }
+        if let Some(toggle) = self.toggle {
+            write!(f, " {toggle:?}")?;
+        }
+        if self.selected == Some(true) {
+            f.write_str(" selected")?;
         }
         if !self.enabled {
             f.write_str(" disabled")?;

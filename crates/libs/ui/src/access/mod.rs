@@ -22,36 +22,54 @@ pub struct RangeValue {
     pub large_change: f64,
 }
 
-/// What an element is to assistive technology such as screen readers, with its state. Set with
-/// [`Framed::role`].
+/// Whether a check box, toggle switch, or checkable menu item is checked, for assistive
+/// technology. Set with [`Framed::toggled`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toggle {
+    Off,
+    On,
+    /// Neither checked nor unchecked, such as a check box for a set whose items are partly
+    /// checked.
+    Indeterminate,
+}
+
+impl From<bool> for Toggle {
+    fn from(on: bool) -> Self {
+        if on { Self::On } else { Self::Off }
+    }
+}
+
+/// What an element is to assistive technology such as screen readers. Set with
+/// [`Framed::role`]. Its state is declared apart from it: [`Framed::toggled`],
+/// [`Framed::selected`], [`Framed::range`], [`Framed::expanded`], and [`Framed::value`], and
+/// assistive technology is offered the actions each state implies.
 ///
 /// Without a role, an element that responds to clicks is a button, a label is text, a text field
 /// is an edit box, a list is a list of items, and other elements are not exposed themselves,
 /// only what is inside them.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Role {
     Button,
-    /// A check box, and whether it is checked.
-    CheckBox(bool),
-    /// A radio button, and whether it is selected.
-    RadioButton(bool),
-    /// A toggle switch, and whether it is on.
-    Switch(bool),
-    Slider(RangeValue),
+    CheckBox,
+    RadioButton,
+    /// A toggle switch.
+    Switch,
+    Slider,
     /// A numeric value stepped up and down, such as a number box: a text field with spin
     /// buttons. Assistive technology sets the value with [`Framed::on_set_value`]. Its
     /// elements stay exposed, so the field it is edited with is its child.
-    Spinner(RangeValue),
-    /// A progress bar, with no value while it shows work underway without how much is done.
-    ProgressBar(Option<RangeValue>),
-    /// A tab, and whether it is selected.
-    Tab(bool),
+    Spinner,
+    /// A progress bar, with no [`range`](Framed::range) while it shows work underway without
+    /// how much is done.
+    ProgressBar,
+    Tab,
     /// A set of tabs.
     TabList,
     List,
-    /// An item in a list, and whether it is selected.
-    ListItem(bool),
+    /// An item in a list. The rows of a [`List`](crate::List) have this role, and are selected
+    /// as the list declares.
+    ListItem,
     Text,
     Edit,
     /// A named group of elements.
@@ -75,8 +93,8 @@ pub enum Role {
     MenuBar,
     /// An open menu of commands.
     Menu,
-    /// A command in a menu, and whether it is checked if it can be.
-    MenuItem(Option<bool>),
+    /// A command in a menu, checkable if it is [`toggled`](Framed::toggled).
+    MenuItem,
     /// A line between groups of elements, such as menu items.
     Separator,
     /// A list whose rows have cells in columns under a header, such as a [`table`](crate::table).
@@ -87,8 +105,8 @@ pub enum Role {
     Header,
     /// The header of a table column, in the table's [`Header`](Self::Header).
     ColumnHeader,
-    /// A row of a table, and whether it is selected.
-    TableRow(bool),
+    /// A row of a table.
+    TableRow,
     /// A cell of a table row. Its column is its position among the row's cells.
     Cell,
 }
@@ -99,15 +117,15 @@ impl Role {
         matches!(
             self,
             Self::Button
-                | Self::CheckBox(_)
-                | Self::RadioButton(_)
-                | Self::Switch(_)
-                | Self::Tab(_)
-                | Self::ListItem(_)
+                | Self::CheckBox
+                | Self::RadioButton
+                | Self::Switch
+                | Self::Tab
+                | Self::ListItem
                 | Self::Link
-                | Self::MenuItem(_)
+                | Self::MenuItem
                 | Self::ColumnHeader
-                | Self::TableRow(_)
+                | Self::TableRow
                 | Self::Cell
         )
     }
@@ -118,7 +136,7 @@ impl Role {
             self,
             Self::TabList
                 | Self::List
-                | Self::ListItem(_)
+                | Self::ListItem
                 | Self::Group
                 | Self::Status
                 | Self::ComboBox
@@ -128,9 +146,9 @@ impl Role {
                 | Self::Menu
                 | Self::Table
                 | Self::Header
-                | Self::TableRow(_)
+                | Self::TableRow
                 | Self::Cell
-                | Self::Spinner(_)
+                | Self::Spinner
         )
     }
 }
@@ -153,6 +171,9 @@ pub(crate) struct Access {
     pub on_set_value: Option<Callback<f64>>,
     pub on_set_width: Option<Callback<f32>>,
     pub expanded: Option<bool>,
+    pub toggle: Option<Toggle>,
+    pub selected: Option<bool>,
+    pub range: Option<RangeValue>,
     pub value: Option<String>,
     pub live: Option<Politeness>,
 }
@@ -167,6 +188,9 @@ impl Access {
                 on_set_value: over.on_set_value.or(under.on_set_value),
                 on_set_width: over.on_set_width.or(under.on_set_width),
                 expanded: over.expanded.or(under.expanded),
+                toggle: over.toggle.or(under.toggle),
+                selected: over.selected.or(under.selected),
+                range: over.range.or(under.range),
                 value: over.value.or(under.value),
                 live: over.live.or(under.live),
             })),
@@ -274,6 +298,13 @@ pub(crate) struct AccessNode {
     pub text: Option<Box<AccessText>>,
     /// Whether what the element shows or hides is shown, for elements that expand.
     pub expanded: Option<bool>,
+    /// Whether the element is checked, for elements that toggle.
+    pub toggle: Option<Toggle>,
+    /// Whether the element is selected, for items of a set.
+    pub selected: Option<bool>,
+    /// The element's value in a range, for sliders, spinners, and progress bars that show how
+    /// much is done.
+    pub range: Option<RangeValue>,
     /// The chosen item of a combo box.
     pub value: Option<String>,
     /// How far a list or scroll view is scrolled.
@@ -323,6 +354,9 @@ impl AccessNode {
             resizable: false,
             text: None,
             expanded: None,
+            toggle: None,
+            selected: None,
+            range: None,
             value: None,
             scroll: None,
             position: None,
@@ -345,7 +379,7 @@ impl AccessNode {
 pub(crate) enum AccessEvent {
     Focus(NodeId),
     Name(NodeId),
-    /// The role's state changed: checked, selected, or value.
+    /// Whether the element is checked or selected, or its value in a range, changed.
     State(NodeId),
     Enabled(NodeId),
     /// The element's children were added, removed, or reordered.
@@ -421,12 +455,10 @@ impl AccessTree {
         // A focused list reports focus on its selected row, which the arrow keys move, as
         // WinUI's ListView does.
         if let Some(&list) = tree.focus.and_then(|id| tree.index.get(&id))
-            && let Some(&row) = tree.nodes[list].children.iter().find(|&&child| {
-                matches!(
-                    tree.nodes[child].role,
-                    Some(Role::ListItem(true) | Role::TableRow(true))
-                )
-            })
+            && let Some(&row) = tree.nodes[list]
+                .children
+                .iter()
+                .find(|&&child| tree.nodes[child].selected == Some(true))
         {
             tree.focus_list = tree.focus;
             tree.focus = Some(tree.nodes[row].id);
@@ -554,9 +586,7 @@ impl AccessTree {
             {
                 None
             }
-            Some(Role::ListItem(selected)) if parent_role == Some(Role::Table) => {
-                Some(Role::TableRow(selected))
-            }
+            Some(Role::ListItem) if parent_role == Some(Role::Table) => Some(Role::TableRow),
             role => role,
         }
     }
@@ -574,7 +604,7 @@ impl AccessTree {
     ) -> usize {
         // A cell's column is its position among the cells of its row.
         let cell = match (role, self.nodes[parent].role) {
-            (Role::Cell, Some(Role::TableRow(_))) => {
+            (Role::Cell, Some(Role::TableRow)) => {
                 let row = &self.nodes[parent];
                 let column = row
                     .children
@@ -629,6 +659,12 @@ impl AccessTree {
                     Hint::Anchor(open) => Some(open),
                     _ => tree.and_then(|item| item.expanded),
                 }),
+            toggle: access.and_then(|access| access.toggle),
+            selected: match hint {
+                Hint::Row { selected, .. } => Some(selected),
+                _ => access.and_then(|access| access.selected),
+            },
+            range: access.and_then(|access| access.range),
             value: access.and_then(|access| access.value.clone()),
             live: access.and_then(|access| access.live),
             scroll: scroll(node),
@@ -736,7 +772,7 @@ impl AccessTree {
             let node = &self.nodes[index];
             match node.role {
                 Some(Role::ColumnHeader) => headers.push(node.id),
-                Some(Role::TableRow(_)) => {}
+                Some(Role::TableRow) => {}
                 _ => stack.extend(node.children.iter().rev()),
             }
         }
@@ -750,7 +786,7 @@ impl AccessTree {
             .children
             .iter()
             .map(|&index| &self.nodes[index])
-            .filter(|node| matches!(node.role, Some(Role::TableRow(_))))
+            .filter(|node| node.role == Some(Role::TableRow))
             .flat_map(|node| &node.children)
             .map(|&index| &self.nodes[index])
             .find(|node| node.cell == Some((row, column)))
@@ -802,7 +838,8 @@ impl AccessTree {
                 // selected in this frame only if its list's selected row was another. Scrolling
                 // back to a selected row, or moving it by changing rows above it, builds it again
                 // without selecting it.
-                if let Some(Role::ListItem(true) | Role::TableRow(true)) = node.role
+                if node.selected == Some(true)
+                    && matches!(node.role, Some(Role::ListItem | Role::TableRow))
                     && let Some(list) = node.parent.map(|parent| &self.nodes[parent])
                     && old
                         .get(list.id)
@@ -827,7 +864,9 @@ impl AccessTree {
             if node.live.is_some() && (node.name != before.name || before.live.is_none()) {
                 events.push(AccessEvent::Live(node.id));
             }
-            if node.role != before.role {
+            if (node.toggle, node.selected, node.range)
+                != (before.toggle, before.selected, before.range)
+            {
                 events.push(AccessEvent::State(node.id));
             }
             if node.enabled != before.enabled {
@@ -891,8 +930,8 @@ fn role(node: &Node, hint: Hint) -> Option<Role> {
     if let Some(role) = access.and_then(|access| access.role) {
         return Some(role);
     }
-    if let Hint::Row { selected, .. } = hint {
-        return Some(Role::ListItem(selected));
+    if let Hint::Row { .. } = hint {
+        return Some(Role::ListItem);
     }
     match &node.kind {
         _ if node.is_interactive() && node.takes_focus() => Some(Role::Button),

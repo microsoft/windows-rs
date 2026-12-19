@@ -15,6 +15,13 @@ fn focused_role<C: Component>(harness: &Harness<C>) -> Option<Role> {
     harness.focused().expect("nothing is focused").role()
 }
 
+/// Whether the focused element is a selected list row.
+#[track_caller]
+fn focused_selected_row<C: Component>(harness: &Harness<C>) -> bool {
+    let focused = harness.focused().expect("nothing is focused");
+    (focused.role(), focused.selected()) == (Some(Role::ListItem), Some(true))
+}
+
 /// The automation id of the focused element.
 #[track_caller]
 fn focused_id<C: Component>(harness: &Harness<C>) -> Option<String> {
@@ -260,7 +267,8 @@ fn disabled_containers_disable_everything_inside() {
     assert!(log.is_empty(), "{log:?}");
 
     // The disabled list still scrolls.
-    let first = || Query::name("Row 0").and(Query::role(Role::ListItem(false)));
+    let first =
+        || Query::name("Row 0").and(Query::role(Role::ListItem).and(Query::selected(false)));
     let top = harness.find(first()).bounds().top;
     harness.wheel(Query::role(Role::List), -1.0);
     let row = harness.try_find(first());
@@ -614,7 +622,7 @@ fn side_popups_take_no_arrow_keys_and_tree_lists_leave_ctrl_arrows_alone() {
 
     // A tree list leaves Ctrl+Left and Ctrl+Right to outer bindings and scrolling.
     harness.key(VirtualKey::Tab);
-    assert_eq!(focused_role(&harness), Some(Role::ListItem(true)));
+    assert!(focused_selected_row(&harness));
     assert_eq!(press(&mut harness, ctrl(VirtualKey::Left)), ["outer"]);
     assert_eq!(press(&mut harness, VirtualKey::Right.into()), ["expand"]);
 }
@@ -718,7 +726,7 @@ fn default_key_handlers_follow_bindings_from_focus_outward() {
     // A tree's keys are the list's defaults: an outer binding takes Right, and Left collapses
     // the row before the column's default sees it.
     harness.key(VirtualKey::Tab);
-    assert_eq!(focused_role(&harness), Some(Role::ListItem(true)));
+    assert!(focused_selected_row(&harness));
     assert_eq!(press(&mut harness, VirtualKey::Right.into()), ["bound"]);
     assert_eq!(press(&mut harness, VirtualKey::Left.into()), ["expand"]);
 
@@ -834,7 +842,7 @@ fn an_elements_own_keys_come_before_outer_defaults() {
     assert_eq!(focused(&harness), "H");
     assert_eq!(press(&mut harness, VirtualKey::Down), ["outer Down"]);
     harness.key(VirtualKey::Tab);
-    assert_eq!(focused_role(&harness), Some(Role::ListItem(true)));
+    assert!(focused_selected_row(&harness));
     assert_eq!(focused(&harness), "0");
     assert_eq!(press(&mut harness, VirtualKey::Down), ["select 1"]);
     assert_eq!(press(&mut harness, VirtualKey::Enter), ["invoke 1"]);
@@ -1490,4 +1498,54 @@ fn a_stack_is_selected_only_if_its_last_declaration_says_so() {
     assert_eq!(focused(&harness), "Before");
     harness.key(VirtualKey::Tab);
     assert_eq!(focused(&harness), "C");
+}
+
+/// A set of options declared by the application, one of them selected.
+struct Options(usize);
+
+impl Component for Options {
+    type Message = usize;
+
+    fn update(&mut self, selected: usize, _: &mut Context<Self>) {
+        self.0 = selected;
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        let options = ["Small", "Medium", "Large"].into_iter().enumerate();
+        let options = options.map(|(index, name)| {
+            row()
+                .role(Role::RadioButton)
+                .selected(index == self.0)
+                .on_click(cx.message(index))
+                .child(label(name))
+        });
+        column()
+            .child(button("Before"))
+            .child(row().roving(Roving::Focus).children(options))
+            .into()
+    }
+}
+
+/// Selection is declared once: it is what assistive technology reads and where Tab enters the
+/// set.
+#[test]
+fn tab_enters_a_set_at_the_item_it_exposes_as_selected() {
+    let mut harness = Harness::new(Options(1));
+    let selected = |harness: &Harness<Options>| {
+        let selected = Query::role(Role::RadioButton).and(Query::selected(true));
+        let all = harness.find_all(&selected);
+        all.iter()
+            .map(|item| item.name().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(selected(&harness), ["Medium"]);
+    harness.focus(Query::name("Before"));
+    harness.key(VirtualKey::Tab);
+    assert_eq!(focused(&harness), "Medium");
+
+    harness.send(2);
+    assert_eq!(selected(&harness), ["Large"]);
+    harness.focus(Query::name("Before"));
+    harness.key(VirtualKey::Tab);
+    assert_eq!(focused(&harness), "Large");
 }

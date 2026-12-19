@@ -122,11 +122,11 @@ const GAP: f32 = 12.0;
 const SCROLLBAR: f32 = 12.0;
 
 fn is_row(found: &Found) -> bool {
-    matches!(found.role(), Some(Role::TableRow(_)))
+    matches!(found.role(), Some(Role::TableRow))
 }
 
 fn is_selected_row(found: &Found) -> bool {
-    found.role() == Some(Role::TableRow(true))
+    is_row(found) && found.selected() == Some(true)
 }
 
 /// The built rows, in order.
@@ -260,10 +260,7 @@ fn rows_reorder_under_a_scrolled_viewport_and_keep_the_selection() {
     // Keyboard navigation continues from the item's new row and reveals it.
     harness.key(VirtualKey::Down);
     assert_eq!(harness.component().selected, Some(next[row + 1]));
-    assert_eq!(
-        harness.find(row_of(next[row + 1])).role(),
-        Some(Role::TableRow(true))
-    );
+    assert_eq!(harness.find(row_of(next[row + 1])).selected(), Some(true));
 }
 
 #[test]
@@ -369,7 +366,10 @@ fn rows_hold_a_cell_for_each_column_under_a_header() {
     let rows = table_rows(&harness);
     assert!(!rows.is_empty() && rows.len() < 100);
     for (index, row) in rows.iter().enumerate() {
-        assert_eq!(row.role(), Some(Role::TableRow(index == 2)));
+        assert_eq!(
+            (row.role(), row.selected()),
+            (Some(Role::TableRow), Some(index == 2))
+        );
         let cells = cells(&harness, row);
         assert_eq!(cells.len(), 3);
         for cell in &cells {

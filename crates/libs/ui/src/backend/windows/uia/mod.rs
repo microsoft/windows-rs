@@ -289,32 +289,26 @@ fn raise(shared: &Arc<Shared>, events: Vec<AccessEvent>) {
                 }
                 AccessEvent::State(id) => {
                     let Some(node) = tree.get(id) else { continue };
-                    let (property, value) = match node.role {
-                        Some(Role::CheckBox(on) | Role::Switch(on) | Role::MenuItem(Some(on))) => {
-                            (UIA_ToggleToggleStatePropertyId, int(toggle_state(on)))
+                    // The snapshot does not say which state changed, so each declared state is
+                    // reported; clients ignore a property raised with its current value.
+                    if let Some(toggle) = node.toggle {
+                        let value = int(toggle_state(toggle));
+                        changed(provider(id), UIA_ToggleToggleStatePropertyId, value);
+                    }
+                    if let Some(selected) = node.selected {
+                        if selected {
+                            _ = UiaRaiseAutomationEvent(
+                                provider(id).as_raw(),
+                                UIA_SelectionItem_ElementSelectedEventId,
+                            );
                         }
-                        Some(
-                            Role::RadioButton(on)
-                            | Role::Tab(on)
-                            | Role::ListItem(on)
-                            | Role::TableRow(on),
-                        ) => {
-                            if on {
-                                _ = UiaRaiseAutomationEvent(
-                                    provider(id).as_raw(),
-                                    UIA_SelectionItem_ElementSelectedEventId,
-                                );
-                            }
-                            (UIA_SelectionItemIsSelectedPropertyId, boolean(on))
-                        }
-                        Some(
-                            Role::Slider(range)
-                            | Role::Spinner(range)
-                            | Role::ProgressBar(Some(range)),
-                        ) => (UIA_RangeValueValuePropertyId, double(range.value)),
-                        _ => continue,
-                    };
-                    changed(provider(id), property, value);
+                        let value = boolean(selected);
+                        changed(provider(id), UIA_SelectionItemIsSelectedPropertyId, value);
+                    }
+                    if let Some(range) = node.range {
+                        let value = double(range.value);
+                        changed(provider(id), UIA_RangeValueValuePropertyId, value);
+                    }
                 }
                 AccessEvent::Text(id) => {
                     // A text area's value is its whole text, so raising it per edit would
@@ -437,8 +431,12 @@ fn free(value: VARIANT) {
     }
 }
 
-fn toggle_state(on: bool) -> ToggleState {
-    if on { ToggleState_On } else { ToggleState_Off }
+fn toggle_state(toggle: Toggle) -> ToggleState {
+    match toggle {
+        Toggle::Off => ToggleState_Off,
+        Toggle::On => ToggleState_On,
+        Toggle::Indeterminate => ToggleState_Indeterminate,
+    }
 }
 
 /// Layout snaps edges to device pixels, so each edge is rounded to the pixel it lies on rather
@@ -593,12 +591,7 @@ impl Element {
     }
 
     fn range(&self) -> Result<RangeValue> {
-        match self.role()? {
-            Some(Role::Slider(range) | Role::Spinner(range) | Role::ProgressBar(Some(range))) => {
-                Ok(range)
-            }
-            _ => Err(Error::empty()),
-        }
+        self.with(|_, node| node.range)?.ok_or_else(Error::empty)
     }
 }
 
@@ -629,20 +622,34 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
     }
 
     fn GetPatternProvider(&self, pattern: PATTERNID) -> Result<IUnknown> {
-        let (role, text, value, expanded, scroll, invokable, cell, resizable) =
-            self.with(|_, node| {
-                let text = node.text.is_some();
-                (
-                    node.role,
-                    text,
-                    text || node.value.is_some(),
-                    node.expanded.is_some(),
-                    node.scroll.is_some(),
-                    node.invokable,
-                    node.cell.is_some(),
-                    node.resizable,
-                )
-            })?;
+        let (
+            role,
+            text,
+            value,
+            expanded,
+            scroll,
+            invokable,
+            cell,
+            resizable,
+            toggle,
+            selected,
+            range,
+        ) = self.with(|_, node| {
+            let text = node.text.is_some();
+            (
+                node.role,
+                text,
+                text || node.value.is_some(),
+                node.expanded.is_some(),
+                node.scroll.is_some(),
+                node.invokable,
+                node.cell.is_some(),
+                node.resizable,
+                node.toggle.is_some(),
+                node.selected.is_some(),
+                node.range.is_some(),
+            )
+        })?;
         if resizable && pattern == UIA_TransformPatternId {
             let transform: ITransformProvider =
                 Transform(Element::new(&self.shared, self.id)).into();
@@ -655,23 +662,16 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
             || text && pattern == UIA_TextPatternId
             || value && pattern == UIA_ValuePatternId
             || expanded && pattern == UIA_ExpandCollapsePatternId
+            || toggle && pattern == UIA_TogglePatternId
+            || selected && pattern == UIA_SelectionItemPatternId
+            || range && pattern == UIA_RangeValuePatternId
+            // A button that toggles is toggled rather than invoked, as WinUI's ToggleButton.
+            || !toggle
+                && pattern == UIA_InvokePatternId
+                && matches!(role, Some(Role::Button | Role::Link | Role::MenuItem))
             || matches!(
                 (role, pattern),
                 (
-                    Some(Role::Button | Role::Link | Role::MenuItem(None)),
-                    UIA_InvokePatternId
-                ) | (
-                    Some(Role::CheckBox(_) | Role::Switch(_) | Role::MenuItem(Some(_))),
-                    UIA_TogglePatternId
-                ) | (
-                    Some(Role::Slider(_) | Role::Spinner(_) | Role::ProgressBar(Some(_))),
-                    UIA_RangeValuePatternId
-                ) | (
-                    Some(
-                        Role::RadioButton(_) | Role::Tab(_) | Role::ListItem(_) | Role::TableRow(_)
-                    ),
-                    UIA_SelectionItemPatternId,
-                ) | (
                     Some(Role::List | Role::TabList | Role::ComboBox | Role::Table),
                     UIA_SelectionPatternId
                 ) | (Some(Role::Table), UIA_GridPatternId | UIA_TablePatternId)
@@ -727,15 +727,15 @@ impl IRawElementProviderSimple_Impl for Element_Impl {
 
 fn control_type(role: Option<Role>) -> i32 {
     match role {
-        Some(Role::CheckBox(_)) => UIA_CheckBoxControlTypeId,
-        Some(Role::RadioButton(_)) => UIA_RadioButtonControlTypeId,
-        Some(Role::Slider(_)) => UIA_SliderControlTypeId,
-        Some(Role::Spinner(_)) => UIA_SpinnerControlTypeId,
-        Some(Role::ProgressBar(_)) => UIA_ProgressBarControlTypeId,
-        Some(Role::Tab(_)) => UIA_TabItemControlTypeId,
+        Some(Role::CheckBox) => UIA_CheckBoxControlTypeId,
+        Some(Role::RadioButton) => UIA_RadioButtonControlTypeId,
+        Some(Role::Slider) => UIA_SliderControlTypeId,
+        Some(Role::Spinner) => UIA_SpinnerControlTypeId,
+        Some(Role::ProgressBar) => UIA_ProgressBarControlTypeId,
+        Some(Role::Tab) => UIA_TabItemControlTypeId,
         Some(Role::TabList) => UIA_TabControlTypeId,
         Some(Role::List) => UIA_ListControlTypeId,
-        Some(Role::ListItem(_)) => UIA_ListItemControlTypeId,
+        Some(Role::ListItem) => UIA_ListItemControlTypeId,
         Some(Role::Text) => UIA_TextControlTypeId,
         Some(Role::Edit) => UIA_EditControlTypeId,
         Some(Role::Group) => UIA_GroupControlTypeId,
@@ -750,15 +750,15 @@ fn control_type(role: Option<Role>) -> i32 {
         Some(Role::ScrollView) => UIA_PaneControlTypeId,
         Some(Role::MenuBar) => UIA_MenuBarControlTypeId,
         Some(Role::Menu) => UIA_MenuControlTypeId,
-        Some(Role::MenuItem(_)) => UIA_MenuItemControlTypeId,
+        Some(Role::MenuItem) => UIA_MenuItemControlTypeId,
         Some(Role::Separator) => UIA_SeparatorControlTypeId,
         // As WinUI and browsers expose a grid with selectable rows, and the cells in its rows.
         Some(Role::Table) => UIA_DataGridControlTypeId,
-        Some(Role::TableRow(_) | Role::Cell) => UIA_DataItemControlTypeId,
+        Some(Role::TableRow | Role::Cell) => UIA_DataItemControlTypeId,
         Some(Role::Header) => UIA_HeaderControlTypeId,
         Some(Role::ColumnHeader) => UIA_HeaderItemControlTypeId,
         // WinUI exposes a toggle switch as a button with the toggle pattern.
-        Some(Role::Button | Role::Switch(_)) => UIA_ButtonControlTypeId,
+        Some(Role::Button | Role::Switch) => UIA_ButtonControlTypeId,
         // Only the window has no role, and the window's own provider answers for it.
         None => UIA_PaneControlTypeId,
     }
@@ -840,21 +840,14 @@ impl IToggleProvider_Impl for Element_Impl {
     }
 
     fn ToggleState(&self) -> Result<ToggleState> {
-        match self.role()? {
-            Some(Role::CheckBox(on) | Role::Switch(on) | Role::MenuItem(Some(on))) => {
-                Ok(toggle_state(on))
-            }
-            _ => Err(Error::empty()),
-        }
+        let toggle = self.with(|_, node| node.toggle)?;
+        toggle.map(toggle_state).ok_or_else(Error::empty)
     }
 }
 
 impl IRangeValueProvider_Impl for Element_Impl {
     fn SetValue(&self, value: f64) -> HRESULT {
-        let range = self.with(|_, node| match node.role {
-            Some(Role::Slider(range) | Role::Spinner(range)) if node.settable => Some(range),
-            _ => None,
-        });
+        let range = self.with(|_, node| node.range.filter(|_| node.settable));
         match range {
             Ok(Some(range)) if (range.min..=range.max).contains(&value) => {
                 result(self.shared.act(self.id, Action::SetValue(value)))
@@ -947,12 +940,8 @@ impl ISelectionItemProvider_Impl for Element_Impl {
     }
 
     fn IsSelected(&self) -> Result<BOOL> {
-        match self.role()? {
-            Some(
-                Role::RadioButton(on) | Role::Tab(on) | Role::ListItem(on) | Role::TableRow(on),
-            ) => Ok(on.into()),
-            _ => Err(Error::empty()),
-        }
+        let selected = self.with(|_, node| node.selected)?;
+        selected.map(BOOL::from).ok_or_else(Error::empty)
     }
 
     fn SelectionContainer(&self) -> Result<IRawElementProviderSimple> {
@@ -972,17 +961,7 @@ impl ISelectionProvider_Impl for Element_Impl {
             node.children
                 .iter()
                 .map(|&index| &tree.nodes[index])
-                .filter(|item| {
-                    matches!(
-                        item.role,
-                        Some(
-                            Role::Tab(true)
-                                | Role::ListItem(true)
-                                | Role::TableRow(true)
-                                | Role::RadioButton(true)
-                        )
-                    )
-                })
+                .filter(|item| item.selected == Some(true))
                 .map(|item| item.id)
                 .collect()
         })?;

@@ -43,7 +43,8 @@ pub fn nav_pane<'a>(
                     .foreground(Color::TextSecondary),
             )
             .name(text)
-            .role(Role::ListItem(selected))
+            .role(Role::ListItem)
+            .selected(selected)
             .on_click(Callback::new(move |()| on_select.call(index)))
             .child(pill)
             .child(icon(glyph))

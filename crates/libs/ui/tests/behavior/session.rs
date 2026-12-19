@@ -453,7 +453,7 @@ impl Component for Rows {
 /// The list's row, which the field fills.
 fn list_row() -> Query {
     Query::matching("the row", |found| {
-        matches!(found.role(), Some(Role::ListItem(_)))
+        matches!(found.role(), Some(Role::ListItem))
     })
 }
 

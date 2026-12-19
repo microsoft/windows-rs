@@ -106,7 +106,8 @@ impl Component for NumberBox {
         let field = row()
             .spacing(2.0)
             .align(Align::Center)
-            .role(Role::Spinner(range))
+            .role(Role::Spinner)
+            .range(range)
             .name(self.header.clone())
             .on_set_value(cx.callback(NumberBoxMessage::Set))
             .on_focus(cx.callback(NumberBoxMessage::Focus))
@@ -142,7 +143,7 @@ mod tests {
     }
 
     fn spinner() -> Query {
-        Query::matching("a spinner", |e| matches!(e.role(), Some(Role::Spinner(_))))
+        Query::matching("a spinner", |e| matches!(e.role(), Some(Role::Spinner)))
     }
 
     fn value(harness: &Harness<NumberBox>) -> f64 {

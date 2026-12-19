@@ -142,13 +142,14 @@ impl From<Slider> for Element {
                 Color::ControlStrongStroke,
                 Color::ControlStrongStrokeDisabled,
             ))
-            .role(Role::Slider(RangeValue {
+            .role(Role::Slider)
+            .range(RangeValue {
                 value: current,
                 min,
                 max,
                 small_change: small,
                 large_change: large,
-            }))
+            })
             .on_set_value(Callback::new({
                 let set = set.clone();
                 move |to| set(to)

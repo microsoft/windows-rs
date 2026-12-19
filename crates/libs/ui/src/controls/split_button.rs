@@ -117,7 +117,8 @@ impl From<ToggleSplitButton> for Element {
             .on_change
             .map(|callback| Callback::new(move |()| callback.call(!checked)));
         let primary = pressable(primary(value.icon, &value.text, checked), on_click)
-            .role(Role::Switch(checked));
+            .role(Role::Switch)
+            .toggled(checked);
         value
             .frame
             .apply(split(primary, value.text, checked, value.items))

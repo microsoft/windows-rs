@@ -167,9 +167,7 @@ impl From<MenuBar> for Element {
                     .min_height(Metric::ControlHeight),
             )
             .child(label(title.clone()));
-            let anchor = pressable(anchor, None)
-                .role(Role::MenuItem(None))
-                .name(title);
+            let anchor = pressable(anchor, None).role(Role::MenuItem).name(title);
             let anchor = frame.apply(anchor);
             Self::from(popup_with(anchor, move || content(items)).on_key_press(title_keys))
         });
@@ -324,8 +322,11 @@ fn entry(mut item: MenuItem, indent: bool) -> Element {
     if item.submenu.is_some() {
         stack = stack.child(icon(CHEVRON_GLYPH).size(12.0).color(Color::TextSecondary));
     }
-    let stack = pressable(stack, item.on_click)
-        .role(Role::MenuItem(item.checked))
+    let mut stack = pressable(stack, item.on_click).role(Role::MenuItem);
+    if let Some(checked) = item.checked {
+        stack = stack.toggled(checked);
+    }
+    let stack = stack
         // Named by its text alone, not its shortcut.
         .name(item.text)
         // Below the item, a key tip would cover the next one.

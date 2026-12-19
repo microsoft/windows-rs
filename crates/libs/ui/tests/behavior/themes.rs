@@ -51,7 +51,7 @@ fn table_heights(harness: &Harness<Themed>) -> (f32, f32) {
     let header = harness.find(Query::role(Role::Header).inside(table.clone()));
     let rows = harness.find_all(
         &Query::matching("a table row", |found| {
-            matches!(found.role(), Some(Role::TableRow(_)))
+            matches!(found.role(), Some(Role::TableRow))
         })
         .inside(table),
     );

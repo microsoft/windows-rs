@@ -352,7 +352,7 @@ impl Component for TaskManager {
                 })
                 .hover(Style::new().fill(Color::SubtleFillHover))
                 .on_click(cx.callback(move |()| Message::Page(page)))
-                .role(Role::Tab(selected))
+                .role(Role::Tab)
                 .name(title)
                 .value(summary.clone())
                 .child(label(title).size(windows_ui::Metric::BodyLargeFontSize))
@@ -835,7 +835,7 @@ mod tests {
             tm.model.history.points.len() > points
         });
         assert_ne!(harness.component().model.selected_row(), before);
-        harness.click(Query::name("Details").and(Query::role(Role::MenuItem(None))));
+        harness.click(Query::name("Details").and(Query::role(Role::MenuItem)));
         assert_eq!(harness.component().inspectors[0].id, target);
     }
 }

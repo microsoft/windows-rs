@@ -58,7 +58,9 @@ impl From<ToggleSwitch> for Element {
         let on_click = value
             .on_change
             .map(|callback| Callback::new(move |()| callback.call(!on)));
-        let stack = labeled(track, value.text, on_click).role(Role::Switch(on));
+        let stack = labeled(track, value.text, on_click)
+            .role(Role::Switch)
+            .toggled(on);
         value.frame.apply(stack)
     }
 }

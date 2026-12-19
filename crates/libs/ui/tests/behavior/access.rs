@@ -143,17 +143,22 @@ fn roles_names_and_values_come_from_controls_and_content() {
     assert_eq!(harness.find(Query::id("open")).name(), "Open");
 
     let check = harness.find(Query::id("check"));
-    assert_eq!(check.role(), Some(Role::CheckBox(false)));
+    assert_eq!(
+        (check.role(), check.toggled()),
+        (Some(Role::CheckBox), Some(Toggle::Off))
+    );
     assert_eq!(check.name(), "Remember me");
-    let switch = harness.find(Query::id("switch")).role();
-    assert_eq!(switch, Some(Role::Switch(true)));
+    let switch = harness.find(Query::id("switch"));
+    assert_eq!(
+        (switch.role(), switch.toggled()),
+        (Some(Role::Switch), Some(Toggle::On))
+    );
 
     // A declared name replaces the content name.
     let volume = harness.find(Query::id("volume"));
     assert_eq!(volume.name(), "Volume");
-    let Some(Role::Slider(range)) = volume.role() else {
-        panic!("{:?}", volume.role());
-    };
+    assert_eq!(volume.role(), Some(Role::Slider));
+    let range = volume.range().unwrap();
     assert_eq!((range.value, range.min, range.max), (30.0, 0.0, 100.0));
 
     let status = harness.find(Query::id("status"));
@@ -165,11 +170,13 @@ fn roles_names_and_values_come_from_controls_and_content() {
     // List rows are items of the list, and their labels are their content.
     let rows = harness.find(Query::id("rows"));
     assert_eq!(rows.role(), Some(Role::List));
-    let item = |name: &str| (Some(Role::ListItem(false)), name.to_string());
+    let item = |name: &str| (Some(Role::ListItem), name.to_string());
     assert_eq!(
         children(&harness, Query::id("rows")),
         [item("Row 0"), item("Row 1"), item("Row 2")]
     );
+    let selected = Query::selected(false).inside(Query::id("rows"));
+    assert_eq!(harness.find_all(&selected).len(), 3);
 }
 
 #[test]
@@ -311,7 +318,7 @@ fn rows_of_stacks_are_named_by_their_text() {
         }
     }
     let harness = Harness::new(People).size(300.0, 300.0);
-    let row = harness.find(Query::role(Role::ListItem(false)));
+    let row = harness.find(Query::role(Role::ListItem).and(Query::selected(false)));
     assert_eq!(row.name(), "Alice 2 unread");
 }
 
@@ -320,12 +327,17 @@ fn rows_built_selected_stay_selected() {
     let mut harness = long(None);
     assert_eq!(focused_id(&harness).as_deref(), Some("rows"));
     let role = |harness: &Harness<Long>, name: &str| {
-        harness.try_find(Query::name(name)).map(|row| row.role())
+        harness
+            .try_find(Query::name(name))
+            .map(|row| (row.role(), row.selected()))
     };
 
     // End selects a row that is built only once the list scrolls to it.
     harness.key(VirtualKey::End);
-    assert_eq!(role(&harness, "Row 29"), Some(Some(Role::ListItem(true))));
+    assert_eq!(
+        role(&harness, "Row 29"),
+        Some((Some(Role::ListItem), Some(true)))
+    );
     assert_eq!(focused(&harness), "Row 29");
 
     // Scrolled away and back, the row is built again, still selected. Focus is on the list while
@@ -334,18 +346,27 @@ fn rows_built_selected_stay_selected() {
     assert_eq!(role(&harness, "Row 29"), None);
     assert_eq!(focused_id(&harness).as_deref(), Some("rows"));
     harness.wheel(Query::id("rows"), -10.0);
-    assert_eq!(role(&harness, "Row 29"), Some(Some(Role::ListItem(true))));
+    assert_eq!(
+        role(&harness, "Row 29"),
+        Some((Some(Role::ListItem), Some(true)))
+    );
     assert_eq!(focused(&harness), "Row 29");
 
     // Removing the rows above it moves it into view at another index, and it is still the
     // selected item.
     harness.wheel(Query::id("rows"), 10.0);
     harness.send(Rows::Drop(27));
-    assert_eq!(role(&harness, "Row 29"), Some(Some(Role::ListItem(true))));
+    assert_eq!(
+        role(&harness, "Row 29"),
+        Some((Some(Role::ListItem), Some(true)))
+    );
 
     // Another item at the same index is selected.
     harness.send(Rows::Shift);
-    assert_eq!(role(&harness, "Row 30"), Some(Some(Role::ListItem(true))));
+    assert_eq!(
+        role(&harness, "Row 30"),
+        Some((Some(Role::ListItem), Some(true)))
+    );
 }
 
 struct Links {
@@ -479,7 +500,8 @@ impl Component for Custom {
                     .id("rating")
                     .name("Rating")
                     .focusable(true)
-                    .role(Role::Slider(stars))
+                    .role(Role::Slider)
+                    .range(stars)
                     .on_set_value(cx.callback(Tweak::Stars))
                     .children((0..5).map(|_| icon('\u{E734}'))),
             )
@@ -487,13 +509,15 @@ impl Component for Custom {
                 row()
                     .id("count")
                     .name("Count")
-                    .role(Role::Spinner(stars))
+                    .role(Role::Spinner)
+                    .range(stars)
                     .child(text_field("4").id("count-text")),
             )
             .child(
                 row()
                     .id("pin")
-                    .role(Role::Switch(self.pinned))
+                    .role(Role::Switch)
+                    .toggled(self.pinned)
                     .on_click(cx.message(Tweak::Pin))
                     .child(label("Pin")),
             )
@@ -505,18 +529,18 @@ impl Component for Custom {
 #[test]
 fn application_controls_get_patterns_from_roles_and_hooks() {
     let mut harness = Harness::new(Custom::default()).size(300.0, 300.0);
-    let slider = |harness: &Harness<Custom>| match harness.find(Query::id("rating")).role() {
-        Some(Role::Slider(range)) => range,
-        role => panic!("{role:?}"),
-    };
+    let slider = |harness: &Harness<Custom>| harness.find(Query::id("rating")).range().unwrap();
     assert_eq!(harness.find(Query::id("rating")).name(), "Rating");
     assert_eq!(slider(&harness).max, 5.0);
     // A spinner shows the field it is edited with, as WinUI's NumberBox does.
     let fields = children(&harness, Query::id("count"));
     let field = harness.find(Query::id("count-text"));
     assert_eq!(fields, [(field.role(), field.name().to_string())]);
-    let pin = harness.find(Query::id("pin")).role();
-    assert_eq!(pin, Some(Role::Switch(false)));
+    let pin = harness.find(Query::id("pin"));
+    assert_eq!(
+        (pin.role(), pin.toggled()),
+        (Some(Role::Switch), Some(Toggle::Off))
+    );
     let details = harness.find(Query::id("details"));
     assert_eq!(
         (details.role(), details.expanded()),
@@ -535,8 +559,8 @@ fn application_controls_get_patterns_from_roles_and_hooks() {
     }
 
     assert_eq!(slider(&harness).value, 4.0);
-    let pin = harness.find(Query::id("pin")).role();
-    assert_eq!(pin, Some(Role::Switch(true)));
+    let pin = harness.find(Query::id("pin")).toggled();
+    assert_eq!(pin, Some(Toggle::On));
     assert_eq!(harness.find(Query::id("details")).expanded(), Some(true));
     harness.find(Query::id("more"));
 }

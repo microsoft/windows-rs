@@ -98,7 +98,6 @@ pub(crate) enum Behavior {
     Focusable(bool),
     Cursor(Cursor),
     Roving(Roving),
-    Selected,
 }
 
 /// A node's behaviors in declaration order. Most interactive nodes declare one, which is held
@@ -701,6 +700,29 @@ pub trait Framed: Sized {
         self
     }
 
+    /// Tells assistive technology whether the element is checked, such as a check box, and lets
+    /// it toggle the element by clicking it.
+    fn toggled(mut self, toggle: impl Into<Toggle>) -> Self {
+        self.frame().access.get_or_insert_default().toggle = Some(toggle.into());
+        self
+    }
+
+    /// Marks the element as an item of a set, such as a tab or radio button, and whether it is
+    /// the selected one. Assistive technology selects it by clicking it. Tab enters a stack with
+    /// [roving](Stack::roving) focus at its selected item, unless something inside already has
+    /// focus. The rows of a [`List`] are selected as the list declares.
+    fn selected(mut self, selected: bool) -> Self {
+        self.frame().access.get_or_insert_default().selected = Some(selected);
+        self
+    }
+
+    /// Tells assistive technology the element's value in a range, such as a slider's. Set it
+    /// with [`on_set_value`](Self::on_set_value).
+    fn range(mut self, range: RangeValue) -> Self {
+        self.frame().access.get_or_insert_default().range = Some(range);
+        self
+    }
+
     /// Tells assistive technology the element's value as text, such as the chosen item of a combo
     /// box. Assistive technology cannot change it.
     fn value(mut self, value: impl Into<String>) -> Self {
@@ -708,8 +730,8 @@ pub trait Framed: Sized {
         self
     }
 
-    /// Invokes `callback` when assistive technology sets the value of an element with a
-    /// [`Role::Slider`] or [`Role::Spinner`] role.
+    /// Invokes `callback` when assistive technology sets the element's value in its
+    /// [`range`](Self::range).
     fn on_set_value(mut self, callback: Callback<f64>) -> Self {
         self.frame().access.get_or_insert_default().on_set_value = Some(callback);
         self
@@ -948,17 +970,6 @@ impl Stack {
     /// focused element come first.
     pub fn roving(self, roving: Roving) -> Self {
         self.behave(Behavior::Roving(roving))
-    }
-
-    /// Marks the stack as the selected item of a set, such as the current tab. Tab enters a stack
-    /// with roving focus at its selected item, unless something inside already has focus.
-    pub fn selected(mut self, selected: bool) -> Self {
-        if selected {
-            self.behave(Behavior::Selected)
-        } else {
-            self.forget(&Behavior::Selected);
-            self
-        }
     }
 
     /// Appends a child.

@@ -245,15 +245,15 @@ fn menus_expose_their_items() {
     let items: Vec<_> = harness
         .find_all(&all.inside(Query::role(Role::Menu)))
         .iter()
-        .map(|item| (item.role(), item.name().to_string()))
+        .map(|item| (item.role(), item.name().to_string(), item.toggled()))
         .collect();
     assert_eq!(
         items,
         [
-            (Some(Role::MenuItem(None)), "Cut".to_string()),
-            (Some(Role::MenuItem(None)), "Copy".to_string()),
-            (Some(Role::Separator), String::new()),
-            (Some(Role::MenuItem(Some(true))), "Wrap".to_string()),
+            (Some(Role::MenuItem), "Cut".to_string(), None),
+            (Some(Role::MenuItem), "Copy".to_string(), None),
+            (Some(Role::Separator), String::new(), None),
+            (Some(Role::MenuItem), "Wrap".to_string(), Some(Toggle::On)),
         ]
     );
 }
@@ -715,16 +715,16 @@ fn menu_bars_expose_their_titles() {
     assert_eq!(
         titles,
         [
-            (Some(Role::MenuItem(None)), "File".into(), Some(true)),
+            (Some(Role::MenuItem), "File".into(), Some(true)),
             (Some(Role::Menu), String::new(), None),
-            (Some(Role::MenuItem(None)), "Edit".into(), Some(false)),
+            (Some(Role::MenuItem), "Edit".into(), Some(false)),
         ]
     );
     assert_eq!(
         items,
         [
-            (Some(Role::MenuItem(None)), "New".into(), None),
-            (Some(Role::MenuItem(None)), "Recent".into(), Some(false)),
+            (Some(Role::MenuItem), "New".into(), None),
+            (Some(Role::MenuItem), "Recent".into(), Some(false)),
         ]
     );
 }
@@ -775,17 +775,17 @@ fn context_requests_open_the_innermost_enabled_region() {
         clicks: Vec::new(),
     });
     harness.right_click(Query::name("Inner"));
-    harness.invoke(Query::role(Role::MenuItem(None)));
+    harness.invoke(Query::role(Role::MenuItem));
     harness.key(shift_f10());
-    harness.invoke(Query::role(Role::MenuItem(None)));
+    harness.invoke(Query::role(Role::MenuItem));
     harness.right_click(Query::name("Outer"));
-    harness.invoke(Query::role(Role::MenuItem(None)));
+    harness.invoke(Query::role(Role::MenuItem));
     assert_eq!(harness.component().clicks, ["inner", "inner", "outer"]);
 
     // A disabled region passes requests to the region around it.
     harness.send(None);
     harness.right_click(Query::name("Inner"));
-    harness.invoke(Query::role(Role::MenuItem(None)));
+    harness.invoke(Query::role(Role::MenuItem));
     assert_eq!(
         harness.component().clicks,
         ["inner", "inner", "outer", "outer"]

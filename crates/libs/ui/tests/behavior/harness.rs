@@ -245,7 +245,7 @@ fn a_harness_drives_the_window_it_is_told_to() {
     harness.click(Query::role(Role::ComboBox));
     assert!(
         harness
-            .try_find(Query::role(Role::ListItem(false)))
+            .try_find(Query::role(Role::ListItem).and(Query::selected(false)))
             .is_some()
     );
     harness.window(1usize);
@@ -254,7 +254,7 @@ fn a_harness_drives_the_window_it_is_told_to() {
     harness.window(0usize);
     assert!(
         harness
-            .try_find(Query::role(Role::ListItem(false)))
+            .try_find(Query::role(Role::ListItem).and(Query::selected(false)))
             .is_none()
     );
 

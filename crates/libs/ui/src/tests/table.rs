@@ -899,7 +899,7 @@ fn tree_rows_can_be_built_through_a_child_context() {
     let levels: Vec<_> = tree
         .nodes
         .iter()
-        .filter(|node| matches!(node.role, Some(Role::TableRow(_))))
+        .filter(|node| matches!(node.role, Some(Role::TableRow)))
         .map(|node| node.level)
         .collect();
     assert_eq!(levels, [Some(1), Some(2)]);

@@ -317,7 +317,11 @@ mod tests {
         harness.key(VirtualKey::Enter);
         assert!(
             harness
-                .find(Query::role(Role::ListItem(false)).and(Query::name("windows-ui")))
+                .find(
+                    Query::role(Role::ListItem)
+                        .and(Query::selected(false))
+                        .and(Query::name("windows-ui"))
+                )
                 .is_visible()
         );
         assert!(!harness.find(Query::name("Add project")).is_enabled());

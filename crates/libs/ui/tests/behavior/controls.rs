@@ -110,13 +110,21 @@ fn combo_box_lists_its_items_at_least_as_wide_as_itself() {
         Some(true)
     );
     // The list has 4 of padding around its items.
-    let red = harness.find(Query::role(Role::ListItem(true)).and(Query::name("Red")));
+    let red = harness.find(
+        Query::role(Role::ListItem)
+            .and(Query::selected(true))
+            .and(Query::name("Red")),
+    );
     let red = red.bounds();
     assert_eq!((red.left, red.top, red.right), (4.0, 40.0, 196.0));
     assert_eq!(focused(&harness), "Red");
 
     // Items are 32 high with 2 between.
-    let blue = harness.find(Query::role(Role::ListItem(false)).and(Query::name("Blue")));
+    let blue = harness.find(
+        Query::role(Role::ListItem)
+            .and(Query::selected(false))
+            .and(Query::name("Blue")),
+    );
     assert_eq!((blue.bounds().top, blue.bounds().bottom), (108.0, 140.0));
     harness.click(&blue);
     assert_eq!(harness.component().clicks, [32]);
@@ -197,7 +205,7 @@ fn sliders_step_by_keys_and_tabs_and_expanders_follow_their_state() {
     assert_eq!(focused(&harness), "Before");
     harness.key(VirtualKey::Tab);
     let slider = harness.focused().unwrap().role();
-    assert!(matches!(slider, Some(Role::Slider(_))), "{slider:?}");
+    assert!(matches!(slider, Some(Role::Slider)), "{slider:?}");
     for key in [
         VirtualKey::Right,
         VirtualKey::Up,
@@ -248,10 +256,11 @@ fn indeterminate_progress_has_no_value() {
             .into()
     });
     let bars = harness.find_all(&Query::matching("a progress bar", |element| {
-        matches!(element.role(), Some(Role::ProgressBar(_)))
+        matches!(element.role(), Some(Role::ProgressBar))
     }));
-    let roles: Vec<_> = bars.iter().map(Found::role).collect();
-    assert_eq!(roles, [Some(Role::ProgressBar(None))]);
+    // An indeterminate bar has no value.
+    let ranges: Vec<_> = bars.iter().map(Found::range).collect();
+    assert_eq!(ranges, [None]);
 }
 
 #[test]
@@ -335,11 +344,11 @@ fn split_buttons_run_their_primary_part_and_open_their_menu_from_the_chevron() {
     );
     assert_eq!(
         parts(&harness, "Notify"),
-        [(Some(Role::Switch(true)), "Notify".to_string()), chevron]
+        [(Some(Role::Switch), "Notify".to_string()), chevron]
     );
 
     harness.click(Query::role(Role::Button).and(Query::name("Save")));
-    harness.click(Query::role(Role::Switch(true)));
+    harness.click(Query::role(Role::Switch).and(Query::toggled(Toggle::On)));
     harness.click(Query::name("More options").inside(group("Save")));
     harness.click(Query::name("Save as"));
     assert_eq!(harness.component().log, ["save", "notify false", "as"]);

@@ -107,10 +107,13 @@ fn combo_boxes_expand_to_their_items() {
     let items: Vec<_> = fruit
         .children
         .iter()
-        .map(|&index| (tree.nodes[index].name.as_str(), tree.nodes[index].role))
+        .map(|&index| {
+            let node = &tree.nodes[index];
+            (node.name.as_str(), node.role, node.selected)
+        })
         .collect();
-    let item = |selected| Some(Role::ListItem(selected));
-    assert_eq!(items, [("Apple", item(false)), ("Pear", item(false))]);
+    let item = |name, selected| (name, Some(Role::ListItem), Some(selected));
+    assert_eq!(items, [item("Apple", false), item("Pear", false)]);
     assert!(events.contains(&AccessEvent::Expanded(id)), "{events:?}");
 
     // Expanding an expanded combo box leaves it open.
@@ -136,8 +139,8 @@ fn combo_boxes_expand_to_their_items() {
     // The chosen item is selected when the list opens again.
     expand(&mut ui, "fruit", true);
     let (tree, _) = present(&mut ui).unwrap();
-    assert_eq!(named(&tree, "Pear").role, Some(Role::ListItem(true)));
-    assert_eq!(named(&tree, "Apple").role, Some(Role::ListItem(false)));
+    assert_eq!(named(&tree, "Pear").selected, Some(true));
+    assert_eq!(named(&tree, "Apple").selected, Some(false));
 
     // Opening focuses the selected item, as WinUI does, rather than the first, and closing
     // returns focus to the combo box, each reported to the screen reader.

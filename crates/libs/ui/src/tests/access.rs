@@ -154,6 +154,49 @@ fn snapshots_start_when_a_client_asks() {
     assert_eq!(events, [AccessEvent::State(find(&tree, "check").id)]);
 }
 
+/// A check box that cycles through three states, as a "select all" box does.
+struct Mixed(Toggle);
+
+impl Component for Mixed {
+    type Message = ();
+
+    fn update(&mut self, (): (), _: &mut Context<Self>) {
+        self.0 = match self.0 {
+            Toggle::Off => Toggle::Indeterminate,
+            Toggle::Indeterminate => Toggle::On,
+            _ => Toggle::Off,
+        };
+    }
+
+    fn view(&self, cx: &mut ViewContext<Self>) -> Element {
+        row()
+            .id("all")
+            .role(Role::CheckBox)
+            .toggled(self.0)
+            .on_click(cx.message(()))
+            .child(label("All"))
+            .into()
+    }
+}
+
+/// The harness reads no events.
+#[test]
+fn every_declared_toggle_state_is_exposed_and_reported() {
+    let mut ui = new_ui(Mixed(Toggle::Off));
+    ui.resize(MAIN, Vector2::new(300.0, 300.0));
+    assert_eq!(
+        find(&ui.access(MAIN).unwrap(), "all").toggle,
+        Some(Toggle::Off)
+    );
+    for state in [Toggle::Indeterminate, Toggle::On, Toggle::Off] {
+        act(&mut ui, "all", Action::Click);
+        let (tree, events) = present(&mut ui).unwrap();
+        let all = find(&tree, "all");
+        assert_eq!(all.toggle, Some(state));
+        assert_eq!(events, [AccessEvent::State(all.id)]);
+    }
+}
+
 /// The harness reads no events and cannot take window focus away.
 #[test]
 fn changes_report_state_names_children_enabled_and_focus() {
@@ -245,14 +288,8 @@ fn rows_take_select_requests_and_unknown_elements_ignore_requests() {
     assert_eq!(ui.component().selected, Some(1));
     let (tree, _) = present(&mut ui).unwrap();
     let rows = find(&tree, "rows");
-    assert_eq!(
-        tree.nodes[rows.children[1]].role,
-        Some(Role::ListItem(true))
-    );
-    assert_eq!(
-        tree.nodes[rows.children[0]].role,
-        Some(Role::ListItem(false))
-    );
+    assert_eq!(tree.nodes[rows.children[1]].selected, Some(true));
+    assert_eq!(tree.nodes[rows.children[0]].selected, Some(false));
     // Rows of a list without an invoke handler do not open.
     assert!(!tree.nodes[rows.children[0]].invokable);
 
@@ -632,7 +669,8 @@ impl Component for Custom {
                     .id("rating")
                     .name("Rating")
                     .focusable(true)
-                    .role(Role::Slider(stars))
+                    .role(Role::Slider)
+                    .range(stars)
                     .on_set_value(cx.callback(Tweak::Stars))
                     .children((0..5).map(|_| icon('\u{E734}'))),
             )
@@ -640,13 +678,15 @@ impl Component for Custom {
                 row()
                     .id("count")
                     .name("Count")
-                    .role(Role::Spinner(stars))
+                    .role(Role::Spinner)
+                    .range(stars)
                     .child(text_field("4").id("count-text")),
             )
             .child(
                 row()
                     .id("pin")
-                    .role(Role::Switch(self.pinned))
+                    .role(Role::Switch)
+                    .toggled(self.pinned)
                     .on_click(cx.message(Tweak::Pin))
                     .child(label("Pin")),
             )

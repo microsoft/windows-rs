@@ -45,7 +45,7 @@ fn rows_in(count: usize) -> Harness<Rows> {
 }
 
 fn is_row(found: &Found) -> bool {
-    matches!(found.role(), Some(Role::ListItem(_)))
+    matches!(found.role(), Some(Role::ListItem))
 }
 
 /// The list's rows, in order.

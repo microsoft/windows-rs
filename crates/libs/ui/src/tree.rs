@@ -985,9 +985,9 @@ impl Node {
 
     /// Whether the node is the selected item of a set.
     pub fn is_selected(&self) -> bool {
-        self.behaviors
-            .iter()
-            .any(|behavior| matches!(behavior, Behavior::Selected))
+        self.access
+            .as_ref()
+            .is_some_and(|access| access.selected == Some(true))
     }
 
     /// Whether the node has its own interaction state: a click or drag handler.
@@ -1205,8 +1205,7 @@ impl Node {
         }
     }
 
-    /// The first focusable node within this one that is a stack marked as the selected item of
-    /// a set.
+    /// The first focusable node within this one that is marked as the selected item of a set.
     pub fn selected_focusable(&self) -> Option<NodeId> {
         self.focusables()
             .into_iter()

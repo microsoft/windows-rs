@@ -168,7 +168,7 @@ mod tests {
 
     fn page(name: &str) -> Query {
         let item = Query::matching("a list item", |found| {
-            matches!(found.role(), Some(Role::ListItem(_)))
+            matches!(found.role(), Some(Role::ListItem))
         });
         Query::name(name)
             .and(item)
@@ -179,10 +179,7 @@ mod tests {
     fn the_note_survives_navigation_with_its_caret_and_history() {
         let mut harness = Harness::new(Workspaces::new());
         harness.click(page("Editor"));
-        assert_eq!(
-            harness.find(page("Editor")).role(),
-            Some(Role::ListItem(true))
-        );
+        assert_eq!(harness.find(page("Editor")).selected(), Some(true));
         harness.click(Query::name("Note"));
         harness.type_text("first");
         harness.key(VirtualKey::Home);

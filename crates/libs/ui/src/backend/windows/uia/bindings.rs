@@ -2940,6 +2940,7 @@ pub const TextUnit_Line: TextUnit = 3;
 pub const TextUnit_Paragraph: TextUnit = 4;
 pub const TextUnit_Word: TextUnit = 2;
 pub type ToggleState = i32;
+pub const ToggleState_Indeterminate: ToggleState = 2;
 pub const ToggleState_Off: ToggleState = 0;
 pub const ToggleState_On: ToggleState = 1;
 pub const UIA_AccessKeyPropertyId: i32 = 30007;

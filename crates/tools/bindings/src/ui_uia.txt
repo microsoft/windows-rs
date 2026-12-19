@@ -81,6 +81,7 @@
     TextUnit_Line
     TextUnit_Paragraph
     TextUnit_Word
+    ToggleState_Indeterminate
     ToggleState_Off
     ToggleState_On
     UIA_AutomationFocusChangedEventId
